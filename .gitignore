@@ -128,3 +128,9 @@ dist
 .yarn/install-state.gz
 .pnp.*
 *.exe
+
+# Crash logs (logs/ is covered above; clearLogs.js treats these as a pair)
+crash-logs
+
+# Benchmark output, rewritten on every run
+bench/*.out.txt
