@@ -134,3 +134,6 @@ crash-logs
 
 # Benchmark output, rewritten on every run
 bench/*.out.txt
+
+# Binary mesh caches written beside .obj files by Mesh.fromFile
+*.meshcache
