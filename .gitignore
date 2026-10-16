@@ -135,5 +135,8 @@ crash-logs
 # Benchmark output, rewritten on every run
 bench/*.out.txt
 
+# Browser bundle, rebuilt by scripts/buildWeb.ts
+web/dist
+
 # Binary mesh caches written beside .obj files by Mesh.fromFile
 *.meshcache
