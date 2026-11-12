@@ -95,9 +95,6 @@ crash-logs
 
 bench/*.out.txt
 
-web/dist
-web/dist-prod
-
 *.meshcache
 
 release
