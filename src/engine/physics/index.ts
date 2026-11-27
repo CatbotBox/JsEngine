@@ -9,6 +9,7 @@ export {PhysicsSystemGroup} from "./physicsSystemGroup";
 export {BodyMembershipSystem} from "./bodyMembershipSystem";
 export {ColliderGatherSystem} from "./colliderGatherSystem";
 export {BroadphaseSystem} from "./broadphaseSystem";
+export {PHYSICS_SYSTEMS} from "./physicsSystems";
 export {BODY_MEMBERSHIP_PRIORITY, BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 export {ClusteredBvh, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "./bvh/clusteredBvh";
 export {PairList} from "./bvh/pairList";

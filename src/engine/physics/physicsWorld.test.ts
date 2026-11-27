@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import type {Entity} from "../core/entity";
 import {Quaternions} from "../math/quaternions";
@@ -9,6 +10,7 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
+import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -16,8 +18,10 @@ const Z_AXIS = Vec.alloc3(0, 0, 1);
 const TURN_45_RAD = Math.PI / 4;
 const UNIT_HALVES = Vec.alloc3(1, 1, 1);
 
-function newWorld(): World {
-    return new World({platform: new MemoryPlatform()});
+function newWorldWithPhysics(): World {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, PHYSICS_SYSTEMS);
+    return world;
 }
 
 function sphereAt(world: World, x: number, y: number, radius: number): Entity {
@@ -30,7 +34,7 @@ function hitEntities(physics: PhysicsWorld, count: number): Entity[] {
 
 describe("PhysicsWorld", () => {
     test("reads as empty before the physics systems first run", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         sphereAt(world, 0, 0, 1);
         const physics = world.resources.getOrCreate(PhysicsWorld);
         expect(physics.overlapSphere(0, 0, 0, 1)).toBe(0);
@@ -38,7 +42,7 @@ describe("PhysicsWorld", () => {
     });
 
     test("sphere, AABB and box queries report the owners they touch", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const near = sphereAt(world, 0, 0, 1), far = sphereAt(world, 10, 0, 1);
         world.step();
         const physics = world.resources.get(PhysicsWorld);
@@ -48,7 +52,7 @@ describe("PhysicsWorld", () => {
     });
 
     test("a box query turns with its rotation", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const sphere = sphereAt(world, 1.3, 1.3, 0.5);
         world.step();
         const physics = world.resources.get(PhysicsWorld);
@@ -58,7 +62,7 @@ describe("PhysicsWorld", () => {
     });
 
     test("a query touching several parts of one body reports the body once", () => {
-        const world = newWorld(), em = world.entityManager;
+        const world = newWorldWithPhysics(), em = world.entityManager;
         const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody()]);
         em.createEntity("left", [new LocalPosition(-1, 0, 0), new SphereCollider(1), new Parent(body)]);
         em.createEntity("right", [new LocalPosition(1, 0, 0), new SphereCollider(1), new Parent(body)]);
@@ -68,7 +72,7 @@ describe("PhysicsWorld", () => {
     });
 
     test("pairs are computed once per tick and recomputed the next", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const mover = sphereAt(world, 0, 0, 1);
         sphereAt(world, 1, 0, 1);
         world.step();
@@ -82,7 +86,7 @@ describe("PhysicsWorld", () => {
     });
 
     test("boxes pair with spheres through the same list", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         sphereAt(world, 0, 0, 1);
         world.entityManager.createEntity("box", [new LocalPosition(1.5, 0, 0), new BoxCollider(1, 1, 1)]);
         world.step();

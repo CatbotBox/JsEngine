@@ -1,12 +1,10 @@
 import {readFileSync} from "fs";
 import {extname} from "path";
 import * as ts from "typescript";
-import {KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE, SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
+import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
-import {PREFAB_FILE_SUFFIX} from "../../engine/scene/fieldSchema";
-import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, IMAGE_DECODER_CATALOG} from "./engineCatalog";
-import type {CatalogImageDecoder, CatalogPassList, CatalogSchema} from "./engineCatalog";
+import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
+import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
 import type {ProjectSources} from "./projectSources";
 
@@ -22,6 +20,7 @@ export interface ProjectSchemaSummary {
 
 export interface ProjectReachability {
     readonly engineSchemas: readonly CatalogSchema[];
+    readonly engineSystemLists: readonly CatalogSystemList[];
     readonly imageDecoders: readonly CatalogImageDecoder[];
     readonly warnings: readonly string[];
 
@@ -39,16 +38,10 @@ interface NamedType {
 
 type JsonObject = {readonly [key: string]: unknown};
 
-const DATA_FILE_SUFFIXES: readonly string[] = [SCENE_FILE_SUFFIX, PREFAB_FILE_SUFFIX, DATA_ASSET_FILE_SUFFIX];
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
 
 function isJsonObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isDataFile(name: string): boolean {
-    const lower = name.toLowerCase();
-    return DATA_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix));
 }
 
 function keysOf(value: unknown): string[] {
@@ -109,6 +102,7 @@ class ReachabilityAnalysis {
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
+            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(list => list.broughtBy.some(name => names.has(name))),
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
             hostSchemas: kind => BACKEND_CATALOG[kind].hostSchemas.filter(isReachable),
@@ -156,7 +150,7 @@ class ReachabilityAnalysis {
     }
 
     private dataTypeNames(): NamedType[] {
-        return listProjectFiles(this.sources.folder, isDataFile).flatMap(path => {
+        return listProjectFiles(this.sources.folder, isProjectDataDocument).flatMap(path => {
             const file = this.sources.relativeFile(path);
             try {
                 return uniqueSorted(typeNamesInDocument(JSON.parse(readFileSync(path, "utf8")))).map(name => ({name, file}));

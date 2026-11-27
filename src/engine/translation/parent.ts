@@ -1,5 +1,4 @@
-﻿import {Component} from "../core/component";
-import type {Entity} from "../core/entity";
+﻿import {Component, Entity} from "../core";
 import type {F32Backed} from "../core/componentType";
 import {EntityWriteOptions} from "../core/entityWriteOptions";
 import {LocalToWorld} from "./localToWorld";

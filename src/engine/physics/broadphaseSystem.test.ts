@@ -1,9 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import type {Entity} from "../core/entity";
 import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
+import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {sphereOverlapsSphere} from "./shapes/sphere";
 import {SphereCollider} from "./sphereCollider";
@@ -12,8 +14,10 @@ const MOVERS = 150, TICKS = 60, SEED = 99;
 const WORLD_UNITS = 40, MIN_RADIUS_UNITS = 0.5, MAX_RADIUS_UNITS = 2, MAX_STEP_UNITS = 0.3;
 const RADIUS = 1;
 
-function newWorld(): World {
-    return new World({platform: new MemoryPlatform()});
+function newWorldWithPhysics(): World {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, PHYSICS_SYSTEMS);
+    return world;
 }
 
 function sphereAt(world: World, x: number, radius: number = RADIUS): Entity {
@@ -69,7 +73,7 @@ class Movers {
 
 describe("BroadphaseSystem", () => {
     test("a mostly refitted tree matches brute force over many moving ticks", () => {
-        const world = newWorld(), movers = new Movers(world);
+        const world = newWorldWithPhysics(), movers = new Movers(world);
         for (let tick = 0; tick < TICKS; tick++) {
             movers.step();
             world.step();
@@ -79,7 +83,7 @@ describe("BroadphaseSystem", () => {
     });
 
     test("a spawn rebuilds the tree, a still world only refits it", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         sphereAt(world, 0);
         world.step();
         world.step();
@@ -90,7 +94,7 @@ describe("BroadphaseSystem", () => {
     });
 
     test("a despawned owner is never returned and its slot goes to the next owner", () => {
-        const world = newWorld(), physics = () => physicsOf(world);
+        const world = newWorldWithPhysics(), physics = () => physicsOf(world);
         sphereAt(world, 0);
         const doomed = sphereAt(world, 1);
         world.step();
@@ -108,7 +112,7 @@ describe("BroadphaseSystem", () => {
     });
 
     test("removing the last collider leaves queries and pairs empty", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const a = sphereAt(world, 0), b = sphereAt(world, 1);
         world.step();
         expect(physicsOf(world).pairs().pairCount).toBe(1);
@@ -120,7 +124,7 @@ describe("BroadphaseSystem", () => {
     });
 
     test("pairs come once each, in the same order for the same world operations", () => {
-        const first = newWorld(), second = newWorld();
+        const first = newWorldWithPhysics(), second = newWorldWithPhysics();
         const firstMovers = new Movers(first), secondMovers = new Movers(second);
         firstMovers.step();
         secondMovers.step();

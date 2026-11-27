@@ -1,13 +1,14 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import type {Component} from "../core/component";
 import type {Entity} from "../core/entity";
-import {Children} from "../translation/children";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {PhysicsBody} from "./physicsBody";
+import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -16,8 +17,10 @@ const BODY = true, NO_BODY = false;
 const COLLIDER = true, NO_COLLIDER = false;
 const ROOT = null;
 
-function newWorld(): World {
-    return new World({platform: new MemoryPlatform()});
+function newWorldWithPhysics(): World {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, PHYSICS_SYSTEMS);
+    return world;
 }
 
 function spawn(world: World, x: number, parentOrNull: Entity | null, body: boolean, collider: boolean): Entity {
@@ -46,7 +49,7 @@ function named(world: World, entity: Entity, name: string): Entity {
 
 describe("BodyMembershipSystem", () => {
     test("parts of one body never pair with each other", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const body = spawn(world, 0, ROOT, BODY, NO_COLLIDER);
         spawn(world, 0, body, NO_BODY, COLLIDER);
         spawn(world, 1, body, NO_BODY, COLLIDER);
@@ -55,7 +58,7 @@ describe("BodyMembershipSystem", () => {
     });
 
     test("two parts touching one collider give one pair naming the body", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const body = named(world, spawn(world, 0, ROOT, BODY, NO_COLLIDER), "body");
         spawn(world, -1, body, NO_BODY, COLLIDER);
         spawn(world, 1, body, NO_BODY, COLLIDER);
@@ -65,7 +68,7 @@ describe("BodyMembershipSystem", () => {
     });
 
     test("a nested body starts its own owner, which pairs with the outer body", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const outer = named(world, spawn(world, 0, ROOT, BODY, COLLIDER), "outer");
         named(world, spawn(world, 1, outer, BODY, COLLIDER), "pickup");
         world.step();
@@ -73,7 +76,7 @@ describe("BodyMembershipSystem", () => {
     });
 
     test("a collider with no body above it owns itself, even on a child", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const plain = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
         const child = spawn(world, 5, plain, NO_BODY, COLLIDER);
         world.step();
@@ -81,12 +84,11 @@ describe("BodyMembershipSystem", () => {
     });
 
     test("re-parenting moves a part from one body to another", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const first = spawn(world, 0, ROOT, BODY, NO_COLLIDER), second = spawn(world, 100, ROOT, BODY, NO_COLLIDER);
         const part = spawn(world, 0, first, NO_BODY, COLLIDER);
         world.step();
         expect(ownersAt(world, 0)).toEqual([first]);
-        world.entityManager.getComponent<Children>(first, Children)!.removeChildKeepingOrder(part);
         world.entityManager.setComponent(part, new Parent(second));
         world.step();
         expect(ownersAt(world, 100)).toEqual([second]);
@@ -94,7 +96,7 @@ describe("BodyMembershipSystem", () => {
     });
 
     test("a body added to an ancestor later takes over its colliders, and hands them back when destroyed", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const holder = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
         const part = spawn(world, 3, holder, NO_BODY, COLLIDER);
         world.step();

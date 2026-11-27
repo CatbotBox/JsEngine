@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {System} from "../core/system";
+import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import {RENDERING_SYSTEM_GROUP_PRIORITY} from "../rendering/renderingSystemGroupPriority";
 import {LocalPosition} from "../translation/localPosition";
@@ -9,6 +10,7 @@ import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {ColliderOwners} from "./colliderOwners";
 import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
+import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -26,13 +28,15 @@ class OverlapReaction extends System {
     }
 }
 
-function newWorld(): World {
-    return new World({platform: new MemoryPlatform()});
+function newWorldWithPhysics(): World {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, PHYSICS_SYSTEMS);
+    return world;
 }
 
 describe("PhysicsSystemGroup", () => {
-    test("every new World has it in the root group, after translation and before rendering", () => {
-        const world = newWorld();
+    test("it sits in the root group, after translation and before rendering, and brings LocalToWorldSystem", () => {
+        const world = newWorldWithPhysics();
         const group = world.tryGetSystem(PhysicsSystemGroup)!;
         expect(world.rootSystemGroup!.systems.includes(group)).toBe(true);
         expect(group.priority()).toBeGreaterThan(world.getOrCreateSystem(TranslationSystemGroup).priority());
@@ -41,7 +45,7 @@ describe("PhysicsSystemGroup", () => {
     });
 
     test("a world without colliders never runs the physics systems", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         world.step();
         world.step();
         expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(false);
@@ -50,7 +54,7 @@ describe("PhysicsSystemGroup", () => {
     });
 
     test("the first collider starts it and the last one stops it", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const collider = world.entityManager.createEntity("sphere", [new LocalPosition(), new SphereCollider()]);
         world.step();
         expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(true);
@@ -60,7 +64,7 @@ describe("PhysicsSystemGroup", () => {
     });
 
     test("a game system ordered after it reads this tick's overlaps", () => {
-        const world = newWorld();
+        const world = newWorldWithPhysics();
         const reaction = world.getOrCreateSystem(OverlapReaction);
         world.entityManager.createEntity("sphere", [new LocalPosition(), new SphereCollider()]);
         world.step();

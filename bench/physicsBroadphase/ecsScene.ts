@@ -1,3 +1,4 @@
+import {createSystems} from "../../src/engine/core/createSystems";
 import {ENTITY_INDEX_MASK} from "../../src/engine/core/entity";
 import type {Entity} from "../../src/engine/core/entity";
 import {EntityQuery} from "../../src/engine/core/entityQuery";
@@ -6,6 +7,7 @@ import {World} from "../../src/engine/core/world";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../src/engine/math/mat4Layout";
 import {AABBCollider} from "../../src/engine/physics/aabbCollider";
 import {PhysicsSystemGroup} from "../../src/engine/physics/physicsSystemGroup";
+import {PHYSICS_SYSTEMS} from "../../src/engine/physics/physicsSystems";
 import {PhysicsWorld} from "../../src/engine/physics/physicsWorld";
 import {SphereCollider} from "../../src/engine/physics/sphereCollider";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
@@ -30,6 +32,7 @@ export class EcsScene {
     private itemOfSlot = new Int32Array(0);
 
     public constructor(private readonly set: ColliderSet) {
+        createSystems(this.world, PHYSICS_SYSTEMS);
         const em = this.world.entityManager, entities = this.entities, sphereItems: number[] = [], aabbItems: number[] = [];
         for (let item = 0; item < set.count; item++) {
             const isSphere = set.shape[item] === SHAPE_SPHERE;
