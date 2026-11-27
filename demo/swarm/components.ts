@@ -47,6 +47,7 @@ export const SwarmSettingKind = {
     Toggle: "toggle",
     Text: "text",
     OptionalInteger: "optionalInteger",
+    Switch: "switch",
 } as const;
 
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];

@@ -10,6 +10,9 @@ import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {TextSprite} from "../../engine/rendering/textSprite";
 import {ASCII_PIXEL_FONT} from "../../engine/rendering/text/asciiPixelFont";
 import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
+import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
@@ -23,6 +26,8 @@ import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_GLYPH_SOURCES, UiTextRenderSettings} from "../../engine/ui/uiTextRenderSettings";
+import type {UiGlyphSourceKind} from "../../engine/ui/uiTextRenderSettings";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -71,6 +76,24 @@ const FIELD_WIDTH = 6;
 const NARROW_PANEL_WIDTH = 2;
 const FOCUSED = true;
 const UNFOCUSED = false;
+const WITH_HOST_GLYPHS = true;
+const WITHOUT_HOST_GLYPHS = false;
+const NO_TEXT_RENDER_SETTINGS = undefined;
+
+interface GlyphRequest {
+    readonly codePoint: number;
+    readonly widthPx: number;
+    readonly heightPx: number;
+}
+
+class SolidGlyphSource implements GlyphSource {
+    public readonly requests: GlyphRequest[] = [];
+
+    public coverage(codePoint: number, widthPx: number, heightPx: number): Uint8Array {
+        this.requests.push({codePoint, widthPx, heightPx});
+        return new Uint8Array(widthPx * heightPx).fill(FULL_COVERAGE);
+    }
+}
 
 interface Rendered {
     readonly frame: PixelFrame;
@@ -345,5 +368,59 @@ describe("UiPixelPassSystem", () => {
         const clipped = renderField(FOCUSED, NARROW_PANEL_WIDTH).frame;
         expect(rgbsIn(clipped, 0, 0, SIZE.widthPx, SIZE.heightPx).has(CARET_RGB)).toBe(false);
         expect([...rgbsIn(clipped, NARROW_PANEL_WIDTH * UNIT_WIDTH_PX, 0, SIZE.widthPx, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+    });
+
+    interface GlyphSourceCase {
+        readonly rendered: Rendered;
+        readonly host: SolidGlyphSource;
+        readonly settings: UiTextRenderSettings | undefined;
+    }
+
+    function renderGlyphSourceCase(glyphSource: UiGlyphSourceKind | undefined, withHostGlyphs: boolean, scale: number = 1): GlyphSourceCase {
+        const host = new SolidGlyphSource();
+        const settings = glyphSource === undefined ? undefined : Object.assign(new UiTextRenderSettings(), {glyphSource});
+        const rendered = render((em, world) => {
+            if (withHostGlyphs) world.resources.insert(new HostGlyphSource(host));
+            if (settings !== undefined) em.createEntity("textRenderSettings", [settings]);
+            em.createEntity("root", [uiRoot(scale), text("A", TextColor.RED)]);
+        });
+        return {rendered, host, settings};
+    }
+
+    function drawsSolidGlyph(frame: PixelFrame, widthPx: number, heightPx: number): boolean {
+        const colours = rgbsIn(frame, 0, 0, widthPx, heightPx);
+        return colours.size === 1 && colours.has(RED_RGB);
+    }
+
+    test("without text render settings the pixel font draws even when the host offers glyphs", () => {
+        const {rendered, host} = renderGlyphSourceCase(NO_TEXT_RENDER_SETTINGS, WITH_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(host.requests).toEqual([]);
+    });
+
+    test("settings asking for the pixel font keep it when the host offers glyphs", () => {
+        const {rendered, host} = renderGlyphSourceCase(UI_GLYPH_SOURCES.pixelFont, WITH_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(host.requests).toEqual([]);
+    });
+
+    test("settings asking for host glyphs draw the host's coverage at the root's glyph size", () => {
+        const {rendered, host} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITH_HOST_GLYPHS, SCALED);
+        expect(drawsSolidGlyph(rendered.frame, SCALED_UNIT_WIDTH_PX, SCALED_UNIT_HEIGHT_PX)).toBe(true);
+        expect(host.requests[0]).toEqual({codePoint: "A".codePointAt(0)!, widthPx: SCALED_UNIT_WIDTH_PX, heightPx: SCALED_UNIT_HEIGHT_PX});
+    });
+
+    test("settings asking for host glyphs fall back to the pixel font when the host has none", () => {
+        const {rendered} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITHOUT_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    test("changing the settings switches the glyph source on the next frame", () => {
+        const {rendered, settings} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITH_HOST_GLYPHS);
+        const world = rendered.world;
+        expect(drawsSolidGlyph(rendered.frame, UNIT_WIDTH_PX, UNIT_HEIGHT_PX)).toBe(true);
+        settings!.glyphSource = UI_GLYPH_SOURCES.pixelFont;
+        world.step();
+        expect(glyphMatchesFont(world.resources.get(PixelFramebuffer).toPixelFrame(), "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
     });
 });

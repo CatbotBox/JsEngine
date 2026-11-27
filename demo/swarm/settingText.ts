@@ -2,7 +2,7 @@ import {SwarmSettingKind} from "./components";
 import type {SwarmSetting} from "./components";
 import {clampedSetting} from "./settingPath";
 
-export type ShownSetting = number | string | undefined;
+export type ShownSetting = number | string | boolean | undefined;
 
 export interface ParsedSetting {
     readonly valid: boolean;
@@ -17,6 +17,7 @@ const UNSET: ParsedSetting = {valid: true, value: undefined};
 
 export function formatSetting(setting: Readonly<SwarmSetting>, value: ShownSetting): string {
     if (setting.kind === SwarmSettingKind.Toggle) return value === undefined ? TOGGLED_OFF_TEXT : TOGGLED_ON_TEXT;
+    if (typeof value === "boolean") return value ? TOGGLED_ON_TEXT : TOGGLED_OFF_TEXT;
     if (typeof value === "string") return value;
     return value === undefined ? EMPTY_TEXT : value.toFixed(setting.decimals);
 }

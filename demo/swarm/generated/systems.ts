@@ -5,6 +5,7 @@ import {SwarmArenaSystem, SwarmControlSystem, SwarmLifetimeSystem, SwarmMotionSy
 import {SwarmHudSystem} from "../hud";
 import {SwarmSettingsMenuSystem} from "../settingsMenu";
 import {ShipSystem, ShipWeaponSystem} from "../ship";
+import {SwarmUiDisplaySystem} from "../uiDisplay";
 import {EnemySeekSystem, WaveSystem} from "../waves";
 
 export const generatedSystems: readonly SystemCtor<System>[] = [
@@ -21,6 +22,7 @@ export const generatedSystems: readonly SystemCtor<System>[] = [
     SwarmSettingsMenuSystem,
     ShipSystem,
     ShipWeaponSystem,
+    SwarmUiDisplaySystem,
     EnemySeekSystem,
     WaveSystem,
 ];

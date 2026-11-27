@@ -1,10 +1,8 @@
 import {ASCII_PIXEL_FONT} from "./asciiPixelFont";
-import {FULL_COVERAGE} from "./glyphSource";
+import {FULL_COVERAGE, glyphSizeKey} from "./glyphSource";
 import type {GlyphSource} from "./glyphSource";
 import {isGlyphColumnLit} from "./pixelFont";
 import type {PixelFont} from "./pixelFont";
-
-const SIZE_KEY_HEIGHT_LIMIT = 0x10000;
 
 function overlap(startA: number, endA: number, startB: number, endB: number): number {
     return Math.max(0, Math.min(endA, endB) - Math.max(startA, startB));
@@ -17,7 +15,7 @@ export class PixelFontGlyphSource implements GlyphSource {
     }
 
     public coverage(codePoint: number, widthPx: number, heightPx: number): Uint8Array {
-        const sizeKey = widthPx * SIZE_KEY_HEIGHT_LIMIT + heightPx;
+        const sizeKey = glyphSizeKey(widthPx, heightPx);
         let masks = this._masksBySize.get(sizeKey);
         if (masks === undefined) this._masksBySize.set(sizeKey, masks = new Map());
         let mask = masks.get(codePoint);

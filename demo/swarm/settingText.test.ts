@@ -14,12 +14,14 @@ function setting(kind: SwarmSettingKind, min: number = 0, max: number = 0, decim
 }
 
 describe("setting text", () => {
-    test("values format by kind: numbers to their decimals, unset as empty, text as is, toggles as ON or OFF", () => {
+    test("values format by kind: numbers to their decimals, unset as empty, text as is, toggles and switches as ON or OFF", () => {
         expect(formatSetting(setting(SwarmSettingKind.Number, 0, 1, 2), 0.5)).toBe("0.50");
         expect(formatSetting(setting(SwarmSettingKind.OptionalInteger), undefined)).toBe("");
         expect(formatSetting(setting(SwarmSettingKind.Text), "ACE")).toBe("ACE");
         expect(formatSetting(setting(SwarmSettingKind.Toggle), 7)).toBe("ON");
         expect(formatSetting(setting(SwarmSettingKind.Toggle), undefined)).toBe("OFF");
+        expect(formatSetting(setting(SwarmSettingKind.Switch), true)).toBe("ON");
+        expect(formatSetting(setting(SwarmSettingKind.Switch), false)).toBe("OFF");
     });
 
     test("a number is rounded to its decimals and clamped, and empty or non-finite text is rejected", () => {
@@ -43,5 +45,6 @@ describe("setting text", () => {
         expect(parsedSetting(pilot, "  MAV ")).toEqual({valid: true, value: "MAV"});
         expect(parsedSetting(pilot, "   ").valid).toBe(false);
         expect(parsedSetting(setting(SwarmSettingKind.Toggle), "1").valid).toBe(false);
+        expect(parsedSetting(setting(SwarmSettingKind.Switch), "ON").valid).toBe(false);
     });
 });

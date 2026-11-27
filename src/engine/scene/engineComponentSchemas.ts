@@ -53,6 +53,7 @@ import {
     UI_TEXT_SCHEMA_ENTRY,
     UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
+    UI_TEXT_RENDER_SETTINGS_SCHEMA_ENTRY,
 } from "../ui/schemas";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
@@ -105,6 +106,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,
+    UI_TEXT_RENDER_SETTINGS_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     SCENE_INSTANCE_SCHEMA_ENTRY,
     LOCAL_TO_WORLD_SCHEMA_ENTRY,

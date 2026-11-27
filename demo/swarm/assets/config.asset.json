@@ -4,6 +4,8 @@
   "type": "SwarmConfig",
   "fields": {
     "pilotName": "ACE",
+    "uiScale": 1,
+    "smoothText": true,
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {

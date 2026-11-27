@@ -18,6 +18,7 @@ import {UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
+import {UI_GLYPH_SOURCES, UiTextRenderSettings} from "./uiTextRenderSettings";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -106,4 +107,9 @@ export const UI_TEXT_FIELD_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiTextFieldState, "UiTextFieldState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TEXT_RENDER_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTextRenderSettings, "UiTextRenderSettings").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

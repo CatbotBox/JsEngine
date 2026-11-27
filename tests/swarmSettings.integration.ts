@@ -7,7 +7,11 @@ import type {Modifiers} from "../src/engine/input";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {Parent} from "../src/engine/translation";
-import {UiFocus, UiRect, UiRoot, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField} from "../src/engine/ui";
+import {UI_GLYPH_SOURCES, UiFocus, UiRect, UiRoot, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField, UiTextRenderSettings} from "../src/engine/ui";
+import type {UiGlyphSourceKind} from "../src/engine/ui";
+import {FULL_COVERAGE} from "../src/engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../src/engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../src/engine/rendering/text/hostGlyphSource";
 import {RenderPasses, TextSprite} from "../src/engine/rendering";
 import {MemoryPixelPresenter} from "../src/backends/pixels";
 import type {PixelPresenterSize} from "../src/backends/pixels";
@@ -34,6 +38,8 @@ const LIVES_FIELD = "ship.startLives";
 const SEED_FIELD = "randomSeed";
 const PILOT_FIELD = "pilotName";
 const JITTER_FIELD = "waves.enemySpeedJitterFraction";
+const UI_SCALE_FIELD = "uiScale";
+const SMOOTH_TEXT_FIELD = "smoothText";
 const LIVES_LABEL = "start lives";
 const MENU_TITLE = "S E T T I N G S";
 const TITLE_BUTTON_TEXT = "SETTINGS";
@@ -46,6 +52,14 @@ const NEW_PILOT = "MAV";
 const NOT_A_NUMBER = "abc";
 const MAX_TABS = 40;
 const UNSET_TEXT = "";
+const SCALED_UI = 1.5;
+const RAISED_UI_SCALE = 1.75;
+const LOWERED_UI_SCALE = 1.25;
+const UI_SCALE_DECIMALS = 2;
+const SCALED_UNIT_WIDTH_PX = 12;
+const SWITCHED_ON_TEXT = "ON";
+const SWITCHED_OFF_TEXT = "OFF";
+const ROOTS_ON_TITLE_WITH_MENU = 2;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
@@ -81,6 +95,15 @@ interface PointerPosition {
     readonly y: number;
 }
 
+class SolidGlyphSource implements GlyphSource {
+    public requests = 0;
+
+    public coverage(_codePoint: number, widthPx: number, heightPx: number): Uint8Array {
+        this.requests++;
+        return new Uint8Array(widthPx * heightPx).fill(FULL_COVERAGE);
+    }
+}
+
 interface WatchedValues {
     readonly startLives: number;
     readonly jitter: number;
@@ -95,6 +118,8 @@ class SettingsDriver {
     private readonly settings: EntityQuery<[typeof SwarmSetting]>;
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
+    private readonly roots: EntityQuery<[typeof UiRoot]>;
+    private readonly textRenderSettings: EntityQuery<[typeof UiTextRenderSettings]>;
 
     public constructor(private readonly backend: DrivenBackend) {
         const world = backend.world;
@@ -105,6 +130,8 @@ class SettingsDriver {
         this.settings = new EntityQuery(world, [SwarmSetting]);
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
+        this.roots = new EntityQuery(world, [UiRoot]);
+        this.textRenderSettings = new EntityQuery(world, [UiTextRenderSettings]);
     }
 
     public get world(): DebugWorld {
@@ -191,6 +218,25 @@ class SettingsDriver {
         this.scrolls.stream({read: {scroll: UiScroll}}, {includeEntity: true}).forEach(({entity}) => found.push(entity));
         if (found.length !== 1) throw new Error(`expected one scroll region, found ${found.length}`);
         return found[0];
+    }
+
+    public row(field: string): Entity {
+        const found: Entity[] = [];
+        this.settings.stream({read: {setting: SwarmSetting}}, {includeEntity: true}).forEach(({entity, setting}) => {
+            if (setting.field === field) found.push(entity);
+        });
+        if (found.length !== 1) throw new Error(`expected one row for ${field}, found ${found.length}`);
+        return found[0];
+    }
+
+    public rootScales(): number[] {
+        const scales: number[] = [];
+        this.roots.stream({read: {root: UiRoot}}).forEach(({root}) => scales.push(root.scale));
+        return scales;
+    }
+
+    public glyphSource(): UiGlyphSourceKind | undefined {
+        return this.textRenderSettings.tryGetSingleton({settings: UiTextRenderSettings})?.settings.glyphSource;
     }
 
     public lastRow(): Entity {
@@ -398,18 +444,17 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     expect(config.randomSeed === FIXED_SEED && driver.shownValue(SEED_FIELD) === String(FIXED_SEED),
         `${backend.label}: a seed that is not a whole number reverts the field (${config.randomSeed}, shown ${driver.shownValue(SEED_FIELD)})`);
 
-    const lastRow = driver.lastRow();
-    const lastSetting = driver.settingOf(lastRow)!;
-    expect(lastSetting.field === JITTER_FIELD, `${backend.label}: the last row is ${JITTER_FIELD} (${lastSetting.field})`);
-    expect(!driver.fullyVisible(lastRow), `${backend.label}: the last row starts scrolled out of view`);
+    const jitterRow = driver.row(JITTER_FIELD);
+    const jitterSetting = driver.settingOf(jitterRow)!;
+    expect(!driver.fullyVisible(jitterRow), `${backend.label}: the ${JITTER_FIELD} row starts scrolled out of view`);
     const scrollRegion = driver.scrollRegion();
-    for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(lastRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
-    expect(driver.fullyVisible(lastRow), `${backend.label}: wheeling over the rows scrolls the last row into view`);
+    for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(jitterRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
+    expect(driver.fullyVisible(jitterRow), `${backend.label}: wheeling over the rows scrolls the ${JITTER_FIELD} row into view`);
     driver.click(driver.button(SwarmSettingAction.Decrease, JITTER_FIELD));
-    const loweredJitter = roundToDecimals(original.jitter - lastSetting.step, lastSetting.decimals);
+    const loweredJitter = roundToDecimals(original.jitter - jitterSetting.step, jitterSetting.decimals);
     expect(config.waves.enemySpeedJitterFraction === loweredJitter,
-        `${backend.label}: - on the last row lowers the jitter by one step (${original.jitter} -> ${config.waves.enemySpeedJitterFraction})`);
-    expect(driver.shownValue(JITTER_FIELD) === loweredJitter.toFixed(lastSetting.decimals), `${backend.label}: the jitter row shows ${driver.shownValue(JITTER_FIELD)}`);
+        `${backend.label}: - on the jitter row lowers the jitter by one step (${original.jitter} -> ${config.waves.enemySpeedJitterFraction})`);
+    expect(driver.shownValue(JITTER_FIELD) === loweredJitter.toFixed(jitterSetting.decimals), `${backend.label}: the jitter row shows ${driver.shownValue(JITTER_FIELD)}`);
 
     driver.click(driver.button(SwarmSettingAction.Reset));
     const reset = watchedValues(config);
@@ -482,6 +527,77 @@ async function runOnPixels(): Promise<void> {
     });
 }
 
+function allScaled(scales: readonly number[], scale: number): boolean {
+    return scales.length > 0 && scales.every(rootScale => rootScale === scale);
+}
+
+async function runAtUiScaleOnPixels(): Promise<void> {
+    log("--- Swarm settings on pixels at UI scale 1.5");
+    const presenter = new MemoryPixelPresenter(PIXEL_SIZE);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    await startPixelsDemo(world, presenter, SWARM_PROJECT);
+    const hostGlyphs = new SolidGlyphSource();
+    world.resources.insert(new HostGlyphSource(hostGlyphs));
+    const backend: DrivenBackend = {
+        label: "pixels at 1.5",
+        world,
+        platform,
+        afterStep: () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME),
+        frameDigest: () => createHash("sha1").update(presenter.lastFrame?.rgba ?? new Uint8Array()).digest("hex"),
+        screenText: () => undefined,
+    };
+    const driver = new SettingsDriver(backend);
+    const config = world.resources.get(SwarmConfig);
+    const label = backend.label;
+    expect(config.uiScale === 1, `${label}: SwarmConfig.uiScale loads as 1 from the config asset (${config.uiScale})`);
+    config.uiScale = SCALED_UI;
+    driver.step(SETTLE_FRAMES);
+    expect(allScaled(driver.rootScales(), SCALED_UI), `${label}: the title SETTINGS root takes SwarmConfig.uiScale (${driver.rootScales().join(", ")})`);
+    expect(world.resources.get(UiScaleSnapping).effectiveScale(SCALED_UI) === SCALED_UI, `${label}: UI scale 1.5 is a whole ${SCALED_UNIT_WIDTH_PX} px unit, so it needs no snapping`);
+
+    driver.click(driver.button(SwarmSettingAction.Open));
+    const scales = driver.rootScales();
+    expect(driver.menuOpen() && scales.length === ROOTS_ON_TITLE_WITH_MENU && allScaled(scales, SCALED_UI),
+        `${label}: clicking SETTINGS at 1.5 opens the menu, spawned at the same scale (${scales.join(", ")})`);
+    expect(driver.shownValue(UI_SCALE_FIELD) === SCALED_UI.toFixed(UI_SCALE_DECIMALS), `${label}: the ui scale row shows ${driver.shownValue(UI_SCALE_FIELD)}`);
+
+    const lives = config.ship.startLives;
+    driver.click(driver.button(SwarmSettingAction.Increase, LIVES_FIELD));
+    expect(config.ship.startLives === lives + 1, `${label}: + on the lives row still hits its button (${lives} -> ${config.ship.startLives})`);
+
+    const smoothRow = driver.row(SMOOTH_TEXT_FIELD);
+    expect(driver.lastRow() === smoothRow && !driver.fullyVisible(smoothRow), `${label}: the smooth text row is last and starts scrolled out of view`);
+    const scrollRegion = driver.scrollRegion();
+    for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(smoothRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
+    expect(driver.fullyVisible(smoothRow), `${label}: wheeling scrolls the smooth text row into view`);
+
+    expect(driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_ON_TEXT && driver.glyphSource() === UI_GLYPH_SOURCES.host && hostGlyphs.requests > 0,
+        `${label}: smooth text starts ON and the menu text comes from the host's glyphs (${driver.glyphSource()}, ${hostGlyphs.requests} glyphs)`);
+    const toggle = driver.button(SwarmSettingAction.Toggle, SMOOTH_TEXT_FIELD);
+    driver.click(toggle);
+    expect(!config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.pixelFont && driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_OFF_TEXT,
+        `${label}: the smooth text toggle switches the UI to the pixel font (${driver.glyphSource()}, shown ${driver.shownValue(SMOOTH_TEXT_FIELD)})`);
+    const requestsWhileOff = hostGlyphs.requests;
+    driver.wheelOver(scrollRegion, -WHEEL_DOWN);
+    expect(hostGlyphs.requests === requestsWhileOff, `${label}: with smooth text OFF no glyph comes from the host (${hostGlyphs.requests - requestsWhileOff} more)`);
+    driver.wheelOver(scrollRegion, WHEEL_DOWN);
+    driver.click(toggle);
+    expect(config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.host && driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_ON_TEXT,
+        `${label}: toggling again switches back to the host's glyphs (${driver.glyphSource()})`);
+
+    driver.click(driver.button(SwarmSettingAction.Increase, UI_SCALE_FIELD));
+    expect(config.uiScale === RAISED_UI_SCALE && allScaled(driver.rootScales(), RAISED_UI_SCALE),
+        `${label}: + on the ui scale row raises every root to ${RAISED_UI_SCALE} (${driver.rootScales().join(", ")})`);
+    driver.click(driver.button(SwarmSettingAction.Decrease, UI_SCALE_FIELD));
+    driver.click(driver.button(SwarmSettingAction.Decrease, UI_SCALE_FIELD));
+    expect(config.uiScale === LOWERED_UI_SCALE && allScaled(driver.rootScales(), LOWERED_UI_SCALE),
+        `${label}: - twice lowers every root to ${LOWERED_UI_SCALE} (${driver.rootScales().join(", ")})`);
+
+    driver.click(driver.button(SwarmSettingAction.Close));
+    expect(!driver.menuOpen() && allScaled(driver.rootScales(), LOWERED_UI_SCALE), `${label}: CLOSE still works at ${LOWERED_UI_SCALE} and the title root keeps the scale`);
+}
+
 async function runCtrlCQuitsWithMenuOpen(): Promise<void> {
     log("--- Swarm settings: Ctrl+C with the menu open");
     const platform = projectPlatform();
@@ -498,6 +614,7 @@ async function main(): Promise<void> {
     await runOnCells();
     await runCtrlCQuitsWithMenuOpen();
     await runOnPixels();
+    await runAtUiScaleOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);
 

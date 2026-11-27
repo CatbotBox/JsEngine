@@ -2,6 +2,8 @@ import {System} from "../../engine/core";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
@@ -28,6 +30,7 @@ import {
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
 import {UiRoot} from "../../engine/ui/uiRoot";
+import {UI_GLYPH_SOURCES, UiTextRenderSettings} from "../../engine/ui/uiTextRenderSettings";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
@@ -56,7 +59,9 @@ export class UiPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _roots = this.createEntityQuery([UiRoot]);
-    private readonly _glyphs = new PixelFontGlyphSource();
+    private readonly _textRenderSettings = this.createEntityQuery([UiTextRenderSettings]);
+    private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
+    private _glyphs: GlyphSource = this._pixelFontGlyphs;
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _area = new SnappedUiRect();
@@ -80,6 +85,7 @@ export class UiPixelPassSystem extends System {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         const list = this.world.resources.tryGet(UiDrawList);
         if (framebuffer === undefined || list === undefined) return;
+        this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
@@ -105,6 +111,12 @@ export class UiPixelPassSystem extends System {
                 this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
             }
         }
+    }
+
+    private selectedGlyphSource(): GlyphSource {
+        const settings = this._textRenderSettings.tryGetSingleton({settings: UiTextRenderSettings})?.settings;
+        if (settings?.glyphSource !== UI_GLYPH_SOURCES.host) return this._pixelFontGlyphs;
+        return this.world.resources.tryGet(HostGlyphSource)?.source ?? this._pixelFontGlyphs;
     }
 
     private drawBorder(framebuffer: PixelFramebuffer, border: number, unitWidthPx: number, unitHeightPx: number, rgb: number): void {

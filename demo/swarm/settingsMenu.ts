@@ -7,13 +7,13 @@ import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiTreeIndex} from "@jsengin
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingKind, SwarmSettingsMenu} from "./components";
 import type {SwarmSetting} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, requirePrefab} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import {readSetting, steppedSetting, writeSetting} from "./settingPath";
+import {readSetting, readSwitchSetting, steppedSetting, writeSetting, writeSwitchSetting} from "./settingPath";
 import type {SettingValue} from "./settingPath";
 import {requireSettingOf, settingOf} from "./settingRows";
 import {CONFIG_NAME, SettingValues} from "./settingValues";
@@ -160,6 +160,10 @@ export class SwarmSettingsMenuSystem extends System {
     private changeSetting(button: Entity, action: SwarmSettingAction): void {
         const setting = requireSettingOf(this.world.entityManager, button);
         const config = this.world.resources.get(SwarmConfig);
+        if (setting.kind === SwarmSettingKind.Switch) {
+            if (action === SwarmSettingAction.Toggle) writeSwitchSetting(config, setting.field, CONFIG_NAME, !readSwitchSetting(config, setting.field, CONFIG_NAME));
+            return;
+        }
         writeSetting(config, setting.field, CONFIG_NAME, changedSetting(setting, action, readSetting(config, setting.field, CONFIG_NAME)));
     }
 }

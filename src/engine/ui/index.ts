@@ -12,6 +12,8 @@ export type {UiClipboardHost, UiHostMembers, UiScreenRect, UiTextInputHost, UiTe
 export {DEFAULT_POINTER_SHAPE, isUiPointerShape, UI_POINTER_SHAPES} from "./uiPointerShape";
 export type {UiPointerShape} from "./uiPointerShape";
 export {UiClipboard} from "./uiClipboard";
+export {UiTextRenderSettings, UI_GLYPH_SOURCES} from "./uiTextRenderSettings";
+export type {UiGlyphSourceKind} from "./uiTextRenderSettings";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
@@ -191,4 +193,5 @@ export {
     UI_TEXT_SCHEMA_ENTRY,
     UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
+    UI_TEXT_RENDER_SETTINGS_SCHEMA_ENTRY,
 } from "./schemas";
