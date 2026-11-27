@@ -84,6 +84,10 @@ function key(pressed: Key): InputEvent[] {
     return [{type: "keyDown", key: pressed, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key: pressed, ...NO_MODIFIERS}];
 }
 
+function composing(text: string, caret: number = 0): InputEvent {
+    return {type: "composition", text, caret};
+}
+
 function drawnOf(list: UiDrawList): Drawn[] {
     const drawn: Drawn[] = [];
     for (let command = 0; command < list.count; command++) {
@@ -192,5 +196,28 @@ describe("text field drawing", () => {
         expect(drawn().slice(2)).toEqual([`fill 3 2 ${SELECTION}`, `text 3 "ok" ${FOREGROUND}`, `caret 5 ${CARET}`]);
         const caret = drawnOf(world.resources.get(UiDrawList)).find(command => command.kind === UI_DRAW_CARET)!;
         expect([caret.y, caret.width, caret.clipLeft, caret.clipRight]).toEqual([1, 1, 3, 11]);
+    });
+
+    test("a composition draws its preedit inline at the caret in the field's colours, with the caret at the composition caret", () => {
+        const field = placed(textField("hello"), WIDE_WIDTH);
+        focusOn(field);
+        drawn(...key(Key.End), ...key(Key.Left), ...key(Key.Left));
+        expect(drawn(composing("XY", 1))).toEqual([`text 2 "helXYlo" ${FOREGROUND}`, `caret 6 ${CARET}`]);
+        expect(drawn(composing(""))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
+    });
+
+    test("a composition over a selection replaces it on screen, so no selection is drawn", () => {
+        const field = placed(textField("hello"), WIDE_WIDTH);
+        focusOn(field);
+        expect(drawn(composing("Z", 1))).toEqual([`text 2 "Z" ${FOREGROUND}`, `caret 3 ${CARET}`]);
+    });
+
+    test("a composition in an empty field replaces the placeholder, and a long one scrolls to keep its caret in view", () => {
+        const empty = placed(textField("", "name"), WIDE_WIDTH);
+        focusOn(empty);
+        expect(drawn(composing("ka", 2))).toEqual([`text 2 "ka" ${FOREGROUND}`, `caret 4 ${CARET}`]);
+        const narrow = placed(textField("abcdefgh"), NARROW_WIDTH);
+        focusOn(narrow);
+        expect(drawn(...key(Key.End), composing("XYZ", 3)).slice(-2)).toEqual([`text 2 "XYZ" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
 });

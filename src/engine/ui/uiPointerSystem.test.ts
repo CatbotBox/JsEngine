@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {MemoryUiHost} from "../testing/memoryUiHost";
 import {EntityQuery, World} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import type {Component, Entity, EntityManager} from "../core";
@@ -18,6 +19,7 @@ import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
+import {UiHost} from "./uiHost";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
@@ -30,6 +32,7 @@ import {UiSize} from "./uiSize";
 import {UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "./uiState";
 import {UI_INPUT_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -481,5 +484,68 @@ describe("UiPointerSystem and the Input claim", () => {
         frame(down(1, 1), up(1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
         expect(component(entityManager, panel, UiState).hovered).toBe(true);
+    });
+});
+
+describe("UiPointerSystem pointer shapes", () => {
+    let world: World;
+    let entityManager: EntityManager;
+    let input: Input;
+    let host: MemoryUiHost;
+
+    function frame(...events: InputEvent[]): void {
+        for (const event of events) input.enqueue(event);
+        world.step();
+    }
+
+    function textField(placement: Placement, extra: readonly Component[] = []): Entity {
+        return entityManager.createEntity("field", [new UiTextField(), ...placed(placement), ...extra]);
+    }
+
+    beforeEach(() => {
+        world = new World({platform: new MemoryPlatform()});
+        world.getOrCreateSystem(UiPointerSystem);
+        entityManager = world.entityManager;
+        input = world.resources.getOrCreate(Input);
+        host = new MemoryUiHost();
+        world.resources.insert(new UiHost(host));
+        const camera = entityManager.createEntity("camera", [new Camera()]);
+        const screenSize = component(entityManager, camera, ScreenSize);
+        screenSize.x = SCREEN_WIDTH;
+        screenSize.y = SCREEN_HEIGHT;
+        const button = entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 2}), filled(), interactable({click: true})]);
+        const off = entityManager.createEntity("off", [...placed({x: 6, y: 0, width: 5, height: 2}), filled(), interactable({click: true, disabled: true})]);
+        const offField = textField({x: 12, y: 3, width: 6, height: 1}, [interactable({disabled: true})]);
+        const root = entityManager.createEntity("root", [new UiRoot(), new UiLayout()]);
+        attach(entityManager, root, [button, off, textField({x: 12, y: 0, width: 6, height: 1}), offField]);
+        world.step();
+    });
+
+    test("the shape is text over an enabled field, pointer over an enabled clickable, default elsewhere, and is sent only when it changes", () => {
+        frame(move(1, 1));
+        frame(move(2, 1));
+        frame(move(7, 1));
+        frame(move(13, 0));
+        frame(move(14, 0));
+        frame(move(13, 3));
+        frame(move(FAR_FROM_UI, 10));
+        frame(move(1, 0));
+        expect(host.pointerShapes).toEqual(["pointer", "default", "text", "default", "pointer"]);
+    });
+
+    test("a drag that starts in a field keeps the text shape until the button is released", () => {
+        frame(move(13, 0));
+        frame(down(13, 0));
+        frame(move(FAR_FROM_UI, 10));
+        frame(move(2, 1));
+        expect(host.pointerShapes).toEqual(["text"]);
+        frame(up(2, 1));
+        expect(host.pointerShapes).toEqual(["text", "pointer"]);
+    });
+
+    test("disabling the pointer system restores the default shape", () => {
+        frame(move(1, 1));
+        world.getOrCreateSystem(UiPointerSystem).enabled = false;
+        expect(host.pointerShapes).toEqual(["pointer", "default"]);
     });
 });

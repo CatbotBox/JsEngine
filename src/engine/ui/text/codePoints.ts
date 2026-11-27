@@ -25,6 +25,38 @@ export function insertableCodePoints(text: string): number[] {
     return codePoints.filter(codePoint => !isControlCodePoint(codePoint));
 }
 
+export function replaceCodePoints(codePoints: number[], start: number, removed: number, inserted: readonly number[]): void {
+    const tail = codePoints.splice(start);
+    for (let i = 0; i < inserted.length; i++) codePoints.push(inserted[i]);
+    for (let i = removed; i < tail.length; i++) codePoints.push(tail[i]);
+}
+
+export function codePointCount(text: string): number {
+    let count = 0;
+    for (let i = 0; i < text.length; count++) i += codeUnitLength(text.codePointAt(i)!);
+    return count;
+}
+
+export function columnsOfFirstCodePoints(text: string, count: number): number {
+    let columns = 0;
+    for (let i = 0, index = 0; i < text.length && index < count; index++) {
+        const codePoint = text.codePointAt(i)!;
+        columns += glyphColumnsOf(codePoint);
+        i += codeUnitLength(codePoint);
+    }
+    return columns;
+}
+
+export function codeUnitOffsetAtColumn(text: string, column: number): number {
+    let i = 0;
+    for (let columns = 0; i < text.length && columns < column;) {
+        const codePoint = text.codePointAt(i)!;
+        columns += glyphColumnsOf(codePoint);
+        i += codeUnitLength(codePoint);
+    }
+    return i;
+}
+
 export function columnsBefore(codePoints: readonly number[], index: number): number {
     let columns = 0;
     for (let i = 0; i < index; i++) columns += glyphColumnsOf(codePoints[i]);

@@ -66,6 +66,7 @@ function ignore(): void {
 
 export async function runProjectInWorker(world: World, page: PageConnection, files: PreloadedFileSource, project: WorkerProject): Promise<void> {
     page.connectInput(world.resources.getOrCreate(Input));
+    world.resources.insert(page.uiHost());
     const startup = startProjectInWorker(world, page, files, project);
     page.onReloadDataAssets(paths => void startup.then(() => reloadProjectDataAssets(world, files, project.directory, paths), ignore));
     await startup;

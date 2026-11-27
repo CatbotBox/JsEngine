@@ -8,4 +8,6 @@ export class UiTextFieldState extends Component {
     public scrollColumns = 0;
     public syncedText = "";
     public committedText = "";
+    public preedit = "";
+    public preeditCaret = 0;
 }

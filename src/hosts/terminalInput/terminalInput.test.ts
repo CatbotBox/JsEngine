@@ -9,8 +9,8 @@ const SHORT_RELEASE_DELAY_MS = 5;
 const LONGER_THAN_RELEASE_DELAY_MS = 30;
 const MOUSE_OFF = false;
 const REPEATED = true;
-const ENABLE_KEY_REPORTING = "\x1b[>27u\x1b[?9001h\x1b[?1004h\x1b[?u";
-const RESTORE_KEY_REPORTING = "\x1b[?1004l\x1b[?9001l\x1b[<u";
+const ENABLE_KEY_REPORTING = "\x1b[>27u\x1b[?9001h\x1b[?1004h\x1b[?2004h\x1b[?u";
+const RESTORE_KEY_REPORTING = "\x1b[?2004l\x1b[?1004l\x1b[?9001l\x1b[<u";
 const KITTY_FLAGS_WITH_EVENT_TYPES_REPLY = "\x1b[?27u";
 const KITTY_FLAGS_WITHOUT_EVENT_TYPES_REPLY = "\x1b[?1u";
 
@@ -513,5 +513,71 @@ describe("TerminalInput report parsing", () => {
             keyDown(Key.W), text("w"), keyUp(Key.W),
             {type: "focus", focused: false}, {type: "focus", focused: true},
         ]);
+    });
+});
+
+function paste(pasted: string): InputEvent {
+    return {type: "paste", text: pasted};
+}
+
+const VK_ESCAPE = 0x1b;
+const SCAN_ESCAPE = 0x01;
+const CHARACTER_ESCAPE = 0x1b;
+const CONPTY_WIN32_PASTE_OF_A_RETURN_AND_AN_EMOJI = [
+    "\x1b[0;0;27;1;0;1_", "\x1b[0;0;91;1;0;1_", "\x1b[0;0;50;1;0;1_", "\x1b[0;0;48;1;0;1_", "\x1b[0;0;48;1;0;1_", "\x1b[0;0;126;1;0;1_",
+    "\x1b[65;30;97;1;0;1_", "\x1b[65;30;97;0;0;1_", "\x1b[13;28;13;1;0;1_", "\x1b[13;28;13;0;0;1_",
+    "\x1b[18;56;0;1;2;1_", "\x1b[102;77;0;1;2;1_", "\x1b[102;77;0;0;2;1_", "\x1b[99;81;0;1;2;1_", "\x1b[99;81;0;0;2;1_", "\x1b[18;56;55357;0;0;1_",
+    "\x1b[18;56;0;1;2;1_", "\x1b[102;77;0;1;2;1_", "\x1b[102;77;0;0;2;1_", "\x1b[99;81;0;1;2;1_", "\x1b[99;81;0;0;2;1_", "\x1b[18;56;56832;0;0;1_",
+    "\x1b[0;0;27;1;0;1_", "\x1b[0;0;91;1;0;1_", "\x1b[0;0;50;1;0;1_", "\x1b[0;0;48;1;0;1_", "\x1b[0;0;49;1;0;1_", "\x1b[0;0;126;1;0;1_",
+];
+
+describe("TerminalInput bracketed paste", () => {
+    test("everything between the paste markers is one paste event with no key or text events, even split across chunks", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed("x\x1b[20");
+        terminal.feed("0~he\x1b[Allo\r\x1b[2");
+        terminal.feed("01~y");
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([keyDown(Key.X), text("x"), paste("he\x1b[Allo\r"), keyDown(Key.Y), text("y")]);
+    });
+
+    test("the markers win over kitty key reports, an empty paste sends nothing, and stopping forgets a paste in progress", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(KITTY_FLAGS_WITH_EVENT_TYPES_REPLY);
+        terminal.feed("\x1b[200~\x1b[201~\x1b[200~kitty\x1b[201~\x1b[200~lost");
+        input.stop();
+        input.start();
+        terminal.feed("\x1b[201~");
+        input.stop();
+        expect(sink.events).toEqual([paste("kitty")]);
+    });
+
+    test("a paste ConPTY sends in win32-input-mode (markers as virtual-key-0 key-downs, text as key records, an emoji by Alt+Numpad) is one paste event", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(CONPTY_WIN32_PASTE_OF_A_RETURN_AND_AN_EMOJI.join(""));
+        for (const record of CONPTY_WIN32_PASTE_OF_A_RETURN_AND_AN_EMOJI) terminal.feed(record);
+        const events = [...sink.events];
+        const protocol = input.keyProtocol;
+        input.stop();
+        expect(events).toEqual([paste("a\r😀"), paste("a\r😀")]);
+        expect(protocol).toBe("win32InputMode");
+    });
+
+    test("virtual-key-0 records that only begin a marker are replayed as ordinary records, and a real Escape key is never held back", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(`\x1b[0;0;27;1;0;1_\x1b[0;0;91;1;0;1_${win32Key(VK_W, SCAN_W, CHARACTER_W, KEY_DOWN)}`);
+        terminal.feed(win32Key(VK_ESCAPE, SCAN_ESCAPE, CHARACTER_ESCAPE, KEY_DOWN));
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([text("["), keyDown(Key.W), text("w"), keyDown(Key.Escape)]);
     });
 });

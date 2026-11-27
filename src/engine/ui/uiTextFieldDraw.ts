@@ -6,9 +6,10 @@ import type {UiContentBox} from "./uiContentBox";
 import type {UiDrawList} from "./uiDrawList";
 import {NO_UI_STATE, UI_STATE_FOCUSED} from "./uiState";
 import type {UiTextField} from "./uiTextField";
-import type {UiTextFieldState} from "./uiTextFieldState";
+import {shownCaretColumn, shownFieldText, showsComposition} from "./uiTextFieldShown";
+import type {ShownFieldState} from "./uiTextFieldShown";
 
-export type DrawnFieldState = Readonly<Pick<UiTextFieldState, "caretColumn" | "anchorColumn" | "scrollColumns" | "syncedText">>;
+export type DrawnFieldState = ShownFieldState;
 
 const NO_SCROLL = 0;
 const SELECTION_HEIGHT_UNITS = 1;
@@ -38,15 +39,16 @@ function emitSelection(list: UiDrawList, field: Readonly<UiTextField>, state: Dr
 
 export function emitTextField(list: UiDrawList, field: Readonly<UiTextField>, state: DrawnFieldState, stateBits: number, content: UiContentBox): void {
     const text = field.text;
-    const textColumns = lineColumns(text);
+    const composing = showsComposition(text, state);
+    const shown = shownFieldText(text, state);
     const visibleColumns = wholeColumnsIn(content.width);
     const synced = state.syncedText === text;
     const focused = (stateBits & UI_STATE_FOCUSED) !== NO_UI_STATE;
-    const scroll = clampedFieldScroll(state.scrollColumns, textColumns, visibleColumns);
-    if (focused && synced) emitSelection(list, field, state, scroll, content, visibleColumns);
-    if (text.length > 0) emitVisibleRun(list, text, scroll, content, visibleColumns, field.foreground);
+    const scroll = clampedFieldScroll(state.scrollColumns, lineColumns(shown), visibleColumns);
+    if (focused && synced && !composing) emitSelection(list, field, state, scroll, content, visibleColumns);
+    if (shown.length > 0) emitVisibleRun(list, shown, scroll, content, visibleColumns, field.foreground);
     else emitVisibleRun(list, field.placeholder, NO_SCROLL, content, visibleColumns, field.placeholderColor);
     if (!focused) return;
-    const caret = (synced ? state.caretColumn : textColumns) - scroll;
+    const caret = shownCaretColumn(text, state) - scroll;
     if (caret >= 0 && caret < visibleColumns) list.caret(content.left + caret, content.top, field.caretColor);
 }

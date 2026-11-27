@@ -27,6 +27,7 @@ export const POINTER_NODE_DECLARES_DRAG = 128;
 export const POINTER_NODE_DECLARES_WHEEL = 256;
 export const POINTER_NODE_BLOCKS_GAME_INPUT = 512;
 export const POINTER_NODE_HAS_SCROLLBAR = 1024;
+export const POINTER_NODE_TEXT_FIELD = 2048;
 export const POINTER_NODE_ACCEPTS_PRESS = 160;
 export const POINTER_SCROLLBAR_ACCEPTS = 416;
 export const POINTER_TEXT_FIELD_INTEREST = 224;
@@ -54,7 +55,7 @@ export function pointerFlagsOf({interactable, scroll, box, text, root, textField
     const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || (text !== undefined && text.text.length > 0);
     let flags = POINTER_NODE_PRESENT | flagIf(interactive || draws, POINTER_NODE_HITTABLE) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
     flags |= flagIf(root?.blocksGameInput === true, POINTER_NODE_BLOCKS_GAME_INPUT) | flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
-    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST);
+    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST | POINTER_NODE_TEXT_FIELD);
     if (interactable === undefined) return flags | flagIf(isField, POINTER_NODE_HOVERABLE);
     flags |= flagIf(interactable.press, POINTER_NODE_DECLARES_PRESS) | flagIf(interactable.click, POINTER_NODE_DECLARES_CLICK);
     flags |= flagIf(interactable.drag, POINTER_NODE_DECLARES_DRAG) | flagIf(interactable.wheel, POINTER_NODE_DECLARES_WHEEL);

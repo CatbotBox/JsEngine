@@ -79,6 +79,14 @@ export class PixelCanvasDisplay implements PixelWorldDisplay {
         this.shell.dispose();
     }
 
+    public focus(): void {
+        this.shell.focus();
+    }
+
+    public setCursor(cursor: string): void {
+        this.shell.setCursor(cursor);
+    }
+
     public surfaceSize(): PixelSurfaceSize {
         const {widthPx, heightPx} = this.presenter.size();
         return {kind: "pixels", widthPx, heightPx};
