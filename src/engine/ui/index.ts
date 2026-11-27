@@ -1,4 +1,6 @@
-export {UiRoot} from "./uiRoot";
+export {UiScale} from "./uiScale";
+export {UiSortOrder, DEFAULT_UI_SORT_ORDER} from "./uiSortOrder";
+export {UiBlocksGameInput} from "./uiBlocksGameInput";
 export {UiLayout} from "./uiLayout";
 export {UiSize} from "./uiSize";
 export {UiOffset} from "./uiOffset";
@@ -12,8 +14,8 @@ export type {UiClipboardHost, UiHostMembers, UiScreenRect, UiTextInputHost, UiTe
 export {DEFAULT_POINTER_SHAPE, isUiPointerShape, UI_POINTER_SHAPES} from "./uiPointerShape";
 export type {UiPointerShape} from "./uiPointerShape";
 export {UiClipboard} from "./uiClipboard";
-export {UiTextRenderSettings, UI_GLYPH_SOURCES} from "./uiTextRenderSettings";
-export type {UiGlyphSourceKind} from "./uiTextRenderSettings";
+export {UiDisplaySettings, DEFAULT_UI_SCALE, UI_GLYPH_SOURCES} from "./uiDisplaySettings";
+export type {UiGlyphSourceKind} from "./uiDisplaySettings";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
@@ -178,20 +180,22 @@ export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
 export {
+    UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
+    UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_RECT_SCHEMA_ENTRY,
-    UI_ROOT_SCHEMA_ENTRY,
+    UI_SCALE_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,
     UI_SIZE_SCHEMA_ENTRY,
+    UI_SORT_ORDER_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
     UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
-    UI_TEXT_RENDER_SETTINGS_SCHEMA_ENTRY,
 } from "./schemas";

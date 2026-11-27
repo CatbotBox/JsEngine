@@ -18,7 +18,6 @@ import {UiFocusable} from "./uiFocusable";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiPointerSystem} from "./uiPointerSystem";
-import {UiRoot} from "./uiRoot";
 import {UiShortcut} from "./uiShortcut";
 import {UiText} from "./uiText";
 
@@ -90,7 +89,7 @@ describe("UiKeyboardSystem", () => {
     }
 
     function root(name: string, children: readonly Entity[], components: readonly Component[] = []): Entity {
-        return node(name, [new UiRoot(), ...components], children);
+        return node(name, components, children);
     }
 
     function focusOn(entity: Entity): void {

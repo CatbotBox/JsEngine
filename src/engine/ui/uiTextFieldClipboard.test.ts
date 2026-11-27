@@ -19,7 +19,6 @@ import {UiFocus} from "./uiFocus";
 import {UiHost} from "./uiHost";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiRoot} from "./uiRoot";
 import {UiSize} from "./uiSize";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -102,7 +101,7 @@ describe("text field clipboard", () => {
     function rootWith(children: readonly Entity[]): Entity {
         const layout = new UiLayout();
         layout.align = "start";
-        const entity = entityManager.createEntity("root", [new UiRoot(), layout]);
+        const entity = entityManager.createEntity("root", [layout]);
         attach(entityManager, entity, children);
         world.step();
         return entity;

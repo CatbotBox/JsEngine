@@ -27,6 +27,7 @@ import * as rendering3d from "../../engine/rendering/3d";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {RENDER_PASS_REQUIRED_TYPES} from "../../engine/rendering/renderPassTypes";
+import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import * as scene from "../../engine/scene";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
@@ -52,7 +53,7 @@ export interface CatalogSchema {
 
 export interface CatalogPassList {
     readonly source: SourceExport;
-    readonly requiredTypes: readonly string[];
+    readonly requiredTypes: readonly RequiredTypeAlternatives[];
 }
 
 export interface CatalogBackend {

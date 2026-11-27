@@ -10,7 +10,6 @@ import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiPointerSystem} from "./uiPointerSystem";
 import {UI_DRAW_LIST_PRIORITY} from "./uiSystemPriorities";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y, UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
 import {UiScroll} from "./uiScroll";
 import {emitScrollbars} from "./uiScrollbarDraw";
 import {NO_UI_STATE, UiState} from "./uiState";
@@ -53,7 +52,6 @@ function resetColumn<T>(column: (T | undefined)[], count: number): void {
 
 export class UiDrawListSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _roots = this.createEntityQuery([UiRoot, UiRect]);
     private readonly _content = new UiContentBox();
     private _builtTreeVersion = NEVER_BUILT;
     private _builtStamp = 0;
@@ -75,7 +73,7 @@ export class UiDrawListSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiPointerSystem);
         this.world.resources.getOrCreate(UiDrawList);

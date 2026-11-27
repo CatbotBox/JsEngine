@@ -27,7 +27,6 @@ import {
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiFocus} from "./uiFocus";
 import {UiLayout} from "./uiLayout";
-import {UiRoot} from "./uiRoot";
 import {UiSize} from "./uiSize";
 import {UiTextField} from "./uiTextField";
 
@@ -132,7 +131,7 @@ describe("text field drawing", () => {
         const layout = new UiLayout();
         layout.align = "start";
         layout.paddingLeft = 2;
-        const root = entityManager.createEntity("root", [new UiRoot(), layout]);
+        const root = entityManager.createEntity("root", [layout]);
         attach(entityManager, root, [entity]);
         world.step();
         return entity;

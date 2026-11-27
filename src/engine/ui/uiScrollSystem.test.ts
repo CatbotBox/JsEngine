@@ -20,7 +20,6 @@ import {UiLayout} from "./uiLayout";
 import {POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS, POINTER_NODE_DECLARES_WHEEL, POINTER_SCROLLBAR_ACCEPTS} from "./uiPointerNodes";
 import {UiPointerSystem} from "./uiPointerSystem";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
 import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
 import {UiScrollSystem} from "./uiScrollSystem";
@@ -130,7 +129,7 @@ describe("UiScrollSystem", () => {
     }
 
     function root(children: readonly Entity[]): void {
-        const rootEntity = entityManager.createEntity("root", [new UiRoot(), startAligned()]);
+        const rootEntity = entityManager.createEntity("root", [startAligned()]);
         attach(entityManager, rootEntity, children);
         world.step();
     }

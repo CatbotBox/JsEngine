@@ -1949,7 +1949,7 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 281 modules, 356719 bytes minified
+demo/swarm terminal cells main: 287 modules, 360504 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2162,10 +2162,12 @@ demo/swarm terminal cells main: 281 modules, 356719 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
   src/engine/ui/uiEvents.ts
@@ -2189,8 +2191,12 @@ demo/swarm terminal cells main: 281 modules, 356719 bytes minified
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
-  src/engine/ui/uiRoot.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
   src/engine/ui/uiScrollIntoView.ts
   src/engine/ui/uiScrollSystem.ts
@@ -2198,6 +2204,7 @@ demo/swarm terminal cells main: 281 modules, 356719 bytes minified
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
@@ -2212,7 +2219,6 @@ demo/swarm terminal cells main: 281 modules, 356719 bytes minified
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
-  src/engine/ui/uiTextRenderSettings.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2264,7 +2270,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 277 modules, 350228 bytes minified
+demo/swarm web cells worker: 283 modules, 354013 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2477,10 +2483,12 @@ demo/swarm web cells worker: 277 modules, 350228 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
   src/engine/ui/uiEvents.ts
@@ -2504,8 +2512,12 @@ demo/swarm web cells worker: 277 modules, 350228 bytes minified
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
-  src/engine/ui/uiRoot.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
   src/engine/ui/uiScrollIntoView.ts
   src/engine/ui/uiScrollSystem.ts
@@ -2513,6 +2525,7 @@ demo/swarm web cells worker: 277 modules, 350228 bytes minified
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
@@ -2527,7 +2540,6 @@ demo/swarm web cells worker: 277 modules, 350228 bytes minified
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
-  src/engine/ui/uiTextRenderSettings.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2562,7 +2574,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 280 modules, 351369 bytes minified
+demo/swarm web pixels worker: 286 modules, 355163 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2778,10 +2790,12 @@ demo/swarm web pixels worker: 280 modules, 351369 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
   src/engine/ui/uiEvents.ts
@@ -2805,8 +2819,12 @@ demo/swarm web pixels worker: 280 modules, 351369 bytes minified
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
-  src/engine/ui/uiRoot.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
   src/engine/ui/uiScrollIntoView.ts
   src/engine/ui/uiScrollSystem.ts
@@ -2814,6 +2832,7 @@ demo/swarm web pixels worker: 280 modules, 351369 bytes minified
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
@@ -2828,7 +2847,6 @@ demo/swarm web pixels worker: 280 modules, 351369 bytes minified
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
-  src/engine/ui/uiTextRenderSettings.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2863,7 +2881,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 310 modules, 402564 bytes minified
+demo/swarm web gpu worker: 316 modules, 406350 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3108,10 +3126,12 @@ demo/swarm web gpu worker: 310 modules, 402564 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
   src/engine/ui/uiEvents.ts
@@ -3135,8 +3155,12 @@ demo/swarm web gpu worker: 310 modules, 402564 bytes minified
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
-  src/engine/ui/uiRoot.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
   src/engine/ui/uiScrollIntoView.ts
   src/engine/ui/uiScrollSystem.ts
@@ -3144,6 +3168,7 @@ demo/swarm web gpu worker: 310 modules, 402564 bytes minified
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
@@ -3158,7 +3183,6 @@ demo/swarm web gpu worker: 310 modules, 402564 bytes minified
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
-  src/engine/ui/uiTextRenderSettings.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
