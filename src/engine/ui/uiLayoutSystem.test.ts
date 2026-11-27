@@ -3,7 +3,9 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Camera} from "../rendering/camera";
+import {ComponentType} from "../core/componentType";
 import {ScreenSize} from "../rendering/screenSize";
+import {untrackedComponentOf} from "../scene/sceneHierarchy";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiLayout} from "./uiLayout";
@@ -159,6 +161,13 @@ describe("UiLayoutSystem", () => {
         world.step();
         expect(rectOf(entityManager, root).width).toBe(SCREEN_WIDTH * 2);
         expect(rectOf(entityManager, footer).width).toBe(SCREEN_WIDTH * 2);
+    });
+
+    test("a screen size written without change tracking, as the backends' camera sizing does, lays the tree out again", () => {
+        world.step();
+        untrackedComponentOf<ScreenSize>(world, camera, ComponentType.of(ScreenSize))!.y = SCREEN_HEIGHT * 2;
+        world.step();
+        expect(rectOf(entityManager, root).height).toBe(SCREEN_HEIGHT * 2);
     });
 
     test("a root's scale divides the screen into UI units", () => {

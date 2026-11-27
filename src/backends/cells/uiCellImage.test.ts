@@ -6,6 +6,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {HudElement} from "../../engine/rendering/hudElement";
 import {RenderBoundsOffset} from "../../engine/rendering/renderBoundsOffset";
 import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
+import type {AnchorPosition} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
 import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
@@ -41,6 +42,19 @@ const CROSS_LIT_CELLS = 4;
 const CLIP_WIDTH = 2;
 const CLIP_HEIGHT = 1;
 const COVER_SIDE = 1;
+const HALF_CELL_CLIP_HEIGHT = 0.5;
+const TOP_ANCHOR = 0;
+const BOTTOM_ANCHOR = 1;
+const HALF_CELL_TOP_ROW = ROWS - 2;
+
+interface CrossPlacement {
+    readonly hudAnchor: AnchorPosition;
+    readonly uiAnchorY: number;
+    readonly uiY: number;
+}
+
+const TOP_LEFT: CrossPlacement = {hudAnchor: "top-left", uiAnchorY: TOP_ANCHOR, uiY: IMAGE_Y};
+const BOTTOM_LEFT_HALF_CELL: CrossPlacement = {hudAnchor: "bottom-left", uiAnchorY: BOTTOM_ANCHOR, uiY: 0};
 
 type DrawnCell = readonly [kind: number, top: number, bottom: number];
 
@@ -121,20 +135,37 @@ function render(build: (entityManager: EntityManager) => void, settings: readonl
     return presenter.lastFrame!;
 }
 
-function renderUiCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: number = 1): CellFrame {
+function renderUiCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: number = 1, placement: CrossPlacement = TOP_LEFT): CellFrame {
     return render(em => {
-        em.createEntity("cross", [uiImage(cross(), tint, opacity), offset(IMAGE_X, IMAGE_Y)]);
+        const placed = Object.assign(offset(IMAGE_X, placement.uiY), {anchorY: placement.uiAnchorY});
+        em.createEntity("cross", [uiImage(cross(), tint, opacity), placed]);
     }, [spriteSettings(halfBlock)]);
 }
 
-function renderHudCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: number = 1): CellFrame {
+function renderHudCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: number = 1, placement: CrossPlacement = TOP_LEFT): CellFrame {
     return render(em => {
         const sprite = new Sprite(cross(), tint);
         sprite.opacity = opacity;
         const anchor = new ScreenAnchor();
-        anchor.anchorPosition = "top-left";
-        em.createEntity("cross", [sprite, new HudElement(), anchor, Object.assign(new RenderBoundsOffset(), {x: IMAGE_X, y: IMAGE_Y})]);
+        anchor.anchorPosition = placement.hudAnchor;
+        const shift = Object.assign(new RenderBoundsOffset(), {x: IMAGE_X, y: placement.uiY});
+        em.createEntity("cross", [sprite, new HudElement(), anchor, shift]);
     }, [spriteSettings(halfBlock)]);
+}
+
+function renderClippedCross(clipHeight: number): CellFrame {
+    return render(em => {
+        const layout = new UiLayout();
+        layout.clip = true;
+        layout.align = "start";
+        const size = new UiSize();
+        size.widthMode = "fixed";
+        size.width = CLIP_WIDTH;
+        size.heightMode = "fixed";
+        size.height = clipHeight;
+        const clipper = em.createEntity("clipper", [layout, size, offset(IMAGE_X, IMAGE_Y)]);
+        attach(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
+    });
 }
 
 describe("UiCellPassSystem images", () => {
@@ -170,19 +201,33 @@ describe("UiCellPassSystem images", () => {
         expect(allCells(renderUiCross(HALF_BLOCK, WHITE_RGB, TRANSPARENT)).every(cell => cell[0] === CellKind.Background)).toBe(true);
     });
 
+    test("an image whose top falls mid-cell draws every row, its first row in the lower half of that cell", () => {
+        const frame = renderUiCross(HALF_BLOCK, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL);
+        const x = IMAGE_X, y = HALF_CELL_TOP_ROW;
+        expect([cellAt(frame, x, y), cellAt(frame, x + 1, y), cellAt(frame, x + 2, y)]).toEqual([
+            EMPTY,
+            [CellKind.RgbSplit, NO_COLOR, QUANTISED_WHITE_RGB],
+            EMPTY,
+        ]);
+        expect([cellAt(frame, x, y + 1), cellAt(frame, x + 1, y + 1), cellAt(frame, x + 2, y + 1)]).toEqual([
+            [CellKind.RgbSplit, QUANTISED_WHITE_RGB, NO_COLOR],
+            [CellKind.Rgb, QUANTISED_WHITE_RGB, QUANTISED_WHITE_RGB],
+            [CellKind.RgbSplit, QUANTISED_WHITE_RGB, NO_COLOR],
+        ]);
+        expect(allCells(frame).filter(cell => cell[0] !== CellKind.Background).length).toBe(CROSS_LIT_CELLS);
+    });
+
+    test("a clipping parent whose edge falls mid-cell cuts the image at that half-row", () => {
+        const frame = renderClippedCross(HALF_CELL_CLIP_HEIGHT);
+        expect([cellAt(frame, IMAGE_X, IMAGE_Y), cellAt(frame, IMAGE_X + 1, IMAGE_Y)]).toEqual([
+            EMPTY,
+            [CellKind.RgbSplit, QUANTISED_WHITE_RGB, NO_COLOR],
+        ]);
+        expect(allCells(frame).filter(cell => cell[0] !== CellKind.Background).length).toBe(1);
+    });
+
     test("a clipping parent cuts the image at its edges", () => {
-        const frame = render(em => {
-            const layout = new UiLayout();
-            layout.clip = true;
-            layout.align = "start";
-            const size = new UiSize();
-            size.widthMode = "fixed";
-            size.width = CLIP_WIDTH;
-            size.heightMode = "fixed";
-            size.height = CLIP_HEIGHT;
-            const clipper = em.createEntity("clipper", [layout, size, offset(IMAGE_X, IMAGE_Y)]);
-            attach(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
-        });
+        const frame = renderClippedCross(CLIP_HEIGHT);
         expect([cellAt(frame, IMAGE_X, IMAGE_Y), cellAt(frame, IMAGE_X + 1, IMAGE_Y)]).toEqual([
             [CellKind.RgbSplit, NO_COLOR, QUANTISED_WHITE_RGB],
             [CellKind.Rgb, QUANTISED_WHITE_RGB, QUANTISED_WHITE_RGB],
@@ -218,6 +263,14 @@ describe("UiCellPassSystem images", () => {
             expect(cellAt(legacy, IMAGE_X + 1, IMAGE_Y)[0]).not.toBe(CellKind.Background);
             expect(allCells(renderUiCross(halfBlock))).toEqual(allCells(legacy));
             expect(allCells(renderUiCross(halfBlock, TINT_RGB, HALF_OPAQUE))).toEqual(allCells(renderHudCross(halfBlock, TINT_RGB, HALF_OPAQUE)));
+        });
+
+        test(`anchored to the bottom at a half-cell edge a UiImage draws exactly the cells the legacy HUD sprite pass draws (halfBlockCells ${halfBlock})`, () => {
+            const legacy = renderHudCross(halfBlock, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL);
+            expect(cellAt(legacy, IMAGE_X + 1, HALF_CELL_TOP_ROW)[0]).not.toBe(CellKind.Background);
+            expect(allCells(renderUiCross(halfBlock, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL))).toEqual(allCells(legacy));
+            expect(allCells(renderUiCross(halfBlock, TINT_RGB, HALF_OPAQUE, BOTTOM_LEFT_HALF_CELL)))
+                .toEqual(allCells(renderHudCross(halfBlock, TINT_RGB, HALF_OPAQUE, BOTTOM_LEFT_HALF_CELL)));
         });
     }
 });

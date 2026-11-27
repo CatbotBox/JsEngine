@@ -24,6 +24,8 @@ const TRIPLE_SCALE = 3;
 const QUADRUPLE_SCALE = 4;
 const FRONT = 5;
 const BACK = -1;
+const ENABLED = true;
+const DISABLED = false;
 
 interface RootSummary {
     readonly name: string | undefined;
@@ -169,6 +171,33 @@ describe("UI roots", () => {
         expect(names()).toEqual(["front", "back"]);
         entityManager.addComponent(group, sortedAt(FRONT));
         expect(names()).toEqual(["back", "front"]);
+    });
+
+    test("disabling a non-UI ancestor hides the UI roots under it, and enabling it shows them again", () => {
+        const score = create("score", [text("score")]);
+        const lives = create("lives", [text("lives")]);
+        const hud = create("hud", [], [score, lives]);
+        create("outer", [], [hud]);
+        create("plain", [text("plain")]);
+        expect(names()).toEqual(["score", "lives", "plain"]);
+        entityManager.setEnabledState(hud, DISABLED);
+        expect(names()).toEqual(["plain"]);
+        expect(world.resources.get(UiTreeIndex).indexOf(score)).toBe(NOT_IN_TREE);
+        expect(widthOf(score)).toBe(0);
+        entityManager.setEnabledState(hud, ENABLED);
+        expect(names()).toEqual(["score", "lives", "plain"]);
+        expect(widthOf(score)).toBe(SCREEN_WIDTH);
+    });
+
+    test("a disabled ancestor further up hides the roots below it too", () => {
+        const label = create("label", [text("label")]);
+        const group = create("group", [], [label]);
+        const outer = create("outer", [], [group]);
+        expect(names()).toEqual(["label"]);
+        entityManager.setEnabledState(outer, DISABLED);
+        expect(names()).toEqual([]);
+        entityManager.setEnabledState(outer, ENABLED);
+        expect(names()).toEqual(["label"]);
     });
 
     test("an edit to SceneRootOrder reorders the roots on the next frame, in place or by a new list", () => {

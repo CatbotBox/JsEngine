@@ -25,7 +25,14 @@ export interface SpriteCellClip {
     readonly bottom: number;
 }
 
-const UNCLIPPED: SpriteCellClip = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
+export interface SpriteHalfRowClip {
+    readonly left: number;
+    readonly topHalfRow: number;
+    readonly right: number;
+    readonly bottomHalfRow: number;
+}
+
+const UNCLIPPED: SpriteHalfRowClip = {left: -Infinity, topHalfRow: -Infinity, right: Infinity, bottomHalfRow: Infinity};
 
 function clampToByte(value: number): number {
     return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
@@ -70,7 +77,7 @@ export class SpriteCellRasterizer {
         this.depthBottom.fill(Number.POSITIVE_INFINITY, 0, cellCount);
     }
 
-    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpriteCellClip = UNCLIPPED): void {
+    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpriteHalfRowClip = UNCLIPPED): void {
         const {width, height, config} = this;
         if (width === 0 || height === 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -87,8 +94,8 @@ export class SpriteCellRasterizer {
 
         const colStart = Math.max(dstX < 0 ? -dstX : 0, clip.left - dstX);
         const colEnd = Math.min(sizeX, width - dstX, clip.right - dstX);
-        const rowStart = Math.max(dstHalfRowY < 0 ? -dstHalfRowY : 0, clip.top * HALF_ROWS_PER_CELL - dstHalfRowY);
-        const rowEnd = Math.min(sizeY, height * HALF_ROWS_PER_CELL - dstHalfRowY, clip.bottom * HALF_ROWS_PER_CELL - dstHalfRowY);
+        const rowStart = Math.max(dstHalfRowY < 0 ? -dstHalfRowY : 0, clip.topHalfRow - dstHalfRowY);
+        const rowEnd = Math.min(sizeY, height * HALF_ROWS_PER_CELL - dstHalfRowY, clip.bottomHalfRow - dstHalfRowY);
 
         const {depthTop, colorTop, depthBottom, colorBottom} = this;
 

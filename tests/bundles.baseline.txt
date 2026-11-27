@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 203 modules, 253375 bytes minified
+demo/2d terminal cells main: 275 modules, 328829 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -13,15 +13,13 @@ demo/2d terminal cells main: 203 modules, 253375 bytes minified
   demo/2d/generated/systems.ts
   demo/2d/hud.ts
   demo/2d/worldAccess.ts
-  src/backends/cells/2d/cellsHudSpritePasses.ts
   src/backends/cells/2d/cellsSpritePasses.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
+  src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
   src/backends/cells/cellGrid.ts
@@ -29,8 +27,10 @@ demo/2d terminal cells main: 203 modules, 253375 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
+  src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
+  src/backends/cells/uiCellImages.ts
+  src/backends/cells/uiCellPassSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -133,13 +133,11 @@ demo/2d terminal cells main: 203 modules, 253375 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -185,7 +183,81 @@ demo/2d terminal cells main: 203 modules, 253375 bytes minified
   src/engine/translation/parentTransformSyncSystem.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/terminal/ansi/ansiCellEncoder.ts
@@ -236,7 +308,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 199 modules, 246876 bytes minified
+demo/2d web cells worker: 271 modules, 322326 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -250,15 +322,13 @@ demo/2d web cells worker: 199 modules, 246876 bytes minified
   demo/2d/generated/systems.ts
   demo/2d/hud.ts
   demo/2d/worldAccess.ts
-  src/backends/cells/2d/cellsHudSpritePasses.ts
   src/backends/cells/2d/cellsSpritePasses.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
+  src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
   src/backends/cells/cellGrid.ts
@@ -266,8 +336,10 @@ demo/2d web cells worker: 199 modules, 246876 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
+  src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
+  src/backends/cells/uiCellImages.ts
+  src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
@@ -370,13 +442,11 @@ demo/2d web cells worker: 199 modules, 246876 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -422,7 +492,81 @@ demo/2d web cells worker: 199 modules, 246876 bytes minified
   src/engine/translation/parentTransformSyncSystem.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -456,7 +600,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 200 modules, 244965 bytes minified
+demo/2d web pixels worker: 273 modules, 321463 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -471,7 +615,6 @@ demo/2d web pixels worker: 200 modules, 244965 bytes minified
   demo/2d/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
-  src/backends/pixels/2d/pixelsHudSpritePasses.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -487,9 +630,10 @@ demo/2d web pixels worker: 200 modules, 244965 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/uiPixelImages.ts
+  src/backends/pixels/uiPixelPassSystem.ts
+  src/backends/pixels/uiPixelScaleSnappingSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -591,13 +735,12 @@ demo/2d web pixels worker: 200 modules, 244965 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -643,7 +786,81 @@ demo/2d web pixels worker: 200 modules, 244965 bytes minified
   src/engine/translation/parentTransformSyncSystem.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -677,7 +894,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 229 modules, 295913 bytes minified
+demo/2d web gpu worker: 302 modules, 372419 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -719,7 +936,6 @@ demo/2d web gpu worker: 229 modules, 295913 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
-  src/backends/pixels/2d/pixelsHudSpritePasses.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -734,9 +950,10 @@ demo/2d web gpu worker: 229 modules, 295913 bytes minified
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/uiPixelImages.ts
+  src/backends/pixels/uiPixelPassSystem.ts
+  src/backends/pixels/uiPixelScaleSnappingSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -840,13 +1057,12 @@ demo/2d web gpu worker: 229 modules, 295913 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -892,7 +1108,81 @@ demo/2d web gpu worker: 229 modules, 295913 bytes minified
   src/engine/translation/parentTransformSyncSystem.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -907,7 +1197,7 @@ demo/2d web gpu worker: 229 modules, 295913 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 235 modules, 334861 bytes minified
+demo/3d terminal cells main: 309 modules, 414591 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -924,14 +1214,15 @@ demo/3d terminal cells main: 235 modules, 334861 bytes minified
   demo/3d/session.ts
   demo/3d/supersamplePresetKeys.ts
   demo/3d/worldAccess.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
+  src/backends/cells/2d/spriteCellPassSettings.ts
+  src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
   src/backends/cells/3d/meshCellPassSystem.ts
   src/backends/cells/3d/schemas.ts
+  src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellAspectRatio.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -940,9 +1231,11 @@ demo/3d terminal cells main: 235 modules, 334861 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
+  src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
   src/backends/cells/schemas.ts
+  src/backends/cells/uiCellImages.ts
+  src/backends/cells/uiCellPassSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -1054,7 +1347,6 @@ demo/3d terminal cells main: 235 modules, 334861 bytes minified
   src/engine/rendering/3d/viewSpaceMesh.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
-  src/engine/rendering/hudElement.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/presentationStats.ts
   src/engine/rendering/renderBackend.ts
@@ -1071,13 +1363,11 @@ demo/3d terminal cells main: 235 modules, 334861 bytes minified
   src/engine/rendering/shaderAssetType.ts
   src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -1125,7 +1415,81 @@ demo/3d terminal cells main: 235 modules, 334861 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/terminal/ansi/ansiCellEncoder.ts
@@ -1176,7 +1540,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 231 modules, 328143 bytes minified
+demo/3d web cells worker: 305 modules, 407871 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1193,14 +1557,15 @@ demo/3d web cells worker: 231 modules, 328143 bytes minified
   demo/3d/session.ts
   demo/3d/supersamplePresetKeys.ts
   demo/3d/worldAccess.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
+  src/backends/cells/2d/spriteCellPassSettings.ts
+  src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
   src/backends/cells/3d/meshCellPassSystem.ts
   src/backends/cells/3d/schemas.ts
+  src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellAspectRatio.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -1209,9 +1574,11 @@ demo/3d web cells worker: 231 modules, 328143 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
+  src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
   src/backends/cells/schemas.ts
+  src/backends/cells/uiCellImages.ts
+  src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
@@ -1321,7 +1688,6 @@ demo/3d web cells worker: 231 modules, 328143 bytes minified
   src/engine/rendering/3d/viewSpaceMesh.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
-  src/engine/rendering/hudElement.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/presentationStats.ts
   src/engine/rendering/renderBackend.ts
@@ -1340,13 +1706,11 @@ demo/3d web cells worker: 231 modules, 328143 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -1394,7 +1758,81 @@ demo/3d web cells worker: 231 modules, 328143 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -1428,7 +1866,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 232 modules, 328024 bytes minified
+demo/3d web pixels worker: 307 modules, 406662 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1447,6 +1885,8 @@ demo/3d web pixels worker: 232 modules, 328024 bytes minified
   demo/3d/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
+  src/backends/pixels/2d/spritePixelPassSettings.ts
+  src/backends/pixels/2d/spritePixelRasterizer.ts
   src/backends/pixels/3d/meshPixelPassSettings.ts
   src/backends/pixels/3d/meshPixelPassSystem.ts
   src/backends/pixels/3d/pixelResolveTarget.ts
@@ -1462,10 +1902,11 @@ demo/3d web pixels worker: 232 modules, 328024 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
+  src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/schemas.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/uiPixelImages.ts
+  src/backends/pixels/uiPixelPassSystem.ts
+  src/backends/pixels/uiPixelScaleSnappingSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -1574,7 +2015,6 @@ demo/3d web pixels worker: 232 modules, 328024 bytes minified
   src/engine/rendering/3d/viewSpaceMesh.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
-  src/engine/rendering/hudElement.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/presentationStats.ts
   src/engine/rendering/renderBackend.ts
@@ -1593,13 +2033,12 @@ demo/3d web pixels worker: 232 modules, 328024 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -1647,7 +2086,81 @@ demo/3d web pixels worker: 232 modules, 328024 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -1681,7 +2194,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 267 modules, 405466 bytes minified
+demo/3d web gpu worker: 342 modules, 484108 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -1745,6 +2258,8 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
+  src/backends/pixels/2d/spritePixelPassSettings.ts
+  src/backends/pixels/2d/spritePixelRasterizer.ts
   src/backends/pixels/hudTextSpritePixelPassSystem.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
@@ -1754,10 +2269,11 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
+  src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/schemas.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/uiPixelImages.ts
+  src/backends/pixels/uiPixelPassSystem.ts
+  src/backends/pixels/uiPixelScaleSnappingSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -1861,7 +2377,6 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/engine/rendering/3d/texture.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
-  src/engine/rendering/hudElement.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/presentationStats.ts
   src/engine/rendering/renderBackend.ts
@@ -1880,13 +2395,12 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -1934,7 +2448,81 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
+  src/engine/ui/uiBlocksGameInput.ts
+  src/engine/ui/uiBox.ts
+  src/engine/ui/uiChord.ts
+  src/engine/ui/uiClipboard.ts
+  src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDrawList.ts
+  src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFocus.ts
+  src/engine/ui/uiFocusScope.ts
+  src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusability.ts
+  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
+  src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyboardSystem.ts
+  src/engine/ui/uiLaidOutScroll.ts
+  src/engine/ui/uiLayout.ts
+  src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerDowns.ts
+  src/engine/ui/uiPointerNodes.ts
+  src/engine/ui/uiPointerScrollbars.ts
+  src/engine/ui/uiPointerShape.ts
+  src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiRect.ts
+  src/engine/ui/uiRootOrder.ts
+  src/engine/ui/uiRootSettings.ts
+  src/engine/ui/uiRootSettingsWatch.ts
+  src/engine/ui/uiScale.ts
+  src/engine/ui/uiScaleSnapping.ts
+  src/engine/ui/uiSceneRootOrderWatch.ts
+  src/engine/ui/uiScroll.ts
+  src/engine/ui/uiScrollIntoView.ts
+  src/engine/ui/uiScrollSystem.ts
+  src/engine/ui/uiScrollbarDraw.ts
+  src/engine/ui/uiShortcut.ts
+  src/engine/ui/uiSize.ts
+  src/engine/ui/uiSnapping.ts
+  src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiState.ts
+  src/engine/ui/uiSystemPriorities.ts
+  src/engine/ui/uiTabOrder.ts
+  src/engine/ui/uiText.ts
+  src/engine/ui/uiTextDraw.ts
+  src/engine/ui/uiTextField.ts
+  src/engine/ui/uiTextFieldClipboard.ts
+  src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldHostSystem.ts
+  src/engine/ui/uiTextFieldKeys.ts
+  src/engine/ui/uiTextFieldShown.ts
+  src/engine/ui/uiTextFieldState.ts
+  src/engine/ui/uiTextFieldSystem.ts
+  src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
@@ -1949,7 +2537,7 @@ demo/3d web gpu worker: 267 modules, 405466 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 290 modules, 364114 bytes minified
+demo/swarm terminal cells main: 291 modules, 365448 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2164,6 +2752,7 @@ demo/swarm terminal cells main: 290 modules, 364114 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
@@ -2273,7 +2862,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 286 modules, 357637 bytes minified
+demo/swarm web cells worker: 287 modules, 358971 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2488,6 +3077,7 @@ demo/swarm web cells worker: 286 modules, 357637 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
@@ -2580,7 +3170,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 289 modules, 357640 bytes minified
+demo/swarm web pixels worker: 290 modules, 358562 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2798,6 +3388,7 @@ demo/swarm web pixels worker: 289 modules, 357640 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts
@@ -2890,7 +3481,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 319 modules, 408827 bytes minified
+demo/swarm web gpu worker: 320 modules, 409749 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3137,6 +3728,7 @@ demo/swarm web gpu worker: 319 modules, 408827 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiChord.ts

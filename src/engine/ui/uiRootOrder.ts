@@ -1,6 +1,7 @@
 import {getEntityCreationOrder, NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
 import {childEntitiesOf, orderedSceneRoots, parentEntityOf} from "../scene/sceneHierarchy";
+import {UiAncestorEnabledWatch} from "./uiAncestorEnabledWatch";
 import {UiRect} from "./uiRect";
 import {UiRootSettings} from "./uiRootSettings";
 
@@ -11,6 +12,7 @@ export class UiRootEntry {
     public readonly settings = new UiRootSettings();
     public readonly hierarchyPath: number[] = [];
     public sceneRoot: Entity = NULL_ENTITY;
+    public underDisabledAncestor = false;
 
     public constructor(public readonly slot: number, public readonly entity: Entity) {
     }
@@ -58,13 +60,19 @@ export class UiRootOrder {
     private readonly _visited = new Set<Entity>();
     private readonly _sceneRoots = new Set<Entity>();
     private readonly _sceneRootRanks = new Map<Entity, number>();
+    private readonly _ancestorsEnabled = new UiAncestorEnabledWatch();
 
     public get roots(): readonly UiRootEntry[] {
         return this._roots;
     }
 
+    public ancestorEnabledChanged(world: World): boolean {
+        return this._ancestorsEnabled.changed(world);
+    }
+
     public clear(): void {
         this._roots.length = 0;
+        this._ancestorsEnabled.clear();
     }
 
     public add(slot: number, entity: Entity): void {
@@ -77,6 +85,7 @@ export class UiRootOrder {
             this.walkAncestors(world, root);
             this._sceneRoots.add(root.sceneRoot);
         }
+        this.dropRootsUnderDisabledAncestors();
         this.rankSceneRoots(world);
         for (const root of this._roots) {
             root.hierarchyPath.push(this._sceneRootRanks.get(root.sceneRoot)!);
@@ -95,11 +104,21 @@ export class UiRootOrder {
         for (let parent = parentEntityOf(world, entity); parent !== undefined && !visited.has(parent); parent = parentEntityOf(world, entity)) {
             inheriting = inheriting && !isUiNode(world, parent);
             if (inheriting) settings.inheritFrom(world, parent);
+            if (!this._ancestorsEnabled.record(world, parent)) root.underDisabledAncestor = true;
             path.push(siblingIndexOf(world, parent, entity));
             visited.add(parent);
             entity = parent;
         }
         root.sceneRoot = entity;
+    }
+
+    private dropRootsUnderDisabledAncestors(): void {
+        const roots = this._roots;
+        let kept = 0;
+        for (const root of roots) {
+            if (!root.underDisabledAncestor) roots[kept++] = root;
+        }
+        roots.length = kept;
     }
 
     private rankSceneRoots(world: World): void {
