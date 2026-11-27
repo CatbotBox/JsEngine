@@ -2,31 +2,25 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
-import {Children, Parent} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {Children} from "@jsengine/engine/translation";
+import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingKind, SwarmSettingsMenu, SwarmSettingValue} from "./components";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
+import type {SwarmSetting} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, requirePrefab} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import {readSetting, steppedSetting, writeSetting} from "./settingPath";
 import type {SettingValue} from "./settingPath";
+import {requireSettingOf, settingOf} from "./settingRows";
+import {CONFIG_NAME, SettingValues} from "./settingValues";
 
-const CONFIG_NAME = "SwarmConfig";
 const SETTINGS_PREFAB_FIELD = "menu.settingsPrefab";
-const TOGGLED_ON_TEXT = "ON";
-const TOGGLED_OFF_TEXT = "OFF";
-const UNSET_TEXT = "-";
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_CHILDREN: readonly Entity[] = [];
-
-function formatSetting(setting: Readonly<SwarmSetting>, value: SettingValue): string {
-    if (setting.kind === SwarmSettingKind.Toggle) return value === undefined ? TOGGLED_OFF_TEXT : TOGGLED_ON_TEXT;
-    return value === undefined ? UNSET_TEXT : value.toFixed(setting.decimals);
-}
 
 function changedSetting(setting: Readonly<SwarmSetting>, action: SwarmSettingAction, value: SettingValue): SettingValue {
     const current = value ?? setting.min;
@@ -44,9 +38,8 @@ function changedSetting(setting: Readonly<SwarmSetting>, action: SwarmSettingAct
 
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _values = this.createEntityQuery([SwarmSettingValue, UiText]);
     private _actions!: SwarmActions;
-    private readonly _shownValues = new Map<Entity, SettingValue>();
+    private _values!: SettingValues;
     private _focusPending = false;
 
     override priority(): number {
@@ -57,6 +50,7 @@ export class SwarmSettingsMenuSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this._actions = swarmActionsOf(this.world);
+        this._values = new SettingValues(this.world);
     }
 
     onUpdate(): void {
@@ -65,12 +59,13 @@ export class SwarmSettingsMenuSystem extends System {
             if (this.opensMenu(input)) this.openMenu();
             return;
         }
+        this._values.applySubmits();
         if (input.actionPressed(this._actions.OpenSettings) || input.actionPressed(this._actions.CloseSettings) || this.applyClicks()) {
             this.closeMenu();
             return;
         }
         if (this._focusPending) this.focusFirstRowButton();
-        this.refreshValues();
+        this._values.refresh();
     }
 
     private opensMenu(input: Input): boolean {
@@ -111,13 +106,13 @@ export class SwarmSettingsMenuSystem extends System {
     private isRowButton(entity: Entity): boolean {
         const entityManager = this.world.entityManager;
         const focusableButton = entityManager.hasComponent(entity, SwarmSettingButton) && entityManager.hasComponent(entity, UiFocusable);
-        return focusableButton && this.settingOf(entity) !== undefined;
+        return focusableButton && settingOf(entityManager, entity) !== undefined;
     }
 
     private closeMenu(): void {
         const buffer = commandBufferOf(this.world);
         this._menus.stream({read: {menu: SwarmSettingsMenu}}, {includeEntity: true}).consume(({entity}) => this.destroyHierarchy(buffer, entity));
-        this._shownValues.clear();
+        this._values.forget();
         this._focusPending = false;
     }
 
@@ -163,34 +158,8 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private changeSetting(button: Entity, action: SwarmSettingAction): void {
-        const setting = this.requireSettingOf(button);
+        const setting = requireSettingOf(this.world.entityManager, button);
         const config = this.world.resources.get(SwarmConfig);
         writeSetting(config, setting.field, CONFIG_NAME, changedSetting(setting, action, readSetting(config, setting.field, CONFIG_NAME)));
-    }
-
-    private refreshValues(): void {
-        const config = this.world.resources.get(SwarmConfig);
-        this._values.stream({read: {value: SwarmSettingValue}}, {includeEntity: true}).consume(({entity}) => {
-            const setting = this.requireSettingOf(entity);
-            const value = readSetting(config, setting.field, CONFIG_NAME);
-            if (this._shownValues.has(entity) && this._shownValues.get(entity) === value) return;
-            this._shownValues.set(entity, value);
-            this.world.entityManager.getComponent<UiText>(entity, UiText)!.text = formatSetting(setting, value);
-        });
-    }
-
-    private requireSettingOf(entity: Entity): SwarmSetting {
-        const setting = this.settingOf(entity);
-        if (setting !== undefined) return setting;
-        throw new Error(`"${this.world.entityManager.nameOf(entity) ?? entity}" in the settings menu sits in no SwarmSetting row`);
-    }
-
-    private settingOf(entity: Entity): SwarmSetting | undefined {
-        const entityManager = this.world.entityManager;
-        for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
-            const setting = entityManager.getComponent<SwarmSetting>(node, SwarmSetting);
-            if (setting !== undefined) return setting;
-        }
-        return undefined;
     }
 }

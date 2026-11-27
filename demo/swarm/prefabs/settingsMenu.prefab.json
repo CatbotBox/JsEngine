@@ -91,6 +91,91 @@
       }
     },
     {
+      "id": 67,
+      "name": "setting.pilotName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "SwarmSetting": {
+          "field": "pilotName",
+          "kind": "Text",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "pilotName.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiText": {
+          "text": "pilot name",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "pilotName.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "name",
+          "maxLength": 12,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 5,
       "name": "setting.randomSeed",
       "enabled": true,
@@ -105,12 +190,12 @@
         },
         "SwarmSetting": {
           "field": "randomSeed",
-          "kind": "Toggle",
+          "kind": "OptionalInteger",
           "step": 0,
           "min": 0,
-          "max": 0,
+          "max": 4294967295,
           "decimals": 0,
-          "toggledOnValue": 20261113
+          "toggledOnValue": 0
         }
       }
     },
@@ -123,7 +208,7 @@
           "entity": 5
         },
         "UiText": {
-          "text": "fixed seed",
+          "text": "seed",
           "foreground": {
             "palette": 15
           }
@@ -142,53 +227,37 @@
         "Parent": {
           "entity": 5
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "random",
+          "maxLength": 10,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
-        },
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 8,
-      "name": "randomSeed.toggle",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 5
-        },
-        "UiText": {
-          "text": "[toggle]",
-          "foreground": {
-            "palette": 14
-          }
+          "width": 12
         },
         "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
+          "background": {
             "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
           },
           "focusedBackground": {
             "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Toggle"
-        }
+        "SwarmSettingValue": {}
       }
     },
     {
@@ -243,16 +312,35 @@
         "Parent": {
           "entity": 9
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -379,16 +467,35 @@
         "Parent": {
           "entity": 14
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -515,16 +622,35 @@
         "Parent": {
           "entity": 19
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -651,16 +777,35 @@
         "Parent": {
           "entity": 24
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -787,16 +932,35 @@
         "Parent": {
           "entity": 29
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -923,16 +1087,35 @@
         "Parent": {
           "entity": 34
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -1059,16 +1242,35 @@
         "Parent": {
           "entity": 39
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -1195,16 +1397,35 @@
         "Parent": {
           "entity": 44
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -1331,16 +1552,35 @@
         "Parent": {
           "entity": 49
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -1467,16 +1707,35 @@
         "Parent": {
           "entity": 54
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }
@@ -1603,16 +1862,35 @@
         "Parent": {
           "entity": 59
         },
-        "UiText": {
+        "UiTextField": {
           "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
           "foreground": {
             "palette": 11
           },
-          "alignX": "end"
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
         },
         "SwarmSettingValue": {}
       }

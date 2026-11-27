@@ -51,6 +51,8 @@ import {
     UI_SIZE_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
 } from "../ui/schemas";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
@@ -97,6 +99,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_SIZE_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
@@ -113,6 +116,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     SCREEN_SIZE_SCHEMA_ENTRY,
     UI_RECT_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
     FRAME_LOOP_SETTINGS_SCHEMA_ENTRY,
     MESH_RENDER_SETTINGS_SCHEMA_ENTRY,
     ACTIVE_SCENE_SCHEMA_ENTRY,

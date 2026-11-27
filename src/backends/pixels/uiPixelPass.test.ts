@@ -21,6 +21,8 @@ import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/uiScroll";
 import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
+import {UiTextField} from "../../engine/ui/uiTextField";
+import {UiFocus} from "../../engine/ui/uiFocus";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -63,6 +65,12 @@ const MAGENTA_RGB = resolveTextColorRgb(TextColor.MAGENTA, BACKGROUND_RGB);
 const BORDER_RGB = resolveTextColorRgb(TextColor.BRIGHT_WHITE, BACKGROUND_RGB);
 const THUMB_RGB = resolveTextColorRgb(TextColor.WHITE, BACKGROUND_RGB);
 const TRACK_RGB = resolveTextColorRgb(TextColor.BRIGHT_BLACK, BACKGROUND_RGB);
+const CARET_RGB = resolveTextColorRgb(TextColor.BRIGHT_YELLOW, BACKGROUND_RGB);
+const FIELD_TEXT = "ab";
+const FIELD_WIDTH = 6;
+const NARROW_PANEL_WIDTH = 2;
+const FOCUSED = true;
+const UNFOCUSED = false;
 
 interface Rendered {
     readonly frame: PixelFrame;
@@ -132,12 +140,12 @@ function uiRoot(scale: number): UiRoot {
     return root;
 }
 
-function render(build: (entityManager: EntityManager) => void, overlaysScene: boolean = false): Rendered {
+function render(build: (entityManager: EntityManager, world: World) => void, overlaysScene: boolean = false): Rendered {
     const presenter = Object.assign(new MemoryPixelPresenter(SIZE), {overlaysScene});
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, [...PIXELS_HUD_TEXT_PASSES, ...PIXELS_UI_PASSES]);
     world.entityManager.createEntity("camera", [new Camera()]);
-    build(world.entityManager);
+    build(world.entityManager, world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return {frame: presenter.lastFrame!, world};
 }
@@ -298,5 +306,44 @@ describe("UiPixelPassSystem", () => {
         expect([...rgbsIn(frame, barLeft, thumbBottom, barRight, trackBottom)]).toEqual([TRACK_RGB]);
         expect([...rgbsIn(frame, barLeft - UNIT_WIDTH_PX, 0, barLeft, trackBottom)]).toEqual([BACKGROUND_RGB]);
         expect(glyphMatchesFont(frame, "i", 0, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    function renderField(focused: boolean, panelWidth: number = FIELD_WIDTH): Rendered {
+        return render((em, world) => {
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiRoot(1), rootLayout]);
+            const panelLayout = new UiLayout();
+            panelLayout.align = "start";
+            panelLayout.clip = true;
+            const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
+            const textField = new UiTextField();
+            textField.text = FIELD_TEXT;
+            textField.foreground = TextColor.RED;
+            textField.caretColor = TextColor.BRIGHT_YELLOW;
+            textField.selectOnFocus = false;
+            const field = em.createEntity("field", [textField, fixedWidth(FIELD_WIDTH)]);
+            attach(em, root, [panel]);
+            attach(em, panel, [field]);
+            if (focused) world.resources.getOrCreate(UiFocus).focus(field);
+        });
+    }
+
+    test("a focused field's caret is a one-pixel bar of full glyph height at its column's left edge, in a tile marked drawn", () => {
+        const {frame, world} = renderField(FOCUSED);
+        const caretLeft = FIELD_TEXT.length * UNIT_WIDTH_PX;
+        expect([...rgbsIn(frame, caretLeft, 0, caretLeft + 1, UNIT_HEIGHT_PX)]).toEqual([CARET_RGB]);
+        expect([...rgbsIn(frame, caretLeft + 1, 0, FIELD_WIDTH * UNIT_WIDTH_PX, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+        expect([...rgbsIn(frame, caretLeft, UNIT_HEIGHT_PX, caretLeft + 1, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+        expect(glyphMatchesFont(frame, "b", UNIT_WIDTH_PX, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        const tiles = world.resources.get(PixelFramebuffer).drawnTiles;
+        expect(tiles.drawn[Math.floor(caretLeft / DRAWN_TILE_SIZE_PX)]).toBe(DRAWN);
+    });
+
+    test("an unfocused field draws no caret, and a caret outside its clip is not drawn", () => {
+        expect(rgbsIn(renderField(UNFOCUSED).frame, 0, 0, SIZE.widthPx, SIZE.heightPx).has(CARET_RGB)).toBe(false);
+        const clipped = renderField(FOCUSED, NARROW_PANEL_WIDTH).frame;
+        expect(rgbsIn(clipped, 0, 0, SIZE.widthPx, SIZE.heightPx).has(CARET_RGB)).toBe(false);
+        expect([...rgbsIn(clipped, NARROW_PANEL_WIDTH * UNIT_WIDTH_PX, 0, SIZE.widthPx, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
     });
 });

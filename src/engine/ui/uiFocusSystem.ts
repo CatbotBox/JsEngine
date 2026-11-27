@@ -4,6 +4,7 @@ import {Input} from "../input/input";
 import {UiEvents} from "./uiEvents";
 import {KEYBOARD_FOCUS, POINTER_FOCUS, UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
+import {focusSettingsOf, TEXT_FIELD_FOCUS} from "./uiFocusability";
 import {UiFocusScope} from "./uiFocusScope";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
@@ -14,6 +15,7 @@ import {scrollIntoView} from "./uiScrollIntoView";
 import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
 import {UI_FOCUS_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal, NO_TAB_STOP, UiTabOrder} from "./uiTabOrder";
+import {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const NO_TREE_VERSION = -1;
@@ -21,6 +23,7 @@ const NO_POSITION = 0;
 
 export class UiFocusSystem extends System {
     private readonly _focusables = this.createEntityQuery([UiFocusable]);
+    private readonly _implicitFocusables = this.createEntityQuery([UiTextField], [UiFocusable]);
     private readonly _scrolls = this.createEntityQuery([UiScroll, UiRect]);
     private readonly _tabOrder = new UiTabOrder();
     private _observed: Entity = NULL_ENTITY;
@@ -78,7 +81,7 @@ export class UiFocusSystem extends System {
 
     private canHoldFocus(entity: Entity): boolean {
         const entityManager = this.entityManager;
-        const enabledFocusable = entityManager.exists(entity) && entityManager.isEnabled(entity) && entityManager.hasComponent(entity, UiFocusable);
+        const enabledFocusable = entityManager.exists(entity) && entityManager.isEnabled(entity) && focusSettingsOf(entityManager, entity) !== undefined;
         return enabledFocusable && entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true;
     }
 
@@ -93,13 +96,13 @@ export class UiFocusSystem extends System {
     private nearestFocusable(tree: UiTreeIndex, origin: number): Entity {
         if (origin === NOT_IN_TREE) return NULL_ENTITY;
         for (let node = origin; node !== NO_PARENT_INDEX; node = tree.parentIndex[node]) {
-            if (this.entityManager.hasComponent(tree.entities[node], UiFocusable)) return tree.entities[node];
+            if (focusSettingsOf(this.entityManager, tree.entities[node]) !== undefined) return tree.entities[node];
         }
         return NULL_ENTITY;
     }
 
     private focusesOnClick(entity: Entity): boolean {
-        return this.entityManager.getComponent<UiFocusable>(entity, UiFocusable)!.focusOnClick && this.canHoldFocus(entity);
+        return focusSettingsOf(this.entityManager, entity)!.focusOnClick && this.canHoldFocus(entity);
     }
 
     private traverse(focus: UiFocus, tree: UiTreeIndex, input: Input): boolean {
@@ -129,6 +132,10 @@ export class UiFocusSystem extends System {
                 const node = tree.indexOf(entity);
                 if (node !== NOT_IN_TREE && interactable?.disabled !== true) order.add(node, focusable.tabIndex);
             });
+        this._implicitFocusables.stream({optional: {interactable: UiInteractable}}, {includeEntity: true}).consume(({entity, interactable}) => {
+            const node = tree.indexOf(entity);
+            if (node !== NOT_IN_TREE && interactable?.disabled !== true) order.add(node, TEXT_FIELD_FOCUS.tabIndex);
+        });
     }
 
     private scopeOf(tree: UiTreeIndex, node: number): number {

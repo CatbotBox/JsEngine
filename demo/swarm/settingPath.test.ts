@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {readSetting, roundToDecimals, steppedSetting, writeSetting} from "./settingPath";
+import {readSetting, readTextSetting, roundToDecimals, steppedSetting, writeSetting, writeTextSetting} from "./settingPath";
 
 const ROOT_NAME = "Tuning";
 const STEP = 0.05;
@@ -40,5 +40,14 @@ describe("setting paths", () => {
         expect(steppedSetting(9, 1, 1, 9, NO_DECIMALS)).toBe(9);
         expect(Number.isInteger(steppedSetting(2.6, 1, 0, 9, NO_DECIMALS))).toBe(true);
         expect(roundToDecimals(0.1 + 0.2, TWO_DECIMALS)).toBe(0.3);
+    });
+
+    test("text settings read and write string fields, and a path to a non-text field throws", () => {
+        const root = tuning();
+        expect(readTextSetting(root, "ship.name", ROOT_NAME)).toBe("ship");
+        writeTextSetting(root, "ship.name", ROOT_NAME, "ace");
+        expect(root.ship.name).toBe("ace");
+        expect(() => readTextSetting(root, "ship.lives", ROOT_NAME)).toThrow(`"ship.lives" names no text field of ${ROOT_NAME}`);
+        expect(() => writeTextSetting(root, "seed", ROOT_NAME, "x")).toThrow(`"seed" names no text field of ${ROOT_NAME}`);
     });
 });

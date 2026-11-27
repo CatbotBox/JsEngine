@@ -28,7 +28,8 @@ import {
     UI_DRAW_Y,
     UiDrawList,
 } from "./uiDrawList";
-import {ELLIPSIS_CODE_POINT, UiDrawListSystem} from "./uiDrawListSystem";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiRoot} from "./uiRoot";

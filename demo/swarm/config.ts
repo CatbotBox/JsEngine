@@ -120,6 +120,7 @@ export class SettingsMenuConfig {
 }
 
 export class SwarmConfig extends Resource {
+    public pilotName = "";
     public randomSeed: Int | undefined = undefined;
     public maxSimulationStepMs = 0;
     public arena = new ArenaConfig();

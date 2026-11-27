@@ -5,6 +5,7 @@ import type {UiBorderStyle} from "./layout/flexStyle";
 export const UI_DRAW_FILL = 0;
 export const UI_DRAW_BORDER = 1;
 export const UI_DRAW_TEXT = 2;
+export const UI_DRAW_CARET = 3;
 
 export const UI_BORDER_NONE = 0;
 export const UI_BORDER_SINGLE = 1;
@@ -33,6 +34,7 @@ const INITIAL_CAPACITY_GLYPHS = 64;
 const CAPACITY_GROWTH_FACTOR = 2;
 const NO_GLYPHS = 0;
 const TEXT_HEIGHT_UNITS = 1;
+const CARET_WIDTH_UNITS = 1;
 const NO_ROOT = -1;
 const NO_OPEN_TEXT = -1;
 
@@ -149,6 +151,10 @@ export class UiDrawList extends Resource {
     public border(x: number, y: number, width: number, height: number, style: UiBorderStyle, color: TextColor): void {
         const command = this.append(UI_DRAW_BORDER, x, y, width, height, color);
         this._borders[command] = BORDER_CODES[style];
+    }
+
+    public caret(x: number, y: number, color: TextColor): void {
+        this.append(UI_DRAW_CARET, x, y, CARET_WIDTH_UNITS, TEXT_HEIGHT_UNITS, color);
     }
 
     public beginText(x: number, y: number, foreground: TextColor): void {

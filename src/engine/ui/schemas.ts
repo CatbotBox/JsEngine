@@ -16,6 +16,8 @@ import {UiShortcut} from "./uiShortcut";
 import {UiSize} from "./uiSize";
 import {UiState} from "./uiState";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
+import {UiTextFieldState} from "./uiTextFieldState";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -92,4 +94,16 @@ export const UI_FOCUS_SCOPE_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_SHORTCUT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiShortcut, "UiShortcut").string("chord").string("name").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TEXT_FIELD_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTextField, "UiTextField").string("text").string("placeholder").integer("maxLength").boolean("selectOnFocus")
+        .textColor("foreground").textColor("placeholderColor").textColor("selectionBackground").textColor("caretColor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTextFieldState, "UiTextFieldState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

@@ -2,9 +2,11 @@ import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexScrollbars} from "./flexScrollbars";
 import {borderInsetOf} from "./flexStyle";
-import type {FlexBoxStyle, FlexContainerStyle, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
+import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
 import {clampScrollOffset, maxScrollOffset, NO_SCROLLBAR_UNITS, SCROLLBAR_THICKNESS_UNITS, scrollbarReservation, scrollbarThumbLength, scrollbarThumbStart} from "./scrollbarGeometry";
 import {measureTextExtent} from "../text/textColumns";
+import type {TextExtent} from "../text/textColumns";
+import {TEXT_FIELD_LINES, textFieldFitColumns} from "../text/textFieldGeometry";
 import {wrapTextLines} from "../text/wrapTextLines";
 
 export interface FlexLayoutTree {
@@ -14,6 +16,7 @@ export interface FlexLayoutTree {
     readonly sizes: readonly (FlexSizeStyle | undefined)[];
     readonly offsets: readonly (FlexOffsetStyle | undefined)[];
     readonly texts: readonly (FlexTextContent | undefined)[];
+    readonly fields: readonly (FlexFieldContent | undefined)[];
     readonly scrolls: readonly (FlexScrollStyle | undefined)[];
     readonly boxes: readonly (FlexBoxStyle | undefined)[];
 }
@@ -100,6 +103,12 @@ function anchorOn(offset: FlexOffsetStyle, axis: Axis): number {
 
 function displacementOn(offset: FlexOffsetStyle, axis: Axis): number {
     return axis === AXIS_X ? offset.x : offset.y;
+}
+
+function contentSizeOn(textExtent: TextExtent | undefined, field: FlexFieldContent | undefined, axis: Axis): number {
+    const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
+    if (field === undefined) return textSize;
+    return Math.max(textSize, axis === AXIS_X ? textFieldFitColumns(field.text, field.placeholder) : TEXT_FIELD_LINES);
 }
 
 function alignedStart(align: UiAlign, freeSpace: number): number {
@@ -232,9 +241,9 @@ export class FlexLayout {
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
         const textExtent = text === undefined ? undefined : measureTextExtent(text.text);
+        const field = tree.fields[node];
         for (const axis of AXES) {
-            const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
-            const inner = Math.max(this._stack[axis][node], textSize);
+            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, field, axis));
             const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = clampOn(size, axis, preferred);
         }

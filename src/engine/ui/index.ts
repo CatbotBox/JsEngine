@@ -3,6 +3,9 @@ export {UiLayout} from "./uiLayout";
 export {UiSize} from "./uiSize";
 export {UiOffset} from "./uiOffset";
 export {UiText} from "./uiText";
+export {UiTextField} from "./uiTextField";
+export {UiTextFieldState} from "./uiTextFieldState";
+export {UiTextFieldSystem} from "./uiTextFieldSystem";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
@@ -10,6 +13,8 @@ export {UiTabOrder, NO_TAB_STOP, isTabTraversal} from "./uiTabOrder";
 export {UiBox, uiBoxBackground, uiBoxBorderColor, uiBoxDrawsInAnyState} from "./uiBox";
 export {UiInteractable} from "./uiInteractable";
 export {UiFocusable, TREE_ORDER_TAB_INDEX} from "./uiFocusable";
+export {focusSettingsOf, TEXT_FIELD_FOCUS} from "./uiFocusability";
+export type {UiFocusSettings} from "./uiFocusability";
 export {UiFocusScope} from "./uiFocusScope";
 export {UiShortcut} from "./uiShortcut";
 export {UiFocus, KEYBOARD_FOCUS, POINTER_FOCUS} from "./uiFocus";
@@ -53,12 +58,15 @@ export {
     UI_POINTER_PRIORITY,
     UI_SCALE_SNAPPING_PRIORITY,
     UI_SCROLL_PRIORITY,
+    UI_TEXT_FIELD_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UiPointerSystem, DOUBLE_CLICK_MAX_DISTANCE_UNITS, DOUBLE_CLICK_MAX_INTERVAL_MS} from "./uiPointerSystem";
 export {UiEvents, UiEventRecord} from "./uiEvents";
 export type {
     UiBlurEvent,
+    UiCancelEvent,
+    UiChangeEvent,
     UiButtonEvent,
     UiClickEvent,
     UiDoubleClickEvent,
@@ -74,6 +82,7 @@ export type {
     UiPressEvent,
     UiReleaseEvent,
     UiShortcutEvent,
+    UiSubmitEvent,
     UiWheelEvent,
 } from "./uiEvents";
 export {UiScaleSnapping, REQUESTED_UI_SCALE_RULE} from "./uiScaleSnapping";
@@ -86,6 +95,7 @@ export {
     UI_BORDER_SINGLE,
     UI_BORDER_THICK,
     UI_DRAW_BORDER,
+    UI_DRAW_CARET,
     UI_DRAW_CLIP_BOTTOM,
     UI_DRAW_CLIP_LEFT,
     UI_DRAW_CLIP_RIGHT,
@@ -98,7 +108,8 @@ export {
     UI_DRAW_X,
     UI_DRAW_Y,
 } from "./uiDrawList";
-export {UiDrawListSystem, ELLIPSIS_CODE_POINT} from "./uiDrawListSystem";
+export {UiDrawListSystem} from "./uiDrawListSystem";
+export {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 export {FlexLayout, DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE} from "./layout/flexLayout";
 export type {FlexLayoutTree} from "./layout/flexLayout";
 export {FlexScrollbars} from "./layout/flexScrollbars";
@@ -135,6 +146,7 @@ export {
 export type {
     FlexBoxStyle,
     FlexContainerStyle,
+    FlexFieldContent,
     FlexOffsetStyle,
     FlexScrollStyle,
     FlexSizeStyle,
@@ -150,7 +162,10 @@ export type {
     UiTextOverflow,
     UiTextWrap,
 } from "./layout/flexStyle";
-export {glyphColumnsOf, lineColumns, measureTextExtent, textLines} from "./text/textColumns";
+export {glyphColumnsOf, lineColumns, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
+export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing, UNLIMITED_LENGTH} from "./text/textEditing";
+export {MAX_UNDO_STEPS} from "./text/textEditHistory";
+export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
 export {
@@ -167,4 +182,6 @@ export {
     UI_SIZE_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
 } from "./schemas";

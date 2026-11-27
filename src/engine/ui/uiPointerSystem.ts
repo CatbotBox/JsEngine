@@ -1,7 +1,7 @@
 import {NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {Input} from "../input/input";
-import type {InputEvent} from "../input/inputEvent";
+import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
@@ -35,6 +35,8 @@ import {UiScrollSystem} from "./uiScrollSystem";
 import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_BITS, UiState} from "./uiState";
 import {UI_POINTER_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
+import {UiTextFieldSystem} from "./uiTextFieldSystem";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 export const DOUBLE_CLICK_MAX_INTERVAL_MS = 500;
@@ -56,6 +58,7 @@ const WATCHED_NODE_COMPONENTS = {
     box: UiBox,
     text: UiText,
     root: UiRoot,
+    textField: UiTextField,
 };
 
 const GATHERED_COMPONENTS = {
@@ -64,6 +67,7 @@ const GATHERED_COMPONENTS = {
     box: UiBox,
     text: UiText,
     root: UiRoot,
+    textField: UiTextField,
 };
 
 function buttonBit(button: PointerButton): number {
@@ -147,6 +151,7 @@ export class UiPointerSystem extends System {
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiScrollSystem);
         this.world.ensureSystemExists(UiFocusSystem);
+        this.world.ensureSystemExists(UiTextFieldSystem);
         this.world.ensureSystemExists(UiKeyboardSystem);
     }
 
@@ -200,7 +205,7 @@ export class UiPointerSystem extends System {
                     break;
                 case "pointerDown":
                     this.moveTo(event.x, event.y);
-                    this.press(event.button);
+                    this.press(event.button, event);
                     break;
                 case "pointerUp":
                     this.moveTo(event.x, event.y);
@@ -324,7 +329,7 @@ export class UiPointerSystem extends System {
         event.dy = dy;
     }
 
-    private press(button: PointerButton): void {
+    private press(button: PointerButton, modifiers: Modifiers): void {
         const bit = buttonBit(button);
         if ((this._buttons & bit) !== NO_BUTTONS) return;
         if (this._buttons === NO_BUTTONS) this.beginGesture();
@@ -341,7 +346,9 @@ export class UiPointerSystem extends System {
         this._pressScales[button] = this._hoverScale;
         if (this._dragTarget === NULL_ENTITY) this.captureDrag(button);
         const event = this.emit("press", pressTarget, this._hoverScale);
-        if (event !== undefined) event.button = button;
+        if (event === undefined) return;
+        event.button = button;
+        event.setModifiers(modifiers);
     }
 
     private captureDrag(button: PointerButton): void {
