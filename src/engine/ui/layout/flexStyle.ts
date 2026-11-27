@@ -52,6 +52,15 @@ export interface FlexFieldContent {
     readonly placeholder: string;
 }
 
+export interface FlexImageSize {
+    readonly sizeX: number;
+    readonly sizeY: number;
+}
+
+export interface FlexImageContent {
+    readonly image: FlexImageSize | undefined;
+}
+
 export interface FlexBoxStyle {
     readonly border: UiBorderStyle;
 }

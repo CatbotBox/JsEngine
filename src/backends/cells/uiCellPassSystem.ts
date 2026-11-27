@@ -15,6 +15,7 @@ import {
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
+    UI_DRAW_IMAGE,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -31,6 +32,8 @@ import {caretGlyphColor} from "./caretGlyphColor";
 import {CellGrid} from "./cellGrid";
 import type {ScreenBuffer} from "./cellGrid";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
+import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
+import {UiCellImages} from "./uiCellImages";
 
 const PRIORITY_AFTER_HUD_TEXT = 101;
 const UI_DEPTH = -Infinity;
@@ -73,8 +76,10 @@ export class UiCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
+    private readonly _spriteSettings = this.createEntityQuery([SpriteCellPassSettings]);
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
+    private readonly _images = new UiCellImages();
 
     override systemGroup() {
         return CellRenderSystemGroup;
@@ -97,6 +102,7 @@ export class UiCellPassSystem extends System {
         if (grid === undefined || list === undefined) return;
         const screen = grid.screenBuffer;
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
+        this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
             const unit = scales[roots[command]];
@@ -111,11 +117,19 @@ export class UiCellPassSystem extends System {
                 this.drawText(screen, list, command, unit, color);
                 continue;
             }
+            if (kind === UI_DRAW_IMAGE) {
+                this._images.draw(screen, this.spriteSettings(), list, command, unit, clip);
+                continue;
+            }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unit, unit);
             if (kind === UI_DRAW_CARET) this.drawCaret(screen, rect.left, rect.top, color);
             else if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
             else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command]), color);
         }
+    }
+
+    private spriteSettings(): SpriteCellPassSettings | undefined {
+        return this._spriteSettings.tryGetSingleton({settings: SpriteCellPassSettings})?.settings;
     }
 
     private fill(screen: ScreenBuffer, rect: SnappedUiRect, color: TextColor): void {

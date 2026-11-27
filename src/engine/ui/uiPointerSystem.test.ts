@@ -14,12 +14,14 @@ import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {TextColor} from "../rendering/textColor";
+import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
 import {UiHost} from "./uiHost";
+import {UiImage} from "./uiImage";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
@@ -225,6 +227,35 @@ describe("UiPointerSystem", () => {
         expect([nameOf(click.origin), click.x, click.y]).toEqual(["okLabel", 3, 3]);
         expect(frame(down(5, 4), up(5, 4)).at(-1)).toBe("click ok");
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("ok");
+    });
+
+    test("an image is drawn, so it is the origin of a click on it, and a UiImage without one is not", () => {
+        const image = new UiImage();
+        image.image = SpriteImage.solid(4, 2, 0xFFFFFF);
+        const icon = named("icon", [image]);
+        const blank = named("blank", [new UiImage(), ...placed({x: 5, y: 0, width: 3, height: 1})]);
+        const layout = new UiLayout();
+        layout.align = "start";
+        const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true}), layout]);
+        attach(entityManager, target, [icon, blank]);
+        root = rootWith("root", {}, [target]);
+        settle();
+        frame(down(1, 0), up(1, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("icon");
+        frame(down(5, 0), up(5, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("target");
+    });
+
+    test("a text with a background is drawn even when empty, so it is the origin of a click on it", () => {
+        const text = new UiText();
+        text.background = TextColor.BLUE;
+        const swatch = named("swatch", [text, ...placed({x: 0, y: 0, width: 3, height: 1})]);
+        const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true})]);
+        attach(entityManager, target, [swatch]);
+        root = rootWith("root", {}, [target]);
+        settle();
+        frame(down(1, 0), up(1, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("swatch");
     });
 
     test("a node's clip rect bounds where it can be hit", () => {

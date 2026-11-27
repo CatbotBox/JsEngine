@@ -8,6 +8,7 @@ import {UiBox} from "./uiBox";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
+import {UiImage} from "./uiImage";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
@@ -60,8 +61,13 @@ export const UI_OFFSET_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TEXT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiText, "UiText").string("text").textColor("foreground").enum("wrap", UI_TEXT_WRAPS)
+    build: () => componentSchema(UiText, "UiText").string("text").textColor("foreground").textColor("background").enum("wrap", UI_TEXT_WRAPS)
         .enum("overflow", UI_TEXT_OVERFLOWS).enum("alignX", UI_TEXT_ALIGNS).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiImage, "UiImage").spriteImage("image").rgb("tint").number("opacity").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {

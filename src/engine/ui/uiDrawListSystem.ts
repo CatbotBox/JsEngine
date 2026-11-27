@@ -5,6 +5,7 @@ import type {FlexContainerStyle} from "./layout/flexStyle";
 import {UiBox, uiBoxBackground, uiBoxBorderColor} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
 import {UiDrawList} from "./uiDrawList";
+import {UiImage} from "./uiImage";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiPointerSystem} from "./uiPointerSystem";
@@ -29,6 +30,7 @@ const CAPACITY_GROWTH_FACTOR = 2;
 const DRAWN_NODE_COMPONENTS = {
     box: UiBox,
     text: UiText,
+    image: UiImage,
     layout: UiLayout,
     state: UiState,
     scroll: UiScroll,
@@ -39,6 +41,7 @@ const DRAWN_NODE_COMPONENTS = {
 const STYLE_COMPONENTS = {
     box: UiBox,
     text: UiText,
+    image: UiImage,
     state: UiState,
     scroll: UiScroll,
     field: UiTextField,
@@ -58,6 +61,7 @@ export class UiDrawListSystem extends System {
     private _rects = new Float64Array(INITIAL_CAPACITY_NODES * UI_RECT_FLOATS);
     private readonly _boxes: (Readonly<UiBox> | undefined)[] = [];
     private readonly _texts: (Readonly<UiText> | undefined)[] = [];
+    private readonly _images: (Readonly<UiImage> | undefined)[] = [];
     private readonly _layouts: (FlexContainerStyle | undefined)[] = [];
     private readonly _scrolls: (Readonly<UiScroll> | undefined)[] = [];
     private readonly _fields: (Readonly<UiTextField> | undefined)[] = [];
@@ -98,6 +102,7 @@ export class UiDrawListSystem extends System {
         this.ensureCapacity(count);
         resetColumn(this._boxes, count);
         resetColumn(this._texts, count);
+        resetColumn(this._images, count);
         resetColumn(this._layouts, count);
         resetColumn(this._scrolls, count);
         resetColumn(this._fields, count);
@@ -105,7 +110,7 @@ export class UiDrawListSystem extends System {
         this._stateBits.length = count;
         this._stateBits.fill(NO_UI_STATE);
         const rects = this._rects;
-        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, layout, state, scroll, field, fieldState}) => {
+        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, image, layout, state, scroll, field, fieldState}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             const base = node * UI_RECT_FLOATS;
@@ -119,6 +124,7 @@ export class UiDrawListSystem extends System {
             rects[base + UI_RECT_CLIP_BOTTOM] = rect.clipBottom;
             this._boxes[node] = box;
             this._texts[node] = text;
+            this._images[node] = image;
             this._layouts[node] = layout;
             this._scrolls[node] = scroll;
             this._fields[node] = field;
@@ -153,10 +159,11 @@ export class UiDrawListSystem extends System {
         }
         const scroll = this._scrolls[node];
         if (scroll !== undefined) emitScrollbars(list, scroll);
-        const text = this._texts[node], field = this._fields[node], fieldState = this._fieldStates[node];
-        if (text === undefined && field === undefined) return;
+        const text = this._texts[node], image = this._images[node], field = this._fields[node], fieldState = this._fieldStates[node];
+        if (text === undefined && image === undefined && field === undefined) return;
         const content = this._content.measure(x, y, width, height, this._layouts[node], box);
         list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
+        if (image?.image !== undefined) list.image(content.left, content.top, image.image, image.tint, image.opacity);
         if (text !== undefined) emitText(list, text, content);
         if (field !== undefined && fieldState !== undefined) emitTextField(list, field, fieldState, stateBits, content);
     }

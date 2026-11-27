@@ -1,11 +1,14 @@
 import {Resource} from "../core";
-import type {TextColor} from "../rendering/textColor";
+import type {SpriteImage} from "../rendering/2d/spriteImage";
+import {TextColor} from "../rendering/textColor";
 import type {UiBorderStyle} from "./layout/flexStyle";
+import {imageHeightUnits, imageWidthUnits} from "./layout/imageUnits";
 
 export const UI_DRAW_FILL = 0;
 export const UI_DRAW_BORDER = 1;
 export const UI_DRAW_TEXT = 2;
 export const UI_DRAW_CARET = 3;
+export const UI_DRAW_IMAGE = 4;
 
 export const UI_BORDER_NONE = 0;
 export const UI_BORDER_SINGLE = 1;
@@ -37,6 +40,9 @@ const TEXT_HEIGHT_UNITS = 1;
 const CARET_WIDTH_UNITS = 1;
 const NO_ROOT = -1;
 const NO_OPEN_TEXT = -1;
+const NO_OPEN_FILL = -1;
+const NO_TINT = 0;
+const NO_OPACITY = 0;
 
 function grownCapacity(capacity: number, required: number): number {
     let grown = capacity;
@@ -56,6 +62,12 @@ function grownUint8(values: Uint8Array, capacity: number): Uint8Array {
     return next;
 }
 
+function grownFloat64(values: Float64Array, capacity: number): Float64Array {
+    const next = new Float64Array(capacity);
+    next.set(values);
+    return next;
+}
+
 export class UiDrawList extends Resource {
     private _count = 0;
     private _version = 0;
@@ -65,6 +77,9 @@ export class UiDrawList extends Resource {
     private _borders: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
     private _glyphStarts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _glyphCounts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
+    private _tints: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
+    private _opacities: Float64Array = new Float64Array(INITIAL_CAPACITY_COMMANDS);
+    private readonly _images: (SpriteImage | undefined)[] = [];
     private _geometry = new Float64Array(INITIAL_CAPACITY_COMMANDS * UI_DRAW_FLOATS);
     private _glyphs: Int32Array = new Int32Array(INITIAL_CAPACITY_GLYPHS);
     private _glyphTotal = 0;
@@ -75,6 +90,7 @@ export class UiDrawList extends Resource {
     private _clipRight = 0;
     private _clipBottom = 0;
     private _openText = NO_OPEN_TEXT;
+    private _openFill = NO_OPEN_FILL;
 
     public get count(): number {
         return this._count;
@@ -108,6 +124,18 @@ export class UiDrawList extends Resource {
         return this._glyphCounts;
     }
 
+    public get tints(): Int32Array {
+        return this._tints;
+    }
+
+    public get opacities(): Float64Array {
+        return this._opacities;
+    }
+
+    public get images(): readonly (SpriteImage | undefined)[] {
+        return this._images;
+    }
+
     public get geometry(): Float64Array {
         return this._geometry;
     }
@@ -126,6 +154,8 @@ export class UiDrawList extends Resource {
         this._rootScales.length = 0;
         this._root = NO_ROOT;
         this._openText = NO_OPEN_TEXT;
+        this._openFill = NO_OPEN_FILL;
+        this._images.length = 0;
     }
 
     public finish(): void {
@@ -157,9 +187,21 @@ export class UiDrawList extends Resource {
         this.append(UI_DRAW_CARET, x, y, CARET_WIDTH_UNITS, TEXT_HEIGHT_UNITS, color);
     }
 
+    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number): void {
+        const command = this.append(UI_DRAW_IMAGE, x, y, imageWidthUnits(image.sizeX), imageHeightUnits(image.sizeY), TextColor.DEFAULT);
+        this._images[command] = image;
+        this._tints[command] = tint;
+        this._opacities[command] = opacity;
+    }
+
     public beginText(x: number, y: number, foreground: TextColor): void {
-        this._openText = this.append(UI_DRAW_TEXT, x, y, 0, TEXT_HEIGHT_UNITS, foreground);
-        this._glyphStarts[this._openText] = this._glyphTotal;
+        this._openFill = NO_OPEN_FILL;
+        this.openText(x, y, foreground);
+    }
+
+    public beginTextOnBackground(x: number, y: number, foreground: TextColor, background: TextColor): void {
+        this._openFill = this.append(UI_DRAW_FILL, x, y, 0, TEXT_HEIGHT_UNITS, background);
+        this.openText(x, y, foreground);
     }
 
     public addGlyph(codePoint: number, columns: number): void {
@@ -168,6 +210,12 @@ export class UiDrawList extends Resource {
         this._glyphs[this._glyphTotal++] = codePoint;
         this._glyphCounts[text]++;
         this._geometry[text * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += columns;
+        if (this._openFill !== NO_OPEN_FILL) this._geometry[this._openFill * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += columns;
+    }
+
+    private openText(x: number, y: number, foreground: TextColor): void {
+        this._openText = this.append(UI_DRAW_TEXT, x, y, 0, TEXT_HEIGHT_UNITS, foreground);
+        this._glyphStarts[this._openText] = this._glyphTotal;
     }
 
     private append(kind: number, x: number, y: number, width: number, height: number, color: TextColor): number {
@@ -179,6 +227,9 @@ export class UiDrawList extends Resource {
         this._borders[command] = UI_BORDER_NONE;
         this._glyphStarts[command] = this._glyphTotal;
         this._glyphCounts[command] = NO_GLYPHS;
+        this._tints[command] = NO_TINT;
+        this._opacities[command] = NO_OPACITY;
+        this._images[command] = undefined;
         const base = command * UI_DRAW_FLOATS, geometry = this._geometry;
         geometry[base + UI_DRAW_X] = x;
         geometry[base + UI_DRAW_Y] = y;
@@ -201,6 +252,8 @@ export class UiDrawList extends Resource {
         this._borders = grownUint8(this._borders, capacity);
         this._glyphStarts = grownInt32(this._glyphStarts, capacity);
         this._glyphCounts = grownInt32(this._glyphCounts, capacity);
+        this._tints = grownInt32(this._tints, capacity);
+        this._opacities = grownFloat64(this._opacities, capacity);
         const geometry = new Float64Array(capacity * UI_DRAW_FLOATS);
         geometry.set(this._geometry);
         this._geometry = geometry;

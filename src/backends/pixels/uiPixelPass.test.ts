@@ -502,3 +502,25 @@ describe("UiPixelPassSystem", () => {
         expect(glyphMatchesFont(world.resources.get(PixelFramebuffer).toPixelFrame(), "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
     });
 });
+
+describe("UiPixelPassSystem text backgrounds", () => {
+    const RUN_COLUMNS = 2;
+    const RUN_START_COLUMN = (CONTENT_WIDTH - RUN_COLUMNS) / 2;
+
+    test("the background fills exactly the run's units under its glyphs", () => {
+        const {frame} = render(em => {
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const label = text("ab", TextColor.YELLOW, "center");
+            label.background = TextColor.RED;
+            attach(em, root, [em.createEntity("label", [label, fixedWidth(CONTENT_WIDTH)])]);
+        });
+        const left = RUN_START_COLUMN * UNIT_WIDTH_PX, right = left + RUN_COLUMNS * UNIT_WIDTH_PX;
+        const filled = boundsOf(frame, RED_RGB);
+        expect([filled.left, filled.top, filled.right, filled.bottom]).toEqual([left, 0, right, UNIT_HEIGHT_PX]);
+        expect(glyphMatchesFont(frame, "a", left, 0, YELLOW_RGB, RED_RGB)).toBe(true);
+        expect([...rgbsIn(frame, 0, 0, left, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
+        expect([...rgbsIn(frame, right, 0, CONTENT_WIDTH * UNIT_WIDTH_PX, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
+    });
+});

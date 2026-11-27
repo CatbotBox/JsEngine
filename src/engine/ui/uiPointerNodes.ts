@@ -1,5 +1,7 @@
+import {TextColor} from "../rendering/textColor";
 import {uiBoxDrawsInAnyState} from "./uiBox";
 import type {UiBox} from "./uiBox";
+import type {UiImage} from "./uiImage";
 import type {UiInteractable} from "./uiInteractable";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y} from "./uiRect";
 import type {UiRect} from "./uiRect";
@@ -39,6 +41,7 @@ export interface PointerNodeComponents {
     readonly scroll: Readonly<UiScroll> | undefined;
     readonly box: Readonly<UiBox> | undefined;
     readonly text: Readonly<UiText> | undefined;
+    readonly image: Readonly<UiImage> | undefined;
     readonly textField: Readonly<UiTextField> | undefined;
 }
 
@@ -46,10 +49,14 @@ function flagIf(condition: boolean, flag: number): number {
     return condition ? flag : NO_POINTER_FLAGS;
 }
 
-export function pointerFlagsOf({interactable, scroll, box, text, textField}: PointerNodeComponents): number {
+function textDraws(text: Readonly<UiText> | undefined): boolean {
+    return text !== undefined && (text.text.length > 0 || !TextColor.isDefault(text.background));
+}
+
+export function pointerFlagsOf({interactable, scroll, box, text, image, textField}: PointerNodeComponents): number {
     const isField = textField !== undefined;
     const interactive = interactable !== undefined || scroll !== undefined || isField;
-    const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || (text !== undefined && text.text.length > 0);
+    const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || textDraws(text) || image?.image !== undefined;
     let flags = POINTER_NODE_PRESENT | flagIf(interactive || draws, POINTER_NODE_HITTABLE) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
     flags |= flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
     flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST | POINTER_NODE_TEXT_FIELD);

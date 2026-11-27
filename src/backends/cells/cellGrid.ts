@@ -156,6 +156,25 @@ export class ScreenBuffer {
         this.background[idx] = background;
     }
 
+    public setRgb(x: number, y: number, depth: number, rgb: number): void {
+        if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+        const idx = y * this.width + x;
+        if (this.depth[idx] < depth) return;
+        this.depth[idx] = depth;
+        this.kind[idx] = CellKind.Rgb;
+        this.rgb[idx] = rgb;
+    }
+
+    public setRgbSplit(x: number, y: number, depth: number, topRgb: number, bottomRgb: number): void {
+        if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+        const idx = y * this.width + x;
+        if (this.depth[idx] < depth) return;
+        this.depth[idx] = depth;
+        this.kind[idx] = CellKind.RgbSplit;
+        this.rgbTop[idx] = topRgb;
+        this.rgb[idx] = bottomRgb;
+    }
+
     public fillBackground(x: number, y: number, depth: number, background: TextColor): void {
         this.setText(x, y, depth, SPACE_CODE_POINT, TextColor.DEFAULT, background);
     }
