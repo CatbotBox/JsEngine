@@ -47,6 +47,8 @@ export class ColliderSet {
     public halfX = new Float32Array(INITIAL_CAPACITY);
     public halfY = new Float32Array(INITIAL_CAPACITY);
     public halfZ = new Float32Array(INITIAL_CAPACITY);
+    public respawned = new Int32Array(INITIAL_CAPACITY);
+    public respawnedCount = 0;
 
     public addSphere(x: number, y: number, z: number, radius: number): number {
         const index = this.appended();
@@ -85,6 +87,14 @@ export class ColliderSet {
         bounds[o + AABB_MAX_Z] = f32AtOrAbove(cz + hz);
     }
 
+    public markRespawned(index: number): void {
+        this.respawned[this.respawnedCount++] = index;
+    }
+
+    public clearRespawned(): void {
+        this.respawnedCount = 0;
+    }
+
     private appended(): number {
         if (this.count === this.x.length) this.grow(this.x.length * GROWTH_FACTOR);
         return this.count++;
@@ -99,6 +109,9 @@ export class ColliderSet {
         this.halfX = grownFloats(this.halfX, capacity);
         this.halfY = grownFloats(this.halfY, capacity);
         this.halfZ = grownFloats(this.halfZ, capacity);
+        const respawned = new Int32Array(capacity);
+        respawned.set(this.respawned);
+        this.respawned = respawned;
         const shape = new Uint8Array(capacity);
         shape.set(this.shape);
         this.shape = shape;

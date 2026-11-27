@@ -68,10 +68,13 @@ class SwarmScene implements Scene {
 
     public step(): void {
         const set = this.set, x = this.x, y = this.y;
+        set.clearRespawned();
         for (let e = 0; e < this.enemyCount; e++) {
             const dx = SHIP_X - x[e], dy = SHIP_Y - y[e], distance = Math.sqrt(dx * dx + dy * dy);
-            if (distance <= SHIP_RADIUS_UNITS + set.radius[e]) this.placeUniformly(e);
-            else {
+            if (distance <= SHIP_RADIUS_UNITS + set.radius[e]) {
+                this.placeUniformly(e);
+                set.markRespawned(e);
+            } else {
                 const travel = Math.min(this.speed[e] * TICK_SECONDS, distance) / distance;
                 x[e] += dx * travel;
                 y[e] += dy * travel;
@@ -85,6 +88,7 @@ class SwarmScene implements Scene {
             if (Math.abs(x[i]) > HALF_WIDTH || Math.abs(y[i]) > HALF_HEIGHT) {
                 x[i] = SHIP_X;
                 y[i] = SHIP_Y;
+                set.markRespawned(i);
             }
             set.moveTo(i, x[i], y[i], PLANE_Z);
         }
