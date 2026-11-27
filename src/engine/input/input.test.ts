@@ -213,6 +213,48 @@ describe("Input pointer claim", () => {
     });
 });
 
+describe("Input keyboard claim", () => {
+    test("a claim hides keys from the game for one frame, the raw events stay", () => {
+        const input = new Input();
+        frame(input, keyDown(Key.A));
+        input.claimKeyboard();
+        expect([input.keyboardClaimed, input.keyPressed(Key.A), input.keyHeld(Key.A)]).toEqual([true, false, false]);
+        expect(input.events.map(event => event.type)).toEqual(["keyDown"]);
+        frame(input, keyUp(Key.A));
+        expect([input.keyboardClaimed, input.keyReleased(Key.A)]).toEqual([false, true]);
+        input.claimKeyboard();
+        expect(input.keyReleased(Key.A)).toBe(false);
+    });
+
+    test("while the keyboard is claimed, actions answer from their buttons alone", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}, start: {keys: [Key.Enter]}});
+        const fire = input.action("fire"), start = input.action("start");
+        frame(input, keyDown(Key.Space), keyDown(Key.Enter));
+        input.claimKeyboard();
+        expect([input.actionPressed(fire), input.actionHeld(fire), input.actionPressed(start), input.actionHeld(start)]).toEqual([false, false, false, false]);
+        frame(input, pointerDown(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([true, true]);
+        frame(input, pointerUp(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        expect([input.actionReleased(fire), input.actionHeld(fire)]).toEqual([true, false]);
+        frame(input);
+        expect([input.actionHeld(fire), input.actionPressed(fire), input.actionHeld(start), input.actionPressed(start)]).toEqual([true, false, true, false]);
+    });
+
+    test("with both devices claimed no action answers, and each claim lifts on its own next frame", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}});
+        const fire = input.action("fire");
+        frame(input, keyDown(Key.Space), pointerDown(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        input.claimPointer();
+        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([false, false]);
+        frame(input);
+        input.claimPointer();
+        expect([input.keyboardClaimed, input.actionHeld(fire)]).toEqual([false, true]);
+    });
+});
+
 describe("Input actions", () => {
     test("an action is held, pressed and released through any of its keys", () => {
         const input = inputWith({jump: {keys: [Key.Space, Key.W]}});

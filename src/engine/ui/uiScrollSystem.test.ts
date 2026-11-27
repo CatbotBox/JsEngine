@@ -12,8 +12,10 @@ import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import type {UiScrollAxes} from "./layout/flexStyle";
 import {UiEvents} from "./uiEvents";
+import {UiFocusSystem} from "./uiFocusSystem";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
 import {UiLayout} from "./uiLayout";
 import {POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS, POINTER_NODE_DECLARES_WHEEL, POINTER_SCROLLBAR_ACCEPTS} from "./uiPointerNodes";
 import {UiPointerSystem} from "./uiPointerSystem";
@@ -150,9 +152,9 @@ describe("UiScrollSystem", () => {
         screenSize.y = SCREEN_HEIGHT;
     });
 
-    test("the pointer system brings the scroll system, which runs right after it in the UI input group", () => {
+    test("the pointer system brings the scroll system, which runs right after it in the UI input group, before focus and keyboard", () => {
         const systems = world.getOrCreateSystem(UiInputSystemGroup).systems;
-        expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem]);
+        expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem, UiFocusSystem, UiKeyboardSystem]);
         expect(UI_SCROLL_PRIORITY).toBeGreaterThan(UI_POINTER_PRIORITY);
         expect(POINTER_SCROLLBAR_ACCEPTS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG | POINTER_NODE_DECLARES_WHEEL);
     });
