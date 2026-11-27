@@ -12,8 +12,8 @@ export class ClusteredBvh implements Broadphase {
     private items = new Int32Array(0);
     private lastWasFull = false;
 
-    public constructor(windowRadius: number, rebuildAreaFactor: number, public readonly name = CLUSTERED_BVH_NAME) {
-        this.bvh = new EngineBvh(windowRadius, rebuildAreaFactor);
+    public constructor(windowRadius: number, rebuildAreaFactor: number, spawnRebuildShare: number, public readonly name = CLUSTERED_BVH_NAME) {
+        this.bvh = new EngineBvh(windowRadius, rebuildAreaFactor, spawnRebuildShare);
     }
 
     public prepare(): void {
@@ -22,10 +22,18 @@ export class ClusteredBvh implements Broadphase {
     public build(set: ColliderSet): void {
         const replaced = set !== this.set || set.count !== this.bvh.leaves;
         this.set = set;
-        this.lastWasFull = replaced || !this.bvh.refitStillTight(set.bounds);
+        this.lastWasFull = replaced || !this.respawnedInsertedAndStillTight(set);
         if (!this.lastWasFull) return;
         if (this.items.length < set.count) this.items = Int32Array.from({length: set.count}, (_, item) => item);
         this.bvh.rebuild(set.bounds, this.items, set.count);
+    }
+
+    private respawnedInsertedAndStillTight(set: ColliderSet): boolean {
+        const bvh = this.bvh, respawned = set.respawned, count = set.respawnedCount;
+        for (let k = 0; k < count; k++) bvh.remove(respawned[k]);
+        if (bvh.insertsCallForRebuild(count, set.count)) return false;
+        for (let k = 0; k < count; k++) bvh.insert(respawned[k], set.bounds);
+        return bvh.refitStillTight(set.bounds);
     }
 
     public lastBuildWasFull(): boolean {

@@ -10,12 +10,11 @@ import type {ShapeRecords} from "./shapeRecords";
 export class OwnerSnapshot implements ColliderGather {
     public readonly slots = new OwnerSlots();
     public readonly parts = new ColliderParts();
+    public readonly bvh = new ClusteredBvh();
     public version = 0;
     public rebuilds = 0;
-    private readonly bvh = new ClusteredBvh();
     private liveSlots = new Int32Array(0);
     private _hits = new Int32Array(0);
-    private spawned = false;
 
     public get hits(): Int32Array {
         return this._hits;
@@ -45,19 +44,20 @@ export class OwnerSnapshot implements ColliderGather {
     }
 
     public finishGather(): void {
-        this.slots.releaseEmpty();
+        this.slots.releaseEmptyAndListChanges();
         this.parts.groupByOwner(this.slots);
     }
 
     public updateBroadphase(): void {
-        const slots = this.slots;
+        const slots = this.slots, bvh = this.bvh;
         if (this._hits.length < slots.capacity) this._hits = new Int32Array(slots.capacity);
-        if (this.spawned || !this.bvh.refitStillTight(slots.bounds)) {
-            if (this.liveSlots.length < slots.capacity) this.liveSlots = new Int32Array(slots.capacity);
-            this.bvh.rebuild(slots.bounds, this.liveSlots, slots.liveSlotsInto(this.liveSlots));
-            this.rebuilds++;
+        for (let k = 0; k < slots.releasedCount; k++) bvh.remove(slots.released[k]);
+        if (bvh.insertsCallForRebuild(slots.acquiredCount, slots.liveCount)) this.rebuild();
+        else {
+            for (let k = 0; k < slots.acquiredCount; k++) bvh.insert(slots.acquired[k], slots.bounds);
+            if (!bvh.refitStillTight(slots.bounds)) this.rebuild();
         }
-        this.spawned = false;
+        slots.clearChanges();
         this.version++;
     }
 
@@ -86,12 +86,16 @@ export class OwnerSnapshot implements ColliderGather {
         list.truncate(kept);
     }
 
+    private rebuild(): void {
+        const slots = this.slots;
+        if (this.liveSlots.length < slots.capacity) this.liveSlots = new Int32Array(slots.capacity);
+        this.bvh.rebuild(slots.bounds, this.liveSlots, slots.liveSlotsInto(this.liveSlots));
+        this.rebuilds++;
+    }
+
     private addPartFor(owner: Entity): number {
         let slot = this.slots.slotOf(owner);
-        if (slot === NO_SLOT) {
-            slot = this.slots.acquire(owner);
-            this.spawned = true;
-        }
+        if (slot === NO_SLOT) slot = this.slots.acquire(owner);
         return this.parts.add(slot);
     }
 }

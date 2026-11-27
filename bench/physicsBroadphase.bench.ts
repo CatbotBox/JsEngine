@@ -2,7 +2,7 @@ import * as os from "node:os";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {MIXED_SIZES_SPEC, MOSTLY_STILL_SPEC} from "./physicsBroadphase/boxScenes";
-import {PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "../src/engine/physics/bvh/clusteredBvh";
+import {CHURN_REBUILD_SHARE, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR, SPAWN_REBUILD_SHARE} from "../src/engine/physics/bvh/clusteredBvh";
 import {CLUSTERED_BVH_NAME} from "./physicsBroadphase/clusteredBvh";
 import {bvhSweepContenders, contendersFor} from "./physicsBroadphase/contenders";
 import {ECS_PHYSICS_NAME} from "./physicsBroadphase/ecsPhysics";
@@ -44,7 +44,9 @@ function main(): void {
     const lines = [
         `physics broadphase bench${sweep ? " (BVH sweep)" : ""} | ${runtimeLabel()} | ${os.platform()} ${os.arch()} | ${cpu}`,
         `median ms per tick over ${rounds} rounds (+1 warm-up), contenders interleaved, one identically seeded scene per contender`,
-        `clustered BVH (engine): PLOC window radius ${PLOC_WINDOW_RADIUS}, rebuild when refitted internal area > ${REBUILD_AREA_FACTOR}x built`,
+        `clustered BVH (engine): PLOC window radius ${PLOC_WINDOW_RADIUS}; remove + insert leaves, rebuild when refitted internal area > ${REBUILD_AREA_FACTOR}x built,`,
+        `  one tick's spawns > ${SPAWN_REBUILD_SHARE} of the items, or leaves inserted since the last build > ${CHURN_REBUILD_SHARE} of the leaves`,
+        "swarm: an enemy reaching the ship or a bullet leaving the arena despawns and spawns (raw BVH: remove + insert; ECS: destroy + create entity)",
         `${ECS_PHYSICS_NAME}: the scene as entities in a World; build = physics group update (membership, gather, refit or rebuild)`,
         "",
     ];

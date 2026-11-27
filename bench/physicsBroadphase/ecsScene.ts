@@ -17,6 +17,7 @@ import {SHAPE_SPHERE} from "./colliderSet";
 
 const UNNAMED = undefined;
 const UNMAPPED = -1;
+const GROWTH_FACTOR = 2;
 
 export class EcsScene {
     public readonly world = new World({platform: new MemoryPlatform()});
@@ -24,36 +25,30 @@ export class EcsScene {
     private readonly group: PhysicsSystemGroup;
     private readonly spheres = new EntityQuery(this.world, [SphereCollider, LocalToWorld]);
     private readonly aabbs = new EntityQuery(this.world, [AABBCollider, LocalToWorld]);
-    private readonly sphereItems: Int32Array;
-    private readonly aabbItems: Int32Array;
-    private readonly itemOfIndex: Int32Array;
     private readonly entities: Entity[] = [];
-    private rowItems: Int32Array;
+    private itemOfIndex = new Int32Array(0);
     private itemOfSlot = new Int32Array(0);
 
     public constructor(private readonly set: ColliderSet) {
         createSystems(this.world, PHYSICS_SYSTEMS);
-        const em = this.world.entityManager, entities = this.entities, sphereItems: number[] = [], aabbItems: number[] = [];
-        for (let item = 0; item < set.count; item++) {
-            const isSphere = set.shape[item] === SHAPE_SPHERE;
-            const collider = isSphere ? new SphereCollider(set.radius[item]) : new AABBCollider(set.halfX[item], set.halfY[item], set.halfZ[item]);
-            entities.push(em.createEntity(UNNAMED, [new LocalToWorld(), collider]));
-            (isSphere ? sphereItems : aabbItems).push(item);
-        }
-        const highestIndex = entities.reduce((highest, entity) => Math.max(highest, entity & ENTITY_INDEX_MASK), 0);
-        this.itemOfIndex = new Int32Array(highestIndex + 1);
-        entities.forEach((entity, item) => this.itemOfIndex[entity & ENTITY_INDEX_MASK] = item);
-        this.sphereItems = Int32Array.from(sphereItems);
-        this.aabbItems = Int32Array.from(aabbItems);
-        this.rowItems = this.sphereItems;
+        for (let item = 0; item < set.count; item++) this.entities.push(this.createEntityFor(item));
         this.physics = this.world.resources.getOrCreate(PhysicsWorld);
         this.group = this.world.getOrCreateSystem(PhysicsSystemGroup);
     }
 
+    public respawn(): void {
+        const set = this.set, respawned = set.respawned, em = this.world.entityManager;
+        if (set.respawnedCount === 0) return;
+        for (let k = 0; k < set.respawnedCount; k++) {
+            const item = respawned[k];
+            em.destroyEntity(this.entities[item]);
+            this.entities[item] = this.createEntityFor(item);
+        }
+        this.itemOfSlot.fill(UNMAPPED);
+    }
+
     public writePositions(): void {
-        this.rowItems = this.sphereItems;
         this.spheres.stream({write: {localToWorld: LocalToWorld}}).consumeSpans(this.writeSpan);
-        this.rowItems = this.aabbItems;
         this.aabbs.stream({write: {localToWorld: LocalToWorld}}).consumeSpans(this.writeSpan);
     }
 
@@ -77,10 +72,24 @@ export class EcsScene {
         this.world.stop();
     }
 
+    private createEntityFor(item: number): Entity {
+        const set = this.set, isSphere = set.shape[item] === SHAPE_SPHERE;
+        const collider = isSphere ? new SphereCollider(set.radius[item]) : new AABBCollider(set.halfX[item], set.halfY[item], set.halfZ[item]);
+        const entity = this.world.entityManager.createEntity(UNNAMED, [new LocalToWorld(), collider]);
+        const index = entity & ENTITY_INDEX_MASK;
+        if (index >= this.itemOfIndex.length) {
+            const grown = new Int32Array(Math.max(index + 1, this.itemOfIndex.length * GROWTH_FACTOR));
+            grown.set(this.itemOfIndex);
+            this.itemOfIndex = grown;
+        }
+        this.itemOfIndex[index] = item;
+        return entity;
+    }
+
     private readonly writeSpan = (span: ColumnSpan<"localToWorld">): void => {
-        const matrices = span.cols.localToWorld!, items = this.rowItems, set = this.set;
+        const matrices = span.cols.localToWorld!, entities = span.entities, itemOfIndex = this.itemOfIndex, set = this.set;
         for (let row = span.start; row < span.end; row++) {
-            const item = items[row], o = row << MAT4_FLOATS_SHIFT;
+            const item = itemOfIndex[entities[row] & ENTITY_INDEX_MASK], o = row << MAT4_FLOATS_SHIFT;
             matrices[o + MAT4_TRANSLATION_X] = set.x[item];
             matrices[o + MAT4_TRANSLATION_Y] = set.y[item];
             matrices[o + MAT4_TRANSLATION_Z] = set.z[item];

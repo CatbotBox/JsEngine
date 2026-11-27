@@ -16,7 +16,7 @@ export class EcsPhysics implements Broadphase {
             this.sceneOrNull?.dispose();
             this.sceneOrNull = new EcsScene(set);
             this.setOrNull = set;
-        }
+        } else this.sceneOrNull!.respawn();
         this.sceneOrNull!.writePositions();
     }
 
