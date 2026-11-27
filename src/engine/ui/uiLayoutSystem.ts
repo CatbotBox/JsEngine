@@ -1,4 +1,4 @@
-import {getEntityCreationOrder, System, Unchanged} from "../core";
+import {System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {Camera} from "../rendering/camera";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
@@ -10,6 +10,7 @@ import {FlexLayout} from "./layout/flexLayout";
 import type {FlexLayoutTree} from "./layout/flexLayout";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
+import {DEFAULT_UI_SCALE, UiDisplaySettings} from "./uiDisplaySettings";
 import {storeLaidOutScroll} from "./uiLaidOutScroll";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
@@ -25,8 +26,10 @@ import {
     UI_RECT_Y,
     UiRect,
 } from "./uiRect";
-import {UiRoot} from "./uiRoot";
+import {isUiRoot, UiRootOrder} from "./uiRootOrder";
+import {UiRootSettingsWatch} from "./uiRootSettingsWatch";
 import {UiScaleSnapping} from "./uiScaleSnapping";
+import {UiSceneRootOrderWatch} from "./uiSceneRootOrderWatch";
 import {UI_LAYOUT_PRIORITY} from "./uiSystemPriorities";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
@@ -37,10 +40,8 @@ import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 const INCLUDE_DISABLED = true;
 const NEVER_LAID_OUT = -1;
 const NO_SNAPPING_VERSION = -1;
-const UNKNOWN_CREATION_ORDER = 0;
 
 const WATCHED_NODE_COMPONENTS = {
-    root: UiRoot,
     layout: UiLayout,
     size: UiSize,
     offset: UiOffset,
@@ -51,16 +52,6 @@ const WATCHED_NODE_COMPONENTS = {
     children: Children,
     parent: Parent,
 };
-
-interface RootOrder {
-    readonly slot: number;
-    readonly sortOrder: number;
-    readonly creationOrder: number;
-}
-
-function compareRoots(a: RootOrder, b: RootOrder): number {
-    return a.sortOrder - b.sortOrder || a.creationOrder - b.creationOrder;
-}
 
 function storeIfChanged(column: Float32Array, offset: number, value: number): boolean {
     const stored = Math.fround(value);
@@ -90,18 +81,21 @@ function storeEmptyRect(column: Float32Array, base: number): boolean {
 
 export class UiLayoutSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _roots = this.createEntityQuery([UiRoot, UiRect]);
     private readonly _scrolls = this.createEntityQuery([UiScroll, UiRect]);
     private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
+    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
+    private readonly _rootSettings = new UiRootSettingsWatch(this);
+    private readonly _sceneRootOrder = new UiSceneRootOrderWatch();
     private readonly _flexLayout = new FlexLayout();
     private _laidOutStamp = 0;
     private _laidOutNodeCount = NEVER_LAID_OUT;
     private _laidOutSnappingVersion = NO_SNAPPING_VERSION;
+    private _laidOutDisplayScale = DEFAULT_UI_SCALE;
 
     private readonly _slotOfEntity = new Map<Entity, number>();
     private readonly _slotEntities: Entity[] = [];
     private readonly _slotChildren: (readonly Entity[] | undefined)[] = [];
-    private readonly _slotRoots: (Readonly<UiRoot> | undefined)[] = [];
+    private readonly _slotIsRoot: boolean[] = [];
     private readonly _slotContainers: (FlexContainerStyle | undefined)[] = [];
     private readonly _slotSizes: (FlexSizeStyle | undefined)[] = [];
     private readonly _slotOffsets: (FlexOffsetStyle | undefined)[] = [];
@@ -109,7 +103,7 @@ export class UiLayoutSystem extends System {
     private readonly _slotFields: (FlexFieldContent | undefined)[] = [];
     private readonly _slotScrolls: (FlexScrollStyle | undefined)[] = [];
     private readonly _slotBoxes: (FlexBoxStyle | undefined)[] = [];
-    private readonly _rootOrder: RootOrder[] = [];
+    private readonly _rootOrder = new UiRootOrder();
 
     private readonly _containers: (FlexContainerStyle | undefined)[] = [];
     private readonly _sizes: (FlexSizeStyle | undefined)[] = [];
@@ -130,7 +124,7 @@ export class UiLayoutSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.world.ensureSystemExists(HierarchySyncSystem);
         this.world.resources.getOrCreate(UiTreeIndex);
         this.world.resources.getOrCreate(UiScaleSnapping);
@@ -139,31 +133,40 @@ export class UiLayoutSystem extends System {
     onUpdate() {
         const camera = this._cameras.tryGetSingleton({screenSize: ScreenSize});
         const snapping = this.world.resources.getOrCreate(UiScaleSnapping);
-        if (camera === undefined || !this.layoutInputsChanged(snapping)) return;
+        const displayScale = this.displayScale();
+        if (camera === undefined || !this.layoutInputsChanged(snapping, displayScale)) return;
         const index = this.world.resources.getOrCreate(UiTreeIndex);
         this.gatherNodes();
-        this.buildTree(index, snapping);
+        this.buildTree(index, snapping, displayScale);
         this.layoutRoots(index, camera.screenSize.x, camera.screenSize.y);
         this.writeRects(index);
         this.writeScrolls(index);
         this._laidOutNodeCount = this._nodes.entityCountIncludingDisabled();
         this._laidOutSnappingVersion = snapping.version;
+        this._laidOutDisplayScale = displayScale;
+        this._rootSettings.record();
+        this._sceneRootOrder.record(this.world);
         this._laidOutStamp = this.world.changeStamps.advance();
     }
 
-    private layoutInputsChanged(snapping: UiScaleSnapping): boolean {
-        if (snapping.version !== this._laidOutSnappingVersion) return true;
-        if (this._nodes.entityCountIncludingDisabled() !== this._laidOutNodeCount) return true;
+    private displayScale(): number {
+        return this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.scale ?? DEFAULT_UI_SCALE;
+    }
+
+    private layoutInputsChanged(snapping: UiScaleSnapping, displayScale: number): boolean {
+        if (snapping.version !== this._laidOutSnappingVersion || displayScale !== this._laidOutDisplayScale) return true;
+        if (this._nodes.entityCountIncludingDisabled() !== this._laidOutNodeCount || this._sceneRootOrder.changed(this.world)) return true;
         const options = {filterLastUpdated: this._laidOutStamp, includeDisabled: INCLUDE_DISABLED};
         return this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, options).hasAny()
-            || this._cameras.stream({read: {screenSize: ScreenSize}}, options).hasAny();
+            || this._cameras.stream({read: {screenSize: ScreenSize}}, options).hasAny()
+            || this._rootSettings.changedSince(this._laidOutStamp);
     }
 
     private gatherNodes(): void {
         this._slotOfEntity.clear();
         this._slotEntities.length = 0;
         this._slotChildren.length = 0;
-        this._slotRoots.length = 0;
+        this._slotIsRoot.length = 0;
         this._slotContainers.length = 0;
         this._slotSizes.length = 0;
         this._slotOffsets.length = 0;
@@ -175,7 +178,7 @@ export class UiLayoutSystem extends System {
             this._slotOfEntity.set(row.entity, this._slotEntities.length);
             this._slotEntities.push(row.entity);
             this._slotChildren.push(row.children?.children);
-            this._slotRoots.push(row.root);
+            this._slotIsRoot.push(isUiRoot(this.world, row.entity));
             this._slotContainers.push(row.layout);
             this._slotSizes.push(row.size);
             this._slotOffsets.push(row.offset);
@@ -186,7 +189,7 @@ export class UiLayoutSystem extends System {
         });
     }
 
-    private buildTree(index: UiTreeIndex, snapping: UiScaleSnapping): void {
+    private buildTree(index: UiTreeIndex, snapping: UiScaleSnapping, displayScale: number): void {
         index.clear();
         this._containers.length = 0;
         this._sizes.length = 0;
@@ -195,18 +198,15 @@ export class UiLayoutSystem extends System {
         this._fields.length = 0;
         this._scrollStyles.length = 0;
         this._boxes.length = 0;
-        const roots = this._rootOrder;
-        roots.length = 0;
+        const order = this._rootOrder;
+        order.clear();
         for (let slot = 0; slot < this._slotEntities.length; slot++) {
-            const root = this._slotRoots[slot];
-            if (root === undefined) continue;
-            const creationOrder = getEntityCreationOrder(this._slotEntities[slot]) ?? UNKNOWN_CREATION_ORDER;
-            roots.push({slot, sortOrder: root.sortOrder, creationOrder});
+            if (this._slotIsRoot[slot]) order.add(slot, this._slotEntities[slot]);
         }
-        roots.sort(compareRoots);
-        for (const root of roots) {
-            const scale = snapping.effectiveScale(this._slotRoots[root.slot]!.scale);
-            const rootIndex = index.beginRoot(this._slotEntities[root.slot], scale);
+        order.sort(this.world);
+        for (const root of order.roots) {
+            const scale = snapping.effectiveScale(root.settings.requestedScale(displayScale));
+            const rootIndex = index.beginRoot(root.entity, scale, root.settings.blocksGameInput);
             this.copyStyles(root.slot, rootIndex);
             this.pushChildren(root.slot, rootIndex);
             this.appendStackedNodes(index);
@@ -219,7 +219,7 @@ export class UiLayoutSystem extends System {
         if (children === undefined) return;
         for (let i = children.length - 1; i >= 0; i--) {
             const childSlot = this._slotOfEntity.get(children[i]);
-            if (childSlot === undefined || this._slotRoots[childSlot] !== undefined) continue;
+            if (childSlot === undefined || this._slotIsRoot[childSlot]) continue;
             this._stackSlots.push(childSlot);
             this._stackParents.push(treeIndex);
         }

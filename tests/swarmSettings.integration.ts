@@ -7,7 +7,7 @@ import type {Modifiers} from "../src/engine/input";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {Parent} from "../src/engine/translation";
-import {UI_GLYPH_SOURCES, UiFocus, UiRect, UiRoot, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField, UiTextRenderSettings} from "../src/engine/ui";
+import {NOT_IN_TREE, UI_GLYPH_SOURCES, UiDisplaySettings, UiFocus, UiRect, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField, UiTreeIndex} from "../src/engine/ui";
 import type {UiGlyphSourceKind} from "../src/engine/ui";
 import {FULL_COVERAGE} from "../src/engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../src/engine/rendering/text/glyphSource";
@@ -118,8 +118,7 @@ class SettingsDriver {
     private readonly settings: EntityQuery<[typeof SwarmSetting]>;
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
-    private readonly roots: EntityQuery<[typeof UiRoot]>;
-    private readonly textRenderSettings: EntityQuery<[typeof UiTextRenderSettings]>;
+    private readonly displaySettings: EntityQuery<[typeof UiDisplaySettings]>;
 
     public constructor(private readonly backend: DrivenBackend) {
         const world = backend.world;
@@ -130,8 +129,7 @@ class SettingsDriver {
         this.settings = new EntityQuery(world, [SwarmSetting]);
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
-        this.roots = new EntityQuery(world, [UiRoot]);
-        this.textRenderSettings = new EntityQuery(world, [UiTextRenderSettings]);
+        this.displaySettings = new EntityQuery(world, [UiDisplaySettings]);
     }
 
     public get world(): DebugWorld {
@@ -230,13 +228,11 @@ class SettingsDriver {
     }
 
     public rootScales(): number[] {
-        const scales: number[] = [];
-        this.roots.stream({read: {root: UiRoot}}).forEach(({root}) => scales.push(root.scale));
-        return scales;
+        return [...this.world.resources.get(UiTreeIndex).rootScales];
     }
 
     public glyphSource(): UiGlyphSourceKind | undefined {
-        return this.textRenderSettings.tryGetSingleton({settings: UiTextRenderSettings})?.settings.glyphSource;
+        return this.displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.glyphSource;
     }
 
     public lastRow(): Entity {
@@ -293,12 +289,10 @@ class SettingsDriver {
     }
 
     private rootScaleOf(entity: Entity): number {
-        const entityManager = this.world.entityManager;
-        for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
-            const root = entityManager.getComponent<UiRoot>(node, UiRoot);
-            if (root !== undefined) return this.world.resources.get(UiScaleSnapping).effectiveScale(root.scale);
-        }
-        throw new Error(`${entityManager.nameOf(entity)} is under no UiRoot`);
+        const tree = this.world.resources.get(UiTreeIndex);
+        const node = tree.indexOf(entity);
+        if (node === NOT_IN_TREE) throw new Error(`${this.world.entityManager.nameOf(entity)} is in no UI tree`);
+        return tree.rootScaleOf(node);
     }
 
     private pointerAt(entity: Entity): PointerPosition {

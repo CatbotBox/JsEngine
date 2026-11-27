@@ -18,9 +18,9 @@ import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiPointerSystem} from "./uiPointerSystem";
-import {UiRoot} from "./uiRoot";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {DEFAULT_UI_SORT_ORDER, UiSortOrder} from "./uiSortOrder";
 import {UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
 import {UI_FOCUS_PRIORITY, UI_KEYBOARD_PRIORITY, UI_SCROLL_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
@@ -31,6 +31,7 @@ const FAR_FROM_UI = 30;
 const LIST_HEIGHT = 3;
 const LIST_WIDTH = 10;
 const NO_FOCUS = "none";
+const DISABLED = false;
 const FOCUS_EVENTS: ReadonlySet<string> = new Set(["focus", "blur"]);
 
 interface Stop {
@@ -120,10 +121,10 @@ describe("UiFocusSystem", () => {
         return entityManager.createEntity(name, [label(name), ...stop(settings)]);
     }
 
-    function root(name: string, children: readonly Entity[], sortOrder: number = 0): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.sortOrder = sortOrder;
-        const entity = entityManager.createEntity(name, [uiRoot, column()]);
+    function root(name: string, children: readonly Entity[], sortOrder: number = DEFAULT_UI_SORT_ORDER): Entity {
+        const order = new UiSortOrder();
+        order.order = sortOrder;
+        const entity = entityManager.createEntity(name, [order, column()]);
         attach(entityManager, entity, children);
         return entity;
     }
@@ -214,14 +215,14 @@ describe("UiFocusSystem", () => {
         root("root", [button("first")]);
         world.step();
         const late = button("late");
-        attach(entityManager, entityManager.createEntity("lateRoot", [new UiRoot(), column()]), [late]);
+        attach(entityManager, entityManager.createEntity("lateRoot", [column()]), [late]);
         focus.focus(late);
         expect(frame()).toEqual(["focus late"]);
         world.step();
         expect([focusedName(), focus.focusVisible, ...stateOf(late)]).toEqual(["late", true, true, true]);
     });
 
-    test("focus clears when the focused node is disabled, destroyed or leaves the tree", () => {
+    test("focus clears when the focused node is disabled, destroyed or leaves the tree, and stays on a node detached into a root of its own", () => {
         const first = button("first"), second = button("second"), third = button("third");
         const rootEntity = root("root", [first, second, third]);
         world.step();
@@ -238,6 +239,8 @@ describe("UiFocusSystem", () => {
         entityManager.removeComponent(third, Parent);
         entityManager.setComponent(rootEntity, new Children(first));
         world.step();
+        expect([frame(), focusedName()]).toEqual([[], "third"]);
+        entityManager.setEnabledState(third, DISABLED);
         expect([frame(), focusedName()]).toEqual([["blur third"], NO_FOCUS]);
     });
 

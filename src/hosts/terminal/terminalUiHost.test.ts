@@ -9,7 +9,6 @@ import {Parent} from "../../engine/translation/parent";
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiFocus} from "../../engine/ui/uiFocus";
 import {UiLayout} from "../../engine/ui/uiLayout";
-import {UiRoot} from "../../engine/ui/uiRoot";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {osc52ClipboardWrite, terminalUiHost} from "./terminalUiHost";
 
@@ -43,7 +42,7 @@ describe("terminal UI host", () => {
         const textField = new UiTextField();
         textField.text = "pilot";
         const field = entityManager.createEntity("field", [textField]);
-        const root = entityManager.createEntity("root", [new UiRoot(), new UiLayout()]);
+        const root = entityManager.createEntity("root", [new UiLayout()]);
         entityManager.addComponent(root, new Children(field));
         entityManager.addComponent(field, new Parent(root));
         world.step();

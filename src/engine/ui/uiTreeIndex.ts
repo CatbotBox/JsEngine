@@ -15,6 +15,7 @@ export class UiTreeIndex extends Resource {
     private _subtreeEnd: Int32Array = new Int32Array(INITIAL_CAPACITY_NODES);
     private readonly _roots: number[] = [];
     private readonly _rootScales: number[] = [];
+    private readonly _rootBlocksGameInput: boolean[] = [];
     private _version = 0;
     private readonly _indexOfEntity = new Map<Entity, number>();
 
@@ -42,6 +43,10 @@ export class UiTreeIndex extends Resource {
         return this._rootScales;
     }
 
+    public get rootBlocksGameInput(): readonly boolean[] {
+        return this._rootBlocksGameInput;
+    }
+
     public get version(): number {
         return this._version;
     }
@@ -65,14 +70,16 @@ export class UiTreeIndex extends Resource {
         this._entities.length = 0;
         this._roots.length = 0;
         this._rootScales.length = 0;
+        this._rootBlocksGameInput.length = 0;
         this._version++;
         this._indexOfEntity.clear();
     }
 
-    public beginRoot(entity: Entity, scale: number): number {
+    public beginRoot(entity: Entity, scale: number, blocksGameInput: boolean): number {
         const index = this.append(entity, NO_PARENT_INDEX);
         this._roots.push(index);
         this._rootScales.push(scale);
+        this._rootBlocksGameInput.push(blocksGameInput);
         return index;
     }
 

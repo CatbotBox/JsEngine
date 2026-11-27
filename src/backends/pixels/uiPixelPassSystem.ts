@@ -8,6 +8,7 @@ import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSo
 import type {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
 import {
     UI_BORDER_DOUBLE,
     UI_BORDER_NONE,
@@ -29,8 +30,7 @@ import {
 } from "../../engine/ui/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
-import {UiRoot} from "../../engine/ui/uiRoot";
-import {UI_GLYPH_SOURCES, UiTextRenderSettings} from "../../engine/ui/uiTextRenderSettings";
+import {UiRect} from "../../engine/ui/uiRect";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
@@ -58,8 +58,8 @@ function centredOffsetPx(unitPx: number, spanPx: number): number {
 export class UiPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
-    private readonly _roots = this.createEntityQuery([UiRoot]);
-    private readonly _textRenderSettings = this.createEntityQuery([UiTextRenderSettings]);
+    private readonly _nodes = this.createEntityQuery([UiRect]);
+    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _glyphs: GlyphSource = this._pixelFontGlyphs;
     private readonly _clip = new SnappedUiRect();
@@ -75,7 +75,7 @@ export class UiPixelPassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.world.ensureSystemExists(UiPixelScaleSnappingSystem);
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiDrawListSystem);
@@ -114,7 +114,7 @@ export class UiPixelPassSystem extends System {
     }
 
     private selectedGlyphSource(): GlyphSource {
-        const settings = this._textRenderSettings.tryGetSingleton({settings: UiTextRenderSettings})?.settings;
+        const settings = this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings;
         if (settings?.glyphSource !== UI_GLYPH_SOURCES.host) return this._pixelFontGlyphs;
         return this.world.resources.tryGet(HostGlyphSource)?.source ?? this._pixelFontGlyphs;
     }

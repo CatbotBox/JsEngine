@@ -11,8 +11,10 @@ import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
 import {UiBox} from "../../engine/ui/uiBox";
+import {UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
 import {UiLayout} from "../../engine/ui/uiLayout";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiOffset} from "../../engine/ui/uiOffset";
+import {UiScale} from "../../engine/ui/uiScale";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/uiScroll";
 import {UiSize} from "../../engine/ui/uiSize";
@@ -42,6 +44,28 @@ const FIELD_TEXT = "abc";
 const FIELD_WIDTH = 6;
 const NARROW_PANEL_WIDTH = 2;
 const LAST_GLYPH_COLUMN = 2;
+const LABEL = "FPS 60";
+const LABEL_ROWS = 1;
+const BLANK_GLYPH = " ";
+const START = 0;
+const CENTER = 0.5;
+const END = 1;
+const UNSCALED = 1;
+const DISPLAY_SCALES: readonly number[] = [UNSCALED, REQUESTED_SCALE];
+
+interface AnchorCase {
+    readonly name: string;
+    readonly x: number;
+    readonly y: number;
+}
+
+const ANCHORS: readonly AnchorCase[] = [
+    {name: "top-left", x: START, y: START},
+    {name: "top-right", x: END, y: START},
+    {name: "bottom-left", x: START, y: END},
+    {name: "bottom-right", x: END, y: END},
+    {name: "middle-center", x: CENTER, y: CENTER},
+];
 
 interface DrawnCell {
     readonly glyph: string;
@@ -134,9 +158,9 @@ function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 
     em.createEntity("hud", [hudText(HUD_LINE, TextColor.MAGENTA), new HudElement(), topLeft()]);
     const rootLayout = new UiLayout();
     rootLayout.align = "start";
-    const uiRoot = new UiRoot();
-    uiRoot.scale = requestedScale;
-    const root = em.createEntity("root", [uiRoot, rootLayout]);
+    const rootScale = new UiScale();
+    rootScale.scale = requestedScale;
+    const root = em.createEntity("root", [rootScale, rootLayout]);
     const panelLayout = new UiLayout();
     panelLayout.align = "start";
     panelLayout.clip = true;
@@ -160,7 +184,7 @@ function renderScrollList(): CellFrame {
     em.createEntity("camera", [new Camera()]);
     const rootLayout = new UiLayout();
     rootLayout.align = "start";
-    const root = em.createEntity("root", [new UiRoot(), rootLayout]);
+    const root = em.createEntity("root", [rootLayout]);
     const size = fixedWidth(PANEL_WIDTH);
     size.heightMode = "fixed";
     size.height = PANEL_HEIGHT;
@@ -172,6 +196,51 @@ function renderScrollList(): CellFrame {
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return presenter.lastFrame!;
 }
+
+function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): CellFrame {
+    const presenter = new FrameKeeper();
+    const world = new World({platform: new MemoryPlatform()});
+    installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+    const em = world.entityManager;
+    em.createEntity("camera", [new Camera()]);
+    em.createEntity("display", [Object.assign(new UiDisplaySettings(), {scale: displayScale})]);
+    em.createEntity("fps", [text(LABEL, TextColor.YELLOW), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
+    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+    return presenter.lastFrame!;
+}
+
+function shownGlyph(frame: CellFrame, x: number, y: number): string {
+    const cell = cellAt(frame, x, y);
+    return cell.kind === CellKind.Background ? String.fromCodePoint(frame.backgroundStyle.glyph) : cell.glyph;
+}
+
+function screenRows(frame: CellFrame): string[] {
+    const rows: string[] = [];
+    for (let y = 0; y < ROWS; y++) {
+        let row = "";
+        for (let x = 0; x < COLUMNS; x++) row += shownGlyph(frame, x, y);
+        rows.push(row);
+    }
+    return rows;
+}
+
+function rowsWithLabelAt(column: number, row: number): string[] {
+    const blank = BLANK_GLYPH.repeat(COLUMNS);
+    const rows: string[] = [];
+    for (let y = 0; y < ROWS; y++) rows.push(y === row ? blank.slice(0, column) + LABEL + blank.slice(column + LABEL.length) : blank);
+    return rows;
+}
+
+describe("UiCellPassSystem root placement", () => {
+    for (const anchor of ANCHORS) {
+        for (const displayScale of DISPLAY_SCALES) {
+            test(`a lone ${LABEL} root anchored ${anchor.name} draws in that place of the screen at display scale ${displayScale}`, () => {
+                const column = Math.round(anchor.x * (COLUMNS - LABEL.length)), row = Math.round(anchor.y * (ROWS - LABEL_ROWS));
+                expect(screenRows(renderAnchoredLabel(anchor, displayScale))).toEqual(rowsWithLabelAt(column, row));
+            });
+        }
+    }
+});
 
 describe("UiCellPassSystem", () => {
     test("a single border draws box-drawing corners and edges over the box's background", () => {
@@ -258,7 +327,7 @@ describe("UiCellPassSystem", () => {
         em.createEntity("camera", [new Camera()]);
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
-        const root = em.createEntity("root", [new UiRoot(), rootLayout]);
+        const root = em.createEntity("root", [rootLayout]);
         const panelLayout = new UiLayout();
         panelLayout.align = "start";
         panelLayout.clip = true;

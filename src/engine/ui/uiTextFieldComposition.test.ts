@@ -17,7 +17,7 @@ import {UiFocus} from "./uiFocus";
 import {UiHost} from "./uiHost";
 import type {UiTextInputState} from "./uiHost";
 import {UiLayout} from "./uiLayout";
-import {UiRoot} from "./uiRoot";
+import {UiScale} from "./uiScale";
 import {UiSize} from "./uiSize";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -100,13 +100,13 @@ describe("text field composition", () => {
     }
 
     function rootWith(children: readonly Entity[], scale: number = 1): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.scale = scale;
+        const rootScale = new UiScale();
+        rootScale.scale = scale;
         const layout = new UiLayout();
         layout.align = "start";
         layout.paddingLeft = 1;
         layout.paddingTop = 2;
-        const entity = entityManager.createEntity("root", [uiRoot, layout]);
+        const entity = entityManager.createEntity("root", [rootScale, layout]);
         attach(entityManager, entity, children);
         world.step();
         return entity;

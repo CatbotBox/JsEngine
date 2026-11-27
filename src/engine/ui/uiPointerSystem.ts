@@ -19,7 +19,6 @@ import {
     NO_HIT,
     NO_POINTER_FLAGS,
     POINTER_NODE_ACCEPTS_PRESS,
-    POINTER_NODE_BLOCKS_GAME_INPUT,
     POINTER_NODE_DECLARES_CLICK,
     POINTER_NODE_DECLARES_DRAG,
     POINTER_NODE_DECLARES_WHEEL,
@@ -32,7 +31,6 @@ import {
     UiPointerNodes,
 } from "./uiPointerNodes";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
 import {UiScrollSystem} from "./uiScrollSystem";
@@ -64,7 +62,6 @@ const WATCHED_NODE_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
-    root: UiRoot,
     textField: UiTextField,
 };
 
@@ -73,7 +70,6 @@ const GATHERED_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
-    root: UiRoot,
     textField: UiTextField,
 };
 
@@ -310,7 +306,7 @@ export class UiPointerSystem extends System {
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
             scale = tree.rootScales[nodes.hitRoot];
-            claiming = (flags[tree.roots[nodes.hitRoot]] & POINTER_NODE_BLOCKS_GAME_INPUT) !== NO_POINTER_FLAGS;
+            claiming = tree.rootBlocksGameInput[nodes.hitRoot];
             for (let node = hit; node !== NO_PARENT_INDEX; node = parentIndex[node]) {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
                 next.push(tree.entities[node]);

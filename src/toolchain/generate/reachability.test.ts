@@ -113,6 +113,15 @@ describe("reachable render passes", () => {
         expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     });
 
+    test("any one UI node type brings the UI passes, and root settings alone do not", () => {
+        const withText = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiText")}).systems, generatedBackendSystemsFile("cells"));
+        expect(listed(withText, "...CELLS_UI_PASSES")).toBe(true);
+        const withLayout = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiLayout")}).systems, generatedBackendSystemsFile("pixels"));
+        expect(listed(withLayout, "...PIXELS_UI_PASSES")).toBe(true);
+        const settingsOnly = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiSortOrder", "UiDisplaySettings")}).systems, generatedBackendSystemsFile("cells"));
+        expect(settingsOnly.includes("CELLS_UI_PASSES")).toBe(false);
+    });
+
     test("the gpu host pairs the gpu mesh pass with the pixels 2D and HUD passes", () => {
         const gpu = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh", "Sprite")}).systems, generatedBackendSystemsFile("gpu"));
         expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...PIXELS_SPRITE_PASSES")).toBe(true);

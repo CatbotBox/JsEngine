@@ -23,7 +23,7 @@ import {
 } from "../../engine/ui/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiRect} from "../../engine/ui/uiRect";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
@@ -72,7 +72,7 @@ function boxGlyphsOf(border: number): BoxGlyphs | undefined {
 export class UiCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
-    private readonly _roots = this.createEntityQuery([UiRoot]);
+    private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
 
@@ -85,7 +85,7 @@ export class UiCellPassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.world.resources.getOrCreate(UiScaleSnapping).use(CELL_UI_SCALE_RULE);
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiDrawListSystem);

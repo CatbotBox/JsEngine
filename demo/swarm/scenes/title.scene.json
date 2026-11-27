@@ -16,7 +16,7 @@
         "SpritePixelPassSettings": {
           "maxDepthFade": "Infinity"
         },
-        "UiTextRenderSettings": {
+        "UiDisplaySettings": {
           "glyphSource": "host"
         }
       }
@@ -129,11 +129,6 @@
       "name": "settingsButtonRoot",
       "enabled": true,
       "components": {
-        "UiRoot": {
-          "scale": 1,
-          "sortOrder": 0,
-          "blocksGameInput": false
-        },
         "UiLayout": {}
       }
     },

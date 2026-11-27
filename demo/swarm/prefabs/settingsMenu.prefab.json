@@ -7,11 +7,10 @@
       "name": "settingsMenu",
       "enabled": true,
       "components": {
-        "UiRoot": {
-          "scale": 1,
-          "sortOrder": 10,
-          "blocksGameInput": true
+        "UiSortOrder": {
+          "order": 10
         },
+        "UiBlocksGameInput": {},
         "UiLayout": {
           "direction": "column",
           "justify": "center",

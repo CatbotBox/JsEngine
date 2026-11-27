@@ -26,9 +26,11 @@ import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
 import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS} from "./uiPointerNodes";
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
-import {UiRoot} from "./uiRoot";
+import {UiBlocksGameInput} from "./uiBlocksGameInput";
+import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "./uiState";
 import {UI_INPUT_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
@@ -54,6 +56,20 @@ interface Placement {
     readonly y: number;
     readonly width: number;
     readonly height: number;
+}
+
+interface RootSettings {
+    readonly scale?: number;
+    readonly sortOrder?: number;
+    readonly blocksGameInput?: boolean;
+}
+
+function rootSettingComponents({scale, sortOrder, blocksGameInput}: RootSettings): Component[] {
+    const components: Component[] = [];
+    if (scale !== undefined) components.push(Object.assign(new UiScale(), {scale}));
+    if (sortOrder !== undefined) components.push(Object.assign(new UiSortOrder(), {order: sortOrder}));
+    if (blocksGameInput === true) components.push(new UiBlocksGameInput());
+    return components;
 }
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
@@ -159,12 +175,8 @@ describe("UiPointerSystem", () => {
         return {hovered: state.hovered, pressed: state.pressed, disabled: state.disabled};
     }
 
-    function rootWith(name: string, settings: Partial<Pick<UiRoot, "scale" | "sortOrder" | "blocksGameInput">>, children: readonly Entity[]): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.scale = settings.scale ?? uiRoot.scale;
-        uiRoot.sortOrder = settings.sortOrder ?? uiRoot.sortOrder;
-        uiRoot.blocksGameInput = settings.blocksGameInput ?? uiRoot.blocksGameInput;
-        const entity = named(name, [uiRoot, new UiLayout()]);
+    function rootWith(name: string, settings: RootSettings, children: readonly Entity[]): Entity {
+        const entity = named(name, [...rootSettingComponents(settings), new UiLayout()]);
         attach(entityManager, entity, children);
         return entity;
     }
@@ -433,9 +445,7 @@ describe("UiPointerSystem and the Input claim", () => {
     });
 
     function rootOf(blocksGameInput: boolean, children: readonly Entity[]): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.blocksGameInput = blocksGameInput;
-        const entity = entityManager.createEntity("root", [uiRoot, new UiLayout()]);
+        const entity = entityManager.createEntity("root", [...rootSettingComponents({blocksGameInput}), new UiLayout()]);
         attach(entityManager, entity, children);
         return entity;
     }
@@ -474,6 +484,18 @@ describe("UiPointerSystem and the Input claim", () => {
         frame(down(1, 1), up(1, 1));
         expect(input.pointerClaimed).toBe(true);
         frame(down(FAR_FROM_UI, 1), up(FAR_FROM_UI, 1));
+        expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
+    });
+
+    test("UiBlocksGameInput on a non-UI ancestor blocks game input over the roots under it, and removing it lets presses through", () => {
+        const blocker = entityManager.createEntity("blocker", [new UiBlocksGameInput()]);
+        attach(entityManager, blocker, [rootOf(false, [entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()])])]);
+        world.step();
+        frame(down(1, 1), up(1, 1));
+        expect(input.pointerClaimed).toBe(true);
+        entityManager.removeComponent(blocker, UiBlocksGameInput);
+        world.step();
+        frame(down(1, 1), up(1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
     });
 
@@ -516,7 +538,7 @@ describe("UiPointerSystem pointer shapes", () => {
         const button = entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 2}), filled(), interactable({click: true})]);
         const off = entityManager.createEntity("off", [...placed({x: 6, y: 0, width: 5, height: 2}), filled(), interactable({click: true, disabled: true})]);
         const offField = textField({x: 12, y: 3, width: 6, height: 1}, [interactable({disabled: true})]);
-        const root = entityManager.createEntity("root", [new UiRoot(), new UiLayout()]);
+        const root = entityManager.createEntity("root", [new UiLayout()]);
         attach(entityManager, root, [button, off, textField({x: 12, y: 0, width: 6, height: 1}), offField]);
         world.step();
     });

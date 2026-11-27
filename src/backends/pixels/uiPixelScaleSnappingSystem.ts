@@ -2,7 +2,7 @@ import {System} from "../../engine/core";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {UI_SCALE_SNAPPING_PRIORITY} from "../../engine/ui/uiSystemPriorities";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiRect} from "../../engine/ui/uiRect";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
@@ -32,7 +32,7 @@ export class WholePixelUiScaleRule implements UiScaleRule {
 }
 
 export class UiPixelScaleSnappingSystem extends System {
-    private readonly _roots = this.createEntityQuery([UiRoot]);
+    private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _settings = this.createEntityQuery([PixelRenderSettings]);
     private _rulePixelsPerScreenUnitX = NO_RULE_INSTALLED;
 
@@ -45,7 +45,7 @@ export class UiPixelScaleSnappingSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.useCurrentUnit();
     }
 
