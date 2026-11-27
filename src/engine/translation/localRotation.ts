@@ -1,4 +1,4 @@
-﻿import {Component} from "../core";
+﻿import {Component} from "../core/component";
 import {asFloat32Array, fromFloat32Array, Vec, Vec4} from "../math/types/vec";
 import type {F32Backed} from "../core/componentType";
 

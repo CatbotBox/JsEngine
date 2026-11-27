@@ -1,4 +1,5 @@
-﻿import {Component, Entity} from "../core";
+﻿import {Component} from "../core/component";
+import type {Entity} from "../core/entity";
 
 export class Children extends Component {
     private readonly _children: Entity[] = [];

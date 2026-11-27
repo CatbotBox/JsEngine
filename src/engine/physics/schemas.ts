@@ -1,0 +1,35 @@
+import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
+import {componentSchema} from "../scene/componentSchemaBuilder";
+import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
+import type {SchemaEntry} from "../scene/schemaEntries";
+import {AABBCollider} from "./aabbCollider";
+import {BoxCollider} from "./boxCollider";
+import {PhysicsBody} from "./physicsBody";
+import {SphereCollider} from "./sphereCollider";
+
+const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
+
+export const SPHERE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(SphereCollider, "SphereCollider").number("radiusUnits", NON_NEGATIVE)
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
+export const AABB_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(AABBCollider, "AABBCollider")
+        .number("halfExtentX", NON_NEGATIVE).number("halfExtentY", NON_NEGATIVE).number("halfExtentZ", NON_NEGATIVE)
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
+export const BOX_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(BoxCollider, "BoxCollider")
+        .number("halfExtentX", NON_NEGATIVE).number("halfExtentY", NON_NEGATIVE).number("halfExtentZ", NON_NEGATIVE)
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
+export const PHYSICS_BODY_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(PhysicsBody, "PhysicsBody").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};

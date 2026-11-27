@@ -1,0 +1,97 @@
+import type {Entity} from "../core/entity";
+import {ClusteredBvh} from "./bvh/clusteredBvh";
+import type {PairList} from "./bvh/pairList";
+import type {ColliderGather} from "./colliderGather";
+import {ColliderParts} from "./colliderParts";
+import {ownerOverlapsShape, ownersOverlap} from "./ownerOverlaps";
+import {NO_SLOT, OwnerSlots} from "./ownerSlots";
+import type {ShapeRecords} from "./shapeRecords";
+
+export class OwnerSnapshot implements ColliderGather {
+    public readonly slots = new OwnerSlots();
+    public readonly parts = new ColliderParts();
+    public version = 0;
+    public rebuilds = 0;
+    private readonly bvh = new ClusteredBvh();
+    private liveSlots = new Int32Array(0);
+    private _hits = new Int32Array(0);
+    private spawned = false;
+
+    public get hits(): Int32Array {
+        return this._hits;
+    }
+
+    public beginGather(): void {
+        this.parts.clear();
+        this.slots.clearParts();
+    }
+
+    public addSphere(owner: Entity, matrices: Float32Array, offset: number, radiusUnits: number): void {
+        const part = this.addPartFor(owner);
+        this.parts.setSphereFromMatrix(part, matrices, offset, radiusUnits);
+        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+    }
+
+    public addAabb(owner: Entity, matrices: Float32Array, offset: number, halfX: number, halfY: number, halfZ: number): void {
+        const part = this.addPartFor(owner);
+        this.parts.setAabbFromMatrix(part, matrices, offset, halfX, halfY, halfZ);
+        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+    }
+
+    public addBox(owner: Entity, matrices: Float32Array, offset: number, halfX: number, halfY: number, halfZ: number): void {
+        const part = this.addPartFor(owner);
+        this.parts.setBoxFromMatrix(part, matrices, offset, halfX, halfY, halfZ);
+        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+    }
+
+    public finishGather(): void {
+        this.slots.releaseEmpty();
+        this.parts.groupByOwner(this.slots);
+    }
+
+    public updateBroadphase(): void {
+        const slots = this.slots;
+        if (this._hits.length < slots.capacity) this._hits = new Int32Array(slots.capacity);
+        if (this.spawned || !this.bvh.refitStillTight(slots.bounds)) {
+            if (this.liveSlots.length < slots.capacity) this.liveSlots = new Int32Array(slots.capacity);
+            this.bvh.rebuild(slots.bounds, this.liveSlots, slots.liveSlotsInto(this.liveSlots));
+            this.rebuilds++;
+        }
+        this.spawned = false;
+        this.version++;
+    }
+
+    public ownersOverlapping(query: ShapeRecords, shape: number, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): number {
+        const bvh = this.bvh, count = bvh.candidatesInAabb(minX, minY, minZ, maxX, maxY, maxZ);
+        const candidates = bvh.candidates, hits = this._hits;
+        let found = 0;
+        for (let k = 0; k < count; k++) {
+            const slot = candidates[k];
+            if (ownerOverlapsShape(this.parts, this.slots, slot, query, shape)) hits[found++] = slot;
+        }
+        return found;
+    }
+
+    public overlappingPairsInto(list: PairList): void {
+        this.bvh.candidatePairsInto(list);
+        const pairA = list.pairA, pairB = list.pairB;
+        let kept = 0;
+        for (let k = 0; k < list.pairCount; k++) {
+            const a = pairA[k], b = pairB[k];
+            if (!ownersOverlap(this.parts, this.slots, a, b)) continue;
+            pairA[kept] = a;
+            pairB[kept] = b;
+            kept++;
+        }
+        list.truncate(kept);
+    }
+
+    private addPartFor(owner: Entity): number {
+        let slot = this.slots.slotOf(owner);
+        if (slot === NO_SLOT) {
+            slot = this.slots.acquire(owner);
+            this.spawned = true;
+        }
+        return this.parts.add(slot);
+    }
+}

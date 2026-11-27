@@ -1,4 +1,4 @@
-﻿import {System} from "../core";
+﻿import {System} from "../core/system";
 import {LocalPosition} from "./localPosition";
 import {LocalToWorld} from "./localToWorld";
 import {LocalRotation} from "./localRotation";

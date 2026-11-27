@@ -21,6 +21,7 @@ import * as input from "../../engine/input";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
+import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
 import * as rendering3d from "../../engine/rendering/3d";
@@ -78,6 +79,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
     {entryPoint: "engine/rendering", exports: rendering},

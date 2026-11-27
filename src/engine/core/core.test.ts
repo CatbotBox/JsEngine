@@ -943,6 +943,7 @@ function archetypeProbe(askedTypes: ComponentType[]): EntityArchetype {
 describe("EntityQuery disposal", () => {
     test("the archetype map's listener counts return to their start after systems owning bound queries come and go", () => {
         const archetypes = world.archetypes;
+        world.step(STEP_MS);
         const createListenersAtStart = archetypes.onCreateArchetype.listenerCount;
         const pruneListenersAtStart = archetypes.onPruneArchetype.listenerCount;
         const ownerCtor = class extends System {
@@ -1013,6 +1014,12 @@ describe("EntityQuery disposal", () => {
     });
 });
 
+function listenersOfStoppedWorld(): number {
+    const stopped = new World({platform: new MemoryPlatform()});
+    stopped.stop();
+    return stopped.archetypes.onCreateArchetype.listenerCount;
+}
+
 describe("World.stop during an update", () => {
     test("a root-group system that stops the world lets world.step finish without running later systems", () => {
         let laterUpdates = 0;
@@ -1048,7 +1055,6 @@ describe("World.stop during an update", () => {
     });
 
     test("a group reading its own query after a child stopped the world finishes the step, then disposes the query", () => {
-        const createListenersAtStart = world.archetypes.onCreateArchetype.listenerCount;
         let positionsAfterChildren: number | undefined;
         let siblingUpdates = 0;
         const groupCtor = class extends SystemGroup {
@@ -1095,7 +1101,7 @@ describe("World.stop during an update", () => {
         expect(positionsAfterChildren).toBe(1);
         expect(siblingUpdates).toBe(0);
         expect(() => group.positions.hasEntity()).toThrow(/Position/);
-        expect(world.archetypes.onCreateArchetype.listenerCount).toBe(createListenersAtStart);
+        expect(world.archetypes.onCreateArchetype.listenerCount).toBe(listenersOfStoppedWorld());
     });
 });
 

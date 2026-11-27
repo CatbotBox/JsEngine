@@ -10,6 +10,7 @@ import {ActiveRenderers} from "./activeRenderers";
 import {PresenterBacklogs} from "./presenterBacklogs";
 import {GcSystem} from "./gcSystem";
 import {InputSystem} from "../input/inputSystem";
+import {BroadphaseSystem} from "../physics/broadphaseSystem";
 import {WorldSource} from "./worldSource";
 import {ResourceManager} from "./resourceManager";
 import type {Platform} from "../platform/platform";
@@ -78,6 +79,7 @@ export class World extends WorldSource {
         this._rootSystemGroup = this.createSystem(RootSystemGroup)
         this.ensureSystemExists(GcSystem)
         this.ensureSystemExists(InputSystem)
+        this.ensureSystemExists(BroadphaseSystem)
         options.app?.addWorld(this);
     }
 
