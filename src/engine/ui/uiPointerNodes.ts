@@ -9,6 +9,7 @@ import type {UiScaleSnapping} from "./uiScaleSnapping";
 import type {UiScroll} from "./uiScroll";
 import {snappedUiEdge} from "./uiSnapping";
 import type {UiText} from "./uiText";
+import type {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -28,6 +29,7 @@ export const POINTER_NODE_BLOCKS_GAME_INPUT = 512;
 export const POINTER_NODE_HAS_SCROLLBAR = 1024;
 export const POINTER_NODE_ACCEPTS_PRESS = 160;
 export const POINTER_SCROLLBAR_ACCEPTS = 416;
+export const POINTER_TEXT_FIELD_INTEREST = 224;
 
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
@@ -39,25 +41,27 @@ export interface PointerNodeComponents {
     readonly box: Readonly<UiBox> | undefined;
     readonly text: Readonly<UiText> | undefined;
     readonly root: Readonly<UiRoot> | undefined;
+    readonly textField: Readonly<UiTextField> | undefined;
 }
 
 function flagIf(condition: boolean, flag: number): number {
     return condition ? flag : NO_POINTER_FLAGS;
 }
 
-export function pointerFlagsOf({interactable, scroll, box, text, root}: PointerNodeComponents): number {
-    const interactive = interactable !== undefined || scroll !== undefined;
+export function pointerFlagsOf({interactable, scroll, box, text, root, textField}: PointerNodeComponents): number {
+    const isField = textField !== undefined;
+    const interactive = interactable !== undefined || scroll !== undefined || isField;
     const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || (text !== undefined && text.text.length > 0);
     let flags = POINTER_NODE_PRESENT | flagIf(interactive || draws, POINTER_NODE_HITTABLE) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
     flags |= flagIf(root?.blocksGameInput === true, POINTER_NODE_BLOCKS_GAME_INPUT) | flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
-    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR);
-    if (interactable === undefined) return flags;
+    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST);
+    if (interactable === undefined) return flags | flagIf(isField, POINTER_NODE_HOVERABLE);
     flags |= flagIf(interactable.press, POINTER_NODE_DECLARES_PRESS) | flagIf(interactable.click, POINTER_NODE_DECLARES_CLICK);
     flags |= flagIf(interactable.drag, POINTER_NODE_DECLARES_DRAG) | flagIf(interactable.wheel, POINTER_NODE_DECLARES_WHEEL);
     return flags | (interactable.disabled ? POINTER_NODE_DISABLED : POINTER_NODE_HOVERABLE);
 }
 
-function devicePosition(uiUnits: number, deviceUnitsPerUiUnit: number): number {
+export function devicePosition(uiUnits: number, deviceUnitsPerUiUnit: number): number {
     return Math.floor(uiUnits * deviceUnitsPerUiUnit + DEVICE_POSITION_EPSILON);
 }
 

@@ -10,7 +10,7 @@ import {CAMERA_SCHEMA_ENTRY, HUD_ELEMENT_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTR
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering/2d";
 import {PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY} from "@jsengine/engine/scene";
 import {CHILDREN_SCHEMA_ENTRY, LOCAL_POSITION_SCHEMA_ENTRY, LOCAL_TO_WORLD_SCHEMA_ENTRY, PARENT_SCHEMA_ENTRY} from "@jsengine/engine/translation";
-import {UI_BOX_SCHEMA_ENTRY, UI_FOCUSABLE_SCHEMA_ENTRY, UI_FOCUS_SCOPE_SCHEMA_ENTRY, UI_INTERACTABLE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_ROOT_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY} from "@jsengine/engine/ui";
+import {UI_BOX_SCHEMA_ENTRY, UI_FOCUSABLE_SCHEMA_ENTRY, UI_FOCUS_SCOPE_SCHEMA_ENTRY, UI_INTERACTABLE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_ROOT_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_TEXT_FIELD_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY} from "@jsengine/engine/ui";
 
 export const generatedSchemas: readonly SchemaEntry[] = [
     SPRITE_IMAGE_ASSET_TYPE_ENTRY,
@@ -30,6 +30,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     UI_SIZE_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
@@ -62,7 +63,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     ], category: "Swarm"},
     {kind: "component", ctor: SwarmSetting, name: "SwarmSetting", fields: [
         {key: "field", kind: "string", nullable: false},
-        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}]},
+        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}, {name: "Text", value: "text"}, {name: "OptionalInteger", value: "optionalInteger"}]},
         {key: "step", kind: "number"},
         {key: "min", kind: "number"},
         {key: "max", kind: "number"},
@@ -75,6 +76,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     {kind: "component", ctor: SwarmSettingValue, name: "SwarmSettingValue", fields: [], category: "Swarm"},
     {kind: "component", ctor: SwarmSettingsMenu, name: "SwarmSettingsMenu", fields: [], category: "Swarm"},
     {kind: "resource", ctor: SwarmConfig, name: "SwarmConfig", fields: [
+        {key: "pilotName", kind: "string", nullable: false},
         {key: "randomSeed", kind: "integer", nullable: true},
         {key: "maxSimulationStepMs", kind: "number"},
         {key: "arena", kind: "struct", typeName: "ArenaConfig", create: () => new ArenaConfig(), fields: [

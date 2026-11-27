@@ -11,6 +11,7 @@ import {
     UI_BORDER_NONE,
     UI_BORDER_THICK,
     UI_DRAW_BORDER,
+    UI_DRAW_CARET,
     UI_DRAW_CLIP_BOTTOM,
     UI_DRAW_CLIP_LEFT,
     UI_DRAW_CLIP_RIGHT,
@@ -41,6 +42,7 @@ const DOUBLE_LINE_SPAN_FACTOR = 4;
 const DOUBLE_LINE_SECOND_OFFSET_FACTOR = 3;
 const HALF = 0.5;
 const NO_COVERAGE = 0;
+const CARET_WIDTH_PX = 1;
 
 function lineThicknessPx(unitWidthPx: number): number {
     return Math.max(MIN_LINE_PX, Math.round(unitWidthPx / UNIT_WIDTH_PX_PER_LINE_PX));
@@ -95,7 +97,9 @@ export class UiPixelPassSystem extends System {
                 continue;
             }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unitWidthPx, unitHeightPx);
-            if (kind === UI_DRAW_FILL) {
+            if (kind === UI_DRAW_CARET) {
+                this.fill(framebuffer, rect.left, rect.top, rect.left + CARET_WIDTH_PX, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+            } else if (kind === UI_DRAW_FILL) {
                 this.fill(framebuffer, rect.left, rect.top, rect.right, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB));
             } else if (kind === UI_DRAW_BORDER) {
                 this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));

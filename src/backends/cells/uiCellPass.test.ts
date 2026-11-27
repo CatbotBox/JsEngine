@@ -17,6 +17,11 @@ import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/uiScroll";
 import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
+import {UiTextField} from "../../engine/ui/uiTextField";
+import {UiFocus} from "../../engine/ui/uiFocus";
+import {Input} from "../../engine/input/input";
+import {NO_MODIFIERS} from "../../engine/input/inputEvent";
+import {Key} from "../../engine/input/key";
 import {CellKind, copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
@@ -33,6 +38,10 @@ const CONTENT_WIDTH = PANEL_WIDTH - BORDER_COLUMNS;
 const HUD_LINE = "Z".repeat(PANEL_WIDTH + BORDER_COLUMNS);
 const SETTLE_STEPS = 3;
 const REQUESTED_SCALE = 1.5;
+const FIELD_TEXT = "abc";
+const FIELD_WIDTH = 6;
+const NARROW_PANEL_WIDTH = 2;
+const LAST_GLYPH_COLUMN = 2;
 
 interface DrawnCell {
     readonly glyph: string;
@@ -231,5 +240,64 @@ describe("UiCellPassSystem", () => {
         expect(rowText(frame, 0, 0, 6)).toBe("item 0");
         expect(rowText(frame, PANEL_HEIGHT - 1, 0, 6)).toBe("item 5");
         expect(cellAt(frame, barX - 1, 0).background).toBe(TextColor.DEFAULT);
+    });
+
+    interface FieldScene {
+        readonly focused: boolean;
+        readonly caretColor: TextColor;
+        readonly background?: TextColor;
+        readonly panelWidth?: number;
+        readonly caretOnLastGlyph?: boolean;
+    }
+
+    function renderField({focused, caretColor, background, panelWidth = FIELD_WIDTH, caretOnLastGlyph = false}: FieldScene): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [new UiRoot(), rootLayout]);
+        const panelLayout = new UiLayout();
+        panelLayout.align = "start";
+        panelLayout.clip = true;
+        const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
+        const textField = new UiTextField();
+        textField.text = FIELD_TEXT;
+        textField.foreground = TextColor.YELLOW;
+        textField.caretColor = caretColor;
+        textField.selectOnFocus = false;
+        const fieldComponents = background === undefined ? [textField, fixedWidth(FIELD_WIDTH)] : [textField, fixedWidth(FIELD_WIDTH), box(background, "none", TextColor.DEFAULT)];
+        const field = em.createEntity("field", fieldComponents);
+        attach(em, root, [panel]);
+        attach(em, panel, [field]);
+        if (focused) world.resources.getOrCreate(UiFocus).focus(field);
+        if (caretOnLastGlyph) world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Left, repeat: false, ...NO_MODIFIERS});
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    test("the caret inverts its cell: the glyph under it in the field's background over the caret colour", () => {
+        const frame = renderField({focused: true, caretColor: TextColor.WHITE, background: TextColor.BLUE, caretOnLastGlyph: true});
+        expect(rowText(frame, 0, 0, FIELD_TEXT.length)).toBe(FIELD_TEXT);
+        expect(cellAt(frame, LAST_GLYPH_COLUMN, 0)).toEqual({glyph: "c", foreground: TextColor.BLUE, background: TextColor.WHITE, kind: CellKind.Text});
+        expect(cellAt(frame, 1, 0)).toEqual({glyph: "b", foreground: TextColor.YELLOW, background: TextColor.BLUE, kind: CellKind.Text});
+    });
+
+    test("when the colour under the caret would not read on it, the caret draws its glyph in black or white instead", () => {
+        const light = renderField({focused: true, caretColor: TextColor.WHITE});
+        expect(cellAt(light, FIELD_TEXT.length, 0)).toEqual({glyph: " ", foreground: TextColor.BLACK, background: TextColor.WHITE, kind: CellKind.Text});
+        const dark = renderField({focused: true, caretColor: TextColor.BLUE, caretOnLastGlyph: true});
+        expect(cellAt(dark, LAST_GLYPH_COLUMN, 0)).toEqual({glyph: "c", foreground: TextColor.WHITE, background: TextColor.BLUE, kind: CellKind.Text});
+    });
+
+    test("an unfocused field draws no caret, and a caret outside its clip is not drawn", () => {
+        const unfocused = renderField({focused: false, caretColor: TextColor.WHITE});
+        expect(cellAt(unfocused, FIELD_TEXT.length, 0).kind).toBe(CellKind.Background);
+        const clipped = renderField({focused: true, caretColor: TextColor.WHITE, panelWidth: NARROW_PANEL_WIDTH});
+        expect(rowText(clipped, 0, 0, NARROW_PANEL_WIDTH)).toBe("ab");
+        expect(cellAt(clipped, NARROW_PANEL_WIDTH, 0).kind).toBe(CellKind.Background);
+        expect(cellAt(clipped, FIELD_TEXT.length, 0).kind).toBe(CellKind.Background);
     });
 });

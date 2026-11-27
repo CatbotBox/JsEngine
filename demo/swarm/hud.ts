@@ -37,8 +37,8 @@ function controlLines(controls: readonly ControlHint[], keyColumns: number): str
     return lines.map(line => line.padEnd(width));
 }
 
-function stateValues(state: SwarmState): HudValues {
-    return {score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills};
+function stateValues(state: SwarmState, pilot: string): HudValues {
+    return {pilot, score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills};
 }
 
 function titleLines(title: TitleBanner, values: HudValues): string[] {
@@ -64,8 +64,10 @@ export class SwarmHudSystem extends System {
     private _shownWave = UNSHOWN;
     private _shownLives = UNSHOWN;
     private _shownBombs = UNSHOWN;
+    private _shownPilot: string | undefined;
     private _shownBanner: BannerKind | undefined;
     private _shownBannerWave = UNSHOWN;
+    private _shownBannerPilot: string | undefined;
 
     override priority(): number {
         return HUD_PRIORITY;
@@ -82,21 +84,23 @@ export class SwarmHudSystem extends System {
         this._stats.bindTo(this.world, hud?.stats ?? NULL_ENTITY);
         this._banner.bindTo(this.world, hud?.banner ?? NULL_ENTITY);
         const state = this.world.resources.get(SwarmState);
-        const config = this.world.resources.get(SwarmConfig).hud;
-        this.refreshStatus(state, config);
+        const swarmConfig = this.world.resources.get(SwarmConfig);
+        const config = swarmConfig.hud, pilot = swarmConfig.pilotName;
+        this.refreshStatus(state, config, pilot);
         this.refreshStats(config);
-        this.refreshBanner(state, config);
+        this.refreshBanner(state, config, pilot);
     }
 
-    private refreshStatus(state: SwarmState, config: SwarmHudConfig): void {
+    private refreshStatus(state: SwarmState, config: SwarmHudConfig, pilot: string): void {
         if (state.phase === this._shownPhase && state.score === this._shownScore && state.wave === this._shownWave
-            && state.lives === this._shownLives && state.bombs === this._shownBombs) return;
+            && state.lives === this._shownLives && state.bombs === this._shownBombs && pilot === this._shownPilot) return;
         this._shownPhase = state.phase;
         this._shownScore = state.score;
         this._shownWave = state.wave;
         this._shownLives = state.lives;
         this._shownBombs = state.bombs;
-        this._status.show(state.phase === SwarmPhase.Title ? NO_TEXT : [formatHudText(config.statusFormat, stateValues(state))]);
+        this._shownPilot = pilot;
+        this._status.show(state.phase === SwarmPhase.Title ? NO_TEXT : [formatHudText(config.statusFormat, stateValues(state, pilot))]);
     }
 
     private refreshStats(config: SwarmHudConfig): void {
@@ -109,12 +113,13 @@ export class SwarmHudSystem extends System {
         this._stats.show([formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.getAvg())})]);
     }
 
-    private refreshBanner(state: SwarmState, config: SwarmHudConfig): void {
+    private refreshBanner(state: SwarmState, config: SwarmHudConfig, pilot: string): void {
         const banner = this.bannerOf(state);
-        if (banner === this._shownBanner && state.wave === this._shownBannerWave) return;
+        if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot) return;
         this._shownBanner = banner;
         this._shownBannerWave = state.wave;
-        const values = stateValues(state);
+        this._shownBannerPilot = pilot;
+        const values = stateValues(state, pilot);
         switch (banner) {
             case "title":
                 this._banner.paint(config.title.color);

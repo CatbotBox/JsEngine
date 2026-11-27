@@ -165,6 +165,11 @@ export class ScreenBuffer {
         this.setText(x, y, depth, glyph, foreground, this.visibleBackgroundAt(y * this.width + x));
     }
 
+    public backgroundAt(x: number, y: number): TextColor {
+        if (x < 0 || y < 0 || x >= this.width || y >= this.height) return this.backgroundBackground;
+        return this.visibleBackgroundAt(y * this.width + x);
+    }
+
     private visibleBackgroundAt(idx: number): TextColor {
         switch (this.kind[idx]) {
             case CellKind.Text:

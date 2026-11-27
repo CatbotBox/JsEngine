@@ -53,6 +53,7 @@ import {UiScroll} from "../ui/uiScroll";
 import {UiShortcut} from "../ui/uiShortcut";
 import {UiSize} from "../ui/uiSize";
 import {UiText} from "../ui/uiText";
+import {UiTextField} from "../ui/uiTextField";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -246,7 +247,16 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiShortcut = new UiShortcut();
     uiShortcut.chord = "ctrl+s";
     uiShortcut.name = "save";
-    em.createEntity("menu", [uiRoot, uiLayout, uiSize, uiOffset, uiText, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut]);
+    const uiTextField = new UiTextField();
+    uiTextField.text = "ACE";
+    uiTextField.placeholder = "name";
+    uiTextField.maxLength = 12;
+    uiTextField.selectOnFocus = false;
+    uiTextField.foreground = TextColor.YELLOW;
+    uiTextField.placeholderColor = TextColor.CYAN;
+    uiTextField.selectionBackground = TextColor.MAGENTA;
+    uiTextField.caretColor = TextColor.BRIGHT_WHITE;
+    em.createEntity("menu", [uiRoot, uiLayout, uiSize, uiOffset, uiText, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

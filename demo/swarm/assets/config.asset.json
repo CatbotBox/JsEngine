@@ -3,6 +3,7 @@
   "version": 1,
   "type": "SwarmConfig",
   "fields": {
+    "pilotName": "ACE",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -105,7 +106,7 @@
       ]
     },
     "hud": {
-      "statusFormat": "SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
+      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
       "fpsAverageFrames": 30,

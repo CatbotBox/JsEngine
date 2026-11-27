@@ -45,6 +45,8 @@ export class SwarmHud extends Component {
 export const SwarmSettingKind = {
     Number: "number",
     Toggle: "toggle",
+    Text: "text",
+    OptionalInteger: "optionalInteger",
 } as const;
 
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];

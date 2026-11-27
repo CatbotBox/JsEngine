@@ -1,12 +1,9 @@
 import {System} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {TextColor} from "../rendering/textColor";
-import {DEFAULT_FLEX_CONTAINER} from "./layout/flexLayout";
-import {borderInsetOf} from "./layout/flexStyle";
 import type {FlexContainerStyle} from "./layout/flexStyle";
-import {glyphColumnsOf, lineColumns, textLines} from "./text/textColumns";
-import {wrapTextLines} from "./text/wrapTextLines";
 import {UiBox, uiBoxBackground, uiBoxBorderColor} from "./uiBox";
+import {UiContentBox} from "./uiContentBox";
 import {UiDrawList} from "./uiDrawList";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
@@ -18,20 +15,17 @@ import {UiScroll} from "./uiScroll";
 import {emitScrollbars} from "./uiScrollbarDraw";
 import {NO_UI_STATE, UiState} from "./uiState";
 import {UiText} from "./uiText";
+import {emitText} from "./uiTextDraw";
+import {UiTextField} from "./uiTextField";
+import {emitTextField} from "./uiTextFieldDraw";
+import type {DrawnFieldState} from "./uiTextFieldDraw";
+import {UiTextFieldState} from "./uiTextFieldState";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
-
-export const ELLIPSIS_CODE_POINT = 0x2026;
 
 const NEVER_BUILT = -1;
 const INCLUDE_DISABLED = true;
-const HALF = 0.5;
-const INSET_SIDES_PER_AXIS = 2;
-const COLUMN_EPSILON_UNITS = 1e-4;
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
-const SURROGATE_PAIR_MIN_CODE_POINT = 0x10000;
-const SURROGATE_PAIR_LENGTH = 2;
-const SINGLE_UNIT_LENGTH = 1;
 
 const DRAWN_NODE_COMPONENTS = {
     box: UiBox,
@@ -39,6 +33,8 @@ const DRAWN_NODE_COMPONENTS = {
     layout: UiLayout,
     state: UiState,
     scroll: UiScroll,
+    field: UiTextField,
+    fieldState: UiTextFieldState,
 };
 
 const STYLE_COMPONENTS = {
@@ -46,19 +42,19 @@ const STYLE_COMPONENTS = {
     text: UiText,
     state: UiState,
     scroll: UiScroll,
+    field: UiTextField,
+    fieldState: UiTextFieldState,
 };
 
-function codeUnitLength(codePoint: number): number {
-    return codePoint >= SURROGATE_PAIR_MIN_CODE_POINT ? SURROGATE_PAIR_LENGTH : SINGLE_UNIT_LENGTH;
-}
-
-function wholeColumnsIn(widthUnits: number): number {
-    return Math.max(0, Math.floor(widthUnits + COLUMN_EPSILON_UNITS));
+function resetColumn<T>(column: (T | undefined)[], count: number): void {
+    column.length = count;
+    column.fill(undefined);
 }
 
 export class UiDrawListSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _roots = this.createEntityQuery([UiRoot, UiRect]);
+    private readonly _content = new UiContentBox();
     private _builtTreeVersion = NEVER_BUILT;
     private _builtStamp = 0;
     private _rects = new Float64Array(INITIAL_CAPACITY_NODES * UI_RECT_FLOATS);
@@ -66,6 +62,8 @@ export class UiDrawListSystem extends System {
     private readonly _texts: (Readonly<UiText> | undefined)[] = [];
     private readonly _layouts: (FlexContainerStyle | undefined)[] = [];
     private readonly _scrolls: (Readonly<UiScroll> | undefined)[] = [];
+    private readonly _fields: (Readonly<UiTextField> | undefined)[] = [];
+    private readonly _fieldStates: (DrawnFieldState | undefined)[] = [];
     private readonly _stateBits: number[] = [];
 
     override systemGroup() {
@@ -100,18 +98,16 @@ export class UiDrawListSystem extends System {
     private gatherNodes(index: UiTreeIndex): void {
         const count = index.count;
         this.ensureCapacity(count);
-        this._boxes.length = count;
-        this._texts.length = count;
-        this._layouts.length = count;
-        this._scrolls.length = count;
+        resetColumn(this._boxes, count);
+        resetColumn(this._texts, count);
+        resetColumn(this._layouts, count);
+        resetColumn(this._scrolls, count);
+        resetColumn(this._fields, count);
+        resetColumn(this._fieldStates, count);
         this._stateBits.length = count;
-        this._boxes.fill(undefined);
-        this._texts.fill(undefined);
-        this._layouts.fill(undefined);
-        this._scrolls.fill(undefined);
         this._stateBits.fill(NO_UI_STATE);
         const rects = this._rects;
-        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, layout, state, scroll}) => {
+        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, layout, state, scroll, field, fieldState}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             const base = node * UI_RECT_FLOATS;
@@ -127,6 +123,8 @@ export class UiDrawListSystem extends System {
             this._texts[node] = text;
             this._layouts[node] = layout;
             this._scrolls[node] = scroll;
+            this._fields[node] = field;
+            this._fieldStates[node] = fieldState;
             this._stateBits[node] = state?.bits ?? NO_UI_STATE;
         });
     }
@@ -149,53 +147,20 @@ export class UiDrawListSystem extends System {
         const clipLeft = rects[base + UI_RECT_CLIP_LEFT], clipTop = rects[base + UI_RECT_CLIP_TOP];
         const clipRight = rects[base + UI_RECT_CLIP_RIGHT], clipBottom = rects[base + UI_RECT_CLIP_BOTTOM];
         list.clipTo(clipLeft, clipTop, clipRight, clipBottom);
-        const box = this._boxes[node];
+        const box = this._boxes[node], stateBits = this._stateBits[node];
         if (box !== undefined) {
-            const stateBits = this._stateBits[node];
             const background = uiBoxBackground(box, stateBits);
             if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background);
             if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits));
         }
         const scroll = this._scrolls[node];
         if (scroll !== undefined) emitScrollbars(list, scroll);
-        const text = this._texts[node];
-        if (text === undefined) return;
-        const container = this._layouts[node] ?? DEFAULT_FLEX_CONTAINER;
-        const inset = borderInsetOf(box);
-        const left = x + container.paddingLeft + inset, top = y + container.paddingTop + inset;
-        const contentWidth = Math.max(0, width - container.paddingLeft - container.paddingRight - INSET_SIDES_PER_AXIS * inset);
-        const contentHeight = Math.max(0, height - container.paddingTop - container.paddingBottom - INSET_SIDES_PER_AXIS * inset);
-        list.clipTo(Math.max(clipLeft, left), Math.max(clipTop, top), Math.min(clipRight, left + contentWidth), Math.min(clipBottom, top + contentHeight));
-        this.emitText(list, text, left, top, contentWidth, contentHeight);
-    }
-
-    private emitText(list: UiDrawList, text: Readonly<UiText>, left: number, top: number, contentWidth: number, contentHeight: number): void {
-        const lines = text.wrap === "word" ? wrapTextLines(text.text, contentWidth) : textLines(text.text);
-        const maxColumns = wholeColumnsIn(contentWidth);
-        for (let row = 0; row < lines.length && row < contentHeight; row++) {
-            const line = lines[row];
-            const columns = lineColumns(line);
-            const visible = Math.min(columns, maxColumns);
-            if (visible === 0) continue;
-            const ellipsis = text.overflow === "ellipsis" && columns > maxColumns;
-            const free = contentWidth - visible;
-            const offset = text.alignX === "center" ? free * HALF : text.alignX === "end" ? free : 0;
-            list.beginText(left + offset, top + row, text.foreground);
-            this.addGlyphs(list, line, ellipsis ? visible - glyphColumnsOf(ELLIPSIS_CODE_POINT) : visible);
-            if (ellipsis) list.addGlyph(ELLIPSIS_CODE_POINT, glyphColumnsOf(ELLIPSIS_CODE_POINT));
-        }
-    }
-
-    private addGlyphs(list: UiDrawList, line: string, maxColumns: number): void {
-        let used = 0;
-        for (let i = 0; i < line.length;) {
-            const codePoint = line.codePointAt(i)!;
-            const columns = glyphColumnsOf(codePoint);
-            if (used + columns > maxColumns) return;
-            list.addGlyph(codePoint, columns);
-            used += columns;
-            i += codeUnitLength(codePoint);
-        }
+        const text = this._texts[node], field = this._fields[node], fieldState = this._fieldStates[node];
+        if (text === undefined && field === undefined) return;
+        const content = this._content.measure(x, y, width, height, this._layouts[node], box);
+        list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
+        if (text !== undefined) emitText(list, text, content);
+        if (field !== undefined && fieldState !== undefined) emitTextField(list, field, fieldState, stateBits, content);
     }
 
     private ensureCapacity(count: number): void {

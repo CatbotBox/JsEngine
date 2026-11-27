@@ -12,6 +12,7 @@ import {UiInteractable} from "./uiInteractable";
 import {UiShortcut} from "./uiShortcut";
 import {UI_KEYBOARD_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal} from "./uiTabOrder";
+import {UiTextFieldKeys} from "./uiTextFieldKeys";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const NO_POSITION = 0;
@@ -24,6 +25,7 @@ function isActivation(event: KeyDownEvent): boolean {
 export class UiKeyboardSystem extends System {
     private readonly _chords = new UiChordParser();
     private _events: UiEvents | undefined;
+    private _fieldKeys!: UiTextFieldKeys;
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -38,6 +40,7 @@ export class UiKeyboardSystem extends System {
         resources.getOrCreate(Input);
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
+        this._fieldKeys = new UiTextFieldKeys(this.world);
     }
 
     onUpdate() {
@@ -51,6 +54,7 @@ export class UiKeyboardSystem extends System {
         let consumed = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
+            if (event.type === "text" && this._fieldKeys.typed(event.text, focused)) consumed = true;
             const routedKey = event.type === "keyDown" && !isTabTraversal(event);
             if (routedKey && this.route(event, tree, focused)) consumed = true;
         }
@@ -58,6 +62,7 @@ export class UiKeyboardSystem extends System {
     }
 
     private route(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
+        if (this._fieldKeys.keyDown(event, focused)) return true;
         const focusedNode = tree.indexOf(focused);
         if (focusedNode === NOT_IN_TREE) return this.fireGlobalShortcut(event, tree, focused);
         const activatesFocused = isActivation(event) && this.accepts(focused, "click");
@@ -77,10 +82,7 @@ export class UiKeyboardSystem extends System {
             const keyDown = this._events!.emit("keyDown", entity, focused, NO_POSITION, NO_POSITION);
             keyDown.key = event.key;
             keyDown.repeat = event.repeat;
-            keyDown.ctrl = event.ctrl;
-            keyDown.alt = event.alt;
-            keyDown.shift = event.shift;
-            keyDown.meta = event.meta;
+            keyDown.setModifiers(event);
             return true;
         }
         return false;

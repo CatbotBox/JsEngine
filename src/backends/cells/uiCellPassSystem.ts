@@ -7,6 +7,7 @@ import {
     UI_BORDER_SINGLE,
     UI_BORDER_THICK,
     UI_DRAW_BORDER,
+    UI_DRAW_CARET,
     UI_DRAW_CLIP_BOTTOM,
     UI_DRAW_CLIP_LEFT,
     UI_DRAW_CLIP_RIGHT,
@@ -26,6 +27,7 @@ import {UiRoot} from "../../engine/ui/uiRoot";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
+import {caretGlyphColor} from "./caretGlyphColor";
 import {CellGrid} from "./cellGrid";
 import type {ScreenBuffer} from "./cellGrid";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
@@ -33,6 +35,7 @@ import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 const PRIORITY_AFTER_HUD_TEXT = 101;
 const UI_DEPTH = -Infinity;
 const CELLS_PER_UI_UNIT = 1;
+const SPACE_CODE_POINT = 0x20;
 
 export const CELL_UI_SCALE_RULE: UiScaleRule = {
     effectiveScale: () => CELLS_PER_UI_UNIT,
@@ -109,7 +112,8 @@ export class UiCellPassSystem extends System {
                 continue;
             }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unit, unit);
-            if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
+            if (kind === UI_DRAW_CARET) this.drawCaret(screen, rect.left, rect.top, color);
+            else if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
             else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command]), color);
         }
     }
@@ -151,6 +155,12 @@ export class UiCellPassSystem extends System {
             this.putGlyph(screen, snappedUiEdge(x + column, unit), y, glyphs[glyph], color);
             column += glyphColumnsOf(glyphs[glyph]);
         }
+    }
+
+    private drawCaret(screen: ScreenBuffer, x: number, y: number, color: TextColor): void {
+        const clip = this._clip;
+        if (x < clip.left || x >= clip.right || y < clip.top || y >= clip.bottom) return;
+        screen.setText(x, y, UI_DEPTH, screen.glyphAt(x, y) ?? SPACE_CODE_POINT, caretGlyphColor(color, screen.backgroundAt(x, y)), color);
     }
 
     private putGlyph(screen: ScreenBuffer, x: number, y: number, glyph: number, color: TextColor): void {

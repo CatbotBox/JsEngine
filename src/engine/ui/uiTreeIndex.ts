@@ -54,6 +54,12 @@ export class UiTreeIndex extends Resource {
         return this._indexOfEntity.get(entity) ?? NOT_IN_TREE;
     }
 
+    public rootScaleOf(node: number): number {
+        let root = node;
+        while (this._parentIndex[root] !== NO_PARENT_INDEX) root = this._parentIndex[root];
+        return this._rootScales[this._roots.indexOf(root)];
+    }
+
     public clear(): void {
         this._count = 0;
         this._entities.length = 0;
