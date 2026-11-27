@@ -54,6 +54,7 @@ import {UiShortcut} from "../ui/uiShortcut";
 import {UiSize} from "../ui/uiSize";
 import {UiText} from "../ui/uiText";
 import {UiTextField} from "../ui/uiTextField";
+import {UI_GLYPH_SOURCES, UiTextRenderSettings} from "../ui/uiTextRenderSettings";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -193,7 +194,9 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     frameLoop.maxCatchUpTicks = CATCH_UP_TICKS;
     const meshSettings = new MeshRenderSettings();
     meshSettings.lodBias = MESH_LOD_BIAS;
-    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH), frameLoop, meshSettings]);
+    const textRenderSettings = new UiTextRenderSettings();
+    textRenderSettings.glyphSource = UI_GLYPH_SOURCES.host;
+    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH), frameLoop, meshSettings, textRenderSettings]);
 
     const uiRoot = new UiRoot();
     uiRoot.scale = 1.5;

@@ -1966,6 +1966,248 @@
       }
     },
     {
+      "id": 70,
+      "name": "setting.uiScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "SwarmSetting": {
+          "field": "uiScale",
+          "kind": "Number",
+          "step": 0.25,
+          "min": 1,
+          "max": 2,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "uiScale.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "ui scale",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "uiScale.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 73,
+      "name": "uiScale.decrease",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "[-]",
+          "foreground": {
+            "palette": 14
+          }
+        },
+        "UiBox": {
+          "background": "default",
+          "hoveredBackground": {
+            "palette": 8
+          },
+          "pressedBackground": {
+            "palette": 4
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "UiInteractable": {
+          "click": true
+        },
+        "UiFocusable": {},
+        "SwarmSettingButton": {
+          "action": "Decrease"
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "uiScale.increase",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "[+]",
+          "foreground": {
+            "palette": 14
+          }
+        },
+        "UiBox": {
+          "background": "default",
+          "hoveredBackground": {
+            "palette": 8
+          },
+          "pressedBackground": {
+            "palette": 4
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "UiInteractable": {
+          "click": true
+        },
+        "UiFocusable": {},
+        "SwarmSettingButton": {
+          "action": "Increase"
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "setting.smoothText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "SwarmSetting": {
+          "field": "smoothText",
+          "kind": "Switch",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "smoothText.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": "smooth text",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "smoothText.toggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "hoveredBackground": {
+            "palette": 8
+          },
+          "pressedBackground": {
+            "palette": 4
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "UiInteractable": {
+          "click": true
+        },
+        "UiFocusable": {},
+        "SwarmSettingButton": {
+          "action": "Toggle"
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 64,
       "name": "settingsFooter",
       "enabled": true,
