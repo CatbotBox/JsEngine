@@ -1,7 +1,10 @@
-﻿import {Entity, EntityCommandBuffer, System, Unchanged} from "../core";
+﻿import type {Entity} from "../core/entity";
+import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import {Unchanged} from "../core/entityQueryStream";
+import {System} from "../core/system";
 import {Parent, ParentTransform} from "./parent";
 import {ComponentLookup} from "../core/entityArchetype";
-import {EntityCommandBufferSystem} from "../core";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {Children} from "./children";
 import {LocalPosition} from "./localPosition";
