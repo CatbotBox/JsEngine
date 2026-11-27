@@ -2,7 +2,8 @@ import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexScrollbars} from "./flexScrollbars";
 import {borderInsetOf} from "./flexStyle";
-import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
+import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
+import {imageHeightUnits, imageWidthUnits} from "./imageUnits";
 import {clampScrollOffset, maxScrollOffset, NO_SCROLLBAR_UNITS, SCROLLBAR_THICKNESS_UNITS, scrollbarReservation, scrollbarThumbLength, scrollbarThumbStart} from "./scrollbarGeometry";
 import {measureTextExtent} from "../text/textColumns";
 import type {TextExtent} from "../text/textColumns";
@@ -17,6 +18,7 @@ export interface FlexLayoutTree {
     readonly offsets: readonly (FlexOffsetStyle | undefined)[];
     readonly texts: readonly (FlexTextContent | undefined)[];
     readonly fields: readonly (FlexFieldContent | undefined)[];
+    readonly images: readonly (FlexImageContent | undefined)[];
     readonly scrolls: readonly (FlexScrollStyle | undefined)[];
     readonly boxes: readonly (FlexBoxStyle | undefined)[];
 }
@@ -120,7 +122,16 @@ function displacementOn(offset: FlexOffsetStyle, axis: Axis): number {
     return axis === AXIS_X ? offset.x : offset.y;
 }
 
-function contentSizeOn(textExtent: TextExtent | undefined, field: FlexFieldContent | undefined, axis: Axis): number {
+function imageOf(tree: FlexLayoutTree, node: number): FlexImageSize | undefined {
+    return tree.images[node]?.image;
+}
+
+function imageSizeOn(image: FlexImageSize, axis: Axis): number {
+    return axis === AXIS_X ? imageWidthUnits(image.sizeX) : imageHeightUnits(image.sizeY);
+}
+
+function contentSizeOn(textExtent: TextExtent | undefined, field: FlexFieldContent | undefined, image: FlexImageSize | undefined, axis: Axis): number {
+    if (image !== undefined) return imageSizeOn(image, axis);
     const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
     if (field === undefined) return textSize;
     return Math.max(textSize, axis === AXIS_X ? textFieldFitColumns(field.text, field.placeholder) : TEXT_FIELD_LINES);
@@ -288,10 +299,11 @@ export class FlexLayout {
 
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
-        const textExtent = text === undefined ? undefined : measureTextExtent(text.text);
+        const image = imageOf(tree, node);
+        const textExtent = text === undefined || image !== undefined ? undefined : measureTextExtent(text.text);
         const field = tree.fields[node];
         for (const axis of AXES) {
-            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, field, axis));
+            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, field, image, axis));
             const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = clampOn(size, axis, preferred);
         }
@@ -435,7 +447,7 @@ export class FlexLayout {
         for (const child of children) {
             const text = tree.texts[child];
             const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
-            if (text === undefined || text.wrap !== "word" || size.heightMode !== "fit") continue;
+            if (text === undefined || text.wrap !== "word" || size.heightMode !== "fit" || imageOf(tree, child) !== undefined) continue;
             const container = tree.containers[child] ?? DEFAULT_FLEX_CONTAINER;
             const inset = borderInsetOf(tree.boxes[child]);
             const scroll = tree.scrolls[child];

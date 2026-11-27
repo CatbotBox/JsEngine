@@ -56,6 +56,7 @@ import {UiShortcut} from "../ui/uiShortcut";
 import {UiSize} from "../ui/uiSize";
 import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
+import {UiImage} from "../ui/uiImage";
 import {UiTextField} from "../ui/uiTextField";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
@@ -225,6 +226,11 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiText.wrap = "word";
     uiText.overflow = "ellipsis";
     uiText.alignX = "center";
+    uiText.background = TextColor.rgb(4, 5, 6);
+    const uiImage = new UiImage();
+    uiImage.image = spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]);
+    uiImage.tint = 0x00FFCC;
+    uiImage.opacity = 0.75;
     const uiScroll = new UiScroll();
     uiScroll.scrollY = 4;
     uiScroll.axes = "both";
@@ -262,7 +268,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiTextField.placeholderColor = TextColor.CYAN;
     uiTextField.selectionBackground = TextColor.MAGENTA;
     uiTextField.caretColor = TextColor.BRIGHT_WHITE;
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);
@@ -347,6 +353,25 @@ describe("scene serialization", () => {
         expect(imageOf(1)).toBe(imageOf(0));
         expect(imageOf(2)).not.toBe(imageOf(0));
         expect(serializeWorld(world, registry).document.entities.map(record => record.components.Sprite.image)).toEqual([lamp, lamp, dot]);
+    });
+
+    test("a UiImage reads and writes its image in the same inline pattern format as a Sprite", () => {
+        const platform = memoryPlatform();
+        const registry = engineRegistry();
+        const cross: SceneJsonValue = {rows: [" # ", "###", " # "], palette: [{char: "#", rgb: "#ffffff"}]};
+        const fields = {image: cross, tint: "#00ffcc", opacity: 1};
+        const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+            {id: 1, name: "hudCross", enabled: ENABLED, components: {Sprite: fields}},
+            {id: 2, name: "uiCross", enabled: ENABLED, components: {UiImage: fields}},
+        ]});
+        const world = newWorld(platform);
+        const loaded = deserializeInto(world, registry, document, {assets: platformSceneAssetLoader(platform)});
+        const sprite = world.entityManager.getComponent<Sprite>(loaded.entities[0], Sprite)!;
+        const image = world.entityManager.getComponent<UiImage>(loaded.entities[1], UiImage)!;
+        expect(image.image).toBe(sprite.image);
+        expect(image.tint).toBe(sprite.tint);
+        const records = serializeWorld(world, registry).document.entities;
+        expect(records[1].components.UiImage).toEqual(records[0].components.Sprite);
     });
 
     test("F32 values survive the archetype move a parent makes when its child arrives, and the child's LocalToWorld follows it", () => {

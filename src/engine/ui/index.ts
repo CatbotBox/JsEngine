@@ -5,6 +5,7 @@ export {UiLayout} from "./uiLayout";
 export {UiSize} from "./uiSize";
 export {UiOffset} from "./uiOffset";
 export {UiText} from "./uiText";
+export {UiImage} from "./uiImage";
 export {UiTextField} from "./uiTextField";
 export {UiTextFieldState} from "./uiTextFieldState";
 export {UiTextFieldSystem} from "./uiTextFieldSystem";
@@ -114,6 +115,7 @@ export {
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
+    UI_DRAW_IMAGE,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -158,6 +160,8 @@ export type {
     FlexBoxStyle,
     FlexContainerStyle,
     FlexFieldContent,
+    FlexImageContent,
+    FlexImageSize,
     FlexOffsetStyle,
     FlexScrollStyle,
     FlexSizeStyle,
@@ -179,12 +183,14 @@ export {MAX_UNDO_STEPS} from "./text/textEditHistory";
 export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
+export {imageHeightUnits, imageWidthUnits} from "./layout/imageUnits";
 export {
     UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
+    UI_IMAGE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,

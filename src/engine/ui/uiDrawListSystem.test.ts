@@ -48,6 +48,7 @@ const DOUBLE_SCALE = 2;
 
 interface TextOptions {
     readonly foreground?: TextColor;
+    readonly background?: TextColor;
     readonly wrap?: UiTextWrap;
     readonly overflow?: UiTextOverflow;
     readonly alignX?: UiTextAlign;
@@ -69,6 +70,7 @@ function uiText(value: string, options: TextOptions = {}): UiText {
     const text = new UiText();
     text.text = value;
     text.foreground = options.foreground ?? TextColor.DEFAULT;
+    text.background = options.background ?? TextColor.DEFAULT;
     text.wrap = options.wrap ?? "none";
     text.overflow = options.overflow ?? "clip";
     text.alignX = options.alignX ?? "start";
@@ -208,6 +210,30 @@ describe("UiDrawListSystem", () => {
         };
         panelWith([stretched("ab", "start"), stretched("cd", "center"), stretched("ef", "end")], uiBox(TextColor.DEFAULT, "none"));
         expect(texts().map(command => [command.text, command.x])).toEqual([["ab", 0], ["cd", 4], ["ef", 8]]);
+    });
+
+    test("a text background is a one-row fill of exactly each drawn run, emitted just before it in the same clip", () => {
+        const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") =>
+            entityManager.createEntity(value, [uiText(value, {alignX, overflow, background: TextColor.RED}), fixedWidth(6)]);
+        panelWith([run("ab", "start"), run("cd", "center"), run("ef", "end"), run("abcdefgh", "start", "ellipsis")], uiBox(TextColor.DEFAULT, "none"));
+        const commands = drawn();
+        expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT]);
+        const texts = commands.filter(command => command.kind === UI_DRAW_TEXT);
+        expect(texts.map(command => [command.x, command.width])).toEqual([[0, 2], [2, 2], [4, 2], [0, 6]]);
+        for (let i = 0; i < commands.length; i += 2) {
+            const fill = commands[i], text = commands[i + 1];
+            expect([fill.x, fill.y, fill.width, fill.height, fill.color, fill.clip]).toEqual([text.x, text.y, text.width, 1, TextColor.RED, text.clip]);
+        }
+    });
+
+    test("a word-wrapped text with a background fills each line's run, and the default background emits no fill", () => {
+        panelWith([
+            entityManager.createEntity("wrapped", [uiText("one two three", {wrap: "word", background: TextColor.BLUE}), fixedWidth(9)]),
+            entityManager.createEntity("plain", [uiText("plain")]),
+        ], uiBox(TextColor.DEFAULT, "none"));
+        const commands = drawn();
+        expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_TEXT]);
+        expect(commands.filter(command => command.kind === UI_DRAW_FILL).map(fill => [fill.x, fill.y, fill.width])).toEqual([[0, 0, 7], [0, 1, 5]]);
     });
 
     test("word wrap breaks lines at the content width, one command per line", () => {

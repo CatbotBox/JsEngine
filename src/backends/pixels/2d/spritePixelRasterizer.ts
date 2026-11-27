@@ -17,6 +17,15 @@ export interface SpritePixelSource {
     readonly rgba: Uint8Array;
 }
 
+export interface SpritePixelClip {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
+const UNCLIPPED: SpritePixelClip = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
+
 export function spriteWidthPx(sizeX: number, unitWidthPx: number): number {
     return Math.round(sizeX * unitWidthPx / SPRITE_PIXELS_PER_SCREEN_UNIT_X);
 }
@@ -46,7 +55,7 @@ export class SpritePixelRasterizer {
 
     public blitSprite(
         image: SpritePixelSource, xPx: number, yPx: number, destinationWidthPx: number, destinationHeightPx: number,
-        depth: number, tint: number = WHITE_RGB, opacity: number = 1,
+        depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpritePixelClip = UNCLIPPED,
     ): void {
         if (opacity <= 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -54,8 +63,8 @@ export class SpritePixelRasterizer {
 
         const framebuffer = this.framebuffer;
         const framebufferWidthPx = framebuffer.widthPx;
-        const left = Math.max(0, xPx), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx);
-        const top = Math.max(0, yPx), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx);
+        const left = Math.max(0, xPx, clip.left), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx, clip.right);
+        const top = Math.max(0, yPx, clip.top), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx, clip.bottom);
         if (left >= right || top >= bottom) return;
         framebuffer.markDrawn(left, top, right, bottom);
 

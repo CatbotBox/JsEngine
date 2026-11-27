@@ -22,6 +22,7 @@ import {
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
+    UI_DRAW_IMAGE,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -34,6 +35,8 @@ import {UiRect} from "../../engine/ui/uiRect";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
+import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
+import {UiPixelImages} from "./uiPixelImages";
 import {uiUnitWidthPx, UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
 
 const PRIORITY_AFTER_HUD_TEXT = 101;
@@ -60,6 +63,8 @@ export class UiPixelPassSystem extends System {
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
+    private readonly _spriteSettings = this.createEntityQuery([SpritePixelPassSettings]);
+    private readonly _images = new UiPixelImages();
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _glyphs: GlyphSource = this._pixelFontGlyphs;
     private readonly _clip = new SnappedUiRect();
@@ -87,6 +92,7 @@ export class UiPixelPassSystem extends System {
         if (framebuffer === undefined || list === undefined) return;
         this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
+        this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
             const unitWidthPx = uiUnitWidthPx(scales[roots[command]], framebuffer.pixelsPerScreenUnitX);
@@ -102,6 +108,10 @@ export class UiPixelPassSystem extends System {
                 this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
                 continue;
             }
+            if (kind === UI_DRAW_IMAGE) {
+                this._images.draw(framebuffer, this.spriteSettings(), list, command, unitWidthPx, unitHeightPx, clip);
+                continue;
+            }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unitWidthPx, unitHeightPx);
             if (kind === UI_DRAW_CARET) {
                 this.fill(framebuffer, rect.left, rect.top, rect.left + CARET_WIDTH_PX, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
@@ -111,6 +121,10 @@ export class UiPixelPassSystem extends System {
                 this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
             }
         }
+    }
+
+    private spriteSettings(): SpritePixelPassSettings | undefined {
+        return this._spriteSettings.tryGetSingleton({settings: SpritePixelPassSettings})?.settings;
     }
 
     private selectedGlyphSource(): GlyphSource {

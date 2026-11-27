@@ -8,9 +8,10 @@ import {HierarchySyncSystem} from "../translation/hierarchySyncSystem";
 import {Parent} from "../translation/parent";
 import {FlexLayout} from "./layout/flexLayout";
 import type {FlexLayoutTree} from "./layout/flexLayout";
-import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent} from "./layout/flexStyle";
+import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
 import {DEFAULT_UI_SCALE, UiDisplaySettings} from "./uiDisplaySettings";
+import {UiImage} from "./uiImage";
 import {storeLaidOutScroll} from "./uiLaidOutScroll";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
@@ -47,6 +48,7 @@ const WATCHED_NODE_COMPONENTS = {
     offset: UiOffset,
     text: UiText,
     textField: UiTextField,
+    image: UiImage,
     scroll: UiScroll,
     box: UiBox,
     children: Children,
@@ -101,6 +103,7 @@ export class UiLayoutSystem extends System {
     private readonly _slotOffsets: (FlexOffsetStyle | undefined)[] = [];
     private readonly _slotTexts: (FlexTextContent | undefined)[] = [];
     private readonly _slotFields: (FlexFieldContent | undefined)[] = [];
+    private readonly _slotImages: (FlexImageContent | undefined)[] = [];
     private readonly _slotScrolls: (FlexScrollStyle | undefined)[] = [];
     private readonly _slotBoxes: (FlexBoxStyle | undefined)[] = [];
     private readonly _rootOrder = new UiRootOrder();
@@ -110,6 +113,7 @@ export class UiLayoutSystem extends System {
     private readonly _offsets: (FlexOffsetStyle | undefined)[] = [];
     private readonly _texts: (FlexTextContent | undefined)[] = [];
     private readonly _fields: (FlexFieldContent | undefined)[] = [];
+    private readonly _images: (FlexImageContent | undefined)[] = [];
     private readonly _scrollStyles: (FlexScrollStyle | undefined)[] = [];
     private readonly _boxes: (FlexBoxStyle | undefined)[] = [];
     private readonly _stackSlots: number[] = [];
@@ -172,6 +176,7 @@ export class UiLayoutSystem extends System {
         this._slotOffsets.length = 0;
         this._slotTexts.length = 0;
         this._slotFields.length = 0;
+        this._slotImages.length = 0;
         this._slotScrolls.length = 0;
         this._slotBoxes.length = 0;
         this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, {includeEntity: true}).consume(row => {
@@ -184,6 +189,7 @@ export class UiLayoutSystem extends System {
             this._slotOffsets.push(row.offset);
             this._slotTexts.push(row.text);
             this._slotFields.push(row.textField);
+            this._slotImages.push(row.image);
             this._slotScrolls.push(row.scroll);
             this._slotBoxes.push(row.box);
         });
@@ -196,6 +202,7 @@ export class UiLayoutSystem extends System {
         this._offsets.length = 0;
         this._texts.length = 0;
         this._fields.length = 0;
+        this._images.length = 0;
         this._scrollStyles.length = 0;
         this._boxes.length = 0;
         const order = this._rootOrder;
@@ -244,6 +251,7 @@ export class UiLayoutSystem extends System {
         this._offsets[treeIndex] = this._slotOffsets[slot];
         this._texts[treeIndex] = this._slotTexts[slot];
         this._fields[treeIndex] = this._slotFields[slot];
+        this._images[treeIndex] = this._slotImages[slot];
         this._scrollStyles[treeIndex] = this._slotScrolls[slot];
         this._boxes[treeIndex] = this._slotBoxes[slot];
     }
@@ -257,6 +265,7 @@ export class UiLayoutSystem extends System {
             offsets: this._offsets,
             texts: this._texts,
             fields: this._fields,
+            images: this._images,
             scrolls: this._scrollStyles,
             boxes: this._boxes,
         };

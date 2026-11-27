@@ -370,3 +370,45 @@ describe("UiCellPassSystem", () => {
         expect(cellAt(clipped, FIELD_TEXT.length, 0).kind).toBe(CellKind.Background);
     });
 });
+
+describe("UiCellPassSystem text backgrounds", () => {
+    function renderBackgrounds(): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") => {
+            const component = text(value, TextColor.YELLOW, alignX, overflow);
+            component.background = TextColor.RED;
+            return em.createEntity(value, [component, fixedWidth(CONTENT_WIDTH)]);
+        };
+        attach(em, root, [run("ab", "start"), run("ab", "center"), run("ab", "end"), run("abcdefghijkl", "start", "ellipsis")]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    function backgroundColumns(frame: CellFrame, y: number): number[] {
+        const columns: number[] = [];
+        for (let x = 0; x < COLUMNS; x++) if (cellAt(frame, x, y).background === TextColor.RED) columns.push(x);
+        return columns;
+    }
+
+    test("the background colours only the cells under each run, wherever alignX puts it", () => {
+        const frame = renderBackgrounds();
+        expect(backgroundColumns(frame, 0)).toEqual([0, 1]);
+        expect(backgroundColumns(frame, 1)).toEqual([3, 4]);
+        expect(backgroundColumns(frame, 2)).toEqual([6, 7]);
+        expect(cellAt(frame, 3, 1)).toEqual({glyph: "a", foreground: TextColor.YELLOW, background: TextColor.RED, kind: CellKind.Text});
+        expect(cellAt(frame, 2, 1).kind).toBe(CellKind.Background);
+    });
+
+    test("an ellipsised run is coloured up to and including its ellipsis", () => {
+        const frame = renderBackgrounds();
+        expect(rowText(frame, 3, 0, CONTENT_WIDTH)).toBe("abcdefg…");
+        expect(backgroundColumns(frame, 3)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+});

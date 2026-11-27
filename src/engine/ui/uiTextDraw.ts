@@ -1,3 +1,4 @@
+import {TextColor} from "../rendering/textColor";
 import {codeUnitLength} from "./text/codePoints";
 import {glyphColumnsOf, lineColumns, textLines, wholeColumnsIn} from "./text/textColumns";
 import {wrapTextLines} from "./text/wrapTextLines";
@@ -32,7 +33,8 @@ export function emitText(list: UiDrawList, text: Readonly<UiText>, content: UiCo
         const ellipsis = text.overflow === "ellipsis" && columns > maxColumns;
         const free = content.width - visible;
         const offset = text.alignX === "center" ? free * HALF : text.alignX === "end" ? free : 0;
-        list.beginText(content.left + offset, content.top + row, text.foreground);
+        if (TextColor.isDefault(text.background)) list.beginText(content.left + offset, content.top + row, text.foreground);
+        else list.beginTextOnBackground(content.left + offset, content.top + row, text.foreground, text.background);
         addGlyphs(list, line, ellipsis ? visible - glyphColumnsOf(ELLIPSIS_CODE_POINT) : visible);
         if (ellipsis) list.addGlyph(ELLIPSIS_CODE_POINT, glyphColumnsOf(ELLIPSIS_CODE_POINT));
     }

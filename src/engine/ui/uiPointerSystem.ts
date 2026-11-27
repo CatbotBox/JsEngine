@@ -8,6 +8,7 @@ import {UiEvents} from "./uiEvents";
 import {UiFocusSystem} from "./uiFocusSystem";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
 import {UiHost} from "./uiHost";
+import {UiImage} from "./uiImage";
 import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
 import type {UiPointerShape} from "./uiPointerShape";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -62,6 +63,7 @@ const WATCHED_NODE_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
+    image: UiImage,
     textField: UiTextField,
 };
 
@@ -70,6 +72,7 @@ const GATHERED_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
+    image: UiImage,
     textField: UiTextField,
 };
 
