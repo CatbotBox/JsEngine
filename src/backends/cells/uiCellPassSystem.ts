@@ -110,15 +110,15 @@ export class UiCellPassSystem extends System {
                 geometry[base + UI_DRAW_CLIP_LEFT], geometry[base + UI_DRAW_CLIP_TOP],
                 geometry[base + UI_DRAW_CLIP_RIGHT], geometry[base + UI_DRAW_CLIP_BOTTOM], unit, unit,
             ).clampTo(screen.cellWidth, screen.cellHeight);
-            if (clip.isEmpty) continue;
-            const color = list.colors[command] as TextColor;
             const kind = kinds[command];
-            if (kind === UI_DRAW_TEXT) {
-                this.drawText(screen, list, command, unit, color);
-                continue;
-            }
             if (kind === UI_DRAW_IMAGE) {
                 this._images.draw(screen, this.spriteSettings(), list, command, unit, clip);
+                continue;
+            }
+            if (clip.isEmpty) continue;
+            const color = list.colors[command] as TextColor;
+            if (kind === UI_DRAW_TEXT) {
+                this.drawText(screen, list, command, unit, color);
                 continue;
             }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unit, unit);

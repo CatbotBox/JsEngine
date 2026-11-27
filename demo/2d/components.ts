@@ -30,6 +30,7 @@ export class RandomizeTint extends Component {
 export class Demo2dHud extends Component {
     public static readonly category = DEMO_2D_CATEGORY;
 
+    public hud: Entity = NULL_ENTITY;
     public entityCounter: Entity = NULL_ENTITY;
     public fpsCounter: Entity = NULL_ENTITY;
 }

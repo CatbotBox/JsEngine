@@ -15,12 +15,12 @@ import {
     serializeWorld,
 } from "../src/engine/scene";
 import type {SceneDocument, SerializedScene} from "../src/engine/scene";
-import {CELLS_HUD_TEXT_PASSES, installCellsBackend, registerCellsComponentSchemas} from "../src/backends/cells";
-import {CELLS_HUD_SPRITE_PASSES, CELLS_SPRITE_PASSES} from "../src/backends/cells/2d";
+import {CELLS_UI_PASSES, installCellsBackend, registerCellsComponentSchemas} from "../src/backends/cells";
+import {CELLS_SPRITE_PASSES} from "../src/backends/cells/2d";
 import {
     installPixelsBackend,
     MemoryPixelPresenter,
-    PIXELS_HUD_TEXT_PASSES,
+    PIXELS_UI_PASSES,
     RGBA_BYTES_PER_PIXEL,
     registerPixelsComponentSchemas,
 } from "../src/backends/pixels";
@@ -110,7 +110,7 @@ async function runDemo2dOnCells(): Promise<void> {
     const output = new MemoryTerminal(CELLS);
     const screen = new TerminalScreen(CELLS.columns, CELLS.rows);
     const loaded = new DebugWorld({platform});
-    installCellsBackend(loaded, new AnsiCellPresenter(output), [...CELLS_SPRITE_PASSES, ...CELLS_HUD_SPRITE_PASSES, ...CELLS_HUD_TEXT_PASSES]);
+    installCellsBackend(loaded, new AnsiCellPresenter(output), [...CELLS_SPRITE_PASSES, ...CELLS_UI_PASSES]);
     const result = deserializeInto(loaded, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: platformSceneAssetLoader(platform)});
     expect(result.report.droppedComponents.length === 0 && result.report.danglingEntityRefs.length === 0, "loading reported nothing dropped or dangling");
     expect(sameDocument(serializeWorld(loaded, registry).document, saved.document), "the loaded world serializes to the same document");
@@ -158,7 +158,7 @@ async function runDemo3dOnPixels(): Promise<void> {
 
     const presenter = new MemoryPixelPresenter(PIXELS);
     const loaded = new DebugWorld({platform});
-    installPixelsBackend(loaded, presenter, [...PIXELS_MESH_PASSES, ...PIXELS_HUD_TEXT_PASSES]);
+    installPixelsBackend(loaded, presenter, [...PIXELS_MESH_PASSES, ...PIXELS_UI_PASSES]);
     const projectAssets = platformSceneAssetLoader({files: directoryFileSource(platform.files, DEMO_3D_PROJECT.directory), inflate: platform.inflate});
     const result = deserializeInto(loaded, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: projectAssets});
     expect(result.report.droppedComponents.length === 0 && result.report.danglingEntityRefs.length === 0, "loading reported nothing dropped or dangling");

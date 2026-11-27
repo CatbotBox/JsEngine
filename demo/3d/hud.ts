@@ -1,8 +1,10 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
 import {MeshRenderStats} from "@jsengine/engine/rendering/3d";
 import {RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
-import {formatHudLines, formatHudText, HudLabel} from "@jsengine/engine/rendering/text";
+import {formatHudLines, formatHudText} from "@jsengine/engine/rendering/text";
+import {UiText} from "@jsengine/engine/ui";
 import {Demo3dHud, ModelGrid} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
@@ -17,7 +19,7 @@ const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB;
 const COMPACT_DIGITS = 3;
 const UNIT_STEP = 1000;
 const NO_TEXT = "";
-const PREVIEW_LINE_SEPARATOR = "\n";
+const LINE_SEPARATOR = "\n";
 const COMPACT_UNITS: readonly (readonly [value: number, suffix: string])[] = [
     [1e12, "T"],
     [1e9, "B"],
@@ -48,10 +50,6 @@ function renderPacingOf(config: Demo3dConfig, session: Demo3dSession): RenderPac
 export class Demo3dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo3dHud]);
     private _grids = this.createEntityQuery([ModelGrid]);
-    private _preview = new HudLabel();
-    private _entityCounter = new HudLabel();
-    private _fpsCounter = new HudLabel();
-    private _previewText: string | undefined;
     private _rateWindow!: RateWindow;
     private readonly _frames = new WindowedCount();
     private readonly _ticks = new WindowedCount();
@@ -72,18 +70,15 @@ export class Demo3dHudSystem extends System {
         const session = sessionOf(this.world);
         const config = this.world.resources.get(Demo3dConfig);
         const hud = this._hud.tryGetSingleton({hud: Demo3dHud}, INCLUDING_DISABLED)?.hud;
-        this._preview.bindTo(this.world, hud?.preview ?? NULL_ENTITY);
-        this._entityCounter.bindTo(this.world, hud?.entityCounter ?? NULL_ENTITY);
-        this._fpsCounter.bindTo(this.world, hud?.fpsCounter ?? NULL_ENTITY);
         session.placedModels.sync();
-        this.refreshPreview(session, config.hud);
+        this.refreshPreview(hud?.preview ?? NULL_ENTITY, session, config.hud);
         this.measureRates(config.hud.rateWindowMs);
         const pacing = renderPacingOf(config, session);
-        this._fpsCounter.show(formatHudLines(config.hud.fpsLines, {
+        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudLines(config.hud.fpsLines, {
             fps: this._frames.perSecond.toFixed(config.hud.rateDecimals),
             ticks: this._ticks.perSecond.toFixed(config.hud.rateDecimals),
             pacing: this.pacingLabel(pacing, config.hud),
-        }));
+        }).join(LINE_SEPARATOR));
         const stats = this.world.resources.tryGet(MeshRenderStats);
         const lodLevels = stats === undefined ? NO_TEXT : formatHudText(config.hud.lodLevelsFormat, {
             levels: Array.from(stats.lodLevelCounts.subarray(0, config.hud.lodLevelsShown)).join(config.hud.lodLevelSeparator),
@@ -106,7 +101,12 @@ export class Demo3dHudSystem extends System {
                 upload: (this._uploadedBytes.deltaPer(this._submits) / BYTES_PER_KB).toFixed(config.hud.rateDecimals),
             }));
         }
-        this._entityCounter.show(statsLines);
+        this.showText(hud?.entityCounter ?? NULL_ENTITY, statsLines.join(LINE_SEPARATOR));
+    }
+
+    private showText(entity: Entity, text: string): void {
+        const label = this.world.entityManager.getComponent<UiText>(entity, UiText);
+        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     private pacingLabel(pacing: RenderPacingPreset | undefined, hud: Demo3dHudConfig): string {
@@ -115,7 +115,7 @@ export class Demo3dHudSystem extends System {
         return Number.isFinite(limit) ? formatHudText(hud.pacingWithCpuLimitFormat, {label, limit}) : label;
     }
 
-    private refreshPreview(session: Demo3dSession, hud: Demo3dHudConfig): void {
+    private refreshPreview(preview: Entity, session: Demo3dSession, hud: Demo3dHudConfig): void {
         const catalog = session.catalog;
         const spawned = session.placedModels.count;
         const lines = [...catalog.downloads].map(([path, progress]) => this.downloadLine(catalog.modelFrom(path)?.name ?? path, progress, hud));
@@ -123,10 +123,7 @@ export class Demo3dHudSystem extends System {
         lines.push(selected === undefined
             ? formatHudText(hud.noModelsFormat, {spawned})
             : formatHudText(hud.nextModelFormat, {model: selected.name, spawned}));
-        const text = lines.join(PREVIEW_LINE_SEPARATOR);
-        if (text === this._previewText) return;
-        this._previewText = text;
-        this._preview.show(lines);
+        this.showText(preview, lines.join(LINE_SEPARATOR));
     }
 
     private selectedModel(session: Demo3dSession): CatalogModel | undefined {

@@ -93,6 +93,8 @@ export class UiLayoutSystem extends System {
     private _laidOutNodeCount = NEVER_LAID_OUT;
     private _laidOutSnappingVersion = NO_SNAPPING_VERSION;
     private _laidOutDisplayScale = DEFAULT_UI_SCALE;
+    private _laidOutScreenWidth = NEVER_LAID_OUT;
+    private _laidOutScreenHeight = NEVER_LAID_OUT;
 
     private readonly _slotOfEntity = new Map<Entity, number>();
     private readonly _slotEntities: Entity[] = [];
@@ -138,16 +140,20 @@ export class UiLayoutSystem extends System {
         const camera = this._cameras.tryGetSingleton({screenSize: ScreenSize});
         const snapping = this.world.resources.getOrCreate(UiScaleSnapping);
         const displayScale = this.displayScale();
-        if (camera === undefined || !this.layoutInputsChanged(snapping, displayScale)) return;
+        if (camera === undefined) return;
+        const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
+        if (!this.layoutInputsChanged(snapping, displayScale, screenWidth, screenHeight)) return;
         const index = this.world.resources.getOrCreate(UiTreeIndex);
         this.gatherNodes();
         this.buildTree(index, snapping, displayScale);
-        this.layoutRoots(index, camera.screenSize.x, camera.screenSize.y);
+        this.layoutRoots(index, screenWidth, screenHeight);
         this.writeRects(index);
         this.writeScrolls(index);
         this._laidOutNodeCount = this._nodes.entityCountIncludingDisabled();
         this._laidOutSnappingVersion = snapping.version;
         this._laidOutDisplayScale = displayScale;
+        this._laidOutScreenWidth = screenWidth;
+        this._laidOutScreenHeight = screenHeight;
         this._rootSettings.record();
         this._sceneRootOrder.record(this.world);
         this._laidOutStamp = this.world.changeStamps.advance();
@@ -157,9 +163,11 @@ export class UiLayoutSystem extends System {
         return this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.scale ?? DEFAULT_UI_SCALE;
     }
 
-    private layoutInputsChanged(snapping: UiScaleSnapping, displayScale: number): boolean {
+    private layoutInputsChanged(snapping: UiScaleSnapping, displayScale: number, screenWidth: number, screenHeight: number): boolean {
+        if (screenWidth !== this._laidOutScreenWidth || screenHeight !== this._laidOutScreenHeight) return true;
         if (snapping.version !== this._laidOutSnappingVersion || displayScale !== this._laidOutDisplayScale) return true;
         if (this._nodes.entityCountIncludingDisabled() !== this._laidOutNodeCount || this._sceneRootOrder.changed(this.world)) return true;
+        if (this._rootOrder.ancestorEnabledChanged(this.world)) return true;
         const options = {filterLastUpdated: this._laidOutStamp, includeDisabled: INCLUDE_DISABLED};
         return this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, options).hasAny()
             || this._cameras.stream({read: {screenSize: ScreenSize}}, options).hasAny()
