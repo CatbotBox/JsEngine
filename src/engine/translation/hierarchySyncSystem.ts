@@ -38,7 +38,9 @@ export class HierarchySyncSystem extends System {
         this.listPendingChildren();
 
         this._orphanQuery.stream({}, {includeEntity: true, filterLastUpdated: this.lastUpdateStamp})
-            .consume(({entity}) => this.detach(entity));
+            .consume(({entity}) => {
+                if (!this.parentWriteIsPending(entity)) this.detach(entity);
+            });
 
         this._parentQuery.stream({write: {children: Children}}, {includeEntity: true, filterLastUpdated: this.lastUpdateStamp})
             .consume(({children, entity}) => this.reconciledChildrenChanged(entity, children) ? undefined : Unchanged);
@@ -49,6 +51,7 @@ export class HierarchySyncSystem extends System {
                     this.moveUnder(entity, parent.entity);
                     return;
                 }
+                if (this.parentWriteIsPending(entity)) return;
                 this.commandBuffer().removeComponent(entity, Parent);
                 this.detach(entity);
             });
@@ -67,9 +70,14 @@ export class HierarchySyncSystem extends System {
             }
             const link = this._childLookup.tryGetComponent(child, READ_ONLY);
             if (link?.entity === parent) continue;
-            if (link === undefined && this._links.parentOrNull(child) !== parent) {
-                this.commandBuffer().addComponent(child, new Parent(parent));
-                continue;
+            if (link === undefined) {
+                const linkedHere = this._links.parentOrNull(child) === parent;
+                const detaching = linkedHere && this.entityManager.hasComponent(child, ParentTransform);
+                if (!detaching) {
+                    if (linkedHere) this._links.unlink(child);
+                    this.commandBuffer().addComponent(child, new Parent(parent));
+                    continue;
+                }
             }
             children.removeChildKeepingOrder(child);
             changed = true;
@@ -113,6 +121,10 @@ export class HierarchySyncSystem extends System {
         if (linked !== NULL_ENTITY) this._parentLookup.tryGetComponent(linked)?.removeChildKeepingOrder(child);
         this._links.unlink(child);
         this._detacher.detachAsRoot(child, this.commandBuffer());
+    }
+
+    private parentWriteIsPending(child: Entity): boolean {
+        return this.commandBuffer().hasPendingWrite(child, Parent);
     }
 
     private commandBuffer(): EntityCommandBuffer {

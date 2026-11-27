@@ -64,7 +64,6 @@ export function childrenComponent(world: World, parent: Entity): Children {
     return entityManager.getComponent<Children>(parent, Children)!;
 }
 
-// Editing keeps Children in step itself: HierarchySyncSystem would otherwise revert a re-parent or re-add a removed Parent.
 export function linkChild(world: World, child: Entity, parent: Entity, index?: number): void {
     const children = childrenComponent(world, parent);
     children.insertChild(child, index ?? children.children.length);

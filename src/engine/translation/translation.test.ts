@@ -247,7 +247,7 @@ describe("removing Parent", () => {
         });
     }
 
-    test("a child that lost Parent and ParentTransform while listed is dropped from Children, not given Parent again", () => {
+    test("a listed child that lost Parent and ParentTransform by hand is adopted again", () => {
         const {root, em} = makeWorld();
         const {parent, child} = rotatedScaledParentWithChild(em);
         tick(root);
@@ -256,8 +256,8 @@ describe("removing Parent", () => {
         em.removeComponent(child, Parent);
         em.addComponent(parent, new StampTag());
         tick(root);
-        expect(em.hasComponent(child, Parent)).toBe(false);
-        expect(childrenOf(em, parent)).toEqual([]);
+        expect(em.getComponent<Parent>(child, Parent)?.entity).toBe(parent);
+        expect(childrenOf(em, parent)).toEqual([child]);
     });
 
     test("a child detached by removing Parent and listed again by hand gets Parent back", () => {
