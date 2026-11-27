@@ -7,6 +7,9 @@ import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import {UiFocusSystem} from "./uiFocusSystem";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
+import {UiHost} from "./uiHost";
+import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
+import type {UiPointerShape} from "./uiPointerShape";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyboardSystem} from "./uiKeyboardSystem";
@@ -24,6 +27,7 @@ import {
     POINTER_NODE_HOVERABLE,
     POINTER_NODE_INTERACTIVE,
     POINTER_NODE_PRESENT,
+    POINTER_NODE_TEXT_FIELD,
     pointerFlagsOf,
     UiPointerNodes,
 } from "./uiPointerNodes";
@@ -36,6 +40,7 @@ import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_
 import {UI_POINTER_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
 import {UiTextFieldSystem} from "./uiTextFieldSystem";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
@@ -50,6 +55,8 @@ const NO_TREE_VERSION = -1;
 const NO_BUTTONS = 0;
 const NO_NODES = 0;
 const DEFAULT_SCALE = 1;
+const TEXT_POINTER_SHAPE: UiPointerShape = "text";
+const CLICKABLE_POINTER_SHAPE: UiPointerShape = "pointer";
 
 const WATCHED_NODE_COMPONENTS = {
     rect: UiRect,
@@ -136,6 +143,9 @@ export class UiPointerSystem extends System {
     private _lastClickX = 0;
     private _lastClickY = 0;
 
+    private _shapeHost: UiHost | undefined;
+    private _shownShape: UiPointerShape = DEFAULT_POINTER_SHAPE;
+
     override systemGroup() {
         return UiInputSystemGroup;
     }
@@ -153,6 +163,7 @@ export class UiPointerSystem extends System {
         this.world.ensureSystemExists(UiFocusSystem);
         this.world.ensureSystemExists(UiTextFieldSystem);
         this.world.ensureSystemExists(UiKeyboardSystem);
+        this.world.ensureSystemExists(UiTextFieldHostSystem);
     }
 
     override onEnable(): void {
@@ -189,6 +200,38 @@ export class UiPointerSystem extends System {
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
         if (this._claimed) input.claimPointer();
         if (this._statesDirty) this.writeStates();
+        this.updatePointerShape();
+    }
+
+    override onDisable(): void {
+        const host = this.world.resources.tryGet(UiHost);
+        if (host !== undefined && host.showsPointerShape) this.showPointerShape(host, DEFAULT_POINTER_SHAPE);
+    }
+
+    private updatePointerShape(): void {
+        const host = this.world.resources.tryGet(UiHost);
+        const dragCaptured = this._dragTarget !== NULL_ENTITY;
+        if (host === undefined || !host.showsPointerShape || dragCaptured) return;
+        this.showPointerShape(host, this.hoveredPointerShape());
+    }
+
+    private showPointerShape(host: UiHost, shape: UiPointerShape): void {
+        if (host !== this._shapeHost) {
+            this._shapeHost = host;
+            this._shownShape = DEFAULT_POINTER_SHAPE;
+        }
+        if (shape === this._shownShape) return;
+        this._shownShape = shape;
+        host.pointerShape(shape);
+    }
+
+    private hoveredPointerShape(): UiPointerShape {
+        const tree = this._tree;
+        if (tree === undefined || this._hoverOnScrollbar) return DEFAULT_POINTER_SHAPE;
+        const nodes = this._pointerNodes;
+        const node = nodes.acceptor(tree, this._hoverNode, POINTER_NODE_DECLARES_CLICK);
+        if (node === NO_HIT) return DEFAULT_POINTER_SHAPE;
+        return (nodes.flags[node] & POINTER_NODE_TEXT_FIELD) !== NO_POINTER_FLAGS ? TEXT_POINTER_SHAPE : CLICKABLE_POINTER_SHAPE;
     }
 
     private hoverClaims(): boolean {

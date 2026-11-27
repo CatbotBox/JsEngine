@@ -206,7 +206,7 @@ describe("UiTextFieldSystem", () => {
         expect([textOf(name), input.keyboardClaimed]).toEqual(["x", true]);
     });
 
-    test("other Ctrl chords are not consumed: they reach shortcuts and the game, and Ctrl+C stays free", () => {
+    test("other Ctrl chords are not consumed: they reach shortcuts and the game, and Ctrl+C without a selection stays free", () => {
         input.useInputMap(inputMapOf({quit: {chords: [{key: Key.C, ctrl: true}]}}));
         const quit = input.action("quit");
         const save = new UiShortcut();
@@ -218,6 +218,7 @@ describe("UiTextFieldSystem", () => {
         world.step();
         focusOn(name);
         expect(frame(...key(Key.S, CTRL))).toEqual(["shortcut root"]);
+        frame(...key(Key.End));
         expect(frame(...key(Key.C, CTRL))).toEqual([]);
         expect([input.keyboardClaimed, input.actionPressed(quit), textOf(name)]).toEqual([false, true, "abc"]);
     });

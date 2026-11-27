@@ -6,6 +6,12 @@ export {UiText} from "./uiText";
 export {UiTextField} from "./uiTextField";
 export {UiTextFieldState} from "./uiTextFieldState";
 export {UiTextFieldSystem} from "./uiTextFieldSystem";
+export {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+export {UiHost} from "./uiHost";
+export type {UiClipboardHost, UiHostMembers, UiScreenRect, UiTextInputHost, UiTextInputState} from "./uiHost";
+export {DEFAULT_POINTER_SHAPE, isUiPointerShape, UI_POINTER_SHAPES} from "./uiPointerShape";
+export type {UiPointerShape} from "./uiPointerShape";
+export {UiClipboard} from "./uiClipboard";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
@@ -58,6 +64,7 @@ export {
     UI_POINTER_PRIORITY,
     UI_SCALE_SNAPPING_PRIORITY,
     UI_SCROLL_PRIORITY,
+    UI_TEXT_FIELD_HOST_PRIORITY,
     UI_TEXT_FIELD_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";

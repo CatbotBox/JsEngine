@@ -387,6 +387,9 @@ export class Input extends Resource implements InputEventSink {
                 this.applyFocus(event);
                 break;
             case "text":
+            case "paste":
+            case "clipboard":
+            case "composition":
                 this.frameEvents.push(event);
                 break;
         }

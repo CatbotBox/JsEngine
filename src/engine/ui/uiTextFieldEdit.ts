@@ -1,6 +1,8 @@
 import {NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
+import {codePointCount} from "./text/codePoints";
 import {wholeColumnsIn} from "./text/textColumns";
+import {composedCaretColumn, composedColumns, isComposing} from "./text/textComposition";
 import type {TextEditing} from "./text/textEditing";
 import {clampedFieldScroll, revealedFieldScroll} from "./text/textFieldGeometry";
 import {UiBox} from "./uiBox";
@@ -21,6 +23,8 @@ import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 const NO_POSITION = 0;
 const NO_SCROLL = 0;
 const DEFAULT_SCALE = 1;
+const NO_PREEDIT = "";
+const NO_PREEDIT_CARET = 0;
 
 export class UiTextFieldEdit {
     private readonly _content = new UiContentBox();
@@ -43,6 +47,20 @@ export class UiTextFieldEdit {
 
     public get dirty(): boolean {
         return this._state!.editing.text !== this._state!.committedText;
+    }
+
+    public get composing(): boolean {
+        return isComposing(this._state!);
+    }
+
+    public compose(preedit: string, caret: number): void {
+        const state = this._state!;
+        state.preedit = preedit;
+        state.preeditCaret = Math.min(Math.max(caret, NO_PREEDIT_CARET), codePointCount(preedit));
+    }
+
+    public endComposition(): void {
+        this.compose(NO_PREEDIT, NO_PREEDIT_CARET);
     }
 
     public open(entity: Entity): TextEditing | undefined {
@@ -79,7 +97,10 @@ export class UiTextFieldEdit {
         const state = this._state!, editing = state.editing;
         state.caretColumn = editing.caretColumn;
         state.anchorColumn = editing.anchorColumn;
-        state.scrollColumns = this.focused() ? revealedFieldScroll(state.scrollColumns, editing.caretColumn, editing.columns, this.visibleColumns()) : NO_SCROLL;
+        const composing = isComposing(state);
+        const caret = composing ? composedCaretColumn(state) : editing.caretColumn;
+        const columns = composing ? composedColumns(editing.columns, state) : editing.columns;
+        state.scrollColumns = this.focused() ? revealedFieldScroll(state.scrollColumns, caret, columns, this.visibleColumns()) : NO_SCROLL;
         this._field = undefined;
         this._state = undefined;
         this._entity = NULL_ENTITY;

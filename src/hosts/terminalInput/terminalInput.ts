@@ -15,7 +15,10 @@ import {
     readKittyKeyReport,
 } from "./kittyKeyboardProtocol";
 import type {KittyKeyReport} from "./kittyKeyboardProtocol";
-import {DISABLE_WIN32_INPUT_MODE, ENABLE_WIN32_INPUT_MODE, readWin32KeyReport, WIN32_KEY_REPORT} from "./win32InputMode";
+import {BRACKETED_PASTE_END, BRACKETED_PASTE_START, DISABLE_BRACKETED_PASTE, ENABLE_BRACKETED_PASTE, partialMarkerLengthAtEnd} from "./bracketedPaste";
+import {Win32BracketedPaste} from "./win32BracketedPaste";
+import {DISABLE_WIN32_INPUT_MODE, ENABLE_WIN32_INPUT_MODE, readWin32KeyRecord, WIN32_KEY_REPORT, win32KeyReportOf} from "./win32InputMode";
+import type {Win32KeyRecord} from "./win32InputMode";
 import {Key, keyForCharacter, NO_MODIFIERS, PointerButton} from "../../engine/input";
 import type {CharacterKey, InputEventSink, Modifiers} from "../../engine/input";
 import type {Platform} from "../../engine/platform";
@@ -35,9 +38,10 @@ const ENABLE_FOCUS_REPORTING = `${CSI}${FOCUS_REPORTING_MODE}h`;
 const DISABLE_FOCUS_REPORTING = `${CSI}${FOCUS_REPORTING_MODE}l`;
 // The kitty query goes last so its reply shows the flags after the push. Focus reports let focus-out release held keys whose release goes elsewhere.
 const ENABLE_KEY_REPORTING =
-    `${PUSH_KITTY_KEYBOARD_FLAGS}${ENABLE_WIN32_INPUT_MODE}${ENABLE_FOCUS_REPORTING}${QUERY_KITTY_KEYBOARD_FLAGS}`;
-const RESTORE_KEY_REPORTING = `${DISABLE_FOCUS_REPORTING}${DISABLE_WIN32_INPUT_MODE}${POP_KITTY_KEYBOARD_FLAGS}`;
+    `${PUSH_KITTY_KEYBOARD_FLAGS}${ENABLE_WIN32_INPUT_MODE}${ENABLE_FOCUS_REPORTING}${ENABLE_BRACKETED_PASTE}${QUERY_KITTY_KEYBOARD_FLAGS}`;
+const RESTORE_KEY_REPORTING = `${DISABLE_BRACKETED_PASTE}${DISABLE_FOCUS_REPORTING}${DISABLE_WIN32_INPUT_MODE}${POP_KITTY_KEYBOARD_FLAGS}`;
 const NO_TERMINAL_MODES = "";
+const NOTHING_PASTED = "";
 
 const DEFAULT_KEY_RELEASE_DELAY_MS = 120;
 const MOUSE_BY_DEFAULT = true;
@@ -148,8 +152,12 @@ export class TerminalInput {
     private readonly buttonsHeld = new Set<PointerButton>();
     private pointerX = 0;
     private pointerY = 0;
+    private pastingRawText = false;
+    private rawPasteText = NOTHING_PASTED;
+    private readonly win32Paste = new Win32BracketedPaste(record => this.handleWin32Key(record), text => this.emitPaste(text));
 
     private readonly reportReaders: readonly ReportReader[] = [
+        {pattern: BRACKETED_PASTE_START, accepts: EVERY_REPORT, read: () => this.beginRawPaste()},
         {pattern: SGR_MOUSE_REPORT, accepts: EVERY_REPORT, read: report => this.handleMouseReport(report)},
         {pattern: FOCUS_REPORT, accepts: EVERY_REPORT, read: report => this.handleFocusReport(report)},
         {pattern: KITTY_FLAGS_REPLY, accepts: EVERY_REPORT, read: report => this.handleKittyFlagsReply(report)},
@@ -160,7 +168,7 @@ export class TerminalInput {
             accepts: report => this._keyProtocol === "kitty" || kittyFunctionalReportHasEventType(report),
             read: report => this.handleKittyKey(readKittyFunctionalKeyReport(report)),
         },
-        {pattern: WIN32_KEY_REPORT, accepts: EVERY_REPORT, read: report => this.handleWin32Key(readWin32KeyReport(report))},
+        {pattern: WIN32_KEY_REPORT, accepts: EVERY_REPORT, read: report => this.readWin32Record(readWin32KeyRecord(report))},
     ];
 
     private readonly onData = (data: string): void => this.handleData(data);
@@ -222,6 +230,9 @@ export class TerminalInput {
         this.keyDecoder.reset();
         this.heldReportStart = NOTHING_HELD;
         this._keyProtocol = UNDETECTED_KEY_PROTOCOL;
+        this.pastingRawText = false;
+        this.rawPasteText = NOTHING_PASTED;
+        this.win32Paste.reset();
 
         this.stopWatchingExit?.();
         this.stopWatchingExit = undefined;
@@ -232,8 +243,15 @@ export class TerminalInput {
     private handleData(data: string): void {
         const text = this.heldReportStart + data;
         this.heldReportStart = NOTHING_HELD;
-        let keyBytesStart = 0;
-        let escapeIndex = text.indexOf(ESCAPE);
+        let from = 0;
+        while (from < text.length && this._running) {
+            from = this.pastingRawText ? this.collectRawPaste(text, from) : this.handleKeysAndReports(text, from);
+        }
+    }
+
+    private handleKeysAndReports(text: string, from: number): number {
+        let keyBytesStart = from;
+        let escapeIndex = text.indexOf(ESCAPE, from);
         while (escapeIndex !== NOT_FOUND) {
             const found = this.reportAt(text, escapeIndex);
             if (found === undefined) {
@@ -241,17 +259,42 @@ export class TerminalInput {
                 continue;
             }
             if (escapeIndex > keyBytesStart) this.keyDecoder.write(text.slice(keyBytesStart, escapeIndex));
-            if (!this._running) return;
+            if (!this._running) return text.length;
             found.reader.read(found.report);
-            if (!this._running) return;
+            if (!this._running) return text.length;
             keyBytesStart = escapeIndex + found.report[0].length;
+            if (this.pastingRawText) return keyBytesStart;
             escapeIndex = text.indexOf(ESCAPE, keyBytesStart);
         }
 
         const heldStart = this.incompleteReportStart(text, keyBytesStart);
         if (heldStart > keyBytesStart) this.keyDecoder.write(text.slice(keyBytesStart, heldStart));
-        if (!this._running) return;
+        if (this._running) this.heldReportStart = text.slice(heldStart);
+        return text.length;
+    }
+
+    private beginRawPaste(): void {
+        this.pastingRawText = true;
+        this.rawPasteText = NOTHING_PASTED;
+    }
+
+    private collectRawPaste(text: string, from: number): number {
+        const end = text.indexOf(BRACKETED_PASTE_END, from);
+        if (end !== NOT_FOUND) {
+            const pasted = this.rawPasteText + text.slice(from, end);
+            this.pastingRawText = false;
+            this.rawPasteText = NOTHING_PASTED;
+            this.emitPaste(pasted);
+            return end + BRACKETED_PASTE_END.length;
+        }
+        const heldStart = text.length - partialMarkerLengthAtEnd(text, from, BRACKETED_PASTE_END);
+        this.rawPasteText += text.slice(from, heldStart);
         this.heldReportStart = text.slice(heldStart);
+        return text.length;
+    }
+
+    private emitPaste(text: string): void {
+        if (this._running && text.length > 0) this.sink.enqueue({type: "paste", text});
     }
 
     private reportAt(text: string, index: number): TerminalReport | undefined {
@@ -298,9 +341,14 @@ export class TerminalInput {
         this.applyKeyReport(report, this._keyProtocol === "kitty" ? "reported" : "silence");
     }
 
-    private handleWin32Key(report: KeyReport): void {
+    private readWin32Record(record: Win32KeyRecord): void {
         this._keyProtocol = "win32InputMode";
-        this.applyKeyReport(report, "reported");
+        this.win32Paste.read(record);
+    }
+
+    private handleWin32Key(record: Win32KeyRecord): void {
+        if (!this._running) return;
+        this.applyKeyReport(win32KeyReportOf(record), "reported");
     }
 
     private applyKeyReport(report: KeyReport, releaseSource: KeyReleaseSource): void {

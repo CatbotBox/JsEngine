@@ -4,6 +4,7 @@ export const UI_SCROLL_PRIORITY = 1;
 export const UI_FOCUS_PRIORITY = 2;
 export const UI_TEXT_FIELD_PRIORITY = 3;
 export const UI_KEYBOARD_PRIORITY = 4;
+export const UI_TEXT_FIELD_HOST_PRIORITY = 5;
 export const UI_SCALE_SNAPPING_PRIORITY = 49;
 export const UI_LAYOUT_PRIORITY = 50;
 export const UI_DRAW_LIST_PRIORITY = 51;

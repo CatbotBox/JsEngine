@@ -1,4 +1,4 @@
-import {boundaryNearColumn, columnsBefore, glyphIndexAtColumn, insertableCodePoints, storeCodePoints} from "./codePoints";
+import {boundaryNearColumn, columnsBefore, glyphIndexAtColumn, insertableCodePoints, replaceCodePoints, storeCodePoints} from "./codePoints";
 import {classRunEnd, classRunStart, wordEndAfter, wordStartBefore} from "./textBoundaries";
 import {BACKSPACE_RUN, DELETE_RUN, NO_RUN, TextEditHistory, TextSnapshot, TYPING_RUN} from "./textEditHistory";
 
@@ -50,6 +50,12 @@ export class TextEditing {
         return this._caret !== this._anchor;
     }
 
+    public get selectedText(): string {
+        let selected = "";
+        for (let i = this.selectionStart; i < this.selectionEnd; i++) selected += String.fromCodePoint(this._codePoints[i]);
+        return selected;
+    }
+
     public get caretColumn(): number {
         return columnsBefore(this._codePoints, this._caret);
     }
@@ -81,15 +87,19 @@ export class TextEditing {
     }
 
     public insert(text: string): boolean {
-        const inserted = insertableCodePoints(text);
-        const start = this.selectionStart, removed = this.selectionEnd - start;
-        const room = this.maxLength <= UNLIMITED_LENGTH ? inserted.length : this.maxLength - (this._codePoints.length - removed);
-        const count = Math.max(0, Math.min(inserted.length, room));
-        if (count === 0) return false;
-        this.recordEdit(count === SINGLE_CODE_POINT ? TYPING_RUN : NO_RUN);
-        inserted.length = count;
-        this._codePoints.splice(start, removed, ...inserted);
-        this.editedTo(start + count);
+        return this.insertWithRun(text, TYPING_RUN);
+    }
+
+    public paste(text: string): boolean {
+        return this.insertWithRun(text, NO_RUN);
+    }
+
+    public deleteSelection(): boolean {
+        if (!this.hasSelection) return false;
+        const start = this.selectionStart;
+        this.recordEdit(NO_RUN);
+        this._codePoints.splice(start, this.selectionEnd - start);
+        this.editedTo(start);
         return true;
     }
 
@@ -183,11 +193,16 @@ export class TextEditing {
         return true;
     }
 
-    private deleteSelection(): boolean {
-        const start = this.selectionStart;
-        this.recordEdit(NO_RUN);
-        this._codePoints.splice(start, this.selectionEnd - start);
-        this.editedTo(start);
+    private insertWithRun(text: string, singleCodePointRun: number): boolean {
+        const inserted = insertableCodePoints(text);
+        const start = this.selectionStart, removed = this.selectionEnd - start;
+        const room = this.maxLength <= UNLIMITED_LENGTH ? inserted.length : this.maxLength - (this._codePoints.length - removed);
+        const count = Math.max(0, Math.min(inserted.length, room));
+        if (count === 0) return false;
+        this.recordEdit(count === SINGLE_CODE_POINT ? singleCodePointRun : NO_RUN);
+        inserted.length = count;
+        replaceCodePoints(this._codePoints, start, removed, inserted);
+        this.editedTo(start + count);
         return true;
     }
 

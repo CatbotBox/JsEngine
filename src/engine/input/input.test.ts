@@ -363,6 +363,19 @@ describe("keyForCharacter", () => {
     });
 });
 
+describe("Input host text events", () => {
+    test("paste, clipboard and composition events reach the frame's events in order and touch no key or button state", () => {
+        const input = new Input();
+        const events: InputEvent[] = [
+            {type: "composition", text: "k", caret: 1},
+            {type: "paste", text: "p"},
+            {type: "clipboard", command: "cut"},
+        ];
+        expect(frame(input, ...events)).toEqual(events);
+        expect([input.keyHeld(Key.V), input.keyboardClaimed]).toEqual([false, false]);
+    });
+});
+
 describe("isInputEvent", () => {
     test("accepts every event shape and rejects wrong fields", () => {
         const valid: InputEvent[] = [
@@ -374,9 +387,21 @@ describe("isInputEvent", () => {
             {type: "pointerMove", x: 1, y: 1, ...NO_MODIFIERS},
             {type: "wheel", delta: -1, x: 1, y: 1, ...NO_MODIFIERS},
             {type: "focus", focused: false},
+            {type: "paste", text: "two\nlines"},
+            {type: "clipboard", command: "cut"},
+            {type: "composition", text: "かな", caret: 2},
+            {type: "composition", text: "😀x", caret: 1},
+            {type: "composition", text: "", caret: 0},
         ];
         expect(valid.every(isInputEvent)).toBe(true);
 
+        expect(isInputEvent({type: "paste"})).toBe(false);
+        expect(isInputEvent({type: "clipboard", command: "copy"})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "かな", caret: 3})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "😀", caret: 2})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "ab", caret: 0.5})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "ab", caret: -1})).toBe(false);
+        expect(isInputEvent({type: "composition", text: 1, caret: 0})).toBe(false);
         expect(isInputEvent({...keyDown(Key.Up), key: "hyper"})).toBe(false);
         expect(isInputEvent({type: "keyDown", key: Key.Up, ...NO_MODIFIERS})).toBe(false);
         expect(isInputEvent({...pointerDown(PointerButton.Left, 0, 0), button: 3})).toBe(false);

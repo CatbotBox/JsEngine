@@ -75,6 +75,7 @@ export class UiTextFieldSystem extends System {
     }
 
     private blurred(editing: TextEditing): void {
+        this._edit.endComposition();
         if (this._edit.dirty) this._edit.submit();
         editing.collapse();
     }

@@ -1,7 +1,7 @@
 import {NULL_ENTITY, System} from "../core";
 import type {Entity} from "../core";
 import {Input} from "../input/input";
-import type {KeyDownEvent} from "../input/inputEvent";
+import type {InputEvent, KeyDownEvent} from "../input/inputEvent";
 import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {chordMatches, UiChordParser} from "./uiChord";
@@ -54,11 +54,27 @@ export class UiKeyboardSystem extends System {
         let consumed = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
-            if (event.type === "text" && this._fieldKeys.typed(event.text, focused)) consumed = true;
+            if (this.routeToField(event, focused)) consumed = true;
             const routedKey = event.type === "keyDown" && !isTabTraversal(event);
             if (routedKey && this.route(event, tree, focused)) consumed = true;
         }
         if (consumed) input.claimKeyboard();
+    }
+
+    private routeToField(event: InputEvent, focused: Entity): boolean {
+        const fieldKeys = this._fieldKeys;
+        switch (event.type) {
+            case "text":
+                return fieldKeys.typed(event.text, focused);
+            case "paste":
+                return fieldKeys.pasted(event.text, focused);
+            case "clipboard":
+                return fieldKeys.clipboardCommand(event.command, focused);
+            case "composition":
+                return fieldKeys.composed(event.text, event.caret, focused);
+            default:
+                return false;
+        }
     }
 
     private route(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
