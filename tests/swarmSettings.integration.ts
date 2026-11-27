@@ -7,7 +7,8 @@ import type {Modifiers} from "../src/engine/input";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {Parent} from "../src/engine/translation";
-import {UiRect, UiRoot, UiScaleSnapping, UiScroll, UiText} from "../src/engine/ui";
+import {UiFocus, UiRect, UiRoot, UiScaleSnapping, UiScroll, UiState, UiText} from "../src/engine/ui";
+import {RenderPasses} from "../src/engine/rendering";
 import {MemoryPixelPresenter} from "../src/backends/pixels";
 import type {PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
@@ -41,6 +42,7 @@ const SHOWN_ON = "ON";
 const SHOWN_OFF = "OFF";
 const QUIT_ONCE = 1;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -113,6 +115,18 @@ class SettingsDriver {
         this.input.enqueue({type: "keyDown", key, repeat: false, ...modifiers});
         this.input.enqueue({type: "keyUp", key, ...modifiers});
         this.step(SETTLE_FRAMES);
+    }
+
+    public focused(): Entity {
+        return this.world.resources.get(UiFocus).focused;
+    }
+
+    public focusVisible(): boolean {
+        return this.world.resources.get(UiFocus).focusVisible;
+    }
+
+    public nameOf(entity: Entity): string {
+        return this.world.entityManager.nameOf(entity) ?? `#${entity}`;
     }
 
     public menuOpen(): boolean {
@@ -230,6 +244,44 @@ function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
 
+async function exerciseKeyboardOnly(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): Promise<void> {
+    const world = backend.world;
+    const config = world.resources.get(SwarmConfig);
+    const state = world.resources.get(SwarmState);
+    const passes = world.resources.get(RenderPasses);
+    const hudShown = passes.isEnabled("hudText");
+
+    driver.tap(Key.O);
+    const firstButton = driver.button(SwarmSettingAction.Toggle, SEED_FIELD);
+    expect(driver.menuOpen() && driver.focused() === firstButton && driver.focusVisible(),
+        `${backend.label}: O opens the menu with the first row's button focused and its ring shown (${driver.nameOf(driver.focused())})`);
+
+    const ringOnFirst = backend.frameDigest();
+    driver.tap(Key.Tab);
+    expect(passes.isEnabled("hudText") === hudShown, `${backend.label}: Tab moves focus instead of toggling the HUD`);
+    driver.tap(Key.Tab);
+    const increase = driver.button(SwarmSettingAction.Increase, LIVES_FIELD);
+    expect(driver.focused() === increase && world.entityManager.getComponent<UiState>(increase, UiState)?.focusVisible === true,
+        `${backend.label}: Tab twice reaches the lives + button and draws its ring (${driver.nameOf(driver.focused())})`);
+    if (!isCells) expect(backend.frameDigest() !== ringOnFirst, `${backend.label}: the focus ring moves with focus`);
+
+    const livesBefore = config.ship.startLives;
+    driver.tap(Key.Enter);
+    await pendingWorkSettled();
+    driver.step(SETTLE_FRAMES);
+    expect(config.ship.startLives === livesBefore + 1 && driver.shownValue(LIVES_FIELD) === String(livesBefore + 1),
+        `${backend.label}: Enter on the focused + raises the lives (${livesBefore} -> ${config.ship.startLives}, shown ${driver.shownValue(LIVES_FIELD)})`);
+    expect(state.phase === SwarmPhase.Title && driver.menuOpen(), `${backend.label}: the Enter the menu used does not start a game (${state.phase})`);
+
+    driver.tap(Key.Tab, SHIFT);
+    expect(driver.focused() === driver.button(SwarmSettingAction.Decrease, LIVES_FIELD), `${backend.label}: Shift+Tab moves back to the lives - button (${driver.nameOf(driver.focused())})`);
+    driver.tap(Key.Space);
+    expect(config.ship.startLives === livesBefore, `${backend.label}: Space on the focused - lowers the lives back (${config.ship.startLives})`);
+
+    driver.tap(Key.Escape);
+    expect(!driver.menuOpen() && backend.platform.quitCount === 0, `${backend.label}: Esc closes the keyboard-driven menu without quitting (quits ${backend.platform.quitCount})`);
+}
+
 async function exercise(backend: DrivenBackend): Promise<void> {
     const driver = new SettingsDriver(backend);
     const world = backend.world;
@@ -306,6 +358,8 @@ async function exercise(backend: DrivenBackend): Promise<void> {
 
     driver.tap(Key.Escape);
     expect(!driver.menuOpen() && backend.platform.quitCount === 0, `${backend.label}: Esc closes the menu instead of quitting (quits ${backend.platform.quitCount})`);
+
+    await exerciseKeyboardOnly(driver, backend, isCells);
 
     driver.tap(Key.O);
     for (let added = 0; added < ADDED_LIVES; added++) driver.click(driver.button(SwarmSettingAction.Increase, LIVES_FIELD));

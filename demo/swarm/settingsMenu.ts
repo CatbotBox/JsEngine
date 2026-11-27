@@ -1,9 +1,9 @@
-import {System} from "@jsengine/engine/core";
+import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UiEvents, UiText} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
@@ -47,6 +47,7 @@ export class SwarmSettingsMenuSystem extends System {
     private _values = this.createEntityQuery([SwarmSettingValue, UiText]);
     private _actions!: SwarmActions;
     private readonly _shownValues = new Map<Entity, SettingValue>();
+    private _focusPending = false;
 
     override priority(): number {
         return SETTINGS_MENU_PRIORITY;
@@ -68,6 +69,7 @@ export class SwarmSettingsMenuSystem extends System {
             this.closeMenu();
             return;
         }
+        if (this._focusPending) this.focusFirstRowButton();
         this.refreshValues();
     }
 
@@ -83,12 +85,40 @@ export class SwarmSettingsMenuSystem extends System {
             throw new Error(`Prefab "${prefab.sourcePath}" (SwarmConfig.${SETTINGS_PREFAB_FIELD}) needs a SwarmSettingsMenu on its root entity`);
         }
         spawner.spawn(commandBufferOf(this.world), prefab);
+        this._focusPending = true;
+    }
+
+    private focusFirstRowButton(): void {
+        const tree = this.world.resources.tryGet(UiTreeIndex);
+        const menuNode = tree?.indexOf(this.menuEntity()) ?? NOT_IN_TREE;
+        if (tree === undefined || menuNode === NOT_IN_TREE) return;
+        for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
+            if (!this.isRowButton(tree.entities[node])) continue;
+            this.world.resources.getOrCreate(UiFocus).focus(tree.entities[node]);
+            this._focusPending = false;
+            return;
+        }
+    }
+
+    private menuEntity(): Entity {
+        let menu: Entity = NULL_ENTITY;
+        this._menus.stream({read: {menu: SwarmSettingsMenu}}, {includeEntity: true}).consume(({entity}) => {
+            if (menu === NULL_ENTITY) menu = entity;
+        });
+        return menu;
+    }
+
+    private isRowButton(entity: Entity): boolean {
+        const entityManager = this.world.entityManager;
+        const focusableButton = entityManager.hasComponent(entity, SwarmSettingButton) && entityManager.hasComponent(entity, UiFocusable);
+        return focusableButton && this.settingOf(entity) !== undefined;
     }
 
     private closeMenu(): void {
         const buffer = commandBufferOf(this.world);
         this._menus.stream({read: {menu: SwarmSettingsMenu}}, {includeEntity: true}).consume(({entity}) => this.destroyHierarchy(buffer, entity));
         this._shownValues.clear();
+        this._focusPending = false;
     }
 
     private destroyHierarchy(buffer: EntityCommandBuffer, entity: Entity): void {
@@ -150,11 +180,17 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private requireSettingOf(entity: Entity): SwarmSetting {
+        const setting = this.settingOf(entity);
+        if (setting !== undefined) return setting;
+        throw new Error(`"${this.world.entityManager.nameOf(entity) ?? entity}" in the settings menu sits in no SwarmSetting row`);
+    }
+
+    private settingOf(entity: Entity): SwarmSetting | undefined {
         const entityManager = this.world.entityManager;
         for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
             const setting = entityManager.getComponent<SwarmSetting>(node, SwarmSetting);
             if (setting !== undefined) return setting;
         }
-        throw new Error(`"${entityManager.nameOf(entity) ?? entity}" in the settings menu sits in no SwarmSetting row`);
+        return undefined;
     }
 }

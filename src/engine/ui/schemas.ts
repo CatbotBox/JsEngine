@@ -4,12 +4,15 @@ import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLL_AXES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
+import {UiFocusable} from "./uiFocusable";
+import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
 import {UiRect} from "./uiRect";
 import {UiRoot} from "./uiRoot";
 import {UiScroll} from "./uiScroll";
+import {UiShortcut} from "./uiShortcut";
 import {UiSize} from "./uiSize";
 import {UiState} from "./uiState";
 import {UiText} from "./uiText";
@@ -61,17 +64,32 @@ export const UI_RECT_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_BOX_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiBox, "UiBox").textColor("background").textColor("hoveredBackground").textColor("pressedBackground")
-        .textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor").textColor("hoveredBorderColor")
-        .textColor("pressedBorderColor").textColor("disabledBorderColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor").textColor("hoveredBorderColor")
+        .textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_INTERACTABLE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiInteractable, "UiInteractable").boolean("click").boolean("press").boolean("wheel").boolean("drag")
-        .boolean("disabled").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .boolean("keys").boolean("disabled").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiState, "UiState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOCUSABLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFocusable, "UiFocusable").integer("tabIndex").boolean("focusOnClick").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOCUS_SCOPE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFocusScope, "UiFocusScope").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SHORTCUT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiShortcut, "UiShortcut").string("chord").string("name").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

@@ -6,13 +6,26 @@ export {UiText} from "./uiText";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
+export {UiTabOrder, NO_TAB_STOP, isTabTraversal} from "./uiTabOrder";
 export {UiBox, uiBoxBackground, uiBoxBorderColor, uiBoxDrawsInAnyState} from "./uiBox";
 export {UiInteractable} from "./uiInteractable";
+export {UiFocusable, TREE_ORDER_TAB_INDEX} from "./uiFocusable";
+export {UiFocusScope} from "./uiFocusScope";
+export {UiShortcut} from "./uiShortcut";
+export {UiFocus, KEYBOARD_FOCUS, POINTER_FOCUS} from "./uiFocus";
+export {UiFocusSystem} from "./uiFocusSystem";
+export {UiKeyboardSystem} from "./uiKeyboardSystem";
+export {UiChordParser, chordMatches} from "./uiChord";
+export type {UiChord} from "./uiChord";
+export {UiPointerDowns} from "./uiPointerDowns";
 export {
     UiState,
     NO_UI_STATE,
+    UI_FOCUS_STATE_BITS,
     UI_POINTER_STATE_BITS,
     UI_STATE_DISABLED,
+    UI_STATE_FOCUS_VISIBLE,
+    UI_STATE_FOCUSED,
     UI_STATE_HOVERED,
     UI_STATE_PRESSED,
 } from "./uiState";
@@ -33,7 +46,9 @@ export {UiTreeIndex, NO_PARENT_INDEX, NOT_IN_TREE} from "./uiTreeIndex";
 export {UiLayoutSystem} from "./uiLayoutSystem";
 export {
     UI_DRAW_LIST_PRIORITY,
+    UI_FOCUS_PRIORITY,
     UI_INPUT_PRIORITY,
+    UI_KEYBOARD_PRIORITY,
     UI_LAYOUT_PRIORITY,
     UI_POINTER_PRIORITY,
     UI_SCALE_SNAPPING_PRIORITY,
@@ -43,6 +58,7 @@ export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UiPointerSystem, DOUBLE_CLICK_MAX_DISTANCE_UNITS, DOUBLE_CLICK_MAX_INTERVAL_MS} from "./uiPointerSystem";
 export {UiEvents, UiEventRecord} from "./uiEvents";
 export type {
+    UiBlurEvent,
     UiButtonEvent,
     UiClickEvent,
     UiDoubleClickEvent,
@@ -51,10 +67,13 @@ export type {
     UiEventFields,
     UiEventOfType,
     UiEventType,
+    UiFocusEvent,
+    UiKeyDownEvent,
     UiPointerEnterEvent,
     UiPointerLeaveEvent,
     UiPressEvent,
     UiReleaseEvent,
+    UiShortcutEvent,
     UiWheelEvent,
 } from "./uiEvents";
 export {UiScaleSnapping, REQUESTED_UI_SCALE_RULE} from "./uiScaleSnapping";
@@ -136,12 +155,15 @@ export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
 export {
     UI_BOX_SCHEMA_ENTRY,
+    UI_FOCUS_SCOPE_SCHEMA_ENTRY,
+    UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_RECT_SCHEMA_ENTRY,
     UI_ROOT_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
+    UI_SHORTCUT_SCHEMA_ENTRY,
     UI_SIZE_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,

@@ -1,10 +1,24 @@
 import {NULL_ENTITY, Resource} from "../core";
 import type {Entity} from "../core";
+import type {Modifiers} from "../input/inputEvent";
+import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
-export type UiEventType = "pointerEnter" | "pointerLeave" | "press" | "release" | "click" | "doubleClick" | "drag" | "wheel";
+export type UiEventType =
+    | "pointerEnter"
+    | "pointerLeave"
+    | "press"
+    | "release"
+    | "click"
+    | "doubleClick"
+    | "drag"
+    | "wheel"
+    | "focus"
+    | "blur"
+    | "keyDown"
+    | "shortcut";
 
 export interface UiEventFields {
     readonly target: Entity;
@@ -41,6 +55,25 @@ export interface UiWheelEvent extends UiEventFields {
     readonly delta: number;
 }
 
+export interface UiFocusEvent extends UiEventFields {
+    readonly type: "focus";
+}
+
+export interface UiBlurEvent extends UiEventFields {
+    readonly type: "blur";
+}
+
+export interface UiKeyDownEvent extends UiEventFields, Modifiers {
+    readonly type: "keyDown";
+    readonly key: Key;
+    readonly repeat: boolean;
+}
+
+export interface UiShortcutEvent extends UiEventFields {
+    readonly type: "shortcut";
+    readonly name: string;
+}
+
 export type UiEvent =
     | UiPointerEnterEvent
     | UiPointerLeaveEvent
@@ -49,12 +82,17 @@ export type UiEvent =
     | UiClickEvent
     | UiDoubleClickEvent
     | UiDragEvent
-    | UiWheelEvent;
+    | UiWheelEvent
+    | UiFocusEvent
+    | UiBlurEvent
+    | UiKeyDownEvent
+    | UiShortcutEvent;
 
 export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly type: Type}>;
 
 const NO_EVENTS: readonly UiEvent[] = [];
 const NO_DELTA = 0;
+const NO_NAME = "";
 
 export class UiEventRecord {
     public type: UiEventType = "press";
@@ -66,6 +104,13 @@ export class UiEventRecord {
     public dx = NO_DELTA;
     public dy = NO_DELTA;
     public delta = NO_DELTA;
+    public key: Key = Key.Escape;
+    public repeat = false;
+    public ctrl = false;
+    public alt = false;
+    public shift = false;
+    public meta = false;
+    public name = NO_NAME;
 }
 
 export class UiEvents extends Resource {
@@ -80,6 +125,10 @@ export class UiEvents extends Resource {
         doubleClick: [],
         drag: [],
         wheel: [],
+        focus: [],
+        blur: [],
+        keyDown: [],
+        shortcut: [],
     };
     private readonly _typeLists: readonly UiEventRecord[][] = Object.values(this._byType);
     private _tree: UiTreeIndex | undefined;
@@ -114,6 +163,12 @@ export class UiEvents extends Resource {
         record.dx = NO_DELTA;
         record.dy = NO_DELTA;
         record.delta = NO_DELTA;
+        record.repeat = false;
+        record.ctrl = false;
+        record.alt = false;
+        record.shift = false;
+        record.meta = false;
+        record.name = NO_NAME;
         this._events.push(record);
         this._byType[type].push(record);
         return record;

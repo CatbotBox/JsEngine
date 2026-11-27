@@ -5,10 +5,13 @@ import type {InputEvent} from "../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
+import {UiFocusSystem} from "./uiFocusSystem";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
 import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiPointerDowns} from "./uiPointerDowns";
 import {
     NO_HIT,
     NO_POINTER_FLAGS,
@@ -84,6 +87,7 @@ export class UiPointerSystem extends System {
     private _gatheredStamp = 0;
 
     private _events: UiEvents | undefined;
+    private _pointerDowns: UiPointerDowns | undefined;
     private _tree: UiTreeIndex | undefined;
     private _snapping: UiScaleSnapping | undefined;
     private _clockMs = 0;
@@ -139,8 +143,11 @@ export class UiPointerSystem extends System {
     protected onCreate() {
         this.world.resources.getOrCreate(Input);
         this.world.resources.getOrCreate(UiEvents);
+        this.world.resources.getOrCreate(UiPointerDowns);
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiScrollSystem);
+        this.world.ensureSystemExists(UiFocusSystem);
+        this.world.ensureSystemExists(UiKeyboardSystem);
     }
 
     override onEnable(): void {
@@ -165,6 +172,8 @@ export class UiPointerSystem extends System {
         const resources = this.world.resources;
         const input = resources.getOrCreate(Input);
         this._events = resources.getOrCreate(UiEvents);
+        this._pointerDowns = resources.getOrCreate(UiPointerDowns);
+        this._pointerDowns.clear();
         this._tree = resources.tryGet(UiTreeIndex);
         this._snapping = resources.getOrCreate(UiScaleSnapping);
         this._clockMs += this.world.time.deltaTimeMs;
@@ -320,6 +329,7 @@ export class UiPointerSystem extends System {
         if ((this._buttons & bit) !== NO_BUTTONS) return;
         if (this._buttons === NO_BUTTONS) this.beginGesture();
         this._buttons |= bit;
+        this._pointerDowns!.record(this._owner === "ui" ? this._hoverOrigin : NULL_ENTITY);
         if (this._owner !== "ui") return;
         this._claimed = true;
         const pressTarget = this.acceptorOfHover(POINTER_NODE_ACCEPTS_PRESS);
