@@ -1,4 +1,5 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../scene/dataAssetDocument";
+import {PREFAB_FILE_SUFFIX} from "../scene/fieldSchema";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
 import {targetsProblems, TARGETS_MANIFEST_KEY} from "./projectTargets";
 import type {ProjectTargets} from "./projectTargets";
@@ -9,6 +10,13 @@ export const SCENE_FILE_SUFFIX = ".scene.json";
 export const SCHEMAS_MANIFEST_KEY = "schemas";
 export const SYSTEMS_MANIFEST_KEY = "systems";
 export const KEEP_MANIFEST_KEY = "keep";
+
+const PROJECT_DATA_DOCUMENT_SUFFIXES: readonly string[] = [SCENE_FILE_SUFFIX, PREFAB_FILE_SUFFIX, DATA_ASSET_FILE_SUFFIX];
+
+export function isProjectDataDocument(path: string): boolean {
+    const lower = path.toLowerCase();
+    return PROJECT_DATA_DOCUMENT_SUFFIXES.some(suffix => lower.endsWith(suffix));
+}
 
 export interface ProjectResourceBinding {
     readonly type: string;

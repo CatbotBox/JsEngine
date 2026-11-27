@@ -5,7 +5,7 @@ import {NULL_ENTITY} from "../core/entity";
 import {getEntityCreationOrder, getOwner} from "../core/ownership";
 import type {AnyCT} from "../util/tokenUtils";
 import {Children} from "../translation/children";
-import {Parent} from "../translation/parent";
+import {Parent, ParentTransform} from "../translation/parent";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {ComponentSchema, FieldSchema, ResourceSchema} from "./fieldSchema";
 import {hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
@@ -714,6 +714,12 @@ function encodesTo(field: FieldSchema, current: unknown, json: SceneJsonValue, c
     }
 }
 
+function impliedByRemovedParent(world: World, entity: Entity, removals: readonly AnyCT[]): AnyCT[] {
+    const parentTypeId = ComponentType.of(Parent).id;
+    if (!removals.some(type => type.id === parentTypeId)) return [];
+    return world.entityManager.hasComponent(entity, ParentTransform) ? [ComponentType.of(ParentTransform)] : [];
+}
+
 function planInPlaceChanges(
     world: World,
     registry: ComponentSchemaRegistry,
@@ -729,6 +735,7 @@ function planInPlaceChanges(
             const schema = registry.byType(type);
             if (schema !== undefined && schema.persistence !== "implied" && !plannedTypeIds.has(type.id)) changes.removals.push(type);
         }
+        changes.removals.push(...impliedByRemovedParent(world, entity, changes.removals));
     }
     for (const component of planned) {
         const current = entity === undefined ? undefined : world.entityManager.getComponent<Component>(entity, component.type);

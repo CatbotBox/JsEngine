@@ -1,5 +1,4 @@
-﻿import {ComponentType} from "../core/componentType";
-import {System} from "../core/system";
+﻿import {ComponentType, System} from "../core";
 import {ParentTransform} from "./parent";
 import {LocalToWorld} from "./localToWorld";
 import {getOwnerInferred} from "../core/ownership";

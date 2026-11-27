@@ -1,4 +1,4 @@
-﻿import {SystemGroup} from "../core/systemGroup";
+﻿import {SystemGroup} from "../core";
 import {ParentTransform} from "./parent";
 
 const DEFAULT_MAX_CASCADE_ITERATIONS = 1000;

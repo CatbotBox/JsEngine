@@ -5,6 +5,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {GeneratedSource, GeneratorOutput} from "./generatedHeader";
 import {isInside} from "./projectSources";
 import {generateProjectSystems, SYSTEMS_GENERATED_HEADER} from "./systems";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {SCRIPT_EXTENSION, scriptTemplate} from "../../editor/page/projectTemplates";
 import {linkEnginePackages} from "../enginePackageLinks";
 
@@ -212,6 +213,25 @@ describe("generateProjectSystems output", () => {
             "];",
             "",
         ]);
+    });
+
+    test("spreads the engine system lists the project reaches ahead of its own systems in the shared list only", () => {
+        const output = generateFixture({
+            "game.ts": `import {System} from "@jsengine/engine/core";\nexport class MoveSystem extends System {\n}\n`,
+            "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "ball", enabled: true, components: {SphereCollider: {}}}]}),
+        });
+        expect(sourceOf(output, SHARED_LIST).split(LINE_BREAK).slice(1)).toEqual([
+            `import type {System, SystemCtor} from "@jsengine/engine/core";`,
+            `import {MoveSystem} from "../game";`,
+            `import {PHYSICS_SYSTEMS} from "@jsengine/engine/physics";`,
+            "",
+            "export const generatedSystems: readonly SystemCtor<System>[] = [",
+            "    ...PHYSICS_SYSTEMS,",
+            "    MoveSystem,",
+            "];",
+            "",
+        ]);
+        expect([CELLS_LIST, PIXELS_LIST, GPU_LIST].filter(file => sourceOf(output, file).includes("PHYSICS_SYSTEMS"))).toEqual([]);
     });
 
     test("writes an empty list for a backend without systems", () => {

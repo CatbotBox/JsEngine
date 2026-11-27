@@ -5,7 +5,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
-import {GENERATED_SCHEMAS_FILE, generatedBackendSchemasFile, generatedBackendSystemsFile} from "../projectLayout";
+import {GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE, generatedBackendSchemasFile, generatedBackendSystemsFile} from "../projectLayout";
 import type {GeneratorOutput} from "./generatedHeader";
 import {ProjectSources} from "./projectSources";
 import {linkEnginePackages} from "../enginePackageLinks";
@@ -117,5 +117,21 @@ describe("reachable render passes", () => {
         const gpu = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh", "Sprite")}).systems, generatedBackendSystemsFile("gpu"));
         expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...PIXELS_SPRITE_PASSES")).toBe(true);
         expect(gpu.includes("PIXELS_MESH_PASSES")).toBe(false);
+    });
+});
+
+describe("reachable engine system lists", () => {
+    const physicsListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...PHYSICS_SYSTEMS");
+
+    test("a collider in a prefab brings the physics systems", () => {
+        expect(physicsListed({[PREFAB_FILE]: sceneNaming("LocalPosition", "SphereCollider")})).toBe(true);
+    });
+
+    test("a collider class the project's code names brings the physics systems", () => {
+        expect(physicsListed({[CODE_FILE]: `import {BoxCollider} from "@jsengine/engine/physics";\nexport const WALL = new BoxCollider();\n`})).toBe(true);
+    });
+
+    test("a project naming no physics component gets no physics systems", () => {
+        expect(physicsListed({[SCENE_FILE]: sceneNaming("Camera", "Sprite"), [CODE_FILE]: `import {LocalPosition} from "@jsengine/engine/translation";\nexport const ORIGIN = new LocalPosition();\n`})).toBe(false);
     });
 });

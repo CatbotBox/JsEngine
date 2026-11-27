@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 229 modules, 272611 bytes minified
+demo/2d terminal cells main: 201 modules, 250577 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -95,36 +95,6 @@ demo/2d terminal cells main: 229 modules, 272611 bytes minified
   src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -204,6 +174,7 @@ demo/2d terminal cells main: 229 modules, 272611 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -213,6 +184,7 @@ demo/2d terminal cells main: 229 modules, 272611 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/util/event.ts
@@ -260,7 +232,7 @@ demo/2d web cells page: 19 modules, 26140 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 225 modules, 266210 bytes minified
+demo/2d web cells worker: 197 modules, 244197 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -354,36 +326,6 @@ demo/2d web cells worker: 225 modules, 266210 bytes minified
   src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -463,6 +405,7 @@ demo/2d web cells worker: 225 modules, 266210 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -472,6 +415,7 @@ demo/2d web cells worker: 225 modules, 266210 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/util/event.ts
@@ -504,7 +448,7 @@ demo/2d web pixels page: 17 modules, 18264 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 226 modules, 265405 bytes minified
+demo/2d web pixels worker: 198 modules, 243368 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -599,36 +543,6 @@ demo/2d web pixels worker: 226 modules, 265405 bytes minified
   src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -708,6 +622,7 @@ demo/2d web pixels worker: 226 modules, 265405 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -717,6 +632,7 @@ demo/2d web pixels worker: 226 modules, 265405 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/util/event.ts
@@ -749,7 +665,7 @@ demo/2d web gpu page: 17 modules, 17804 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 255 modules, 316365 bytes minified
+demo/2d web gpu worker: 227 modules, 294299 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -870,36 +786,6 @@ demo/2d web gpu worker: 255 modules, 316365 bytes minified
   src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -981,6 +867,7 @@ demo/2d web gpu worker: 255 modules, 316365 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -990,6 +877,7 @@ demo/2d web gpu worker: 255 modules, 316365 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/util/event.ts
@@ -1005,7 +893,7 @@ demo/2d web gpu worker: 255 modules, 316365 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 261 modules, 354830 bytes minified
+demo/3d terminal cells main: 233 modules, 332773 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1107,36 +995,6 @@ demo/3d terminal cells main: 261 modules, 354830 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1241,6 +1099,7 @@ demo/3d terminal cells main: 261 modules, 354830 bytes minified
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -1250,6 +1109,7 @@ demo/3d terminal cells main: 261 modules, 354830 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
@@ -1298,7 +1158,7 @@ demo/3d web cells page: 19 modules, 26140 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 257 modules, 348220 bytes minified
+demo/3d web cells worker: 229 modules, 326170 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1398,36 +1258,6 @@ demo/3d web cells worker: 257 modules, 348220 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1532,6 +1362,7 @@ demo/3d web cells worker: 257 modules, 348220 bytes minified
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -1541,6 +1372,7 @@ demo/3d web cells worker: 257 modules, 348220 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
@@ -1574,7 +1406,7 @@ demo/3d web pixels page: 17 modules, 18264 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 258 modules, 348582 bytes minified
+demo/3d web pixels worker: 230 modules, 326532 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1675,36 +1507,6 @@ demo/3d web pixels worker: 258 modules, 348582 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1809,6 +1611,7 @@ demo/3d web pixels worker: 258 modules, 348582 bytes minified
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -1818,6 +1621,7 @@ demo/3d web pixels worker: 258 modules, 348582 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
@@ -1851,7 +1655,7 @@ demo/3d web gpu page: 17 modules, 17804 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 293 modules, 426006 bytes minified
+demo/3d web gpu worker: 265 modules, 403959 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -1991,36 +1795,6 @@ demo/3d web gpu worker: 293 modules, 426006 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2120,6 +1894,7 @@ demo/3d web gpu worker: 293 modules, 426006 bytes minified
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2129,6 +1904,7 @@ demo/3d web gpu worker: 293 modules, 426006 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
@@ -2145,7 +1921,7 @@ demo/3d web gpu worker: 293 modules, 426006 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 271 modules, 343624 bytes minified
+demo/swarm terminal cells main: 243 modules, 321571 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2249,36 +2025,6 @@ demo/swarm terminal cells main: 271 modules, 343624 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2358,6 +2104,7 @@ demo/swarm terminal cells main: 271 modules, 343624 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2367,6 +2114,7 @@ demo/swarm terminal cells main: 271 modules, 343624 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/layout/flexAxis.ts
@@ -2448,7 +2196,7 @@ demo/swarm web cells page: 19 modules, 26132 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 267 modules, 337247 bytes minified
+demo/swarm web cells worker: 239 modules, 315195 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2550,36 +2298,6 @@ demo/swarm web cells worker: 267 modules, 337247 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2659,6 +2377,7 @@ demo/swarm web cells worker: 267 modules, 337247 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2668,6 +2387,7 @@ demo/swarm web cells worker: 267 modules, 337247 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/layout/flexAxis.ts
@@ -2734,7 +2454,7 @@ demo/swarm web pixels page: 17 modules, 18256 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 272 modules, 338635 bytes minified
+demo/swarm web pixels worker: 244 modules, 316584 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2839,36 +2559,6 @@ demo/swarm web pixels worker: 272 modules, 338635 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2950,6 +2640,7 @@ demo/swarm web pixels worker: 272 modules, 338635 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2959,6 +2650,7 @@ demo/swarm web pixels worker: 272 modules, 338635 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/layout/flexAxis.ts
@@ -3025,7 +2717,7 @@ demo/swarm web gpu page: 17 modules, 17796 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 302 modules, 389847 bytes minified
+demo/swarm web gpu worker: 274 modules, 367773 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3156,36 +2848,6 @@ demo/swarm web gpu worker: 302 modules, 389847 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
-  src/engine/physics/aabbCollider.ts
-  src/engine/physics/bodyMembershipSystem.ts
-  src/engine/physics/boxCollider.ts
-  src/engine/physics/broadphaseSystem.ts
-  src/engine/physics/bvh/bvhNodes.ts
-  src/engine/physics/bvh/bvhTraversal.ts
-  src/engine/physics/bvh/clusteredBvh.ts
-  src/engine/physics/bvh/morton.ts
-  src/engine/physics/bvh/pairList.ts
-  src/engine/physics/bvh/plocBuilder.ts
-  src/engine/physics/bvh/radixSort.ts
-  src/engine/physics/colliderGatherSystem.ts
-  src/engine/physics/colliderOwners.ts
-  src/engine/physics/colliderParts.ts
-  src/engine/physics/ownerOverlaps.ts
-  src/engine/physics/ownerSlots.ts
-  src/engine/physics/ownerSnapshot.ts
-  src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
-  src/engine/physics/physicsSystemGroup.ts
-  src/engine/physics/physicsWorld.ts
-  src/engine/physics/shapeOverlap.ts
-  src/engine/physics/shapeRecords.ts
-  src/engine/physics/shapes/aabb.ts
-  src/engine/physics/shapes/box.ts
-  src/engine/physics/shapes/boxFromMatrix.ts
-  src/engine/physics/shapes/boxOverlap.ts
-  src/engine/physics/shapes/matrixColumns.ts
-  src/engine/physics/shapes/sphere.ts
-  src/engine/physics/sphereCollider.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -3270,6 +2932,7 @@ demo/swarm web gpu worker: 302 modules, 389847 bytes minified
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
   src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -3279,6 +2942,7 @@ demo/swarm web gpu worker: 302 modules, 389847 bytes minified
   src/engine/translation/localToWorldSystem.ts
   src/engine/translation/parent.ts
   src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/layout/flexAxis.ts

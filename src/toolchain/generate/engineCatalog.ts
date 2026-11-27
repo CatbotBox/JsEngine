@@ -17,6 +17,7 @@ import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
+import type {System, SystemCtor} from "../../engine/core/system";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
@@ -67,9 +68,19 @@ export interface CatalogImageDecoder {
     readonly extensions: readonly string[];
 }
 
+export interface CatalogSystemList {
+    readonly source: SourceExport;
+    readonly broughtBy: readonly string[];
+}
+
 interface SourceModule {
     readonly entryPoint: string;
     readonly exports: object;
+}
+
+interface SystemListRule {
+    readonly systems: readonly SystemCtor<System>[];
+    readonly broughtBy: readonly SchemaEntry[];
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -110,6 +121,17 @@ const PASS_LIST_MODULES: readonly SourceModule[] = [
 
 const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/assets", exports: assets},
+];
+
+const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/physics", exports: physics},
+];
+
+const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
+    {
+        systems: physics.PHYSICS_SYSTEMS,
+        broughtBy: [physics.SPHERE_COLLIDER_SCHEMA_ENTRY, physics.AABB_COLLIDER_SCHEMA_ENTRY, physics.BOX_COLLIDER_SCHEMA_ENTRY, physics.PHYSICS_BODY_SCHEMA_ENTRY],
+    },
 ];
 
 const NAMED_BY_CODE = true;
@@ -206,6 +228,19 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     ...ENGINE_SCHEMAS.map(entry => catalogSchemaOnce(ENGINE_SCHEMA_MODULES, entry, NAMED_BY_CODE)),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
+
+function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
+    const schema = catalogSchemas.get(entry);
+    if (schema === undefined || !ENGINE_CATALOG.includes(schema)) throw new Error(`${listLabel} is brought by a schema entry that ENGINE_SCHEMAS does not list`);
+    return schema.name;
+}
+
+function catalogSystemList(rule: SystemListRule): CatalogSystemList {
+    const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
+    return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+}
+
+export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);
 
 export const BACKEND_SCHEMA_CATALOG: readonly CatalogSchema[] = EVERY_BACKEND_SCHEMA.map(entry => catalogSchemaOnce(BACKEND_SCHEMA_MODULES, entry, NAMED_BY_CODE));
 
