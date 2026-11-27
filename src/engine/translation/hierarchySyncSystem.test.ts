@@ -8,10 +8,11 @@ import type {EntityManager} from "../core/entityManager";
 import {Vec} from "../math/types/vec";
 import {LocalPosition} from "./localPosition";
 import {LocalToWorld} from "./localToWorld";
-import {Parent} from "./parent";
+import {Parent, ParentTransform} from "./parent";
 import {Children} from "./children";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {LocalToWorldSystem} from "./localToWorldSystem";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 
 const SETTLE_TICKS = 8;
 const ONE_TICK = 1;
@@ -47,6 +48,7 @@ const worldX = (em: EntityManager, entity: Entity) => Vec.x(em.getComponent<Loca
 const childrenOf = (em: EntityManager, parent: Entity) => [...em.getComponent<Children>(parent, Children)?.children ?? []];
 const parentOf = (em: EntityManager, child: Entity) => em.getComponent<Parent>(child, Parent)?.entity;
 const moveTo = (em: EntityManager, entity: Entity, x: number) => em.getComponent<LocalPosition>(entity, LocalPosition)!.x = x;
+const commandBufferOf = (em: EntityManager) => em.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
 
 describe("re-parenting", () => {
     for (const [route, reparent] of REPARENTERS) {
@@ -160,5 +162,103 @@ describe("parent-side authoring", () => {
         expect(childrenOf(em, owner)).toEqual([child]);
         expect(parentOf(em, child)).toBe(owner);
         expect(worldX(em, child)).toBe(11);
+    });
+
+    test("a child unlisted with Parent and ParentTransform removed, then listed again by hand, is adopted and follows the parent", () => {
+        const {root, em} = makeWorld();
+        const parent = spawn(em, "parent", 10, ROOT), child = spawn(em, "child", 1, parent);
+        tick(root);
+
+        em.removeComponent(child, Parent);
+        em.removeComponent(child, ParentTransform);
+        em.getComponent<Children>(parent, Children)!.removeChildKeepingOrder(child);
+        tick(root);
+
+        em.getComponent<Children>(parent, Children)!.addChild(child);
+        tick(root);
+        expect(parentOf(em, child)).toBe(parent);
+        expect(childrenOf(em, parent)).toEqual([child]);
+
+        moveTo(em, parent, 50);
+        tick(root);
+        expect(worldX(em, child)).toBe(51);
+    });
+});
+
+describe("re-adding Parent through the command buffer", () => {
+    test("queued before translation, after Parent was removed, keeps ParentTransform and follows the parent", () => {
+        const {root, em} = makeWorld();
+        const parent = spawn(em, "parent", 10, ROOT), child = spawn(em, "child", 1, parent);
+        tick(root);
+
+        em.removeComponent(child, Parent);
+        commandBufferOf(em).addComponent(child, new Parent(parent));
+        tick(root);
+        expect(em.hasComponent(child, ParentTransform)).toBe(true);
+        expect(parentOf(em, child)).toBe(parent);
+        expect(childrenOf(em, parent)).toEqual([child]);
+
+        moveTo(em, parent, 50);
+        tick(root);
+        expect(worldX(em, child)).toBe(51);
+    });
+
+    test("queued before translation under a different parent keeps ParentTransform and follows only the new parent", () => {
+        const {root, em} = makeWorld();
+        const old = spawn(em, "old", 10, ROOT), next = spawn(em, "next", 100, ROOT);
+        const child = spawn(em, "child", 1, old);
+        tick(root);
+
+        em.removeComponent(child, Parent);
+        commandBufferOf(em).addComponent(child, new Parent(next));
+        tick(root);
+        expect(em.hasComponent(child, ParentTransform)).toBe(true);
+        expect(parentOf(em, child)).toBe(next);
+        expect([childrenOf(em, old), childrenOf(em, next)]).toEqual([[], [child]]);
+        expect(worldX(em, child)).toBe(101);
+
+        moveTo(em, next, 200);
+        moveTo(em, old, 50);
+        tick(root);
+        expect(worldX(em, child)).toBe(201);
+    });
+
+    test("queued after translation detached the child keeps the world-space locals and follows the parent", () => {
+        const {root, em} = makeWorld();
+        const parent = spawn(em, "parent", 10, ROOT), child = spawn(em, "child", 1, parent);
+        tick(root);
+
+        em.removeComponent(child, Parent);
+        em.world.getOrCreateSystem(TranslationSystemGroup).update();
+        commandBufferOf(em).addComponent(child, new Parent(parent));
+        em.world.getOrCreateSystem(EntityCommandBufferSystem).update();
+        tick(root);
+        expect(em.hasComponent(child, ParentTransform)).toBe(true);
+        expect(parentOf(em, child)).toBe(parent);
+        expect(childrenOf(em, parent)).toEqual([child]);
+        expect(em.getComponent<LocalPosition>(child, LocalPosition)!.x).toBe(11);
+
+        moveTo(em, parent, 50);
+        tick(root);
+        expect(worldX(em, child)).toBe(61);
+    });
+
+    test("queued as a replacement in the tick the old parent is destroyed moves the child under the new parent", () => {
+        const {root, em} = makeWorld();
+        const grandparent = spawn(em, "grandparent", 100, ROOT), parent = spawn(em, "parent", 10, grandparent);
+        const child = spawn(em, "child", 1, parent), grandchild = spawn(em, "grandchild", 2, child);
+        tick(root);
+
+        em.destroyEntity(parent);
+        commandBufferOf(em).setComponent(child, new Parent(grandparent));
+        tick(root);
+        expect(em.hasComponent(child, ParentTransform)).toBe(true);
+        expect(parentOf(em, child)).toBe(grandparent);
+        expect(childrenOf(em, grandparent)).toEqual([child]);
+        expect([worldX(em, child), worldX(em, grandchild)]).toEqual([101, 103]);
+
+        moveTo(em, grandparent, 200);
+        tick(root);
+        expect([worldX(em, child), worldX(em, grandchild)]).toEqual([201, 203]);
     });
 });
