@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryUiHost} from "../testing/memoryUiHost";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -12,6 +12,7 @@ import {ScreenSize} from "../rendering/screenSize";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiHost} from "./uiHost";
@@ -138,6 +139,7 @@ describe("text field composition", () => {
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
         world.getOrCreateSystem(UiDrawListSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         host = new MemoryUiHost();

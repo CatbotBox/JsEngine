@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
@@ -18,6 +19,7 @@ import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -296,6 +298,7 @@ describe("UiCellPassSystem", () => {
         const presenter = new FrameKeeper();
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+        createSystems(world, UI_INPUT_SYSTEMS);
         const em = world.entityManager;
         em.createEntity("camera", [new Camera()]);
         const rootLayout = new UiLayout();

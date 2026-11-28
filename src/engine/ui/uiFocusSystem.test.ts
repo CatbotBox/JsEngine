@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {NULL_ENTITY, World} from "../core";
+import {createSystems, NULL_ENTITY, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -17,7 +17,7 @@ import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiPointerSystem} from "./uiPointerSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {DEFAULT_UI_SORT_ORDER, UiSortOrder} from "./uiSortOrder";
@@ -136,7 +136,7 @@ describe("UiFocusSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         focus = world.resources.getOrCreate(UiFocus);

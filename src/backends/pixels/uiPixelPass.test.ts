@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
@@ -26,6 +27,7 @@ import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -389,6 +391,7 @@ describe("UiPixelPassSystem", () => {
 
     function renderField(focused: boolean, panelWidth: number = FIELD_WIDTH): Rendered {
         return render((em, world) => {
+            createSystems(world, UI_INPUT_SYSTEMS);
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
             const root = em.createEntity("root", [uiScale(1), rootLayout]);

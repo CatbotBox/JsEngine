@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -25,6 +25,7 @@ import {
     UiDrawList,
 } from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiFocus} from "./uiFocus";
 import {UiLayout} from "./uiLayout";
 import {UiSize} from "./uiSize";
@@ -145,6 +146,7 @@ describe("text field drawing", () => {
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
         world.getOrCreateSystem(UiDrawListSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
