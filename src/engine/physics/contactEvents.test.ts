@@ -15,7 +15,7 @@ import {PhysicsBody} from "./physicsBody";
 import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
-import {NO_TICK} from "./physicsWorld";
+import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
@@ -26,6 +26,7 @@ const TOUCHING_X = 1, APART_X = 5;
 const ENABLED = true, DISABLED = false;
 const FIRST_UPDATE_TICKS = 0, EVERY_TICK = 1, SKIPPED_TICKS = 2;
 const CROWD_PLAYERS = 4, CROWD_COINS = 5, CROWD_SEED = 3, CROWD_SPREAD_UNITS = 0.5;
+const PROBE_X = 20;
 
 class Player extends Component {
 }
@@ -82,6 +83,22 @@ class OwnQueryContacts extends System {
 
     onUpdate(): void {
         this.contacts.update();
+    }
+}
+
+class OverlapThenContacts extends System {
+    public readonly contacts = new ContactEvents(this, [Player]);
+    public readonly seen: Entity[] = [];
+
+    override priority(): number {
+        return AFTER_PHYSICS_PRIORITY;
+    }
+
+    onUpdate(): void {
+        const physics = this.world.resources.get(PhysicsWorld);
+        const count = physics.overlapSphere(PROBE_X, 0, 0, RADIUS);
+        this.contacts.update();
+        for (let k = 0; k < count; k++) this.seen.push(physics.entityOf(physics.hits[k]));
     }
 }
 
@@ -334,5 +351,15 @@ describe("ContactEvents", () => {
         expect(pairsOf(contacts.entered)).toEqual(expected);
         world.step();
         expect(pairsOf(contacts.stayed)).toEqual(expected);
+    });
+
+    test("an update between a world query and reading its hits leaves those hits alone", () => {
+        const world = newWorldWithPhysics(), reader = world.getOrCreateSystem(OverlapThenContacts);
+        sphere(world, "player", 0, new Player());
+        sphere(world, "coin", TOUCHING_X);
+        const probed = sphere(world, "probed", PROBE_X);
+        world.step();
+        expect(contactNames(world, reader.contacts).entered).toEqual(["player>coin"]);
+        expect(reader.seen).toEqual([probed]);
     });
 });

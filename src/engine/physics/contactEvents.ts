@@ -1,17 +1,14 @@
-import {NO_SOURCE_COLUMN} from "../core/entityArchetype";
-import type {EntityArchetype} from "../core/entityArchetype";
 import {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
-import {getOwner} from "../core/ownership";
 import type {System} from "../core/system";
-import {toTokens} from "../util/tokenUtils";
-import type {AnyCT, TokenOrCtor, TokensOfList} from "../util/tokenUtils";
+import type {TokenOrCtor, TokensOfList} from "../util/tokenUtils";
 import {RadixSorter} from "./bvh/radixSort";
 import {ContactList, diffSortedContacts, ENTITY_HANDLE_BITS, sortContacts} from "./contactList";
 import type {ReadonlyContactList} from "./contactList";
 import type {OwnerSlotFilter} from "./ownerSnapshot";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
+import {QueryFilter} from "./queryFilter";
 
 const NO_VERSION = -1;
 const NO_CANDIDATE_FILTER = null;
@@ -29,8 +26,7 @@ type SubjectQuery = EntityQuery<TokensOfList<any[]>, TokensOfList<any[]>>;
 
 export class ContactEvents {
     private readonly subjects: SubjectQuery;
-    private readonly requiredOnOther: readonly AnyCT[];
-    private readonly excludedOnOther: readonly AnyCT[];
+    private readonly otherFilter: QueryFilter;
     private readonly otherFilterOrNull: OwnerSlotFilter | null;
     private readonly found = new ContactList();
     private readonly handleSorter = new RadixSorter(ENTITY_HANDLE_BITS);
@@ -41,18 +37,16 @@ export class ContactEvents {
     private nextTouching = new ContactList();
     private stayedOrTouching: ContactList = this.stayedList;
     private physics: PhysicsWorld | undefined;
+    private hits = new Int32Array(0);
     private updatedTick = NO_TICK;
     private consumedVersion = NO_VERSION;
     private _snapshotTick = NO_TICK;
     private _ticksSinceLastUpdate = FIRST_UPDATE_TICKS;
-    private lastOtherArchetype: EntityArchetype<AnyCT> | undefined;
-    private lastOtherArchetypePasses = false;
 
     public constructor(private readonly system: System, subjects: readonly TokenOrCtor[] | SubjectQuery, filterOrNothing?: ContactFilter) {
         this.subjects = subjects instanceof EntityQuery ? subjects : new EntityQuery(system, subjects);
-        this.requiredOnOther = toTokens(filterOrNothing?.others);
-        this.excludedOnOther = toTokens(filterOrNothing?.othersWithout);
-        this.otherFilterOrNull = this.requiredOnOther.length + this.excludedOnOther.length > 0 ? this.otherPasses : NO_CANDIDATE_FILTER;
+        this.otherFilter = new QueryFilter(filterOrNothing?.others, filterOrNothing?.othersWithout);
+        this.otherFilterOrNull = this.otherFilter.isEmpty ? NO_CANDIDATE_FILTER : this.otherPasses;
     }
 
     public get entered(): ReadonlyContactList {
@@ -100,6 +94,8 @@ export class ContactEvents {
         this.consumedVersion = physics.latestSnapshotVersion;
         this._snapshotTick = physics.latestSnapshotTick;
         this.physics = physics;
+        const slotCapacity = physics.latestSnapshot.slots.capacity;
+        if (this.hits.length < slotCapacity) this.hits = new Int32Array(slotCapacity);
         this.found.clear();
         this.subjects.stream(ENTITIES_ONLY).consumeSpans(this.gatherSubjectContacts);
         sortContacts(this.found, this.handleSorter, this.nextTouching);
@@ -121,27 +117,12 @@ export class ContactEvents {
     }
 
     private readonly gatherSubjectContacts = (span: SubjectSpan): void => {
-        const physics = this.physics!, found = this.found, filter = this.otherFilterOrNull, entities = span.entities;
+        const physics = this.physics!, found = this.found, filter = this.otherFilterOrNull, entities = span.entities, hits = this.hits;
         for (let i = span.start; i < span.end; i++) {
-            const subject = entities[i], count = physics.overlapEntityInLatestSnapshot(subject, filter), hits = physics.hits;
+            const subject = entities[i], count = physics.overlapEntityInLatestSnapshot(subject, filter, hits);
             for (let k = 0; k < count; k++) found.push(subject, physics.entityOf(hits[k]));
         }
     };
 
-    private readonly otherPasses = (slot: number): boolean => {
-        const archetype = getOwner(this.system.world, this.physics!.entityOf(slot));
-        if (archetype === undefined) return false;
-        if (archetype !== this.lastOtherArchetype) {
-            this.lastOtherArchetype = archetype;
-            this.lastOtherArchetypePasses = this.archetypePasses(archetype);
-        }
-        return this.lastOtherArchetypePasses;
-    };
-
-    private archetypePasses(archetype: EntityArchetype<AnyCT>): boolean {
-        const required = this.requiredOnOther, excluded = this.excludedOnOther;
-        for (let i = 0; i < required.length; i++) if (archetype.columnIndexOf(required[i]) === NO_SOURCE_COLUMN) return false;
-        for (let i = 0; i < excluded.length; i++) if (archetype.columnIndexOf(excluded[i]) !== NO_SOURCE_COLUMN) return false;
-        return true;
-    }
+    private readonly otherPasses = (slot: number): boolean => this.otherFilter.passes(this.system.world, this.physics!.entityOf(slot));
 }
