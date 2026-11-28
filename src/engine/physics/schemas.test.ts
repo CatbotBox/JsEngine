@@ -13,6 +13,7 @@ import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {SphereCollider} from "./sphereCollider";
+import {Trigger} from "./trigger";
 
 const PHYSICS_CATEGORY = "Physics";
 const PHYSICS_SETTINGS_TYPE = "PhysicsSettings";
@@ -29,13 +30,14 @@ function newWorld(): World {
 }
 
 describe("physics schemas", () => {
-    test("the engine registers the colliders and the body under Physics", () => {
+    test("the engine registers the colliders, the body and the trigger under Physics", () => {
         const registry = engineRegistry();
-        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, PhysicsBody]) {
+        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, PhysicsBody, Trigger]) {
             expect(registry.byType(ComponentType.of(ctor))!.category).toBe(PHYSICS_CATEGORY);
         }
         expect(registry.byType(ComponentType.of(SphereCollider))!.fields.map(field => field.key)).toEqual(["radiusUnits"]);
         expect(registry.byType(ComponentType.of(BoxCollider))!.fields.map(field => field.key)).toEqual(["halfExtentX", "halfExtentY", "halfExtentZ"]);
+        expect(registry.byType(ComponentType.of(Trigger))!.fields).toEqual([]);
     });
 
     test("a body with collider children round-trips through a scene document", () => {

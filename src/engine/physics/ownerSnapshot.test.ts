@@ -6,8 +6,13 @@ import {MAT4_FLOATS} from "../math/mat4Layout";
 import {LocalToWorld} from "../translation/localToWorld";
 import {CHURN_REBUILD_SHARE, NO_LEAF} from "./bvh/clusteredBvh";
 import {PairList} from "./bvh/pairList";
+import {ownersOverlap} from "./ownerOverlaps";
 import {OwnerSnapshot} from "./ownerSnapshot";
+import type {OwnerSlotFilter} from "./ownerSnapshot";
 import {ShapeRecords} from "./shapeRecords";
+import {BOX_STRIDE} from "./shapes/box";
+import {writeBoxFromMatrix} from "./shapes/boxFromMatrix";
+import {boxOverlapsBox} from "./shapes/boxOverlap";
 import {sphereOverlapsSphere} from "./shapes/sphere";
 
 const GENERATION = 1;
@@ -23,7 +28,11 @@ const MIN_RADIUS_UNITS = 0.3, MAX_RADIUS_UNITS = 1.5;
 const RECYCLE_CHANCE = 0.5;
 const KEEP_Z = false;
 const SPHERE_X = 1, SPHERE_Y = 2;
-const A = makeEntityHandle(1, GENERATION), B = makeEntityHandle(2, GENERATION), NEWCOMER = makeEntityHandle(CROWD + 1, GENERATION);
+const NO_CANDIDATE_FILTER = null;
+const BOUNDARY_TRIALS = 24, BOUNDARY_SEED = 1, BOUNDARY_SPREAD_UNITS = 2, BISECTION_STEPS = 200, MAX_HALF_UNITS = 4, UNIT_HALF = 1;
+const NO_HALF = -1;
+const A = makeEntityHandle(1, GENERATION), B = makeEntityHandle(2, GENERATION), C = makeEntityHandle(3, GENERATION);
+const NEWCOMER = makeEntityHandle(CROWD + 1, GENERATION);
 
 type Sphere = readonly [Entity, number, number];
 
@@ -43,6 +52,39 @@ function ownersNear(snapshot: OwnerSnapshot, x: number, y: number = 0, radius: n
     query.setSphere(QUERY, x, y, 0, radius);
     const found = snapshot.ownersOverlapping(query, QUERY, x - radius, y - radius, -radius, x + radius, y + radius, radius);
     return Array.from(snapshot.hits.subarray(0, found), slot => snapshot.slots.entityOf[slot] as Entity);
+}
+
+function ownersTouching(snapshot: OwnerSnapshot, owner: Entity, filterOrNull: OwnerSlotFilter | null = NO_CANDIDATE_FILTER): Entity[] {
+    const found = snapshot.ownersOverlappingOwner(snapshot.slots.slotOf(owner), filterOrNull);
+    return Array.from(snapshot.hits.subarray(0, found), slot => snapshot.slots.entityOf[slot] as Entity).sort((a, b) => a - b);
+}
+
+function turnedBoxMatrix(random: Mulberry32Random, x: number, y: number, z: number): Float32Array {
+    const matrix = new Float32Array(MAT4_FLOATS), q = [random.next() - 0.5, random.next() - 0.5, random.next() - 0.5, random.next() - 0.5];
+    const length = Math.hypot(q[0], q[1], q[2], q[3]);
+    LocalToWorld.fromTRSAt(matrix, START, x, y, z, q[0] / length, q[1] / length, q[2] / length, q[3] / length, UNIT_SCALE, UNIT_SCALE, UNIT_SCALE);
+    return matrix;
+}
+
+function halfWhereBoxOrderMatters(lower: Float32Array, higher: Float32Array): number {
+    const a = new Float64Array(BOX_STRIDE), b = new Float64Array(BOX_STRIDE);
+    writeBoxFromMatrix(lower, START, UNIT_HALF, UNIT_HALF, UNIT_HALF, a, START);
+    const overlapsAt = (half: number): boolean => {
+        writeBoxFromMatrix(higher, START, half, half, half, b, START);
+        return boxOverlapsBox(a, START, b, START);
+    };
+    let apart = 0, touching = MAX_HALF_UNITS;
+    if (overlapsAt(apart) || !overlapsAt(touching)) return NO_HALF;
+    for (let step = 0; step < BISECTION_STEPS; step++) {
+        const middle = (apart + touching) / 2;
+        if (middle === apart || middle === touching) break;
+        if (overlapsAt(middle)) touching = middle;
+        else apart = middle;
+    }
+    for (const half of [apart, touching]) {
+        if (overlapsAt(half) !== boxOverlapsBox(b, START, a, START)) return half;
+    }
+    return NO_HALF;
 }
 
 function row(count: number, firstIndex: number, y: number = 0): Sphere[] {
@@ -208,5 +250,49 @@ describe("OwnerSnapshot", () => {
             }
         }
         expect(snapshot.rebuilds).toBeLessThan(CHURN_TICKS / 2);
+    });
+
+    test("an owner's own overlaps leave it out and agree with pairs() from both sides", () => {
+        const snapshot = new OwnerSnapshot(), pairs = new PairList();
+        tick(snapshot, [[A, 0, 0], [B, 1.5, 0], [C, 5, 0]]);
+        expect(ownersTouching(snapshot, A)).toEqual([B]);
+        expect(ownersTouching(snapshot, B)).toEqual([A]);
+        expect(ownersTouching(snapshot, C)).toEqual([]);
+        expect(entityPairs(snapshot, pairs)).toEqual([`${A}-${B}`]);
+    });
+
+    test("a candidate filter sees every other candidate before the overlap test and drops the owners it rejects", () => {
+        const snapshot = new OwnerSnapshot(), seen: Entity[] = [];
+        tick(snapshot, [[A, 0, 0], [B, 1, 0], [C, -1, 0]]);
+        const rejectC = (slot: number): boolean => {
+            const owner = snapshot.slots.entityOf[slot] as Entity;
+            seen.push(owner);
+            return owner !== C;
+        };
+        expect(ownersTouching(snapshot, A, rejectC)).toEqual([B]);
+        expect(seen.sort((a, b) => a - b)).toEqual([B, C]);
+    });
+
+    test("owner overlaps test the lower slot first, so both sides agree with pairs() where box order changes the answer", () => {
+        const random = new Mulberry32Random(BOUNDARY_SEED), between = (min: number, max: number) => min + random.next() * (max - min);
+        const spread = () => between(-BOUNDARY_SPREAD_UNITS, BOUNDARY_SPREAD_UNITS);
+        let orderChangedAnswer = 0;
+        for (let trial = 0; trial < BOUNDARY_TRIALS; trial++) {
+            const lower = turnedBoxMatrix(random, 0, 0, 0);
+            const higher = turnedBoxMatrix(random, spread(), spread(), spread());
+            const half = halfWhereBoxOrderMatters(lower, higher);
+            if (half === NO_HALF) continue;
+            const snapshot = new OwnerSnapshot(), pairs = new PairList();
+            snapshot.beginGather(KEEP_Z);
+            snapshot.addBox(A, lower, START, UNIT_HALF, UNIT_HALF, UNIT_HALF);
+            snapshot.addBox(B, higher, START, half, half, half);
+            snapshot.finishGather();
+            snapshot.updateBroadphase();
+            const paired = entityPairs(snapshot, pairs).length === 1, slots = snapshot.slots;
+            if (ownersOverlap(snapshot.parts, slots, slots.slotOf(B), slots.slotOf(A)) !== paired) orderChangedAnswer++;
+            expect(ownersTouching(snapshot, A)).toEqual(paired ? [B] : []);
+            expect(ownersTouching(snapshot, B)).toEqual(paired ? [A] : []);
+        }
+        expect(orderChangedAnswer).toBeGreaterThan(0);
     });
 });

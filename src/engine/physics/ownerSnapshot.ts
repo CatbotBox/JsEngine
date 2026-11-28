@@ -1,4 +1,5 @@
 import type {Entity} from "../core/entity";
+import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../datatypes/aabb";
 import {ClusteredBvh} from "./bvh/clusteredBvh";
 import type {PairList} from "./bvh/pairList";
 import type {ColliderGather} from "./colliderGather";
@@ -7,6 +8,8 @@ import {ownerOverlapsShape, ownersOverlap} from "./ownerOverlaps";
 import {NO_SLOT, OwnerSlots} from "./ownerSlots";
 import type {ShapeRecords} from "./shapeRecords";
 import {dropZ} from "./shapes/dropZ";
+
+export type OwnerSlotFilter = (slot: number) => boolean;
 
 export class OwnerSnapshot implements ColliderGather {
     public readonly slots = new OwnerSlots();
@@ -71,6 +74,21 @@ export class OwnerSnapshot implements ColliderGather {
         for (let k = 0; k < count; k++) {
             const slot = candidates[k];
             if (ownerOverlapsShape(this.parts, this.slots, slot, query, shape)) hits[found++] = slot;
+        }
+        return found;
+    }
+
+    public ownersOverlappingOwner(slot: number, candidateFilterOrNull: OwnerSlotFilter | null): number {
+        const parts = this.parts, slots = this.slots, bounds = slots.bounds, o = slot * AABB_STRIDE, bvh = this.bvh;
+        const count = bvh.candidatesInAabb(bounds[o + AABB_MIN_X], bounds[o + AABB_MIN_Y], bounds[o + AABB_MIN_Z],
+            bounds[o + AABB_MAX_X], bounds[o + AABB_MAX_Y], bounds[o + AABB_MAX_Z]);
+        const candidates = bvh.candidates, hits = this._hits;
+        let found = 0;
+        for (let k = 0; k < count; k++) {
+            const other = candidates[k];
+            if (other === slot || (candidateFilterOrNull !== null && !candidateFilterOrNull(other))) continue;
+            const touching = other < slot ? ownersOverlap(parts, slots, other, slot) : ownersOverlap(parts, slots, slot, other);
+            if (touching) hits[found++] = other;
         }
         return found;
     }

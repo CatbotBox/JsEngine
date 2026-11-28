@@ -6,19 +6,25 @@ import type {ReadonlyVec3, ReadonlyVec4} from "../math/types/vec";
 import {PairList} from "./bvh/pairList";
 import type {ReadonlyPairList} from "./bvh/pairList";
 import type {ColliderGather} from "./colliderGather";
+import type {ColliderOwners} from "./colliderOwners";
 import {OwnerSnapshot} from "./ownerSnapshot";
+import type {OwnerSlotFilter} from "./ownerSnapshot";
+import {NO_SLOT} from "./ownerSlots";
 import {ShapeRecords} from "./shapeRecords";
 import {dropZ} from "./shapes/dropZ";
 
-const NO_TICK = -1;
+export const NO_TICK = -1;
+
 const NO_VERSION = -1;
 const QUERY = 0, QUERY_CAPACITY = 1;
+const NO_CANDIDATE_FILTER = null;
 
 export class PhysicsWorld extends Resource {
     private readonly snapshot = new OwnerSnapshot();
     private readonly ownerPairs = new PairList();
     private readonly query = new ShapeRecords(QUERY_CAPACITY);
     private time: Time | undefined;
+    private owners: ColliderOwners | undefined;
     private updatedTick = NO_TICK;
     private pairsVersion = NO_VERSION;
     private ignoreZ = false;
@@ -31,13 +37,22 @@ export class PhysicsWorld extends Resource {
         return this.snapshot.rebuilds;
     }
 
+    public get latestSnapshotTick(): number {
+        return this.updatedTick;
+    }
+
+    public get latestSnapshotVersion(): number {
+        return this.snapshot.version;
+    }
+
     public entityOf(slot: number): Entity {
         return this.snapshot.slots.entityOf[slot] as Entity;
     }
 
-    public beginGather(time: Time, ignoreZ: boolean): ColliderGather {
+    public beginGather(time: Time, ignoreZ: boolean, owners: ColliderOwners): ColliderGather {
         this.time = time;
         this.ignoreZ = ignoreZ;
+        this.owners = owners;
         this.updatedTick = NO_TICK;
         this.snapshot.beginGather(ignoreZ);
         return this.snapshot;
@@ -68,6 +83,17 @@ export class PhysicsWorld extends Resource {
         if (!this.isCurrent()) return 0;
         this.query.setRotatedBox(QUERY, centre, halfExtents, rotation);
         return this.ownersOverlappingQuery();
+    }
+
+    public overlapEntity(entity: Entity): number {
+        if (!this.isCurrent()) return 0;
+        return this.overlapEntityInLatestSnapshot(entity, NO_CANDIDATE_FILTER);
+    }
+
+    public overlapEntityInLatestSnapshot(entity: Entity, candidateFilterOrNull: OwnerSlotFilter | null): number {
+        if (this.updatedTick === NO_TICK) return 0;
+        const snapshot = this.snapshot, slot = snapshot.slots.slotOf(this.owners!.ownerOf(entity));
+        return slot === NO_SLOT ? 0 : snapshot.ownersOverlappingOwner(slot, candidateFilterOrNull);
     }
 
     public pairs(): ReadonlyPairList {

@@ -1,7 +1,6 @@
 const RADIX_BITS = 10;
 const RADIX_BUCKETS = 1 << RADIX_BITS;
 const RADIX_MASK = RADIX_BUCKETS - 1;
-const KEY_BITS = 30;
 const INITIAL_CAPACITY = 1024;
 
 export class RadixSorter {
@@ -10,6 +9,9 @@ export class RadixSorter {
     private scratchKeys = new Uint32Array(INITIAL_CAPACITY);
     private scratchValues = new Int32Array(INITIAL_CAPACITY);
     private readonly counts = new Int32Array(RADIX_BUCKETS);
+
+    public constructor(private readonly keyBits: number) {
+    }
 
     public ensureCapacity(count: number): void {
         if (count <= this.keys.length) return;
@@ -20,7 +22,7 @@ export class RadixSorter {
     }
 
     public sort(count: number): void {
-        for (let shift = 0; shift < KEY_BITS; shift += RADIX_BITS) this.sortPass(count, shift);
+        for (let shift = 0; shift < this.keyBits; shift += RADIX_BITS) this.sortPass(count, shift);
     }
 
     private sortPass(count: number, shift: number): void {

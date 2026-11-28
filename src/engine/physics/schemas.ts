@@ -7,6 +7,7 @@ import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {SphereCollider} from "./sphereCollider";
+import {Trigger} from "./trigger";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 
@@ -33,6 +34,11 @@ export const BOX_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
 export const PHYSICS_BODY_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(PhysicsBody, "PhysicsBody").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
+export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(Trigger, "Trigger").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const PHYSICS_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {

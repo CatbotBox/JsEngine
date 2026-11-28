@@ -14,12 +14,13 @@ import {PhysicsBody} from "./physicsBody";
 import {BODY_MEMBERSHIP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {SphereCollider} from "./sphereCollider";
+import {Trigger} from "./trigger";
 
 const MAX_HIERARCHY_DEPTH = 1024;
 const READ_ONLY = true;
-const HIERARCHY_COLUMNS = {parent: Parent, body: PhysicsBody};
+const HIERARCHY_COLUMNS = {parent: Parent, body: PhysicsBody, trigger: Trigger};
 
-type MembershipSpan = ColumnSpan<"collider" | "parent" | "body">;
+type MembershipSpan = ColumnSpan<"collider" | "parent" | "body" | "trigger">;
 
 function changedSince(archetypes: IterableIterator<EntityArchetype<AnyCT>>, column: AnyCT, since: number): boolean {
     for (const archetype of archetypes) {
@@ -67,7 +68,7 @@ export class BodyMembershipSystem extends System {
 
     private readonly resolveOwners = (span: MembershipSpan): void => {
         const owners = this.owners!, entities = span.entities, parents = span.stores.parent;
-        const ownsItself = span.stores.body !== undefined || parents === undefined;
+        const ownsItself = span.stores.body !== undefined || span.stores.trigger !== undefined || parents === undefined;
         for (let i = span.start; i < span.end; i++) {
             const collider = entities[i];
             owners.setOwner(collider, ownsItself ? collider : this.ownerAbove((parents.get(i) as Parent).entity, collider));

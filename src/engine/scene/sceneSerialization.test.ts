@@ -44,6 +44,7 @@ import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {PhysicsBody} from "../physics/physicsBody";
 import {SphereCollider} from "../physics/sphereCollider";
+import {Trigger} from "../physics/trigger";
 import {PanCamera} from "../cameraControllers/2d/panCamera";
 import {FlyCamera} from "../cameraControllers/3d/flyCamera";
 import {UiBox} from "../ui/uiBox";
@@ -158,7 +159,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
 
     const renderMesh = new RenderMesh(Mesh.fromFile(MESH_PATH, platform), 0x00FF7F);
     renderMesh.faceCulling = FaceCulling.None;
-    const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld(), new InterpolatedTransform(INTERPOLATION_OFF), new BoxCollider(0.5, 1, 1.5)]);
+    const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld(), new InterpolatedTransform(INTERPOLATION_OFF), new BoxCollider(0.5, 1, 1.5), new Trigger()]);
     const velocity = new Velocity();
     velocity.xUnitsPerSecond = 1.5;
     velocity.yUnitsPerSecond = -2;

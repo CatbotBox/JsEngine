@@ -1921,7 +1921,7 @@ demo/3d web gpu worker: 265 modules, 404316 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 279 modules, 349587 bytes minified
+demo/swarm terminal cells main: 280 modules, 350417 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2061,6 +2061,7 @@ demo/swarm terminal cells main: 279 modules, 349587 bytes minified
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2232,7 +2233,7 @@ demo/swarm web cells page: 19 modules, 26132 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 275 modules, 343210 bytes minified
+demo/swarm web cells worker: 276 modules, 344040 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2370,6 +2371,7 @@ demo/swarm web cells worker: 275 modules, 343210 bytes minified
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2526,7 +2528,7 @@ demo/swarm web pixels page: 17 modules, 18256 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 280 modules, 344598 bytes minified
+demo/swarm web pixels worker: 281 modules, 345428 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2667,6 +2669,7 @@ demo/swarm web pixels worker: 280 modules, 344598 bytes minified
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2825,7 +2828,7 @@ demo/swarm web gpu page: 17 modules, 17796 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 310 modules, 395810 bytes minified
+demo/swarm web gpu worker: 311 modules, 396640 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2992,6 +2995,7 @@ demo/swarm web gpu worker: 310 modules, 395810 bytes minified
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts

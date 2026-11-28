@@ -41,7 +41,7 @@ export class ColliderGatherSystem extends System {
         const physics = this.world.resources.getOrCreate(PhysicsWorld);
         this.owners = this.world.resources.getOrCreate(ColliderOwners);
         const ignoreZ = this.world.resources.tryGet(PhysicsSettings)?.ignoreZ === true;
-        this.gather = physics.beginGather(this.world.time, ignoreZ);
+        this.gather = physics.beginGather(this.world.time, ignoreZ, this.owners);
         this.spheres.stream({read: {collider: SphereCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherSpheres);
         this.aabbs.stream({read: {collider: AABBCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherAabbs);
         this.boxes.stream({read: {collider: BoxCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherBoxes);
