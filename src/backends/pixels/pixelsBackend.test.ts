@@ -12,7 +12,7 @@ import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 import {PIXELS_WORLD_TEXT_PASSES} from "./pixelsWorldTextPasses";
 import {PIXELS_SPRITE_PASSES} from "./2d/pixelsSpritePasses";
 import {PIXELS_MESH_PASSES} from "./3d/pixelsMeshPasses";
-import {PIXELS_2D_AND_HUD_PASSES, PIXELS_PASS_LISTS, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
+import {PIXELS_PASSES_WITHOUT_MESHES, PIXELS_PASS_LISTS, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
 
 const SIZE = {widthPx: 64, heightPx: 48};
 const NO_PASSES: readonly RenderPassCtor[] = [];
@@ -29,7 +29,7 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 describe("installPixelsBackend", () => {
     test("the standard passes are the pass lists in order, and the 2D and UI passes all but the mesh list", () => {
         expect(PIXELS_PASS_LISTS.flat()).toEqual([...PIXELS_STANDARD_PASSES]);
-        expect(PIXELS_PASS_LISTS.filter(list => list !== PIXELS_MESH_PASSES).flat()).toEqual([...PIXELS_2D_AND_HUD_PASSES]);
+        expect(PIXELS_PASS_LISTS.filter(list => list !== PIXELS_MESH_PASSES).flat()).toEqual([...PIXELS_PASSES_WITHOUT_MESHES]);
     });
 
     test("inserts the presenter and only the pixels marker", () => {

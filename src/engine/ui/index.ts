@@ -179,7 +179,8 @@ export type {
     UiTextWrap,
 } from "./layout/flexStyle";
 export {glyphColumnsOf, lineColumns, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
-export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing, UNLIMITED_LENGTH} from "./text/textEditing";
+export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing} from "./text/textEditing";
+export {UNLIMITED_LENGTH} from "./text/textLength";
 export {MAX_UNDO_STEPS} from "./text/textEditHistory";
 export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";

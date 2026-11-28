@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 246 modules, 293009 bytes minified
+demo/2d terminal cells main: 242 modules, 286314 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -187,17 +187,15 @@ demo/2d terminal cells main: 246 modules, 293009 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -225,8 +223,6 @@ demo/2d terminal cells main: 246 modules, 293009 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -279,7 +275,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 242 modules, 286510 bytes minified
+demo/2d web cells worker: 238 modules, 279815 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -467,17 +463,15 @@ demo/2d web cells worker: 242 modules, 286510 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -505,8 +499,6 @@ demo/2d web cells worker: 242 modules, 286510 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -542,7 +534,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 244 modules, 285589 bytes minified
+demo/2d web pixels worker: 240 modules, 278894 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -732,17 +724,15 @@ demo/2d web pixels worker: 244 modules, 285589 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -770,8 +760,6 @@ demo/2d web pixels worker: 244 modules, 285589 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -807,7 +795,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 273 modules, 336551 bytes minified
+demo/2d web gpu worker: 269 modules, 329856 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1025,17 +1013,15 @@ demo/2d web gpu worker: 273 modules, 336551 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -1063,8 +1049,6 @@ demo/2d web gpu worker: 273 modules, 336551 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -1081,7 +1065,7 @@ demo/2d web gpu worker: 273 modules, 336551 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 281 modules, 379060 bytes minified
+demo/3d terminal cells main: 277 modules, 372365 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1304,17 +1288,15 @@ demo/3d terminal cells main: 281 modules, 379060 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -1342,8 +1324,6 @@ demo/3d terminal cells main: 281 modules, 379060 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -1396,7 +1376,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 277 modules, 372340 bytes minified
+demo/3d web cells worker: 273 modules, 365645 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1619,17 +1599,15 @@ demo/3d web cells worker: 277 modules, 372340 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -1657,8 +1635,6 @@ demo/3d web cells worker: 277 modules, 372340 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -1694,7 +1670,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 279 modules, 371075 bytes minified
+demo/3d web pixels worker: 275 modules, 364380 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1919,17 +1895,15 @@ demo/3d web pixels worker: 279 modules, 371075 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -1957,8 +1931,6 @@ demo/3d web pixels worker: 279 modules, 371075 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -1994,7 +1966,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 314 modules, 448545 bytes minified
+demo/3d web gpu worker: 310 modules, 441850 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2253,17 +2225,15 @@ demo/3d web gpu worker: 314 modules, 448545 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
-  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -2291,8 +2261,6 @@ demo/3d web gpu worker: 314 modules, 448545 bytes minified
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
@@ -2309,7 +2277,7 @@ demo/3d web gpu worker: 314 modules, 448545 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 282 modules, 358014 bytes minified
+demo/swarm terminal cells main: 286 modules, 359354 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2513,6 +2481,7 @@ demo/swarm terminal cells main: 282 modules, 358014 bytes minified
   src/engine/ui/text/textEditHistory.ts
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
@@ -2520,6 +2489,7 @@ demo/swarm terminal cells main: 282 modules, 358014 bytes minified
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -2568,7 +2538,9 @@ demo/swarm terminal cells main: 282 modules, 358014 bytes minified
   src/engine/ui/uiTextField.ts
   src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldDrawer.ts
   src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldEditing.ts
   src/engine/ui/uiTextFieldHostSystem.ts
   src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
@@ -2625,7 +2597,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 278 modules, 351537 bytes minified
+demo/swarm web cells worker: 282 modules, 352863 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2829,6 +2801,7 @@ demo/swarm web cells worker: 278 modules, 351537 bytes minified
   src/engine/ui/text/textEditHistory.ts
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
@@ -2836,6 +2809,7 @@ demo/swarm web cells worker: 278 modules, 351537 bytes minified
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -2884,7 +2858,9 @@ demo/swarm web cells worker: 278 modules, 351537 bytes minified
   src/engine/ui/uiTextField.ts
   src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldDrawer.ts
   src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldEditing.ts
   src/engine/ui/uiTextFieldHostSystem.ts
   src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
@@ -2924,7 +2900,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 281 modules, 351137 bytes minified
+demo/swarm web pixels worker: 285 modules, 352463 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3131,6 +3107,7 @@ demo/swarm web pixels worker: 281 modules, 351137 bytes minified
   src/engine/ui/text/textEditHistory.ts
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
@@ -3138,6 +3115,7 @@ demo/swarm web pixels worker: 281 modules, 351137 bytes minified
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -3186,7 +3164,9 @@ demo/swarm web pixels worker: 281 modules, 351137 bytes minified
   src/engine/ui/uiTextField.ts
   src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldDrawer.ts
   src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldEditing.ts
   src/engine/ui/uiTextFieldHostSystem.ts
   src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
@@ -3226,7 +3206,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 311 modules, 402324 bytes minified
+demo/swarm web gpu worker: 315 modules, 403650 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3462,6 +3442,7 @@ demo/swarm web gpu worker: 311 modules, 402324 bytes minified
   src/engine/ui/text/textEditHistory.ts
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
@@ -3469,6 +3450,7 @@ demo/swarm web gpu worker: 311 modules, 402324 bytes minified
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
+  src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
@@ -3517,7 +3499,9 @@ demo/swarm web gpu worker: 311 modules, 402324 bytes minified
   src/engine/ui/uiTextField.ts
   src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
+  src/engine/ui/uiTextFieldDrawer.ts
   src/engine/ui/uiTextFieldEdit.ts
+  src/engine/ui/uiTextFieldEditing.ts
   src/engine/ui/uiTextFieldHostSystem.ts
   src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts

@@ -1,8 +1,8 @@
 import {boundaryNearColumn, columnsBefore, glyphIndexAtColumn, insertableCodePoints, replaceCodePoints, storeCodePoints} from "./codePoints";
 import {classRunEnd, classRunStart, wordEndAfter, wordStartBefore} from "./textBoundaries";
 import {BACKSPACE_RUN, DELETE_RUN, NO_RUN, TextEditHistory, TextSnapshot, TYPING_RUN} from "./textEditHistory";
+import {UNLIMITED_LENGTH} from "./textLength";
 
-export const UNLIMITED_LENGTH = 0;
 export const EXTEND_SELECTION = true;
 export const COLLAPSE_SELECTION = false;
 

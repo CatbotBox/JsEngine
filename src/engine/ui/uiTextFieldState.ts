@@ -1,8 +1,8 @@
 import {Component} from "../core";
-import {TextEditing} from "./text/textEditing";
+import type {TextEditing} from "./text/textEditing";
 
 export class UiTextFieldState extends Component {
-    public readonly editing = new TextEditing();
+    public editing: TextEditing | undefined = undefined;
     public caretColumn = 0;
     public anchorColumn = 0;
     public scrollColumns = 0;

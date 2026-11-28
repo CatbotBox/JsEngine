@@ -4,6 +4,8 @@ import {TextColor} from "../rendering/textColor";
 import type {FlexContainerStyle} from "./layout/flexStyle";
 import {UiBox, uiBoxBackground, uiBoxBorderColor} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
+import {UiContentDrawers} from "./uiContentDrawers";
+import type {UiContentDrawer} from "./uiContentDrawers";
 import {UiDrawList} from "./uiDrawList";
 import {UiImage} from "./uiImage";
 import {UiLayout} from "./uiLayout";
@@ -15,13 +17,11 @@ import {emitScrollbars} from "./uiScrollbarDraw";
 import {NO_UI_STATE, UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {emitText} from "./uiTextDraw";
-import {UiTextField} from "./uiTextField";
-import {emitTextField} from "./uiTextFieldDraw";
-import type {DrawnFieldState} from "./uiTextFieldDraw";
-import {UiTextFieldState} from "./uiTextFieldState";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const NEVER_BUILT = -1;
+const NO_DRAWERS_VERSION = 0;
+const NO_DRAWERS: readonly UiContentDrawer[] = [];
 const INCLUDE_DISABLED = true;
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
@@ -33,8 +33,6 @@ const DRAWN_NODE_COMPONENTS = {
     layout: UiLayout,
     state: UiState,
     scroll: UiScroll,
-    field: UiTextField,
-    fieldState: UiTextFieldState,
 };
 
 const STYLE_COMPONENTS = {
@@ -43,8 +41,6 @@ const STYLE_COMPONENTS = {
     image: UiImage,
     state: UiState,
     scroll: UiScroll,
-    field: UiTextField,
-    fieldState: UiTextFieldState,
 };
 
 function resetColumn<T>(column: (T | undefined)[], count: number): void {
@@ -57,14 +53,14 @@ export class UiDrawListSystem extends System {
     private readonly _content = new UiContentBox();
     private _builtTreeVersion = NEVER_BUILT;
     private _builtStamp = 0;
+    private _builtDrawersVersion = NO_DRAWERS_VERSION;
+    private _drawers = NO_DRAWERS;
     private _rects = new Float64Array(INITIAL_CAPACITY_NODES * UI_RECT_FLOATS);
     private readonly _boxes: (Readonly<UiBox> | undefined)[] = [];
     private readonly _texts: (Readonly<UiText> | undefined)[] = [];
     private readonly _images: (Readonly<UiImage> | undefined)[] = [];
     private readonly _layouts: (FlexContainerStyle | undefined)[] = [];
     private readonly _scrolls: (Readonly<UiScroll> | undefined)[] = [];
-    private readonly _fields: (Readonly<UiTextField> | undefined)[] = [];
-    private readonly _fieldStates: (DrawnFieldState | undefined)[] = [];
     private readonly _stateBits: number[] = [];
 
     override systemGroup() {
@@ -82,17 +78,25 @@ export class UiDrawListSystem extends System {
     }
 
     onUpdate() {
-        const index = this.world.resources.tryGet(UiTreeIndex);
-        if (index === undefined || (index.version === this._builtTreeVersion && !this.stylesChanged())) return;
-        const list = this.world.resources.getOrCreate(UiDrawList);
+        const resources = this.world.resources;
+        const index = resources.tryGet(UiTreeIndex);
+        if (index === undefined) return;
+        const drawers = resources.tryGet(UiContentDrawers);
+        const drawersVersion = drawers?.version ?? NO_DRAWERS_VERSION;
+        this._drawers = drawers?.drawers ?? NO_DRAWERS;
+        if (index.version === this._builtTreeVersion && drawersVersion === this._builtDrawersVersion && !this.stylesChanged()) return;
+        const list = resources.getOrCreate(UiDrawList);
         this.gatherNodes(index);
         this.build(index, list);
         this._builtTreeVersion = index.version;
+        this._builtDrawersVersion = drawersVersion;
         this._builtStamp = this.world.changeStamps.advance();
     }
 
     private stylesChanged(): boolean {
-        return this._nodes.stream({optional: STYLE_COMPONENTS}, {filterLastUpdated: this._builtStamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
+        const stamp = this._builtStamp;
+        if (this._nodes.stream({optional: STYLE_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny()) return true;
+        return this._drawers.some(drawer => drawer.changedSince(stamp));
     }
 
     private gatherNodes(index: UiTreeIndex): void {
@@ -103,12 +107,10 @@ export class UiDrawListSystem extends System {
         resetColumn(this._images, count);
         resetColumn(this._layouts, count);
         resetColumn(this._scrolls, count);
-        resetColumn(this._fields, count);
-        resetColumn(this._fieldStates, count);
         this._stateBits.length = count;
         this._stateBits.fill(NO_UI_STATE);
         const rects = this._rects;
-        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, image, layout, state, scroll, field, fieldState}) => {
+        this._nodes.stream({read: {rect: UiRect}, optional: DRAWN_NODE_COMPONENTS}, {includeEntity: true}).consume(({entity, rect, box, text, image, layout, state, scroll}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             const base = node * UI_RECT_FLOATS;
@@ -125,10 +127,10 @@ export class UiDrawListSystem extends System {
             this._images[node] = image;
             this._layouts[node] = layout;
             this._scrolls[node] = scroll;
-            this._fields[node] = field;
-            this._fieldStates[node] = fieldState;
             this._stateBits[node] = state?.bits ?? NO_UI_STATE;
         });
+        const drawers = this._drawers;
+        for (let i = 0; i < drawers.length; i++) drawers[i].gather(index);
     }
 
     private build(index: UiTreeIndex, list: UiDrawList): void {
@@ -157,13 +159,24 @@ export class UiDrawListSystem extends System {
         }
         const scroll = this._scrolls[node];
         if (scroll !== undefined) emitScrollbars(list, scroll);
-        const text = this._texts[node], image = this._images[node], field = this._fields[node], fieldState = this._fieldStates[node];
-        if (text === undefined && image === undefined && field === undefined) return;
+        const text = this._texts[node], image = this._images[node];
+        if (text === undefined && image === undefined && !this.hasDrawnContent(node)) return;
         const content = this._content.measure(x, y, width, height, this._layouts[node], box);
         list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
         if (image?.image !== undefined) list.image(content.left, content.top, image.image, image.tint, image.opacity);
         if (text !== undefined) emitText(list, text, content);
-        if (field !== undefined && fieldState !== undefined) emitTextField(list, field, fieldState, stateBits, content);
+        const drawers = this._drawers;
+        for (let i = 0; i < drawers.length; i++) {
+            if (drawers[i].hasContent(node)) drawers[i].emit(list, node, stateBits, content);
+        }
+    }
+
+    private hasDrawnContent(node: number): boolean {
+        const drawers = this._drawers;
+        for (let i = 0; i < drawers.length; i++) {
+            if (drawers[i].hasContent(node)) return true;
+        }
+        return false;
     }
 
     private ensureCapacity(count: number): void {

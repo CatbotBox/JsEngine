@@ -13,7 +13,7 @@ import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
 import {GPU_MESH_PASSES} from "./gpuMeshPasses";
-import {PIXELS_2D_AND_HUD_PASSES} from "../pixels/pixelsStandardPasses";
+import {PIXELS_PASSES_WITHOUT_MESHES} from "../pixels/pixelsStandardPasses";
 import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
@@ -51,7 +51,7 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 describe("installGpuBackend", () => {
     test("the standard passes are the pass lists in order: the gpu mesh pass, then the pixels 2D and UI passes", () => {
         expect(GPU_PASS_LISTS.flat()).toEqual([...GPU_STANDARD_PASSES]);
-        expect(GPU_PASS_LISTS.filter(list => list !== GPU_MESH_PASSES).flat()).toEqual([...PIXELS_2D_AND_HUD_PASSES]);
+        expect(GPU_PASS_LISTS.filter(list => list !== GPU_MESH_PASSES).flat()).toEqual([...PIXELS_PASSES_WITHOUT_MESHES]);
     });
 
     test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes", () => {

@@ -222,3 +222,36 @@ describe("text field drawing", () => {
         expect(drawn(...key(Key.End), composing("XYZ", 3)).slice(-2)).toEqual([`text 2 "XYZ" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
 });
+
+describe("text field drawing without the UI input systems", () => {
+    function displayOnlyWorld(): World {
+        const world = new World({platform: new MemoryPlatform()});
+        world.getOrCreateSystem(UiDrawListSystem);
+        const entityManager = world.entityManager;
+        const camera = entityManager.createEntity("camera", [new Camera()]);
+        const screenSize = component(entityManager, camera, ScreenSize);
+        screenSize.x = SCREEN_WIDTH;
+        screenSize.y = SCREEN_HEIGHT;
+        const box = new UiBox();
+        box.background = TextColor.BLUE;
+        entityManager.createEntity("field", [textField("hello"), fixedWidth(WIDE_WIDTH), box]);
+        world.step();
+        return world;
+    }
+
+    function drawnIn(world: World): string[] {
+        return summary(drawnOf(world.resources.get(UiDrawList)));
+    }
+
+    test("a display-only world draws a field's box but not its content", () => {
+        const world = displayOnlyWorld();
+        expect(drawnIn(world)).toEqual([`fill 0 ${WIDE_WIDTH} ${TextColor.BLUE}`]);
+    });
+
+    test("creating the text field system later draws the field's content after its box", () => {
+        const world = displayOnlyWorld();
+        createSystems(world, UI_INPUT_SYSTEMS);
+        world.step();
+        expect(drawnIn(world)).toEqual([`fill 0 ${WIDE_WIDTH} ${TextColor.BLUE}`, `text 0 "hello" ${FOREGROUND}`]);
+    });
+});

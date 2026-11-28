@@ -23,6 +23,7 @@ import {UiScale} from "./uiScale";
 import {UiShortcut} from "./uiShortcut";
 import {UiSize} from "./uiSize";
 import {UiTextField} from "./uiTextField";
+import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
 
 const SCREEN_WIDTH = 40;
@@ -125,7 +126,7 @@ describe("UiTextFieldSystem", () => {
     }
 
     function selectionOf(entity: Entity): [number, number] {
-        const editing = component(entityManager, entity, UiTextFieldState).editing;
+        const editing = fieldEditing(component(entityManager, entity, UiTextFieldState));
         return [editing.anchor, editing.caret];
     }
 

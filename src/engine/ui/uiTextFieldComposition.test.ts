@@ -21,6 +21,7 @@ import {UiLayout} from "./uiLayout";
 import {UiScale} from "./uiScale";
 import {UiSize} from "./uiSize";
 import {UiTextField} from "./uiTextField";
+import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
 
 const SCREEN_WIDTH = 40;
@@ -155,7 +156,7 @@ describe("text field composition", () => {
         rootWith([name]);
         focusOn(name);
         expect(frame(composing("か"), composing("かな", 1))).toEqual([]);
-        expect([textOf(name), preeditOf(name), stateOf(name).editing.undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
+        expect([textOf(name), preeditOf(name), fieldEditing(stateOf(name)).undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
         expect(frame(COMPOSITION_END, {type: "text", text: "仮名"})).toEqual(["change name"]);
         expect([textOf(name), preeditOf(name)]).toEqual(["ab仮名", ["", 0]]);
         frame(...key(Key.Z, CTRL));

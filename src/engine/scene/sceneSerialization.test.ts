@@ -357,7 +357,7 @@ describe("scene serialization", () => {
         const cross: SceneJsonValue = {rows: [" # ", "###", " # "], palette: [{char: "#", rgb: "#ffffff"}]};
         const fields = {image: cross, tint: "#00ffcc", opacity: 1};
         const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-            {id: 1, name: "hudCross", enabled: ENABLED, components: {Sprite: fields}},
+            {id: 1, name: "spriteCross", enabled: ENABLED, components: {Sprite: fields}},
             {id: 2, name: "uiCross", enabled: ENABLED, components: {UiImage: fields}},
         ]});
         const world = newWorld(platform);
