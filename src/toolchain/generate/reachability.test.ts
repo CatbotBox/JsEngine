@@ -160,6 +160,36 @@ describe("reachable engine system lists", () => {
         expect(buttonOnly.includes("UI_TOGGLE_SYSTEMS")).toBe(false);
     });
 
+    test("a slider in a prefab brings the slider, button and UI input systems, and a toggle alone brings no slider systems", () => {
+        const withSlider = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiSlider")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withSlider, "...UI_SLIDER_SYSTEMS"), listed(withSlider, "...UI_BUTTON_SYSTEMS"), listed(withSlider, "...UI_INPUT_SYSTEMS")]).toEqual([true, true, true]);
+        const toggleOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiToggle")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(toggleOnly.includes("UI_SLIDER_SYSTEMS")).toBe(false);
+    });
+
+    test("a number field in a prefab brings the number field and UI input systems but no button systems, and a text field alone brings no number field systems", () => {
+        const withNumberField = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiNumberField")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withNumberField, "...UI_NUMBER_FIELD_SYSTEMS"), listed(withNumberField, "...UI_INPUT_SYSTEMS"), withNumberField.includes("UI_BUTTON_SYSTEMS")]).toEqual([true, true, false]);
+        const textFieldOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiTextField")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(textFieldOnly.includes("UI_NUMBER_FIELD_SYSTEMS")).toBe(false);
+    });
+
+    test("a dropdown in a prefab brings the dropdown, popup, button and UI input systems, and a slider alone brings neither dropdown nor popup systems", () => {
+        const withDropdown = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiDropdown")}).systems, GENERATED_SYSTEMS_FILE);
+        const lists = ["...UI_DROPDOWN_SYSTEMS", "...UI_POPUP_SYSTEMS", "...UI_BUTTON_SYSTEMS", "...UI_INPUT_SYSTEMS"];
+        expect(lists.map(list => listed(withDropdown, list))).toEqual([true, true, true, true]);
+        const sliderOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiSlider")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([sliderOnly.includes("UI_DROPDOWN_SYSTEMS"), sliderOnly.includes("UI_POPUP_SYSTEMS")]).toEqual([false, false]);
+    });
+
+    test("a popup the project's code opens brings the popup and UI input systems but no dropdown systems", () => {
+        const code = `import {UiPopup} from "@jsengine/engine/ui";
+export const HINT = new UiPopup();
+`;
+        const withPopup = sourceOf(generate({[CODE_FILE]: code}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withPopup, "...UI_POPUP_SYSTEMS"), listed(withPopup, "...UI_INPUT_SYSTEMS"), withPopup.includes("UI_DROPDOWN_SYSTEMS")]).toEqual([true, true, false]);
+    });
+
     test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
         const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
         expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);

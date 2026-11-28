@@ -1,0 +1,63 @@
+import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
+import type {Entity} from "../core";
+import {UiEvents} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
+import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {UiKeyHandlers} from "./uiKeyHandlers";
+import {UiPointerDowns} from "./uiPointerDowns";
+import {UiPopup} from "./uiPopup";
+import {closeUiPopup, EMITS_CANCEL} from "./uiPopupClose";
+import {UiPopupKeys} from "./uiPopupKeys";
+import {isWithinEntity} from "./uiPopupScope";
+import {UI_POPUP_PRIORITY} from "./uiSystemPriorities";
+
+export class UiPopupDismissSystem extends System {
+    private readonly _popups = this.createEntityQuery([UiPopup]);
+    private readonly _dismissed: Entity[] = [];
+    private _keys!: UiPopupKeys;
+
+    override systemGroup() {
+        return UiInputSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_POPUP_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._popups);
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+        const resources = this.world.resources;
+        resources.getOrCreate(UiEvents);
+        resources.getOrCreate(UiFocus);
+        resources.getOrCreate(UiPointerDowns);
+        this._keys = new UiPopupKeys(this.world);
+        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+    }
+
+    onUpdate() {
+        const origins = this.world.resources.getOrCreate(UiPointerDowns).origins;
+        const dismissed = this._dismissed;
+        dismissed.length = 0;
+        this._popups.stream({read: {popup: UiPopup}}, {includeEntity: true}).consume(({entity, popup}) => {
+            if (!popup.closing && (this.lostAnchor(popup.anchor) || (popup.dismissOnOutsidePress && this.pressedOutside(origins, entity, popup.anchor)))) dismissed.push(entity);
+        });
+        for (let i = 0; i < dismissed.length; i++) closeUiPopup(this.world, dismissed[i], EMITS_CANCEL);
+    }
+
+    private lostAnchor(anchor: Entity): boolean {
+        return anchor !== NULL_ENTITY && !this.entityManager.exists(anchor);
+    }
+
+    private pressedOutside(origins: readonly Entity[], popup: Entity, anchor: Entity): boolean {
+        for (let i = 0; i < origins.length; i++) {
+            const origin = origins[i];
+            if (!isWithinEntity(this.world, origin, popup) && !isWithinEntity(this.world, origin, anchor)) return true;
+        }
+        return false;
+    }
+}

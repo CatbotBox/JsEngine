@@ -32,6 +32,42 @@
       "look": "switch",
       "onColor": "default",
       "offColor": "default"
+    },
+    "slider": {
+      "trackColumns": 9,
+      "fillColor": {
+        "palette": 11
+      },
+      "trackColor": {
+        "palette": 7
+      },
+      "thumbColor": {
+        "palette": 15
+      }
+    },
+    "dropdown": {
+      "indicator": "▾",
+      "indicatorColor": {
+        "palette": 11
+      },
+      "popupBackground": {
+        "palette": 0
+      },
+      "popupBorder": "single",
+      "popupBorderColor": {
+        "palette": 14
+      },
+      "optionForeground": {
+        "palette": 15
+      },
+      "highlightBackground": {
+        "palette": 5
+      },
+      "highlightForeground": {
+        "palette": 15
+      },
+      "optionPaddingX": 1,
+      "maxVisibleRows": 6
     }
   }
 }

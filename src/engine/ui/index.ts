@@ -38,6 +38,50 @@ export type {UiToggleIndicator} from "./uiToggleIndicator";
 export {UiToggleSystem} from "./uiToggleSystem";
 export {UiToggleLookSystem} from "./uiToggleLookSystem";
 export {UI_TOGGLE_SYSTEMS} from "./uiToggleSystems";
+export {
+    clampedNumber,
+    DEFAULT_NUMBER_MAX,
+    formattedNumber,
+    fractionOfRange,
+    numberAtFraction,
+    parsedNumber,
+    roundToDecimals,
+    snappedNumber,
+    steppedNumber,
+} from "./uiNumberValue";
+export type {UiNumberLimits, UiNumberValue} from "./uiNumberValue";
+export {UiSlider} from "./uiSlider";
+export {UiSliderStyle, DEFAULT_SLIDER_TRACK_COLUMNS} from "./uiSliderStyle";
+export {UI_SLIDER_GLYPHS, SLIDER_LABEL_GAP_COLUMNS, sliderStartColumns} from "./uiSliderTrack";
+export type {UiSliderGlyphs} from "./uiSliderTrack";
+export {SLIDER_PAGE_STEPS} from "./uiSliderKeys";
+export {UiSliderSystem} from "./uiSliderSystem";
+export {UiSliderLookSystem} from "./uiSliderLookSystem";
+export {UI_SLIDER_SYSTEMS} from "./uiSliderSystems";
+export {UiNumberField} from "./uiNumberField";
+export {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
+export {UiNumberFieldSystem, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
+export {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
+export {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystems";
+export {UiPopup, UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER} from "./uiPopup";
+export type {UiPopupPlacement} from "./uiPopup";
+export {placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+export {closeUiPopup, EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
+export {isWithinEntity, popupContaining} from "./uiPopupScope";
+export {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+export {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
+export {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
+export {UiDropdown} from "./uiDropdown";
+export {UiDropdownState} from "./uiDropdownState";
+export {FIRST_DROPDOWN_OPTION, isDropdownOption, NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
+export {DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_OPTION_PADDING_X, DEFAULT_DROPDOWN_VISIBLE_ROWS, UiDropdownStyle} from "./uiDropdownStyle";
+export {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
+export {TYPE_AHEAD_RESET_MS} from "./uiDropdownTypeAhead";
+export {UiDropdownSystem} from "./uiDropdownSystem";
+export {UiDropdownLookSystem} from "./uiDropdownLookSystem";
+export {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
+export {UiKeyHandlers} from "./uiKeyHandlers";
+export type {UiKeyHandler} from "./uiKeyHandlers";
 export {UiInteractable} from "./uiInteractable";
 export {UiFocusable, TREE_ORDER_TAB_INDEX} from "./uiFocusable";
 export {focusSettingsOf, TEXT_FIELD_FOCUS} from "./uiFocusability";
@@ -79,13 +123,21 @@ export {UiLayoutSystem} from "./uiLayoutSystem";
 export {
     UI_BUTTON_PRIORITY,
     UI_DRAW_LIST_PRIORITY,
+    UI_DROPDOWN_LOOK_PRIORITY,
+    UI_DROPDOWN_PRIORITY,
     UI_FOCUS_PRIORITY,
     UI_INPUT_PRIORITY,
     UI_KEYBOARD_PRIORITY,
     UI_LAYOUT_PRIORITY,
+    UI_NUMBER_FIELD_PRIORITY,
+    UI_NUMBER_FIELD_TEXT_PRIORITY,
     UI_POINTER_PRIORITY,
+    UI_POPUP_PLACEMENT_PRIORITY,
+    UI_POPUP_PRIORITY,
     UI_SCALE_SNAPPING_PRIORITY,
     UI_SCROLL_PRIORITY,
+    UI_SLIDER_LOOK_PRIORITY,
+    UI_SLIDER_PRIORITY,
     UI_TEXT_FIELD_HOST_PRIORITY,
     UI_TEXT_FIELD_PRIORITY,
     UI_TOGGLE_LOOK_PRIORITY,
@@ -213,17 +265,22 @@ export {
     UI_BOX_SCHEMA_ENTRY,
     UI_BUTTON_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
+    UI_DROPDOWN_SCHEMA_ENTRY,
+    UI_DROPDOWN_STATE_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_IMAGE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
+    UI_NUMBER_FIELD_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
+    UI_POPUP_SCHEMA_ENTRY,
     UI_RECT_SCHEMA_ENTRY,
     UI_SCALE_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,
     UI_SIZE_SCHEMA_ENTRY,
+    UI_SLIDER_SCHEMA_ENTRY,
     UI_SORT_ORDER_SCHEMA_ENTRY,
     UI_STATE_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,

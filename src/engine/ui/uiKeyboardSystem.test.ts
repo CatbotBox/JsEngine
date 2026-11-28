@@ -16,6 +16,8 @@ import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
+import type {UiKeyHandler} from "./uiKeyHandlers";
 import {UiLayout} from "./uiLayout";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiShortcut} from "./uiShortcut";
@@ -174,6 +176,46 @@ describe("UiKeyboardSystem", () => {
         expect(frame(tap(Key.F5))).toEqual(["shortcut overlay"]);
         focusOn(button);
         expect(frame(tap(Key.F5))).toEqual(["shortcut hud"]);
+    });
+
+    test("a registered key handler takes the keys it claims ahead of the focus path, and keys it declines or keys after its removal route as before", () => {
+        const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
+        root("root", [editor]);
+        world.step();
+        focusOn(editor);
+        const handled: string[] = [];
+        const handler: UiKeyHandler = {
+            keyDown: (event, focused) => {
+                if (event.key !== Key.Up) return false;
+                handled.push(`${event.key} ${entityManager.nameOf(focused)}`);
+                return true;
+            },
+        };
+        const handlers = world.resources.getOrCreate(UiKeyHandlers);
+        handlers.add(handler);
+        expect([frame(tap(Key.Up)), input.keyboardClaimed, handled]).toEqual([[], true, [`${Key.Up} editor`]]);
+        expect(frame(tap(Key.Down))).toEqual(["keyDown editor"]);
+        handlers.remove(handler);
+        expect([frame(tap(Key.Up)), handled.length]).toEqual([["keyDown editor"], 1]);
+    });
+
+    test("a key handler that takes typed text claims the keyboard, and text it declines is left unclaimed", () => {
+        const picker = node("picker", [interactable({keys: true, click: false}), new UiFocusable()]);
+        root("root", [picker]);
+        world.step();
+        focusOn(picker);
+        const typed: string[] = [];
+        const handler: UiKeyHandler = {
+            keyDown: () => false,
+            typed: (text, focused) => {
+                if (text !== "p") return false;
+                typed.push(`${text} ${entityManager.nameOf(focused)}`);
+                return true;
+            },
+        };
+        world.resources.getOrCreate(UiKeyHandlers).add(handler);
+        expect([frame([{type: "text", text: "p"}]), input.keyboardClaimed, typed]).toEqual([[], true, ["p picker"]]);
+        expect([frame([{type: "text", text: "q"}]), input.keyboardClaimed, typed.length]).toEqual([[], false, 1]);
     });
 
     test("Tab is left to focus traversal and never routed as a key", () => {

@@ -33,6 +33,8 @@ import {UI_BUTTON_SYSTEMS} from "../../engine/ui/uiButtonSystems";
 import {UiToggle} from "../../engine/ui/uiToggle";
 import type {UiToggleLookChoice} from "../../engine/ui/uiToggle";
 import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/uiToggleSystems";
+import {UiSlider} from "../../engine/ui/uiSlider";
+import {UI_SLIDER_SYSTEMS} from "../../engine/ui/uiSliderSystems";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -569,5 +571,47 @@ describe("UiPixelPassSystem toggles", () => {
         const on = renderToggle("switch", true), off = renderToggle("switch", false);
         expect([knobAt(on, KNOB_ON_COLUMN, GREEN_RGB), knobAt(on, KNOB_OFF_COLUMN, BACKGROUND_RGB)]).toEqual([true, true]);
         expect([knobAt(off, KNOB_OFF_COLUMN, RED_RGB), knobAt(off, KNOB_ON_COLUMN, BACKGROUND_RGB)]).toEqual([true, true]);
+    });
+});
+
+describe("UiPixelPassSystem sliders", () => {
+    const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
+    const SLIDER_LABEL = "4";
+    const LAST_VALUE = 9;
+    const FILLED_COLUMN = 1;
+    const THUMB_COLUMN = 5;
+    const EMPTY_COLUMN = 6;
+    const END_COLUMN = 11;
+    const LABEL_COLUMN = 13;
+
+    function renderSlider(value: number): PixelFrame {
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_SLIDER_SYSTEMS]);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const slider = Object.assign(new UiSlider(), {value, min: 0, max: LAST_VALUE, fillColor: TextColor.GREEN, trackColor: TextColor.BLUE, thumbColor: TextColor.RED});
+            const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+            attach(em, root, [em.createEntity("slider", [slider, button, text(SLIDER_LABEL, TextColor.DEFAULT)])]);
+        }).frame;
+    }
+
+    function solidAt(frame: PixelFrame, column: number, rgb: number): boolean {
+        const left = column * UNIT_WIDTH_PX;
+        const colours = rgbsIn(frame, left, 0, left + UNIT_WIDTH_PX, UNIT_HEIGHT_PX);
+        return colours.size === 1 && colours.has(rgb);
+    }
+
+    test("a slider draws its caps and empty part as track-coloured glyphs, fills its filled part and thumb solid, and draws its label after the gap", () => {
+        const frame = renderSlider(4);
+        expect([glyphMatchesFont(frame, "[", 0, 0, BLUE_RGB, BACKGROUND_RGB), glyphMatchesFont(frame, "]", END_COLUMN * UNIT_WIDTH_PX, 0, BLUE_RGB, BACKGROUND_RGB)]).toEqual([true, true]);
+        expect([solidAt(frame, FILLED_COLUMN, GREEN_RGB), solidAt(frame, THUMB_COLUMN, RED_RGB)]).toEqual([true, true]);
+        expect(glyphMatchesFont(frame, "\u2591", EMPTY_COLUMN * UNIT_WIDTH_PX, 0, BLUE_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(glyphMatchesFont(frame, SLIDER_LABEL, LABEL_COLUMN * UNIT_WIDTH_PX, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    test("the thumb moves to the first column at the minimum", () => {
+        const frame = renderSlider(0);
+        expect([solidAt(frame, FILLED_COLUMN, RED_RGB), glyphMatchesFont(frame, "\u2591", (FILLED_COLUMN + 1) * UNIT_WIDTH_PX, 0, BLUE_RGB, BACKGROUND_RGB)]).toEqual([true, true]);
     });
 });
