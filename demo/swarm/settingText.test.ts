@@ -1,8 +1,9 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {SwarmSetting, SwarmSettingKind} from "./components";
-import {formatSetting, parsedSetting} from "./settingText";
+import {formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";
 
 const SEED_MAX = 4294967295;
+const TOGGLED_ON_VALUE = 7;
 
 function setting(kind: SwarmSettingKind, min: number = 0, max: number = 0, decimals: number = 0): SwarmSetting {
     const row = new SwarmSetting();
@@ -14,14 +15,23 @@ function setting(kind: SwarmSettingKind, min: number = 0, max: number = 0, decim
 }
 
 describe("setting text", () => {
-    test("values format by kind: numbers to their decimals, unset as empty, text as is, toggles and switches as ON or OFF", () => {
+    test("values format by kind: numbers to their decimals, unset as empty, text as is", () => {
         expect(formatSetting(setting(SwarmSettingKind.Number, 0, 1, 2), 0.5)).toBe("0.50");
         expect(formatSetting(setting(SwarmSettingKind.OptionalInteger), undefined)).toBe("");
         expect(formatSetting(setting(SwarmSettingKind.Text), "ACE")).toBe("ACE");
-        expect(formatSetting(setting(SwarmSettingKind.Toggle), 7)).toBe("ON");
-        expect(formatSetting(setting(SwarmSettingKind.Toggle), undefined)).toBe("OFF");
-        expect(formatSetting(setting(SwarmSettingKind.Switch), true)).toBe("ON");
-        expect(formatSetting(setting(SwarmSettingKind.Switch), false)).toBe("OFF");
+    });
+
+    test("a switch is on when its value is true and a toggle when its value is set, and each round-trips through its toggle", () => {
+        const toggle = setting(SwarmSettingKind.Toggle);
+        toggle.toggledOnValue = TOGGLED_ON_VALUE;
+        const switched = setting(SwarmSettingKind.Switch);
+        expect([settingIsOn(true), settingIsOn(false), settingIsOn(TOGGLED_ON_VALUE), settingIsOn(undefined)]).toEqual([true, false, true, false]);
+        expect([toggledSetting(switched, true), toggledSetting(switched, false)]).toEqual([true, false]);
+        expect([toggledSetting(toggle, true), toggledSetting(toggle, false)]).toEqual([TOGGLED_ON_VALUE, undefined]);
+        for (const on of [true, false]) {
+            expect(settingIsOn(toggledSetting(switched, on))).toBe(on);
+            expect(settingIsOn(toggledSetting(toggle, on))).toBe(on);
+        }
     });
 
     test("a number is rounded to its decimals and clamped, and empty or non-finite text is rejected", () => {

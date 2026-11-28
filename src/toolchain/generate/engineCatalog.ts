@@ -132,6 +132,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [
             ui.UI_INTERACTABLE_SCHEMA_ENTRY,
             ui.UI_BUTTON_SCHEMA_ENTRY,
+            ui.UI_TOGGLE_SCHEMA_ENTRY,
             ui.UI_SCROLL_SCHEMA_ENTRY,
             ui.UI_FOCUSABLE_SCHEMA_ENTRY,
             ui.UI_FOCUS_SCOPE_SCHEMA_ENTRY,
@@ -142,7 +143,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_BUTTON_SYSTEMS,
-        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOGGLE_SYSTEMS,
+        broughtBy: [ui.UI_TOGGLE_SCHEMA_ENTRY],
     },
 ];
 

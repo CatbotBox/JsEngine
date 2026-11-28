@@ -26,6 +26,8 @@ import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
 import {UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
+import {UI_TOGGLE_LOOK_CHOICES, UiToggle} from "./uiToggle";
+import {UI_TOGGLE_LOOKS, UiToggleStyle} from "./uiToggleStyle";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -108,10 +110,21 @@ export const UI_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
         .nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
+function toggleStyleFields(): readonly FieldSchema[] {
+    return structFields<UiToggleStyle>().enum("look", UI_TOGGLE_LOOKS).textColor("onColor").textColor("offColor").build();
+}
+
+export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiToggle, "UiToggle").boolean("on").enum("look", UI_TOGGLE_LOOK_CHOICES).textColor("onColor").textColor("offColor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
 export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTheme, UI_THEME_RESOURCE_NAME)
         .struct("button", buttonStyleFields(), {typeName: "UiButtonStyle", create: () => new UiButtonStyle()})
+        .struct("toggle", toggleStyleFields(), {typeName: "UiToggleStyle", create: () => new UiToggleStyle()})
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

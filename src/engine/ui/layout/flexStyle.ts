@@ -45,6 +45,8 @@ export interface FlexOffsetStyle {
 export interface FlexTextContent {
     readonly text: string;
     readonly wrap: UiTextWrap;
+    readonly leadingColumns: number;
+    readonly trailingColumns: number;
 }
 
 export interface FlexFieldContent {
@@ -85,6 +87,10 @@ export const UI_BORDER_STYLES: Readonly<Record<UiBorderStyle, UiBorderStyle>> = 
 
 export function borderInsetOf(box: FlexBoxStyle | undefined): number {
     return box === undefined || box.border === "none" ? NO_BORDER_INSET_UNITS : UI_BORDER_INSET_UNITS;
+}
+
+export function adornmentColumnsOf(text: FlexTextContent): number {
+    return text.leadingColumns + text.trailingColumns;
 }
 
 export function scrollsHorizontally(axes: UiScrollAxes): boolean {

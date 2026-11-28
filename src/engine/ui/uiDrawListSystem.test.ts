@@ -48,6 +48,8 @@ const PANEL_HEIGHT = 4;
 const DOUBLE_SCALE = 2;
 const SQUARE_CORNERS = 0;
 const ROUNDED_CORNERS = 1.5;
+const LEADING_COLUMNS = 3;
+const TRAILING_COLUMNS = 2;
 
 interface TextOptions {
     readonly foreground?: TextColor;
@@ -247,6 +249,27 @@ describe("UiDrawListSystem", () => {
         const commands = drawn();
         expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_TEXT]);
         expect(commands.filter(command => command.kind === UI_DRAW_FILL).map(fill => [fill.x, fill.y, fill.width])).toEqual([[0, 0, 7], [0, 1, 5]]);
+    });
+
+    test("a text's leading and trailing adornment columns move it right and narrow where it aligns, wraps and clips", () => {
+        const adorned = (value: string, options: TextOptions, width: number) => {
+            const text = Object.assign(uiText(value, options), {leadingColumns: LEADING_COLUMNS, trailingColumns: TRAILING_COLUMNS});
+            return entityManager.createEntity(value, [text, fixedWidth(width)]);
+        };
+        const width = LEADING_COLUMNS + 6 + TRAILING_COLUMNS;
+        panelWith([
+            adorned("ab", {}, width),
+            adorned("cd", {alignX: "end"}, width),
+            adorned("one two", {wrap: "word"}, LEADING_COLUMNS + 4 + TRAILING_COLUMNS),
+            adorned("abcdefgh", {}, width),
+        ], uiBox(TextColor.DEFAULT, "none"));
+        expect(texts().map(command => [command.text, command.x, command.y])).toEqual([
+            ["ab", LEADING_COLUMNS, 0],
+            ["cd", LEADING_COLUMNS + 4, 1],
+            ["one", LEADING_COLUMNS, 2],
+            ["two", LEADING_COLUMNS, 3],
+            ["abcdef", LEADING_COLUMNS, 4],
+        ]);
     });
 
     test("word wrap breaks lines at the content width, one command per line", () => {

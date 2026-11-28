@@ -13,6 +13,8 @@ interface NodeSpec {
     readonly offset?: Partial<FlexOffsetStyle>;
     readonly text?: string;
     readonly wrap?: UiTextWrap;
+    readonly leadingColumns?: number;
+    readonly trailingColumns?: number;
     readonly field?: FlexFieldContent;
     readonly image?: FlexImageSize;
     readonly scroll?: Partial<FlexScrollStyle>;
@@ -53,6 +55,9 @@ interface LaidOutTree {
 const NO_OFFSET: FlexOffsetStyle = {x: 0, y: 0, anchorX: 0, anchorY: 0};
 const NO_SCROLL: FlexScrollStyle = {scrollX: 0, scrollY: 0, axes: "vertical", scrollbar: "never"};
 const HIDDEN_SCROLLBAR: LaidOutScrollbar = {x: 0, y: 0, length: 0, thumbStart: 0, thumbLength: 0};
+const NO_ADORNMENT_COLUMNS = 0;
+const LEADING_COLUMNS = 4;
+const TRAILING_COLUMNS = 2;
 
 function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, number>} {
     const indexOf = new Map<string, number>();
@@ -72,7 +77,12 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
         containers.push(spec.container === undefined ? undefined : {...DEFAULT_FLEX_CONTAINER, ...spec.container});
         sizes.push(spec.size === undefined ? undefined : {...DEFAULT_FLEX_SIZE, ...spec.size});
         offsets.push(spec.offset === undefined ? undefined : {...NO_OFFSET, ...spec.offset});
-        texts.push(spec.text === undefined ? undefined : {text: spec.text, wrap: spec.wrap ?? "none"});
+        texts.push(spec.text === undefined ? undefined : {
+            text: spec.text,
+            wrap: spec.wrap ?? "none",
+            leadingColumns: spec.leadingColumns ?? NO_ADORNMENT_COLUMNS,
+            trailingColumns: spec.trailingColumns ?? NO_ADORNMENT_COLUMNS,
+        });
         fields.push(spec.field);
         images.push(spec.image === undefined ? undefined : {image: spec.image});
         scrolls.push(spec.scroll === undefined ? undefined : {...NO_SCROLL, ...spec.scroll});
@@ -371,6 +381,29 @@ describe("flex layout", () => {
             ],
         }, 12, 20);
         expect(laidOut.rect("text")).toEqual({x: 5, y: 0, width: 7, height: 1 + 3});
+    });
+
+    test("a text node's leading and trailing adornment columns add to its fit width, even with no text", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "both", text: "abc", leadingColumns: LEADING_COLUMNS, trailingColumns: TRAILING_COLUMNS, container: {paddingLeft: 1}},
+                {name: "empty", text: "", leadingColumns: LEADING_COLUMNS},
+                {name: "plain", text: "abc"},
+            ],
+        });
+        expect([laidOut.rect("both").width, laidOut.rect("empty").width, laidOut.rect("plain").width]).toEqual([1 + LEADING_COLUMNS + 3 + TRAILING_COLUMNS, LEADING_COLUMNS, 3]);
+        expect(laidOut.rect("empty").height).toBe(1);
+    });
+
+    test("word wrap leaves the adornment columns out of the width its text wraps in", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{name: "text", text: "one two", wrap: "word", leadingColumns: LEADING_COLUMNS, size: {widthMode: "fixed", width: LEADING_COLUMNS + 3}}],
+        });
+        expect(laidOut.rect("text").height).toBe(2);
     });
 
     test("text without word wrap keeps its unwrapped height when squeezed", () => {

@@ -20,6 +20,11 @@ import {UiText} from "../../engine/ui/uiText";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {UiFocus} from "../../engine/ui/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
+import {UiButton} from "../../engine/ui/uiButton";
+import {UI_BUTTON_SYSTEMS} from "../../engine/ui/uiButtonSystems";
+import {UiToggle} from "../../engine/ui/uiToggle";
+import type {UiToggleLookChoice} from "../../engine/ui/uiToggle";
+import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/uiToggleSystems";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -399,5 +404,44 @@ describe("UiCellPassSystem text backgrounds", () => {
         const frame = renderBackgrounds();
         expect(rowText(frame, 3, 0, CONTENT_WIDTH)).toBe("abcdefg…");
         expect(backgroundColumns(frame, 3)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+});
+
+describe("UiCellPassSystem toggles", () => {
+    const TOGGLE_LABEL = "On";
+    const SHOWN_COLUMNS = 7;
+
+    function renderToggle(look: UiToggleLookChoice, on: boolean): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const toggle = Object.assign(new UiToggle(), {on, look, onColor: TextColor.GREEN, offColor: TextColor.RED});
+        const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+        attach(em, root, [em.createEntity("toggle", [toggle, button, text(TOGGLE_LABEL, TextColor.DEFAULT)])]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    function shownRow(frame: CellFrame): string {
+        return screenRows(frame)[0].slice(0, SHOWN_COLUMNS);
+    }
+
+    test("a checkbox writes its indicator in the on or off colour, then a gap, then its label in the label colour", () => {
+        const checked = renderToggle("checkbox", true);
+        expect(shownRow(checked)).toBe("[x] On ");
+        expect([cellAt(checked, 1, 0).foreground, cellAt(checked, 4, 0).foreground]).toEqual([TextColor.GREEN, TextColor.YELLOW]);
+        const unchecked = renderToggle("checkbox", false);
+        expect([shownRow(unchecked), cellAt(unchecked, 0, 0).foreground]).toEqual(["[ ] On ", TextColor.RED]);
+    });
+
+    test("a switch draws its knob on the right when on and on the left when off", () => {
+        expect(shownRow(renderToggle("switch", true))).toBe("( \u2588) On");
+        expect(shownRow(renderToggle("switch", false))).toBe("(\u2588 ) On");
     });
 });

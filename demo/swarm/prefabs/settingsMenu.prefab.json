@@ -1740,21 +1740,14 @@
           "entity": 75
         },
         "UiText": {
-          "text": "",
-          "alignX": "center"
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 5
+          "text": ""
         },
         "UiButton": {
           "background": {
             "palette": 8
           }
         },
-        "SwarmSettingButton": {
-          "action": "Toggle"
-        },
+        "UiToggle": {},
         "SwarmSettingValue": {}
       }
     },

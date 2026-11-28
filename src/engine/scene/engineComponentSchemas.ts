@@ -56,6 +56,7 @@ import {
     UI_TEXT_SCHEMA_ENTRY,
     UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
+    UI_TOGGLE_SCHEMA_ENTRY,
 } from "../ui/schemas";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
@@ -99,6 +100,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
     UI_BUTTON_SCHEMA_ENTRY,
+    UI_TOGGLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_SIZE_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,

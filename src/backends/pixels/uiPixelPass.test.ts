@@ -28,6 +28,11 @@ import {UiText} from "../../engine/ui/uiText";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {UiFocus} from "../../engine/ui/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
+import {UiButton} from "../../engine/ui/uiButton";
+import {UI_BUTTON_SYSTEMS} from "../../engine/ui/uiButtonSystems";
+import {UiToggle} from "../../engine/ui/uiToggle";
+import type {UiToggleLookChoice} from "../../engine/ui/uiToggle";
+import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/uiToggleSystems";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -524,5 +529,45 @@ describe("UiPixelPassSystem text backgrounds", () => {
         expect(glyphMatchesFont(frame, "a", left, 0, YELLOW_RGB, RED_RGB)).toBe(true);
         expect([...rgbsIn(frame, 0, 0, left, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
         expect([...rgbsIn(frame, right, 0, CONTENT_WIDTH * UNIT_WIDTH_PX, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
+    });
+});
+
+describe("UiPixelPassSystem toggles", () => {
+    const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
+    const TOGGLE_LABEL = "On";
+    const LABEL_COLUMN = 4;
+    const KNOB_ON_COLUMN = 2;
+    const KNOB_OFF_COLUMN = 1;
+
+    function renderToggle(look: UiToggleLookChoice, on: boolean): PixelFrame {
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const toggle = Object.assign(new UiToggle(), {on, look, onColor: TextColor.GREEN, offColor: TextColor.RED});
+            const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+            attach(em, root, [em.createEntity("toggle", [toggle, button, text(TOGGLE_LABEL, TextColor.DEFAULT)])]);
+        }).frame;
+    }
+
+    function knobAt(frame: PixelFrame, column: number, rgb: number): boolean {
+        const left = column * UNIT_WIDTH_PX;
+        const colours = rgbsIn(frame, left, 0, left + UNIT_WIDTH_PX, UNIT_HEIGHT_PX);
+        return colours.size === 1 && colours.has(rgb);
+    }
+
+    test("a checkbox draws its indicator glyphs in the on or off colour and its label after the gap in the label colour", () => {
+        const checked = renderToggle("checkbox", true);
+        expect(["[", "x", "]"].map((glyph, column) => glyphMatchesFont(checked, glyph, column * UNIT_WIDTH_PX, 0, GREEN_RGB, BACKGROUND_RGB))).toEqual([true, true, true]);
+        expect(glyphMatchesFont(checked, "O", LABEL_COLUMN * UNIT_WIDTH_PX, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
+        const unchecked = renderToggle("checkbox", false);
+        expect(glyphMatchesFont(unchecked, "[", 0, 0, RED_RGB, BACKGROUND_RGB) && glyphMatchesFont(unchecked, " ", UNIT_WIDTH_PX, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    test("a switch fills its knob unit on the right when on and on the left when off", () => {
+        const on = renderToggle("switch", true), off = renderToggle("switch", false);
+        expect([knobAt(on, KNOB_ON_COLUMN, GREEN_RGB), knobAt(on, KNOB_OFF_COLUMN, BACKGROUND_RGB)]).toEqual([true, true]);
+        expect([knobAt(off, KNOB_OFF_COLUMN, RED_RGB), knobAt(off, KNOB_ON_COLUMN, BACKGROUND_RGB)]).toEqual([true, true]);
     });
 });

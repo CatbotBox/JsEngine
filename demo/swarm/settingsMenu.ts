@@ -7,13 +7,13 @@ import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiTreeIndex} from "@jsengin
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {SwarmSettingAction, SwarmSettingButton, SwarmSettingKind, SwarmSettingsMenu} from "./components";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import type {SwarmSetting} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, requirePrefab} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import {readSetting, readSwitchSetting, steppedSetting, writeSetting, writeSwitchSetting} from "./settingPath";
+import {readSetting, steppedSetting, writeSetting} from "./settingPath";
 import type {SettingValue} from "./settingPath";
 import {requireSettingOf, settingOf} from "./settingRows";
 import {CONFIG_NAME, SettingValues} from "./settingValues";
@@ -29,8 +29,6 @@ function changedSetting(setting: Readonly<SwarmSetting>, action: SwarmSettingAct
             return steppedSetting(current, -setting.step, setting.min, setting.max, setting.decimals);
         case SwarmSettingAction.Increase:
             return steppedSetting(current, setting.step, setting.min, setting.max, setting.decimals);
-        case SwarmSettingAction.Toggle:
-            return value === undefined ? setting.toggledOnValue : undefined;
         default:
             return value;
     }
@@ -60,6 +58,7 @@ export class SwarmSettingsMenuSystem extends System {
             return;
         }
         this._values.applySubmits();
+        this._values.applyToggles();
         if (input.actionPressed(this._actions.OpenSettings) || input.actionPressed(this._actions.CloseSettings) || this.applyClicks()) {
             this.closeMenu();
             return;
@@ -160,10 +159,6 @@ export class SwarmSettingsMenuSystem extends System {
     private changeSetting(button: Entity, action: SwarmSettingAction): void {
         const setting = requireSettingOf(this.world.entityManager, button);
         const config = this.world.resources.get(SwarmConfig);
-        if (setting.kind === SwarmSettingKind.Switch) {
-            if (action === SwarmSettingAction.Toggle) writeSwitchSetting(config, setting.field, CONFIG_NAME, !readSwitchSetting(config, setting.field, CONFIG_NAME));
-            return;
-        }
         writeSetting(config, setting.field, CONFIG_NAME, changedSetting(setting, action, readSetting(config, setting.field, CONFIG_NAME)));
     }
 }

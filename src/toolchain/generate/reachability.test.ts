@@ -153,6 +153,13 @@ describe("reachable engine system lists", () => {
         expect(listed(withoutButton, "...UI_INPUT_SYSTEMS")).toBe(true);
     });
 
+    test("a toggle in a prefab brings the toggle, button and UI input systems, and a button alone brings no toggle systems", () => {
+        const withToggle = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiToggle")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withToggle, "...UI_TOGGLE_SYSTEMS"), listed(withToggle, "...UI_BUTTON_SYSTEMS"), listed(withToggle, "...UI_INPUT_SYSTEMS")]).toEqual([true, true, true]);
+        const buttonOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiButton", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(buttonOnly.includes("UI_TOGGLE_SYSTEMS")).toBe(false);
+    });
+
     test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
         const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
         expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);
