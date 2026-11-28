@@ -2,7 +2,7 @@ import type {Entity} from "../core";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {TextColor} from "../rendering/textColor";
 import type {FlexFieldContent} from "./layout/flexStyle";
-import {UNLIMITED_LENGTH} from "./text/textEditing";
+import {UNLIMITED_LENGTH} from "./text/textLength";
 import {UiNodeComponent} from "./uiNodeComponent";
 import {UiRect} from "./uiRect";
 import {UiState} from "./uiState";

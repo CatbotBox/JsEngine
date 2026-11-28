@@ -15,7 +15,7 @@ export const PIXELS_PASS_LISTS: readonly (readonly RenderPassCtor[])[] = [
     PIXELS_UI_PASSES,
 ];
 
-export const PIXELS_2D_AND_HUD_PASSES: readonly RenderPassCtor[] = [
+export const PIXELS_PASSES_WITHOUT_MESHES: readonly RenderPassCtor[] = [
     SpritePixelPassSystem,
     TextSpritePixelPassSystem,
     UiPixelPassSystem,

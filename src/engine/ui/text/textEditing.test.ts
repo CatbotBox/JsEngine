@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
-import {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing, UNLIMITED_LENGTH} from "./textEditing";
+import {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing} from "./textEditing";
+import {UNLIMITED_LENGTH} from "./textLength";
 import {MAX_UNDO_STEPS} from "./textEditHistory";
 
 const GRINNING = "\u{1F600}";

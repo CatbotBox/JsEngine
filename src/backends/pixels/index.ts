@@ -20,5 +20,5 @@ export {PIXELS_WORLD_TEXT_PASSES} from "./pixelsWorldTextPasses";
 export {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 export {UiPixelPassSystem} from "./uiPixelPassSystem";
 export {UiPixelScaleSnappingSystem, WholePixelUiScaleRule} from "./uiPixelScaleSnappingSystem";
-export {PIXELS_2D_AND_HUD_PASSES, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
+export {PIXELS_PASSES_WITHOUT_MESHES, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
 export {PIXEL_RENDER_SETTINGS_SCHEMA_ENTRY} from "./schemas";

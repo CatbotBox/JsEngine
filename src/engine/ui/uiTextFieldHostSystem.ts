@@ -14,6 +14,7 @@ import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {UI_TEXT_FIELD_HOST_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
+import {fieldEditing} from "./uiTextFieldEditing";
 import {shownCaretColumn, shownFieldColumns} from "./uiTextFieldShown";
 import {UiTextFieldState} from "./uiTextFieldState";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
@@ -71,7 +72,7 @@ export class UiTextFieldHostSystem extends System {
         if (host !== this._host) this.follow(host);
         const focused = this.world.resources.getOrCreate(UiFocus).focused;
         const state = this.editableFieldState(focused);
-        this.pushCopyText(host.clipboard, state?.editing);
+        this.pushCopyText(host.clipboard, state === undefined ? undefined : fieldEditing(state));
         const textInput = host.textInput;
         if (textInput === undefined) return;
         if (state !== undefined) this.measureCaret(focused, state);

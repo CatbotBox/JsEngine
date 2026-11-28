@@ -3,12 +3,14 @@ import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {COLLAPSE_SELECTION, EXTEND_SELECTION} from "./text/textEditing";
 import type {TextEditing} from "./text/textEditing";
+import {UiContentDrawers} from "./uiContentDrawers";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent, UiEventType} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UI_TEXT_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
+import {UiTextFieldDrawer} from "./uiTextFieldDrawer";
 import {UiTextFieldEdit} from "./uiTextFieldEdit";
 
 function editsField(type: UiEventType): boolean {
@@ -17,6 +19,7 @@ function editsField(type: UiEventType): boolean {
 
 export class UiTextFieldSystem extends System {
     private readonly _fields = this.createEntityQuery([UiTextField]);
+    private readonly _drawer = new UiTextFieldDrawer(this);
     private _edit!: UiTextFieldEdit;
 
     override systemGroup() {
@@ -32,6 +35,11 @@ export class UiTextFieldSystem extends System {
         this.world.resources.getOrCreate(UiEvents);
         this.world.resources.getOrCreate(UiFocus);
         this._edit = new UiTextFieldEdit(this.world);
+        this.world.resources.getOrCreate(UiContentDrawers).add(this._drawer);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiContentDrawers)?.remove(this._drawer);
     }
 
     onUpdate() {
