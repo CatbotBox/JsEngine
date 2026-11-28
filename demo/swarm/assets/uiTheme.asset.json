@@ -27,6 +27,11 @@
       "cornerRadius": 0,
       "paddingX": 0,
       "paddingY": 0
+    },
+    "toggle": {
+      "look": "switch",
+      "onColor": "default",
+      "offColor": "default"
     }
   }
 }

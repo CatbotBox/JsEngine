@@ -59,7 +59,6 @@ export const SwarmSettingAction = {
     Reset: "reset",
     Decrease: "decrease",
     Increase: "increase",
-    Toggle: "toggle",
 } as const;
 
 export type SwarmSettingAction = typeof SwarmSettingAction[keyof typeof SwarmSettingAction];

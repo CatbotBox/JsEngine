@@ -164,11 +164,11 @@ export class UiDrawListSystem extends System {
         const content = this._content.measure(x, y, width, height, this._layouts[node], box);
         list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
         if (image?.image !== undefined) list.image(content.left, content.top, image.image, image.tint, image.opacity);
-        if (text !== undefined) emitText(list, text, content);
         const drawers = this._drawers;
         for (let i = 0; i < drawers.length; i++) {
             if (drawers[i].hasContent(node)) drawers[i].emit(list, node, stateBits, content);
         }
+        if (text !== undefined) emitText(list, text, content);
     }
 
     private hasDrawnContent(node: number): boolean {

@@ -9,4 +9,6 @@ export class UiText extends UiNodeComponent implements FlexTextContent {
     public wrap: UiTextWrap = "none";
     public overflow: UiTextOverflow = "clip";
     public alignX: UiTextAlign = "start";
+    public leadingColumns = 0;
+    public trailingColumns = 0;
 }

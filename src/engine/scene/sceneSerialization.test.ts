@@ -57,6 +57,7 @@ import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
 import {UiImage} from "../ui/uiImage";
 import {UiTextField} from "../ui/uiTextField";
+import {UiToggle} from "../ui/uiToggle";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -272,7 +273,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiTextField.placeholderColor = TextColor.CYAN;
     uiTextField.selectionBackground = TextColor.MAGENTA;
     uiTextField.caretColor = TextColor.BRIGHT_WHITE;
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
+    const uiToggle = new UiToggle();
+    uiToggle.on = true;
+    uiToggle.look = "switch";
+    uiToggle.onColor = TextColor.GREEN;
+    uiToggle.offColor = TextColor.RED;
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

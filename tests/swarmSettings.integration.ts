@@ -7,7 +7,7 @@ import type {Modifiers} from "../src/engine/input";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {Parent} from "../src/engine/translation";
-import {NOT_IN_TREE, UI_GLYPH_SOURCES, UiDisplaySettings, UiFocus, UiRect, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField, UiTreeIndex} from "../src/engine/ui";
+import {NOT_IN_TREE, UI_GLYPH_SOURCES, UiDisplaySettings, UiFocus, UiRect, UiScaleSnapping, UiScroll, UiState, UiText, UiTextField, UiToggle, UiTreeIndex} from "../src/engine/ui";
 import type {UiGlyphSourceKind} from "../src/engine/ui";
 import {FULL_COVERAGE} from "../src/engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../src/engine/rendering/text/glyphSource";
@@ -56,8 +56,6 @@ const RAISED_UI_SCALE = 1.75;
 const LOWERED_UI_SCALE = 1.25;
 const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
-const SWITCHED_ON_TEXT = "ON";
-const SWITCHED_OFF_TEXT = "OFF";
 const HUD_ROOTS_ON_TITLE = 3;
 const SETTINGS_ROOTS_WITH_MENU = 2;
 const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
@@ -259,6 +257,12 @@ class SettingsDriver {
         const shown = entityManager.getComponent<UiTextField>(entity, UiTextField)?.text ?? entityManager.getComponent<UiText>(entity, UiText)?.text;
         if (shown === undefined) throw new Error(`no value text for ${field}`);
         return shown;
+    }
+
+    public toggleOn(field: string): boolean {
+        const toggle = this.world.entityManager.getComponent<UiToggle>(this.valueOf(field), UiToggle);
+        if (toggle === undefined) throw new Error(`the ${field} value is no UiToggle`);
+        return toggle.on;
     }
 
     public hudStatus(): string {
@@ -574,19 +578,29 @@ async function runAtUiScaleOnPixels(): Promise<void> {
     for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(smoothRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
     expect(driver.fullyVisible(smoothRow), `${label}: wheeling scrolls the smooth text row into view`);
 
-    expect(driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_ON_TEXT && driver.glyphSource() === UI_GLYPH_SOURCES.host && hostGlyphs.requests > 0,
-        `${label}: smooth text starts ON and the menu text comes from the host's glyphs (${driver.glyphSource()}, ${hostGlyphs.requests} glyphs)`);
-    const toggle = driver.button(SwarmSettingAction.Toggle, SMOOTH_TEXT_FIELD);
+    expect(driver.toggleOn(SMOOTH_TEXT_FIELD) && driver.glyphSource() === UI_GLYPH_SOURCES.host && hostGlyphs.requests > 0,
+        `${label}: smooth text starts on and the menu text comes from the host's glyphs (${driver.glyphSource()}, ${hostGlyphs.requests} glyphs)`);
+    const toggle = driver.valueOf(SMOOTH_TEXT_FIELD);
     driver.click(toggle);
-    expect(!config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.pixelFont && driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_OFF_TEXT,
-        `${label}: the smooth text toggle switches the UI to the pixel font (${driver.glyphSource()}, shown ${driver.shownValue(SMOOTH_TEXT_FIELD)})`);
+    expect(!config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.pixelFont && !driver.toggleOn(SMOOTH_TEXT_FIELD),
+        `${label}: the smooth text toggle switches the UI to the pixel font (${driver.glyphSource()}, toggle on ${driver.toggleOn(SMOOTH_TEXT_FIELD)})`);
     const requestsWhileOff = hostGlyphs.requests;
     driver.wheelOver(scrollRegion, -WHEEL_DOWN);
     expect(hostGlyphs.requests === requestsWhileOff, `${label}: with smooth text OFF no glyph comes from the host (${hostGlyphs.requests - requestsWhileOff} more)`);
     driver.wheelOver(scrollRegion, WHEEL_DOWN);
     driver.click(toggle);
-    expect(config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.host && driver.shownValue(SMOOTH_TEXT_FIELD) === SWITCHED_ON_TEXT,
+    expect(config.smoothText && driver.glyphSource() === UI_GLYPH_SOURCES.host && driver.toggleOn(SMOOTH_TEXT_FIELD),
         `${label}: toggling again switches back to the host's glyphs (${driver.glyphSource()})`);
+    driver.tabTo(toggle);
+    driver.tap(Key.Space);
+    expect(driver.focused() === toggle && !config.smoothText && !driver.toggleOn(SMOOTH_TEXT_FIELD), `${label}: Space on the focused smooth text toggle switches it off (${config.smoothText})`);
+    driver.tap(Key.Enter);
+    expect(config.smoothText && driver.toggleOn(SMOOTH_TEXT_FIELD), `${label}: Enter switches it back on (${config.smoothText})`);
+    config.smoothText = false;
+    driver.step(SETTLE_FRAMES);
+    expect(!driver.toggleOn(SMOOTH_TEXT_FIELD) && driver.glyphSource() === UI_GLYPH_SOURCES.pixelFont, `${label}: the toggle follows SwarmConfig.smoothText set by code (${driver.toggleOn(SMOOTH_TEXT_FIELD)})`);
+    config.smoothText = true;
+    driver.step(SETTLE_FRAMES);
 
     driver.click(driver.button(SwarmSettingAction.Increase, UI_SCALE_FIELD));
     expect(config.uiScale === RAISED_UI_SCALE && allScaled(driver.rootScales(), RAISED_UI_SCALE),

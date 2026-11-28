@@ -1,7 +1,7 @@
 import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexScrollbars} from "./flexScrollbars";
-import {borderInsetOf} from "./flexStyle";
+import {adornmentColumnsOf, borderInsetOf} from "./flexStyle";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "./imageUnits";
 import {clampScrollOffset, maxScrollOffset, NO_SCROLLBAR_UNITS, SCROLLBAR_THICKNESS_UNITS, scrollbarReservation, scrollbarThumbLength, scrollbarThumbStart} from "./scrollbarGeometry";
@@ -35,6 +35,7 @@ const RESERVE_ON_OVERFLOW = true;
 const SCREEN_SLOTS = 1;
 const SCREEN_INSET = 0;
 const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
+const NO_ADORNMENT_COLUMNS = 0;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -130,9 +131,9 @@ function imageSizeOn(image: FlexImageSize, axis: Axis): number {
     return axis === AXIS_X ? imageWidthUnits(image.sizeX) : imageHeightUnits(image.sizeY);
 }
 
-function contentSizeOn(textExtent: TextExtent | undefined, field: FlexFieldContent | undefined, image: FlexImageSize | undefined, axis: Axis): number {
+function contentSizeOn(textExtent: TextExtent | undefined, adornmentColumns: number, field: FlexFieldContent | undefined, image: FlexImageSize | undefined, axis: Axis): number {
     if (image !== undefined) return imageSizeOn(image, axis);
-    const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
+    const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns + adornmentColumns : textExtent.lines;
     if (field === undefined) return textSize;
     return Math.max(textSize, axis === AXIS_X ? textFieldFitColumns(field.text, field.placeholder) : TEXT_FIELD_LINES);
 }
@@ -301,9 +302,10 @@ export class FlexLayout {
         const text = tree.texts[node];
         const image = imageOf(tree, node);
         const textExtent = text === undefined || image !== undefined ? undefined : measureTextExtent(text.text);
+        const adornmentColumns = text === undefined ? NO_ADORNMENT_COLUMNS : adornmentColumnsOf(text);
         const field = tree.fields[node];
         for (const axis of AXES) {
-            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, field, image, axis));
+            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, adornmentColumns, field, image, axis));
             const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = clampOn(size, axis, preferred);
         }
@@ -451,7 +453,7 @@ export class FlexLayout {
             const container = tree.containers[child] ?? DEFAULT_FLEX_CONTAINER;
             const inset = borderInsetOf(tree.boxes[child]);
             const scroll = tree.scrolls[child];
-            const textWidth = this._extent[AXIS_X][child] - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X);
+            const textWidth = this._extent[AXIS_X][child] - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
             const lines = wrapTextLines(text.text, textWidth).length;
             const inner = Math.max(this._stack[AXIS_Y][child], lines);
             const wrapped = clampOn(size, AXIS_Y, inner + paddingOn(container, inset, AXIS_Y) + alwaysReservedOn(scroll, AXIS_Y));
