@@ -1,12 +1,12 @@
-import {System} from "@jsengine/engine/core";
+import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {Camera, RenderPasses, ScreenSize} from "@jsengine/engine/rendering";
+import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {Bullet, Enemy, Spark, SwarmSettingsMenu} from "./components";
+import {Bullet, Enemy, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {ARENA_PRIORITY, CONTROL_PRIORITY, LIFETIME_PRIORITY, MOTION_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, HALF, simulationStepMs, SwarmArena} from "./simulation";
@@ -57,6 +57,7 @@ export class SwarmControlSystem extends System {
     private _bullets = this.createEntityQuery([Bullet]);
     private _sparks = this.createEntityQuery([Spark]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: SwarmActions;
     private _gameplaySceneLoading = false;
 
@@ -79,7 +80,7 @@ export class SwarmControlSystem extends System {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.ToggleHud)) this.world.resources.tryGet(RenderPasses)?.toggle("hudText");
+        if (input.actionPressed(this._actions.ToggleHud)) this.toggleHud();
         // Starting lasts until the gameplay scene is active and at least one frame: the ECB destroyed the old entities at the end of the frame that queued it, so reset only then.
         if (state.phase === SwarmPhase.Starting) {
             if (this.gameplaySceneReady()) startNewGame(this.world, state);
@@ -91,6 +92,11 @@ export class SwarmControlSystem extends System {
             return;
         }
         if (state.phase === SwarmPhase.GameOver && input.actionPressed(this._actions.Restart)) this.clearField(state);
+    }
+
+    private toggleHud(): void {
+        const hud = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.hud ?? NULL_ENTITY;
+        if (hud !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(hud, !this.world.entityManager.isEnabled(hud));
     }
 
     private gameplaySceneReady(): boolean {

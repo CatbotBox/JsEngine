@@ -2537,7 +2537,7 @@ demo/3d web gpu worker: 342 modules, 484108 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 291 modules, 365448 bytes minified
+demo/swarm terminal cells main: 285 modules, 358605 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2562,15 +2562,12 @@ demo/swarm terminal cells main: 291 modules, 365448 bytes minified
   demo/swarm/simulation.ts
   demo/swarm/uiDisplay.ts
   demo/swarm/waves.ts
-  src/backends/cells/2d/cellsHudSpritePasses.ts
   src/backends/cells/2d/cellsSpritePasses.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -2579,7 +2576,6 @@ demo/swarm terminal cells main: 291 modules, 365448 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
   src/backends/cells/uiCellImages.ts
@@ -2684,13 +2680,11 @@ demo/swarm terminal cells main: 291 modules, 365448 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -2862,7 +2856,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 287 modules, 358971 bytes minified
+demo/swarm web cells worker: 281 modules, 352126 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2887,15 +2881,12 @@ demo/swarm web cells worker: 287 modules, 358971 bytes minified
   demo/swarm/simulation.ts
   demo/swarm/uiDisplay.ts
   demo/swarm/waves.ts
-  src/backends/cells/2d/cellsHudSpritePasses.ts
   src/backends/cells/2d/cellsSpritePasses.ts
-  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/hudSpriteCellPassSystem.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
-  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -2904,7 +2895,6 @@ demo/swarm web cells worker: 287 modules, 358971 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsHudTextPasses.ts
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/hudTextSpriteCellPassSystem.ts
   src/backends/cells/uiCellImages.ts
@@ -3009,13 +2999,11 @@ demo/swarm web cells worker: 287 modules, 358971 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -3170,7 +3158,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 290 modules, 358562 bytes minified
+demo/swarm web pixels worker: 284 modules, 351794 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3197,7 +3185,6 @@ demo/swarm web pixels worker: 290 modules, 358562 bytes minified
   demo/swarm/waves.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
-  src/backends/pixels/2d/pixelsHudSpritePasses.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -3213,10 +3200,7 @@ demo/swarm web pixels worker: 290 modules, 358562 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
   src/backends/pixels/pixelsUiPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -3319,14 +3303,12 @@ demo/swarm web pixels worker: 290 modules, 358562 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -3481,7 +3463,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 320 modules, 409749 bytes minified
+demo/swarm web gpu worker: 314 modules, 402981 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3535,7 +3517,6 @@ demo/swarm web gpu worker: 320 modules, 409749 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/hudSpritePixelPassSystem.ts
-  src/backends/pixels/2d/pixelsHudSpritePasses.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -3550,10 +3531,7 @@ demo/swarm web gpu worker: 320 modules, 409749 bytes minified
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
-  src/backends/pixels/pixelsHudTextPasses.ts
   src/backends/pixels/pixelsUiPasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -3659,14 +3637,12 @@ demo/swarm web gpu worker: 320 modules, 409749 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
-  src/engine/rendering/text/hudLabel.ts
   src/engine/rendering/text/hudText.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/rendering/textSprite.ts
-  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
