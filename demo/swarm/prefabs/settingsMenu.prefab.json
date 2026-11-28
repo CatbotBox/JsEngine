@@ -353,27 +353,9 @@
           "entity": 9
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -388,27 +370,9 @@
           "entity": 9
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -508,27 +472,9 @@
           "entity": 14
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -543,27 +489,9 @@
           "entity": 14
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -663,27 +591,9 @@
           "entity": 19
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -698,27 +608,9 @@
           "entity": 19
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -818,27 +710,9 @@
           "entity": 24
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -853,27 +727,9 @@
           "entity": 24
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -973,27 +829,9 @@
           "entity": 29
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1008,27 +846,9 @@
           "entity": 29
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1128,27 +948,9 @@
           "entity": 34
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1163,27 +965,9 @@
           "entity": 34
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1283,27 +1067,9 @@
           "entity": 39
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1318,27 +1084,9 @@
           "entity": 39
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1438,27 +1186,9 @@
           "entity": 44
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1473,27 +1203,9 @@
           "entity": 44
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1593,27 +1305,9 @@
           "entity": 49
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1628,27 +1322,9 @@
           "entity": 49
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1748,27 +1424,9 @@
           "entity": 54
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1783,27 +1441,9 @@
           "entity": 54
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -1903,27 +1543,9 @@
           "entity": 59
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -1938,27 +1560,9 @@
           "entity": 59
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -2058,27 +1662,9 @@
           "entity": 70
         },
         "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[-]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Decrease"
         }
@@ -2093,27 +1679,9 @@
           "entity": 70
         },
         "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "[+]"
         },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
+        "UiButton": {},
         "SwarmSettingButton": {
           "action": "Increase"
         }
@@ -2173,33 +1741,17 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
           "alignX": "center"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 5
         },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
         "SwarmSettingButton": {
           "action": "Toggle"
         },
@@ -2230,29 +1782,13 @@
           "entity": 64
         },
         "UiText": {
-          "text": " RESET ",
-          "foreground": {
-            "palette": 14
-          }
+          "text": " RESET "
         },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
         "SwarmSettingButton": {
           "action": "Reset"
         }
@@ -2267,29 +1803,13 @@
           "entity": 64
         },
         "UiText": {
-          "text": " CLOSE ",
-          "foreground": {
-            "palette": 14
-          }
+          "text": " CLOSE "
         },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
         "SwarmSettingButton": {
           "action": "Close"
         }

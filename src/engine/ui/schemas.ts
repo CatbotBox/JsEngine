@@ -1,10 +1,13 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
-import {componentSchema} from "../scene/componentSchemaBuilder";
+import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
+import type {FieldSchema} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLL_AXES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiBox} from "./uiBox";
+import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
+import {UiButtonStyle} from "./uiButtonStyle";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
@@ -22,6 +25,7 @@ import {UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
+import {UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -86,7 +90,29 @@ export const UI_BOX_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiBox, "UiBox").textColor("background").textColor("hoveredBackground").textColor("pressedBackground")
         .textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor").textColor("hoveredBorderColor")
-        .textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor").number("cornerRadius").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+function buttonStyleFields(): readonly FieldSchema[] {
+    return structFields<UiButtonStyle>().textColor("foreground").textColor("background").textColor("hoveredBackground")
+        .textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+        .textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
+        .number("cornerRadius").number("paddingX").number("paddingY").build();
+}
+
+export const UI_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiButton, "UiButton").textColor("foreground").textColor("background").textColor("hoveredBackground")
+        .textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BUTTON_BORDERS).textColor("borderColor")
+        .textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
+        .nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiTheme, UI_THEME_RESOURCE_NAME)
+        .struct("button", buttonStyleFields(), {typeName: "UiButtonStyle", create: () => new UiButtonStyle()})
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_INTERACTABLE_SCHEMA_ENTRY: SchemaEntry = {

@@ -131,6 +131,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_INPUT_SYSTEMS,
         broughtBy: [
             ui.UI_INTERACTABLE_SCHEMA_ENTRY,
+            ui.UI_BUTTON_SCHEMA_ENTRY,
             ui.UI_SCROLL_SCHEMA_ENTRY,
             ui.UI_FOCUSABLE_SCHEMA_ENTRY,
             ui.UI_FOCUS_SCOPE_SCHEMA_ENTRY,
@@ -138,6 +139,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
+    },
+    {
+        systems: ui.UI_BUTTON_SYSTEMS,
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY],
     },
 ];
 
@@ -234,6 +239,7 @@ function catalogImageDecoder(decoder: ImageDecoderEntry): CatalogImageDecoder {
 export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     ...ENGINE_SCHEMAS.map(entry => catalogSchemaOnce(ENGINE_SCHEMA_MODULES, entry, NAMED_BY_CODE)),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

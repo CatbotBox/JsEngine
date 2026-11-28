@@ -18,6 +18,7 @@ const FIXTURE_PREFIX = join(tmpdir(), "jsengine-reachability-");
 const SCENE_FILE = "scenes/main.scene.json";
 const PREFAB_FILE = "prefabs/label.prefab.json";
 const DATA_ASSET_FILE = "assets/random.asset.json";
+const THEME_ASSET_FILE = "assets/uiTheme.asset.json";
 const CODE_FILE = "game.ts";
 
 type FixtureFiles = Readonly<Record<string, string>>;
@@ -142,5 +143,20 @@ describe("reachable engine system lists", () => {
 
     test("a project showing only text and images gets no UI input systems", () => {
         expect(uiInputListed({[SCENE_FILE]: sceneNaming("UiText", "UiImage"), [CODE_FILE]: `import {UiText} from "@jsengine/engine/ui";\nexport const LABEL = new UiText();\n`})).toBe(false);
+    });
+
+    test("a button in a prefab brings the button system and the UI input systems, and a scene without one brings neither button system", () => {
+        const withButton = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiButton", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(listed(withButton, "...UI_BUTTON_SYSTEMS") && listed(withButton, "...UI_INPUT_SYSTEMS")).toBe(true);
+        const withoutButton = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiBox", "UiInteractable", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(withoutButton.includes("UI_BUTTON_SYSTEMS")).toBe(false);
+        expect(listed(withoutButton, "...UI_INPUT_SYSTEMS")).toBe(true);
+    });
+
+    test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
+        const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
+        expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);
+        const bound = generate({}, {name: "Reach", resources: [{type: "UiTheme", path: THEME_ASSET_FILE}]});
+        expect(listed(sourceOf(bound.schemas, GENERATED_SCHEMAS_FILE), "UI_THEME_SCHEMA_ENTRY")).toBe(true);
     });
 });

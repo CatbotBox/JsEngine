@@ -2,11 +2,15 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, and the button system by UiButton alone", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
-                broughtBy: ["UiInteractable", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiBlocksGameInput"],
+                broughtBy: ["UiInteractable", "UiButton", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiBlocksGameInput"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
+                broughtBy: ["UiButton"],
             },
         ]);
     });
