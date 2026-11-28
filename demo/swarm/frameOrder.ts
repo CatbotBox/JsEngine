@@ -1,3 +1,7 @@
+import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "@jsengine/engine/physics";
+
+const PRIORITY_STEP = 10;
+
 export const ARENA_PRIORITY = -140;
 export const SETTINGS_MENU_PRIORITY = -135;
 export const CONTROL_PRIORITY = -130;
@@ -8,8 +12,7 @@ export const SEEK_PRIORITY = -90;
 export const MOTION_PRIORITY = -80;
 export const LIFETIME_PRIORITY = -70;
 export const SPARK_FADE_PRIORITY = -60;
-export const BROADPHASE_PRIORITY = -50;
-export const BULLET_HIT_PRIORITY = -40;
-export const BOMB_PRIORITY = -30;
-export const SHIP_CONTACT_PRIORITY = -20;
-export const HUD_PRIORITY = -10;
+export const BULLET_HIT_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + PRIORITY_STEP;
+export const BOMB_PRIORITY = BULLET_HIT_PRIORITY + PRIORITY_STEP;
+export const SHIP_CONTACT_PRIORITY = BOMB_PRIORITY + PRIORITY_STEP;
+export const HUD_PRIORITY = SHIP_CONTACT_PRIORITY + PRIORITY_STEP;

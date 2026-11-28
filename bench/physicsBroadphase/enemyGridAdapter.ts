@@ -1,22 +1,16 @@
-import type {Entity} from "../../src/engine/core";
-import {Sprite} from "../../src/engine/rendering/2d/sprite";
-import {Enemy} from "../../demo/swarm/components";
-import {EnemyGrid} from "../../demo/swarm/enemyGrid";
 import type {PairList} from "../../src/engine/physics/bvh/pairList";
 import type {Broadphase} from "./broadphase";
 import {ColliderSet} from "./colliderSet";
+import {EnemyGrid} from "./enemyGrid";
 
 const BROADPHASE_MARGIN_UNITS = 8;
 const BROADPHASE_CELL_SIZE_UNITS = 4;
-const LIVE_HIT_POINTS = 1;
 const HALF = 0.5;
 const FULL_BUILD = true;
 
 export class EnemyGridAdapter implements Broadphase {
     public readonly name = "EnemyGrid";
     private readonly grid = new EnemyGrid();
-    private readonly enemies: Enemy[] = [];
-    private readonly sprite = new Sprite();
     private readonly halfWidthUnits: number;
     private readonly halfHeightUnits: number;
     private set = new ColliderSet();
@@ -30,20 +24,11 @@ export class EnemyGridAdapter implements Broadphase {
     }
 
     public build(set: ColliderSet): void {
-        const grid = this.grid, enemies = this.enemies, count = set.count;
+        const grid = this.grid, count = set.count;
         this.set = set;
-        while (enemies.length < count) {
-            const enemy = new Enemy();
-            enemy.hitPoints = LIVE_HIT_POINTS;
-            enemies.push(enemy);
-        }
         const halfWidth = this.halfWidthUnits, halfHeight = this.halfHeightUnits;
         grid.begin(-halfWidth, -halfHeight, halfWidth / HALF, halfHeight / HALF, BROADPHASE_CELL_SIZE_UNITS, count);
-        for (let i = 0; i < count; i++) {
-            const enemy = enemies[i];
-            enemy.radiusUnits = set.radius[i];
-            grid.add(set.x[i], set.y[i], i as unknown as Entity, enemy, this.sprite);
-        }
+        for (let i = 0; i < count; i++) grid.add(set.x[i], set.y[i], set.radius[i]);
         grid.finish();
     }
 

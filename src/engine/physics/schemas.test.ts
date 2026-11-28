@@ -1,17 +1,22 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
+import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
 import {ComponentType} from "../core/componentType";
 import {World} from "../core/world";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../scene/dataAssetDocument";
+import {dataAssetsOf, serializeDataAsset} from "../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
+import {PhysicsSettings} from "./physicsSettings";
 import {SphereCollider} from "./sphereCollider";
 
 const PHYSICS_CATEGORY = "Physics";
+const PHYSICS_SETTINGS_TYPE = "PhysicsSettings";
+const SETTINGS_PATH = "assets/physics.asset.json";
 
 function engineRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
@@ -47,5 +52,16 @@ describe("physics schemas", () => {
         const target = newWorld();
         deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
         expect(serializeWorld(target, registry).document).toEqual(saved.document);
+    });
+
+    test("PhysicsSettings loads ignoreZ from a data asset and saves it back", () => {
+        const registry = engineRegistry();
+        const asset = {format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: PHYSICS_SETTINGS_TYPE, fields: {ignoreZ: true}};
+        const world = new World({platform: new MemoryPlatform({fileSource: new MemoryFileSource({[SETTINGS_PATH]: JSON.stringify(asset)})})});
+        const settings = dataAssetsOf(world, registry).load(SETTINGS_PATH, PhysicsSettings);
+        expect(settings.ignoreZ).toBe(true);
+        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({ignoreZ: true});
+        expect(parseDataAssetDocument(serializeDataAsset(registry, new PhysicsSettings())).fields).toEqual({ignoreZ: false});
+        expect(registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.category).toBe(PHYSICS_CATEGORY);
     });
 });

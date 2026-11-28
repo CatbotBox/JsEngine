@@ -8,6 +8,7 @@ import {BoxCollider} from "./boxCollider";
 import type {ColliderGather} from "./colliderGather";
 import {ColliderOwners} from "./colliderOwners";
 import {COLLIDER_GATHER_PRIORITY} from "./physicsPriorities";
+import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
@@ -39,7 +40,8 @@ export class ColliderGatherSystem extends System {
     onUpdate(): void {
         const physics = this.world.resources.getOrCreate(PhysicsWorld);
         this.owners = this.world.resources.getOrCreate(ColliderOwners);
-        this.gather = physics.beginGather(this.world.time);
+        const ignoreZ = this.world.resources.tryGet(PhysicsSettings)?.ignoreZ === true;
+        this.gather = physics.beginGather(this.world.time, ignoreZ);
         this.spheres.stream({read: {collider: SphereCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherSpheres);
         this.aabbs.stream({read: {collider: AABBCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherAabbs);
         this.boxes.stream({read: {collider: BoxCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherBoxes);
