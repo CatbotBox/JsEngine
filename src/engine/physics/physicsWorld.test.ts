@@ -178,7 +178,7 @@ describe("PhysicsWorld", () => {
         world.step();
         expect(physics.overlapEntity(a)).toBe(0);
         expect(physics.latestSnapshotTick).toBe(sealedTick);
-        expect(hitEntities(physics, physics.overlapEntityInLatestSnapshot(a, NO_CANDIDATE_FILTER))).toEqual([b]);
+        expect(hitEntities(physics, physics.overlapEntityInLatestSnapshot(a, NO_CANDIDATE_FILTER, physics.hits))).toEqual([b]);
     });
 
     test("the broadphase seals the snapshot: no tick while a gather is open, one version per broadphase", () => {

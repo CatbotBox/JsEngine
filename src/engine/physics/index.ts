@@ -14,6 +14,8 @@ export {BroadphaseSystem} from "./broadphaseSystem";
 export {PHYSICS_SYSTEMS} from "./physicsSystems";
 export {ContactEvents} from "./contactEvents";
 export type {ContactFilter} from "./contactEvents";
+export {PhysicsCasts} from "./physicsCasts";
+export type {CastFilter, CastHit} from "./physicsCasts";
 export {ContactList} from "./contactList";
 export type {ReadonlyContactList} from "./contactList";
 export {BODY_MEMBERSHIP_PRIORITY, BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";

@@ -45,8 +45,16 @@ export class PhysicsWorld extends Resource {
         return this.snapshot.version;
     }
 
+    public get latestSnapshot(): OwnerSnapshot {
+        return this.snapshot;
+    }
+
     public entityOf(slot: number): Entity {
         return this.snapshot.slots.entityOf[slot] as Entity;
+    }
+
+    public ownerSlotOf(entity: Entity): number {
+        return this.owners === undefined ? NO_SLOT : this.snapshot.slots.slotOf(this.owners.ownerOf(entity));
     }
 
     public beginGather(time: Time, ignoreZ: boolean, owners: ColliderOwners): ColliderGather {
@@ -65,6 +73,10 @@ export class PhysicsWorld extends Resource {
     public updateBroadphase(): void {
         this.snapshot.updateBroadphase();
         if (this.time !== undefined) this.updatedTick = this.time.tickCount;
+    }
+
+    public isCurrent(): boolean {
+        return this.time !== undefined && this.updatedTick === this.time.tickCount;
     }
 
     public overlapSphere(x: number, y: number, z: number, radius: number): number {
@@ -87,13 +99,13 @@ export class PhysicsWorld extends Resource {
 
     public overlapEntity(entity: Entity): number {
         if (!this.isCurrent()) return 0;
-        return this.overlapEntityInLatestSnapshot(entity, NO_CANDIDATE_FILTER);
+        return this.overlapEntityInLatestSnapshot(entity, NO_CANDIDATE_FILTER, this.snapshot.hits);
     }
 
-    public overlapEntityInLatestSnapshot(entity: Entity, candidateFilterOrNull: OwnerSlotFilter | null): number {
+    public overlapEntityInLatestSnapshot(entity: Entity, candidateFilterOrNull: OwnerSlotFilter | null, hitsOut: Int32Array): number {
         if (this.updatedTick === NO_TICK) return 0;
-        const snapshot = this.snapshot, slot = snapshot.slots.slotOf(this.owners!.ownerOf(entity));
-        return slot === NO_SLOT ? 0 : snapshot.ownersOverlappingOwner(slot, candidateFilterOrNull);
+        const slot = this.ownerSlotOf(entity);
+        return slot === NO_SLOT ? 0 : this.snapshot.ownersOverlappingOwner(slot, candidateFilterOrNull, hitsOut);
     }
 
     public pairs(): ReadonlyPairList {
@@ -106,10 +118,6 @@ export class PhysicsWorld extends Resource {
             this.snapshot.overlappingPairsInto(list);
         }
         return list;
-    }
-
-    private isCurrent(): boolean {
-        return this.time !== undefined && this.updatedTick === this.time.tickCount;
     }
 
     private ownersOverlappingQuery(): number {

@@ -17,9 +17,9 @@ export class OwnerSnapshot implements ColliderGather {
     public readonly bvh = new ClusteredBvh();
     public version = 0;
     public rebuilds = 0;
+    public ignoreZ = false;
     private liveSlots = new Int32Array(0);
     private _hits = new Int32Array(0);
-    private ignoreZ = false;
 
     public get hits(): Int32Array {
         return this._hits;
@@ -78,11 +78,11 @@ export class OwnerSnapshot implements ColliderGather {
         return found;
     }
 
-    public ownersOverlappingOwner(slot: number, candidateFilterOrNull: OwnerSlotFilter | null): number {
+    public ownersOverlappingOwner(slot: number, candidateFilterOrNull: OwnerSlotFilter | null, hits: Int32Array): number {
         const parts = this.parts, slots = this.slots, bounds = slots.bounds, o = slot * AABB_STRIDE, bvh = this.bvh;
         const count = bvh.candidatesInAabb(bounds[o + AABB_MIN_X], bounds[o + AABB_MIN_Y], bounds[o + AABB_MIN_Z],
             bounds[o + AABB_MAX_X], bounds[o + AABB_MAX_Y], bounds[o + AABB_MAX_Z]);
-        const candidates = bvh.candidates, hits = this._hits;
+        const candidates = bvh.candidates;
         let found = 0;
         for (let k = 0; k < count; k++) {
             const other = candidates[k];

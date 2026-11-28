@@ -55,7 +55,7 @@ function ownersNear(snapshot: OwnerSnapshot, x: number, y: number = 0, radius: n
 }
 
 function ownersTouching(snapshot: OwnerSnapshot, owner: Entity, filterOrNull: OwnerSlotFilter | null = NO_CANDIDATE_FILTER): Entity[] {
-    const found = snapshot.ownersOverlappingOwner(snapshot.slots.slotOf(owner), filterOrNull);
+    const found = snapshot.ownersOverlappingOwner(snapshot.slots.slotOf(owner), filterOrNull, snapshot.hits);
     return Array.from(snapshot.hits.subarray(0, found), slot => snapshot.slots.entityOf[slot] as Entity).sort((a, b) => a - b);
 }
 
