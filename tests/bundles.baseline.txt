@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 242 modules, 287533 bytes minified
+demo/2d terminal cells main: 242 modules, 287548 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -275,7 +275,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 238 modules, 281034 bytes minified
+demo/2d web cells worker: 238 modules, 281049 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -534,7 +534,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 240 modules, 280777 bytes minified
+demo/2d web pixels worker: 240 modules, 280792 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -2277,7 +2277,7 @@ demo/3d web gpu worker: 310 modules, 443715 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 340 modules, 396721 bytes minified
+demo/swarm terminal cells main: 359 modules, 411077 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2513,14 +2513,19 @@ demo/swarm terminal cells main: 340 modules, 396721 bytes minified
   src/engine/ui/uiDropdownTarget.ts
   src/engine/ui/uiDropdownTypeAhead.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
+  src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputRoots.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInputTarget.ts
@@ -2530,6 +2535,14 @@ demo/swarm terminal cells main: 340 modules, 396721 bytes minified
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalStyle.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNumberField.ts
   src/engine/ui/uiNumberFieldKeys.ts
@@ -2577,6 +2590,7 @@ demo/swarm terminal cells main: 340 modules, 396721 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
@@ -2600,6 +2614,11 @@ demo/swarm terminal cells main: 340 modules, 396721 bytes minified
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiToggleSystem.ts
   src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2651,7 +2670,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 336 modules, 390205 bytes minified
+demo/swarm web cells worker: 355 modules, 404561 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2887,14 +2906,19 @@ demo/swarm web cells worker: 336 modules, 390205 bytes minified
   src/engine/ui/uiDropdownTarget.ts
   src/engine/ui/uiDropdownTypeAhead.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
+  src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputRoots.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInputTarget.ts
@@ -2904,6 +2928,14 @@ demo/swarm web cells worker: 336 modules, 390205 bytes minified
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalStyle.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNumberField.ts
   src/engine/ui/uiNumberFieldKeys.ts
@@ -2951,6 +2983,7 @@ demo/swarm web cells worker: 336 modules, 390205 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
@@ -2974,6 +3007,11 @@ demo/swarm web cells worker: 336 modules, 390205 bytes minified
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiToggleSystem.ts
   src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -3008,7 +3046,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 339 modules, 390452 bytes minified
+demo/swarm web pixels worker: 358 modules, 404808 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3247,14 +3285,19 @@ demo/swarm web pixels worker: 339 modules, 390452 bytes minified
   src/engine/ui/uiDropdownTarget.ts
   src/engine/ui/uiDropdownTypeAhead.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
+  src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputRoots.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInputTarget.ts
@@ -3264,6 +3307,14 @@ demo/swarm web pixels worker: 339 modules, 390452 bytes minified
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalStyle.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNumberField.ts
   src/engine/ui/uiNumberFieldKeys.ts
@@ -3311,6 +3362,7 @@ demo/swarm web pixels worker: 339 modules, 390452 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
@@ -3334,6 +3386,11 @@ demo/swarm web pixels worker: 339 modules, 390452 bytes minified
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiToggleSystem.ts
   src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -3368,7 +3425,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 369 modules, 441664 bytes minified
+demo/swarm web gpu worker: 388 modules, 456020 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3636,14 +3693,19 @@ demo/swarm web gpu worker: 369 modules, 441664 bytes minified
   src/engine/ui/uiDropdownTarget.ts
   src/engine/ui/uiDropdownTypeAhead.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
+  src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
+  src/engine/ui/uiInputRoots.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInputTarget.ts
@@ -3653,6 +3715,14 @@ demo/swarm web gpu worker: 369 modules, 441664 bytes minified
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalStyle.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNumberField.ts
   src/engine/ui/uiNumberFieldKeys.ts
@@ -3700,6 +3770,7 @@ demo/swarm web gpu worker: 369 modules, 441664 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
@@ -3723,6 +3794,11 @@ demo/swarm web gpu worker: 369 modules, 441664 bytes minified
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiToggleSystem.ts
   src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts

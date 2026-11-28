@@ -21,7 +21,10 @@ import {
     UiDropdown,
     UiDropdownState,
     UiFocus,
+    UiHitTest,
     UiLayout,
+    UiModal,
+    UiPopup,
     UiRect,
     UiScaleSnapping,
     UiScroll,
@@ -30,6 +33,7 @@ import {
     UiText,
     UiTextField,
     UiTheme,
+    UiTooltip,
     UiTreeIndex,
 } from "../src/engine/ui";
 import type {UiGlyphSourceKind} from "../src/engine/ui";
@@ -92,6 +96,10 @@ const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
+const MS_PER_SECOND = 1000;
+const RESET_QUESTION = "Reset config?";
+const NOT_OPEN = 0;
+const ONE_OPEN = 1;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -149,6 +157,8 @@ class SettingsDriver {
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
     private readonly displaySettings: EntityQuery<[typeof UiDisplaySettings]>;
+    private readonly modals: EntityQuery<[typeof UiModal]>;
+    private readonly tooltipPopups: EntityQuery<[typeof UiPopup, typeof UiHitTest, typeof UiText]>;
 
     public constructor(private readonly backend: DrivenBackend) {
         const world = backend.world;
@@ -160,6 +170,8 @@ class SettingsDriver {
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
         this.displaySettings = new EntityQuery(world, [UiDisplaySettings]);
+        this.modals = new EntityQuery(world, [UiModal]);
+        this.tooltipPopups = new EntityQuery(world, [UiPopup, UiHitTest, UiText]);
     }
 
     public get world(): DebugWorld {
@@ -215,6 +227,32 @@ class SettingsDriver {
 
     public menuCount(): number {
         return this.menus.enabledEntityCount();
+    }
+
+    public modalCount(): number {
+        return this.modals.enabledEntityCount();
+    }
+
+    public shownTooltips(): string[] {
+        const shown: string[] = [];
+        this.tooltipPopups.stream({read: {text: UiText}}).forEach(({text}) => shown.push(text.text));
+        return shown;
+    }
+
+    public tooltipOf(field: string): string {
+        const tooltip = this.world.entityManager.getComponent<UiTooltip>(this.row(field), UiTooltip);
+        if (tooltip === undefined) throw new Error(`the ${field} row has no UiTooltip`);
+        return tooltip.text;
+    }
+
+    public tooltipDelayFrames(): number {
+        return Math.ceil(this.world.resources.get(UiTheme).tooltip.delaySeconds * MS_PER_SECOND / FRAME_MS);
+    }
+
+    public hover(entity: Entity): void {
+        const {x, y} = this.pointerAt(entity);
+        this.input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+        this.step();
     }
 
     public click(entity: Entity): void {
@@ -434,6 +472,52 @@ function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
 
+function exerciseTooltips(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): void {
+    const label = backend.label;
+    const livesTip = driver.tooltipOf(LIVES_FIELD);
+    driver.hover(driver.valueOf(LIVES_FIELD));
+    expect(driver.shownTooltips().length === 0, `${label}: no tooltip shows the moment the pointer reaches the lives row`);
+    driver.step(driver.tooltipDelayFrames() + SETTLE_FRAMES);
+    const shown = driver.shownTooltips();
+    expect(shown.length === 1 && shown[0] === livesTip, `${label}: resting the pointer on the lives row shows its tooltip ("${shown.join(", ")}")`);
+    if (isCells) expect(backend.screenText()!.includes(livesTip), `${label}: the tooltip is drawn ("${livesTip}")`);
+    driver.hover(driver.button(SwarmSettingAction.Close));
+    driver.step(SETTLE_FRAMES);
+    expect(driver.shownTooltips().length === 0, `${label}: leaving the row hides its tooltip`);
+}
+
+function exerciseResetConfirm(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): void {
+    const label = backend.label;
+    const config = backend.world.resources.get(SwarmConfig);
+    const before = watchedValues(config);
+    const unchanged = (): boolean => {
+        const now = watchedValues(config);
+        return now.startLives === before.startLives && now.jitter === before.jitter && now.randomSeed === before.randomSeed;
+    };
+    const settingsReset = driver.button(SwarmSettingAction.Reset);
+    driver.click(settingsReset);
+    expect(driver.modalCount() === ONE_OPEN && driver.focused() === driver.button(SwarmSettingAction.CancelReset) && unchanged(),
+        `${label}: RESET opens the confirmation modal with CANCEL focused and resets nothing yet (${driver.nameOf(driver.focused())})`);
+    if (isCells) expect(backend.screenText()!.includes(RESET_QUESTION), `${label}: the modal draws "${RESET_QUESTION}"`);
+    driver.tap(Key.Tab);
+    expect(driver.focused() === driver.button(SwarmSettingAction.ConfirmReset), `${label}: Tab moves to the modal's RESET (${driver.nameOf(driver.focused())})`);
+    driver.tap(Key.Tab);
+    expect(driver.focused() === driver.button(SwarmSettingAction.CancelReset), `${label}: Tab wraps inside the modal instead of reaching the menu (${driver.nameOf(driver.focused())})`);
+    driver.click(driver.valueOf(SEED_FIELD));
+    expect(driver.modalCount() === ONE_OPEN && driver.focused() !== driver.valueOf(SEED_FIELD), `${label}: a click on the menu below the modal reaches nothing (${driver.nameOf(driver.focused())})`);
+    driver.tap(Key.Escape);
+    expect(driver.modalCount() === NOT_OPEN && driver.menuOpen() && driver.focused() === settingsReset && unchanged(),
+        `${label}: Esc closes the modal, keeps the menu open, resets nothing and hands focus back to RESET (${driver.nameOf(driver.focused())})`);
+    driver.click(settingsReset);
+    driver.click(driver.button(SwarmSettingAction.CancelReset));
+    expect(driver.modalCount() === NOT_OPEN && driver.menuOpen() && driver.focused() === settingsReset && unchanged(),
+        `${label}: CANCEL closes the modal, resets nothing and hands focus back to RESET (${driver.nameOf(driver.focused())})`);
+    driver.click(settingsReset);
+    driver.click(driver.button(SwarmSettingAction.ConfirmReset));
+    expect(driver.modalCount() === NOT_OPEN && driver.menuOpen() && driver.focused() === settingsReset,
+        `${label}: the modal's RESET closes it and hands focus back to RESET (${driver.nameOf(driver.focused())})`);
+}
+
 async function exerciseKeyboardOnly(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): Promise<void> {
     const world = backend.world;
     const config = world.resources.get(SwarmConfig);
@@ -547,6 +631,7 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     expect(driver.menuOpen(), `${backend.label}: clicking the title SETTINGS button opens the menu`);
     driver.click(driver.button(SwarmSettingAction.Open));
     expect(driver.menuCount() === SINGLE_MENU, `${backend.label}: only one menu opens at a time`);
+    exerciseTooltips(driver, backend, isCells);
 
     const livesSlider = driver.valueOf(LIVES_FIELD);
     const livesSetting = driver.settingOf(livesSlider)!;
@@ -610,10 +695,10 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     expect(config.waves.enemySpeedJitterFraction === scrubbedJitter && driver.shownValue(JITTER_FIELD) === scrubbedJitter.toFixed(jitterSetting.decimals) && driver.focused() !== jitterField,
         `${backend.label}: dragging the unfocused jitter field sideways scrubs it ${SCRUB_STEPS} steps and leaves it unfocused (${config.waves.enemySpeedJitterFraction}, shown ${driver.shownValue(JITTER_FIELD)})`);
 
-    driver.click(driver.button(SwarmSettingAction.Reset));
+    exerciseResetConfirm(driver, backend, isCells);
     const reset = watchedValues(config);
     expect(reset.startLives === original.startLives && reset.jitter === original.jitter && reset.randomSeed === original.randomSeed,
-        `${backend.label}: RESET restores the asset values (lives ${reset.startLives}, jitter ${reset.jitter}, seed ${reset.randomSeed})`);
+        `${backend.label}: RESET then the modal's RESET restores the asset values (lives ${reset.startLives}, jitter ${reset.jitter}, seed ${reset.randomSeed})`);
     expect(driver.shownValue(LIVES_FIELD) === String(original.startLives) && driver.shownValue(SEED_FIELD) === String(original.randomSeed),
         `${backend.label}: RESET refreshes the shown values (${driver.shownValue(LIVES_FIELD)}, ${driver.shownValue(SEED_FIELD)})`);
 
@@ -621,6 +706,9 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     await pendingWorkSettled();
     driver.step(SETTLE_FRAMES);
     expect(state.phase === SwarmPhase.Title && driver.menuOpen(), `${backend.label}: Enter while the menu is open does not start a game (${state.phase})`);
+    expect(driver.modalCount() === ONE_OPEN, `${backend.label}: Enter on the focused RESET opens the confirmation again`);
+    driver.tap(Key.Escape);
+    expect(driver.modalCount() === NOT_OPEN && driver.menuOpen(), `${backend.label}: Esc closes the confirmation and keeps the menu open`);
 
     driver.tap(Key.Escape);
     expect(!driver.menuOpen() && backend.platform.quitCount === 0, `${backend.label}: Esc closes the menu instead of quitting (quits ${backend.platform.quitCount})`);

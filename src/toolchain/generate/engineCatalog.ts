@@ -142,6 +142,9 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_NUMBER_FIELD_SCHEMA_ENTRY,
             ui.UI_DROPDOWN_SCHEMA_ENTRY,
             ui.UI_POPUP_SCHEMA_ENTRY,
+            ui.UI_MODAL_SCHEMA_ENTRY,
+            ui.UI_TOOLTIP_SCHEMA_ENTRY,
+            ui.UI_HIT_TEST_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -163,11 +166,19 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_POPUP_SYSTEMS,
-        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_DROPDOWN_SYSTEMS,
         broughtBy: [ui.UI_DROPDOWN_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_MODAL_SYSTEMS,
+        broughtBy: [ui.UI_MODAL_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOOLTIP_SYSTEMS,
+        broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY],
     },
 ];
 

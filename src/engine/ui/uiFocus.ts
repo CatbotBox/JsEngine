@@ -7,6 +7,7 @@ export const POINTER_FOCUS = false;
 export class UiFocus extends Resource {
     private _focused: Entity = NULL_ENTITY;
     private _focusVisible = false;
+    private _trap: Entity = NULL_ENTITY;
 
     public get focused(): Entity {
         return this._focused;
@@ -14,6 +15,10 @@ export class UiFocus extends Resource {
 
     public get focusVisible(): boolean {
         return this._focusVisible;
+    }
+
+    public get trap(): Entity {
+        return this._trap;
     }
 
     public focus(entity: Entity, focusVisible: boolean = KEYBOARD_FOCUS): void {
@@ -24,5 +29,9 @@ export class UiFocus extends Resource {
     public blur(): void {
         this._focused = NULL_ENTITY;
         this._focusVisible = false;
+    }
+
+    public trapWithin(entity: Entity): void {
+        this._trap = entity;
     }
 }

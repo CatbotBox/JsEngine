@@ -21,6 +21,7 @@ import {UiPopup} from "./uiPopup";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
+import {UiTextField} from "./uiTextField";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -33,6 +34,7 @@ const ANCHOR_Y = 1;
 const OTHER_X = 25;
 const EMPTY_X = 35;
 const EMPTY_Y = 10;
+const TYPED_TEXT = "ab";
 const WATCHED_EVENTS: ReadonlySet<string> = new Set(["cancel", "click"]);
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
@@ -148,6 +150,18 @@ describe("UiPopupDismissSystem", () => {
         focus(opened.item);
         expect([frame(...tap(Key.Escape)), input.keyboardClaimed]).toEqual([["cancel popup"], true]);
         expect([entityManager.exists(opened.popup), focused()]).toEqual([false, "anchor"]);
+    });
+
+    test("a focused text field in the popup takes Esc to revert its edit first, and the next Esc closes the popup", () => {
+        const opened = popup();
+        const field = named("field", entityManager.createEntity("field", [new UiTextField(), fixedSize(POPUP_WIDTH, BUTTON_HEIGHT)]));
+        entityManager.setComponent(opened.popup, new Children(opened.item, field));
+        entityManager.addComponent(field, new Parent(opened.popup));
+        world.step();
+        focus(field);
+        frame({type: "text", text: TYPED_TEXT});
+        expect([frame(...tap(Key.Escape)), component(entityManager, field, UiTextField).text, entityManager.exists(opened.popup)]).toEqual([["cancel field"], "", true]);
+        expect([frame(...tap(Key.Escape)), entityManager.exists(opened.popup), focused()]).toEqual([["cancel popup"], false, "anchor"]);
     });
 
     test("a popup that ignores outside presses and Esc stays open through both", () => {

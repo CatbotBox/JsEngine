@@ -80,6 +80,22 @@ export {TYPE_AHEAD_RESET_MS} from "./uiDropdownTypeAhead";
 export {UiDropdownSystem} from "./uiDropdownSystem";
 export {UiDropdownLookSystem} from "./uiDropdownLookSystem";
 export {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
+export {UiHitTest, UI_HIT_TEST_MODES} from "./uiHitTest";
+export type {UiHitTestMode} from "./uiHitTest";
+export {UiModal} from "./uiModal";
+export {DEFAULT_MODAL_GAP, DEFAULT_MODAL_PADDING_X, UI_MODAL_COLOR_KEYS, UI_MODAL_UNITS_KEYS, UiModalStyle} from "./uiModalStyle";
+export type {UiModalColorKey, UiModalUnitsKey} from "./uiModalStyle";
+export {NOT_STACKED, UiModalStack} from "./uiModalStack";
+export {closeUiModal, modalContaining} from "./uiModalClose";
+export {UiModalSystem} from "./uiModalSystem";
+export {UiModalLookSystem} from "./uiModalLookSystem";
+export {UI_MODAL_SYSTEMS} from "./uiModalSystems";
+export {UiTooltip} from "./uiTooltip";
+export {DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, DEFAULT_TOOLTIP_PADDING_X, UiTooltipStyle} from "./uiTooltipStyle";
+export {UiTooltipSystem} from "./uiTooltipSystem";
+export {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
+export {firstTabStopWithin} from "./uiFirstTabStop";
+export {FIRST_ROOT_SLOT, isBelowTrap, lowestInputRootSlot, rootSlotOf} from "./uiInputRoots";
 export {UiKeyHandlers} from "./uiKeyHandlers";
 export type {UiKeyHandler} from "./uiKeyHandlers";
 export {UiInteractable} from "./uiInteractable";
@@ -129,6 +145,8 @@ export {
     UI_INPUT_PRIORITY,
     UI_KEYBOARD_PRIORITY,
     UI_LAYOUT_PRIORITY,
+    UI_MODAL_LOOK_PRIORITY,
+    UI_MODAL_PRIORITY,
     UI_NUMBER_FIELD_PRIORITY,
     UI_NUMBER_FIELD_TEXT_PRIORITY,
     UI_POINTER_PRIORITY,
@@ -142,6 +160,7 @@ export {
     UI_TEXT_FIELD_PRIORITY,
     UI_TOGGLE_LOOK_PRIORITY,
     UI_TOGGLE_PRIORITY,
+    UI_TOOLTIP_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -269,9 +288,11 @@ export {
     UI_DROPDOWN_STATE_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
+    UI_HIT_TEST_SCHEMA_ENTRY,
     UI_IMAGE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
+    UI_MODAL_SCHEMA_ENTRY,
     UI_NUMBER_FIELD_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_POPUP_SCHEMA_ENTRY,
@@ -288,4 +309,5 @@ export {
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
     UI_THEME_SCHEMA_ENTRY,
     UI_TOGGLE_SCHEMA_ENTRY,
+    UI_TOOLTIP_SCHEMA_ENTRY,
 } from "./schemas";

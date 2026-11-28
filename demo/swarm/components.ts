@@ -58,6 +58,8 @@ export const SwarmSettingAction = {
     Open: "open",
     Close: "close",
     Reset: "reset",
+    ConfirmReset: "confirmReset",
+    CancelReset: "cancelReset",
 } as const;
 
 export type SwarmSettingAction = typeof SwarmSettingAction[keyof typeof SwarmSettingAction];

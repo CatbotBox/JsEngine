@@ -10,7 +10,7 @@ import {CAMERA_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTR
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering/2d";
 import {PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY} from "@jsengine/engine/scene";
 import {CHILDREN_SCHEMA_ENTRY, LOCAL_POSITION_SCHEMA_ENTRY, LOCAL_TO_WORLD_SCHEMA_ENTRY, PARENT_SCHEMA_ENTRY} from "@jsengine/engine/translation";
-import {UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY, UI_BOX_SCHEMA_ENTRY, UI_BUTTON_SCHEMA_ENTRY, UI_DISPLAY_SETTINGS_SCHEMA_ENTRY, UI_DROPDOWN_SCHEMA_ENTRY, UI_FOCUSABLE_SCHEMA_ENTRY, UI_FOCUS_SCOPE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_NUMBER_FIELD_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_SLIDER_SCHEMA_ENTRY, UI_SORT_ORDER_SCHEMA_ENTRY, UI_TEXT_FIELD_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY, UI_THEME_SCHEMA_ENTRY, UI_TOGGLE_SCHEMA_ENTRY} from "@jsengine/engine/ui";
+import {UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY, UI_BOX_SCHEMA_ENTRY, UI_BUTTON_SCHEMA_ENTRY, UI_DISPLAY_SETTINGS_SCHEMA_ENTRY, UI_DROPDOWN_SCHEMA_ENTRY, UI_FOCUSABLE_SCHEMA_ENTRY, UI_FOCUS_SCOPE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_MODAL_SCHEMA_ENTRY, UI_NUMBER_FIELD_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_SLIDER_SCHEMA_ENTRY, UI_SORT_ORDER_SCHEMA_ENTRY, UI_TEXT_FIELD_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY, UI_THEME_SCHEMA_ENTRY, UI_TOGGLE_SCHEMA_ENTRY, UI_TOOLTIP_SCHEMA_ENTRY} from "@jsengine/engine/ui";
 
 export const generatedSchemas: readonly SchemaEntry[] = [
     SPRITE_IMAGE_ASSET_TYPE_ENTRY,
@@ -37,6 +37,8 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     UI_SCROLL_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
+    UI_MODAL_SCHEMA_ENTRY,
+    UI_TOOLTIP_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     LOCAL_TO_WORLD_SCHEMA_ENTRY,
@@ -77,7 +79,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
         {key: "choices", kind: "textLines"},
     ], category: "Swarm"},
     {kind: "component", ctor: SwarmSettingButton, name: "SwarmSettingButton", fields: [
-        {key: "action", kind: "enum", typeName: "SwarmSettingAction", members: [{name: "Open", value: "open"}, {name: "Close", value: "close"}, {name: "Reset", value: "reset"}]},
+        {key: "action", kind: "enum", typeName: "SwarmSettingAction", members: [{name: "Open", value: "open"}, {name: "Close", value: "close"}, {name: "Reset", value: "reset"}, {name: "ConfirmReset", value: "confirmReset"}, {name: "CancelReset", value: "cancelReset"}]},
     ], category: "Swarm"},
     {kind: "component", ctor: SwarmSettingValue, name: "SwarmSettingValue", fields: [], category: "Swarm"},
     {kind: "component", ctor: SwarmSettingsMenu, name: "SwarmSettingsMenu", fields: [], category: "Swarm"},
@@ -188,6 +190,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
         ]},
         {key: "menu", kind: "struct", typeName: "SettingsMenuConfig", create: () => new SettingsMenuConfig(), fields: [
             {key: "settingsPrefab", kind: "asset", assetType: "prefab"},
+            {key: "resetConfirmPrefab", kind: "asset", assetType: "prefab"},
         ]},
     ]},
     {kind: "resource", ctor: EnemyGrid, name: "EnemyGrid", fields: [

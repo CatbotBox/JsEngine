@@ -190,6 +190,21 @@ export const HINT = new UiPopup();
         expect([listed(withPopup, "...UI_POPUP_SYSTEMS"), listed(withPopup, "...UI_INPUT_SYSTEMS"), withPopup.includes("UI_DROPDOWN_SYSTEMS")]).toEqual([true, true, false]);
     });
 
+    test("a modal in a prefab brings the modal and UI input systems but no popup or button systems, and a popup alone brings no modal systems", () => {
+        const withModal = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiModal")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withModal, "...UI_MODAL_SYSTEMS"), listed(withModal, "...UI_INPUT_SYSTEMS"), withModal.includes("UI_POPUP_SYSTEMS"), withModal.includes("UI_BUTTON_SYSTEMS")])
+            .toEqual([true, true, false, false]);
+        const popupOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiPopup")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(popupOnly.includes("UI_MODAL_SYSTEMS")).toBe(false);
+    });
+
+    test("a tooltip in a prefab brings the tooltip, popup and UI input systems, and a button alone brings no tooltip systems", () => {
+        const withTooltip = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiTooltip", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withTooltip, "...UI_TOOLTIP_SYSTEMS"), listed(withTooltip, "...UI_POPUP_SYSTEMS"), listed(withTooltip, "...UI_INPUT_SYSTEMS")]).toEqual([true, true, true]);
+        const buttonOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiButton", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(buttonOnly.includes("UI_TOOLTIP_SYSTEMS")).toBe(false);
+    });
+
     test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
         const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
         expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);

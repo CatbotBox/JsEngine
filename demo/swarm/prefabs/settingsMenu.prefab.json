@@ -102,6 +102,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Your name on the HUD"
+        },
         "SwarmSetting": {
           "field": "pilotName",
           "kind": "Text",
@@ -186,6 +189,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Fixed seed for repeatable runs; empty picks one at random"
         },
         "SwarmSetting": {
           "field": "randomSeed",
@@ -272,6 +278,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Lives at the start of a game"
+        },
         "SwarmSetting": {
           "field": "ship.startLives",
           "kind": "Number",
@@ -335,6 +344,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How fast the ship moves"
         },
         "SwarmSetting": {
           "field": "ship.speedUnitsPerSecond",
@@ -422,6 +434,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Safe time after losing a life, in ms"
+        },
         "SwarmSetting": {
           "field": "ship.invulnerabilityMs",
           "kind": "Number",
@@ -507,6 +522,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Shots fired per second while firing"
         },
         "SwarmSetting": {
           "field": "weapon.fireRateShotsPerSecond",
@@ -594,6 +612,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "How fast bullets fly"
+        },
         "SwarmSetting": {
           "field": "weapon.bulletSpeedUnitsPerSecond",
           "kind": "Number",
@@ -679,6 +700,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Bombs at the start of a game"
         },
         "SwarmSetting": {
           "field": "bomb.startBombs",
@@ -766,6 +790,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Most bombs you can hold"
+        },
         "SwarmSetting": {
           "field": "bomb.maxBombs",
           "kind": "Number",
@@ -851,6 +878,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How far a bomb blast reaches"
         },
         "SwarmSetting": {
           "field": "bomb.radiusUnits",
@@ -938,6 +968,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Wave a new game starts at"
+        },
         "SwarmSetting": {
           "field": "waves.firstWave",
           "kind": "Number",
@@ -1023,6 +1056,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Pause between waves, in ms"
         },
         "SwarmSetting": {
           "field": "waves.intermissionMs",
@@ -1110,6 +1146,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "How much enemy speeds vary"
+        },
         "SwarmSetting": {
           "field": "waves.enemySpeedJitterFraction",
           "kind": "Number",
@@ -1196,6 +1235,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Size of the menus and HUD"
+        },
         "SwarmSetting": {
           "field": "uiScale",
           "kind": "Number",
@@ -1281,6 +1323,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Draw text with the pixel font or the host font"
         },
         "SwarmSetting": {
           "field": "glyphSource",

@@ -31,6 +31,10 @@ import {UiDropdown} from "../../engine/ui/uiDropdown";
 import {UI_DROPDOWN_SYSTEMS} from "../../engine/ui/uiDropdownSystems";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
 import {builtInUiTheme} from "../../engine/ui/uiTheme";
+import {UiModal} from "../../engine/ui/uiModal";
+import {UI_MODAL_SYSTEMS} from "../../engine/ui/uiModalSystems";
+import {UiTooltip} from "../../engine/ui/uiTooltip";
+import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -549,5 +553,78 @@ describe("UiCellPassSystem dropdowns", () => {
         const style = builtInUiTheme().dropdown;
         const highlighted = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW), plain = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW + 1);
         expect([highlighted.background, highlighted.foreground, plain.background]).toEqual([style.highlightBackground, style.highlightForeground, style.popupBackground]);
+    });
+});
+
+describe("UiCellPassSystem modals and tooltips", () => {
+    const BEHIND = "behind the dialog";
+    const QUESTION = "Sure?";
+    const DIALOG_WIDTH = 10;
+    const DIALOG_HEIGHT = 4;
+    const DIALOG_LEFT = (COLUMNS - DIALOG_WIDTH) / 2;
+    const DIALOG_TOP = (ROWS - DIALOG_HEIGHT) / 2;
+    const HELP = "help";
+    const HELP_TIP = "Opens help";
+    const WAIT_MS = 5000;
+    const NO_TIME_MS = 0;
+    const TIP_ROW = 1;
+
+    function renderModal(fields: Partial<UiModal>): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        em.createEntity("page", [text(BEHIND, TextColor.YELLOW)]);
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: DIALOG_WIDTH, height: DIALOG_HEIGHT});
+        const dialog = em.createEntity("dialog", [new UiBox(), new UiLayout(), size]);
+        attach(em, dialog, [em.createEntity("question", [text(QUESTION, TextColor.WHITE)])]);
+        const modal = em.createEntity("modal", [Object.assign(new UiModal(), fields)]);
+        attach(em, modal, [dialog]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    test("a modal draws its dialog centred in the theme style over a see-through backdrop", () => {
+        const frame = renderModal({});
+        const rows = screenRows(frame);
+        expect(rows[0].startsWith(BEHIND)).toBe(true);
+        expect(rows.slice(DIALOG_TOP, DIALOG_TOP + DIALOG_HEIGHT).map(row => row.slice(DIALOG_LEFT, DIALOG_LEFT + DIALOG_WIDTH))).toEqual([
+            "┌────────┐",
+            "│ Sure?  │",
+            "│        │",
+            "└────────┘",
+        ]);
+        expect(cellAt(frame, DIALOG_LEFT + DIALOG_WIDTH - 2, DIALOG_TOP + 2).background).toBe(builtInUiTheme().modal.background);
+    });
+
+    test("a coloured backdrop covers every root below the modal", () => {
+        const frame = renderModal({backdrop: TextColor.BLUE});
+        expect([cellAt(frame, 0, 0).glyph, cellAt(frame, 0, 0).background, cellAt(frame, COLUMNS - 1, ROWS - 1).background]).toEqual([BLANK_GLYPH, TextColor.BLUE, TextColor.BLUE]);
+    });
+
+    test("a tooltip draws below its node in the theme colours after the hover delay", () => {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        attach(em, root, [em.createEntity(HELP, [text(HELP, TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        const input = world.resources.getOrCreate(Input);
+        input.enqueue({type: "pointerMove", x: 1, y: 0, ...NO_MODIFIERS});
+        world.step(NO_TIME_MS);
+        world.step(WAIT_MS);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step(NO_TIME_MS);
+        const frame = presenter.lastFrame!;
+        expect(screenRows(frame)[TIP_ROW].slice(0, HELP_TIP.length + 2)).toBe(` ${HELP_TIP} `);
+        const style = builtInUiTheme().tooltip;
+        const tipCell = cellAt(frame, 1, TIP_ROW);
+        expect([tipCell.background, tipCell.foreground]).toEqual([style.background, style.foreground]);
     });
 });

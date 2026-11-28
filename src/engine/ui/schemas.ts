@@ -14,9 +14,12 @@ import {UiDropdownState} from "./uiDropdownState";
 import {UiDropdownStyle} from "./uiDropdownStyle";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
+import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
 import {UiImage} from "./uiImage";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
+import {UiModal} from "./uiModal";
+import {UiModalStyle} from "./uiModalStyle";
 import {UiNumberField} from "./uiNumberField";
 import {UiOffset} from "./uiOffset";
 import {UI_POPUP_PLACEMENTS, UiPopup} from "./uiPopup";
@@ -35,6 +38,8 @@ import {UiTextFieldState} from "./uiTextFieldState";
 import {UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
 import {UI_TOGGLE_LOOK_CHOICES, UiToggle} from "./uiToggle";
 import {UI_TOGGLE_LOOKS, UiToggleStyle} from "./uiToggleStyle";
+import {UiTooltip} from "./uiTooltip";
+import {UiTooltipStyle} from "./uiTooltipStyle";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -166,6 +171,33 @@ export const UI_POPUP_SCHEMA_ENTRY: SchemaEntry = {
         .boolean("dismissOnOutsidePress").boolean("dismissOnEscape").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
+function modalStyleFields(): readonly FieldSchema[] {
+    return structFields<UiModalStyle>().textColor("backdrop").textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+        .number("cornerRadius").number("paddingX").number("paddingY").number("gap").build();
+}
+
+export const UI_MODAL_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiModal, "UiModal").boolean("dismissOnEscape").boolean("dismissOnBackdropPress").textColor("backdrop").textColor("background")
+        .enum("border", UI_BUTTON_BORDERS).textColor("borderColor").nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").nullableNumber("gap")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+function tooltipStyleFields(): readonly FieldSchema[] {
+    return structFields<UiTooltipStyle>().textColor("background").textColor("foreground").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+        .number("paddingX").number("paddingY").number("delaySeconds").number("maxWidth", UNCAPPED_SIZE).build();
+}
+
+export const UI_TOOLTIP_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTooltip, "UiTooltip").string("text").nullableNumber("delaySeconds").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiHitTest, "UiHitTest").enum("mode", UI_HIT_TEST_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
 export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTheme, UI_THEME_RESOURCE_NAME)
@@ -173,6 +205,8 @@ export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
         .struct("toggle", toggleStyleFields(), {typeName: "UiToggleStyle", create: () => new UiToggleStyle()})
         .struct("slider", sliderStyleFields(), {typeName: "UiSliderStyle", create: () => new UiSliderStyle()})
         .struct("dropdown", dropdownStyleFields(), {typeName: "UiDropdownStyle", create: () => new UiDropdownStyle()})
+        .struct("modal", modalStyleFields(), {typeName: "UiModalStyle", create: () => new UiModalStyle()})
+        .struct("tooltip", tooltipStyleFields(), {typeName: "UiTooltipStyle", create: () => new UiTooltipStyle()})
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

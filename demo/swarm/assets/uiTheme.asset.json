@@ -68,6 +68,34 @@
       },
       "optionPaddingX": 1,
       "maxVisibleRows": 6
+    },
+    "modal": {
+      "backdrop": "default",
+      "background": {
+        "palette": 0
+      },
+      "border": "double",
+      "borderColor": {
+        "palette": 14
+      },
+      "cornerRadius": 0,
+      "paddingX": 2,
+      "paddingY": 0,
+      "gap": 1
+    },
+    "tooltip": {
+      "background": {
+        "palette": 8
+      },
+      "foreground": {
+        "palette": 15
+      },
+      "border": "none",
+      "borderColor": "default",
+      "paddingX": 1,
+      "paddingY": 0,
+      "delaySeconds": 0.6,
+      "maxWidth": 36
     }
   }
 }

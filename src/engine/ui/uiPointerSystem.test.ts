@@ -20,6 +20,7 @@ import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
+import {UiHitTest} from "./uiHitTest";
 import {UiHost} from "./uiHost";
 import {UiImage} from "./uiImage";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -279,6 +280,20 @@ describe("UiPointerSystem", () => {
         settle();
         expect(frame(down(6, 1), up(6, 1))).toEqual(["pointerEnter front", "click front"]);
         expect(frame(down(2, 1), up(2, 1))).toEqual(["pointerLeave front", "pointerEnter back", "click back"]);
+    });
+
+    test("UiHitTest always makes an undrawn node catch the pointer, and never lets it through a node and everything inside", () => {
+        const back = button("back", {x: 0, y: 0, width: 10, height: 3});
+        rootWith("backRoot", {sortOrder: 0}, [back]);
+        const blocker = named("blocker", [...placed({x: 0, y: 0, width: 4, height: 3}), Object.assign(new UiHitTest(), {mode: "always"})]);
+        rootWith("blockerRoot", {sortOrder: 1}, [blocker]);
+        const glassButton = button("glassButton", {x: 0, y: 0, width: 2, height: 1});
+        const glass = named("glass", [...placed({x: 5, y: 0, width: 5, height: 3}), filled(), Object.assign(new UiHitTest(), {mode: "never"})]);
+        attach(entityManager, glass, [glassButton]);
+        rootWith("glassRoot", {sortOrder: 2}, [glass]);
+        settle();
+        expect(frame(down(1, 1), up(1, 1))).toEqual([]);
+        expect(frame(down(6, 0), up(6, 0))).toEqual(["pointerEnter back", "click back"]);
     });
 
     test("each event goes to the nearest ancestor of the origin that declared interest in it", () => {

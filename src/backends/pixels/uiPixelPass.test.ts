@@ -35,6 +35,14 @@ import type {UiToggleLookChoice} from "../../engine/ui/uiToggle";
 import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/uiToggleSystems";
 import {UiSlider} from "../../engine/ui/uiSlider";
 import {UI_SLIDER_SYSTEMS} from "../../engine/ui/uiSliderSystems";
+import {UiModal} from "../../engine/ui/uiModal";
+import {UI_MODAL_SYSTEMS} from "../../engine/ui/uiModalSystems";
+import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
+import {builtInUiTheme} from "../../engine/ui/uiTheme";
+import {UiTooltip} from "../../engine/ui/uiTooltip";
+import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
+import {Input} from "../../engine/input/input";
+import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
@@ -613,5 +621,62 @@ describe("UiPixelPassSystem sliders", () => {
     test("the thumb moves to the first column at the minimum", () => {
         const frame = renderSlider(0);
         expect([solidAt(frame, FILLED_COLUMN, RED_RGB), glyphMatchesFont(frame, "\u2591", (FILLED_COLUMN + 1) * UNIT_WIDTH_PX, 0, BLUE_RGB, BACKGROUND_RGB)]).toEqual([true, true]);
+    });
+});
+
+describe("UiPixelPassSystem modals and tooltips", () => {
+    const WHITE_RGB = resolveTextColorRgb(TextColor.WHITE, BACKGROUND_RGB);
+    const DIALOG_WIDTH = 10;
+    const DIALOG_HEIGHT = 4;
+    const DIALOG_LEFT = 10;
+    const DIALOG_TOP = 3;
+    const QUESTION_COLUMN = DIALOG_LEFT + 2;
+    const QUESTION_ROW = DIALOG_TOP + 1;
+    const HELP_TIP = "Opens help";
+    const WAIT_MS = 5000;
+    const NO_TIME_MS = 0;
+    const TIP_ROW = 1;
+    const TIP_TEXT_COLUMN = 1;
+
+    function renderModal(fields: Partial<UiModal>): PixelFrame {
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
+            em.createEntity("page", [uiScale(1), text("behind", TextColor.YELLOW)]);
+            const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: DIALOG_WIDTH, height: DIALOG_HEIGHT});
+            const dialog = em.createEntity("dialog", [new UiBox(), new UiLayout(), size]);
+            attach(em, dialog, [em.createEntity("question", [text("Sure?", TextColor.WHITE)])]);
+            const modal = em.createEntity("modal", [uiScale(1), Object.assign(new UiModal(), fields)]);
+            attach(em, modal, [dialog]);
+        }).frame;
+    }
+
+    test("a modal draws its dialog centred over a see-through backdrop, and a coloured backdrop covers the roots below", () => {
+        const dialogRgb = resolveTextColorRgb(builtInUiTheme().modal.background, BACKGROUND_RGB);
+        const clear = renderModal({});
+        expect(glyphMatchesFont(clear, "b", 0, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(glyphMatchesFont(clear, "S", QUESTION_COLUMN * UNIT_WIDTH_PX, QUESTION_ROW * UNIT_HEIGHT_PX, WHITE_RGB, dialogRgb)).toBe(true);
+        const covered = renderModal({backdrop: TextColor.BLUE});
+        expect([...rgbsIn(covered, 0, 0, UNIT_WIDTH_PX, UNIT_HEIGHT_PX)]).toEqual([BLUE_RGB]);
+    });
+
+    test("a tooltip draws its text below its node in the theme colours after the hover delay", () => {
+        const presenter = new MemoryPixelPresenter(SIZE);
+        const world = new World({platform: new MemoryPlatform()});
+        installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [uiScale(1), rootLayout]);
+        attach(em, root, [em.createEntity("help", [text("help", TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        world.resources.getOrCreate(Input).enqueue({type: "pointerMove", x: 1, y: 0, ...NO_MODIFIERS});
+        world.step(NO_TIME_MS);
+        world.step(WAIT_MS);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step(NO_TIME_MS);
+        const style = builtInUiTheme().tooltip;
+        const backgroundRgb = resolveTextColorRgb(style.background, BACKGROUND_RGB), foregroundRgb = resolveTextColorRgb(style.foreground, BACKGROUND_RGB);
+        expect(glyphMatchesFont(presenter.lastFrame!, "O", TIP_TEXT_COLUMN * UNIT_WIDTH_PX, TIP_ROW * UNIT_HEIGHT_PX, foregroundRgb, backgroundRgb)).toBe(true);
     });
 });
