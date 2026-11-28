@@ -2,7 +2,7 @@ import {AABB_STRIDE} from "../../datatypes/aabb";
 import {BvhNodes} from "./bvhNodes";
 import {BvhTraversal} from "./bvhTraversal";
 import {insertLeaf, removeLeaf} from "./leafEdits";
-import {writeMortonCodes} from "./morton";
+import {MORTON_CODE_BITS, writeMortonCodes} from "./morton";
 import type {PairList} from "./pairList";
 import {NO_ROOT, PlocBuilder} from "./plocBuilder";
 import {RadixSorter} from "./radixSort";
@@ -22,7 +22,7 @@ const GROWTH_FACTOR = 2;
 export class ClusteredBvh {
     public readonly nodes = new BvhNodes();
     public readonly order = new RefitOrder();
-    private readonly sorter = new RadixSorter();
+    private readonly sorter = new RadixSorter(MORTON_CODE_BITS);
     private readonly traversal = new BvhTraversal();
     private readonly ploc: PlocBuilder;
     private root = NO_ROOT;
