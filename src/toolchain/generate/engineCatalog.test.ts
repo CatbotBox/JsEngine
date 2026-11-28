@@ -2,19 +2,35 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by UiButton or UiToggle, and the toggle systems by UiToggle alone", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, and each widget's systems by its own component", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
-                broughtBy: ["UiInteractable", "UiButton", "UiToggle", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiBlocksGameInput"],
+                broughtBy: ["UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown", "UiPopup", "UiBlocksGameInput"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
-                broughtBy: ["UiButton", "UiToggle"],
+                broughtBy: ["UiButton", "UiToggle", "UiSlider", "UiDropdown"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TOGGLE_SYSTEMS"},
                 broughtBy: ["UiToggle"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_SLIDER_SYSTEMS"},
+                broughtBy: ["UiSlider"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_NUMBER_FIELD_SYSTEMS"},
+                broughtBy: ["UiNumberField"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_POPUP_SYSTEMS"},
+                broughtBy: ["UiPopup", "UiDropdown"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_DROPDOWN_SYSTEMS"},
+                broughtBy: ["UiDropdown"],
             },
         ]);
     });

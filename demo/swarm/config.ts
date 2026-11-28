@@ -1,6 +1,8 @@
 import {Resource} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
+import {UI_GLYPH_SOURCES} from "@jsengine/engine/ui";
+import type {UiGlyphSourceKind} from "@jsengine/engine/ui";
 
 export const MS_PER_SECOND = 1000;
 export const SWARM_CONFIG_FILE = "assets/config.asset.json";
@@ -121,7 +123,7 @@ export class SettingsMenuConfig {
 export class SwarmConfig extends Resource {
     public pilotName = "";
     public uiScale = 1;
-    public smoothText = true;
+    public glyphSource: UiGlyphSourceKind = UI_GLYPH_SOURCES.host;
     public randomSeed: Int | undefined = undefined;
     public maxSimulationStepMs = 0;
     public arena = new ArenaConfig();

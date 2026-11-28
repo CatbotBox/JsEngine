@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 242 modules, 287529 bytes minified
+demo/2d terminal cells main: 242 modules, 287533 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -275,7 +275,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 238 modules, 281030 bytes minified
+demo/2d web cells worker: 238 modules, 281034 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -534,7 +534,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 240 modules, 280755 bytes minified
+demo/2d web pixels worker: 240 modules, 280777 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -795,7 +795,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 269 modules, 331717 bytes minified
+demo/2d web gpu worker: 269 modules, 331721 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1065,7 +1065,7 @@ demo/2d web gpu worker: 269 modules, 331717 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 277 modules, 373580 bytes minified
+demo/3d terminal cells main: 277 modules, 373594 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1376,7 +1376,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 273 modules, 366860 bytes minified
+demo/3d web cells worker: 273 modules, 366874 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1670,7 +1670,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 275 modules, 366241 bytes minified
+demo/3d web pixels worker: 275 modules, 366269 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1966,7 +1966,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 310 modules, 443711 bytes minified
+demo/3d web gpu worker: 310 modules, 443715 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2277,7 +2277,7 @@ demo/3d web gpu worker: 310 modules, 443711 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 298 modules, 368443 bytes minified
+demo/swarm terminal cells main: 340 modules, 396721 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2497,6 +2497,22 @@ demo/swarm terminal cells main: 298 modules, 368443 bytes minified
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropdown.ts
+  src/engine/ui/uiDropdownDrawer.ts
+  src/engine/ui/uiDropdownIndicator.ts
+  src/engine/ui/uiDropdownKeys.ts
+  src/engine/ui/uiDropdownLookSystem.ts
+  src/engine/ui/uiDropdownNavigation.ts
+  src/engine/ui/uiDropdownOptions.ts
+  src/engine/ui/uiDropdownPopup.ts
+  src/engine/ui/uiDropdownSelection.ts
+  src/engine/ui/uiDropdownState.ts
+  src/engine/ui/uiDropdownStyle.ts
+  src/engine/ui/uiDropdownSystem.ts
+  src/engine/ui/uiDropdownSystems.ts
+  src/engine/ui/uiDropdownTarget.ts
+  src/engine/ui/uiDropdownTypeAhead.ts
+  src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
@@ -2507,18 +2523,36 @@ demo/swarm terminal cells main: 298 modules, 368443 bytes minified
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
+  src/engine/ui/uiInputTarget.ts
   src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyHandlers.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiNumberField.ts
+  src/engine/ui/uiNumberFieldKeys.ts
+  src/engine/ui/uiNumberFieldSystem.ts
+  src/engine/ui/uiNumberFieldSystems.ts
+  src/engine/ui/uiNumberFieldText.ts
+  src/engine/ui/uiNumberFieldTextSystem.ts
+  src/engine/ui/uiNumberValue.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -2532,6 +2566,14 @@ demo/swarm terminal cells main: 298 modules, 368443 bytes minified
   src/engine/ui/uiScrollbarDraw.ts
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
+  src/engine/ui/uiSlider.ts
+  src/engine/ui/uiSliderDrawer.ts
+  src/engine/ui/uiSliderKeys.ts
+  src/engine/ui/uiSliderLookSystem.ts
+  src/engine/ui/uiSliderStyle.ts
+  src/engine/ui/uiSliderSystem.ts
+  src/engine/ui/uiSliderSystems.ts
+  src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
@@ -2609,7 +2651,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 294 modules, 361946 bytes minified
+demo/swarm web cells worker: 336 modules, 390205 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2829,6 +2871,22 @@ demo/swarm web cells worker: 294 modules, 361946 bytes minified
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropdown.ts
+  src/engine/ui/uiDropdownDrawer.ts
+  src/engine/ui/uiDropdownIndicator.ts
+  src/engine/ui/uiDropdownKeys.ts
+  src/engine/ui/uiDropdownLookSystem.ts
+  src/engine/ui/uiDropdownNavigation.ts
+  src/engine/ui/uiDropdownOptions.ts
+  src/engine/ui/uiDropdownPopup.ts
+  src/engine/ui/uiDropdownSelection.ts
+  src/engine/ui/uiDropdownState.ts
+  src/engine/ui/uiDropdownStyle.ts
+  src/engine/ui/uiDropdownSystem.ts
+  src/engine/ui/uiDropdownSystems.ts
+  src/engine/ui/uiDropdownTarget.ts
+  src/engine/ui/uiDropdownTypeAhead.ts
+  src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
@@ -2839,18 +2897,36 @@ demo/swarm web cells worker: 294 modules, 361946 bytes minified
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
+  src/engine/ui/uiInputTarget.ts
   src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyHandlers.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiNumberField.ts
+  src/engine/ui/uiNumberFieldKeys.ts
+  src/engine/ui/uiNumberFieldSystem.ts
+  src/engine/ui/uiNumberFieldSystems.ts
+  src/engine/ui/uiNumberFieldText.ts
+  src/engine/ui/uiNumberFieldTextSystem.ts
+  src/engine/ui/uiNumberValue.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -2864,6 +2940,14 @@ demo/swarm web cells worker: 294 modules, 361946 bytes minified
   src/engine/ui/uiScrollbarDraw.ts
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
+  src/engine/ui/uiSlider.ts
+  src/engine/ui/uiSliderDrawer.ts
+  src/engine/ui/uiSliderKeys.ts
+  src/engine/ui/uiSliderLookSystem.ts
+  src/engine/ui/uiSliderStyle.ts
+  src/engine/ui/uiSliderSystem.ts
+  src/engine/ui/uiSliderSystems.ts
+  src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
@@ -2924,7 +3008,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 297 modules, 362192 bytes minified
+demo/swarm web pixels worker: 339 modules, 390452 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3147,6 +3231,22 @@ demo/swarm web pixels worker: 297 modules, 362192 bytes minified
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropdown.ts
+  src/engine/ui/uiDropdownDrawer.ts
+  src/engine/ui/uiDropdownIndicator.ts
+  src/engine/ui/uiDropdownKeys.ts
+  src/engine/ui/uiDropdownLookSystem.ts
+  src/engine/ui/uiDropdownNavigation.ts
+  src/engine/ui/uiDropdownOptions.ts
+  src/engine/ui/uiDropdownPopup.ts
+  src/engine/ui/uiDropdownSelection.ts
+  src/engine/ui/uiDropdownState.ts
+  src/engine/ui/uiDropdownStyle.ts
+  src/engine/ui/uiDropdownSystem.ts
+  src/engine/ui/uiDropdownSystems.ts
+  src/engine/ui/uiDropdownTarget.ts
+  src/engine/ui/uiDropdownTypeAhead.ts
+  src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
@@ -3157,18 +3257,36 @@ demo/swarm web pixels worker: 297 modules, 362192 bytes minified
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
+  src/engine/ui/uiInputTarget.ts
   src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyHandlers.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiNumberField.ts
+  src/engine/ui/uiNumberFieldKeys.ts
+  src/engine/ui/uiNumberFieldSystem.ts
+  src/engine/ui/uiNumberFieldSystems.ts
+  src/engine/ui/uiNumberFieldText.ts
+  src/engine/ui/uiNumberFieldTextSystem.ts
+  src/engine/ui/uiNumberValue.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -3182,6 +3300,14 @@ demo/swarm web pixels worker: 297 modules, 362192 bytes minified
   src/engine/ui/uiScrollbarDraw.ts
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
+  src/engine/ui/uiSlider.ts
+  src/engine/ui/uiSliderDrawer.ts
+  src/engine/ui/uiSliderKeys.ts
+  src/engine/ui/uiSliderLookSystem.ts
+  src/engine/ui/uiSliderStyle.ts
+  src/engine/ui/uiSliderSystem.ts
+  src/engine/ui/uiSliderSystems.ts
+  src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
@@ -3242,7 +3368,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 327 modules, 413379 bytes minified
+demo/swarm web gpu worker: 369 modules, 441664 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3494,6 +3620,22 @@ demo/swarm web gpu worker: 327 modules, 413379 bytes minified
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropdown.ts
+  src/engine/ui/uiDropdownDrawer.ts
+  src/engine/ui/uiDropdownIndicator.ts
+  src/engine/ui/uiDropdownKeys.ts
+  src/engine/ui/uiDropdownLookSystem.ts
+  src/engine/ui/uiDropdownNavigation.ts
+  src/engine/ui/uiDropdownOptions.ts
+  src/engine/ui/uiDropdownPopup.ts
+  src/engine/ui/uiDropdownSelection.ts
+  src/engine/ui/uiDropdownState.ts
+  src/engine/ui/uiDropdownStyle.ts
+  src/engine/ui/uiDropdownSystem.ts
+  src/engine/ui/uiDropdownSystems.ts
+  src/engine/ui/uiDropdownTarget.ts
+  src/engine/ui/uiDropdownTypeAhead.ts
+  src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
@@ -3504,18 +3646,36 @@ demo/swarm web gpu worker: 327 modules, 413379 bytes minified
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
   src/engine/ui/uiInputSystems.ts
+  src/engine/ui/uiInputTarget.ts
   src/engine/ui/uiInteractable.ts
+  src/engine/ui/uiKeyHandlers.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
+  src/engine/ui/uiNumberField.ts
+  src/engine/ui/uiNumberFieldKeys.ts
+  src/engine/ui/uiNumberFieldSystem.ts
+  src/engine/ui/uiNumberFieldSystems.ts
+  src/engine/ui/uiNumberFieldText.ts
+  src/engine/ui/uiNumberFieldTextSystem.ts
+  src/engine/ui/uiNumberValue.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -3529,6 +3689,14 @@ demo/swarm web gpu worker: 327 modules, 413379 bytes minified
   src/engine/ui/uiScrollbarDraw.ts
   src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
+  src/engine/ui/uiSlider.ts
+  src/engine/ui/uiSliderDrawer.ts
+  src/engine/ui/uiSliderKeys.ts
+  src/engine/ui/uiSliderLookSystem.ts
+  src/engine/ui/uiSliderStyle.ts
+  src/engine/ui/uiSliderSystem.ts
+  src/engine/ui/uiSliderSystems.ts
+  src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts

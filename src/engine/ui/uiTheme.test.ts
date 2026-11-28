@@ -8,12 +8,16 @@ import {dataAssetsOf} from "../scene/dataAssets";
 import {registerSchemaEntries} from "../scene/schemaEntries";
 import {UI_THEME_SCHEMA_ENTRY} from "./schemas";
 import {UiButtonStyle} from "./uiButtonStyle";
+import {DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, UiDropdownStyle} from "./uiDropdownStyle";
+import {DEFAULT_SLIDER_TRACK_COLUMNS, UiSliderStyle} from "./uiSliderStyle";
 import {builtInUiTheme, UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
 import {UiToggleStyle} from "./uiToggleStyle";
 
 const THEME_PATH = "assets/uiTheme.asset.json";
 const THEMED_PALETTE = 14;
 const THEMED_RADIUS = 1;
+const THEMED_TRACK_COLUMNS = 9;
+const THEMED_VISIBLE_ROWS = 5;
 
 describe("UiTheme", () => {
     test("the built-in button style shows hover, press and keyboard focus on a single border with room beside the label", () => {
@@ -49,5 +53,37 @@ describe("UiTheme", () => {
         expect([loaded.toggle.look, loaded.toggle.onColor, loaded.toggle.offColor]).toEqual(["switch", toggle.onColor, toggle.offColor]);
         expect(loaded.toggle).toBeInstanceOf(UiToggleStyle);
         expect(loaded.button).toEqual(new UiButtonStyle());
+    });
+
+    test("the built-in slider style sets a track width with distinct track and thumb colours, and a data asset sets only the slider fields it names", () => {
+        const slider = builtInUiTheme().slider;
+        expect([slider.trackColumns, TextColor.isDefault(slider.trackColor), TextColor.isDefault(slider.thumbColor), slider.trackColor === slider.thumbColor])
+            .toEqual([DEFAULT_SLIDER_TRACK_COLUMNS, false, false, false]);
+        const fields = {slider: {trackColumns: THEMED_TRACK_COLUMNS, fillColor: {palette: THEMED_PALETTE}}};
+        const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: UI_THEME_RESOURCE_NAME, fields});
+        const world = new World({platform: new MemoryPlatform({files: {[THEME_PATH]: text}})});
+        const registry = new ComponentSchemaRegistry();
+        registerSchemaEntries(registry, [UI_THEME_SCHEMA_ENTRY]);
+        const loaded = dataAssetsOf(world, registry).load(THEME_PATH, UiTheme);
+        expect([loaded.slider.trackColumns, loaded.slider.fillColor, loaded.slider.trackColor, loaded.slider.thumbColor])
+            .toEqual([THEMED_TRACK_COLUMNS, TextColor.palette(THEMED_PALETTE), slider.trackColor, slider.thumbColor]);
+        expect(loaded.slider).toBeInstanceOf(UiSliderStyle);
+        expect(loaded.toggle).toEqual(new UiToggleStyle());
+    });
+
+    test("the built-in dropdown style draws a filled popup with a distinct highlight, and a data asset sets only the dropdown fields it names", () => {
+        const dropdown = builtInUiTheme().dropdown;
+        expect([dropdown.indicator, dropdown.maxVisibleRows, TextColor.isDefault(dropdown.popupBackground), dropdown.highlightBackground === dropdown.popupBackground])
+            .toEqual([DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, false, false]);
+        const fields = {dropdown: {indicator: "v", maxVisibleRows: THEMED_VISIBLE_ROWS, highlightBackground: {palette: THEMED_PALETTE}}};
+        const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: UI_THEME_RESOURCE_NAME, fields});
+        const world = new World({platform: new MemoryPlatform({files: {[THEME_PATH]: text}})});
+        const registry = new ComponentSchemaRegistry();
+        registerSchemaEntries(registry, [UI_THEME_SCHEMA_ENTRY]);
+        const loaded = dataAssetsOf(world, registry).load(THEME_PATH, UiTheme);
+        expect([loaded.dropdown.indicator, loaded.dropdown.maxVisibleRows, loaded.dropdown.highlightBackground, loaded.dropdown.popupBorder])
+            .toEqual(["v", THEMED_VISIBLE_ROWS, TextColor.palette(THEMED_PALETTE), dropdown.popupBorder]);
+        expect(loaded.dropdown).toBeInstanceOf(UiDropdownStyle);
+        expect(loaded.slider).toEqual(new UiSliderStyle());
     });
 });

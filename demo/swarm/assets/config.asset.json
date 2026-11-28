@@ -5,7 +5,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
-    "smoothText": true,
+    "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {

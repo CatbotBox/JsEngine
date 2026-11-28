@@ -25,6 +25,12 @@ import {UI_BUTTON_SYSTEMS} from "../../engine/ui/uiButtonSystems";
 import {UiToggle} from "../../engine/ui/uiToggle";
 import type {UiToggleLookChoice} from "../../engine/ui/uiToggle";
 import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/uiToggleSystems";
+import {UiSlider} from "../../engine/ui/uiSlider";
+import {UI_SLIDER_SYSTEMS} from "../../engine/ui/uiSliderSystems";
+import {UiDropdown} from "../../engine/ui/uiDropdown";
+import {UI_DROPDOWN_SYSTEMS} from "../../engine/ui/uiDropdownSystems";
+import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
+import {builtInUiTheme} from "../../engine/ui/uiTheme";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -443,5 +449,105 @@ describe("UiCellPassSystem toggles", () => {
     test("a switch draws its knob on the right when on and on the left when off", () => {
         expect(shownRow(renderToggle("switch", true))).toBe("( \u2588) On");
         expect(shownRow(renderToggle("switch", false))).toBe("(\u2588 ) On");
+    });
+});
+
+describe("UiCellPassSystem sliders", () => {
+    const SLIDER_LABEL = "4";
+    const LAST_VALUE = 9;
+    const SHOWN_COLUMNS = 14;
+    const THUMB_COLUMN = 5;
+    const LABEL_COLUMN = 13;
+    const POSITIONS = 10;
+    const FILLED = "\u2588";
+    const EMPTY = "\u2591";
+
+    function renderSlider(value: number): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_SLIDER_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const slider = Object.assign(new UiSlider(), {value, min: 0, max: LAST_VALUE, fillColor: TextColor.GREEN, trackColor: TextColor.BLUE, thumbColor: TextColor.RED});
+        const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+        attach(em, root, [em.createEntity("slider", [slider, button, text(SLIDER_LABEL, TextColor.DEFAULT)])]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    function shownRow(frame: CellFrame): string {
+        return screenRows(frame)[0].slice(0, SHOWN_COLUMNS);
+    }
+
+    test("a slider writes its caps and empty part in the track colour, its filled part and thumb in theirs, then a gap and its label", () => {
+        const frame = renderSlider(4);
+        expect(shownRow(frame)).toBe(`[${FILLED.repeat(THUMB_COLUMN)}${EMPTY.repeat(POSITIONS - THUMB_COLUMN)}] ${SLIDER_LABEL}`);
+        const colours = [0, 1, THUMB_COLUMN, THUMB_COLUMN + 1, LABEL_COLUMN].map(column => cellAt(frame, column, 0).foreground);
+        expect(colours).toEqual([TextColor.BLUE, TextColor.GREEN, TextColor.RED, TextColor.BLUE, TextColor.YELLOW]);
+    });
+
+    test("the thumb sits on the first column at the minimum and on the last at the maximum", () => {
+        expect(shownRow(renderSlider(0))).toBe(`[${FILLED}${EMPTY.repeat(POSITIONS - 1)}] ${SLIDER_LABEL}`);
+        expect(shownRow(renderSlider(LAST_VALUE))).toBe(`[${FILLED.repeat(POSITIONS)}] ${SLIDER_LABEL}`);
+    });
+});
+
+describe("UiCellPassSystem dropdowns", () => {
+    const OPTIONS = ["low", "medium", "high"];
+    const MEDIUM = 1;
+    const SHOWN_COLUMNS = 10;
+    const LIST_TOP = 1;
+    const HIGHLIGHTED_ROW = LIST_TOP + 1 + MEDIUM;
+    const LABEL_COLUMN = 2;
+    const OPEN_STEPS = 2;
+
+    function renderDropdown(opened: boolean): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const dropdown = Object.assign(new UiDropdown(), {options: OPTIONS, selected: MEDIUM});
+        const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+        const quality = em.createEntity("quality", [dropdown, button]);
+        attach(em, root, [quality]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        if (opened) {
+            world.resources.getOrCreate(UiFocus).focus(quality);
+            const input = world.resources.getOrCreate(Input);
+            input.enqueue({type: "keyDown", key: Key.Enter, repeat: false, ...NO_MODIFIERS});
+            input.enqueue({type: "keyUp", key: Key.Enter, ...NO_MODIFIERS});
+            for (let step = 0; step < OPEN_STEPS; step++) world.step();
+        }
+        return presenter.lastFrame!;
+    }
+
+    test("a closed dropdown writes its selected option, a gap and its indicator", () => {
+        const frame = renderDropdown(false);
+        expect(screenRows(frame).slice(0, LIST_TOP + 1).map(row => row.slice(0, SHOWN_COLUMNS))).toEqual(["medium ▾  ", "          "]);
+        expect(cellAt(frame, 7, 0).foreground).toBe(TextColor.YELLOW);
+    });
+
+    test("an open dropdown draws its list below it as a bordered, filled box with the selected option highlighted", () => {
+        const frame = renderDropdown(true);
+        expect(screenRows(frame).slice(0, HIGHLIGHTED_ROW + 3).map(row => row.slice(0, SHOWN_COLUMNS))).toEqual([
+            "medium ▾  ",
+            "┌────────┐",
+            "│ low    │",
+            "│ medium │",
+            "│ high   │",
+            "└────────┘",
+        ]);
+        const style = builtInUiTheme().dropdown;
+        const highlighted = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW), plain = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW + 1);
+        expect([highlighted.background, highlighted.foreground, plain.background]).toEqual([style.highlightBackground, style.highlightForeground, style.popupBackground]);
     });
 });

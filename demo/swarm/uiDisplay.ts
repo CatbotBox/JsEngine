@@ -1,5 +1,5 @@
 import {System} from "@jsengine/engine/core";
-import {UI_GLYPH_SOURCES, UiDisplaySettings} from "@jsengine/engine/ui";
+import {UiDisplaySettings} from "@jsengine/engine/ui";
 import {SwarmConfig} from "./config";
 import {UI_DISPLAY_PRIORITY} from "./frameOrder";
 
@@ -16,7 +16,7 @@ export class SwarmUiDisplaySystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(SwarmConfig);
-        const glyphSource = config.smoothText ? UI_GLYPH_SOURCES.host : UI_GLYPH_SOURCES.pixelFont;
+        const glyphSource = config.glyphSource;
         const row = this._displaySettings.tryGetSingleton({settings: UiDisplaySettings}, {includeEntity: true});
         if (row === undefined || (row.settings.scale === config.uiScale && row.settings.glyphSource === glyphSource)) return;
         const settings = this.world.entityManager.getComponent<UiDisplaySettings>(row.entity, UiDisplaySettings)!;

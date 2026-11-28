@@ -9,6 +9,7 @@ import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiShortcut} from "./uiShortcut";
 import {UI_KEYBOARD_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal} from "./uiTabOrder";
@@ -25,6 +26,7 @@ function isActivation(event: KeyDownEvent): boolean {
 export class UiKeyboardSystem extends System {
     private readonly _chords = new UiChordParser();
     private _events: UiEvents | undefined;
+    private _keyHandlers: UiKeyHandlers | undefined;
     private _fieldKeys!: UiTextFieldKeys;
 
     override systemGroup() {
@@ -50,6 +52,7 @@ export class UiKeyboardSystem extends System {
         const input = resources.getOrCreate(Input);
         const focused = resources.getOrCreate(UiFocus).focused;
         this._events = resources.getOrCreate(UiEvents);
+        this._keyHandlers = resources.tryGet(UiKeyHandlers);
         const events = input.events;
         let consumed = false;
         for (let i = 0; i < events.length; i++) {
@@ -65,7 +68,7 @@ export class UiKeyboardSystem extends System {
         const fieldKeys = this._fieldKeys;
         switch (event.type) {
             case "text":
-                return fieldKeys.typed(event.text, focused);
+                return this._keyHandlers?.typed(event.text, focused) === true || fieldKeys.typed(event.text, focused);
             case "paste":
                 return fieldKeys.pasted(event.text, focused);
             case "clipboard":
@@ -78,6 +81,7 @@ export class UiKeyboardSystem extends System {
     }
 
     private route(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
+        if (this._keyHandlers?.keyDown(event, focused) === true) return true;
         if (this._fieldKeys.keyDown(event, focused)) return true;
         const focusedNode = tree.indexOf(focused);
         if (focusedNode === NOT_IN_TREE) return this.fireGlobalShortcut(event, tree, focused);

@@ -9,16 +9,23 @@ import {UiBox} from "./uiBox";
 import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
 import {UiButtonStyle} from "./uiButtonStyle";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
+import {UiDropdown} from "./uiDropdown";
+import {UiDropdownState} from "./uiDropdownState";
+import {UiDropdownStyle} from "./uiDropdownStyle";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
 import {UiImage} from "./uiImage";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
+import {UiNumberField} from "./uiNumberField";
 import {UiOffset} from "./uiOffset";
+import {UI_POPUP_PLACEMENTS, UiPopup} from "./uiPopup";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiShortcut} from "./uiShortcut";
+import {UiSlider} from "./uiSlider";
+import {UiSliderStyle} from "./uiSliderStyle";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiState} from "./uiState";
@@ -120,11 +127,52 @@ export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
+function sliderStyleFields(): readonly FieldSchema[] {
+    return structFields<UiSliderStyle>().integer("trackColumns").textColor("fillColor").textColor("trackColor").textColor("thumbColor").build();
+}
+
+export const UI_SLIDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiSlider, "UiSlider").number("value").number("min").number("max").number("step").integer("decimals")
+        .textColor("fillColor").textColor("trackColor").textColor("thumbColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_NUMBER_FIELD_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiNumberField, "UiNumberField").number("value").number("min").number("max").number("step").integer("decimals")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+function dropdownStyleFields(): readonly FieldSchema[] {
+    return structFields<UiDropdownStyle>().string("indicator").textColor("indicatorColor").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES)
+        .textColor("popupBorderColor").textColor("optionForeground").textColor("highlightBackground").textColor("highlightForeground")
+        .number("optionPaddingX").integer("maxVisibleRows").build();
+}
+
+export const UI_DROPDOWN_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDropdown, "UiDropdown").textLines("options").integer("selected").textColor("indicatorColor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DROPDOWN_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDropdownState, "UiDropdownState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_POPUP_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPopup, "UiPopup").entity("anchor").enum("placement", UI_POPUP_PLACEMENTS).boolean("matchAnchorWidth")
+        .boolean("dismissOnOutsidePress").boolean("dismissOnEscape").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
 export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTheme, UI_THEME_RESOURCE_NAME)
         .struct("button", buttonStyleFields(), {typeName: "UiButtonStyle", create: () => new UiButtonStyle()})
         .struct("toggle", toggleStyleFields(), {typeName: "UiToggleStyle", create: () => new UiToggleStyle()})
+        .struct("slider", sliderStyleFields(), {typeName: "UiSliderStyle", create: () => new UiSliderStyle()})
+        .struct("dropdown", dropdownStyleFields(), {typeName: "UiDropdownStyle", create: () => new UiDropdownStyle()})
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

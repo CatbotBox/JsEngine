@@ -1,7 +1,6 @@
 export type SettingValue = number | undefined;
 
 const PATH_SEPARATOR = ".";
-const DECIMAL_BASE = 10;
 const NUMBER_FIELD = "number";
 const TEXT_FIELD = "text";
 const SWITCH_FIELD = "on/off";
@@ -69,17 +68,4 @@ export function readSwitchSetting(root: object, path: string, rootName: string):
 export function writeSwitchSetting(root: object, path: string, rootName: string, value: boolean): void {
     const {holder, key} = resolveField(root, path, rootName, isSwitch, SWITCH_FIELD);
     holder[key] = value;
-}
-
-export function roundToDecimals(value: number, decimals: number): number {
-    const scale = DECIMAL_BASE ** decimals;
-    return Math.round(value * scale) / scale;
-}
-
-export function clampedSetting(value: number, min: number, max: number, decimals: number): number {
-    return Math.min(max, Math.max(min, roundToDecimals(value, decimals)));
-}
-
-export function steppedSetting(value: number, step: number, min: number, max: number, decimals: number): number {
-    return clampedSetting(value + step, min, max, decimals);
 }

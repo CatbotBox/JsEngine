@@ -1,6 +1,6 @@
+import {formattedNumber, NO_DROPDOWN_SELECTION} from "@jsengine/engine/ui";
 import {SwarmSettingKind} from "./components";
 import type {SwarmSetting} from "./components";
-import {clampedSetting} from "./settingPath";
 
 export type ShownSetting = number | string | boolean | undefined;
 
@@ -15,7 +15,7 @@ const UNSET: ParsedSetting = {valid: true, value: undefined};
 
 export function formatSetting(setting: Readonly<SwarmSetting>, value: number | string | undefined): string {
     if (typeof value === "string") return value;
-    return value === undefined ? EMPTY_TEXT : value.toFixed(setting.decimals);
+    return value === undefined ? EMPTY_TEXT : formattedNumber(value, setting.decimals);
 }
 
 export function settingIsOn(value: ShownSetting): boolean {
@@ -27,10 +27,12 @@ export function toggledSetting(setting: Readonly<SwarmSetting>, on: boolean): Sh
     return on ? setting.toggledOnValue : undefined;
 }
 
-function parsedNumber(setting: Readonly<SwarmSetting>, text: string): ParsedSetting {
-    const parsed = Number(text);
-    if (text.length === 0 || !Number.isFinite(parsed)) return INVALID;
-    return {valid: true, value: clampedSetting(parsed, setting.min, setting.max, setting.decimals)};
+export function choiceIndexOf(setting: Readonly<SwarmSetting>, value: ShownSetting): number {
+    return typeof value === "string" ? setting.choices.indexOf(value) : NO_DROPDOWN_SELECTION;
+}
+
+export function chosenSetting(setting: Readonly<SwarmSetting>, index: number): string | undefined {
+    return setting.choices[index];
 }
 
 function parsedOptionalInteger(setting: Readonly<SwarmSetting>, text: string): ParsedSetting {
@@ -45,8 +47,6 @@ export function parsedSetting(setting: Readonly<SwarmSetting>, text: string): Pa
     switch (setting.kind) {
         case SwarmSettingKind.Text:
             return trimmed.length === 0 ? INVALID : {valid: true, value: trimmed};
-        case SwarmSettingKind.Number:
-            return parsedNumber(setting, trimmed);
         case SwarmSettingKind.OptionalInteger:
             return parsedOptionalInteger(setting, trimmed);
         default:

@@ -5,25 +5,19 @@ import {wholeColumnsIn} from "./text/textColumns";
 import {composedCaretColumn, composedColumns, isComposing} from "./text/textComposition";
 import type {TextEditing} from "./text/textEditing";
 import {clampedFieldScroll, revealedFieldScroll} from "./text/textFieldGeometry";
-import {UiBox} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
+import {measuredContentOf} from "./uiEntityContent";
 import {UiEvents} from "./uiEvents";
 import type {UiEventType} from "./uiEvents";
 import {UiInteractable} from "./uiInteractable";
-import {UiLayout} from "./uiLayout";
-import {devicePosition} from "./uiPointerNodes";
-import {UiRect} from "./uiRect";
-import {UiScaleSnapping} from "./uiScaleSnapping";
-import {snappedUiEdge} from "./uiSnapping";
+import {pointerColumnsFrom} from "./uiPointerColumns";
 import {UiState} from "./uiState";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
-import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const NO_POSITION = 0;
 const NO_SCROLL = 0;
-const DEFAULT_SCALE = 1;
 const NO_PREEDIT = "";
 const NO_PREEDIT_CARET = 0;
 
@@ -131,15 +125,9 @@ export class UiTextFieldEdit {
     }
 
     public pointerColumn(x: number): number {
-        const resources = this._world.resources;
-        const tree = resources.tryGet(UiTreeIndex);
-        const node = tree?.indexOf(this._entity) ?? NOT_IN_TREE;
-        const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.rootScaleOf(node);
-        const unitX = resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitX(scale);
         const content = this.measureContent();
-        const textLeft = snappedUiEdge(content.left, unitX);
         const scroll = clampedFieldScroll(this._state!.scrollColumns, this._editing!.columns, wholeColumnsIn(content.width));
-        return (devicePosition(x, unitX) - textLeft) / unitX + scroll;
+        return pointerColumnsFrom(this._world, this._entity, content.left, x) + scroll;
     }
 
     private visibleColumns(): number {
@@ -147,12 +135,7 @@ export class UiTextFieldEdit {
     }
 
     private measureContent(): UiContentBox {
-        const entityManager = this._world.entityManager, entity = this._entity;
-        const rect = entityManager.getComponent<UiRect>(entity, UiRect);
-        const layout = entityManager.getComponent<UiLayout>(entity, UiLayout);
-        const box = entityManager.getComponent<UiBox>(entity, UiBox);
-        if (rect === undefined) return this._content.measure(0, 0, 0, 0, layout, box);
-        return this._content.measure(rect.x, rect.y, rect.width, rect.height, layout, box);
+        return measuredContentOf(this._world.entityManager, this._entity, this._content);
     }
 
     private focused(): boolean {
