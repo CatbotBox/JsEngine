@@ -5,7 +5,6 @@ import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
-import {UiFocusSystem} from "./uiFocusSystem";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
 import {UiHost} from "./uiHost";
 import {UiImage} from "./uiImage";
@@ -13,7 +12,6 @@ import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
 import type {UiPointerShape} from "./uiPointerShape";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
-import {UiKeyboardSystem} from "./uiKeyboardSystem";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {
@@ -34,13 +32,10 @@ import {
 import {UiRect} from "./uiRect";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
-import {UiScrollSystem} from "./uiScrollSystem";
 import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_BITS, UiState} from "./uiState";
 import {UI_POINTER_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
-import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
-import {UiTextFieldSystem} from "./uiTextFieldSystem";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 export const DOUBLE_CLICK_MAX_INTERVAL_MS = 500;
@@ -158,11 +153,6 @@ export class UiPointerSystem extends System {
         this.world.resources.getOrCreate(UiEvents);
         this.world.resources.getOrCreate(UiPointerDowns);
         this.world.ensureSystemExists(UiLayoutSystem);
-        this.world.ensureSystemExists(UiScrollSystem);
-        this.world.ensureSystemExists(UiFocusSystem);
-        this.world.ensureSystemExists(UiTextFieldSystem);
-        this.world.ensureSystemExists(UiKeyboardSystem);
-        this.world.ensureSystemExists(UiTextFieldHostSystem);
     }
 
     override onEnable(): void {

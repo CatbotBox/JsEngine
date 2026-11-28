@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -17,7 +17,7 @@ import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiPointerSystem} from "./uiPointerSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiShortcut} from "./uiShortcut";
 import {UiText} from "./uiText";
 
@@ -99,7 +99,7 @@ describe("UiKeyboardSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);

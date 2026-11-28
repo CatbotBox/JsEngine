@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform, MemoryTerminal} from "../../engine/testing/memoryPlatform";
-import {World} from "../../engine/core";
+import {createSystems, World} from "../../engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../engine/input";
 import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
@@ -8,6 +8,7 @@ import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
 import {UiLayout} from "../../engine/ui/uiLayout";
 import {UiTextField} from "../../engine/ui/uiTextField";
 import {osc52ClipboardWrite, terminalUiHost} from "./terminalUiHost";
@@ -35,6 +36,7 @@ describe("terminal UI host", () => {
         const world = new World({platform: new MemoryPlatform()});
         world.resources.insert(terminalUiHost(terminal));
         world.getOrCreateSystem(UiDrawListSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         const entityManager = world.entityManager;
         const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
         screenSize.x = SCREEN_WIDTH;

@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 271 modules, 328406 bytes minified
+demo/2d terminal cells main: 246 modules, 293009 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -197,33 +197,17 @@ demo/2d terminal cells main: 271 modules, 328406 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -232,27 +216,18 @@ demo/2d terminal cells main: 271 modules, 328406 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -304,7 +279,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 267 modules, 321907 bytes minified
+demo/2d web cells worker: 242 modules, 286510 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -502,33 +477,17 @@ demo/2d web cells worker: 267 modules, 321907 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -537,27 +496,18 @@ demo/2d web cells worker: 267 modules, 321907 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -592,7 +542,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 269 modules, 320980 bytes minified
+demo/2d web pixels worker: 244 modules, 285589 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -792,33 +742,17 @@ demo/2d web pixels worker: 269 modules, 320980 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -827,27 +761,18 @@ demo/2d web pixels worker: 269 modules, 320980 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -882,7 +807,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 298 modules, 371930 bytes minified
+demo/2d web gpu worker: 273 modules, 336551 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1110,33 +1035,17 @@ demo/2d web gpu worker: 298 modules, 371930 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -1145,27 +1054,18 @@ demo/2d web gpu worker: 298 modules, 371930 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -1181,7 +1081,7 @@ demo/2d web gpu worker: 298 modules, 371930 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 306 modules, 414460 bytes minified
+demo/3d terminal cells main: 281 modules, 379060 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1414,33 +1314,17 @@ demo/3d terminal cells main: 306 modules, 414460 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -1449,27 +1333,18 @@ demo/3d terminal cells main: 306 modules, 414460 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -1521,7 +1396,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 302 modules, 407740 bytes minified
+demo/3d web cells worker: 277 modules, 372340 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1754,33 +1629,17 @@ demo/3d web cells worker: 302 modules, 407740 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -1789,27 +1648,18 @@ demo/3d web cells worker: 302 modules, 407740 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -1844,7 +1694,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 304 modules, 406484 bytes minified
+demo/3d web pixels worker: 279 modules, 371075 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -2079,33 +1929,17 @@ demo/3d web pixels worker: 304 modules, 406484 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -2114,27 +1948,18 @@ demo/3d web pixels worker: 304 modules, 406484 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2169,7 +1994,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 339 modules, 483930 bytes minified
+demo/3d web gpu worker: 314 modules, 448545 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2438,33 +2263,17 @@ demo/3d web gpu worker: 339 modules, 483930 bytes minified
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
-  src/engine/ui/uiChord.ts
-  src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
-  src/engine/ui/uiEvents.ts
-  src/engine/ui/uiFocus.ts
-  src/engine/ui/uiFocusScope.ts
-  src/engine/ui/uiFocusSystem.ts
-  src/engine/ui/uiFocusability.ts
-  src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
-  src/engine/ui/uiInputSystemGroup.ts
-  src/engine/ui/uiInteractable.ts
-  src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
   src/engine/ui/uiLayout.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiOffset.ts
-  src/engine/ui/uiPointerDowns.ts
-  src/engine/ui/uiPointerNodes.ts
-  src/engine/ui/uiPointerScrollbars.ts
-  src/engine/ui/uiPointerShape.ts
-  src/engine/ui/uiPointerSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -2473,27 +2282,18 @@ demo/3d web gpu worker: 339 modules, 483930 bytes minified
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
   src/engine/ui/uiScroll.ts
-  src/engine/ui/uiScrollIntoView.ts
-  src/engine/ui/uiScrollSystem.ts
   src/engine/ui/uiScrollbarDraw.ts
-  src/engine/ui/uiShortcut.ts
   src/engine/ui/uiSize.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiSystemPriorities.ts
-  src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
-  src/engine/ui/uiTextFieldClipboard.ts
   src/engine/ui/uiTextFieldDraw.ts
-  src/engine/ui/uiTextFieldEdit.ts
-  src/engine/ui/uiTextFieldHostSystem.ts
-  src/engine/ui/uiTextFieldKeys.ts
   src/engine/ui/uiTextFieldShown.ts
   src/engine/ui/uiTextFieldState.ts
-  src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiTreeIndex.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -2509,7 +2309,7 @@ demo/3d web gpu worker: 339 modules, 483930 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 281 modules, 358182 bytes minified
+demo/swarm terminal cells main: 282 modules, 358014 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2732,6 +2532,7 @@ demo/swarm terminal cells main: 281 modules, 358182 bytes minified
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInteractable.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
@@ -2824,7 +2625,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 277 modules, 351705 bytes minified
+demo/swarm web cells worker: 278 modules, 351537 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3047,6 +2848,7 @@ demo/swarm web cells worker: 277 modules, 351705 bytes minified
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInteractable.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
@@ -3122,7 +2924,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 280 modules, 351305 bytes minified
+demo/swarm web pixels worker: 281 modules, 351137 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3348,6 +3150,7 @@ demo/swarm web pixels worker: 280 modules, 351305 bytes minified
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInteractable.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts
@@ -3423,7 +3226,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 310 modules, 402492 bytes minified
+demo/swarm web gpu worker: 311 modules, 402324 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3678,6 +3481,7 @@ demo/swarm web gpu worker: 310 modules, 402492 bytes minified
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
   src/engine/ui/uiInputSystemGroup.ts
+  src/engine/ui/uiInputSystems.ts
   src/engine/ui/uiInteractable.ts
   src/engine/ui/uiKeyboardSystem.ts
   src/engine/ui/uiLaidOutScroll.ts

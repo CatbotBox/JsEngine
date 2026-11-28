@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -30,6 +30,7 @@ import {
     UiDrawList,
 } from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
@@ -318,6 +319,7 @@ describe("UiDrawListSystem", () => {
         const box = uiBox(TextColor.BLUE, "single", TextColor.WHITE);
         box.hoveredBackground = TextColor.GREEN;
         box.hoveredBorderColor = TextColor.YELLOW;
+        createSystems(world, UI_INPUT_SYSTEMS);
         const panel = panelWith([], box);
         entityManager.addComponent(panel, new UiInteractable());
         const input = world.resources.getOrCreate(Input);

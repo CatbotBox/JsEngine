@@ -73,6 +73,7 @@ export {
     UI_TEXT_FIELD_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
+export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 export {UiPointerSystem, DOUBLE_CLICK_MAX_DISTANCE_UNITS, DOUBLE_CLICK_MAX_INTERVAL_MS} from "./uiPointerSystem";
 export {UiEvents, UiEventRecord} from "./uiEvents";
 export type {

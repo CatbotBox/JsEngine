@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Input} from "../../engine/input/input";
@@ -9,6 +10,7 @@ import {TextColor} from "../../engine/rendering/textColor";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import {UiBox} from "../../engine/ui/uiBox";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
 import {UiLayout} from "../../engine/ui/uiLayout";
 import {UiOffset} from "../../engine/ui/uiOffset";
 import {UiScale} from "../../engine/ui/uiScale";
@@ -70,6 +72,7 @@ describe("UI pointer hits on the cells backend", () => {
         const presenter = new FrameKeeper();
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, UI_INPUT_SYSTEMS);
         const entityManager = world.entityManager;
         entityManager.createEntity("camera", [new Camera()]);
         const rootScale = new UiScale();

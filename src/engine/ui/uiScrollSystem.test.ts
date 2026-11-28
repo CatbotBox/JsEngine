@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -14,6 +14,7 @@ import type {UiScrollAxes} from "./layout/flexStyle";
 import {UiEvents} from "./uiEvents";
 import {UiFocusSystem} from "./uiFocusSystem";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyboardSystem} from "./uiKeyboardSystem";
 import {UiLayout} from "./uiLayout";
@@ -144,7 +145,7 @@ describe("UiScrollSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
@@ -153,7 +154,7 @@ describe("UiScrollSystem", () => {
         screenSize.y = SCREEN_HEIGHT;
     });
 
-    test("the pointer system brings the scroll system, which runs right after it in the UI input group, before focus, text fields, keyboard and the text field host", () => {
+    test("the scroll system runs right after the pointer system in the UI input group, before focus, text fields, keyboard and the text field host", () => {
         const systems = world.getOrCreateSystem(UiInputSystemGroup).systems;
         expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem, UiFocusSystem, UiTextFieldSystem, UiKeyboardSystem, UiTextFieldHostSystem]);
         expect(UI_SCROLL_PRIORITY).toBeGreaterThan(UI_POINTER_PRIORITY);
