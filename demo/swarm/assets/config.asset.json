@@ -184,6 +184,9 @@
     "menu": {
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
+      },
+      "resetConfirmPrefab": {
+        "path": "prefabs/resetConfirm.prefab.json"
       }
     }
   }

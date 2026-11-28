@@ -6,6 +6,7 @@ import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
+import {UiHitTest} from "./uiHitTest";
 import {UiHost} from "./uiHost";
 import {UiImage} from "./uiImage";
 import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
@@ -60,6 +61,7 @@ const WATCHED_NODE_COMPONENTS = {
     text: UiText,
     image: UiImage,
     textField: UiTextField,
+    hitTest: UiHitTest,
 };
 
 const GATHERED_COMPONENTS = {
@@ -69,6 +71,7 @@ const GATHERED_COMPONENTS = {
     text: UiText,
     image: UiImage,
     textField: UiTextField,
+    hitTest: UiHitTest,
 };
 
 function buttonBit(button: PointerButton): number {
@@ -261,6 +264,7 @@ export class UiPointerSystem extends System {
                 const node = tree.indexOf(row.entity);
                 if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pointerFlagsOf(row), row.scroll);
             });
+            nodes.ignoreHitsWithinIgnoringNodes(tree);
         }
         this._gatheredVersion = tree?.version ?? NO_TREE_VERSION;
         this._gatheredCount = this._nodes.entityCountIncludingDisabled();

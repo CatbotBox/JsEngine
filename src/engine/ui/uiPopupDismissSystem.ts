@@ -32,7 +32,7 @@ export class UiPopupDismissSystem extends System {
         resources.getOrCreate(UiFocus);
         resources.getOrCreate(UiPointerDowns);
         this._keys = new UiPopupKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
     }
 
     protected override onDestroy(): void {

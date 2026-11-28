@@ -1,30 +1,16 @@
 import {System, Unchanged} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
-import {TextColor} from "../rendering/textColor";
-import type {UiBorderStyle} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
-import {INHERIT_THEME_BORDER, UiButton} from "./uiButton";
-import type {UiButtonBorder} from "./uiButton";
+import {UiButton} from "./uiButton";
 import {copyButtonStyle, sameButtonStyle, UI_BUTTON_BOX_COLOR_KEYS, UiButtonStyle} from "./uiButtonStyle";
 import {UiLayout} from "./uiLayout";
+import {resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
 import {UI_BUTTON_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiText, UiLayout];
-
-function resolvedColor(override: TextColor, theme: TextColor): TextColor {
-    return TextColor.isDefault(override) ? theme : override;
-}
-
-function resolvedBorder(override: UiButtonBorder, theme: UiBorderStyle): UiBorderStyle {
-    return override === INHERIT_THEME_BORDER ? theme : override;
-}
-
-function resolvedUnits(override: number | undefined, theme: number): number {
-    return override ?? theme;
-}
 
 function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonStyle>, box: UiBox, text: UiText, layout: UiLayout): boolean {
     let changed = false;

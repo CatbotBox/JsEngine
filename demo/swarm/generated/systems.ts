@@ -7,7 +7,7 @@ import {SwarmSettingsMenuSystem} from "../settingsMenu";
 import {ShipSystem, ShipWeaponSystem} from "../ship";
 import {SwarmUiDisplaySystem} from "../uiDisplay";
 import {EnemySeekSystem, WaveSystem} from "../waves";
-import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS, UI_POPUP_SYSTEMS, UI_SLIDER_SYSTEMS, UI_TOGGLE_SYSTEMS} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_MODAL_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS, UI_POPUP_SYSTEMS, UI_SLIDER_SYSTEMS, UI_TOGGLE_SYSTEMS, UI_TOOLTIP_SYSTEMS} from "@jsengine/engine/ui";
 
 export const generatedSystems: readonly SystemCtor<System>[] = [
     ...UI_INPUT_SYSTEMS,
@@ -17,6 +17,8 @@ export const generatedSystems: readonly SystemCtor<System>[] = [
     ...UI_NUMBER_FIELD_SYSTEMS,
     ...UI_POPUP_SYSTEMS,
     ...UI_DROPDOWN_SYSTEMS,
+    ...UI_MODAL_SYSTEMS,
+    ...UI_TOOLTIP_SYSTEMS,
     BombSystem,
     BulletHitSystem,
     EnemyBroadphaseSystem,

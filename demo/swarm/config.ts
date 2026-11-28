@@ -118,6 +118,7 @@ export class SwarmHudConfig {
 
 export class SettingsMenuConfig {
     public settingsPrefab: PrefabAsset | undefined = undefined;
+    public resetConfirmPrefab: PrefabAsset | undefined = undefined;
 }
 
 export class SwarmConfig extends Resource {

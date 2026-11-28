@@ -9,15 +9,19 @@ import {registerSchemaEntries} from "../scene/schemaEntries";
 import {UI_THEME_SCHEMA_ENTRY} from "./schemas";
 import {UiButtonStyle} from "./uiButtonStyle";
 import {DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, UiDropdownStyle} from "./uiDropdownStyle";
+import {UiModalStyle} from "./uiModalStyle";
 import {DEFAULT_SLIDER_TRACK_COLUMNS, UiSliderStyle} from "./uiSliderStyle";
 import {builtInUiTheme, UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
 import {UiToggleStyle} from "./uiToggleStyle";
+import {DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, UiTooltipStyle} from "./uiTooltipStyle";
 
 const THEME_PATH = "assets/uiTheme.asset.json";
 const THEMED_PALETTE = 14;
 const THEMED_RADIUS = 1;
 const THEMED_TRACK_COLUMNS = 9;
 const THEMED_VISIBLE_ROWS = 5;
+const THEMED_GAP = 2;
+const THEMED_DELAY_SECONDS = 1.5;
 
 describe("UiTheme", () => {
     test("the built-in button style shows hover, press and keyboard focus on a single border with room beside the label", () => {
@@ -85,5 +89,34 @@ describe("UiTheme", () => {
             .toEqual(["v", THEMED_VISIBLE_ROWS, TextColor.palette(THEMED_PALETTE), dropdown.popupBorder]);
         expect(loaded.dropdown).toBeInstanceOf(UiDropdownStyle);
         expect(loaded.slider).toEqual(new UiSliderStyle());
+    });
+
+    test("the built-in modal style leaves the backdrop see-through around a filled, bordered dialog, and a data asset sets only the modal fields it names", () => {
+        const modal = builtInUiTheme().modal;
+        expect([TextColor.isDefault(modal.backdrop), TextColor.isDefault(modal.background), modal.border, modal.paddingX > 0, modal.gap > 0]).toEqual([true, false, "single", true, true]);
+        const fields = {modal: {backdrop: {palette: THEMED_PALETTE}, gap: THEMED_GAP}};
+        const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: UI_THEME_RESOURCE_NAME, fields});
+        const world = new World({platform: new MemoryPlatform({files: {[THEME_PATH]: text}})});
+        const registry = new ComponentSchemaRegistry();
+        registerSchemaEntries(registry, [UI_THEME_SCHEMA_ENTRY]);
+        const loaded = dataAssetsOf(world, registry).load(THEME_PATH, UiTheme);
+        expect([loaded.modal.backdrop, loaded.modal.gap, loaded.modal.background, loaded.modal.border]).toEqual([TextColor.palette(THEMED_PALETTE), THEMED_GAP, modal.background, modal.border]);
+        expect(loaded.modal).toBeInstanceOf(UiModalStyle);
+        expect(loaded.dropdown).toEqual(new UiDropdownStyle());
+    });
+
+    test("the built-in tooltip style shows dark text on a filled box after a short delay, wrapping at a width, and a data asset sets only the tooltip fields it names", () => {
+        const tooltip = builtInUiTheme().tooltip;
+        expect([tooltip.delaySeconds, tooltip.maxWidth, TextColor.isDefault(tooltip.background), tooltip.background === tooltip.foreground])
+            .toEqual([DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, false, false]);
+        const fields = {tooltip: {delaySeconds: THEMED_DELAY_SECONDS, border: "single"}};
+        const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: UI_THEME_RESOURCE_NAME, fields});
+        const world = new World({platform: new MemoryPlatform({files: {[THEME_PATH]: text}})});
+        const registry = new ComponentSchemaRegistry();
+        registerSchemaEntries(registry, [UI_THEME_SCHEMA_ENTRY]);
+        const loaded = dataAssetsOf(world, registry).load(THEME_PATH, UiTheme);
+        expect([loaded.tooltip.delaySeconds, loaded.tooltip.border, loaded.tooltip.maxWidth, loaded.tooltip.background]).toEqual([THEMED_DELAY_SECONDS, "single", tooltip.maxWidth, tooltip.background]);
+        expect(loaded.tooltip).toBeInstanceOf(UiTooltipStyle);
+        expect(loaded.modal).toEqual(new UiModalStyle());
     });
 });

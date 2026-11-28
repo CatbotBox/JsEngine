@@ -2,11 +2,11 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, and each widget's systems by its own component", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal and tooltip systems by their components, and each widget's systems by its own component", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
-                broughtBy: ["UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown", "UiPopup", "UiBlocksGameInput"],
+                broughtBy: ["UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown", "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiBlocksGameInput"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
@@ -26,11 +26,19 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_POPUP_SYSTEMS"},
-                broughtBy: ["UiPopup", "UiDropdown"],
+                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_DROPDOWN_SYSTEMS"},
                 broughtBy: ["UiDropdown"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_MODAL_SYSTEMS"},
+                broughtBy: ["UiModal"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_TOOLTIP_SYSTEMS"},
+                broughtBy: ["UiTooltip"],
             },
         ]);
     });
