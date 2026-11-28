@@ -32,7 +32,7 @@ function tick(root: {update(): void}, n = SETTLE_TICKS) {
 }
 
 describe("transform hierarchy", () => {
-    test("Parent.setup gives the parent a Children component listing every child", () => {
+    test("Parent.onAttached gives the parent a Children component listing every child", () => {
         const {world, root, em} = makeWorld();
         const parent = em.createEntity("parent");
         em.addComponent(parent, new LocalPosition(10, 0, 0));
