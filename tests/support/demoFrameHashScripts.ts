@@ -171,6 +171,8 @@ const DEMO_3D_START_TICKS = 4;
 const DEMO_3D_ROTATE_REPEATS = 3;
 const DEMO_3D_MOVE_REPEATS = 4;
 const DEMO_3D_IDLE_TICKS = 20;
+const DEMO_3D_DROP_PAUSE_TICKS = 10;
+const DEMO_3D_FALL_TICKS = 90;
 const LOOK_START_X = 10, LOOK_START_Y = 10;
 const LOOK_MID_X = 14, LOOK_MID_Y = 10;
 const LOOK_END_X = 18, LOOK_END_Y = 12;
@@ -237,6 +239,10 @@ const DEMO_3D_SCRIPT: readonly ScriptPhase[] = [
     tapping("reload", Key.N),
     tapping("reload", Key.Space),
     {segment: "idle", ticks: DEMO_3D_IDLE_TICKS},
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    {segment: "drop", ticks: DEMO_3D_FALL_TICKS},
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {

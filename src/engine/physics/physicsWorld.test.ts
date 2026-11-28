@@ -11,6 +11,7 @@ import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
 import {BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY} from "./physicsPriorities";
@@ -106,7 +107,7 @@ describe("PhysicsWorld", () => {
 
     test("a query touching several parts of one body reports the body once", () => {
         const world = newWorldWithPhysics(), em = world.entityManager;
-        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody()]);
+        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         em.createEntity("left", [new LocalPosition(-1, 0, 0), new SphereCollider(1), new Parent(body)]);
         em.createEntity("right", [new LocalPosition(1, 0, 0), new SphereCollider(1), new Parent(body)]);
         world.step();
@@ -148,7 +149,7 @@ describe("PhysicsWorld", () => {
 
     test("a compound part queries with its whole body, and a body root without its own collider resolves to itself", () => {
         const world = newWorldWithPhysics(), em = world.entityManager;
-        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody()]);
+        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         const left = em.createEntity("left", [new LocalPosition(-1, 0, 0), new SphereCollider(1), new Parent(body)]);
         em.createEntity("right", [new LocalPosition(1, 0, 0), new SphereCollider(1), new Parent(body)]);
         const beyondRight = sphereAt(world, 3, 0, 1);

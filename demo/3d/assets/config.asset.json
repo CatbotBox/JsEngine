@@ -143,6 +143,19 @@
         "path": "prefabs/lights/hemisphere.prefab.json"
       }
     ],
+    "randomSeed": null,
+    "droppedBoxes": {
+      "prefab": {
+        "path": "prefabs/dropped_box.prefab.json"
+      },
+      "spawnPositionUnits": [
+        0,
+        4,
+        0
+      ],
+      "spawnJitterUnits": 1.5,
+      "despawnBelowUnits": -6
+    },
     "hud": {
       "rateWindowMs": 500,
       "rateDecimals": 1,

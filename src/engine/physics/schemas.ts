@@ -3,6 +3,7 @@ import {componentSchema, resourceSchema} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {AABBCollider} from "./aabbCollider";
+import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
@@ -33,7 +34,11 @@ export const BOX_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
 
 export const PHYSICS_BODY_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(PhysicsBody, "PhysicsBody").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+    build: () => componentSchema(PhysicsBody, "PhysicsBody").enum("motionType", {
+        Static: BodyMotionType.Static,
+        Kinematic: BodyMotionType.Kinematic,
+        Dynamic: BodyMotionType.Dynamic,
+    }).number("gravityFactor").number("linearDampingPerSecond", NON_NEGATIVE).category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
@@ -43,5 +48,6 @@ export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
 
 export const PHYSICS_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(PhysicsSettings, "PhysicsSettings").boolean("ignoreZ").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+    build: () => resourceSchema(PhysicsSettings, "PhysicsSettings").boolean("ignoreZ").vec3("gravityUnitsPerSecondSquared")
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };

@@ -15,6 +15,7 @@ import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
+import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import type {OwnerSnapshot} from "./ownerSnapshot";
 import {NO_SLOT} from "./ownerSlots";
@@ -145,7 +146,7 @@ function boxAt(world: World, name: string, x: number, y: number, z: number, half
 }
 
 function bodyAt(world: World, name: string, x: number, ...tags: Component[]): Entity {
-    return world.entityManager.createEntity(name, [new LocalPosition(x, 0, 0), new LocalToWorld(), new PhysicsBody(), ...tags]);
+    return world.entityManager.createEntity(name, [new LocalPosition(x, 0, 0), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static), ...tags]);
 }
 
 function partOf(world: World, body: Entity, name: string, x: number, collider: Component, ...tags: Component[]): Entity {
@@ -193,7 +194,7 @@ function buildScene(world: World, random: Mulberry32Random, singles: number, bod
     for (let k = 0; k < singles; k++) entities.push(em.createEntity("single", [new LocalPosition(place(), place(), depth()), ...randomCollider(random)]));
     for (let k = 0; k < bodies; k++) {
         const [qx, qy, qz, qw] = randomUnitQuaternion(random);
-        const body = em.createEntity("body", [new LocalPosition(place(), place(), depth()), new LocalRotation(qx, qy, qz, qw), new LocalToWorld(), new PhysicsBody()]);
+        const body = em.createEntity("body", [new LocalPosition(place(), place(), depth()), new LocalRotation(qx, qy, qz, qw), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         entities.push(body);
         const parts = MIN_PARTS + Math.floor(random.next() * (EXTRA_PARTS + 1));
         for (let p = 0; p < parts; p++) {
@@ -582,6 +583,22 @@ describe("PhysicsCasts", () => {
         world.tryGetSystem(PhysicsSystemGroup)!.enabled = DISABLED;
         world.step();
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
+    });
+
+    test("with bodies but no colliders the group runs on an empty snapshot, and casts find nothing", () => {
+        const world = newWorldWithPhysics(), casts = casterIn(world), em = world.entityManager;
+        bodyAt(world, "anchor", 5);
+        const ball = sphereAt(world, "ball", 5, 0, 0, 1);
+        world.step();
+        expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(true);
+        em.removeComponent(ball, SphereCollider);
+        world.step();
+        expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(true);
+        expect(world.resources.get(PhysicsWorld).isCurrent()).toBe(true);
+        expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
+        expect(casts.sphereCast(ORIGIN, 1, PLUS_X, Infinity)).toBe(false);
+        expect(casts.raycastAll(ORIGIN, PLUS_X, Infinity)).toBe(0);
+        expect(casts.sphereCastAll(ORIGIN, 1, PLUS_X, Infinity)).toBe(0);
     });
 
     for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {

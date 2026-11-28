@@ -245,7 +245,7 @@ describe("editor snapshots", () => {
         expect(resources.map(resource => resource.typeName)).toEqual(["PhysicsSettings", "ActiveScene", "InputMap", "Scoreboard"]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.filter(resource => resource.typeName !== "InputMap")).toEqual([
-            {typeName: "PhysicsSettings", category: "Physics", fields: [{key: "ignoreZ", kind: "boolean"}]},
+            {typeName: "PhysicsSettings", category: "Physics", fields: [{key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}]},
             {typeName: "ActiveScene", category: "Scene", fields:[{key: "sceneId", kind: "integer"}, {key: "path", kind: "string", nullable: true}]},
             {typeName: "Scoreboard", fields: [{key: "wave", kind: "integer"}]},
         ]);

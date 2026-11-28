@@ -243,7 +243,7 @@
         "TextSprite": {
           "image": [
             "camera  wasd move  q/e down/up  drag look  wheel z/x fov  esc quit",
-            "models  space spawn  bksp despawn  n next  r reload  arrows rotate  [ ] scale",
+            "models  space spawn  bksp despawn  n next  r reload  arrows rotate  [ ] scale  enter drop box",
             "render  1-4 aa  b halfblock  t textures  m filter  f lod  - = detail  o shader  v 3d  tab hud  g order  y pacing",
             "lights  h all  p lamp  i/k j/l sun"
           ],

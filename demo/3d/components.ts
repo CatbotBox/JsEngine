@@ -28,3 +28,7 @@ export class Demo3dHud extends Component {
     public entityCounter: Entity = NULL_ENTITY;
     public fpsCounter: Entity = NULL_ENTITY;
 }
+
+export class DroppedBox extends Component {
+    public static readonly category = DEMO_3D_CATEGORY;
+}

@@ -9,9 +9,11 @@ import {AmbientLight, DirectionalLight, MeshRenderSettings, PointLight} from "@j
 import {Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec3, Vec3} from "@jsengine/engine/math";
 import {FlyCameraSystem} from "@jsengine/engine/cameraControllers/3d";
+import {MotionSystem} from "@jsengine/engine/motion";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
 import {ModelGrid} from "./components";
+import {dropBox} from "./droppedBoxes";
 import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
 import {PlacedModels} from "./placedModels";
@@ -53,6 +55,7 @@ const Demo3dAction = {
     ToggleLights: "toggleLights",
     ToggleLamp: "toggleLamp",
     CycleShowcaseLight: "cycleShowcaseLight",
+    DropBox: "dropBox",
     Quit: "quit",
 } as const;
 
@@ -87,6 +90,9 @@ function setEnabledStateOf<IncSpec extends readonly ComponentCtor<Component>[]>(
 }
 
 export class Demo3dFlyCameraSystem extends FlyCameraSystem {
+}
+
+export class Demo3dMotionSystem extends MotionSystem {
 }
 
 export class Demo3dControlsSystem extends System {
@@ -144,6 +150,7 @@ export class Demo3dControlsSystem extends System {
             {action: actions.ToggleLights, run: () => this.toggleLights()},
             {action: actions.ToggleLamp, run: () => this.toggleLamp()},
             {action: actions.CycleShowcaseLight, run: () => this.cycleShowcaseLight()},
+            {action: actions.DropBox, run: () => dropBox(this.world, commandBufferOf(this.world), requirePrefabSpawner(this.world))},
         ];
     }
 

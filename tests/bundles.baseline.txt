@@ -893,10 +893,11 @@ demo/2d web gpu worker: 227 modules, 294656 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 233 modules, 333130 bytes minified
+demo/3d terminal cells main: 280 modules, 370912 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
+  demo/3d/droppedBoxes.ts
   demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.terminal.ts
@@ -992,9 +993,55 @@ demo/3d terminal cells main: 233 modules, 333130 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
+  src/engine/motion/motionStep.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/motion/schemas.ts
+  src/engine/motion/velocity.ts
+  src/engine/physics/aabbCollider.ts
+  src/engine/physics/bodyMembershipSystem.ts
+  src/engine/physics/boxCollider.ts
+  src/engine/physics/broadphaseSystem.ts
+  src/engine/physics/bvh/bvhNodes.ts
+  src/engine/physics/bvh/bvhTraversal.ts
+  src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/leafEdits.ts
+  src/engine/physics/bvh/morton.ts
+  src/engine/physics/bvh/pairList.ts
+  src/engine/physics/bvh/plocBuilder.ts
+  src/engine/physics/bvh/radixSort.ts
+  src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/siblingSearch.ts
+  src/engine/physics/colliderGatherSystem.ts
+  src/engine/physics/colliderOwners.ts
+  src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
+  src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerSlots.ts
+  src/engine/physics/ownerSnapshot.ts
+  src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsPriorities.ts
+  src/engine/physics/physicsSettings.ts
+  src/engine/physics/physicsSystemGroup.ts
+  src/engine/physics/physicsSystems.ts
+  src/engine/physics/physicsWorld.ts
+  src/engine/physics/schemas.ts
+  src/engine/physics/shapeOverlap.ts
+  src/engine/physics/shapeRecords.ts
+  src/engine/physics/shapes/aabb.ts
+  src/engine/physics/shapes/box.ts
+  src/engine/physics/shapes/boxFromMatrix.ts
+  src/engine/physics/shapes/boxOverlap.ts
+  src/engine/physics/shapes/dropZ.ts
+  src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1158,10 +1205,11 @@ demo/3d web cells page: 19 modules, 26140 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 229 modules, 326527 bytes minified
+demo/3d web cells worker: 276 modules, 364304 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
+  demo/3d/droppedBoxes.ts
   demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-cells.worker.ts
@@ -1255,9 +1303,55 @@ demo/3d web cells worker: 229 modules, 326527 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
+  src/engine/motion/motionStep.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/motion/schemas.ts
+  src/engine/motion/velocity.ts
+  src/engine/physics/aabbCollider.ts
+  src/engine/physics/bodyMembershipSystem.ts
+  src/engine/physics/boxCollider.ts
+  src/engine/physics/broadphaseSystem.ts
+  src/engine/physics/bvh/bvhNodes.ts
+  src/engine/physics/bvh/bvhTraversal.ts
+  src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/leafEdits.ts
+  src/engine/physics/bvh/morton.ts
+  src/engine/physics/bvh/pairList.ts
+  src/engine/physics/bvh/plocBuilder.ts
+  src/engine/physics/bvh/radixSort.ts
+  src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/siblingSearch.ts
+  src/engine/physics/colliderGatherSystem.ts
+  src/engine/physics/colliderOwners.ts
+  src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
+  src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerSlots.ts
+  src/engine/physics/ownerSnapshot.ts
+  src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsPriorities.ts
+  src/engine/physics/physicsSettings.ts
+  src/engine/physics/physicsSystemGroup.ts
+  src/engine/physics/physicsSystems.ts
+  src/engine/physics/physicsWorld.ts
+  src/engine/physics/schemas.ts
+  src/engine/physics/shapeOverlap.ts
+  src/engine/physics/shapeRecords.ts
+  src/engine/physics/shapes/aabb.ts
+  src/engine/physics/shapes/box.ts
+  src/engine/physics/shapes/boxFromMatrix.ts
+  src/engine/physics/shapes/boxOverlap.ts
+  src/engine/physics/shapes/dropZ.ts
+  src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1406,10 +1500,11 @@ demo/3d web pixels page: 17 modules, 18264 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 230 modules, 326889 bytes minified
+demo/3d web pixels worker: 277 modules, 364662 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
+  demo/3d/droppedBoxes.ts
   demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-pixels.worker.ts
@@ -1504,9 +1599,55 @@ demo/3d web pixels worker: 230 modules, 326889 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
+  src/engine/motion/motionStep.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/motion/schemas.ts
+  src/engine/motion/velocity.ts
+  src/engine/physics/aabbCollider.ts
+  src/engine/physics/bodyMembershipSystem.ts
+  src/engine/physics/boxCollider.ts
+  src/engine/physics/broadphaseSystem.ts
+  src/engine/physics/bvh/bvhNodes.ts
+  src/engine/physics/bvh/bvhTraversal.ts
+  src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/leafEdits.ts
+  src/engine/physics/bvh/morton.ts
+  src/engine/physics/bvh/pairList.ts
+  src/engine/physics/bvh/plocBuilder.ts
+  src/engine/physics/bvh/radixSort.ts
+  src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/siblingSearch.ts
+  src/engine/physics/colliderGatherSystem.ts
+  src/engine/physics/colliderOwners.ts
+  src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
+  src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerSlots.ts
+  src/engine/physics/ownerSnapshot.ts
+  src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsPriorities.ts
+  src/engine/physics/physicsSettings.ts
+  src/engine/physics/physicsSystemGroup.ts
+  src/engine/physics/physicsSystems.ts
+  src/engine/physics/physicsWorld.ts
+  src/engine/physics/schemas.ts
+  src/engine/physics/shapeOverlap.ts
+  src/engine/physics/shapeRecords.ts
+  src/engine/physics/shapes/aabb.ts
+  src/engine/physics/shapes/box.ts
+  src/engine/physics/shapes/boxFromMatrix.ts
+  src/engine/physics/shapes/boxOverlap.ts
+  src/engine/physics/shapes/dropZ.ts
+  src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1655,12 +1796,13 @@ demo/3d web gpu page: 17 modules, 17804 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 265 modules, 404316 bytes minified
+demo/3d web gpu worker: 312 modules, 442055 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
   demo/3d/components.ts
   demo/3d/config.ts
+  demo/3d/droppedBoxes.ts
   demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-gpu.worker.ts
@@ -1792,9 +1934,55 @@ demo/3d web gpu worker: 265 modules, 404316 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
+  src/engine/motion/motionStep.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/motion/schemas.ts
+  src/engine/motion/velocity.ts
+  src/engine/physics/aabbCollider.ts
+  src/engine/physics/bodyMembershipSystem.ts
+  src/engine/physics/boxCollider.ts
+  src/engine/physics/broadphaseSystem.ts
+  src/engine/physics/bvh/bvhNodes.ts
+  src/engine/physics/bvh/bvhTraversal.ts
+  src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/leafEdits.ts
+  src/engine/physics/bvh/morton.ts
+  src/engine/physics/bvh/pairList.ts
+  src/engine/physics/bvh/plocBuilder.ts
+  src/engine/physics/bvh/radixSort.ts
+  src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/siblingSearch.ts
+  src/engine/physics/colliderGatherSystem.ts
+  src/engine/physics/colliderOwners.ts
+  src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
+  src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerSlots.ts
+  src/engine/physics/ownerSnapshot.ts
+  src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsPriorities.ts
+  src/engine/physics/physicsSettings.ts
+  src/engine/physics/physicsSystemGroup.ts
+  src/engine/physics/physicsSystems.ts
+  src/engine/physics/physicsWorld.ts
+  src/engine/physics/schemas.ts
+  src/engine/physics/shapeOverlap.ts
+  src/engine/physics/shapeRecords.ts
+  src/engine/physics/shapes/aabb.ts
+  src/engine/physics/shapes/box.ts
+  src/engine/physics/shapes/boxFromMatrix.ts
+  src/engine/physics/shapes/boxOverlap.ts
+  src/engine/physics/shapes/dropZ.ts
+  src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sphereCollider.ts
+  src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1921,7 +2109,7 @@ demo/3d web gpu worker: 265 modules, 404316 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 280 modules, 350557 bytes minified
+demo/swarm terminal cells main: 283 modules, 353225 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2021,6 +2209,7 @@ demo/swarm terminal cells main: 280 modules, 350557 bytes minified
   src/engine/math/types/vec.ts
   src/engine/motion/lifetime.ts
   src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
@@ -2041,6 +2230,7 @@ demo/swarm terminal cells main: 280 modules, 350557 bytes minified
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
   src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
   src/engine/physics/ownerOverlaps.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
@@ -2062,6 +2252,7 @@ demo/swarm terminal cells main: 280 modules, 350557 bytes minified
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2233,7 +2424,7 @@ demo/swarm web cells page: 19 modules, 26132 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 276 modules, 344180 bytes minified
+demo/swarm web cells worker: 279 modules, 346848 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2331,6 +2522,7 @@ demo/swarm web cells worker: 276 modules, 344180 bytes minified
   src/engine/math/types/vec.ts
   src/engine/motion/lifetime.ts
   src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
@@ -2351,6 +2543,7 @@ demo/swarm web cells worker: 276 modules, 344180 bytes minified
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
   src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
   src/engine/physics/ownerOverlaps.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
@@ -2372,6 +2565,7 @@ demo/swarm web cells worker: 276 modules, 344180 bytes minified
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2528,7 +2722,7 @@ demo/swarm web pixels page: 17 modules, 18256 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 281 modules, 345568 bytes minified
+demo/swarm web pixels worker: 284 modules, 348236 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2629,6 +2823,7 @@ demo/swarm web pixels worker: 281 modules, 345568 bytes minified
   src/engine/math/types/vec.ts
   src/engine/motion/lifetime.ts
   src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
@@ -2649,6 +2844,7 @@ demo/swarm web pixels worker: 281 modules, 345568 bytes minified
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
   src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
   src/engine/physics/ownerOverlaps.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
@@ -2670,6 +2866,7 @@ demo/swarm web pixels worker: 281 modules, 345568 bytes minified
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -2828,7 +3025,7 @@ demo/swarm web gpu page: 17 modules, 17796 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 311 modules, 396780 bytes minified
+demo/swarm web gpu worker: 314 modules, 399448 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2955,6 +3152,7 @@ demo/swarm web gpu worker: 311 modules, 396780 bytes minified
   src/engine/math/types/vec.ts
   src/engine/motion/lifetime.ts
   src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
   src/engine/motion/velocity.ts
@@ -2975,6 +3173,7 @@ demo/swarm web gpu worker: 311 modules, 396780 bytes minified
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
   src/engine/physics/colliderParts.ts
+  src/engine/physics/entityLabel.ts
   src/engine/physics/ownerOverlaps.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
@@ -2996,6 +3195,7 @@ demo/swarm web gpu worker: 311 modules, 396780 bytes minified
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
+  src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
