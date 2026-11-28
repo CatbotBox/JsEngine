@@ -112,7 +112,6 @@
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
       "fpsAverageFrames": 30,
-      "panelPaddingColumns": 2,
       "title": {
         "lines": [
           "S W A R M",

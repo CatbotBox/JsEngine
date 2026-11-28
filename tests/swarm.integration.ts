@@ -241,7 +241,14 @@ async function runOnCells(): Promise<void> {
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         `a new game starts at score 0, wave 1, ${startLives} lives, ${startBombs} bombs`);
     expect(screen.text().includes(`SCORE 0   WAVE 1   LIVES ${startLives}   BOMBS ${startBombs}`), "the HUD shows score, wave, lives and bombs");
+    driver.step();
     expect(screen.text().includes("W A V E   1"), "the wave banner shows before the first wave");
+    driver.tap(Key.Tab);
+    driver.step(SETTLE_FRAMES);
+    expect(!screen.text().includes("SCORE 0") && !screen.text().includes("W A V E   1"), "Tab hides the HUD");
+    driver.tap(Key.Tab);
+    driver.step(SETTLE_FRAMES);
+    expect(screen.text().includes("SCORE 0") && screen.text().includes("W A V E   1"), "Tab shows the HUD again");
 
     const hit = driver.runUntil(() => state.lives < startLives, () => driver.hold(NO_KEYS));
     expect(hit && state.lives === startLives - 1, `enemy contact costs one life (${state.lives} left)`);

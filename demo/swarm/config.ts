@@ -109,7 +109,6 @@ export class SwarmHudConfig {
     public statsFormat = "";
     public statsRefreshMs = 0;
     public fpsAverageFrames: Int = 0;
-    public panelPaddingColumns: Int = 0;
     public title = new TitleBanner();
     public wave = new WaveBanner();
     public gameOver = new GameOverBanner();

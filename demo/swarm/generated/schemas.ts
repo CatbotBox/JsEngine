@@ -6,7 +6,7 @@ import {EnemyGrid} from "../enemyGrid";
 import {SwarmState} from "../resources";
 import {INPUT_MAP_SCHEMA_ENTRY} from "@jsengine/engine/input";
 import {LIFETIME_SCHEMA_ENTRY, VELOCITY_SCHEMA_ENTRY} from "@jsengine/engine/motion";
-import {CAMERA_SCHEMA_ENTRY, HUD_ELEMENT_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_ANCHOR_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTRY, TEXT_SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering";
+import {CAMERA_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTRY} from "@jsengine/engine/rendering";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering/2d";
 import {PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY} from "@jsengine/engine/scene";
 import {CHILDREN_SCHEMA_ENTRY, LOCAL_POSITION_SCHEMA_ENTRY, LOCAL_TO_WORLD_SCHEMA_ENTRY, PARENT_SCHEMA_ENTRY} from "@jsengine/engine/translation";
@@ -19,9 +19,6 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     PARENT_SCHEMA_ENTRY,
     CAMERA_SCHEMA_ENTRY,
     SPRITE_SCHEMA_ENTRY,
-    TEXT_SPRITE_SCHEMA_ENTRY,
-    SCREEN_ANCHOR_SCHEMA_ENTRY,
-    HUD_ELEMENT_SCHEMA_ENTRY,
     VELOCITY_SCHEMA_ENTRY,
     LIFETIME_SCHEMA_ENTRY,
     UI_SORT_ORDER_SCHEMA_ENTRY,
@@ -59,6 +56,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     {kind: "component", ctor: Ship, name: "Ship", fields: [], category: "Swarm"},
     {kind: "component", ctor: Spark, name: "Spark", fields: [], category: "Swarm"},
     {kind: "component", ctor: SwarmHud, name: "SwarmHud", fields: [
+        {key: "hud", kind: "entity", nullable: true},
         {key: "status", kind: "entity", nullable: true},
         {key: "stats", kind: "entity", nullable: true},
         {key: "banner", kind: "entity", nullable: true},
@@ -162,7 +160,6 @@ export const generatedSchemas: readonly SchemaEntry[] = [
             {key: "statsFormat", kind: "string", nullable: false},
             {key: "statsRefreshMs", kind: "number"},
             {key: "fpsAverageFrames", kind: "integer"},
-            {key: "panelPaddingColumns", kind: "integer"},
             {key: "title", kind: "struct", typeName: "TitleBanner", create: () => new TitleBanner(), fields: [
                 {key: "lines", kind: "textLines"},
                 {key: "controls", kind: "list", element: {kind: "struct", typeName: "ControlHint", create: () => new ControlHint(), fields: [

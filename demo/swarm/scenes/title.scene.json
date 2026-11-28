@@ -42,14 +42,20 @@
     },
     {
       "id": 3,
+      "name": "hud",
+      "enabled": true,
+      "components": {}
+    },
+    {
+      "id": 4,
       "name": "swarmStatus",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 10
           },
@@ -57,23 +63,24 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "name": "swarmStats",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 2
           },
@@ -81,51 +88,63 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
-      }
-    },
-    {
-      "id": 5,
-      "name": "swarmBanner",
-      "enabled": true,
-      "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          }
-        },
-        "ScreenAnchor": {
-          "anchorPosition": "middle-center"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        }
       }
     },
     {
       "id": 6,
-      "name": "swarmHud",
-      "enabled": true,
+      "name": "swarmBanner",
+      "enabled": false,
       "components": {
-        "SwarmHud": {
-          "status": 3,
-          "stats": 4,
-          "banner": 5
+        "Parent": {
+          "entity": 3
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
         }
       }
     },
     {
       "id": 7,
+      "name": "swarmHud",
+      "enabled": true,
+      "components": {
+        "SwarmHud": {
+          "hud": 3,
+          "status": 4,
+          "stats": 5,
+          "banner": 6
+        }
+      }
+    },
+    {
+      "id": 8,
       "name": "settingsButtonRoot",
       "enabled": true,
       "components": {
@@ -133,12 +152,12 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "name": "settingsButton",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 8
         },
         "UiOffset": {
           "x": 0,

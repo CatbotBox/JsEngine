@@ -12,7 +12,6 @@ import type {UiGlyphSourceKind} from "../src/engine/ui";
 import {FULL_COVERAGE} from "../src/engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../src/engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../src/engine/rendering/text/hostGlyphSource";
-import {RenderPasses, TextSprite} from "../src/engine/rendering";
 import {MemoryPixelPresenter} from "../src/backends/pixels";
 import type {PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
@@ -59,7 +58,9 @@ const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
 const SWITCHED_ON_TEXT = "ON";
 const SWITCHED_OFF_TEXT = "OFF";
-const ROOTS_ON_TITLE_WITH_MENU = 2;
+const HUD_ROOTS_ON_TITLE = 3;
+const SETTINGS_ROOTS_WITH_MENU = 2;
+const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
@@ -263,9 +264,17 @@ class SettingsDriver {
     public hudStatus(): string {
         let status = "";
         this.huds.stream({read: {hud: SwarmHud}}).forEach(({hud}) => {
-            status = this.world.entityManager.getComponent<TextSprite>(hud.status, TextSprite)?.image[0] ?? "";
+            status = this.world.entityManager.getComponent<UiText>(hud.status, UiText)?.text ?? "";
         });
         return status;
+    }
+
+    public hudShown(): boolean {
+        let shown = false;
+        this.huds.stream({read: {hud: SwarmHud}}).forEach(({hud}) => {
+            shown = this.world.entityManager.isEnabled(hud.hud);
+        });
+        return shown;
     }
 
     public fullyVisible(entity: Entity): boolean {
@@ -319,8 +328,7 @@ async function exerciseKeyboardOnly(driver: SettingsDriver, backend: DrivenBacke
     const world = backend.world;
     const config = world.resources.get(SwarmConfig);
     const state = world.resources.get(SwarmState);
-    const passes = world.resources.get(RenderPasses);
-    const hudShown = passes.isEnabled("hudText");
+    const hudShown = driver.hudShown();
 
     driver.tap(Key.O);
     const firstButton = driver.button(SwarmSettingAction.Decrease, LIVES_FIELD);
@@ -329,7 +337,7 @@ async function exerciseKeyboardOnly(driver: SettingsDriver, backend: DrivenBacke
 
     const ringOnFirst = backend.frameDigest();
     driver.tap(Key.Tab);
-    expect(passes.isEnabled("hudText") === hudShown, `${backend.label}: Tab moves focus instead of toggling the HUD`);
+    expect(hudShown && driver.hudShown(), `${backend.label}: Tab moves focus instead of hiding the HUD`);
     const increase = driver.button(SwarmSettingAction.Increase, LIVES_FIELD);
     expect(driver.focused() === increase && world.entityManager.getComponent<UiState>(increase, UiState)?.focusVisible === true,
         `${backend.label}: Tab reaches the lives + button and draws its ring (${driver.nameOf(driver.focused())})`);
