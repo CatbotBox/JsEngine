@@ -81,6 +81,8 @@ const START = 0;
 const CENTER = 0.5;
 const END = 1;
 const UNSCALED = 1;
+const SQUARE_CORNERS = 0;
+const ROUNDED_CORNERS = 1;
 
 interface AnchorCase {
     readonly name: string;
@@ -199,7 +201,7 @@ function render(build: (entityManager: EntityManager, world: World) => void, ove
     return {frame: presenter.lastFrame!, world};
 }
 
-function renderPanel(border: UiBorderStyle = "single", scale: number = 1): Rendered {
+function renderPanel(border: UiBorderStyle = "single", scale: number = 1, cornerRadius: number = SQUARE_CORNERS): Rendered {
     return render(em => {
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
@@ -211,6 +213,7 @@ function renderPanel(border: UiBorderStyle = "single", scale: number = 1): Rende
         box.background = TextColor.BLUE;
         box.border = border;
         box.borderColor = TextColor.BRIGHT_WHITE;
+        box.cornerRadius = cornerRadius;
         const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), box]);
         attach(em, root, [panel]);
         attach(em, panel, [
@@ -286,6 +289,24 @@ describe("UiPixelPassSystem", () => {
         expect([6, 7, 8, 9, 10].map(y => rgbAt(double, PROBE_PX, y))).toEqual([BORDER_RGB, BLUE_RGB, BLUE_RGB, BORDER_RGB, BLUE_RGB]);
         const thick = renderPanel("thick").frame;
         expect([2, 3, 4, 5].map(x => rgbAt(thick, x, PROBE_PX))).toEqual([BLUE_RGB, BORDER_RGB, BORDER_RGB, BLUE_RGB]);
+    });
+
+    test("a one-unit corner radius rounds the fill by one unit width and the single border along a concentric arc", () => {
+        const {frame} = renderPanel("single", UNSCALED, ROUNDED_CORNERS);
+        const right = PANEL_WIDTH * UNIT_WIDTH_PX - 1, bottom = PANEL_HEIGHT * UNIT_HEIGHT_PX - 1;
+        const lineX = 3, lineY = 7;
+        expect([0, 4, 5].map(x => rgbAt(frame, x, 0) === BLUE_RGB)).toEqual([false, false, true]);
+        expect([rgbAt(frame, right, bottom) === BLUE_RGB, rgbAt(frame, right - 5, bottom)]).toEqual([false, BLUE_RGB]);
+        expect([rgbAt(frame, 0, UNIT_WIDTH_PX), rgbAt(frame, lineX, lineY), rgbAt(frame, lineX + 3, lineY)]).toEqual([BLUE_RGB, BLUE_RGB, BORDER_RGB]);
+        expect([rgbAt(frame, lineX, PROBE_PX), rgbAt(frame, PROBE_PX, lineY), rgbAt(frame, lineX + 1, lineY + 1)]).toEqual([BORDER_RGB, BORDER_RGB, BORDER_RGB]);
+        expect([rgbAt(frame, right - lineX, lineY), rgbAt(frame, right - lineX - 3, lineY)]).toEqual([BLUE_RGB, BORDER_RGB]);
+    });
+
+    test("double and thick borders round their corners at their own thickness", () => {
+        const double = renderPanel("double", UNSCALED, ROUNDED_CORNERS).frame;
+        expect([rgbAt(double, 2, 6), rgbAt(double, 2, PROBE_PX), rgbAt(double, PROBE_PX, 6)]).toEqual([BLUE_RGB, BORDER_RGB, BORDER_RGB]);
+        const thick = renderPanel("thick", UNSCALED, ROUNDED_CORNERS).frame;
+        expect([rgbAt(thick, 3, 7), rgbAt(thick, 3, PROBE_PX), rgbAt(thick, 4, PROBE_PX), rgbAt(thick, PROBE_PX, 8)]).toEqual([BLUE_RGB, BORDER_RGB, BORDER_RGB, BORDER_RGB]);
     });
 
     test("text wider than its clipping parent stops at the parent's border", () => {

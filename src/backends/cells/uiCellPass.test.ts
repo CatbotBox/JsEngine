@@ -48,6 +48,8 @@ const START = 0;
 const CENTER = 0.5;
 const END = 1;
 const UNSCALED = 1;
+const SQUARE_CORNERS = 0;
+const ROUNDED_CORNERS = 1;
 const DISPLAY_SCALES: readonly number[] = [UNSCALED, REQUESTED_SCALE];
 
 interface AnchorCase {
@@ -133,7 +135,7 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1): {frame: CellFrame, world: World} {
+function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1, cornerRadius: number = SQUARE_CORNERS): {frame: CellFrame, world: World} {
     const presenter = new FrameKeeper();
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
@@ -147,7 +149,7 @@ function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 
     const panelLayout = new UiLayout();
     panelLayout.align = "start";
     panelLayout.clip = true;
-    const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), box(TextColor.BLUE, border, TextColor.BRIGHT_WHITE)]);
+    const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), Object.assign(box(TextColor.BLUE, border, TextColor.BRIGHT_WHITE), {cornerRadius})]);
     attach(em, root, [panel]);
     attach(em, panel, [
         em.createEntity("hello", [text("Hello", TextColor.YELLOW)]),
@@ -242,6 +244,17 @@ describe("UiCellPassSystem", () => {
             .map(cell => cell.glyph).join("");
         expect(corners(renderPanel("double").frame)).toBe("╔╗╚╝═║");
         expect(corners(renderPanel("thick").frame)).toBe("┏┓┗┛━┃");
+    });
+
+    test("a corner radius rounds a single border's corners and leaves double and thick corners and the fill as they are", () => {
+        const right = PANEL_WIDTH - 1, bottom = PANEL_HEIGHT - 1;
+        const corners = (frame: CellFrame) => [cellAt(frame, 0, 0), cellAt(frame, right, 0), cellAt(frame, 0, bottom), cellAt(frame, right, bottom), cellAt(frame, 1, 0), cellAt(frame, 0, 1)]
+            .map(cell => cell.glyph).join("");
+        const rounded = renderPanel("single", UNSCALED, ROUNDED_CORNERS).frame;
+        expect(corners(rounded)).toBe("╭╮╰╯─│");
+        expect(cellAt(rounded, 0, 0).background).toBe(TextColor.BLUE);
+        expect(corners(renderPanel("double", UNSCALED, ROUNDED_CORNERS).frame)).toBe("╔╗╚╝═║");
+        expect(corners(renderPanel("thick", UNSCALED, ROUNDED_CORNERS).frame)).toBe("┏┓┗┛━┃");
     });
 
     test("text writes its glyphs in its foreground and keeps the box's background", () => {

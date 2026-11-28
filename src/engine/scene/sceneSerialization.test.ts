@@ -42,6 +42,7 @@ import {PanCamera} from "../cameraControllers/2d/panCamera";
 import {FlyCamera} from "../cameraControllers/3d/flyCamera";
 import {UiBlocksGameInput} from "../ui/uiBlocksGameInput";
 import {UiBox} from "../ui/uiBox";
+import {UiButton} from "../ui/uiButton";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../ui/uiDisplaySettings";
 import {UiFocusable} from "../ui/uiFocusable";
 import {UiFocusScope} from "../ui/uiFocusScope";
@@ -242,6 +243,13 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiBox.hoveredBorderColor = TextColor.YELLOW;
     uiBox.pressedBorderColor = TextColor.RED;
     uiBox.disabledBorderColor = TextColor.BLACK;
+    uiBox.cornerRadius = 1;
+    const uiButton = new UiButton();
+    uiButton.foreground = TextColor.BRIGHT_YELLOW;
+    uiButton.pressedBackground = TextColor.RED;
+    uiButton.border = "thick";
+    uiButton.cornerRadius = 2;
+    uiButton.paddingX = 3;
     const uiInteractable = new UiInteractable();
     uiInteractable.click = false;
     uiInteractable.press = true;
@@ -264,7 +272,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiTextField.placeholderColor = TextColor.CYAN;
     uiTextField.selectionBackground = TextColor.MAGENTA;
     uiTextField.caretColor = TextColor.BRIGHT_WHITE;
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

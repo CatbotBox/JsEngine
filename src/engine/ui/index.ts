@@ -22,6 +22,13 @@ export {UiScrollSystem} from "./uiScrollSystem";
 export {scrollIntoView} from "./uiScrollIntoView";
 export {UiTabOrder, NO_TAB_STOP, isTabTraversal} from "./uiTabOrder";
 export {UiBox, uiBoxBackground, uiBoxBorderColor, uiBoxDrawsInAnyState} from "./uiBox";
+export {UiButton, INHERIT_THEME_BORDER, UI_BUTTON_BORDERS} from "./uiButton";
+export type {UiButtonBorder} from "./uiButton";
+export {UiButtonStyle, UI_BUTTON_BOX_COLOR_KEYS, UI_BUTTON_UNITS_KEYS} from "./uiButtonStyle";
+export type {UiButtonBoxColorKey, UiButtonUnitsKey} from "./uiButtonStyle";
+export {UiButtonSystem} from "./uiButtonSystem";
+export {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
+export {UiTheme, builtInUiTheme, UI_THEME_RESOURCE_NAME} from "./uiTheme";
 export {UiInteractable} from "./uiInteractable";
 export {UiFocusable, TREE_ORDER_TAB_INDEX} from "./uiFocusable";
 export {focusSettingsOf, TEXT_FIELD_FOCUS} from "./uiFocusability";
@@ -61,6 +68,7 @@ export {UiNodeComponent} from "./uiNodeComponent";
 export {UiTreeIndex, NO_PARENT_INDEX, NOT_IN_TREE} from "./uiTreeIndex";
 export {UiLayoutSystem} from "./uiLayoutSystem";
 export {
+    UI_BUTTON_PRIORITY,
     UI_DRAW_LIST_PRIORITY,
     UI_FOCUS_PRIORITY,
     UI_INPUT_PRIORITY,
@@ -191,6 +199,7 @@ export {imageHeightUnits, imageWidthUnits} from "./layout/imageUnits";
 export {
     UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
+    UI_BUTTON_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
@@ -208,4 +217,5 @@ export {
     UI_TEXT_SCHEMA_ENTRY,
     UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_TEXT_FIELD_STATE_SCHEMA_ENTRY,
+    UI_THEME_SCHEMA_ENTRY,
 } from "./schemas";

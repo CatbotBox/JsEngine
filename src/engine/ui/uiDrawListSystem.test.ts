@@ -46,6 +46,8 @@ const SCREEN_HEIGHT = 12;
 const PANEL_WIDTH = 12;
 const PANEL_HEIGHT = 4;
 const DOUBLE_SCALE = 2;
+const SQUARE_CORNERS = 0;
+const ROUNDED_CORNERS = 1.5;
 
 interface TextOptions {
     readonly foreground?: TextColor;
@@ -197,6 +199,16 @@ describe("UiDrawListSystem", () => {
         expect([title.x, title.y, title.width, title.height, title.color, title.text]).toEqual([1, 1, 5, 1, TextColor.YELLOW, "Title"]);
         expect([body.x, body.y, body.width, body.text]).toEqual([1, 2, 4, "Body"]);
         expect(commands.every(command => command.root === 0)).toBe(true);
+    });
+
+    test("a box's corner radius rides on its fill and border, and a text background stays square", () => {
+        const box = uiBox(TextColor.BLUE, "single", TextColor.WHITE);
+        box.cornerRadius = ROUNDED_CORNERS;
+        panelWith([entityManager.createEntity("label", [uiText("x", {background: TextColor.RED})])], box);
+        world.step();
+        const list = world.resources.get(UiDrawList);
+        expect(Array.from(list.kinds.subarray(0, list.count))).toEqual([UI_DRAW_FILL, UI_DRAW_BORDER, UI_DRAW_FILL, UI_DRAW_TEXT]);
+        expect(Array.from(list.cornerRadii.subarray(0, list.count))).toEqual([ROUNDED_CORNERS, ROUNDED_CORNERS, SQUARE_CORNERS, SQUARE_CORNERS]);
     });
 
     test("a box with the default background and no border emits nothing", () => {

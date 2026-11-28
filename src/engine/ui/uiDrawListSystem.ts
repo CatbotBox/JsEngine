@@ -154,8 +154,8 @@ export class UiDrawListSystem extends System {
         const box = this._boxes[node], stateBits = this._stateBits[node];
         if (box !== undefined) {
             const background = uiBoxBackground(box, stateBits);
-            if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background);
-            if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits));
+            if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background, box.cornerRadius);
+            if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits), box.cornerRadius);
         }
         const scroll = this._scrolls[node];
         if (scroll !== undefined) emitScrollbars(list, scroll);
