@@ -3,6 +3,7 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
+import {PhysicsBody} from "./physicsBody";
 import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {SphereCollider} from "./sphereCollider";
 
@@ -10,6 +11,7 @@ export class PhysicsSystemGroup extends SystemGroup {
     private readonly spheres = this.createEntityQuery([SphereCollider, LocalToWorld]);
     private readonly aabbs = this.createEntityQuery([AABBCollider, LocalToWorld]);
     private readonly boxes = this.createEntityQuery([BoxCollider, LocalToWorld]);
+    private readonly bodies = this.createEntityQuery([PhysicsBody]);
 
     override priority(): number {
         return PHYSICS_SYSTEM_GROUP_PRIORITY;
@@ -19,6 +21,7 @@ export class PhysicsSystemGroup extends SystemGroup {
         this.requireAnyForUpdate(this.spheres);
         this.requireAnyForUpdate(this.aabbs);
         this.requireAnyForUpdate(this.boxes);
+        this.requireAnyForUpdate(this.bodies);
         this.world.ensureSystemExists(LocalToWorldSystem);
     }
 }

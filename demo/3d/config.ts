@@ -1,4 +1,5 @@
 import {Resource} from "@jsengine/engine/core";
+import {Vec3} from "@jsengine/engine/math";
 import type {ShaderSource} from "@jsengine/engine/rendering";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
@@ -41,6 +42,13 @@ export class GroundPlaneConfig {
     public color: Rgb = WHITE_RGB;
 }
 
+export class DroppedBoxConfig {
+    public prefab: PrefabAsset | undefined = undefined;
+    public spawnPositionUnits: Vec3 = Vec3.alloc();
+    public spawnJitterUnits = 0;
+    public despawnBelowUnits = 0;
+}
+
 export class Demo3dHudConfig {
     public rateWindowMs = 0;
     public rateDecimals: Int = 0;
@@ -71,5 +79,7 @@ export class Demo3dConfig extends Resource {
     public surfaceShaders: SurfaceShaderChoice[] = [];
     public groundPlane = new GroundPlaneConfig();
     public showcaseLights: PrefabAsset[] = [];
+    public randomSeed: Int | undefined = undefined;
+    public droppedBoxes = new DroppedBoxConfig();
     public hud = new Demo3dHudConfig();
 }

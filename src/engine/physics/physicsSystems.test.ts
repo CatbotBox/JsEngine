@@ -9,6 +9,7 @@ import {BroadphaseSystem} from "./broadphaseSystem";
 import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
+import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
 
 function newWorld(): World {
     return new World({platform: new MemoryPlatform()});
@@ -22,9 +23,9 @@ describe("PHYSICS_SYSTEMS", () => {
         expect(world.hasSystem(TranslationSystemGroup) || world.hasSystem(LocalToWorldSystem)).toBe(false);
     });
 
-    test("creating them puts membership, gather and broadphase in the physics group, in that order", () => {
+    test("creating them puts membership, gather, broadphase and velocity integration in the physics group, in that order", () => {
         const world = newWorld();
         createSystems(world, PHYSICS_SYSTEMS);
-        expect(world.tryGetSystem(PhysicsSystemGroup)!.systems.map(system => system.constructor)).toEqual([BodyMembershipSystem, ColliderGatherSystem, BroadphaseSystem]);
+        expect(world.tryGetSystem(PhysicsSystemGroup)!.systems.map(system => system.constructor)).toEqual([BodyMembershipSystem, ColliderGatherSystem, BroadphaseSystem, VelocityIntegrationSystem]);
     });
 });

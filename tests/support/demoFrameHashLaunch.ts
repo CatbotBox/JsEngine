@@ -22,6 +22,7 @@ export interface DemoFrameHashLaunch {
 }
 
 export const SWARM_FRAME_HASH_SEED = 20261116;
+export const DEMO_3D_FRAME_HASH_SEED = 20261128;
 export const DEMO_3D_FRAME_HASH_MODEL_PREFABS: readonly string[] = ["prefabs/cube.prefab.json", "prefabs/blender_monkey.prefab.json"];
 
 interface ModelEntryJson {
@@ -29,7 +30,7 @@ interface ModelEntryJson {
 }
 
 interface Demo3dConfigDocumentJson {
-    readonly fields: {models: ModelEntryJson[]};
+    readonly fields: {models: ModelEntryJson[], randomSeed: number | null};
 }
 
 interface SwarmConfigDocumentJson {
@@ -50,6 +51,7 @@ function frameHashDemo3dConfigText(text: string): string {
         if (entry === undefined) throw new Error(`${DEMO_3D_CONFIG_SITE_PATH} lists no ${path}, which the 3D frame hash script spawns`);
         return entry;
     });
+    document.fields.randomSeed = DEMO_3D_FRAME_HASH_SEED;
     return JSON.stringify(document);
 }
 

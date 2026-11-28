@@ -9,6 +9,7 @@ import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {BodyMotionType} from "./bodyMotionType";
 import {ContactEvents} from "./contactEvents";
 import type {ReadonlyContactList} from "./contactList";
 import {PhysicsBody} from "./physicsBody";
@@ -208,7 +209,7 @@ describe("ContactEvents", () => {
     test("a change of owner exits the old owner and enters the new one", () => {
         const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(PlayerContacts).contacts, em = world.entityManager;
         sphere(world, "player", 0, new Player());
-        const body = em.createEntity("body", [new LocalPosition(1.5, 0, 0), new LocalToWorld(), new PhysicsBody()]);
+        const body = em.createEntity("body", [new LocalPosition(1.5, 0, 0), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         const part = em.createEntity("part", [new LocalPosition(), new SphereCollider(RADIUS), new Parent(body)]);
         world.step();
         expect(contactNames(world, contacts).entered).toEqual(["player>body"]);
@@ -219,7 +220,7 @@ describe("ContactEvents", () => {
 
     test("a compound part as subject reports its body's contacts under its own entity", () => {
         const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(PlayerContacts).contacts, em = world.entityManager;
-        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody()]);
+        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         em.createEntity("hand", [new LocalPosition(-1, 0, 0), new SphereCollider(RADIUS), new Parent(body), new Player()]);
         em.createEntity("foot", [new LocalPosition(1, 0, 0), new SphereCollider(RADIUS), new Parent(body)]);
         sphere(world, "coin", 2.5);
@@ -245,6 +246,22 @@ describe("ContactEvents", () => {
         em.addComponent(coin, new SphereCollider(RADIUS));
         world.step();
         expect(contactNames(world, contacts)).toEqual(NOTHING);
+        world.step();
+        expect(contactNames(world, contacts)).toEqual(NOTHING);
+    });
+
+    test("with a body left but no colliders the group runs on an empty snapshot, and every contact exits once", () => {
+        const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(PlayerContacts).contacts, em = world.entityManager;
+        em.createEntity("anchor", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
+        const player = sphere(world, "player", 0, new Player()), coin = sphere(world, "coin", TOUCHING_X);
+        world.step();
+        expect(contactNames(world, contacts).entered).toEqual(["player>coin"]);
+        em.removeComponent(player, SphereCollider);
+        em.removeComponent(coin, SphereCollider);
+        world.step();
+        expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(true);
+        expect(contacts.snapshotTick).toBe(world.time.tickCount);
+        expect(contactNames(world, contacts)).toEqual({...NOTHING, exited: ["player>coin"]});
         world.step();
         expect(contactNames(world, contacts)).toEqual(NOTHING);
     });

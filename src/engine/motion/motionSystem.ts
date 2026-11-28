@@ -1,5 +1,6 @@
 import {System} from "../core/system";
 import {LocalPosition} from "../translation/localPosition";
+import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
 
 export const MOTION_PRIORITY = -30;
@@ -19,6 +20,7 @@ export class MotionSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._moving);
+        this.world.resources.getOrCreate(MotionStep);
     }
 
     protected stepMs(): number {
@@ -27,6 +29,9 @@ export class MotionSystem extends System {
 
     onUpdate(): void {
         const stepSeconds = this.stepMs() / MS_PER_SECOND;
+        const step = this.world.resources.getOrCreate(MotionStep);
+        step.stepSeconds = stepSeconds;
+        step.tick = this.world.time.tickCount;
         this._moving.stream({read: {velocity: Velocity}, write: {position: LocalPosition}}).consumeSpans(({start, end, cols, stores}) => {
             const positions = cols.position!, velocities = stores.velocity!;
             for (let i = start; i < end; i++) {
