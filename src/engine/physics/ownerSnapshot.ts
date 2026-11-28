@@ -6,6 +6,7 @@ import {ColliderParts} from "./colliderParts";
 import {ownerOverlapsShape, ownersOverlap} from "./ownerOverlaps";
 import {NO_SLOT, OwnerSlots} from "./ownerSlots";
 import type {ShapeRecords} from "./shapeRecords";
+import {dropZ} from "./shapes/dropZ";
 
 export class OwnerSnapshot implements ColliderGather {
     public readonly slots = new OwnerSlots();
@@ -15,12 +16,14 @@ export class OwnerSnapshot implements ColliderGather {
     public rebuilds = 0;
     private liveSlots = new Int32Array(0);
     private _hits = new Int32Array(0);
+    private ignoreZ = false;
 
     public get hits(): Int32Array {
         return this._hits;
     }
 
-    public beginGather(): void {
+    public beginGather(ignoreZ: boolean): void {
+        this.ignoreZ = ignoreZ;
         this.parts.clear();
         this.slots.clearParts();
     }
@@ -28,19 +31,19 @@ export class OwnerSnapshot implements ColliderGather {
     public addSphere(owner: Entity, matrices: Float32Array, offset: number, radiusUnits: number): void {
         const part = this.addPartFor(owner);
         this.parts.setSphereFromMatrix(part, matrices, offset, radiusUnits);
-        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+        this.includePart(part);
     }
 
     public addAabb(owner: Entity, matrices: Float32Array, offset: number, halfX: number, halfY: number, halfZ: number): void {
         const part = this.addPartFor(owner);
         this.parts.setAabbFromMatrix(part, matrices, offset, halfX, halfY, halfZ);
-        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+        this.includePart(part);
     }
 
     public addBox(owner: Entity, matrices: Float32Array, offset: number, halfX: number, halfY: number, halfZ: number): void {
         const part = this.addPartFor(owner);
         this.parts.setBoxFromMatrix(part, matrices, offset, halfX, halfY, halfZ);
-        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
+        this.includePart(part);
     }
 
     public finishGather(): void {
@@ -91,6 +94,11 @@ export class OwnerSnapshot implements ColliderGather {
         if (this.liveSlots.length < slots.capacity) this.liveSlots = new Int32Array(slots.capacity);
         this.bvh.rebuild(slots.bounds, this.liveSlots, slots.liveSlotsInto(this.liveSlots));
         this.rebuilds++;
+    }
+
+    private includePart(part: number): void {
+        if (this.ignoreZ) dropZ(this.parts, part);
+        this.slots.include(this.parts.ownerSlot[part], this.parts.bounds, part);
     }
 
     private addPartFor(owner: Entity): number {

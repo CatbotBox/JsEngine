@@ -77,7 +77,10 @@
         },
         "LocalToWorld": {},
         "RenderBounds": {},
-        "Ship": {}
+        "Ship": {},
+        "SphereCollider": {
+          "radiusUnits": 2
+        }
       }
     },
     {

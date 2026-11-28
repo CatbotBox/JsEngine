@@ -8,6 +8,7 @@ import type {ReadonlyPairList} from "./bvh/pairList";
 import type {ColliderGather} from "./colliderGather";
 import {OwnerSnapshot} from "./ownerSnapshot";
 import {ShapeRecords} from "./shapeRecords";
+import {dropZ} from "./shapes/dropZ";
 
 const NO_TICK = -1;
 const NO_VERSION = -1;
@@ -20,6 +21,7 @@ export class PhysicsWorld extends Resource {
     private time: Time | undefined;
     private updatedTick = NO_TICK;
     private pairsVersion = NO_VERSION;
+    private ignoreZ = false;
 
     public get hits(): Int32Array {
         return this.snapshot.hits;
@@ -33,10 +35,11 @@ export class PhysicsWorld extends Resource {
         return this.snapshot.slots.entityOf[slot] as Entity;
     }
 
-    public beginGather(time: Time): ColliderGather {
+    public beginGather(time: Time, ignoreZ: boolean): ColliderGather {
         this.time = time;
+        this.ignoreZ = ignoreZ;
         this.updatedTick = NO_TICK;
-        this.snapshot.beginGather();
+        this.snapshot.beginGather(ignoreZ);
         return this.snapshot;
     }
 
@@ -84,6 +87,7 @@ export class PhysicsWorld extends Resource {
     }
 
     private ownersOverlappingQuery(): number {
+        if (this.ignoreZ) dropZ(this.query, QUERY);
         const bounds = this.query.bounds;
         return this.snapshot.ownersOverlapping(this.query, QUERY, bounds[AABB_MIN_X], bounds[AABB_MIN_Y], bounds[AABB_MIN_Z],
             bounds[AABB_MAX_X], bounds[AABB_MAX_Y], bounds[AABB_MAX_Z]);

@@ -13,6 +13,10 @@
     {
       "type": "SwarmState",
       "path": "assets/state.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
     }
   ],
   "schemas": {

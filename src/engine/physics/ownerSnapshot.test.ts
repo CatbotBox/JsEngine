@@ -21,6 +21,7 @@ const CHURN_TICKS = 120, CHURN_SEED = 4242, CHURN_START = 150, CHURN_WORLD_UNITS
 const MAX_SPAWNS_PER_TICK = 5, MAX_DESPAWNS_PER_TICK = 5, QUERIES_PER_TICK = 10, QUERY_RADIUS_UNITS = 3;
 const MIN_RADIUS_UNITS = 0.3, MAX_RADIUS_UNITS = 1.5;
 const RECYCLE_CHANCE = 0.5;
+const KEEP_Z = false;
 const SPHERE_X = 1, SPHERE_Y = 2;
 const A = makeEntityHandle(1, GENERATION), B = makeEntityHandle(2, GENERATION), NEWCOMER = makeEntityHandle(CROWD + 1, GENERATION);
 
@@ -28,7 +29,7 @@ type Sphere = readonly [Entity, number, number];
 
 function tick(snapshot: OwnerSnapshot, spheres: readonly Sphere[], radius: (owner: Entity) => number = () => RADIUS): void {
     const matrix = new Float32Array(MAT4_FLOATS);
-    snapshot.beginGather();
+    snapshot.beginGather(KEEP_Z);
     for (const [owner, x, y] of spheres) {
         LocalToWorld.fromTRSAt(matrix, START, x, y, 0, 0, 0, 0, NO_TURN_QW, UNIT_SCALE, UNIT_SCALE, UNIT_SCALE);
         snapshot.addSphere(owner, matrix, START, radius(owner));

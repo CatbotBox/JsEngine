@@ -32,7 +32,9 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Bullet": {
-          "remainingDamage": 3,
+          "remainingDamage": 3
+        },
+        "SphereCollider": {
           "radiusUnits": 0.5
         },
         "Lifetime": {
