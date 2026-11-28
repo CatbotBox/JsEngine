@@ -16,8 +16,6 @@ import {InterpolatedTransform} from "../translation/interpolatedTransform";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {Camera} from "../rendering/camera";
-import {HudElement} from "../rendering/hudElement";
-import {ScreenAnchor} from "../rendering/screenAnchor";
 import {RenderBounds} from "../rendering/renderBounds";
 import {RenderBoundsOffset} from "../rendering/renderBoundsOffset";
 import {TextSprite} from "../rendering/textSprite";
@@ -88,7 +86,7 @@ const MATRIX_COLUMN_STRIDE = 4;
 const TRANSLATION_COLUMN = 12;
 const ENABLED = true;
 const DISABLED = false;
-const PREFAB_PATH = "prefabs/hud.prefab.json";
+const PREFAB_PATH = "prefabs/label.prefab.json";
 const SCENE_INSTANCE_ID = 3;
 const CATCH_UP_TICKS = 3;
 const MESH_LOD_BIAS = 2;
@@ -104,7 +102,7 @@ interface EveryComponentWorld {
     readonly child: Entity;
     readonly meshHolder: Entity;
     readonly moon: Entity;
-    readonly hud: Entity;
+    readonly label: Entity;
     readonly sun: Entity;
     readonly asleep: Entity;
 }
@@ -178,9 +176,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "bottom-left";
-    const hud = em.createEntity("hud", [text, new HudElement(), anchor, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
@@ -272,7 +268,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);
-    return {root, child, meshHolder, moon, hud, sun, asleep};
+    return {root, child, meshHolder, moon, label, sun, asleep};
 }
 
 function recordIndexNamed(document: SceneDocument, name: string): number {
@@ -316,7 +312,7 @@ describe("scene serialization", () => {
         stepTimes(source, SETTLE_STEPS);
         const saved = serializeWorld(source, registry);
         expect(saved.report).toEqual({skippedComponentTypes: [], danglingEntityRefs: [], unsavedAssets: []});
-        expect(saved.document.entities.map(record => record.name)).toEqual(["root", "child", "meshHolder", "moon", "hud", "sun", "lamp", "ambient", "menu", "asleep"]);
+        expect(saved.document.entities.map(record => record.name)).toEqual(["root", "child", "meshHolder", "moon", "label", "sun", "lamp", "ambient", "menu", "asleep"]);
 
         const usedNames = new Set(saved.document.entities.flatMap(record => Object.keys(record.components)));
         const savedTypeNames = registry.schemas.filter(schema => schema.persistence !== "implied").map(schema => schema.name);
@@ -590,11 +586,11 @@ describe("scene serialization", () => {
         const em = world.entityManager;
 
         em.getComponent<LocalPosition>(built.root, LocalPosition)!.xyz = Vec3.alloc(0, 0, 0);
-        em.getComponent<TextSprite>(built.hud, TextSprite)!.image = ["changed"];
+        em.getComponent<TextSprite>(built.label, TextSprite)!.image = ["changed"];
         em.getComponent<LocalRotation>(built.sun, LocalRotation)!.xyzw = Vec4.alloc(0, 0, 0, 1);
         em.removeComponent(built.child, Sprite);
         em.addComponent(built.child, new GameTag());
-        em.addComponent(built.hud, new LocalPosition(4, 4, 4));
+        em.addComponent(built.label, new LocalPosition(4, 4, 4));
         const bullet = em.createEntity("bullet", [new LocalPosition(), new LocalToWorld(), new Parent(built.root)]);
         em.setEnabledState(built.asleep, ENABLED);
         em.setEnabledState(built.sun, DISABLED);
@@ -608,8 +604,8 @@ describe("scene serialization", () => {
         expect(em.exists(bullet)).toBe(false);
         expect(em.getComponent<Children>(built.root, Children)!.has(bullet)).toBe(false);
         expect(Vec.toArray(em.getComponent<LocalPosition>(built.root, LocalPosition)!.xyz)).toEqual([10, -2, 3]);
-        expect(em.getComponent<TextSprite>(built.hud, TextSprite)!.image).toEqual(["hi", "there"]);
-        expect(em.hasComponent(built.hud, LocalPosition)).toBe(false);
+        expect(em.getComponent<TextSprite>(built.label, TextSprite)!.image).toEqual(["hi", "there"]);
+        expect(em.hasComponent(built.label, LocalPosition)).toBe(false);
         expect(em.getComponent<Sprite>(built.child, Sprite)!.tint).toBe(0x123456);
         expect(em.hasComponent(built.child, GameTag)).toBe(true);
         expect(em.isEnabled(built.asleep)).toBe(false);

@@ -2,9 +2,9 @@
 import {registerBuiltinImageDecoders} from "../src/engine/assets/image/builtinDecoders";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
-import {Camera, HudElement, RenderBounds, TextColor, TextSprite, ScreenAnchor, WHITE_RGB} from "../src/engine/rendering";
+import {Camera, RenderBounds, TextColor, TextSprite, WHITE_RGB} from "../src/engine/rendering";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "../src/engine/translation";
-import {CELLS_HUD_TEXT_PASSES, installCellsBackend} from "../src/backends/cells";
+import {CELLS_UI_PASSES, installCellsBackend} from "../src/backends/cells";
 import {CELLS_WORLD_TEXT_PASSES} from "../src/backends/cells/2d/cellsWorldTextPasses";
 import {CELLS_MESH_PASSES} from "../src/backends/cells/3d/cellsMeshPasses";
 import {MeshCellPassSettings} from "../src/backends/cells/3d/meshCellPassSettings";
@@ -15,11 +15,14 @@ import {FieldOfView} from "../src/engine/rendering/3d/fieldOfView";
 import {Quaternions} from "../src/engine/math/quaternions";
 import {Vec, Vec3} from "../src/engine/math/types/vec";
 import {AmbientLight, DirectionalLight, PointLight} from "../src/engine/rendering/3d/lighting";
+import {UiOffset, UiText} from "../src/engine/ui";
 
 registerBuiltinImageDecoders();
 
 const SETTLE_TICKS = 4;
 const ADDED_ENTITY_SETTLE_TICKS = 3;
+const UI_MARKER = "UIMARKER";
+const TOP_RIGHT = {anchorX: 1, anchorY: 0};
 const TRUECOLOR_BG = "\x1b[48;2;";
 const nodeHost = nodePlatform();
 const threadedRasterWorkers = nodeHost.workers;
@@ -48,13 +51,10 @@ const meshEntity = buffer.createEntity("mesh", [new RenderMesh(Mesh.fromFile("./
 buffer.addTrackedComponent(meshEntity, new LocalPosition(0, 0, 8));
 const rotation = buffer.addTrackedComponent(meshEntity, new LocalRotation());
 
-const hudImage = new TextSprite();
-hudImage.foreground = TextColor.GREEN;
-hudImage.image = ["HUDMARKER"];
-hudImage.transparentChar = undefined;
-const anchor = new ScreenAnchor();
-anchor.anchorPosition = "top-right";
-buffer.createEntity("hud", [hudImage, new HudElement(), anchor]);
+const uiLabel = new UiText();
+uiLabel.foreground = TextColor.GREEN;
+uiLabel.text = UI_MARKER;
+buffer.createEntity("ui-label", [uiLabel, Object.assign(new UiOffset(), TOP_RIGHT)]);
 
 const spriteImage = new TextSprite();
 spriteImage.foreground = TextColor.GREEN;
@@ -68,7 +68,7 @@ offscreenImage.image = ["OFFSCREENMARK"];
 offscreenImage.transparentChar = undefined;
 buffer.createEntity("offscreen-sprite", [offscreenImage, new LocalToWorld(), new LocalPosition(5000, 5000, 0)]);
 
-installCellsBackend(world, new AnsiCellPresenter(output), [...CELLS_MESH_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_HUD_TEXT_PASSES]);
+installCellsBackend(world, new AnsiCellPresenter(output), [...CELLS_MESH_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_UI_PASSES]);
 
 const tick = () => world.step();
 const tickTimes = (count: number) => {
@@ -77,14 +77,14 @@ const tickTimes = (count: number) => {
 
 tickTimes(SETTLE_TICKS);
 expect(!output.text().includes(TRUECOLOR_BG), "3D pass is off while MeshCellPassSettings is absent");
-expect(Ansi.strip(output.text()).includes("HUDMARKER"), "HUD still renders without 3D settings");
+expect(Ansi.strip(output.text()).includes(UI_MARKER), "UI still renders without 3D settings");
 
 buffer.createEntity("render-settings", [new MeshCellPassSettings(), new CellRenderSettings()]);
 tickTimes(SETTLE_TICKS);
 
 expect(output.text().includes(TRUECOLOR_BG), "3D pass wrote truecolor cells");
 expect(output.text().includes("▀"), "default settings render half-block cells");
-expect(Ansi.strip(output.text()).includes("HUDMARKER"), "HUD element composited over the frame");
+expect(Ansi.strip(output.text()).includes(UI_MARKER), "UI label composited over the frame");
 expect(Ansi.strip(output.text()).includes("SPRITEMARK"), "2D sprite composited into the frame");
 expect(!Ansi.strip(output.text()).includes("OFFSCREENMARK"), "off-screen 2D sprite culled");
 

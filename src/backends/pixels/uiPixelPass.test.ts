@@ -3,11 +3,8 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
-import {TextSprite} from "../../engine/rendering/textSprite";
 import {ASCII_PIXEL_FONT} from "../../engine/rendering/text/asciiPixelFont";
 import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
@@ -35,7 +32,6 @@ import type {PixelFrame} from "./pixelFrame";
 import {OPAQUE_ALPHA, PixelFramebuffer, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_HUD_TEXT_PASSES} from "./pixelsHudTextPasses";
 import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 import {PixelRenderSettings} from "./pixelRenderSettings";
 
@@ -60,14 +56,12 @@ const PROBE_PX = 40;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const ALPHA_BYTE = 3;
 const DRAWN = 1;
-const HUD_LINE = "Z".repeat(PANEL_WIDTH + BORDER_COLUMNS);
 
 const BACKGROUND_RGB = 0x000000;
 const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, BACKGROUND_RGB);
 const YELLOW_RGB = resolveTextColorRgb(TextColor.YELLOW, BACKGROUND_RGB);
 const CYAN_RGB = resolveTextColorRgb(TextColor.CYAN, BACKGROUND_RGB);
 const RED_RGB = resolveTextColorRgb(TextColor.RED, BACKGROUND_RGB);
-const MAGENTA_RGB = resolveTextColorRgb(TextColor.MAGENTA, BACKGROUND_RGB);
 const BORDER_RGB = resolveTextColorRgb(TextColor.BRIGHT_WHITE, BACKGROUND_RGB);
 const THUMB_RGB = resolveTextColorRgb(TextColor.WHITE, BACKGROUND_RGB);
 const TRACK_RGB = resolveTextColorRgb(TextColor.BRIGHT_BLACK, BACKGROUND_RGB);
@@ -187,15 +181,6 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function topLeftHud(value: string, foreground: TextColor): [TextSprite, HudElement, ScreenAnchor] {
-    const sprite = new TextSprite();
-    sprite.image = [value];
-    sprite.foreground = foreground;
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "top-left";
-    return [sprite, new HudElement(), anchor];
-}
-
 function uiScale(scale: number): UiScale {
     const component = new UiScale();
     component.scale = scale;
@@ -205,7 +190,7 @@ function uiScale(scale: number): UiScale {
 function render(build: (entityManager: EntityManager, world: World) => void, overlaysScene: boolean = false): Rendered {
     const presenter = Object.assign(new MemoryPixelPresenter(SIZE), {overlaysScene});
     const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_HUD_TEXT_PASSES, ...PIXELS_UI_PASSES]);
+    installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
     build(world.entityManager, world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
@@ -214,7 +199,6 @@ function render(build: (entityManager: EntityManager, world: World) => void, ove
 
 function renderPanel(border: UiBorderStyle = "single", scale: number = 1): Rendered {
     return render(em => {
-        em.createEntity("hud", topLeftHud(HUD_LINE, TextColor.MAGENTA));
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
         const root = em.createEntity("root", [uiScale(scale), rootLayout]);
@@ -309,12 +293,6 @@ describe("UiPixelPassSystem", () => {
         expect(glyphMatchesFont(frame, "7", clipRight - UNIT_WIDTH_PX, top, RED_RGB, BLUE_RGB)).toBe(true);
         expect([...rgbsIn(frame, clipRight, top, PANEL_WIDTH * UNIT_WIDTH_PX, bottom)].sort()).toEqual([BLUE_RGB, BORDER_RGB].sort());
         expect([...rgbsIn(frame, PANEL_WIDTH * UNIT_WIDTH_PX, top, SIZE.widthPx, bottom)]).toEqual([BACKGROUND_RGB]);
-    });
-
-    test("UI draws over HUD text at the same place and leaves the HUD beside it", () => {
-        const {frame} = renderPanel();
-        expect(rgbAt(frame, 0, 0)).toBe(BLUE_RGB);
-        expect(glyphMatchesFont(frame, "Z", PANEL_WIDTH * UNIT_WIDTH_PX, 0, MAGENTA_RGB, BACKGROUND_RGB)).toBe(true);
     });
 
     test("every pixel the UI touches lies in a tile marked drawn", () => {

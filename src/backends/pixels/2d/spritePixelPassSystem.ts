@@ -1,7 +1,6 @@
 import {System} from "../../../engine/core";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
-import {HudElement} from "../../../engine/rendering/hudElement";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
@@ -27,7 +26,7 @@ export class SpritePixelPassSystem extends System {
 
     private _settingsQuery = this.createEntityQuery([SpritePixelPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
-    private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds], [HudElement]);
+    private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
     private _boundsToken = WorldSpaceRenderBounds.type();
     private _spriteToken = Sprite.type();

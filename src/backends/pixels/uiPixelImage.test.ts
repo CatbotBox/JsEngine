@@ -3,10 +3,6 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {RenderBoundsOffset} from "../../engine/rendering/renderBoundsOffset";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
-import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
@@ -22,7 +18,6 @@ import {PixelFramebuffer} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
-import {PIXELS_HUD_SPRITE_PASSES} from "./2d/pixelsHudSpritePasses";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -30,6 +25,7 @@ const SETTLE_STEPS = 3;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const WHITE_RGB = 0xFFFFFF;
 const TINT_RGB = 0x00FFCC;
+const HALF_OPAQUE_TINT_RGB = 0x008066;
 const IMAGE_X = 2;
 const IMAGE_Y = 1;
 const UNSCALED = 1;
@@ -119,7 +115,7 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
 function render(build: (entityManager: EntityManager) => void): Rendered {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_HUD_SPRITE_PASSES, ...PIXELS_UI_PASSES]);
+    installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
     world.entityManager.createEntity("settings", [new SpritePixelPassSettings()]);
     build(world.entityManager);
@@ -131,16 +127,6 @@ function renderUiCross(scale: number, tint: number = WHITE_RGB, opacity: number 
     return render(em => {
         em.createEntity("cross", [uiScale(scale), uiImage(cross(), tint, opacity), offset(IMAGE_X, IMAGE_Y)]);
     });
-}
-
-function renderHudCross(tint: number, opacity: number): PixelFrame {
-    return render(em => {
-        const sprite = new Sprite(cross(), tint);
-        sprite.opacity = opacity;
-        const anchor = new ScreenAnchor();
-        anchor.anchorPosition = "top-left";
-        em.createEntity("cross", [sprite, new HudElement(), anchor, Object.assign(new RenderBoundsOffset(), {x: IMAGE_X, y: IMAGE_Y})]);
-    }).frame;
 }
 
 describe("UiPixelPassSystem images", () => {
@@ -189,10 +175,9 @@ describe("UiPixelPassSystem images", () => {
         });
     });
 
-    test("at scale 1 a UiImage at the same top-left draws exactly the pixels the legacy HUD sprite pass draws", () => {
-        const legacy = renderHudCross(WHITE_RGB, 1);
-        expect(boundsOf(legacy, WHITE_RGB).pixels).toBe(CROSS_LIT_SPRITE_PIXELS * SPRITE_PIXEL_AREA_PX);
-        expect(renderUiCross(UNSCALED).frame.rgba).toEqual(legacy.rgba);
-        expect(renderUiCross(UNSCALED, TINT_RGB, HALF_OPAQUE).frame.rgba).toEqual(renderHudCross(TINT_RGB, HALF_OPAQUE).rgba);
+    test("half opacity blends the tinted image half over the background", () => {
+        const {frame} = renderUiCross(UNSCALED, TINT_RGB, HALF_OPAQUE);
+        const left = IMAGE_X * UNIT_WIDTH_PX, top = IMAGE_Y * UNIT_HEIGHT_PX, side = CROSS_SIDE * SPRITE_PIXEL_PX;
+        expect(boundsOf(frame, HALF_OPAQUE_TINT_RGB)).toEqual({left, top, right: left + side, bottom: top + side, pixels: CROSS_LIT_SPRITE_PIXELS * SPRITE_PIXEL_AREA_PX});
     });
 });
