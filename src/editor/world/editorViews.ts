@@ -14,7 +14,6 @@ import {MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
-import {HudElement} from "../../engine/rendering/hudElement";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {EditorOnly, untrackedComponentOf} from "../../engine/scene";
@@ -270,12 +269,11 @@ export class EditorViews {
 
     private forEachPickable(visit: (entity: Entity, bounds: WorldSpaceRenderBounds, localToWorld: LocalToWorld | undefined) => void): void {
         const boundsType = ComponentType.of(WorldSpaceRenderBounds);
-        const hudType = ComponentType.of(HudElement);
         const editorOnlyType = ComponentType.of(EditorOnly);
         const localToWorldType = ComponentType.of(LocalToWorld);
         for (const archetype of this.world.archetypes.values()) {
             const boundsColumn = archetype.getColumn(boundsType);
-            if (boundsColumn === undefined || archetype.getColumn(hudType) !== undefined || archetype.getColumn(editorOnlyType) !== undefined) continue;
+            if (boundsColumn === undefined || archetype.getColumn(editorOnlyType) !== undefined) continue;
             const localToWorldColumn = archetype.getColumn(localToWorldType);
             const count = archetype.enabledEntityCount;
             for (let row = 0; row < count; row++) {

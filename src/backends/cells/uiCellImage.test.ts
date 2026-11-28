@@ -3,12 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {Component, Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {RenderBoundsOffset} from "../../engine/rendering/renderBoundsOffset";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
-import type {AnchorPosition} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
-import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
@@ -22,7 +17,6 @@ import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./cellsUiPasses";
-import {CELLS_HUD_SPRITE_PASSES} from "./2d/cellsHudSpritePasses";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 
 const COLUMNS = 12;
@@ -32,6 +26,9 @@ const WHITE_RGB = 0xFFFFFF;
 const QUANTISED_WHITE_RGB = 0xFCFCFC;
 const TINT_RGB = 0x00FFCC;
 const QUANTISED_TINT_RGB = 0x00FCCC;
+const AVERAGED_HALF_WHITE_RGB = 0x7C7C7C;
+const HALF_OPAQUE_TINT_RGB = 0x008064;
+const AVERAGED_HALF_OPAQUE_TINT_RGB = 0x004030;
 const IMAGE_X = 2;
 const IMAGE_Y = 1;
 const HALF_BLOCK = true;
@@ -48,15 +45,15 @@ const BOTTOM_ANCHOR = 1;
 const HALF_CELL_TOP_ROW = ROWS - 2;
 
 interface CrossPlacement {
-    readonly hudAnchor: AnchorPosition;
     readonly uiAnchorY: number;
     readonly uiY: number;
 }
 
-const TOP_LEFT: CrossPlacement = {hudAnchor: "top-left", uiAnchorY: TOP_ANCHOR, uiY: IMAGE_Y};
-const BOTTOM_LEFT_HALF_CELL: CrossPlacement = {hudAnchor: "bottom-left", uiAnchorY: BOTTOM_ANCHOR, uiY: 0};
+const TOP_LEFT: CrossPlacement = {uiAnchorY: TOP_ANCHOR, uiY: IMAGE_Y};
+const BOTTOM_LEFT_HALF_CELL: CrossPlacement = {uiAnchorY: BOTTOM_ANCHOR, uiY: 0};
 
 type DrawnCell = readonly [kind: number, top: number, bottom: number];
+type LitCell = readonly [x: number, y: number, cell: DrawnCell];
 
 const EMPTY: DrawnCell = [CellKind.Background, NO_COLOR, NO_COLOR];
 
@@ -101,6 +98,21 @@ function allCells(frame: CellFrame): DrawnCell[] {
     return cells;
 }
 
+function litCells(frame: CellFrame): LitCell[] {
+    const lit: LitCell[] = [];
+    for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLUMNS; x++) {
+            const cell = cellAt(frame, x, y);
+            if (cell[0] !== CellKind.Background) lit.push([x, y, cell]);
+        }
+    }
+    return lit;
+}
+
+function rgbCell(rgb: number): DrawnCell {
+    return [CellKind.Rgb, rgb, rgb];
+}
+
 function uiImage(image: SpriteImage, tint: number = WHITE_RGB, opacity: number = 1): UiImage {
     const component = new UiImage();
     component.image = image;
@@ -127,7 +139,7 @@ function spriteSettings(halfBlock: boolean): SpriteCellPassSettings {
 function render(build: (entityManager: EntityManager) => void, settings: readonly Component[] = []): CellFrame {
     const presenter = new FrameKeeper();
     const world = new World({platform: new MemoryPlatform()});
-    installCellsBackend(world, presenter, [...CELLS_HUD_SPRITE_PASSES, ...CELLS_UI_PASSES]);
+    installCellsBackend(world, presenter, CELLS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
     if (settings.length > 0) world.entityManager.createEntity("settings", [...settings]);
     build(world.entityManager);
@@ -139,17 +151,6 @@ function renderUiCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: nu
     return render(em => {
         const placed = Object.assign(offset(IMAGE_X, placement.uiY), {anchorY: placement.uiAnchorY});
         em.createEntity("cross", [uiImage(cross(), tint, opacity), placed]);
-    }, [spriteSettings(halfBlock)]);
-}
-
-function renderHudCross(halfBlock: boolean, tint: number = WHITE_RGB, opacity: number = 1, placement: CrossPlacement = TOP_LEFT): CellFrame {
-    return render(em => {
-        const sprite = new Sprite(cross(), tint);
-        sprite.opacity = opacity;
-        const anchor = new ScreenAnchor();
-        anchor.anchorPosition = placement.hudAnchor;
-        const shift = Object.assign(new RenderBoundsOffset(), {x: IMAGE_X, y: placement.uiY});
-        em.createEntity("cross", [sprite, new HudElement(), anchor, shift]);
     }, [spriteSettings(halfBlock)]);
 }
 
@@ -257,20 +258,36 @@ describe("UiCellPassSystem images", () => {
         expect(cellAt(frame, IMAGE_X, IMAGE_Y)[1]).toBe(TextColor.RED);
     });
 
-    for (const halfBlock of [HALF_BLOCK, AVERAGED]) {
-        test(`at the same top-left a UiImage draws exactly the cells the legacy HUD sprite pass draws (halfBlockCells ${halfBlock})`, () => {
-            const legacy = renderHudCross(halfBlock);
-            expect(cellAt(legacy, IMAGE_X + 1, IMAGE_Y)[0]).not.toBe(CellKind.Background);
-            expect(allCells(renderUiCross(halfBlock))).toEqual(allCells(legacy));
-            expect(allCells(renderUiCross(halfBlock, TINT_RGB, HALF_OPAQUE))).toEqual(allCells(renderHudCross(halfBlock, TINT_RGB, HALF_OPAQUE)));
-        });
+    test("averaged cells give each cell the mean of its two sprite rows, an uncovered half counting as black", () => {
+        expect(litCells(renderUiCross(AVERAGED))).toEqual([
+            [IMAGE_X, IMAGE_Y, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+            [IMAGE_X + 1, IMAGE_Y, rgbCell(QUANTISED_WHITE_RGB)],
+            [IMAGE_X + 2, IMAGE_Y, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+            [IMAGE_X + 1, IMAGE_Y + 1, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+        ]);
+    });
 
-        test(`anchored to the bottom at a half-cell edge a UiImage draws exactly the cells the legacy HUD sprite pass draws (halfBlockCells ${halfBlock})`, () => {
-            const legacy = renderHudCross(halfBlock, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL);
-            expect(cellAt(legacy, IMAGE_X + 1, HALF_CELL_TOP_ROW)[0]).not.toBe(CellKind.Background);
-            expect(allCells(renderUiCross(halfBlock, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL))).toEqual(allCells(legacy));
-            expect(allCells(renderUiCross(halfBlock, TINT_RGB, HALF_OPAQUE, BOTTOM_LEFT_HALF_CELL)))
-                .toEqual(allCells(renderHudCross(halfBlock, TINT_RGB, HALF_OPAQUE, BOTTOM_LEFT_HALF_CELL)));
-        });
-    }
+    test("averaged cells anchored to the bottom at a half-cell edge start the image in the lower half of its first cell", () => {
+        expect(litCells(renderUiCross(AVERAGED, WHITE_RGB, 1, BOTTOM_LEFT_HALF_CELL))).toEqual([
+            [IMAGE_X + 1, HALF_CELL_TOP_ROW, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+            [IMAGE_X, HALF_CELL_TOP_ROW + 1, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+            [IMAGE_X + 1, HALF_CELL_TOP_ROW + 1, rgbCell(QUANTISED_WHITE_RGB)],
+            [IMAGE_X + 2, HALF_CELL_TOP_ROW + 1, rgbCell(AVERAGED_HALF_WHITE_RGB)],
+        ]);
+    });
+
+    test("half opacity blends the tinted image half over the background", () => {
+        expect(litCells(renderUiCross(HALF_BLOCK, TINT_RGB, HALF_OPAQUE))).toEqual([
+            [IMAGE_X, IMAGE_Y, [CellKind.RgbSplit, NO_COLOR, HALF_OPAQUE_TINT_RGB]],
+            [IMAGE_X + 1, IMAGE_Y, rgbCell(HALF_OPAQUE_TINT_RGB)],
+            [IMAGE_X + 2, IMAGE_Y, [CellKind.RgbSplit, NO_COLOR, HALF_OPAQUE_TINT_RGB]],
+            [IMAGE_X + 1, IMAGE_Y + 1, [CellKind.RgbSplit, HALF_OPAQUE_TINT_RGB, NO_COLOR]],
+        ]);
+        expect(litCells(renderUiCross(AVERAGED, TINT_RGB, HALF_OPAQUE))).toEqual([
+            [IMAGE_X, IMAGE_Y, rgbCell(AVERAGED_HALF_OPAQUE_TINT_RGB)],
+            [IMAGE_X + 1, IMAGE_Y, rgbCell(HALF_OPAQUE_TINT_RGB)],
+            [IMAGE_X + 2, IMAGE_Y, rgbCell(AVERAGED_HALF_OPAQUE_TINT_RGB)],
+            [IMAGE_X + 1, IMAGE_Y + 1, rgbCell(AVERAGED_HALF_OPAQUE_TINT_RGB)],
+        ]);
+    });
 });

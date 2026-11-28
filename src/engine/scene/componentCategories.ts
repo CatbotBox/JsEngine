@@ -4,7 +4,6 @@ export const ENGINE_COMPONENT_CATEGORIES = {
     rendering: "Rendering",
     rendering2d: "Rendering 2D",
     rendering3d: "Rendering 3D",
-    hud: "HUD",
     lighting: "Lighting",
     motion: "Motion",
     prefab: "Prefab",

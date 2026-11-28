@@ -3,10 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
-import {TextSprite} from "../../engine/rendering/textSprite";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
@@ -28,7 +25,6 @@ import {CellKind, copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_HUD_TEXT_PASSES} from "./cellsHudTextPasses";
 import {CELLS_UI_PASSES} from "./cellsUiPasses";
 
 const COLUMNS = 30;
@@ -37,7 +33,6 @@ const PANEL_WIDTH = 10;
 const PANEL_HEIGHT = 6;
 const BORDER_COLUMNS = 2;
 const CONTENT_WIDTH = PANEL_WIDTH - BORDER_COLUMNS;
-const HUD_LINE = "Z".repeat(PANEL_WIDTH + BORDER_COLUMNS);
 const SETTLE_STEPS = 3;
 const REQUESTED_SCALE = 1.5;
 const FIELD_TEXT = "abc";
@@ -136,26 +131,12 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function topLeft(): ScreenAnchor {
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "top-left";
-    return anchor;
-}
-
-function hudText(value: string, foreground: TextColor): TextSprite {
-    const sprite = new TextSprite();
-    sprite.image = [value];
-    sprite.foreground = foreground;
-    return sprite;
-}
-
 function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1): {frame: CellFrame, world: World} {
     const presenter = new FrameKeeper();
     const world = new World({platform: new MemoryPlatform()});
-    installCellsBackend(world, presenter, [...CELLS_HUD_TEXT_PASSES, ...CELLS_UI_PASSES]);
+    installCellsBackend(world, presenter, CELLS_UI_PASSES);
     const em = world.entityManager;
     em.createEntity("camera", [new Camera()]);
-    em.createEntity("hud", [hudText(HUD_LINE, TextColor.MAGENTA), new HudElement(), topLeft()]);
     const rootLayout = new UiLayout();
     rootLayout.align = "start";
     const rootScale = new UiScale();
@@ -284,14 +265,6 @@ describe("UiCellPassSystem", () => {
         expect(rowText(frame, 4, 1, PANEL_WIDTH - 1)).toBe("01234567");
         expect(cellAt(frame, PANEL_WIDTH - 1, 4)).toEqual({glyph: "│", foreground: TextColor.BRIGHT_WHITE, background: TextColor.BLUE, kind: CellKind.Text});
         expect(cellAt(frame, PANEL_WIDTH, 4).kind).toBe(CellKind.Background);
-    });
-
-    test("UI draws over HUD text at the same place and leaves the HUD beside it", () => {
-        const {frame} = renderPanel();
-        expect(cellAt(frame, 0, 0).glyph).toBe("┌");
-        expect(cellAt(frame, 3, 0).glyph).toBe("─");
-        expect(rowText(frame, 0, PANEL_WIDTH, HUD_LINE.length)).toBe("ZZ");
-        expect(cellAt(frame, PANEL_WIDTH, 0).foreground).toBe(TextColor.MAGENTA);
     });
 
     test("cells lay a UI unit out as one cell whatever the root's scale", () => {

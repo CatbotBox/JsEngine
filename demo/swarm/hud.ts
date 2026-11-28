@@ -1,10 +1,9 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {formatHudLines, formatHudText} from "@jsengine/engine/rendering/text";
-import type {HudValues} from "@jsengine/engine/rendering/text";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {AverageStat} from "@jsengine/engine/datatypes";
-import {UiText} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import {Enemy, SwarmHud} from "./components";
 import {HUD_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";

@@ -16,7 +16,7 @@ import {SYSTEMS_GENERATOR} from "./systems";
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-reachability-");
 const SCENE_FILE = "scenes/main.scene.json";
-const PREFAB_FILE = "prefabs/hud.prefab.json";
+const PREFAB_FILE = "prefabs/label.prefab.json";
 const DATA_ASSET_FILE = "assets/random.asset.json";
 const CODE_FILE = "game.ts";
 
@@ -107,9 +107,9 @@ describe("reachable render passes", () => {
     test("a backend creates only the passes whose types the project names, in the standard order", () => {
         const twoD = sourceOf(generate({[SCENE_FILE]: sceneNaming("Sprite", "TextSprite")}).systems, generatedBackendSystemsFile("pixels"));
         expect(listed(twoD, "...PIXELS_SPRITE_PASSES") && listed(twoD, "...PIXELS_WORLD_TEXT_PASSES")).toBe(true);
-        expect(twoD.includes("PIXELS_HUD_SPRITE_PASSES") || twoD.includes("PIXELS_HUD_TEXT_PASSES") || twoD.includes("PIXELS_MESH_PASSES")).toBe(false);
-        const withHud = sourceOf(generate({[SCENE_FILE]: sceneNaming("Sprite", "TextSprite", "RenderMesh"), [PREFAB_FILE]: sceneNaming("HudElement")}).systems, generatedBackendSystemsFile("cells"));
-        const order = ["CELLS_MESH_PASSES", "CELLS_SPRITE_PASSES", "CELLS_WORLD_TEXT_PASSES", "CELLS_HUD_SPRITE_PASSES", "CELLS_HUD_TEXT_PASSES"].map(name => withHud.indexOf(`    ...${name},`));
+        expect(twoD.includes("PIXELS_UI_PASSES") || twoD.includes("PIXELS_MESH_PASSES")).toBe(false);
+        const withUi = sourceOf(generate({[SCENE_FILE]: sceneNaming("Sprite", "TextSprite", "RenderMesh"), [PREFAB_FILE]: sceneNaming("UiText")}).systems, generatedBackendSystemsFile("cells"));
+        const order = ["CELLS_MESH_PASSES", "CELLS_SPRITE_PASSES", "CELLS_WORLD_TEXT_PASSES", "CELLS_UI_PASSES"].map(name => withUi.indexOf(`    ...${name},`));
         expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     });
 
@@ -122,7 +122,7 @@ describe("reachable render passes", () => {
         expect(settingsOnly.includes("CELLS_UI_PASSES")).toBe(false);
     });
 
-    test("the gpu host pairs the gpu mesh pass with the pixels 2D and HUD passes", () => {
+    test("the gpu host pairs the gpu mesh pass with the pixels 2D and UI passes", () => {
         const gpu = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh", "Sprite")}).systems, generatedBackendSystemsFile("gpu"));
         expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...PIXELS_SPRITE_PASSES")).toBe(true);
         expect(gpu.includes("PIXELS_MESH_PASSES")).toBe(false);
