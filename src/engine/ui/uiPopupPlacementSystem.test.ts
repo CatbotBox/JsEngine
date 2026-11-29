@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, World} from "../core";
+import {createSystems, NULL_ENTITY, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
@@ -11,6 +11,7 @@ import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiOffset} from "./uiOffset";
 import {UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
 import type {UiPopupPlacement} from "./uiPopup";
+import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupMenuSystems";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
@@ -133,5 +134,63 @@ describe("UiPopupPlacementSystem", () => {
         fitting.widthMode = "fit";
         world.step();
         expect(component(entityManager, popup, UiRect).width).toBe(ANCHOR_WIDTH);
+    });
+
+    test("without the menu popup systems a point or right-of popup is left where its offset puts it, and a child popup sorts like any other", () => {
+        const anchor = anchorAt(5, 6);
+        const point: UiPopupPlacement = "point", side: UiPopupPlacement = "rightOf";
+        const atPoint = popupOf(anchor, {placement: point, pointX: 20, pointY: 1});
+        const beside = popupOf(anchor, {placement: side});
+        const child = popupOf(anchor, {parentPopup: atPoint});
+        world.step();
+        expect([placed(atPoint), placed(beside)]).toEqual([[0, 0], [0, 0]]);
+        expect([atPoint, child].map(entity => component(entityManager, entity, UiSortOrder).order)).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER]);
+    });
+
+    test("a point popup needs no anchor: it starts at its point and flips to end at it near the screen's right and bottom edges", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const placement: UiPopupPlacement = "point";
+        const free = popupOf(NULL_ENTITY, {placement, pointX: 6, pointY: 3});
+        const cornered = popupOf(NULL_ENTITY, {placement, pointX: SCREEN_WIDTH - 2, pointY: SCREEN_HEIGHT - 1});
+        world.step();
+        expect([placed(free), placed(cornered), drawnFill(POPUP_COLOR)]).toEqual([[6, 3], [SCREEN_WIDTH - 2 - POPUP_WIDTH, SCREEN_HEIGHT - 1 - POPUP_HEIGHT], [6, 3]]);
+    });
+
+    test("a point popup ignores its anchor's box and width, and a box popup whose anchor is not laid out stays where it was", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const placement: UiPopupPlacement = "point";
+        const atPoint = popupOf(anchorAt(20, 8), {placement, pointX: 2, pointY: 1, matchAnchorWidth: true}, NARROW_POPUP_WIDTH);
+        const unanchored = popupOf(NULL_ENTITY);
+        world.step();
+        expect([placed(atPoint), component(entityManager, atPoint, UiRect).width, placed(unanchored)]).toEqual([[2, 1], NARROW_POPUP_WIDTH, [0, 0]]);
+    });
+
+    test("a popup right of its anchor starts at the anchor's right edge and top, and flips left near the screen's right edge", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const placement: UiPopupPlacement = "rightOf";
+        const roomy = popupOf(anchorAt(5, 2), {placement});
+        const nearRight = popupOf(anchorAt(SCREEN_WIDTH - ANCHOR_WIDTH - 1, 6), {placement});
+        world.step();
+        expect([placed(roomy), placed(nearRight)]).toEqual([[5 + ANCHOR_WIDTH, 2], [SCREEN_WIDTH - ANCHOR_WIDTH - 1 - POPUP_WIDTH, 6]]);
+        const settledVersion = world.resources.get(UiTreeIndex).version;
+        world.step();
+        expect(world.resources.get(UiTreeIndex).version).toBe(settledVersion);
+    });
+
+    test("with the menu popup systems a popup sorts one above the popup it chains to, or else the popup its anchor sits in", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const anchor = anchorAt(5, 2);
+        const menu = popupOf(anchor);
+        world.step();
+        const tip = popupOf(menu);
+        world.step();
+        const submenu = popupOf(anchor, {parentPopup: menu});
+        world.step();
+        const leaf = popupOf(anchor, {parentPopup: submenu});
+        world.step();
+        const orders = [menu, tip, submenu, leaf].map(entity => component(entityManager, entity, UiSortOrder).order);
+        expect(orders).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 2]);
+        const tree = world.resources.get(UiTreeIndex);
+        expect(tree.roots.slice(-4).map(root => tree.entities[root])).toEqual([menu, tip, submenu, leaf]);
     });
 });

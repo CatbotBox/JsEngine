@@ -7,6 +7,8 @@ import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {UiPopup} from "./uiPopup";
 import {closeUiPopup, EMITS_CANCEL} from "./uiPopupClose";
+import {UiPopupHooks} from "./uiPopupHooks";
+import type {UiPopupChainHook} from "./uiPopupHooks";
 import {UiPopupKeys} from "./uiPopupKeys";
 import {isWithinEntity} from "./uiPopupScope";
 import {UI_POPUP_PRIORITY} from "./uiSystemPriorities";
@@ -40,11 +42,13 @@ export class UiPopupDismissSystem extends System {
     }
 
     onUpdate() {
-        const origins = this.world.resources.getOrCreate(UiPointerDowns).origins;
+        const resources = this.world.resources;
+        const origins = resources.getOrCreate(UiPointerDowns).origins;
+        const chains = resources.tryGet(UiPopupHooks)?.chains;
         const dismissed = this._dismissed;
         dismissed.length = 0;
         this._popups.stream({read: {popup: UiPopup}}, {includeEntity: true}).consume(({entity, popup}) => {
-            if (!popup.closing && (this.lostAnchor(popup.anchor) || (popup.dismissOnOutsidePress && this.pressedOutside(origins, entity, popup.anchor)))) dismissed.push(entity);
+            if (!popup.closing && (this.lostAnchor(popup.anchor) || (popup.dismissOnOutsidePress && this.pressedOutside(origins, entity, popup.anchor, chains)))) dismissed.push(entity);
         });
         for (let i = 0; i < dismissed.length; i++) closeUiPopup(this.world, dismissed[i], EMITS_CANCEL);
     }
@@ -53,10 +57,10 @@ export class UiPopupDismissSystem extends System {
         return anchor !== NULL_ENTITY && !this.entityManager.exists(anchor);
     }
 
-    private pressedOutside(origins: readonly Entity[], popup: Entity, anchor: Entity): boolean {
+    private pressedOutside(origins: readonly Entity[], popup: Entity, anchor: Entity, chains: UiPopupChainHook | undefined): boolean {
         for (let i = 0; i < origins.length; i++) {
             const origin = origins[i];
-            if (!isWithinEntity(this.world, origin, popup) && !isWithinEntity(this.world, origin, anchor)) return true;
+            if (!isWithinEntity(this.world, origin, popup) && !isWithinEntity(this.world, origin, anchor) && !chains?.holdsPress(origin, popup)) return true;
         }
         return false;
     }

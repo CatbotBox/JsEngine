@@ -18,6 +18,7 @@ import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
+import {contextMenuOn} from "./uiContextMenuKeys";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
 import {UiHitTest} from "./uiHitTest";
@@ -346,9 +347,23 @@ describe("UiPointerSystem", () => {
         world.step(PAST_DOUBLE_CLICK_MS);
         expect(frame(down(1, 1), up(1, 1))).toEqual(["click target"]);
         expect(frame(down(3, 1), up(3, 1))).toEqual(["click target"]);
-        expect(frame(down(3, 1, PointerButton.Right), up(3, 1, PointerButton.Right))).toEqual(["click target"]);
+        expect(frame(down(3, 1, PointerButton.Right), up(3, 1, PointerButton.Right))).toEqual(["click target", "contextMenu target"]);
         expect(world.resources.get(UiEvents).clicked(target)).toBe(false);
         expect(world.resources.get(UiEvents).clicked(target, PointerButton.Right)).toBe(true);
+    });
+
+    test("a right-button click also asks its target for a context menu at the pointer in the root's units; other buttons and releases elsewhere do not", () => {
+        const icon = named("icon", [label("ic")]);
+        const target = button("target", {x: 2, y: 1, width: 6, height: 2}, {click: true}, [icon]);
+        const other = button("other", {x: 10, y: 1, width: 4, height: 2});
+        root = rootWith("root", {scale: DOUBLE_SCALE}, [target, other]);
+        settle();
+        expect(frame(down(7, 5, PointerButton.Right), up(7, 5, PointerButton.Right))).toEqual(["pointerEnter target", "click target", "contextMenu target"]);
+        const request = contextMenuOn(world.resources.get(UiEvents), target)!;
+        expect([request.type, request.x, request.y, nameOf(request.origin)]).toEqual(["contextMenu", 3.5, 2.5, "icon"]);
+        expect(frame(down(7, 5, PointerButton.Middle), up(7, 5, PointerButton.Middle))).toEqual(["click target"]);
+        expect(frame(down(7, 5, PointerButton.Right), move(22, 5), up(22, 5, PointerButton.Right))).toEqual(["pointerLeave target", "pointerEnter other"]);
+        expect([contextMenuOn(world.resources.get(UiEvents), target), contextMenuOn(world.resources.get(UiEvents), other)]).toEqual([undefined, undefined]);
     });
 
     test("a drag target keeps the pointer until release, outside itself and outside every root", () => {

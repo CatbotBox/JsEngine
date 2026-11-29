@@ -266,6 +266,25 @@ const WIDGETS_ROW_TOP_EDGE_Y = 17.1;
 const WIDGETS_CANCELLED_ROW_Y = 16.5;
 const WIDGETS_CANCEL_OVER_Y = 18.5;
 const WIDGETS_RENAMED_LABEL = "renamed node";
+const WIDGETS_VIEW_TITLE_X = 16;
+const WIDGETS_TITLE_Y = 0.5;
+const WIDGETS_VIEW_MENU_X = 18;
+const WIDGETS_WORD_WRAP_Y = 2.5;
+const WIDGETS_ZOOM_Y = 5.5;
+const WIDGETS_HOVER_OPEN_TICKS = 24;
+const WIDGETS_CONTEXT_ROW_Y = 8.5;
+
+function rightClick(segment: string, x: number, y: number): ScriptPhase {
+    return {
+        segment,
+        ticks: SHORT_PAUSE_TICKS,
+        atStart: keys => {
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Right, x, y);
+            keys.pointerUp(PointerButton.Right, x, y);
+        },
+    };
+}
 
 function treeDrag(segment: string, fromY: number, toY: number): ScriptPhase[] {
     return [
@@ -320,6 +339,29 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
     tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
     tapping("keyMove", Key.Down, SHORT_PAUSE_TICKS, ALT),
+    tapping("menuOpen", Key.F10),
+    tapping("menuOpen", Key.Right),
+    tapping("menuOpen", Key.Down),
+    tapping("menuOpen", Key.Left),
+    tapping("submenu", Key.Down),
+    tapping("submenu", Key.Down),
+    tapping("submenu", Key.Right),
+    tapping("submenu", Key.End),
+    tapping("submenu", Key.Right),
+    tapping("menuChoose", Key.Down),
+    tapping("menuChoose", Key.Enter),
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
+    {segment: "menuPointer", ticks: WIDGETS_HOVER_OPEN_TICKS, atStart: keys => keys.pointerMove(WIDGETS_VIEW_MENU_X, WIDGETS_ZOOM_Y)},
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_MENU_X, WIDGETS_WORD_WRAP_Y)},
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
+    tapping("menuPointer", Key.Escape),
+    tapping("menuPointer", Key.Escape),
+    rightClick("contextMenu", WIDGETS_TREE_X, WIDGETS_CONTEXT_ROW_Y),
+    tapping("contextMenu", Key.End),
+    tapping("contextMenu", Key.Right),
+    tapping("contextMenu", Key.Enter),
+    tapping("contextMenu", Key.F10, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("contextMenu", Key.Escape),
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {

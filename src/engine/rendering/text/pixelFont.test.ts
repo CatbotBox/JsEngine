@@ -112,6 +112,24 @@ const DOWN_POINTING_SMALL_TRIANGLE_ROWS = [
     "........",
 ];
 
+const CHECK_MARK_ROWS = [
+    "........",
+    "........",
+    "......##",
+    ".....##.",
+    "##..##..",
+    ".####...",
+    "..##....",
+    "........",
+];
+
+const LIGHT_HORIZONTAL_ROWS = [
+    ...new Array<string>(7).fill("........"),
+    "########",
+    "########",
+    ...new Array<string>(7).fill("........"),
+];
+
 const HOLLOW_BOX_ROWS = [
     "........",
     ".######.",
@@ -185,6 +203,11 @@ describe("ASCII_PIXEL_FONT", () => {
         expect(downRows).toEqual(DOWN_POINTING_SMALL_TRIANGLE_ROWS);
         expect(rightRows).toEqual([...rightRows].reverse());
         expect(downRows.map(row => row.split("").reverse().join(""))).toEqual(downRows);
+    });
+
+    test("the menu check mark has every row doubled and the light horizontal line crosses the middle of the cell", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "✓".codePointAt(0)!)).toEqual(doubledRows(CHECK_MARK_ROWS));
+        expect(renderedRows(ASCII_PIXEL_FONT, "─".codePointAt(0)!)).toEqual(LIGHT_HORIZONTAL_ROWS);
     });
 
     test("rows outside the glyph are blank", () => {

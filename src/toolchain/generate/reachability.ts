@@ -6,7 +6,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../../engine/scene/fieldSchema";
-import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
+import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
 import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
 import type {ProjectSources} from "./projectSources";
@@ -73,7 +73,9 @@ function uniqueSorted(names: Iterable<string>): string[] {
     return [...new Set(names)].sort(compareText);
 }
 
-function engineClassNamesIn(sources: ProjectSources, file: string): readonly string[] {
+const CODE_NAME_FLAGS = ts.SymbolFlags.Class | ts.SymbolFlags.Function;
+
+function engineCodeNamesIn(sources: ProjectSources, file: string): readonly string[] {
     const sourceFile = sources.program.getSourceFile(file);
     if (sourceFile === undefined) return [];
     const names = new Set<string>();
@@ -81,8 +83,8 @@ function engineClassNamesIn(sources: ProjectSources, file: string): readonly str
         if (ts.isIdentifier(node)) {
             const symbol = sources.checker.getSymbolAtLocation(node);
             const resolved = symbol === undefined ? undefined : sources.resolveAlias(symbol);
-            const isClass = resolved !== undefined && (resolved.flags & ts.SymbolFlags.Class) !== 0;
-            if (isClass && sources.isEngineOrBackendSymbol(resolved)) names.add(resolved.name);
+            const isCodeName = resolved !== undefined && (resolved.flags & CODE_NAME_FLAGS) !== 0;
+            if (isCodeName && sources.isEngineOrBackendSymbol(resolved)) names.add(resolved.name);
         }
         ts.forEachChild(node, visit);
     };
@@ -103,7 +105,7 @@ class ReachabilityAnalysis {
         for (const named of this.dataTypeNames()) this.addDataName(named);
         for (const binding of this.sources.manifest?.resources ?? []) this.names.add(binding.type);
         for (const name of this.sources.manifest?.keep ?? []) this.addKeptName(name);
-        for (const name of this.codeClassNames()) this.addCodeClassName(name);
+        for (const name of this.codeNames()) this.addCodeName(name);
         for (const kind of this.summary.assetKinds) this.names.add(kind);
         if (this.summary.hasOwnSchemaClasses) this.addEveryEngineAssetKind();
         this.closeOverAssetKinds();
@@ -132,9 +134,12 @@ class ReachabilityAnalysis {
         if (!this.knownNames.has(name)) this.warnings.push(`${KEEP_MANIFEST_KEY}: "${name}" ${UNMATCHED_KEEP_WARNING}; remove it from ${PROJECT_MANIFEST_FILE}`);
     }
 
-    private addCodeClassName(className: string): void {
+    private addCodeName(name: string): void {
         for (const schema of ALL_CATALOG_SCHEMAS) {
-            if (schema.namedByCode && schema.className === className && TYPE_ROLES.has(schema.role)) this.names.add(schema.name);
+            if (schema.namedByCode && schema.className === name && TYPE_ROLES.has(schema.role)) this.names.add(schema.name);
+        }
+        for (const codeExport of ENGINE_CODE_EXPORTS) {
+            if (codeExport.source.name === name) this.names.add(codeExport.brings);
         }
     }
 
@@ -170,10 +175,10 @@ class ReachabilityAnalysis {
         });
     }
 
-    private codeClassNames(): Set<string> {
+    private codeNames(): Set<string> {
         const names = new Set<string>();
         for (const file of this.sources.files) {
-            for (const name of this.sources.extractFromFile(file, engineClassNamesIn)) names.add(name);
+            for (const name of this.sources.extractFromFile(file, engineCodeNamesIn)) names.add(name);
         }
         return names;
     }

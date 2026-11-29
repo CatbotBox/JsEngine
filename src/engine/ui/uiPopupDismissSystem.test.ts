@@ -16,8 +16,13 @@ import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
+import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
 import {UiPopup} from "./uiPopup";
+import {closeUiPopupChain} from "./uiPopupChain";
+import {closeUiPopup, EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
+import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupMenuSystems";
+import {UiPopupSidePlacementSystem} from "./uiPopupSidePlacementSystem";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
@@ -53,6 +58,14 @@ function tap(key: Key): InputEvent[] {
 
 function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
     return {type, button: PointerButton.Left, x, y, ...NO_MODIFIERS};
+}
+
+interface MenuChain {
+    readonly menu: Entity;
+    readonly opener: Entity;
+    readonly plain: Entity;
+    readonly submenu: Entity;
+    readonly subItem: Entity;
 }
 
 describe("UiPopupDismissSystem", () => {
@@ -104,6 +117,34 @@ describe("UiPopupDismissSystem", () => {
     function focused(): string {
         const entity = world.resources.get(UiFocus).focused;
         return entity === NULL_ENTITY ? "none" : names.get(entity) ?? String(entity);
+    }
+
+    function item(name: string): Entity {
+        return named(name, entityManager.createEntity(name, [new UiInteractable(), new UiFocusable(), fixedSize(POPUP_WIDTH, BUTTON_HEIGHT)]));
+    }
+
+    function popupWith(name: string, fields: Partial<UiPopup>, items: readonly Entity[]): Entity {
+        const root = named(name, entityManager.createEntity(name, [Object.assign(new UiPopup(), fields), fixedSize(POPUP_WIDTH, POPUP_HEIGHT), new UiLayout()]));
+        entityManager.addComponent(root, new Children(...items));
+        for (const child of items) entityManager.addComponent(child, new Parent(root));
+        world.step();
+        return root;
+    }
+
+    function menuChain(): MenuChain {
+        const opener = item("opener"), plain = item("plain");
+        const menu = popupWith("menu", {anchor}, [opener, plain]);
+        const subItem = item("subItem");
+        const submenu = popupWith("submenu", {anchor: opener, placement: "rightOf", parentPopup: menu}, [subItem]);
+        return {menu, opener, plain, submenu, subItem};
+    }
+
+    function cancelled(): string[] {
+        return world.resources.get(UiEvents).of("cancel").map(event => names.get(event.target) ?? String(event.target));
+    }
+
+    function open(...entities: readonly Entity[]): boolean[] {
+        return entities.map(entity => entityManager.exists(entity));
     }
 
     beforeEach(() => {
@@ -178,5 +219,103 @@ describe("UiPopupDismissSystem", () => {
         entityManager.destroyEntity(anchor);
         expect(frame()).toEqual(["cancel popup"]);
         expect([entityManager.exists(opened.popup), focused()]).toEqual([false, "none"]);
+    });
+
+    test("a point popup with no anchor stays open until a press lands outside it", () => {
+        createSystems(world, [UiPopupSidePlacementSystem]);
+        const freeItem = item("freeItem");
+        const free = popupWith("free", {placement: "point", pointX: 20, pointY: 6}, [freeItem]);
+        const [x, y] = centreOf(freeItem);
+        expect([...frame(), ...frame(), ...pressAndRelease(x, y)]).toEqual(["click freeItem"]);
+        expect(entityManager.exists(free)).toBe(true);
+        expect(frame(pointer("pointerDown", EMPTY_X, EMPTY_Y))).toEqual(["cancel free"]);
+        expect(entityManager.exists(free)).toBe(false);
+    });
+
+    test("without the chain system a parent popup ignores its children: a press in the child closes the parent, and the child goes with its anchor", () => {
+        createSystems(world, [UiPopupSidePlacementSystem]);
+        const chain = menuChain();
+        const [x, y] = centreOf(chain.subItem);
+        expect(pressAndRelease(x, y)).toEqual(["cancel menu", "click subItem", "cancel submenu"]);
+        expect(open(chain.menu, chain.submenu)).toEqual([false, false]);
+    });
+
+    describe("with the menu popup systems", () => {
+        beforeEach(() => {
+            createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        });
+
+        test("presses inside a child popup or on its anchor in the parent keep the whole chain open", () => {
+            const chain = menuChain();
+            const [subX, subY] = centreOf(chain.subItem);
+            const [openerX, openerY] = centreOf(chain.opener);
+            expect([...pressAndRelease(subX, subY), ...pressAndRelease(openerX, openerY)]).toEqual(["click subItem", "click opener"]);
+            expect(open(chain.menu, chain.submenu)).toEqual([true, true]);
+        });
+
+        test("a press in the parent outside the child closes only the child, and the press still clicks there", () => {
+            const chain = menuChain();
+            const [x, y] = centreOf(chain.plain);
+            expect(pressAndRelease(x, y)).toEqual(["cancel submenu", "click plain"]);
+            expect(open(chain.menu, chain.submenu, chain.subItem)).toEqual([true, false, false]);
+        });
+
+        test("a press outside every popup closes the whole chain, deepest first", () => {
+            const chain = menuChain();
+            focus(chain.subItem);
+            expect(frame(pointer("pointerDown", EMPTY_X, EMPTY_Y))).toEqual(["cancel submenu", "cancel menu"]);
+            expect([...open(chain.menu, chain.submenu), focused()]).toEqual([false, false, "none"]);
+        });
+
+        test("closing a popup closes the popups chained below it first, deepest first, each emitting cancel only when the call does", () => {
+            const chain = menuChain();
+            const leaf = popupWith("leaf", {anchor: chain.subItem, placement: "rightOf", parentPopup: chain.submenu}, [item("leafItem")]);
+            closeUiPopup(world, chain.submenu, WITHOUT_CANCEL);
+            expect(cancelled()).toEqual([]);
+            world.step();
+            expect(open(chain.menu, chain.submenu, leaf)).toEqual([true, false, false]);
+            const deeper = popupWith("deeper", {anchor: chain.opener, placement: "rightOf", parentPopup: chain.menu}, [item("deeperItem")]);
+            const deepest = popupWith("deepest", {anchor: deeper, placement: "rightOf", parentPopup: deeper}, [item("deepestItem")]);
+            closeUiPopup(world, chain.menu, EMITS_CANCEL);
+            expect(cancelled()).toEqual(["deepest", "deeper", "menu"]);
+            world.step();
+            expect(open(chain.menu, deeper, deepest)).toEqual([false, false, false]);
+        });
+
+        test("closing a chain starts at its root whichever of its popups it is given", () => {
+            const chain = menuChain();
+            const leaf = popupWith("leaf", {anchor: chain.subItem, placement: "rightOf", parentPopup: chain.submenu}, [item("leafItem")]);
+            closeUiPopupChain(world, leaf, EMITS_CANCEL);
+            expect(cancelled()).toEqual(["leaf", "submenu", "menu"]);
+            world.step();
+            expect(open(chain.menu, chain.submenu, leaf)).toEqual([false, false, false]);
+        });
+
+        test("focus inside a closing chain moves out one anchor per level, ending on the root popup's anchor", () => {
+            const chain = menuChain();
+            focus(chain.subItem);
+            closeUiPopupChain(world, chain.submenu, WITHOUT_CANCEL);
+            expect(focused()).toBe("anchor");
+        });
+
+        test("Esc closes only the innermost popup holding focus and hands focus to its anchor in the parent; the next Esc closes the parent", () => {
+            const chain = menuChain();
+            focus(chain.subItem);
+            expect(frame(...tap(Key.Escape))).toEqual(["cancel submenu"]);
+            expect([...open(chain.menu, chain.submenu), focused()]).toEqual([true, false, "opener"]);
+            expect(frame(...tap(Key.Escape))).toEqual(["cancel menu"]);
+            expect([...open(chain.menu), focused()]).toEqual([false, "anchor"]);
+        });
+
+        test("a popup whose parent popup is closing or destroyed closes too", () => {
+            const closingParent = menuChain();
+            entityManager.getComponent<UiPopup>(closingParent.menu, UiPopup)!.closing = true;
+            expect(frame()).toEqual(["cancel submenu"]);
+            expect(open(closingParent.submenu)).toEqual([false]);
+            const destroyedParent = menuChain();
+            entityManager.destroyEntity(destroyedParent.menu);
+            expect(frame()).toEqual(["cancel submenu"]);
+            expect(open(destroyedParent.opener, destroyedParent.submenu)).toEqual([true, false]);
+        });
     });
 });

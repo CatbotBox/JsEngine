@@ -73,6 +73,11 @@ export interface CatalogSystemList {
     readonly broughtBy: readonly string[];
 }
 
+export interface CatalogCodeExport {
+    readonly source: SourceExport;
+    readonly brings: string;
+}
+
 interface SourceModule {
     readonly entryPoint: string;
     readonly exports: object;
@@ -81,6 +86,11 @@ interface SourceModule {
 interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
+}
+
+interface CodeExportRule {
+    readonly exports: readonly unknown[];
+    readonly brings: SchemaEntry;
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -149,6 +159,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_TREE_VIEW_SCHEMA_ENTRY,
             ui.UI_DRAGGABLE_SCHEMA_ENTRY,
             ui.UI_DROP_TARGET_SCHEMA_ENTRY,
+            ui.UI_MENU_SCHEMA_ENTRY,
+            ui.UI_MENU_BAR_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -170,7 +182,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_POPUP_SYSTEMS,
-        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_DROPDOWN_SYSTEMS,
@@ -182,7 +194,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_TOOLTIP_SYSTEMS,
-        broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_LIST_SYSTEMS,
@@ -196,6 +208,14 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_DRAG_DROP_SYSTEMS,
         broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
     },
+    {
+        systems: ui.UI_MENU_SYSTEMS,
+        broughtBy: [ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+];
+
+const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
+    {exports: [ui.openUiContextMenu], brings: ui.UI_MENU_SCHEMA_ENTRY},
 ];
 
 const NAMED_BY_CODE = true;
@@ -293,6 +313,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TREE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MENU_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
@@ -307,6 +328,15 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
 }
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);
+
+const CODE_EXPORT_LABEL = "a code export that brings a schema";
+
+function catalogCodeExports(rule: CodeExportRule): CatalogCodeExport[] {
+    const brings = engineSchemaNameOf(rule.brings, CODE_EXPORT_LABEL);
+    return rule.exports.map(value => ({source: sourceExportOf(ENGINE_SCHEMA_MODULES, value, CODE_EXPORT_LABEL), brings}));
+}
+
+export const ENGINE_CODE_EXPORTS: readonly CatalogCodeExport[] = CODE_EXPORT_RULES.flatMap(catalogCodeExports);
 
 export const BACKEND_SCHEMA_CATALOG: readonly CatalogSchema[] = EVERY_BACKEND_SCHEMA.map(entry => catalogSchemaOnce(BACKEND_SCHEMA_MODULES, entry, NAMED_BY_CODE));
 

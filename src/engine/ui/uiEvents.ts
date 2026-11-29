@@ -15,6 +15,7 @@ export type UiEventType =
     | "release"
     | "click"
     | "doubleClick"
+    | "contextMenu"
     | "drag"
     | "wheel"
     | "focus"
@@ -25,6 +26,7 @@ export type UiEventType =
     | "submit"
     | "cancel"
     | "activate"
+    | "choose"
     | "dragStart"
     | "dragOver"
     | "drop"
@@ -56,6 +58,10 @@ export interface UiPressEvent extends UiButtonEvent<"press">, Modifiers {
 export type UiReleaseEvent = UiButtonEvent<"release">;
 export type UiClickEvent = UiButtonEvent<"click">;
 export type UiDoubleClickEvent = UiButtonEvent<"doubleClick">;
+
+export interface UiContextMenuEvent extends UiEventFields {
+    readonly type: "contextMenu";
+}
 
 export interface UiDragEvent extends UiButtonEvent<"drag"> {
     readonly dx: number;
@@ -105,6 +111,11 @@ export interface UiActivateEvent extends UiEventFields {
     readonly index: number;
 }
 
+export interface UiChooseEvent extends UiEventFields {
+    readonly type: "choose";
+    readonly id: string;
+}
+
 export interface UiDragStartEvent extends UiEventFields {
     readonly type: "dragStart";
     readonly index: number;
@@ -139,6 +150,7 @@ export type UiEvent =
     | UiReleaseEvent
     | UiClickEvent
     | UiDoubleClickEvent
+    | UiContextMenuEvent
     | UiDragEvent
     | UiWheelEvent
     | UiFocusEvent
@@ -149,6 +161,7 @@ export type UiEvent =
     | UiSubmitEvent
     | UiCancelEvent
     | UiActivateEvent
+    | UiChooseEvent
     | UiDragStartEvent
     | UiDragOverEvent
     | UiDropEvent
@@ -160,6 +173,7 @@ export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly
 const NO_EVENTS: readonly UiEvent[] = [];
 const NO_DELTA = 0;
 const NO_NAME = "";
+const NO_ID = "";
 const UNZONED: UiDropZone = "onto";
 
 export class UiEventRecord {
@@ -179,6 +193,7 @@ export class UiEventRecord {
     public shift = false;
     public meta = false;
     public name = NO_NAME;
+    public id = NO_ID;
     public index = NO_ROW_INDEX;
     public zone: UiDropZone = UNZONED;
 
@@ -200,6 +215,7 @@ export class UiEvents extends Resource {
         release: [],
         click: [],
         doubleClick: [],
+        contextMenu: [],
         drag: [],
         wheel: [],
         focus: [],
@@ -210,6 +226,7 @@ export class UiEvents extends Resource {
         submit: [],
         cancel: [],
         activate: [],
+        choose: [],
         dragStart: [],
         dragOver: [],
         drop: [],
@@ -255,6 +272,7 @@ export class UiEvents extends Resource {
         record.shift = false;
         record.meta = false;
         record.name = NO_NAME;
+        record.id = NO_ID;
         record.index = NO_ROW_INDEX;
         record.zone = UNZONED;
         this._events.push(record);

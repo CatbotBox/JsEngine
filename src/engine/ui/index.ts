@@ -63,10 +63,14 @@ export {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
 export {UiNumberFieldSystem, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
 export {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
 export {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystems";
-export {UiPopup, UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER} from "./uiPopup";
+export {UiPopup, UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UI_POPUP_SORT_ORDER} from "./uiPopup";
 export type {UiPopupPlacement} from "./uiPopup";
-export {placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+export {placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 export {closeUiPopup, EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
+export {closeUiPopupChain, descendantPopupsOf, popupChainRootOf, UiPopupChainSystem} from "./uiPopupChain";
+export {UiPopupSidePlacementSystem} from "./uiPopupSidePlacementSystem";
+export {UI_POPUP_MENU_SYSTEMS} from "./uiPopupMenuSystems";
+export {contextMenuOn, UiContextMenuKeys} from "./uiContextMenuKeys";
 export {isWithinEntity, popupContaining} from "./uiPopupScope";
 export {UiPopupDismissSystem} from "./uiPopupDismissSystem";
 export {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
@@ -157,6 +161,44 @@ export type {UiDropValidator} from "./uiDropValidators";
 export {cancelUiDrag} from "./uiDragDropCancel";
 export {UiDragDropSystem, UI_DRAG_START_DISTANCE_UNITS} from "./uiDragDropSystem";
 export {UI_DRAG_DROP_SYSTEMS} from "./uiDragDropSystems";
+export {
+    checkboxMenuItem,
+    choosesMenuItem,
+    isMenuItemEnabled,
+    isMenuSeparator,
+    menuItem,
+    NO_MENU_ITEMS,
+    opensSubmenu,
+    submenuItem,
+    submenuItemsOf,
+    UI_MENU_ITEM_KINDS,
+    UI_MENU_SEPARATOR,
+} from "./uiMenuItem";
+export type {UiMenuItem, UiMenuItemDetails, UiMenuItemKind} from "./uiMenuItem";
+export {UiMenu} from "./uiMenu";
+export {UiMenuState, NO_MENU_ROWS} from "./uiMenuState";
+export {UiMenuRow} from "./uiMenuRow";
+export {UiMenuBar, NO_MENU_BAR_MENUS} from "./uiMenuBar";
+export type {UiMenuBarMenu} from "./uiMenuBar";
+export {UiMenuBarState} from "./uiMenuBarState";
+export {UiMenuBarTitle} from "./uiMenuBarTitle";
+export {
+    builtInUiMenuTheme,
+    DEFAULT_MENU_CHECK_GLYPH,
+    DEFAULT_MENU_PADDING_X,
+    DEFAULT_MENU_SEPARATOR_GLYPH,
+    DEFAULT_MENU_SUBMENU_GLYPH,
+    UI_MENU_THEME_RESOURCE_NAME,
+    UiMenuTheme,
+} from "./uiMenuTheme";
+export {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./uiMenuColumns";
+export {closeUiMenu, openUiContextMenu} from "./uiMenuPopup";
+export {closeMenuBarMenu, openMenuBarMenu, toggleMenuBarFocus} from "./uiMenuBarMenus";
+export {listContextRowOf, UiListContextRow} from "./uiListContextMenu";
+export {UiMenuSystem, MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
+export {UiMenuBarSystem} from "./uiMenuBarSystem";
+export {UiMenuLookSystem} from "./uiMenuLookSystem";
+export {UI_MENU_SYSTEMS} from "./uiMenuSystems";
 export {firstTabStopWithin} from "./uiFirstTabStop";
 export {FIRST_ROOT_SLOT, isBelowTrap, lowestInputRootSlot, rootSlotOf} from "./uiInputRoots";
 export {UiKeyHandlers} from "./uiKeyHandlers";
@@ -210,13 +252,18 @@ export {
     UI_LAYOUT_PRIORITY,
     UI_LIST_LOOK_PRIORITY,
     UI_LIST_PRIORITY,
+    UI_MENU_BAR_PRIORITY,
+    UI_MENU_LOOK_PRIORITY,
+    UI_MENU_PRIORITY,
     UI_MODAL_LOOK_PRIORITY,
     UI_MODAL_PRIORITY,
     UI_NUMBER_FIELD_PRIORITY,
     UI_NUMBER_FIELD_TEXT_PRIORITY,
     UI_POINTER_PRIORITY,
+    UI_POPUP_CHAIN_PRIORITY,
     UI_POPUP_PLACEMENT_PRIORITY,
     UI_POPUP_PRIORITY,
+    UI_POPUP_SIDE_PLACEMENT_PRIORITY,
     UI_SCALE_SNAPPING_PRIORITY,
     UI_SCROLL_PRIORITY,
     UI_SLIDER_LOOK_PRIORITY,
@@ -236,8 +283,10 @@ export type {
     UiBlurEvent,
     UiCancelEvent,
     UiChangeEvent,
+    UiChooseEvent,
     UiButtonEvent,
     UiClickEvent,
+    UiContextMenuEvent,
     UiDoubleClickEvent,
     UiDragCancelEvent,
     UiDragEvent,
@@ -370,6 +419,13 @@ export {
     UI_LIST_SCHEMA_ENTRY,
     UI_LIST_SELECTION_SCHEMA_ENTRY,
     UI_LIST_STATE_SCHEMA_ENTRY,
+    UI_MENU_BAR_SCHEMA_ENTRY,
+    UI_MENU_BAR_STATE_SCHEMA_ENTRY,
+    UI_MENU_BAR_TITLE_SCHEMA_ENTRY,
+    UI_MENU_ROW_SCHEMA_ENTRY,
+    UI_MENU_SCHEMA_ENTRY,
+    UI_MENU_STATE_SCHEMA_ENTRY,
+    UI_MENU_THEME_SCHEMA_ENTRY,
     UI_MODAL_SCHEMA_ENTRY,
     UI_NUMBER_FIELD_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,

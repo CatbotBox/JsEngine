@@ -20,11 +20,14 @@ import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiModal} from "./uiModal";
 import {UI_MODAL_SYSTEMS} from "./uiModalSystems";
-import {UiPopup} from "./uiPopup";
+import {UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
+import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupMenuSystems";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
+import {UiTreeIndex} from "./uiTreeIndex";
 import {builtInUiTheme} from "./uiTheme";
 import {UiTooltip} from "./uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
@@ -259,6 +262,23 @@ describe("UiTooltipSystem", () => {
         hover(other);
         elapse(NO_TIME_MS);
         expect([entityManager.exists(popup), shown()]).toEqual([true, []]);
+    });
+
+    test("with the menu popup systems a tooltip on an item in a submenu sorts above the submenu", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const menu = entityManager.createEntity("menu", [Object.assign(new UiPopup(), {anchor: other}), fixedSize(BUTTON_WIDTH, 1)]);
+        world.step();
+        const tipped = button("tipped", HELP_TEXT);
+        const submenu = entityManager.createEntity("submenu", [Object.assign(new UiPopup(), {anchor: other, placement: "rightOf", parentPopup: menu}), new UiLayout()]);
+        attach(entityManager, submenu, [tipped]);
+        world.step();
+        hover(tipped);
+        waitOut(LONG_WAIT_MS);
+        expect(shownTexts()).toEqual([HELP_TEXT]);
+        const tree = world.resources.get(UiTreeIndex);
+        const topmost = tree.entities[tree.roots[tree.roots.length - 1]];
+        const orders = [submenu, topmost].map(entity => component(entityManager, entity, UiSortOrder).order);
+        expect([entityManager.getComponent<UiText>(topmost, UiText)?.text, orders]).toEqual([HELP_TEXT, [UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 2]]);
     });
 
     test("a modal opening above the hovered node hides its tooltip", () => {

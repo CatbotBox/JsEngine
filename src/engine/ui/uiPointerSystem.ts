@@ -432,6 +432,7 @@ export class UiPointerSystem extends System {
         const click = this.emit("click", target, scale);
         if (click === undefined) return;
         click.button = button;
+        if (button === PointerButton.Right) this.emit("contextMenu", target, scale);
         const pressTimeMs = this._pressTimesMs[button], pressX = this._pressXs[button], pressY = this._pressYs[button];
         if (this.continuesClick(target, button, pressTimeMs, pressX, pressY, scale)) {
             const doubleClick = this.emit("doubleClick", target, scale);
