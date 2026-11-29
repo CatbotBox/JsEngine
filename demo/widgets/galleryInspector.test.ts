@@ -13,14 +13,17 @@ import {
     UI_NUMBER_FIELD_SYSTEMS,
     UI_POPUP_SYSTEMS,
     UI_VECTOR_FIELD_SYSTEMS,
+    isDockPanelOpen,
     UiColorField,
+    UiDock,
     UiFocus,
     UiLayout,
     UiText,
     UiVectorField,
     UiVectorFieldState,
 } from "@jsengine/engine/ui";
-import {GalleryInspector, GalleryInspectorField} from "./components";
+import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
+import {galleryDockLayout, INSPECTOR_PANEL} from "./galleryDock";
 import {galleryColorStatus, galleryInspectorStatus, galleryVectorText, GalleryInspectorSystem} from "./galleryInspector";
 
 const SCREEN_WIDTH = 60;
@@ -56,6 +59,7 @@ describe("GalleryInspectorSystem", () => {
     let status: Entity;
     let position: Entity;
     let tint: Entity;
+    let dock: Entity;
 
     function frame(...events: readonly InputEvent[]): void {
         const input = world.resources.getOrCreate(Input);
@@ -81,22 +85,21 @@ describe("GalleryInspectorSystem", () => {
         position = entityManager.createEntity("position", [new UiVectorField(), Object.assign(new GalleryInspectorField(), {label: "Position"}), new Parent(panel)]);
         tint = entityManager.createEntity("tint", [Object.assign(new UiColorField(), {value: TINT}), Object.assign(new GalleryInspectorField(), {label: "Tint"}), new Parent(panel)]);
         entityManager.addComponent(panel, Object.assign(new GalleryInspector(), {status}));
-        entityManager.setEnabledState(panel, false);
+        dock = entityManager.createEntity("dock", [Object.assign(new UiDock(), {layout: galleryDockLayout()}), new GalleryDock()]);
         for (let step = 0; step < SETTLE_STEPS; step++) frame();
     });
 
-    test("F4 shows and hides the inspector panel", () => {
-        const shown: boolean[] = [];
+    test("F4 closes the inspector panel in the gallery dock and opens it again", () => {
+        const open = (): boolean => isDockPanelOpen(world.entityManager.getComponent<UiDock>(dock, UiDock)!.layout, INSPECTOR_PANEL);
+        const shown = [open()];
         frame(...tap(Key.F4));
-        shown.push(world.entityManager.isEnabled(panel));
+        shown.push(open());
         frame(...tap(Key.F4));
-        shown.push(world.entityManager.isEnabled(panel));
-        expect(shown).toEqual([true, false]);
+        shown.push(open());
+        expect(shown).toEqual([true, false, true]);
     });
 
     test("a change on an inspector vector field shows the field's label and values on the status line", () => {
-        frame(...tap(Key.F4));
-        frame();
         const axis = world.entityManager.getComponent<UiVectorFieldState>(position, UiVectorFieldState)!.values[X_AXIS];
         world.resources.getOrCreate(UiFocus).focus(axis, KEYBOARD_FOCUS);
         frame();
@@ -106,8 +109,6 @@ describe("GalleryInspectorSystem", () => {
     });
 
     test("a change on the inspector's colour field shows its label and #rrggbb on the status line", () => {
-        frame(...tap(Key.F4));
-        frame();
         world.resources.getOrCreate(UiFocus).focus(tint, KEYBOARD_FOCUS);
         frame(...tap(Key.Enter));
         frame();

@@ -8,6 +8,7 @@ import type {UiDropZone} from "./tree/hierarchyDrop";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiContentDrawer} from "./uiContentDrawers";
 import {UI_DRAG_PHASES, UiDragDrop} from "./uiDragDrop";
+import {UiDropTarget} from "./uiDropTarget";
 import type {UiDragPhase} from "./uiDragDrop";
 import type {UiDrawList} from "./uiDrawList";
 import {UiList} from "./uiList";
@@ -35,6 +36,7 @@ export class UiDropIndicatorDrawer implements UiContentDrawer {
     private readonly _rows: EntityQuery<[typeof UiListRow]>;
     private readonly _lists: ComponentLookup<UiList>;
     private readonly _texts: ComponentLookup<UiText>;
+    private readonly _targets: ComponentLookup<UiDropTarget>;
     private readonly _changedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private _node = NOT_IN_TREE;
     private _zone: UiDropZone = UI_DROP_ZONES.onto;
@@ -54,6 +56,7 @@ export class UiDropIndicatorDrawer implements UiContentDrawer {
         this._rows = new EntityQuery(_source, [UiListRow]);
         this._lists = new ComponentLookup(_source, UiList);
         this._texts = new ComponentLookup(_source, UiText);
+        this._targets = new ComponentLookup(_source, UiDropTarget);
     }
 
     public changedSince(stamp: number): boolean {
@@ -133,7 +136,7 @@ export class UiDropIndicatorDrawer implements UiContentDrawer {
     }
 
     private indicates(session: Readonly<UiDragDrop>): boolean {
-        return session.phase === UI_DRAG_PHASES.dragging && session.accepted && session.target !== NULL_ENTITY;
+        return session.phase === UI_DRAG_PHASES.dragging && session.accepted && session.target !== NULL_ENTITY && this._targets.tryGetComponent(session.target, READ_ONLY)?.indicator !== false;
     }
 
     private remember(session: Readonly<UiDragDrop>, theme: Readonly<UiTreeTheme>): void {

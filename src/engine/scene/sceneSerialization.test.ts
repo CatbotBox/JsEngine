@@ -50,6 +50,9 @@ import {UiInteractable} from "../ui/uiInteractable";
 import {UiLayout} from "../ui/uiLayout";
 import {UiMenu} from "../ui/uiMenu";
 import {UiMenuBar} from "../ui/uiMenuBar";
+import {UiDock} from "../ui/uiDock";
+import {UiSplit} from "../ui/uiSplit";
+import {UiTabs} from "../ui/uiTabs";
 import {UiColorField} from "../ui/uiColorField";
 import {UiVectorField} from "../ui/uiVectorField";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "../ui/uiVectorFieldPart";
@@ -366,7 +369,9 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiVectorField = Object.assign(new UiVectorField(), {axes: 4, x: 1, y: -2, z: 3.5, w: 4, max: 10, step: 0.5, decimals: 1, labels: ["R", "G", "B", "A"], unit: "%"});
     const uiVectorFieldPart = Object.assign(new UiVectorFieldPart(), {field: root, axis: 2, role: UI_VECTOR_FIELD_PART_ROLES.unit});
     const uiColorField = Object.assign(new UiColorField(), {value: 0x3366CC});
-    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiSplit = Object.assign(new UiSplit(), {axis: "column", sizes: [1, 2.5], minimums: [3, 0]});
+    const uiTabs = Object.assign(new UiTabs(), {titles: ["Hierarchy", "Inspector"], active: 1, closable: true});
+    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

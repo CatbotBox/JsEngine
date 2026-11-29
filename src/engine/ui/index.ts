@@ -249,6 +249,151 @@ export {UiMenuSystem, MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
 export {UiMenuBarSystem} from "./uiMenuBarSystem";
 export {UiMenuLookSystem} from "./uiMenuLookSystem";
 export {UI_MENU_SYSTEMS} from "./uiMenuSystems";
+export {
+    activatePanel,
+    allDockStacks,
+    closeFloatingWindow,
+    closePanel,
+    DOCK_LAYOUT_VERSION,
+    dockLayoutOf,
+    dockLayoutText,
+    dockNodes,
+    dockPanelHome,
+    dockSplit,
+    dockStack,
+    dockStacks,
+    dockWindowIds,
+    dockWindowOfNode,
+    dockWindowOfPanel,
+    dockWindowPanels,
+    dockWindowRoot,
+    EDGE_AXES,
+    findDockSplit,
+    findDockStack,
+    findFloatingWindow,
+    floatPanel,
+    hasOwnFloatingWindow,
+    isDockBounds,
+    isDockPanelOpen,
+    isFloatingPanel,
+    isLeadingEdge,
+    MAIN_DOCK_WINDOW,
+    MAX_SHARE,
+    MIN_SHARE,
+    moveFloatingWindow,
+    movePanel,
+    normalizeDockLayout,
+    openDockPanels,
+    openPanel,
+    parseDockLayout,
+    REMEMBERS_EVERY_PANEL,
+    resizeSplit,
+    ROOT_EDGE_SHARE,
+    STACK_EDGE_SHARE,
+    stackOfPanel,
+} from "./dock/dockLayout";
+export type {
+    DockAxis,
+    DockBounds,
+    DockClosedPanel,
+    DockEdge,
+    DockEdgeTarget,
+    DockFloatingWindow,
+    DockHome,
+    DockLayout,
+    DockNeighbourHome,
+    DockNode,
+    DockPanelCheck,
+    DockRootHome,
+    DockRootTarget,
+    DockRules,
+    DockSplit,
+    DockStack,
+    DockTabHome,
+    DockTabTarget,
+    DockTarget,
+} from "./dock/dockLayout";
+export {
+    distributedLengths,
+    dockAreaContains,
+    dockDropAt,
+    EDGE_ZONE_SHARE,
+    EMPTY_PLACEMENT,
+    lengthAlong,
+    minimumSizeOf,
+    placeDock,
+    resizedLengths,
+    sharesOf,
+    splitSpans,
+} from "./dock/dockGeometry";
+export type {
+    DockDrop,
+    DockDropArea,
+    DockMinimumOf,
+    DockPlacement,
+    DockRect,
+    DockSize,
+    DockSpan,
+    DockSplitPlacement,
+    DockSplitterPlacement,
+    DockStackArea,
+} from "./dock/dockGeometry";
+export {UiSplit} from "./uiSplit";
+export type {UiSplitView} from "./uiSplit";
+export {NO_SPLIT_LENGTHS, NOT_FITTED, UiSplitState} from "./uiSplitState";
+export {sameNumbers, splitLengths, splitMinimums, splitShares, splitterIndexAt} from "./uiSplitLengths";
+export {
+    builtInUiSplitTheme,
+    DEFAULT_COLUMN_SPLITTER_GLYPH,
+    DEFAULT_ROW_SPLITTER_GLYPH,
+    DEFAULT_SPLITTER_THICKNESS,
+    splitThemeOf,
+    UI_SPLIT_THEME_RESOURCE_NAME,
+    UiSplitTheme,
+} from "./uiSplitTheme";
+export {UiSplitSystem} from "./uiSplitSystem";
+export {UiSplitLayoutSystem} from "./uiSplitLayoutSystem";
+export {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
+export {UiTabs} from "./uiTabs";
+export type {UiTabsView} from "./uiTabs";
+export {NO_TAB_TITLES, NOT_DRAGGABLE, UiTabsState} from "./uiTabsState";
+export {syncUiTabsParts} from "./uiTabsSync";
+export {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
+export type {UiTabsPartRole} from "./uiTabsPart";
+export {
+    builtInUiTabsTheme,
+    DEFAULT_TAB_CLOSE_GAP,
+    DEFAULT_TAB_CLOSE_GLYPH,
+    DEFAULT_TAB_PADDING_X,
+    DEFAULT_TAB_SEPARATOR_GLYPH,
+    tabsThemeOf,
+    UI_TABS_THEME_RESOURCE_NAME,
+    UiTabsTheme,
+} from "./uiTabsTheme";
+export {requestUiTabClose, selectUiTab, tabsHolding} from "./uiTabsSelecting";
+export {destroyUiTabsParts} from "./uiTabsParts";
+export {UiTabsSystem} from "./uiTabsSystem";
+export {UiTabsPageSystem} from "./uiTabsPageSystem";
+export {UI_TABS_SYSTEMS} from "./uiTabsSystems";
+export {EMPTY_DOCK_LAYOUT, UI_DOCK_PANEL_DRAG_KIND, UiDock} from "./uiDock";
+export {NO_DRAGGED_PANEL, UiDockState} from "./uiDockState";
+export {UI_DOCK_PART_ROLES, UiDockPart} from "./uiDockPart";
+export type {UiDockPartRole} from "./uiDockPart";
+export {UiDockPanels} from "./uiDockPanels";
+export type {UiDockPanelSource} from "./uiDockPanels";
+export {
+    builtInUiDockTheme,
+    DEFAULT_DOCK_PANEL_MINIMUM_HEIGHT,
+    DEFAULT_DOCK_PANEL_MINIMUM_WIDTH,
+    DEFAULT_DOCK_ROOT_EDGE_BAND,
+    dockThemeOf,
+    UI_DOCK_THEME_RESOURCE_NAME,
+    UiDockTheme,
+} from "./uiDockTheme";
+export {UI_TAB_STRIP_ROWS} from "./uiDockBuilder";
+export {UiDockSystem} from "./uiDockSystem";
+export {UiDockOrderSystem} from "./uiDockOrderSystem";
+export {UI_DOCK_SYSTEMS} from "./uiDockSystems";
 export {firstTabStopWithin} from "./uiFirstTabStop";
 export {FIRST_ROOT_SLOT, isBelowTrap, lowestInputRootSlot, rootSlotOf} from "./uiInputRoots";
 export {UiKeyHandlers} from "./uiKeyHandlers";
@@ -326,6 +471,12 @@ export {
     UI_VECTOR_FIELD_ORDER_PRIORITY,
     UI_VECTOR_FIELD_PRIORITY,
     UI_COLOR_FIELD_PRIORITY,
+    UI_DOCK_ORDER_PRIORITY,
+    UI_DOCK_PRIORITY,
+    UI_SPLIT_LAYOUT_PRIORITY,
+    UI_SPLIT_PRIORITY,
+    UI_TABS_PAGE_PRIORITY,
+    UI_TABS_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -339,6 +490,7 @@ export type {
     UiChooseEvent,
     UiButtonEvent,
     UiClickEvent,
+    UiCloseEvent,
     UiContextMenuEvent,
     UiDoubleClickEvent,
     UiDragCancelEvent,
@@ -511,4 +663,15 @@ export {
     UI_COLOR_FIELD_THEME_SCHEMA_ENTRY,
     UI_COLOR_PICKER_PART_SCHEMA_ENTRY,
     UI_COLOR_PICKER_SCHEMA_ENTRY,
+    UI_DOCK_PART_SCHEMA_ENTRY,
+    UI_DOCK_SCHEMA_ENTRY,
+    UI_DOCK_STATE_SCHEMA_ENTRY,
+    UI_DOCK_THEME_SCHEMA_ENTRY,
+    UI_SPLIT_SCHEMA_ENTRY,
+    UI_SPLIT_STATE_SCHEMA_ENTRY,
+    UI_SPLIT_THEME_SCHEMA_ENTRY,
+    UI_TABS_PART_SCHEMA_ENTRY,
+    UI_TABS_SCHEMA_ENTRY,
+    UI_TABS_STATE_SCHEMA_ENTRY,
+    UI_TABS_THEME_SCHEMA_ENTRY,
 } from "./schemas";

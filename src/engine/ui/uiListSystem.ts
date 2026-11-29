@@ -37,7 +37,7 @@ import {UiSize} from "./uiSize";
 import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
 import {UI_LIST_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {UiTreeIndex} from "./uiTreeIndex";
+import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const UNNAMED_LIST = "list";
 const ROW_NAME_SUFFIX = ".row";
@@ -186,6 +186,7 @@ export class UiListSystem extends System {
             if (state.revealRow !== NO_ROW_INDEX) this.entityManager.getComponent<UiListState>(entity, UiListState)!.revealRow = NO_ROW_INDEX;
             const pool = this.poolOf(entity);
             this.fitSpacer(entity, pool, rowCount * rowHeight);
+            if ((this._tree?.indexOf(entity) ?? NOT_IN_TREE) === NOT_IN_TREE) return changed ? undefined : Unchanged;
             const pooled = pooledRowCount(rowCount, rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
             const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
             const focused = holdsFocusWithin(this._tree, entity, this._focused);

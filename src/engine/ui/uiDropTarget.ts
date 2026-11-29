@@ -10,4 +10,5 @@ export class UiDropTarget extends Component {
 
     public accepts: string[] = [];
     public zones: UiDropZoneMode = UI_DROP_ZONE_MODES.all;
+    public indicator = true;
 }

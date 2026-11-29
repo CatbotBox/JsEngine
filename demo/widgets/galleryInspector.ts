@@ -1,10 +1,11 @@
-import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
+import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
-import {formattedNumber, hexColorText, UiColorField, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
+import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
 import type {UiVectorFieldView} from "@jsengine/engine/ui";
-import {GalleryInspector, GalleryInspectorField} from "./components";
+import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
+import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDock";
 
 const VALUE_SEPARATOR = ", ";
 const OPEN_VALUES = "(";
@@ -12,6 +13,7 @@ const CLOSE_VALUES = ")";
 const INCLUDE_DISABLED = true;
 const EVERY_INSPECTOR = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const INSPECTOR_COMPONENTS = {read: {inspector: GalleryInspector}};
+const DOCK_COMPONENTS = {read: {gallery: GalleryDock}, write: {dock: UiDock}};
 
 const GalleryInspectorAction = {
     Toggle: "inspector",
@@ -31,23 +33,22 @@ export function galleryColorStatus(label: string, field: Readonly<UiColorField>)
 
 export class GalleryInspectorSystem extends System {
     private readonly _inspectors = this.createEntityQuery([GalleryInspector]);
+    private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
     private _actions!: ResolvedInputActions<typeof GalleryInspectorAction>;
 
     protected onCreate(): void {
-        this.world.ensureSystemExists(EntityCommandBufferSystem);
         this._actions = resolveInputActions(this.world, GalleryInspectorAction);
     }
 
     onUpdate(): void {
-        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.Toggle)) this.toggleInspectors();
+        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.Toggle)) this.toggleInspectorPanel();
         const changes = this.world.resources.getOrCreate(UiEvents).of("change");
         for (let i = 0; i < changes.length; i++) this.report(changes[i].target);
     }
 
-    private toggleInspectors(): void {
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        this._inspectors.stream(INSPECTOR_COMPONENTS, EVERY_INSPECTOR).consume(({entity}) => {
-            buffer.setEnabledState(entity, !this.entityManager.isEnabled(entity));
+    private toggleInspectorPanel(): void {
+        this._docks.stream(DOCK_COMPONENTS).consume(({dock}) => {
+            dock.layout = toggledGalleryPanel(dock.layout, INSPECTOR_PANEL);
         });
     }
 

@@ -1,7 +1,5 @@
 import {EDGE_AXES, isLeadingEdge, ROOT_EDGE_SHARE, STACK_EDGE_SHARE} from "./dockLayout";
-import type {DockAxis, DockBounds, DockEdge, DockNode, DockTarget} from "./dockLayout";
-import {dockPanelKindOf} from "../project/dockPanelIds";
-import type {DockPanelKind} from "../project/dockPanelIds";
+import type {DockAxis, DockEdge, DockNode, DockTarget} from "./dockLayout";
 
 export interface DockRect {
     readonly left: number;
@@ -11,11 +9,16 @@ export interface DockRect {
 }
 
 export interface DockSize {
-    readonly widthPx: number;
-    readonly heightPx: number;
+    readonly width: number;
+    readonly height: number;
 }
 
-export type DockMinimums = Readonly<Record<DockPanelKind, DockSize>>;
+export type DockMinimumOf<Panel extends string = string> = (panel: Panel) => DockSize;
+
+export interface DockSpan {
+    readonly start: number;
+    readonly end: number;
+}
 
 export interface DockSplitPlacement {
     readonly axis: DockAxis;
@@ -53,77 +56,39 @@ export interface DockDrop {
     readonly preview: DockRect;
 }
 
-export interface DockPoint {
-    readonly x: number;
-    readonly y: number;
-}
-
-export interface DockWindowMetrics {
-    readonly screenX: number;
-    readonly screenY: number;
-    readonly outerWidth: number;
-    readonly outerHeight: number;
-    readonly innerWidth: number;
-    readonly innerHeight: number;
-}
-
-export interface DockPointerSample {
-    readonly screenX: number;
-    readonly screenY: number;
-    readonly clientX: number;
-    readonly clientY: number;
-}
-
-export interface DockChrome {
-    readonly left: number;
-    readonly top: number;
-    readonly width: number;
-    readonly height: number;
-}
-
-export interface DockScreenWindow {
-    readonly id: string;
-    readonly rect: DockBounds;
-}
-
-export const SPLITTER_THICKNESS_PX = 5;
-export const ROOT_EDGE_BAND_PX = 16;
 export const EDGE_ZONE_SHARE = 0.3;
-export const MIN_FLOATING_WIDTH_PX = 240;
-export const MIN_FLOATING_HEIGHT_PX = 160;
 export const EMPTY_PLACEMENT: DockPlacement = {stacks: new Map(), splits: new Map(), splitters: []};
 
-const NO_SIZE: DockSize = {widthPx: 0, heightPx: 0};
+const NO_SIZE: DockSize = {width: 0, height: 0};
 const HALF = 2;
-const CHROME_TOLERANCE_PX = 2;
 const WHOLE = 1;
 const NOT_FOUND = -1;
 const EDGES: readonly DockEdge[] = ["left", "right", "top", "bottom"];
 
-function lengthAlong(size: DockSize, axis: DockAxis): number {
-    return axis === "row" ? size.widthPx : size.heightPx;
+export function lengthAlong(size: DockSize, axis: DockAxis): number {
+    return axis === "row" ? size.width : size.height;
 }
 
-export function minimumSizeOf(node: DockNode, minimums: DockMinimums, splitterPx: number = SPLITTER_THICKNESS_PX): DockSize {
+export function minimumSizeOf<Panel extends string>(node: DockNode<Panel>, minimumOf: DockMinimumOf<Panel>, splitter: number): DockSize {
     if (node.kind === "stack") {
         return node.panels.reduce((size, panel) => {
-            const minimum = minimums[dockPanelKindOf(panel)];
-            return {widthPx: Math.max(size.widthPx, minimum.widthPx), heightPx: Math.max(size.heightPx, minimum.heightPx)};
+            const minimum = minimumOf(panel);
+            return {width: Math.max(size.width, minimum.width), height: Math.max(size.height, minimum.height)};
         }, NO_SIZE);
     }
-    const sizes = node.children.map(child => minimumSizeOf(child, minimums, splitterPx));
-    const gaps = splitterPx * (node.children.length - 1);
-    const along = sizes.reduce((sum, size) => sum + lengthAlong(size, node.axis), gaps);
+    const sizes = node.children.map(child => minimumSizeOf(child, minimumOf, splitter));
+    const gaps = splitter * (node.children.length - 1);
+    const along = sizes.reduce((total, size) => total + lengthAlong(size, node.axis), gaps);
     const across = Math.max(...sizes.map(size => lengthAlong(size, node.axis === "row" ? "column" : "row")));
-    return node.axis === "row" ? {widthPx: along, heightPx: across} : {widthPx: across, heightPx: along};
+    return node.axis === "row" ? {width: along, height: across} : {width: across, height: along};
 }
 
 function sum(values: readonly number[]): number {
     return values.reduce((total, value) => total + value, 0);
 }
 
-export function distributedLengths(shares: readonly number[], minimums: readonly number[], availablePx: number): number[] {
-    const space = Math.max(0, availablePx);
+export function distributedLengths(shares: readonly number[], minimums: readonly number[], available: number): number[] {
+    const space = Math.max(0, available);
     const minimumTotal = sum(minimums);
     if (minimumTotal >= space) return minimumTotal > 0 ? minimums.map(minimum => minimum * space / minimumTotal) : shares.map(() => space / shares.length);
     const fixed = shares.map(() => false);
@@ -140,7 +105,7 @@ export function distributedLengths(shares: readonly number[], minimums: readonly
     }
 }
 
-export function resizedLengths(lengths: readonly number[], boundary: number, deltaPx: number, minimums: readonly number[]): number[] {
+export function resizedLengths(lengths: readonly number[], boundary: number, delta: number, minimums: readonly number[]): number[] {
     const before = lengths[boundary];
     const after = lengths[boundary + 1];
     if (before === undefined || after === undefined) return [...lengths];
@@ -148,7 +113,7 @@ export function resizedLengths(lengths: readonly number[], boundary: number, del
     const lowest = minimums[boundary] ?? 0;
     const highest = pair - (minimums[boundary + 1] ?? 0);
     if (lowest > highest) return [...lengths];
-    const resized = Math.max(lowest, Math.min(highest, before + deltaPx));
+    const resized = Math.max(lowest, Math.min(highest, before + delta));
     const next = [...lengths];
     next[boundary] = resized;
     next[boundary + 1] = pair - resized;
@@ -160,36 +125,43 @@ export function sharesOf(lengths: readonly number[]): number[] {
     return total > 0 ? lengths.map(length => length / total) : lengths.map(() => WHOLE / lengths.length);
 }
 
+export function splitSpans(origin: number, lengths: readonly number[], splitter: number): DockSpan[] {
+    let position = origin;
+    return lengths.map(length => {
+        const start = Math.round(position);
+        position += length;
+        const span = {start, end: Math.round(position)};
+        position += splitter;
+        return span;
+    });
+}
+
 function rectAlong(area: DockRect, axis: DockAxis, start: number, end: number): DockRect {
     return axis === "row"
         ? {left: start, top: area.top, width: end - start, height: area.height}
         : {left: area.left, top: start, width: area.width, height: end - start};
 }
 
-export function placeDock(root: DockNode | undefined, area: DockRect, minimums: DockMinimums, splitterPx: number = SPLITTER_THICKNESS_PX): DockPlacement {
+export function placeDock<Panel extends string>(root: DockNode<Panel> | undefined, area: DockRect, minimumOf: DockMinimumOf<Panel>, splitter: number): DockPlacement {
     const stacks = new Map<string, DockRect>();
     const splits = new Map<string, DockSplitPlacement>();
     const splitters: DockSplitterPlacement[] = [];
-    const place = (node: DockNode, rect: DockRect): void => {
+    const place = (node: DockNode<Panel>, rect: DockRect): void => {
         if (node.kind === "stack") {
             stacks.set(node.id, rect);
             return;
         }
         const axis = node.axis;
-        const childMinimums = node.children.map(child => lengthAlong(minimumSizeOf(child, minimums, splitterPx), axis));
+        const childMinimums = node.children.map(child => lengthAlong(minimumSizeOf(child, minimumOf, splitter), axis));
         const along = axis === "row" ? rect.width : rect.height;
-        const lengths = distributedLengths(node.sizes, childMinimums, along - splitterPx * (node.children.length - 1));
+        const lengths = distributedLengths(node.sizes, childMinimums, along - splitter * (node.children.length - 1));
         splits.set(node.id, {axis, lengths, minimums: childMinimums});
-        let position = axis === "row" ? rect.left : rect.top;
+        const spans = splitSpans(axis === "row" ? rect.left : rect.top, lengths, splitter);
         node.children.forEach((child, index) => {
-            const start = Math.round(position);
-            position += lengths[index];
-            const end = Math.round(position);
-            place(child, rectAlong(rect, axis, start, end));
-            if (index === node.children.length - 1) return;
-            const splitterEnd = Math.round(position + splitterPx);
-            splitters.push({split: node.id, index, axis, rect: rectAlong(rect, axis, end, splitterEnd)});
-            position += splitterPx;
+            const span = spans[index];
+            place(child, rectAlong(rect, axis, span.start, span.end));
+            const next = spans[index + 1];
+            if (next !== undefined) splitters.push({split: node.id, index, axis, rect: rectAlong(rect, axis, span.end, next.start)});
         });
     };
     if (root !== undefined) place(root, area);
@@ -225,7 +197,7 @@ function contentOf(stack: DockStackArea): DockRect {
     return {left: stack.rect.left, top, width: stack.rect.width, height: stack.rect.top + stack.rect.height - top};
 }
 
-export function dockDropAt(x: number, y: number, area: DockDropArea, excludedStack?: string): DockDrop | undefined {
+export function dockDropAt(x: number, y: number, area: DockDropArea, rootEdgeBand: number, excludedStack?: string): DockDrop | undefined {
     const strip = area.stacks.find(stack => contains(stack.strip, x, y));
     if (strip !== undefined) {
         if (strip.stack === excludedStack) return undefined;
@@ -234,7 +206,7 @@ export function dockDropAt(x: number, y: number, area: DockDropArea, excludedSta
     if (!contains(area.root, x, y)) return undefined;
     const rootDistances = edgeDistances(area.root, x, y);
     const rootEdge = nearestEdge(rootDistances);
-    if (rootDistances[rootEdge] < ROOT_EDGE_BAND_PX) return {target: {rootEdge}, preview: edgeRect(area.root, rootEdge, ROOT_EDGE_SHARE)};
+    if (rootDistances[rootEdge] < rootEdgeBand) return {target: {rootEdge}, preview: edgeRect(area.root, rootEdge, ROOT_EDGE_SHARE)};
     const hit = area.stacks.find(stack => contains(stack.rect, x, y));
     if (hit === undefined || hit.stack === excludedStack) return undefined;
     const centre: DockDrop = {target: {stack: hit.stack, index: hit.tabs.length}, preview: hit.rect};
@@ -249,48 +221,4 @@ export function dockDropAt(x: number, y: number, area: DockDropArea, excludedSta
 
 export function dockAreaContains(area: DockDropArea, x: number, y: number): boolean {
     return contains(area.root, x, y);
-}
-
-export function estimatedChrome(metrics: DockWindowMetrics, scale: number): DockChrome {
-    const width = Math.max(0, metrics.outerWidth - metrics.innerWidth * scale);
-    const height = Math.max(0, metrics.outerHeight - metrics.innerHeight * scale);
-    const left = width / HALF;
-    return {left, top: Math.max(0, height - left), width, height};
-}
-
-export function measuredChrome(metrics: DockWindowMetrics, sample: DockPointerSample, scale: number): DockChrome {
-    const estimated = estimatedChrome(metrics, scale);
-    const left = sample.screenX - sample.clientX * scale - metrics.screenX;
-    const top = sample.screenY - sample.clientY * scale - metrics.screenY;
-    const plausible = left >= -CHROME_TOLERANCE_PX && left <= estimated.width + CHROME_TOLERANCE_PX && top >= -CHROME_TOLERANCE_PX && top <= estimated.height + CHROME_TOLERANCE_PX;
-    return plausible ? {left, top, width: estimated.width, height: estimated.height} : estimated;
-}
-
-export function contentOrigin(metrics: DockWindowMetrics, chrome: DockChrome): DockPoint {
-    return {x: metrics.screenX + chrome.left, y: metrics.screenY + chrome.top};
-}
-
-export function clientPointAt(screen: DockPoint, origin: DockPoint, scale: number): DockPoint {
-    return {x: (screen.x - origin.x) / scale, y: (screen.y - origin.y) / scale};
-}
-
-export function screenPointAt(client: DockPoint, origin: DockPoint, scale: number): DockPoint {
-    return {x: origin.x + client.x * scale, y: origin.y + client.y * scale};
-}
-
-export function outerRectOf(metrics: DockWindowMetrics): DockBounds {
-    return {x: metrics.screenX, y: metrics.screenY, width: metrics.outerWidth, height: metrics.outerHeight};
-}
-
-export function windowAtScreenPoint(point: DockPoint, windows: readonly DockScreenWindow[]): string | undefined {
-    return windows.find(window => point.x >= window.rect.x && point.x < window.rect.x + window.rect.width && point.y >= window.rect.y && point.y < window.rect.y + window.rect.height)?.id;
-}
-
-export function floatingWindowBounds(contentTopLeft: DockPoint, content: DockSize, scale: number, chrome: DockChrome): DockBounds {
-    return {
-        x: Math.round(contentTopLeft.x - chrome.left),
-        y: Math.round(contentTopLeft.y - chrome.top),
-        width: Math.round(Math.max(MIN_FLOATING_WIDTH_PX, content.widthPx) * scale + chrome.width),
-        height: Math.round(Math.max(MIN_FLOATING_HEIGHT_PX, content.heightPx) * scale + chrome.height),
-    };
 }

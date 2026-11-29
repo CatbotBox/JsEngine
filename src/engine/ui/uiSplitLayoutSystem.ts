@@ -1,0 +1,134 @@
+import {EntityCommandBufferSystem, System, Unchanged} from "../core";
+import type {Entity} from "../core";
+import {ComponentLookup} from "../core/entityArchetype";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import type {UiDirection} from "./layout/flexStyle";
+import {UiBox} from "./uiBox";
+import {UiContentBox} from "./uiContentBox";
+import {UiLayout} from "./uiLayout";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiRect} from "./uiRect";
+import {UiSize} from "./uiSize";
+import {UiSplit} from "./uiSplit";
+import type {UiSplitView} from "./uiSplit";
+import {inFlowChildrenOf} from "./uiSplitChildren";
+import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLengths";
+import {UiSplitState} from "./uiSplitState";
+import {DEFAULT_SPLITTER_THICKNESS, splitThemeOf} from "./uiSplitTheme";
+import {UI_SPLIT_LAYOUT_PRIORITY} from "./uiSystemPriorities";
+import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+
+const MAX_FIT_PASSES = 8;
+const FILL_WEIGHT = 1;
+const READ_ONLY = true;
+const FIXED = "fixed";
+const FILL = "fill";
+const SPLIT_COMPONENTS = {read: {split: UiSplit, rect: UiRect}, write: {state: UiSplitState}};
+const EVERY_SPLIT = {includeEntity: true as const};
+
+function fitsAlong(size: Readonly<UiSize>, axis: UiDirection, length: number): boolean {
+    if (axis === "row") return size.widthMode === FIXED && size.width === length && size.heightMode === FILL;
+    return size.heightMode === FIXED && size.height === length && size.widthMode === FILL;
+}
+
+function sizeAlong(size: UiSize, axis: UiDirection, length: number): void {
+    if (axis === "row") {
+        size.widthMode = FIXED;
+        size.width = length;
+        size.heightMode = FILL;
+        size.height = FILL_WEIGHT;
+        return;
+    }
+    size.heightMode = FIXED;
+    size.height = length;
+    size.widthMode = FILL;
+    size.width = FILL_WEIGHT;
+}
+
+export class UiSplitLayoutSystem extends System {
+    private readonly _splits = this.createEntityQuery([UiSplit, UiRect, UiSplitState]);
+    private readonly _sizes = new ComponentLookup(this, UiSize);
+    private readonly _layouts = new ComponentLookup(this, UiLayout);
+    private readonly _boxes = new ComponentLookup(this, UiBox);
+    private readonly _children: Entity[] = [];
+    private readonly _content = new UiContentBox();
+    private _layout!: UiLayoutSystem;
+    private _tree: UiTreeIndex | undefined;
+    private _thickness = DEFAULT_SPLITTER_THICKNESS;
+    private _resized = false;
+
+    override systemGroup() {
+        return RenderingSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_SPLIT_LAYOUT_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._splits);
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+        this._layout = this.world.getOrCreateSystem(UiLayoutSystem);
+    }
+
+    onUpdate() {
+        this._thickness = splitThemeOf(this.world).thickness;
+        for (let pass = 0; pass < MAX_FIT_PASSES; pass++) {
+            this._tree = this.world.resources.tryGet(UiTreeIndex);
+            if (this._tree === undefined) return;
+            this._resized = false;
+            this._splits.stream(SPLIT_COMPONENTS, EVERY_SPLIT).consume(({entity, split, rect, state}) => this.fit(entity, split, rect, state) ? undefined : Unchanged);
+            if (!this._resized) return;
+            this._layout.update();
+        }
+    }
+
+    private fit(entity: Entity, split: UiSplitView, rect: Readonly<UiRect>, state: UiSplitState): boolean {
+        const layout = this._layouts.tryGetComponent(entity, READ_ONLY);
+        if (layout === undefined) return false;
+        if (layout.direction !== split.axis || layout.gap !== this._thickness) {
+            const written = this.entityManager.getComponent<UiLayout>(entity, UiLayout)!;
+            written.direction = split.axis;
+            written.gap = this._thickness;
+            this._resized = true;
+        }
+        const node = this._tree!.indexOf(entity);
+        if (node === NOT_IN_TREE) return false;
+        const children = inFlowChildrenOf(this.entityManager, this._tree!, node, this._children);
+        const content = this._content.measure(rect.x, rect.y, rect.width, rect.height, layout, this._boxes.tryGetComponent(entity, READ_ONLY));
+        const inner = split.axis === "row" ? content.width : content.height;
+        if (this.fitted(state, split, inner, children)) return false;
+        const count = children.length;
+        const lengths = splitLengths(splitShares(split.sizes, count), splitMinimums(split.minimums, count), inner, this._thickness);
+        for (let i = 0; i < count; i++) this.sizeChild(children[i], split.axis, lengths[i]);
+        state.lengths = lengths;
+        state.fittedSizes = [...split.sizes];
+        state.fittedMinimums = [...split.minimums];
+        state.fittedExtent = inner;
+        state.fittedThickness = this._thickness;
+        return true;
+    }
+
+    private fitted(state: Readonly<UiSplitState>, split: UiSplitView, inner: number, children: readonly Entity[]): boolean {
+        if (state.fittedExtent !== inner || state.fittedThickness !== this._thickness || state.lengths.length !== children.length) return false;
+        if (!sameNumbers(state.fittedSizes, split.sizes) || !sameNumbers(state.fittedMinimums, split.minimums)) return false;
+        for (let i = 0; i < children.length; i++) {
+            const size = this._sizes.tryGetComponent(children[i], READ_ONLY);
+            if (size === undefined || !fitsAlong(size, split.axis, state.lengths[i])) return false;
+        }
+        return true;
+    }
+
+    private sizeChild(child: Entity, axis: UiDirection, length: number): void {
+        const size = this._sizes.tryGetComponent(child, READ_ONLY);
+        if (size === undefined) {
+            const added = new UiSize();
+            sizeAlong(added, axis, length);
+            this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().addComponent(child, added);
+            return;
+        }
+        if (fitsAlong(size, axis, length)) return;
+        sizeAlong(this.entityManager.getComponent<UiSize>(child, UiSize)!, axis, length);
+        this._resized = true;
+    }
+}

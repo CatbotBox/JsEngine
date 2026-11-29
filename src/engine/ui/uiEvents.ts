@@ -31,7 +31,8 @@ export type UiEventType =
     | "dragOver"
     | "drop"
     | "dragCancel"
-    | "move";
+    | "move"
+    | "close";
 
 export interface UiEventFields {
     readonly target: Entity;
@@ -143,6 +144,11 @@ export interface UiMoveEvent extends UiEventFields {
     readonly zone: UiDropZone;
 }
 
+export interface UiCloseEvent extends UiEventFields {
+    readonly type: "close";
+    readonly index: number;
+}
+
 export type UiEvent =
     | UiPointerEnterEvent
     | UiPointerLeaveEvent
@@ -166,7 +172,8 @@ export type UiEvent =
     | UiDragOverEvent
     | UiDropEvent
     | UiDragCancelEvent
-    | UiMoveEvent;
+    | UiMoveEvent
+    | UiCloseEvent;
 
 export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly type: Type}>;
 
@@ -232,6 +239,7 @@ export class UiEvents extends Resource {
         drop: [],
         dragCancel: [],
         move: [],
+        close: [],
     };
     private readonly _typeLists: readonly UiEventRecord[][] = Object.values(this._byType);
     private _tree: UiTreeIndex | undefined;

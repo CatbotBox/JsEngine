@@ -1,0 +1,174 @@
+import {beforeEach, describe, expect, test} from "../testing/harness";
+import {MemoryPlatform} from "../testing/memoryPlatform";
+import {createSystems, World} from "../core";
+import type {Component, Entity, EntityManager} from "../core";
+import {Input} from "../input/input";
+import {NO_MODIFIERS} from "../input/inputEvent";
+import type {InputEvent} from "../input/inputEvent";
+import {PointerButton} from "../input/pointerButton";
+import {Camera} from "../rendering/camera";
+import {ScreenSize} from "../rendering/screenSize";
+import {Children} from "../translation/children";
+import {Parent} from "../translation/parent";
+import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiEvents} from "./uiEvents";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
+import {UiInteractable} from "./uiInteractable";
+import {UiRect} from "./uiRect";
+import {NO_ROW_INDEX} from "./uiRowIndex";
+import {UiSize} from "./uiSize";
+import {UiSplit} from "./uiSplit";
+import {UiSplitState} from "./uiSplitState";
+import {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
+import {DEFAULT_COLUMN_SPLITTER_GLYPH, DEFAULT_ROW_SPLITTER_GLYPH, UiSplitTheme} from "./uiSplitTheme";
+import {UiText} from "./uiText";
+
+const SCREEN_WIDTH = 61;
+const SCREEN_HEIGHT = 11;
+const SHORT_MS = 16;
+const CELL_CENTRE = 0.5;
+
+interface DrawnText {
+    readonly x: number;
+    readonly y: number;
+    readonly text: string;
+}
+
+function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
+    const found = entityManager.getComponent<T>(entity, ctor);
+    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
+    return found;
+}
+
+function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
+    return {type, button: PointerButton.Left, x, y, ...NO_MODIFIERS};
+}
+
+function moveTo(x: number, y: number): InputEvent {
+    return {type: "pointerMove", x, y, ...NO_MODIFIERS};
+}
+
+function textsOf(list: UiDrawList): DrawnText[] {
+    const texts: DrawnText[] = [];
+    for (let command = 0; command < list.count; command++) {
+        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
+        const start = list.glyphStarts[command];
+        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
+        const base = command * UI_DRAW_FLOATS;
+        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
+    }
+    return texts;
+}
+
+describe("UiSplit", () => {
+    let world: World;
+    let entityManager: EntityManager;
+    let input: Input;
+
+    function frame(...events: readonly InputEvent[]): void {
+        for (const event of events) input.enqueue(event);
+        world.step(SHORT_MS);
+    }
+
+    function changes(...events: readonly InputEvent[]): string[] {
+        frame(...events);
+        return world.resources.get(UiEvents).of("change").map(event => entityManager.nameOf(event.target) ?? "");
+    }
+
+    function rectOf(entity: Entity): [number, number, number, number] {
+        const rect = component(entityManager, entity, UiRect);
+        return [rect.x, rect.y, rect.width, rect.height];
+    }
+
+    function panel(name: string): Entity {
+        return entityManager.createEntity(name, [Object.assign(new UiText(), {text: name}), new UiSize()]);
+    }
+
+    function split(name: string, axis: "row" | "column", children: readonly Entity[], sizes: number[], minimums: number[] = [], nested: readonly Component[] = []): Entity {
+        const entity = entityManager.createEntity(name, [Object.assign(new UiSplit(), {axis, sizes, minimums}), new Children(...children), ...nested]);
+        for (const child of children) entityManager.addComponent(child, new Parent(entity));
+        return entity;
+    }
+
+    beforeEach(() => {
+        world = new World({platform: new MemoryPlatform()});
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, UiDrawListSystem]);
+        entityManager = world.entityManager;
+        input = world.resources.getOrCreate(Input);
+        const camera = entityManager.createEntity("camera", [new Camera()]);
+        const screenSize = component(entityManager, camera, ScreenSize);
+        screenSize.x = SCREEN_WIDTH;
+        screenSize.y = SCREEN_HEIGHT;
+    });
+
+    test("a row split lays its children side by side by share, in whole cells, with a one-cell splitter between them", () => {
+        const left = panel("left"), right = panel("right");
+        split("split", "row", [left, right], [0.25, 0.75]);
+        frame();
+        expect([rectOf(left), rectOf(right)]).toEqual([[0, 0, 15, SCREEN_HEIGHT], [16, 0, 45, SCREEN_HEIGHT]]);
+    });
+
+    test("a child is held at its minimum and the others share the rest; missing or bad sizes share evenly", () => {
+        const left = panel("left"), right = panel("right");
+        const entity = split("split", "row", [left, right], [0.1, 0.9], [20]);
+        frame();
+        expect([rectOf(left)[2], rectOf(right)[2]]).toEqual([20, 40]);
+        component(entityManager, entity, UiSplit).sizes = [1, Number.NaN];
+        frame();
+        expect([rectOf(left)[2], rectOf(right)[2]]).toEqual([30, 30]);
+    });
+
+    test("nested splits settle in one frame: a column inside a row, each with whole-cell lengths", () => {
+        const top = panel("top"), bottom = panel("bottom"), side = panel("side");
+        const column = split("column", "column", [top, bottom], [0.5, 0.5], [], [new UiSize()]);
+        split("row", "row", [column, side], [2, 1]);
+        frame();
+        expect([rectOf(column), rectOf(side)]).toEqual([[0, 0, 40, SCREEN_HEIGHT], [41, 0, 20, SCREEN_HEIGHT]]);
+        expect([rectOf(top), rectOf(bottom)]).toEqual([[0, 0, 40, 5], [0, 6, 40, 5]]);
+    });
+
+    test("dragging a splitter moves the boundary between its two neighbours, keeps minimums and reports a change on the split", () => {
+        const a = panel("a"), b = panel("b"), c = panel("c");
+        const entity = split("split", "row", [a, b, c], [1, 1, 1], [0, 0, 8]);
+        frame();
+        expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 19, 20]);
+        const x = rectOf(b)[0] + rectOf(b)[2] + CELL_CENTRE, y = CELL_CENTRE;
+        expect(changes(moveTo(x, y), pointer("pointerDown", x, y))).toEqual([]);
+        expect(component(entityManager, entity, UiSplitState).dragged).toBe(1);
+        expect(changes(moveTo(x + 5, y))).toEqual(["split"]);
+        expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 24, 15]);
+        changes(moveTo(x + 30, y));
+        expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 31, 8]);
+        expect(changes(moveTo(x + 30, y))).toEqual([]);
+        frame(pointer("pointerUp", x + 30, y));
+        expect(component(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
+        expect(component(entityManager, entity, UiSplit).sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(1, 9);
+    });
+
+    test("a press inside a child is no splitter press, and the split declares a drag but no click", () => {
+        const left = panel("left"), right = panel("right");
+        const entity = split("split", "row", [left, right], [0.5, 0.5]);
+        frame();
+        frame(moveTo(3, 3), pointer("pointerDown", 3, 3));
+        expect(component(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
+        expect(changes(moveTo(10, 3))).toEqual([]);
+        frame(pointer("pointerUp", 10, 3));
+        const interactable = component(entityManager, entity, UiInteractable);
+        expect([interactable.click, interactable.drag]).toEqual([false, true]);
+    });
+
+    test("splitters draw a line glyph down or across each gap, coloured while dragged, in the theme's glyphs", () => {
+        const left = panel("left"), right = panel("right"), lower = panel("lower");
+        const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
+        split("column", "column", [row, lower], [0.5, 0.5]);
+        frame();
+        const drawn = textsOf(world.resources.get(UiDrawList));
+        const verticals = drawn.filter(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH);
+        expect(verticals.map(text => [text.x, text.y])).toEqual([[30, 0], [30, 1], [30, 2], [30, 3], [30, 4]]);
+        expect(drawn.find(text => text.text.startsWith(DEFAULT_COLUMN_SPLITTER_GLYPH))).toEqual({x: 0, y: 5, text: DEFAULT_COLUMN_SPLITTER_GLYPH.repeat(SCREEN_WIDTH)});
+        world.resources.insert(Object.assign(new UiSplitTheme(), {rowGlyph: "|"}));
+        frame();
+        expect(textsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
+    });
+});

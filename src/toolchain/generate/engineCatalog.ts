@@ -163,6 +163,9 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_DROP_TARGET_SCHEMA_ENTRY,
             ui.UI_MENU_SCHEMA_ENTRY,
             ui.UI_MENU_BAR_SCHEMA_ENTRY,
+            ui.UI_SPLIT_SCHEMA_ENTRY,
+            ui.UI_TABS_SCHEMA_ENTRY,
+            ui.UI_DOCK_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -216,11 +219,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_DRAG_DROP_SYSTEMS,
-        broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_MENU_SYSTEMS,
         broughtBy: [ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_SPLIT_SYSTEMS,
+        broughtBy: [ui.UI_SPLIT_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TABS_SYSTEMS,
+        broughtBy: [ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DOCK_SYSTEMS,
+        broughtBy: [ui.UI_DOCK_SCHEMA_ENTRY],
     },
 ];
 
@@ -326,6 +341,9 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MENU_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_COLOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_SPLIT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TABS_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DOCK_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

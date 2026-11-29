@@ -1,7 +1,7 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
-import type {FieldSchema} from "../scene/fieldSchema";
+import type {FieldSchema, FieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLL_AXES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
@@ -14,6 +14,10 @@ import {UI_COLOR_FIELD_THEME_RESOURCE_NAME, UiColorFieldTheme} from "./uiColorFi
 import {UiColorPicker} from "./uiColorPicker";
 import {UiColorPickerPart} from "./uiColorPickerPart";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
+import {UiDock} from "./uiDock";
+import {UiDockPart} from "./uiDockPart";
+import {UiDockState} from "./uiDockState";
+import {UI_DOCK_THEME_RESOURCE_NAME, UiDockTheme} from "./uiDockTheme";
 import {UiDraggable} from "./uiDraggable";
 import {UiDropdown} from "./uiDropdown";
 import {UiDropdownState} from "./uiDropdownState";
@@ -48,10 +52,17 @@ import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiShortcut} from "./uiShortcut";
 import {UiSlider} from "./uiSlider";
+import {UiSplit} from "./uiSplit";
+import {UiSplitState} from "./uiSplitState";
+import {UI_SPLIT_THEME_RESOURCE_NAME, UiSplitTheme} from "./uiSplitTheme";
 import {UiSliderStyle} from "./uiSliderStyle";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiState} from "./uiState";
+import {UiTabs} from "./uiTabs";
+import {UiTabsPart} from "./uiTabsPart";
+import {UiTabsState} from "./uiTabsState";
+import {UI_TABS_THEME_RESOURCE_NAME, UiTabsTheme} from "./uiTabsTheme";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -72,6 +83,7 @@ import {UI_VECTOR_FIELD_THEME_RESOURCE_NAME, UiVectorFieldTheme} from "./uiVecto
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
+const SPLIT_LENGTH_FIELD: FieldType = {kind: "number"};
 
 export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -383,7 +395,67 @@ export const UI_DRAGGABLE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_DROP_TARGET_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiDropTarget, "UiDropTarget").textLines("accepts").enum("zones", UI_DROP_ZONE_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiDropTarget, "UiDropTarget").textLines("accepts").enum("zones", UI_DROP_ZONE_MODES).boolean("indicator").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SPLIT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiSplit, "UiSplit").enum("axis", UI_DIRECTIONS).list("sizes", SPLIT_LENGTH_FIELD).list("minimums", SPLIT_LENGTH_FIELD)
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SPLIT_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiSplitState, "UiSplitState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SPLIT_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiSplitTheme, UI_SPLIT_THEME_RESOURCE_NAME).number("thickness").textColor("color").textColor("draggedColor").string("rowGlyph").string("columnGlyph")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TABS_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTabs, "UiTabs").textLines("titles").integer("active").boolean("closable").string("dragKind").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TABS_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTabsState, "UiTabsState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TABS_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTabsPart, "UiTabsPart").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TABS_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiTabsTheme, UI_TABS_THEME_RESOURCE_NAME).textColor("foreground").textColor("hoveredBackground").textColor("activeForeground")
+        .textColor("activeBackground").textColor("stripBackground").textColor("focusedStripBackground").string("separatorGlyph").textColor("separatorColor")
+        .string("closeGlyph").textColor("closeColor").number("paddingX").number("closeGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DOCK_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDock, "UiDock").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DOCK_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDockState, "UiDockState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DOCK_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDockPart, "UiDockPart").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DOCK_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiDockTheme, UI_DOCK_THEME_RESOURCE_NAME).enum("previewBorder", UI_BORDER_STYLES).textColor("previewColor").textColor("previewBackground")
+        .number("rootEdgeBand").number("minimumWidth").number("minimumHeight").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {
