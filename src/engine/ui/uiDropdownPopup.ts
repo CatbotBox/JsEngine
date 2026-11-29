@@ -7,7 +7,7 @@ import {UiBox} from "./uiBox";
 import {UiDropdown} from "./uiDropdown";
 import {OPTION_ROW_UNITS, optionBackground, optionForeground, revealedOptionScroll, visibleOptionRows} from "./uiDropdownOptions";
 import {FIRST_DROPDOWN_OPTION, isDropdownOption} from "./uiDropdownSelection";
-import {NO_OPTION_ROWS, NO_TYPED_PREFIX, UiDropdownState} from "./uiDropdownState";
+import {NO_OPTION_ROWS, UiDropdownState} from "./uiDropdownState";
 import type {UiDropdownStyle} from "./uiDropdownStyle";
 import {UiEvents} from "./uiEvents";
 import {UiFocusable} from "./uiFocusable";
@@ -20,6 +20,7 @@ import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
+import {NO_TYPED_PREFIX} from "./uiTypeAhead";
 
 const UNNAMED_DROPDOWN = "dropdown";
 const POPUP_NAME_SUFFIX = ".popup";

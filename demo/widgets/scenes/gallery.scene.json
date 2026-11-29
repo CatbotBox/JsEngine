@@ -1,0 +1,119 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "gallery",
+      "enabled": true,
+      "components": {
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "galleryTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Widgets gallery: a UiList of 10 000 rows, multi-select",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "galleryHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Esc quits.",
+          "foreground": {
+            "palette": 8
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "galleryRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiList": {
+          "rowCount": 10000,
+          "rowPrefab": {
+            "path": "prefabs/galleryRow.prefab.json"
+          },
+          "selection": "multi"
+        },
+        "UiSize": {
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "GalleryList": {
+          "status": 6
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "galleryStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    }
+  ]
+}

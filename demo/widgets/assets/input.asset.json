@@ -1,0 +1,25 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "quit",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": []
+      }
+    ]
+  }
+}

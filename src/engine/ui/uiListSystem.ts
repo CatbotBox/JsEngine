@@ -1,0 +1,296 @@
+import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../core";
+import type {Component, Entity, EntityCommandBuffer} from "../core";
+import {ComponentLookup} from "../core/entityArchetype";
+import {PointerButton} from "../input/pointerButton";
+import type {PrefabAsset} from "../scene/prefabAsset";
+import {PrefabSpawner} from "../scene/prefabSpawner";
+import {Parent} from "../translation/parent";
+import {UiBox} from "./uiBox";
+import {UiEvents} from "./uiEvents";
+import type {UiEventOfType} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
+import {destroyUiHierarchy} from "./uiHierarchyClose";
+import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {acceptsUiInput} from "./uiInputTarget";
+import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
+import {UiLayout} from "./uiLayout";
+import {UiList} from "./uiList";
+import {UiListKeys} from "./uiListKeys";
+import {UiListRow} from "./uiListRow";
+import {UiListRowPool} from "./uiListRowPool";
+import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pooledRowCount} from "./uiListRows";
+import {activateListRow, clickListRow, fitListSelection, listSelectionFits, selectionModifiersFrom} from "./uiListSelecting";
+import {includesRow, UiListSelection} from "./uiListSelection";
+import {UiListState} from "./uiListState";
+import {listShownHeight, listViewportHeight, revealedRowScroll} from "./uiListViewport";
+import {UiOffset} from "./uiOffset";
+import {UiRect} from "./uiRect";
+import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
+import {UiScroll} from "./uiScroll";
+import {UiSize} from "./uiSize";
+import {UI_LIST_PRIORITY} from "./uiSystemPriorities";
+import {UiText} from "./uiText";
+import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+
+const UNNAMED_LIST = "list";
+const ROW_NAME_SUFFIX = ".row";
+const BUILT_IN_ROW_PADDING_X = 1;
+const ROW_WIDTH_WEIGHT = 1;
+const NEVER_SWEPT = -1;
+const INCLUDE_DISABLED = true;
+const READ_ONLY = true;
+
+const LIST_COMPONENTS = {
+    read: {list: UiList, rect: UiRect, selection: UiListSelection, state: UiListState},
+    optional: {box: UiBox, layout: UiLayout, interactable: UiInteractable},
+    write: {scroll: UiScroll},
+};
+const PLACED_ROW_COMPONENTS = {write: {row: UiListRow, offset: UiOffset, size: UiSize}};
+const SWEPT_ROW_COMPONENTS = {read: {row: UiListRow}};
+const LIST_OPTIONS = {includeEntity: true as const};
+const ROW_OPTIONS = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
+
+function builtInRowComponents(): Component[] {
+    const layout = new UiLayout();
+    layout.paddingLeft = BUILT_IN_ROW_PADDING_X;
+    layout.paddingRight = BUILT_IN_ROW_PADDING_X;
+    const text = new UiText();
+    text.overflow = "ellipsis";
+    return [new UiBox(), text, layout];
+}
+
+function rowSize(rowHeight: number): UiSize {
+    const size = new UiSize();
+    size.widthMode = "fill";
+    size.width = ROW_WIDTH_WEIGHT;
+    size.heightMode = "fixed";
+    size.height = rowHeight;
+    return size;
+}
+
+function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number, pool: Readonly<UiListRowPool>): boolean {
+    let changed = false;
+    const listed = index !== NO_ROW_INDEX;
+    const selected = listed && includesRow(pool.selected, index);
+    const cursor = listed && index === pool.cursor;
+    if (row.index !== index) {
+        row.index = index;
+        changed = true;
+    }
+    if (row.selected !== selected || row.cursor !== cursor || row.listFocused !== pool.focused) {
+        row.selected = selected;
+        row.cursor = cursor;
+        row.listFocused = pool.focused;
+        changed = true;
+    }
+    const y = index * pool.rowHeight;
+    if (offset.y !== y) {
+        offset.y = y;
+        changed = true;
+    }
+    if (size.height !== pool.rowHeight) {
+        size.height = pool.rowHeight;
+        changed = true;
+    }
+    return changed;
+}
+
+export class UiListSystem extends System {
+    private readonly _lists = this.createEntityQuery([UiList, UiListSelection, UiListState, UiScroll, UiRect]);
+    private readonly _rows = this.createEntityQuery([UiListRow, UiOffset, UiSize]);
+    private readonly _pools = new Map<Entity, UiListRowPool>();
+    private readonly _listLookup = new ComponentLookup(this, UiList);
+    private readonly _strays: Entity[] = [];
+    private readonly _goneLists: Entity[] = [];
+    private readonly _placingPools: UiListRowPool[] = [];
+    private _keys!: UiListKeys;
+    private _focused: Entity = NULL_ENTITY;
+    private _sweptListCount = NEVER_SWEPT;
+    private _sweptRowCount = NEVER_SWEPT;
+
+    override systemGroup() {
+        return UiInputSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_LIST_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._lists);
+        this.requireAnyForUpdate(this._rows);
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+        const resources = this.world.resources;
+        resources.getOrCreate(UiEvents);
+        resources.getOrCreate(UiFocus);
+        this._keys = new UiListKeys(this.world);
+        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+    }
+
+    onUpdate() {
+        this._keys.advanceClock(this.world.time.deltaTimeMs);
+        this.applyPointerEvents();
+        this.sweep();
+        this._focused = this.world.resources.getOrCreate(UiFocus).focused;
+        this._placingPools.length = 0;
+        this._lists.stream(LIST_COMPONENTS, LIST_OPTIONS).consume(({entity, list, rect, selection, state, box, layout, interactable, scroll}) => {
+            if (interactable !== undefined && !interactable.press) this.entityManager.getComponent<UiInteractable>(entity, UiInteractable)!.press = true;
+            const rowCount = listRowCountOf(list), rowHeight = listRowHeightOf(list), overscan = listOverscanRowsOf(list);
+            if (!listSelectionFits(selection, list.selection, rowCount)) fitListSelection(this.entityManager.getComponent<UiListSelection>(entity, UiListSelection)!, list.selection, rowCount);
+            let changed = false;
+            const contentHeight = rowCount * rowHeight;
+            if (scroll.virtualContentHeight !== contentHeight) {
+                scroll.virtualContentHeight = contentHeight;
+                changed = true;
+            }
+            if (isRowIndex(state.revealRow, rowCount)) {
+                const scrollY = revealedRowScroll(scroll.scrollY, state.revealRow, rowHeight, rowCount, listViewportHeight(rect, box, layout, scroll));
+                if (scroll.scrollY !== scrollY) {
+                    scroll.scrollY = scrollY;
+                    changed = true;
+                }
+            }
+            if (state.revealRow !== NO_ROW_INDEX) this.entityManager.getComponent<UiListState>(entity, UiListState)!.revealRow = NO_ROW_INDEX;
+            const pool = this.poolOf(entity);
+            const pooled = pooledRowCount(rowCount, rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
+            const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
+            pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, this._focused === entity);
+            if (pool.rows.length < pooled) this.spawnRows(entity, pool);
+            if (pool.placing) this._placingPools.push(pool);
+            return changed ? undefined : Unchanged;
+        });
+        if (this._placingPools.length > 0) this.placeRows();
+    }
+
+    private poolOf(list: Entity): UiListRowPool {
+        let pool = this._pools.get(list);
+        if (pool === undefined) {
+            pool = new UiListRowPool();
+            this._pools.set(list, pool);
+        }
+        const prefab = this._listLookup.tryGetComponent(list, READ_ONLY)!.rowPrefab;
+        if (pool.prefab !== prefab || pool.document !== prefab?.document) {
+            this.discardRows(pool);
+            pool.prefab = prefab;
+            pool.document = prefab?.document;
+        }
+        return pool;
+    }
+
+    private discardRows(pool: UiListRowPool): void {
+        if (pool.rows.length > 0) {
+            const buffer = this.commandBuffer();
+            for (let slot = 0; slot < pool.rows.length; slot++) {
+                if (this.entityManager.exists(pool.rows[slot])) destroyUiHierarchy(this.world, buffer, pool.rows[slot]);
+            }
+        }
+        pool.clear();
+    }
+
+    private spawnRows(list: Entity, pool: UiListRowPool): void {
+        const buffer = this.commandBuffer();
+        const name = (this.entityManager.nameOf(list) ?? UNNAMED_LIST) + ROW_NAME_SUFFIX;
+        for (let slot = pool.rows.length; slot < pool.pooled; slot++) {
+            const index = pool.indexAt(slot);
+            const row = new UiListRow();
+            row.list = list;
+            const offset = new UiOffset();
+            const size = rowSize(pool.rowHeight);
+            placeRow(row, offset, size, index, pool);
+            pool.add(this.spawnRow(buffer, pool.prefab, name, [row, offset, size, new Parent(list)]));
+        }
+    }
+
+    private spawnRow(buffer: EntityCommandBuffer, prefab: PrefabAsset | undefined, name: string, rowComponents: Component[]): Entity {
+        if (prefab === undefined) return buffer.createEntity(name, [...builtInRowComponents(), ...rowComponents]);
+        const spawner = this.world.resources.tryGet(PrefabSpawner);
+        if (spawner === undefined) {
+            throw new Error(`UiList rows from "${prefab.sourcePath}" need a PrefabSpawner resource; load the list's scene through SceneManager or insert one with prefabSpawnerOf`);
+        }
+        const template = spawner.templateOf(prefab);
+        const spawned = template.spawn(buffer);
+        if (template.rootComponentDefaults(UiBox) === undefined) rowComponents.push(new UiBox());
+        buffer.addComponents(spawned.root, rowComponents);
+        return spawned.root;
+    }
+
+    private placeRows(): void {
+        this._rows.stream(PLACED_ROW_COMPONENTS, ROW_OPTIONS).consume(({entity, row, offset, size}) => {
+            const pool = this._pools.get(row.list);
+            const slot = pool?.slotOf.get(entity);
+            if (pool === undefined || slot === undefined || !pool.placing) return Unchanged;
+            const live = slot < pool.pooled;
+            if (live !== slot < pool.placedLive) this.commandBuffer().setEnabledState(entity, live);
+            const index = pool.indexAt(slot);
+            if (!pool.restyling && row.index === index) return Unchanged;
+            return placeRow(row, offset, size, index, pool) ? undefined : Unchanged;
+        });
+        const placing = this._placingPools;
+        for (let i = 0; i < placing.length; i++) placing[i].commit();
+        placing.length = 0;
+    }
+
+    private applyPointerEvents(): void {
+        const events = this.world.resources.getOrCreate(UiEvents).events;
+        for (let i = 0; i < events.length; i++) {
+            const event = events[i];
+            if (event.type === "press" && event.button === PointerButton.Left) this.pressRow(event);
+            else if (event.type === "doubleClick" && event.button === PointerButton.Left) this.activateRow(event);
+        }
+    }
+
+    private pressRow(event: UiEventOfType<"press">): void {
+        const index = this.acceptingRowIndex(event.target, event.origin);
+        if (index !== NO_ROW_INDEX) clickListRow(this.world, event.target, index, selectionModifiersFrom(event), event.origin, event.x, event.y);
+    }
+
+    private activateRow(event: UiEventOfType<"doubleClick">): void {
+        const index = this.acceptingRowIndex(event.target, event.origin);
+        if (index !== NO_ROW_INDEX) activateListRow(this.world, event.target, index, event.origin, event.x, event.y);
+    }
+
+    private acceptingRowIndex(list: Entity, origin: Entity): number {
+        const entityManager = this.entityManager;
+        if (!entityManager.exists(list) || !entityManager.hasComponent(list, UiList) || !acceptsUiInput(entityManager, list)) return NO_ROW_INDEX;
+        const tree = this.world.resources.tryGet(UiTreeIndex);
+        if (tree === undefined) return NO_ROW_INDEX;
+        const listNode = tree.indexOf(list);
+        for (let node = tree.indexOf(origin); node !== NOT_IN_TREE && node !== NO_PARENT_INDEX && node !== listNode; node = tree.parentIndex[node]) {
+            const row = entityManager.getComponent<UiListRow>(tree.entities[node], UiListRow);
+            if (row !== undefined && row.list === list) return row.index;
+        }
+        return NO_ROW_INDEX;
+    }
+
+    private sweep(): void {
+        const listCount = this._lists.entityCountIncludingDisabled(), rowCount = this._rows.entityCountIncludingDisabled();
+        if (listCount === this._sweptListCount && rowCount === this._sweptRowCount) return;
+        this._sweptListCount = listCount;
+        this._sweptRowCount = rowCount;
+        const entityManager = this.entityManager;
+        const gone = this._goneLists;
+        gone.length = 0;
+        for (const [list, pool] of this._pools) {
+            if (!entityManager.exists(list) || !entityManager.hasComponent(list, UiList)) gone.push(list);
+            else pool.dropDestroyed(entityManager);
+        }
+        for (let i = 0; i < gone.length; i++) this._pools.delete(gone[i]);
+        const strays = this._strays;
+        strays.length = 0;
+        this._rows.stream(SWEPT_ROW_COMPONENTS, ROW_OPTIONS).consume(({entity, row}) => {
+            if (this._pools.get(row.list)?.slotOf.has(entity) !== true) strays.push(entity);
+        });
+        if (strays.length === 0) return;
+        const buffer = this.commandBuffer();
+        for (let i = 0; i < strays.length; i++) destroyUiHierarchy(this.world, buffer, strays[i]);
+    }
+
+    private commandBuffer(): EntityCommandBuffer {
+        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    }
+}

@@ -22,7 +22,6 @@ import {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
 import {UiDropdownState} from "./uiDropdownState";
 import {DEFAULT_DROPDOWN_INDICATOR} from "./uiDropdownStyle";
 import {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
-import {TYPE_AHEAD_RESET_MS} from "./uiDropdownTypeAhead";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -34,6 +33,7 @@ import {UiScroll} from "./uiScroll";
 import {UiText} from "./uiText";
 import {UiTheme} from "./uiTheme";
 import {UiTreeIndex} from "./uiTreeIndex";
+import {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;

@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import {clickedSelection, selectionModifiersOf} from "../../engine/ui/selection/listSelection";
 import type {EditorEntitySummary} from "../editorProtocol";
 import {createElement, hasCommandModifier, isDomElement, isDomNode} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -7,7 +8,6 @@ import type {EntityTreeNode, EntityTreeRow} from "./entityTree";
 import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "./hierarchyDrop";
 import type {DropTarget, DropZone} from "./hierarchyDrop";
 import {parseHierarchySearch} from "./hierarchySearch";
-import {clickedSelection, selectionModifiersOf} from "./listSelection";
 import {isAssetKind} from "./projectFiles";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";

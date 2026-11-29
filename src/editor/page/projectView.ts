@@ -4,6 +4,8 @@ import {isInMeshCacheFolder} from "../../engine/assets/meshCache";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
+import {clickedSelection, emptyListSelection, PLAIN_CLICK, retainedSelection, selectionModifiersOf} from "../../engine/ui/selection/listSelection";
+import type {ListSelection, SelectionModifiers} from "../../engine/ui/selection/listSelection";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ITEM_HOOK} from "../project/editorUiHooks";
 import {askForChoice, askForText} from "./dialogs";
@@ -26,8 +28,6 @@ import {
 } from "./fileUndo";
 import type {FileMove, FileTreeSnapshot} from "./fileUndo";
 import {parentLookupOf, topmostEntities} from "./hierarchyDrop";
-import {clickedSelection, emptyListSelection, PLAIN_CLICK, retainedSelection, selectionModifiersOf} from "./listSelection";
-import type {ListSelection, SelectionModifiers} from "./listSelection";
 import {
     allProjectPaths,
     baseNameOf,

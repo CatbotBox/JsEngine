@@ -1,7 +1,7 @@
 import {runCli} from "../src/toolchain/cli";
 import {EXIT_SUCCESS, EXIT_USAGE} from "../src/toolchain/cliArguments";
 import type {CommandResult} from "../src/toolchain/commands/command";
-import {sampleProjectPaths} from "../src/toolchain/projectSites";
+import {galleryProjectPaths, sampleProjectPaths} from "../src/toolchain/projectSites";
 
 type SmokeSuite = "window" | "editor";
 type SmokeBackend = "cells" | "pixels" | "gpu";
@@ -10,6 +10,11 @@ interface SmokeRun {
     readonly command: "run" | "edit";
     readonly project: string;
     readonly backend: SmokeBackend;
+}
+
+interface SmokeBatch {
+    readonly build: readonly string[];
+    readonly runs: readonly SmokeRun[];
 }
 
 const SUITES: readonly SmokeSuite[] = ["window", "editor"];
@@ -22,9 +27,18 @@ const EDITOR_PIXELS_PROJECT_ORDER: readonly string[] = ["demo/2d", "demo/3d", "d
 const USAGE = "usage: bun scripts/smokeTests.ts [window|editor] [--backend=cells|pixels|gpu]";
 const SHOWCASE_WINDOW_BUILD: readonly string[] = ["build", "--target", "window"];
 
-function windowRuns(backend: SmokeBackend | undefined): SmokeRun[] {
+function projectWindowBuild(project: string): readonly string[] {
+    return [...SHOWCASE_WINDOW_BUILD, "--project", project];
+}
+
+function windowRuns(projects: readonly string[], backend: SmokeBackend | undefined): SmokeRun[] {
     const backends = backend === undefined ? GAME_BACKENDS : [backend];
-    return backends.flatMap(each => sampleProjectPaths().map((project): SmokeRun => ({command: "run", project, backend: each})));
+    return backends.flatMap(each => projects.map((project): SmokeRun => ({command: "run", project, backend: each})));
+}
+
+function windowBatches(backend: SmokeBackend | undefined): SmokeBatch[] {
+    const samples: SmokeBatch = {build: SHOWCASE_WINDOW_BUILD, runs: windowRuns(sampleProjectPaths(), backend)};
+    return [...galleryProjectPaths().map(project => ({build: projectWindowBuild(project), runs: windowRuns([project], backend)})), samples];
 }
 
 function failWith(exitCode: CommandResult): void {
@@ -52,17 +66,19 @@ async function main(): Promise<void> {
         process.exitCode = EXIT_USAGE;
         return;
     }
-    const runs = parsed.suite === "window" ? windowRuns(parsed.backend) : editorRuns(parsed.backend);
-    const built = await runCli(SHOWCASE_WINDOW_BUILD);
-    if (built !== EXIT_SUCCESS) {
-        failWith(built);
-        return;
-    }
-    for (const run of runs) {
-        const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build"]);
-        if (exitCode !== EXIT_SUCCESS) {
-            failWith(exitCode);
+    const batches = parsed.suite === "window" ? windowBatches(parsed.backend) : [{build: SHOWCASE_WINDOW_BUILD, runs: editorRuns(parsed.backend)}];
+    for (const batch of batches) {
+        const built = await runCli(batch.build);
+        if (built !== EXIT_SUCCESS) {
+            failWith(built);
             return;
+        }
+        for (const run of batch.runs) {
+            const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build"]);
+            if (exitCode !== EXIT_SUCCESS) {
+                failWith(exitCode);
+                return;
+            }
         }
     }
 }

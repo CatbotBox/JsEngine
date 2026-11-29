@@ -1,11 +1,13 @@
-import {NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
-import {NO_TYPED_PREFIX} from "./uiDropdownState";
+import {NO_ROW_INDEX} from "./uiRowIndex";
 
 export const TYPE_AHEAD_RESET_MS = 700;
+export const NO_TYPED_PREFIX = "";
+
+export type RowLabelAt = (index: number) => string;
 
 const BLANK_TEXT = /^\s*$/;
-const NEXT_OPTION = 1;
-const SAME_OPTION = 0;
+const NEXT_ROW = 1;
+const SAME_ROW = 0;
 
 export function typeAheadLive(prefix: string, typedAtMs: number, nowMs: number): boolean {
     return prefix.length > 0 && nowMs - typedAtMs < TYPE_AHEAD_RESET_MS;
@@ -31,16 +33,19 @@ function firstCharacterOf(prefix: string): string {
     return String.fromCodePoint(prefix.codePointAt(0)!);
 }
 
-export function typeAheadMatch(options: readonly string[], prefix: string, current: number): number {
-    const count = options.length;
-    if (count === 0 || prefix.length === 0) return NO_DROPDOWN_SELECTION;
+export function typeAheadMatchAmong(count: number, labelAt: RowLabelAt, prefix: string, current: number): number {
+    if (count === 0 || prefix.length === 0) return NO_ROW_INDEX;
     const cycles = repeatsOneCharacter(prefix);
     const needle = cycles ? firstCharacterOf(prefix) : prefix;
-    const startsAfterCurrent = cycles || current === NO_DROPDOWN_SELECTION;
-    const start = current + (startsAfterCurrent ? NEXT_OPTION : SAME_OPTION);
+    const startsAfterCurrent = cycles || current === NO_ROW_INDEX;
+    const start = current + (startsAfterCurrent ? NEXT_ROW : SAME_ROW);
     for (let step = 0; step < count; step++) {
         const index = ((start + step) % count + count) % count;
-        if (options[index].toLowerCase().startsWith(needle)) return index;
+        if (labelAt(index).toLowerCase().startsWith(needle)) return index;
     }
-    return NO_DROPDOWN_SELECTION;
+    return NO_ROW_INDEX;
+}
+
+export function typeAheadMatch(options: readonly string[], prefix: string, current: number): number {
+    return typeAheadMatchAmong(options.length, index => options[index], prefix, current);
 }

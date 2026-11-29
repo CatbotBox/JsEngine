@@ -65,6 +65,8 @@ import {UiPopup} from "../ui/uiPopup";
 import {UiModal} from "../ui/uiModal";
 import {UiTooltip} from "../ui/uiTooltip";
 import {UiHitTest} from "../ui/uiHitTest";
+import {UiList} from "../ui/uiList";
+import {UiListRow} from "../ui/uiListRow";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -239,6 +241,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiScroll = new UiScroll();
     uiScroll.scrollY = 4;
     uiScroll.axes = "both";
+    uiScroll.virtualContentHeight = 40;
     const uiBox = new UiBox();
     uiBox.background = TextColor.BLUE;
     uiBox.border = "double";
@@ -326,7 +329,15 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiTooltip.delaySeconds = 0.25;
     const uiHitTest = new UiHitTest();
     uiHitTest.mode = "never";
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiList = new UiList();
+    uiList.rowCount = 12;
+    uiList.rowHeight = 2;
+    uiList.overscanRows = 1;
+    uiList.selection = "multi";
+    uiList.focusedSelectedRowBackground = TextColor.GREEN;
+    const uiListRow = new UiListRow();
+    uiListRow.list = root;
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

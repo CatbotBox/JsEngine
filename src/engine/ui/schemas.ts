@@ -18,6 +18,11 @@ import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
 import {UiImage} from "./uiImage";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
+import {UI_LIST_SELECTION_MODES, UiList} from "./uiList";
+import {UiListRow} from "./uiListRow";
+import {UiListSelection} from "./uiListSelection";
+import {UiListState} from "./uiListState";
+import {UiListStyle} from "./uiListStyle";
 import {UiModal} from "./uiModal";
 import {UiModalStyle} from "./uiModalStyle";
 import {UiNumberField} from "./uiNumberField";
@@ -91,7 +96,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiScroll, "UiScroll").number("scrollX").number("scrollY").enum("axes", UI_SCROLL_AXES).number("wheelStepUnits")
-        .enum("scrollbar", UI_SCROLLBAR_MODES).textColor("trackColor").textColor("thumbColor")
+        .enum("scrollbar", UI_SCROLLBAR_MODES).textColor("trackColor").textColor("thumbColor").nullableNumber("virtualContentWidth").nullableNumber("virtualContentHeight")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -193,6 +198,35 @@ export const UI_TOOLTIP_SCHEMA_ENTRY: SchemaEntry = {
     build: () => componentSchema(UiTooltip, "UiTooltip").string("text").nullableNumber("delaySeconds").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
+function listStyleFields(): readonly FieldSchema[] {
+    return structFields<UiListStyle>().textColor("rowForeground").textColor("rowBackground").textColor("hoveredRowBackground")
+        .textColor("selectedRowForeground").textColor("selectedRowBackground").textColor("focusedSelectedRowForeground").textColor("focusedSelectedRowBackground")
+        .textColor("cursorRowForeground").textColor("cursorRowBackground").build();
+}
+
+export const UI_LIST_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiList, "UiList").integer("rowCount").number("rowHeight").prefab("rowPrefab").integer("overscanRows")
+        .enum("selection", UI_LIST_SELECTION_MODES).textColor("rowForeground").textColor("rowBackground").textColor("hoveredRowBackground")
+        .textColor("selectedRowForeground").textColor("selectedRowBackground").textColor("focusedSelectedRowForeground").textColor("focusedSelectedRowBackground")
+        .textColor("cursorRowForeground").textColor("cursorRowBackground").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_LIST_ROW_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiListRow, "UiListRow").entity("list").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_LIST_SELECTION_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiListSelection, "UiListSelection").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_LIST_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiListState, "UiListState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
 export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiHitTest, "UiHitTest").enum("mode", UI_HIT_TEST_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
@@ -207,6 +241,7 @@ export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
         .struct("dropdown", dropdownStyleFields(), {typeName: "UiDropdownStyle", create: () => new UiDropdownStyle()})
         .struct("modal", modalStyleFields(), {typeName: "UiModalStyle", create: () => new UiModalStyle()})
         .struct("tooltip", tooltipStyleFields(), {typeName: "UiTooltipStyle", create: () => new UiTooltipStyle()})
+        .struct("list", listStyleFields(), {typeName: "UiListStyle", create: () => new UiListStyle()})
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

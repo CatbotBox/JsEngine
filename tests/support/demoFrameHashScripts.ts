@@ -3,6 +3,7 @@ import type {Input, Modifiers} from "../../src/engine/input";
 import type {HashedDemo} from "./demoFrameHashLaunch";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
+export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 
 export class ScriptedInput {
     private held = new Set<Key>();
@@ -49,6 +50,16 @@ export class ScriptedInput {
 
     public wheel(delta: number, x: number, y: number): void {
         this.input.enqueue({type: "wheel", delta, x, y, ...NO_MODIFIERS});
+    }
+
+    public typeText(text: string): void {
+        for (const character of text) this.input.enqueue({type: "text", text: character});
+    }
+
+    public click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): void {
+        this.input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers});
+        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...modifiers});
     }
 }
 
@@ -239,8 +250,39 @@ const DEMO_3D_SCRIPT: readonly ScriptPhase[] = [
     {segment: "idle", ticks: DEMO_3D_IDLE_TICKS},
 ];
 
+const WIDGETS_START_TICKS = 6;
+const WIDGETS_ROW_X = 10;
+const WIDGETS_ROW_Y = 8;
+const WIDGETS_OTHER_ROW_Y = 10;
+const WIDGETS_WHEEL_DOWN = -3;
+const WIDGETS_SETTLE_TICKS = 10;
+const WIDGETS_TYPED_PREFIX = "row 5";
+
+const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
+    {segment: "start", ticks: WIDGETS_START_TICKS},
+    tapping("keys", Key.Down),
+    tapping("keys", Key.Down),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, CTRL),
+    tapping("keys", Key.Space, SHORT_PAUSE_TICKS, CTRL),
+    tapping("keys", Key.PageDown),
+    tapping("keys", Key.Enter),
+    tapping("jumps", Key.End),
+    tapping("jumps", Key.Home),
+    {segment: "jumps", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_PREFIX)},
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.wheel(WIDGETS_WHEEL_DOWN, WIDGETS_ROW_X, WIDGETS_ROW_Y)},
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_ROW_X, WIDGETS_ROW_Y)},
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_ROW_X, WIDGETS_OTHER_ROW_Y, SHIFT)},
+    {segment: "pointer", ticks: SINGLE_TICK, atStart: keys => keys.click(WIDGETS_ROW_X, WIDGETS_ROW_Y)},
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_ROW_X, WIDGETS_ROW_Y)},
+    tapping("all", Key.A, SHORT_PAUSE_TICKS, CTRL),
+    {segment: "all", ticks: WIDGETS_SETTLE_TICKS},
+];
+
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {
     "swarm": SWARM_SCRIPT,
     "2d": DEMO_2D_SCRIPT,
     "3d": DEMO_3D_SCRIPT,
+    "widgets": WIDGETS_SCRIPT,
 };

@@ -145,6 +145,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_MODAL_SCHEMA_ENTRY,
             ui.UI_TOOLTIP_SCHEMA_ENTRY,
             ui.UI_HIT_TEST_SCHEMA_ENTRY,
+            ui.UI_LIST_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -179,6 +180,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: ui.UI_TOOLTIP_SYSTEMS,
         broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_LIST_SYSTEMS,
+        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY],
     },
 ];
 

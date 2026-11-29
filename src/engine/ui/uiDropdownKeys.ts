@@ -3,7 +3,6 @@ import type {Entity, World} from "../core";
 import type {KeyDownEvent} from "../input/inputEvent";
 import {Key} from "../input/key";
 import {UiDropdown} from "./uiDropdown";
-import {navigatedOption} from "./uiDropdownNavigation";
 import {visibleOptionRows} from "./uiDropdownOptions";
 import {
     chooseDropdownOption,
@@ -13,13 +12,14 @@ import {
     openDropdownPopup,
     revealHighlightedOption,
 } from "./uiDropdownPopup";
-import {NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
 import {UiDropdownState} from "./uiDropdownState";
 import {dropdownOf} from "./uiDropdownTarget";
-import {extendedPrefix, isBlankText, typeAheadLive, typeAheadMatch} from "./uiDropdownTypeAhead";
 import {acceptsUiInput} from "./uiInputTarget";
 import type {UiKeyHandler} from "./uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
+import {NO_ROW_INDEX} from "./uiRowIndex";
+import {navigatedRow} from "./uiRowNavigation";
+import {extendedPrefix, isBlankText, typeAheadLive, typeAheadMatch} from "./uiTypeAhead";
 
 const CONSUMED = true;
 const NOT_CONSUMED = false;
@@ -68,7 +68,7 @@ export class UiDropdownKeys implements UiKeyHandler {
         state.typedAtMs = now;
         const open = state.popup !== NULL_ENTITY;
         const match = typeAheadMatch(dropdown.options, state.typedPrefix, open ? state.highlighted : dropdown.selected);
-        if (match === NO_DROPDOWN_SELECTION) return CONSUMED;
+        if (match === NO_ROW_INDEX) return CONSUMED;
         if (open) this.highlight(entity, match);
         else chooseDropdownOption(this._world, entity, match, focused, NO_POSITION, NO_POSITION);
         return CONSUMED;
@@ -86,7 +86,7 @@ export class UiDropdownKeys implements UiKeyHandler {
             return CONSUMED;
         }
         if (event.shift) return NOT_CONSUMED;
-        const target = navigatedOption(event.key, dropdown.selected, dropdown.options.length, this.pageRows(dropdown));
+        const target = navigatedRow(event.key, dropdown.selected, dropdown.options.length, this.pageRows(dropdown));
         if (target === undefined) return NOT_CONSUMED;
         chooseDropdownOption(this._world, entity, target, entity, NO_POSITION, NO_POSITION);
         return CONSUMED;
@@ -108,7 +108,7 @@ export class UiDropdownKeys implements UiKeyHandler {
             closeDropdownPopup(this._world, entity, EMITS_CANCEL);
             return CONSUMED;
         }
-        const target = navigatedOption(event.key, state.highlighted, dropdown.options.length, this.pageRows(dropdown));
+        const target = navigatedRow(event.key, state.highlighted, dropdown.options.length, this.pageRows(dropdown));
         if (target === undefined) return NOT_CONSUMED;
         this.highlight(entity, target);
         return CONSUMED;

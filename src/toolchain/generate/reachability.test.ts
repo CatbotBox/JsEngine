@@ -205,6 +205,14 @@ export const HINT = new UiPopup();
         expect(buttonOnly.includes("UI_TOOLTIP_SYSTEMS")).toBe(false);
     });
 
+    test("a list in a prefab brings the list and UI input systems but no button or popup systems, and a scroll region alone brings no list systems", () => {
+        const withList = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiList")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(withList, "...UI_LIST_SYSTEMS"), listed(withList, "...UI_INPUT_SYSTEMS"), withList.includes("UI_BUTTON_SYSTEMS"), withList.includes("UI_POPUP_SYSTEMS")])
+            .toEqual([true, true, false, false]);
+        const scrollOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiScroll", "UiText")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(scrollOnly.includes("UI_LIST_SYSTEMS")).toBe(false);
+    });
+
     test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
         const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
         expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);
