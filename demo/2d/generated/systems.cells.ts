@@ -2,8 +2,8 @@
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import type {RenderPassCtor} from "@jsengine/engine/rendering";
 import {Demo2dCellsControlsSystem} from "../backend/cells/demo2dCellsControlsSystem";
-import {CELLS_HUD_TEXT_PASSES} from "@jsengine/backends/cells";
-import {CELLS_HUD_SPRITE_PASSES, CELLS_SPRITE_PASSES, CELLS_WORLD_TEXT_PASSES} from "@jsengine/backends/cells/2d";
+import {CELLS_UI_PASSES} from "@jsengine/backends/cells";
+import {CELLS_SPRITE_PASSES} from "@jsengine/backends/cells/2d";
 
 export const generatedCellsSystems: readonly SystemCtor<System>[] = [
     Demo2dCellsControlsSystem,
@@ -11,7 +11,5 @@ export const generatedCellsSystems: readonly SystemCtor<System>[] = [
 
 export const generatedCellsPasses: readonly RenderPassCtor[] = [
     ...CELLS_SPRITE_PASSES,
-    ...CELLS_WORLD_TEXT_PASSES,
-    ...CELLS_HUD_SPRITE_PASSES,
-    ...CELLS_HUD_TEXT_PASSES,
+    ...CELLS_UI_PASSES,
 ];

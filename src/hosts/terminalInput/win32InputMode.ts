@@ -121,19 +121,39 @@ function typedText(character: number, modifiers: Modifiers, repeatCount: number)
     return String.fromCharCode(character).repeat(repeatCount);
 }
 
-export function readWin32KeyReport(report: RegExpExecArray): KeyReport {
+export interface Win32KeyRecord {
+    readonly virtualKey: number;
+    readonly character: number;
+    readonly down: boolean;
+    readonly controlKeyState: number;
+    readonly repeatCount: number;
+}
+
+export function readWin32KeyRecord(report: RegExpExecArray): Win32KeyRecord {
     const fields = report[1].split(FIELD_SEPARATOR);
     const field = (index: number, absent: number): number => {
         const value = Number.parseInt(fields[index] ?? NO_FIELD, DECIMAL);
         return Number.isNaN(value) ? absent : value;
     };
-    const down = field(KEY_DOWN_FIELD, ABSENT_FIELD_VALUE) === KEY_DOWN;
-    const modifiers = modifiersOf(field(CONTROL_KEY_STATE_FIELD, ABSENT_FIELD_VALUE));
-    const repeatCount = Math.min(Math.max(field(REPEAT_COUNT_FIELD, ABSENT_REPEAT_COUNT), MIN_REPEAT_COUNT), MAX_REPEAT_COUNT);
     return {
-        key: KEY_BY_VIRTUAL_KEY.get(field(VIRTUAL_KEY_FIELD, ABSENT_FIELD_VALUE)),
-        transition: down ? "press" : "release",
-        modifiers,
-        text: down ? typedText(field(UNICODE_CHARACTER_FIELD, ABSENT_FIELD_VALUE), modifiers, repeatCount) : undefined,
+        virtualKey: field(VIRTUAL_KEY_FIELD, ABSENT_FIELD_VALUE),
+        character: field(UNICODE_CHARACTER_FIELD, ABSENT_FIELD_VALUE),
+        down: field(KEY_DOWN_FIELD, ABSENT_FIELD_VALUE) === KEY_DOWN,
+        controlKeyState: field(CONTROL_KEY_STATE_FIELD, ABSENT_FIELD_VALUE),
+        repeatCount: Math.min(Math.max(field(REPEAT_COUNT_FIELD, ABSENT_REPEAT_COUNT), MIN_REPEAT_COUNT), MAX_REPEAT_COUNT),
     };
+}
+
+export function win32KeyReportOf(record: Win32KeyRecord): KeyReport {
+    const modifiers = modifiersOf(record.controlKeyState);
+    return {
+        key: KEY_BY_VIRTUAL_KEY.get(record.virtualKey),
+        transition: record.down ? "press" : "release",
+        modifiers,
+        text: record.down ? typedText(record.character, modifiers, record.repeatCount) : undefined,
+    };
+}
+
+export function readWin32KeyReport(report: RegExpExecArray): KeyReport {
+    return win32KeyReportOf(readWin32KeyRecord(report));
 }

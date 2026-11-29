@@ -2,7 +2,7 @@
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import type {RenderPassCtor} from "@jsengine/engine/rendering";
 import {Demo3dPixelsControlsSystem} from "../backend/pixels/demo3dPixelsControlsSystem";
-import {PIXELS_HUD_TEXT_PASSES, PIXELS_WORLD_TEXT_PASSES} from "@jsengine/backends/pixels";
+import {PIXELS_UI_PASSES} from "@jsengine/backends/pixels";
 import {PIXELS_MESH_PASSES} from "@jsengine/backends/pixels/3d";
 
 export const generatedPixelsSystems: readonly SystemCtor<System>[] = [
@@ -11,6 +11,5 @@ export const generatedPixelsSystems: readonly SystemCtor<System>[] = [
 
 export const generatedPixelsPasses: readonly RenderPassCtor[] = [
     ...PIXELS_MESH_PASSES,
-    ...PIXELS_WORLD_TEXT_PASSES,
-    ...PIXELS_HUD_TEXT_PASSES,
+    ...PIXELS_UI_PASSES,
 ];

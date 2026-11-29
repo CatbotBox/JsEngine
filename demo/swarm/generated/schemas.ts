@@ -6,11 +6,11 @@ import {EnemyGrid} from "../enemyGrid";
 import {SwarmState} from "../resources";
 import {INPUT_MAP_SCHEMA_ENTRY} from "@jsengine/engine/input";
 import {LIFETIME_SCHEMA_ENTRY, VELOCITY_SCHEMA_ENTRY} from "@jsengine/engine/motion";
-import {CAMERA_SCHEMA_ENTRY, HUD_ELEMENT_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_ANCHOR_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTRY, TEXT_SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering";
+import {CAMERA_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTRY} from "@jsengine/engine/rendering";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering/2d";
 import {PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY} from "@jsengine/engine/scene";
 import {CHILDREN_SCHEMA_ENTRY, LOCAL_POSITION_SCHEMA_ENTRY, LOCAL_TO_WORLD_SCHEMA_ENTRY, PARENT_SCHEMA_ENTRY} from "@jsengine/engine/translation";
-import {UI_BOX_SCHEMA_ENTRY, UI_INTERACTABLE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_ROOT_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY} from "@jsengine/engine/ui";
+import {UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY, UI_BOX_SCHEMA_ENTRY, UI_DISPLAY_SETTINGS_SCHEMA_ENTRY, UI_FOCUSABLE_SCHEMA_ENTRY, UI_FOCUS_SCOPE_SCHEMA_ENTRY, UI_INTERACTABLE_SCHEMA_ENTRY, UI_LAYOUT_SCHEMA_ENTRY, UI_OFFSET_SCHEMA_ENTRY, UI_SCROLL_SCHEMA_ENTRY, UI_SIZE_SCHEMA_ENTRY, UI_SORT_ORDER_SCHEMA_ENTRY, UI_TEXT_FIELD_SCHEMA_ENTRY, UI_TEXT_SCHEMA_ENTRY} from "@jsengine/engine/ui";
 
 export const generatedSchemas: readonly SchemaEntry[] = [
     SPRITE_IMAGE_ASSET_TYPE_ENTRY,
@@ -19,19 +19,21 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     PARENT_SCHEMA_ENTRY,
     CAMERA_SCHEMA_ENTRY,
     SPRITE_SCHEMA_ENTRY,
-    TEXT_SPRITE_SCHEMA_ENTRY,
-    SCREEN_ANCHOR_SCHEMA_ENTRY,
-    HUD_ELEMENT_SCHEMA_ENTRY,
     VELOCITY_SCHEMA_ENTRY,
     LIFETIME_SCHEMA_ENTRY,
-    UI_ROOT_SCHEMA_ENTRY,
+    UI_SORT_ORDER_SCHEMA_ENTRY,
+    UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_SIZE_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,
     UI_TEXT_SCHEMA_ENTRY,
+    UI_TEXT_FIELD_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
+    UI_FOCUSABLE_SCHEMA_ENTRY,
+    UI_FOCUS_SCOPE_SCHEMA_ENTRY,
+    UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     LOCAL_TO_WORLD_SCHEMA_ENTRY,
     RENDER_BOUNDS_SCHEMA_ENTRY,
@@ -54,13 +56,14 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     {kind: "component", ctor: Ship, name: "Ship", fields: [], category: "Swarm"},
     {kind: "component", ctor: Spark, name: "Spark", fields: [], category: "Swarm"},
     {kind: "component", ctor: SwarmHud, name: "SwarmHud", fields: [
+        {key: "hud", kind: "entity", nullable: true},
         {key: "status", kind: "entity", nullable: true},
         {key: "stats", kind: "entity", nullable: true},
         {key: "banner", kind: "entity", nullable: true},
     ], category: "Swarm"},
     {kind: "component", ctor: SwarmSetting, name: "SwarmSetting", fields: [
         {key: "field", kind: "string", nullable: false},
-        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}]},
+        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}, {name: "Text", value: "text"}, {name: "OptionalInteger", value: "optionalInteger"}, {name: "Switch", value: "switch"}]},
         {key: "step", kind: "number"},
         {key: "min", kind: "number"},
         {key: "max", kind: "number"},
@@ -73,6 +76,9 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     {kind: "component", ctor: SwarmSettingValue, name: "SwarmSettingValue", fields: [], category: "Swarm"},
     {kind: "component", ctor: SwarmSettingsMenu, name: "SwarmSettingsMenu", fields: [], category: "Swarm"},
     {kind: "resource", ctor: SwarmConfig, name: "SwarmConfig", fields: [
+        {key: "pilotName", kind: "string", nullable: false},
+        {key: "uiScale", kind: "number"},
+        {key: "smoothText", kind: "boolean"},
         {key: "randomSeed", kind: "integer", nullable: true},
         {key: "maxSimulationStepMs", kind: "number"},
         {key: "arena", kind: "struct", typeName: "ArenaConfig", create: () => new ArenaConfig(), fields: [
@@ -154,7 +160,6 @@ export const generatedSchemas: readonly SchemaEntry[] = [
             {key: "statsFormat", kind: "string", nullable: false},
             {key: "statsRefreshMs", kind: "number"},
             {key: "fpsAverageFrames", kind: "integer"},
-            {key: "panelPaddingColumns", kind: "integer"},
             {key: "title", kind: "struct", typeName: "TitleBanner", create: () => new TitleBanner(), fields: [
                 {key: "lines", kind: "textLines"},
                 {key: "controls", kind: "list", element: {kind: "struct", typeName: "ControlHint", create: () => new ControlHint(), fields: [

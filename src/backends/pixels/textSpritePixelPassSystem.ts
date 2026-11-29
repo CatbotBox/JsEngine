@@ -1,7 +1,6 @@
 import {System} from "../../engine/core";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
 import {LocalToWorld} from "../../engine/translation";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {RenderCameraOverride, renderCameraComponents} from "../../engine/rendering/renderCameraOverride";
@@ -23,7 +22,7 @@ export class TextSpritePixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "worldText";
 
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
-    private _objectQuery = this.createEntityQuery([TextSprite, WorldSpaceRenderBounds], [HudElement]);
+    private _objectQuery = this.createEntityQuery([TextSprite, WorldSpaceRenderBounds]);
 
     private _boundsToken = WorldSpaceRenderBounds.type();
     private _imageToken = TextSprite.type();

@@ -8,7 +8,7 @@ import {DISPLAY_CAPPED_PACING, displayPacing, intervalPacing} from "../../engine
 import type {RendererKind} from "../../engine/core/activeRenderers";
 import {connectWorldWorker, displayBackendOf, STOPPED_STATUS, startingStatus, surfaceMismatchMessage} from "./worldWorkerPage";
 import {pixelCanvasDisplayOptionsFromQuery} from "./pixelCanvasDisplay";
-import type {CellWorldDisplay, GpuWorldDisplay, PageTransferable, PixelWorldDisplay, WorldWorker} from "./worldWorkerPage";
+import type {CellWorldDisplay, GpuWorldDisplay, PageTransferable, PageUiHost, PixelWorldDisplay, WorldWorker} from "./worldWorkerPage";
 import {
     DEFAULT_RENDER_BACKEND,
     FIXED_FRAMEBUFFER_LIMITS,
@@ -430,6 +430,29 @@ describe("world worker protocol", () => {
         expect(isWorldToPageMessage({type: "error"})).toBe(false);
     });
 
+    test("copy text, the text input state and pointer shapes from the world are checked field by field", () => {
+        const caretRect = {x: 2.5, y: 1, width: 1, height: 1};
+        expect(isWorldToPageMessage({type: "clipboardText", text: "copied"})).toBe(true);
+        expect(isWorldToPageMessage({type: "clipboardText", text: ""})).toBe(true);
+        expect(isWorldToPageMessage({type: "clipboardText"})).toBe(false);
+        expect(isWorldToPageMessage({type: "textInputState", caretRect})).toBe(true);
+        expect(isWorldToPageMessage({type: "textInputState", caretRect: null})).toBe(true);
+        expect(isWorldToPageMessage({type: "textInputState"})).toBe(false);
+        expect(isWorldToPageMessage({type: "textInputState", caretRect: {...caretRect, x: Number.NaN}})).toBe(false);
+        expect(isWorldToPageMessage({type: "textInputState", caretRect: {...caretRect, width: -1}})).toBe(false);
+        expect(isWorldToPageMessage({type: "textInputState", caretRect: {x: 0, y: 0, width: 1}})).toBe(false);
+        expect(["default", "text", "pointer", "resize"].every(shape => isWorldToPageMessage({type: "pointerShape", shape}))).toBe(true);
+        expect(isWorldToPageMessage({type: "pointerShape", shape: "crosshair"})).toBe(false);
+        expect(isWorldToPageMessage({type: "pointerShape"})).toBe(false);
+        expect(isPageToWorldMessage({type: "clipboardText", text: "copied"})).toBe(false);
+    });
+
+    test("pasted text, cuts and compositions travel as validated input events", () => {
+        const events: InputEvent[] = [{type: "paste", text: "p"}, {type: "clipboard", command: "cut"}, {type: "composition", text: "かな", caret: 1}];
+        expect(isPageToWorldMessage({type: "inputEvents", events})).toBe(true);
+        expect(isPageToWorldMessage({type: "inputEvents", events: [{type: "composition", text: "a", caret: 2}]})).toBe(false);
+    });
+
     test("input arrives as engine input events, each one validated; raw terminal bytes are gone", () => {
         expect(isPageToWorldMessage({type: "inputEvents", events: [UP_PRESSED, TYPED_X, UP_RELEASED]})).toBe(true);
         expect(isPageToWorldMessage({type: "inputEvents", events: []})).toBe(true);
@@ -615,6 +638,24 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(scope.posted.map(message => message.type)).toEqual(["status", "frame", "quit", "error", "error"]);
         expect(scope.posted[0]).toEqual({type: "status", text: "Loading assets: 1/2 files"});
         expect(scope.posted.slice(3)).toEqual([{type: "error", message: "boom"}, {type: "error", message: "plain"}]);
+    });
+
+    test("its UI host relies on the page's clipboard events and posts copy text, the text input state and pointer shapes", async () => {
+        const scope = new FakeScope();
+        const host = (await openConnection(scope)).uiHost();
+        const caretRect = {x: 3, y: 1, width: 1, height: 1};
+        host.clipboard!.setCopyText!("sel");
+        host.textInput!.setActive({caretRect});
+        host.textInput!.setActive(null);
+        host.pointerShape("text");
+        expect([host.clipboard!.nativeEvents, host.clipboard!.writeText, host.showsPointerShape]).toEqual([true, undefined, true]);
+        expect(scope.posted).toEqual([
+            {type: "clipboardText", text: "sel"},
+            {type: "textInputState", caretRect},
+            {type: "textInputState", caretRect: null},
+            {type: "pointerShape", shape: "text"},
+        ]);
+        expect(scope.posted.every(isWorldToPageMessage)).toBe(true);
     });
 
     test("the platform's quit posts quit to the page", async () => {
@@ -985,6 +1026,23 @@ describe("connectWorldWorker (the page's end)", () => {
         worker.emit({type: "error", message: "bad tuning"});
         expect(page.reloadDataAssets(["assets/config.asset.json"])).toBe(false);
         expect(worker.posted.filter(message => message.type === "reloadDataAssets")).toEqual([{type: "reloadDataAssets", paths: ["assets/config.asset.json"]}]);
+    });
+
+    test("copy text, the text input state and pointer shapes reach the page's UI host; ending the worker resets all three", () => {
+        const calls: string[] = [];
+        const uiHost: PageUiHost = {
+            setCopyText: text => calls.push(`copy "${text}"`),
+            setTextInput: caretRect => calls.push(caretRect === null ? "text input off" : `text input at ${caretRect.x},${caretRect.y}`),
+            setPointerShape: shape => calls.push(`shape ${shape}`),
+        };
+        const worker = new FakeWorldWorker();
+        connectWorldWorker(new FakeDisplay(), worker, {name: "the demo", uiHost});
+        worker.emit({type: "clipboardText", text: "sel"});
+        worker.emit({type: "textInputState", caretRect: {x: 4, y: 2, width: 1, height: 1}});
+        worker.emit({type: "pointerShape", shape: "pointer"});
+        worker.emit({type: "pointerShape", shape: "nope"} as unknown as WorldToPageMessage);
+        worker.emit({type: "quit"});
+        expect(calls).toEqual(["copy \"sel\"", "text input at 4,2", "shape pointer", "text input off", "copy \"\"", "shape default"]);
     });
 
     test("quit runs onQuit once, after the stopped status; an error does not", () => {

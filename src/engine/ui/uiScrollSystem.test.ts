@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -12,19 +12,23 @@ import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import type {UiScrollAxes} from "./layout/flexStyle";
 import {UiEvents} from "./uiEvents";
+import {UiFocusSystem} from "./uiFocusSystem";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
 import {UiLayout} from "./uiLayout";
 import {POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS, POINTER_NODE_DECLARES_WHEEL, POINTER_SCROLLBAR_ACCEPTS} from "./uiPointerNodes";
 import {UiPointerSystem} from "./uiPointerSystem";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
 import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
 import {UiScrollSystem} from "./uiScrollSystem";
 import {UiSize} from "./uiSize";
 import {UI_POINTER_PRIORITY, UI_SCROLL_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import {UiTextFieldSystem} from "./uiTextFieldSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -126,7 +130,7 @@ describe("UiScrollSystem", () => {
     }
 
     function root(children: readonly Entity[]): void {
-        const rootEntity = entityManager.createEntity("root", [new UiRoot(), startAligned()]);
+        const rootEntity = entityManager.createEntity("root", [startAligned()]);
         attach(entityManager, rootEntity, children);
         world.step();
     }
@@ -141,7 +145,7 @@ describe("UiScrollSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
+        createSystems(world, UI_INPUT_SYSTEMS);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
@@ -150,9 +154,9 @@ describe("UiScrollSystem", () => {
         screenSize.y = SCREEN_HEIGHT;
     });
 
-    test("the pointer system brings the scroll system, which runs right after it in the UI input group", () => {
+    test("the scroll system runs right after the pointer system in the UI input group, before focus, text fields, keyboard and the text field host", () => {
         const systems = world.getOrCreateSystem(UiInputSystemGroup).systems;
-        expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem]);
+        expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem, UiFocusSystem, UiTextFieldSystem, UiKeyboardSystem, UiTextFieldHostSystem]);
         expect(UI_SCROLL_PRIORITY).toBeGreaterThan(UI_POINTER_PRIORITY);
         expect(POINTER_SCROLLBAR_ACCEPTS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG | POINTER_NODE_DECLARES_WHEEL);
     });

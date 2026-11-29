@@ -5,7 +5,7 @@ import {Demo3dGpuControlsSystem} from "../backend/gpu/demo3dGpuControlsSystem";
 import {Demo3dGroundSystem} from "../backend/gpu/demo3dGroundSystem";
 import {DemoSurfaceShaderSystem} from "../backend/gpu/gpuSurfaceShaders";
 import {GPU_MESH_PASSES} from "@jsengine/backends/gpu";
-import {PIXELS_HUD_TEXT_PASSES, PIXELS_WORLD_TEXT_PASSES} from "@jsengine/backends/pixels";
+import {PIXELS_UI_PASSES} from "@jsengine/backends/pixels";
 
 export const generatedGpuSystems: readonly SystemCtor<System>[] = [
     Demo3dGpuControlsSystem,
@@ -15,6 +15,5 @@ export const generatedGpuSystems: readonly SystemCtor<System>[] = [
 
 export const generatedGpuPasses: readonly RenderPassCtor[] = [
     ...GPU_MESH_PASSES,
-    ...PIXELS_WORLD_TEXT_PASSES,
-    ...PIXELS_HUD_TEXT_PASSES,
+    ...PIXELS_UI_PASSES,
 ];

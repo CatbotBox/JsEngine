@@ -2,6 +2,9 @@ import type {CellFrame} from "../../backends/cells/cellFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {UiScreenRect} from "../../engine/ui/uiHost";
+import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
 import type {CellSurfaceSize, PageToWorldMessage, PixelSurfaceSize} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 
@@ -39,11 +42,18 @@ export interface WorldWorker {
     terminate(): void;
 }
 
+export interface PageUiHost {
+    setCopyText(text: string): void;
+    setTextInput(caretRect: UiScreenRect | null): void;
+    setPointerShape(shape: UiPointerShape): void;
+}
+
 export interface WorldWorkerPageOptions {
     readonly name: string;
     readonly requestedRasterWorkers?: number;
     readonly onReady?: () => void;
     readonly onQuit?: () => void;
+    readonly uiHost?: PageUiHost;
 }
 
 export interface WorldWorkerPage {
@@ -57,6 +67,7 @@ export interface WorldWorkerPage {
 export const STOPPED_STATUS = "Stopped. Reload the page to restart.";
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
+const NO_COPY_TEXT = "";
 
 export function startingStatus(name: string): string {
     return `Starting ${name}...`;
@@ -97,6 +108,9 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         stopWatchingResize?.();
         stopWatchingResize = undefined;
         worker.terminate();
+        options.uiHost?.setTextInput(null);
+        options.uiHost?.setCopyText(NO_COPY_TEXT);
+        options.uiHost?.setPointerShape(DEFAULT_POINTER_SHAPE);
     };
     const acknowledge = (): void => post({type: "presented"});
     const acknowledgeReturningBufferOf = (frame: PixelFrame) => (): void => {
@@ -126,6 +140,15 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             case "screenUnit":
                 if (isGpuDisplay(display)) display.showScreenUnit(message.pixelsPerScreenUnitX, message.pixelsPerScreenUnitY);
                 else failOnMismatch(GPU_BACKEND);
+                break;
+            case "clipboardText":
+                options.uiHost?.setCopyText(message.text);
+                break;
+            case "textInputState":
+                options.uiHost?.setTextInput(message.caretRect);
+                break;
+            case "pointerShape":
+                options.uiHost?.setPointerShape(message.shape);
                 break;
             case "ready":
                 display.hideStatus();

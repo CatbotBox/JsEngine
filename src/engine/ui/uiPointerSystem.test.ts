@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {MemoryUiHost} from "../testing/memoryUiHost";
 import {EntityQuery, World} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import type {Component, Entity, EntityManager} from "../core";
@@ -13,23 +14,29 @@ import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {TextColor} from "../rendering/textColor";
+import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
+import {UiHost} from "./uiHost";
+import {UiImage} from "./uiImage";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
 import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS} from "./uiPointerNodes";
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
-import {UiRoot} from "./uiRoot";
+import {UiBlocksGameInput} from "./uiBlocksGameInput";
+import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "./uiState";
 import {UI_INPUT_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -51,6 +58,20 @@ interface Placement {
     readonly y: number;
     readonly width: number;
     readonly height: number;
+}
+
+interface RootSettings {
+    readonly scale?: number;
+    readonly sortOrder?: number;
+    readonly blocksGameInput?: boolean;
+}
+
+function rootSettingComponents({scale, sortOrder, blocksGameInput}: RootSettings): Component[] {
+    const components: Component[] = [];
+    if (scale !== undefined) components.push(Object.assign(new UiScale(), {scale}));
+    if (sortOrder !== undefined) components.push(Object.assign(new UiSortOrder(), {order: sortOrder}));
+    if (blocksGameInput === true) components.push(new UiBlocksGameInput());
+    return components;
 }
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
@@ -156,12 +177,8 @@ describe("UiPointerSystem", () => {
         return {hovered: state.hovered, pressed: state.pressed, disabled: state.disabled};
     }
 
-    function rootWith(name: string, settings: Partial<Pick<UiRoot, "scale" | "sortOrder" | "blocksGameInput">>, children: readonly Entity[]): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.scale = settings.scale ?? uiRoot.scale;
-        uiRoot.sortOrder = settings.sortOrder ?? uiRoot.sortOrder;
-        uiRoot.blocksGameInput = settings.blocksGameInput ?? uiRoot.blocksGameInput;
-        const entity = named(name, [uiRoot, new UiLayout()]);
+    function rootWith(name: string, settings: RootSettings, children: readonly Entity[]): Entity {
+        const entity = named(name, [...rootSettingComponents(settings), new UiLayout()]);
         attach(entityManager, entity, children);
         return entity;
     }
@@ -210,6 +227,35 @@ describe("UiPointerSystem", () => {
         expect([nameOf(click.origin), click.x, click.y]).toEqual(["okLabel", 3, 3]);
         expect(frame(down(5, 4), up(5, 4)).at(-1)).toBe("click ok");
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("ok");
+    });
+
+    test("an image is drawn, so it is the origin of a click on it, and a UiImage without one is not", () => {
+        const image = new UiImage();
+        image.image = SpriteImage.solid(4, 2, 0xFFFFFF);
+        const icon = named("icon", [image]);
+        const blank = named("blank", [new UiImage(), ...placed({x: 5, y: 0, width: 3, height: 1})]);
+        const layout = new UiLayout();
+        layout.align = "start";
+        const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true}), layout]);
+        attach(entityManager, target, [icon, blank]);
+        root = rootWith("root", {}, [target]);
+        settle();
+        frame(down(1, 0), up(1, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("icon");
+        frame(down(5, 0), up(5, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("target");
+    });
+
+    test("a text with a background is drawn even when empty, so it is the origin of a click on it", () => {
+        const text = new UiText();
+        text.background = TextColor.BLUE;
+        const swatch = named("swatch", [text, ...placed({x: 0, y: 0, width: 3, height: 1})]);
+        const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true})]);
+        attach(entityManager, target, [swatch]);
+        root = rootWith("root", {}, [target]);
+        settle();
+        frame(down(1, 0), up(1, 0));
+        expect(nameOf(uiEvents().at(-1)!.origin)).toBe("swatch");
     });
 
     test("a node's clip rect bounds where it can be hit", () => {
@@ -430,9 +476,7 @@ describe("UiPointerSystem and the Input claim", () => {
     });
 
     function rootOf(blocksGameInput: boolean, children: readonly Entity[]): Entity {
-        const uiRoot = new UiRoot();
-        uiRoot.blocksGameInput = blocksGameInput;
-        const entity = entityManager.createEntity("root", [uiRoot, new UiLayout()]);
+        const entity = entityManager.createEntity("root", [...rootSettingComponents({blocksGameInput}), new UiLayout()]);
         attach(entityManager, entity, children);
         return entity;
     }
@@ -474,6 +518,18 @@ describe("UiPointerSystem and the Input claim", () => {
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
     });
 
+    test("UiBlocksGameInput on a non-UI ancestor blocks game input over the roots under it, and removing it lets presses through", () => {
+        const blocker = entityManager.createEntity("blocker", [new UiBlocksGameInput()]);
+        attach(entityManager, blocker, [rootOf(false, [entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()])])]);
+        world.step();
+        frame(down(1, 1), up(1, 1));
+        expect(input.pointerClaimed).toBe(true);
+        entityManager.removeComponent(blocker, UiBlocksGameInput);
+        world.step();
+        frame(down(1, 1), up(1, 1));
+        expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
+    });
+
     test("a root that does not block game input lets a press on a plain panel through", () => {
         const panel = entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()]);
         rootOf(false, [panel]);
@@ -481,5 +537,68 @@ describe("UiPointerSystem and the Input claim", () => {
         frame(down(1, 1), up(1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
         expect(component(entityManager, panel, UiState).hovered).toBe(true);
+    });
+});
+
+describe("UiPointerSystem pointer shapes", () => {
+    let world: World;
+    let entityManager: EntityManager;
+    let input: Input;
+    let host: MemoryUiHost;
+
+    function frame(...events: InputEvent[]): void {
+        for (const event of events) input.enqueue(event);
+        world.step();
+    }
+
+    function textField(placement: Placement, extra: readonly Component[] = []): Entity {
+        return entityManager.createEntity("field", [new UiTextField(), ...placed(placement), ...extra]);
+    }
+
+    beforeEach(() => {
+        world = new World({platform: new MemoryPlatform()});
+        world.getOrCreateSystem(UiPointerSystem);
+        entityManager = world.entityManager;
+        input = world.resources.getOrCreate(Input);
+        host = new MemoryUiHost();
+        world.resources.insert(new UiHost(host));
+        const camera = entityManager.createEntity("camera", [new Camera()]);
+        const screenSize = component(entityManager, camera, ScreenSize);
+        screenSize.x = SCREEN_WIDTH;
+        screenSize.y = SCREEN_HEIGHT;
+        const button = entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 2}), filled(), interactable({click: true})]);
+        const off = entityManager.createEntity("off", [...placed({x: 6, y: 0, width: 5, height: 2}), filled(), interactable({click: true, disabled: true})]);
+        const offField = textField({x: 12, y: 3, width: 6, height: 1}, [interactable({disabled: true})]);
+        const root = entityManager.createEntity("root", [new UiLayout()]);
+        attach(entityManager, root, [button, off, textField({x: 12, y: 0, width: 6, height: 1}), offField]);
+        world.step();
+    });
+
+    test("the shape is text over an enabled field, pointer over an enabled clickable, default elsewhere, and is sent only when it changes", () => {
+        frame(move(1, 1));
+        frame(move(2, 1));
+        frame(move(7, 1));
+        frame(move(13, 0));
+        frame(move(14, 0));
+        frame(move(13, 3));
+        frame(move(FAR_FROM_UI, 10));
+        frame(move(1, 0));
+        expect(host.pointerShapes).toEqual(["pointer", "default", "text", "default", "pointer"]);
+    });
+
+    test("a drag that starts in a field keeps the text shape until the button is released", () => {
+        frame(move(13, 0));
+        frame(down(13, 0));
+        frame(move(FAR_FROM_UI, 10));
+        frame(move(2, 1));
+        expect(host.pointerShapes).toEqual(["text"]);
+        frame(up(2, 1));
+        expect(host.pointerShapes).toEqual(["text", "pointer"]);
+    });
+
+    test("disabling the pointer system restores the default shape", () => {
+        frame(move(1, 1));
+        world.getOrCreateSystem(UiPointerSystem).enabled = false;
+        expect(host.pointerShapes).toEqual(["pointer", "default"]);
     });
 });

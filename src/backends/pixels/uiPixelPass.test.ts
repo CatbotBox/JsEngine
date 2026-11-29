@@ -1,33 +1,39 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
-import {TextSprite} from "../../engine/rendering/textSprite";
 import {ASCII_PIXEL_FONT} from "../../engine/rendering/text/asciiPixelFont";
 import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
+import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
 import {UiBox} from "../../engine/ui/uiBox";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
+import type {UiGlyphSourceKind} from "../../engine/ui/uiDisplaySettings";
 import {UiDrawList} from "../../engine/ui/uiDrawList";
 import {UiLayout} from "../../engine/ui/uiLayout";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiOffset} from "../../engine/ui/uiOffset";
+import {UiScale} from "../../engine/ui/uiScale";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/uiScroll";
 import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
+import {UiTextField} from "../../engine/ui/uiTextField";
+import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {OPAQUE_ALPHA, PixelFramebuffer, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_HUD_TEXT_PASSES} from "./pixelsHudTextPasses";
 import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 import {PixelRenderSettings} from "./pixelRenderSettings";
 
@@ -52,17 +58,77 @@ const PROBE_PX = 40;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const ALPHA_BYTE = 3;
 const DRAWN = 1;
-const HUD_LINE = "Z".repeat(PANEL_WIDTH + BORDER_COLUMNS);
 
 const BACKGROUND_RGB = 0x000000;
 const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, BACKGROUND_RGB);
 const YELLOW_RGB = resolveTextColorRgb(TextColor.YELLOW, BACKGROUND_RGB);
 const CYAN_RGB = resolveTextColorRgb(TextColor.CYAN, BACKGROUND_RGB);
 const RED_RGB = resolveTextColorRgb(TextColor.RED, BACKGROUND_RGB);
-const MAGENTA_RGB = resolveTextColorRgb(TextColor.MAGENTA, BACKGROUND_RGB);
 const BORDER_RGB = resolveTextColorRgb(TextColor.BRIGHT_WHITE, BACKGROUND_RGB);
 const THUMB_RGB = resolveTextColorRgb(TextColor.WHITE, BACKGROUND_RGB);
 const TRACK_RGB = resolveTextColorRgb(TextColor.BRIGHT_BLACK, BACKGROUND_RGB);
+const CARET_RGB = resolveTextColorRgb(TextColor.BRIGHT_YELLOW, BACKGROUND_RGB);
+const FIELD_TEXT = "ab";
+const FIELD_WIDTH = 6;
+const NARROW_PANEL_WIDTH = 2;
+const FOCUSED = true;
+const UNFOCUSED = false;
+const WITH_HOST_GLYPHS = true;
+const WITHOUT_HOST_GLYPHS = false;
+const NO_DISPLAY_SETTINGS = undefined;
+const LABEL = "FPS 60";
+const START = 0;
+const CENTER = 0.5;
+const END = 1;
+const UNSCALED = 1;
+
+interface AnchorCase {
+    readonly name: string;
+    readonly x: number;
+    readonly y: number;
+}
+
+interface ScaleCase {
+    readonly scale: number;
+    readonly unitWidthPx: number;
+    readonly unitHeightPx: number;
+}
+
+interface PixelBounds {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly pixels: number;
+}
+
+const ANCHORS: readonly AnchorCase[] = [
+    {name: "top-left", x: START, y: START},
+    {name: "top-right", x: END, y: START},
+    {name: "bottom-left", x: START, y: END},
+    {name: "bottom-right", x: END, y: END},
+    {name: "middle-center", x: CENTER, y: CENTER},
+];
+
+const SCALES: readonly ScaleCase[] = [
+    {scale: UNSCALED, unitWidthPx: UNIT_WIDTH_PX, unitHeightPx: UNIT_HEIGHT_PX},
+    {scale: SCALED, unitWidthPx: SCALED_UNIT_WIDTH_PX, unitHeightPx: SCALED_UNIT_HEIGHT_PX},
+];
+
+interface GlyphRequest {
+    readonly codePoint: number;
+    readonly widthPx: number;
+    readonly heightPx: number;
+}
+
+class SolidGlyphSource implements GlyphSource {
+    public readonly requests: GlyphRequest[] = [];
+
+    public coverage(codePoint: number, widthPx: number, heightPx: number): Uint8Array {
+        this.requests.push({codePoint, widthPx, heightPx});
+        return new Uint8Array(widthPx * heightPx).fill(FULL_COVERAGE);
+    }
+}
 
 interface Rendered {
     readonly frame: PixelFrame;
@@ -117,37 +183,27 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function topLeftHud(value: string, foreground: TextColor): [TextSprite, HudElement, ScreenAnchor] {
-    const sprite = new TextSprite();
-    sprite.image = [value];
-    sprite.foreground = foreground;
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "top-left";
-    return [sprite, new HudElement(), anchor];
+function uiScale(scale: number): UiScale {
+    const component = new UiScale();
+    component.scale = scale;
+    return component;
 }
 
-function uiRoot(scale: number): UiRoot {
-    const root = new UiRoot();
-    root.scale = scale;
-    return root;
-}
-
-function render(build: (entityManager: EntityManager) => void, overlaysScene: boolean = false): Rendered {
+function render(build: (entityManager: EntityManager, world: World) => void, overlaysScene: boolean = false): Rendered {
     const presenter = Object.assign(new MemoryPixelPresenter(SIZE), {overlaysScene});
     const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_HUD_TEXT_PASSES, ...PIXELS_UI_PASSES]);
+    installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
-    build(world.entityManager);
+    build(world.entityManager, world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return {frame: presenter.lastFrame!, world};
 }
 
 function renderPanel(border: UiBorderStyle = "single", scale: number = 1): Rendered {
     return render(em => {
-        em.createEntity("hud", topLeftHud(HUD_LINE, TextColor.MAGENTA));
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
-        const root = em.createEntity("root", [uiRoot(scale), rootLayout]);
+        const root = em.createEntity("root", [uiScale(scale), rootLayout]);
         const panelLayout = new UiLayout();
         panelLayout.align = "start";
         panelLayout.clip = true;
@@ -165,6 +221,45 @@ function renderPanel(border: UiBorderStyle = "single", scale: number = 1): Rende
         ]);
     });
 }
+
+function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): PixelFrame {
+    return render((em, world) => {
+        world.resources.insert(new HostGlyphSource(new SolidGlyphSource()));
+        em.createEntity("display", [Object.assign(new UiDisplaySettings(), {scale: displayScale, glyphSource: UI_GLYPH_SOURCES.host})]);
+        em.createEntity("fps", [text(LABEL, TextColor.RED), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
+    }).frame;
+}
+
+function boundsOf(frame: PixelFrame, rgb: number): PixelBounds {
+    let left = frame.widthPx, top = frame.heightPx, right = 0, bottom = 0, pixels = 0;
+    for (let y = 0; y < frame.heightPx; y++) {
+        for (let x = 0; x < frame.widthPx; x++) {
+            if (rgbAt(frame, x, y) !== rgb) continue;
+            left = Math.min(left, x);
+            top = Math.min(top, y);
+            right = Math.max(right, x + 1);
+            bottom = Math.max(bottom, y + 1);
+            pixels++;
+        }
+    }
+    return {left, top, right, bottom, pixels};
+}
+
+function labelBoundsAt(anchor: AnchorCase, {unitWidthPx, unitHeightPx}: ScaleCase): PixelBounds {
+    const widthPx = LABEL.length * unitWidthPx;
+    const left = Math.round(anchor.x * (SIZE.widthPx - widthPx)), top = Math.round(anchor.y * (SIZE.heightPx - unitHeightPx));
+    return {left, top, right: left + widthPx, bottom: top + unitHeightPx, pixels: widthPx * unitHeightPx};
+}
+
+describe("UiPixelPassSystem root placement", () => {
+    for (const anchor of ANCHORS) {
+        for (const scaleCase of SCALES) {
+            test(`a lone ${LABEL} root anchored ${anchor.name} draws in that place of the frame at display scale ${scaleCase.scale}`, () => {
+                expect(boundsOf(renderAnchoredLabel(anchor, scaleCase.scale), RED_RGB)).toEqual(labelBoundsAt(anchor, scaleCase));
+            });
+        }
+    }
+});
 
 describe("UiPixelPassSystem", () => {
     test("at scale 1 a UI unit is one 8x16 screen unit and glyphs are the font's pixels over the box colour", () => {
@@ -202,12 +297,6 @@ describe("UiPixelPassSystem", () => {
         expect([...rgbsIn(frame, PANEL_WIDTH * UNIT_WIDTH_PX, top, SIZE.widthPx, bottom)]).toEqual([BACKGROUND_RGB]);
     });
 
-    test("UI draws over HUD text at the same place and leaves the HUD beside it", () => {
-        const {frame} = renderPanel();
-        expect(rgbAt(frame, 0, 0)).toBe(BLUE_RGB);
-        expect(glyphMatchesFont(frame, "Z", PANEL_WIDTH * UNIT_WIDTH_PX, 0, MAGENTA_RGB, BACKGROUND_RGB)).toBe(true);
-    });
-
     test("every pixel the UI touches lies in a tile marked drawn", () => {
         const {world} = renderPanel();
         const tiles = world.resources.get(PixelFramebuffer).drawnTiles;
@@ -241,7 +330,7 @@ describe("UiPixelPassSystem", () => {
         const settings = new PixelRenderSettings();
         const {world} = render(em => {
             em.createEntity("settings", [settings]);
-            em.createEntity("root", [uiRoot(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
+            em.createEntity("root", [uiScale(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
         });
         expect(world.resources.get(UiDrawList).rootScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);
         settings.pixelsPerScreenUnitX = SMALLER_PIXELS_PER_SCREEN_UNIT_X;
@@ -252,7 +341,7 @@ describe("UiPixelPassSystem", () => {
     test("on a transparent overlay antialiased text keeps its colour and blends its alpha", () => {
         const overlaysScene = true;
         const {frame} = render(em => {
-            em.createEntity("root", [uiRoot(SCALED), text("A", TextColor.RED)]);
+            em.createEntity("root", [uiScale(SCALED), text("A", TextColor.RED)]);
         }, overlaysScene);
         const alphas = new Set<number>();
         for (let y = 0; y < SCALED_UNIT_HEIGHT_PX; y++) {
@@ -270,7 +359,7 @@ describe("UiPixelPassSystem", () => {
         const {world} = render(em => {
             const box = new UiBox();
             box.background = TextColor.BLUE;
-            root = em.createEntity("root", [uiRoot(1), box]);
+            root = em.createEntity("root", [uiScale(1), box]);
         });
         expect(rgbsIn(world.resources.get(PixelFramebuffer).toPixelFrame(), 0, 0, SIZE.widthPx, SIZE.heightPx).has(BLUE_RGB)).toBe(true);
         world.entityManager.destroyEntity(root!);
@@ -282,7 +371,7 @@ describe("UiPixelPassSystem", () => {
         const {frame} = render(em => {
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiRoot(1), rootLayout]);
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
             const size = fixedWidth(PANEL_WIDTH);
             size.heightMode = "fixed";
             size.height = PANEL_HEIGHT;
@@ -298,5 +387,121 @@ describe("UiPixelPassSystem", () => {
         expect([...rgbsIn(frame, barLeft, thumbBottom, barRight, trackBottom)]).toEqual([TRACK_RGB]);
         expect([...rgbsIn(frame, barLeft - UNIT_WIDTH_PX, 0, barLeft, trackBottom)]).toEqual([BACKGROUND_RGB]);
         expect(glyphMatchesFont(frame, "i", 0, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    function renderField(focused: boolean, panelWidth: number = FIELD_WIDTH): Rendered {
+        return render((em, world) => {
+            createSystems(world, UI_INPUT_SYSTEMS);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const panelLayout = new UiLayout();
+            panelLayout.align = "start";
+            panelLayout.clip = true;
+            const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
+            const textField = new UiTextField();
+            textField.text = FIELD_TEXT;
+            textField.foreground = TextColor.RED;
+            textField.caretColor = TextColor.BRIGHT_YELLOW;
+            textField.selectOnFocus = false;
+            const field = em.createEntity("field", [textField, fixedWidth(FIELD_WIDTH)]);
+            attach(em, root, [panel]);
+            attach(em, panel, [field]);
+            if (focused) world.resources.getOrCreate(UiFocus).focus(field);
+        });
+    }
+
+    test("a focused field's caret is a one-pixel bar of full glyph height at its column's left edge, in a tile marked drawn", () => {
+        const {frame, world} = renderField(FOCUSED);
+        const caretLeft = FIELD_TEXT.length * UNIT_WIDTH_PX;
+        expect([...rgbsIn(frame, caretLeft, 0, caretLeft + 1, UNIT_HEIGHT_PX)]).toEqual([CARET_RGB]);
+        expect([...rgbsIn(frame, caretLeft + 1, 0, FIELD_WIDTH * UNIT_WIDTH_PX, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+        expect([...rgbsIn(frame, caretLeft, UNIT_HEIGHT_PX, caretLeft + 1, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+        expect(glyphMatchesFont(frame, "b", UNIT_WIDTH_PX, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        const tiles = world.resources.get(PixelFramebuffer).drawnTiles;
+        expect(tiles.drawn[Math.floor(caretLeft / DRAWN_TILE_SIZE_PX)]).toBe(DRAWN);
+    });
+
+    test("an unfocused field draws no caret, and a caret outside its clip is not drawn", () => {
+        expect(rgbsIn(renderField(UNFOCUSED).frame, 0, 0, SIZE.widthPx, SIZE.heightPx).has(CARET_RGB)).toBe(false);
+        const clipped = renderField(FOCUSED, NARROW_PANEL_WIDTH).frame;
+        expect(rgbsIn(clipped, 0, 0, SIZE.widthPx, SIZE.heightPx).has(CARET_RGB)).toBe(false);
+        expect([...rgbsIn(clipped, NARROW_PANEL_WIDTH * UNIT_WIDTH_PX, 0, SIZE.widthPx, SIZE.heightPx)]).toEqual([BACKGROUND_RGB]);
+    });
+
+    interface GlyphSourceCase {
+        readonly rendered: Rendered;
+        readonly host: SolidGlyphSource;
+        readonly settings: UiDisplaySettings | undefined;
+    }
+
+    function renderGlyphSourceCase(glyphSource: UiGlyphSourceKind | undefined, withHostGlyphs: boolean, scale: number = 1): GlyphSourceCase {
+        const host = new SolidGlyphSource();
+        const settings = glyphSource === undefined ? undefined : Object.assign(new UiDisplaySettings(), {glyphSource});
+        const rendered = render((em, world) => {
+            if (withHostGlyphs) world.resources.insert(new HostGlyphSource(host));
+            if (settings !== undefined) em.createEntity("displaySettings", [settings]);
+            em.createEntity("root", [uiScale(scale), text("A", TextColor.RED)]);
+        });
+        return {rendered, host, settings};
+    }
+
+    function drawsSolidGlyph(frame: PixelFrame, widthPx: number, heightPx: number): boolean {
+        const colours = rgbsIn(frame, 0, 0, widthPx, heightPx);
+        return colours.size === 1 && colours.has(RED_RGB);
+    }
+
+    test("without display settings the pixel font draws even when the host offers glyphs", () => {
+        const {rendered, host} = renderGlyphSourceCase(NO_DISPLAY_SETTINGS, WITH_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(host.requests).toEqual([]);
+    });
+
+    test("settings asking for the pixel font keep it when the host offers glyphs", () => {
+        const {rendered, host} = renderGlyphSourceCase(UI_GLYPH_SOURCES.pixelFont, WITH_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+        expect(host.requests).toEqual([]);
+    });
+
+    test("settings asking for host glyphs draw the host's coverage at the root's glyph size", () => {
+        const {rendered, host} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITH_HOST_GLYPHS, SCALED);
+        expect(drawsSolidGlyph(rendered.frame, SCALED_UNIT_WIDTH_PX, SCALED_UNIT_HEIGHT_PX)).toBe(true);
+        expect(host.requests[0]).toEqual({codePoint: "A".codePointAt(0)!, widthPx: SCALED_UNIT_WIDTH_PX, heightPx: SCALED_UNIT_HEIGHT_PX});
+    });
+
+    test("settings asking for host glyphs fall back to the pixel font when the host has none", () => {
+        const {rendered} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITHOUT_HOST_GLYPHS);
+        expect(glyphMatchesFont(rendered.frame, "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+
+    test("changing the settings switches the glyph source on the next frame", () => {
+        const {rendered, settings} = renderGlyphSourceCase(UI_GLYPH_SOURCES.host, WITH_HOST_GLYPHS);
+        const world = rendered.world;
+        expect(drawsSolidGlyph(rendered.frame, UNIT_WIDTH_PX, UNIT_HEIGHT_PX)).toBe(true);
+        settings!.glyphSource = UI_GLYPH_SOURCES.pixelFont;
+        world.step();
+        expect(glyphMatchesFont(world.resources.get(PixelFramebuffer).toPixelFrame(), "A", 0, 0, RED_RGB, BACKGROUND_RGB)).toBe(true);
+    });
+});
+
+describe("UiPixelPassSystem text backgrounds", () => {
+    const RUN_COLUMNS = 2;
+    const RUN_START_COLUMN = (CONTENT_WIDTH - RUN_COLUMNS) / 2;
+
+    test("the background fills exactly the run's units under its glyphs", () => {
+        const {frame} = render(em => {
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const label = text("ab", TextColor.YELLOW, "center");
+            label.background = TextColor.RED;
+            attach(em, root, [em.createEntity("label", [label, fixedWidth(CONTENT_WIDTH)])]);
+        });
+        const left = RUN_START_COLUMN * UNIT_WIDTH_PX, right = left + RUN_COLUMNS * UNIT_WIDTH_PX;
+        const filled = boundsOf(frame, RED_RGB);
+        expect([filled.left, filled.top, filled.right, filled.bottom]).toEqual([left, 0, right, UNIT_HEIGHT_PX]);
+        expect(glyphMatchesFont(frame, "a", left, 0, YELLOW_RGB, RED_RGB)).toBe(true);
+        expect([...rgbsIn(frame, 0, 0, left, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
+        expect([...rgbsIn(frame, right, 0, CONTENT_WIDTH * UNIT_WIDTH_PX, UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB]);
     });
 });

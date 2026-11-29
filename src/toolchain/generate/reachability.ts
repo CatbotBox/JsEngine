@@ -3,10 +3,11 @@ import {extname} from "path";
 import * as ts from "typescript";
 import {KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE, SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../../engine/scene/fieldSchema";
-import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, IMAGE_DECODER_CATALOG} from "./engineCatalog";
-import type {CatalogImageDecoder, CatalogPassList, CatalogSchema} from "./engineCatalog";
+import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
+import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
 import type {ProjectSources} from "./projectSources";
 
@@ -22,6 +23,7 @@ export interface ProjectSchemaSummary {
 
 export interface ProjectReachability {
     readonly engineSchemas: readonly CatalogSchema[];
+    readonly engineSystemLists: readonly CatalogSystemList[];
     readonly imageDecoders: readonly CatalogImageDecoder[];
     readonly warnings: readonly string[];
 
@@ -63,8 +65,8 @@ function typeNamesInDocument(document: unknown): string[] {
     return [...components, ...keysOf(document.resources)];
 }
 
-function containsAll(names: ReadonlySet<string>, required: readonly string[]): boolean {
-    return required.every(name => names.has(name));
+function satisfiesAll(names: ReadonlySet<string>, required: readonly RequiredTypeAlternatives[]): boolean {
+    return required.every(alternatives => alternatives.some(name => names.has(name)));
 }
 
 function uniqueSorted(names: Iterable<string>): string[] {
@@ -109,13 +111,14 @@ class ReachabilityAnalysis {
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
+            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(list => list.broughtBy.some(name => names.has(name))),
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
             hostSchemas: kind => BACKEND_CATALOG[kind].hostSchemas.filter(isReachable),
             otherBackendTypeNames: kind => uniqueSorted(BACKEND_SCHEMA_CATALOG
                 .filter(schema => TYPE_ROLES.has(schema.role) && !BACKEND_CATALOG[kind].hostSchemas.includes(schema))
                 .map(schema => schema.name)),
-            passLists: kind => BACKEND_CATALOG[kind].passLists.filter(list => containsAll(names, list.requiredTypes)),
+            passLists: kind => BACKEND_CATALOG[kind].passLists.filter(list => satisfiesAll(names, list.requiredTypes)),
         };
     }
 

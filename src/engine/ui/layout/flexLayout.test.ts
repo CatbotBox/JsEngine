@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import {DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, FlexLayout} from "./flexLayout";
 import type {FlexLayoutTree} from "./flexLayout";
-import type {FlexBoxStyle, FlexContainerStyle, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiBorderStyle, UiTextWrap} from "./flexStyle";
+import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiBorderStyle, UiTextWrap} from "./flexStyle";
 
 const SCREEN_WIDTH = 80;
 const SCREEN_HEIGHT = 24;
@@ -13,6 +13,8 @@ interface NodeSpec {
     readonly offset?: Partial<FlexOffsetStyle>;
     readonly text?: string;
     readonly wrap?: UiTextWrap;
+    readonly field?: FlexFieldContent;
+    readonly image?: FlexImageSize;
     readonly scroll?: Partial<FlexScrollStyle>;
     readonly border?: UiBorderStyle;
     readonly children?: readonly NodeSpec[];
@@ -59,6 +61,8 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
     const sizes: (FlexSizeStyle | undefined)[] = [];
     const offsets: (FlexOffsetStyle | undefined)[] = [];
     const texts: (FlexTextContent | undefined)[] = [];
+    const fields: (FlexFieldContent | undefined)[] = [];
+    const images: (FlexImageContent | undefined)[] = [];
     const scrolls: (FlexScrollStyle | undefined)[] = [];
     const boxes: (FlexBoxStyle | undefined)[] = [];
     const visit = (spec: NodeSpec): void => {
@@ -69,13 +73,15 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
         sizes.push(spec.size === undefined ? undefined : {...DEFAULT_FLEX_SIZE, ...spec.size});
         offsets.push(spec.offset === undefined ? undefined : {...NO_OFFSET, ...spec.offset});
         texts.push(spec.text === undefined ? undefined : {text: spec.text, wrap: spec.wrap ?? "none"});
+        fields.push(spec.field);
+        images.push(spec.image === undefined ? undefined : {image: spec.image});
         scrolls.push(spec.scroll === undefined ? undefined : {...NO_SCROLL, ...spec.scroll});
         boxes.push(spec.border === undefined ? undefined : {border: spec.border});
         for (const child of spec.children ?? []) visit(child);
         subtreeEnd[index] = subtreeEnd.length;
     };
     visit(root);
-    return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, scrolls, boxes}, indexOf};
+    return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, fields, images, scrolls, boxes}, indexOf};
 }
 
 function layOut(root: NodeSpec, width: number = SCREEN_WIDTH, height: number = SCREEN_HEIGHT): LaidOutTree {
@@ -602,5 +608,46 @@ describe("flex layout", () => {
         expect(laidOut.horizontalScrollbar("list")).toEqual({x: 1, y: 4, length: 7, thumbStart: 1, thumbLength: 3});
         expect(laidOut.scroll("list")).toEqual({x: 0, y: 0, contentWidth: 23, contentHeight: 13});
         expect(laidOut.clip("wide")).toEqual({left: 1, top: 1, right: 8, bottom: 4});
+    });
+
+    test("a text field is one line tall and fits the longer of its text and placeholder plus the caret column", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "short", field: {text: "ab", placeholder: "name"}},
+                {name: "long", field: {text: "longer", placeholder: "x"}, border: "single"},
+                {name: "fixed", field: {text: "far too long for it", placeholder: ""}, size: {widthMode: "fixed", width: 6}},
+            ],
+        });
+        expect(laidOut.rect("short")).toEqual({x: 0, y: 0, width: 5, height: 1});
+        expect(laidOut.rect("long")).toEqual({x: 0, y: 1, width: 9, height: 3});
+        expect(laidOut.rect("fixed")).toEqual({x: 0, y: 4, width: 6, height: 1});
+    });
+
+    test("an image fits one unit per sprite column and one unit per two sprite rows, inside its padding and border", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "cross", image: {sizeX: 3, sizeY: 3}},
+                {name: "framed", image: {sizeX: 4, sizeY: 6}, border: "single", container: {paddingLeft: 1}},
+            ],
+        });
+        expect(laidOut.rect("cross")).toEqual({x: 0, y: 0, width: 3, height: 1.5});
+        expect(laidOut.rect("framed")).toEqual({x: 0, y: 1.5, width: 7, height: 5});
+    });
+
+    test("an image's size wins over text on the same node, word-wrapped or not", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "labelled", image: {sizeX: 2, sizeY: 2}, text: "a much longer label\nover two lines"},
+                {name: "wrapped", image: {sizeX: 2, sizeY: 2}, text: "words that would wrap", wrap: "word"},
+            ],
+        });
+        expect(laidOut.rect("labelled")).toEqual({x: 0, y: 0, width: 2, height: 1});
+        expect(laidOut.rect("wrapped")).toEqual({x: 0, y: 1, width: 2, height: 1});
     });
 });
