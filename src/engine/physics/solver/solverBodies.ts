@@ -6,7 +6,7 @@ import {INERTIA_STRIDE, writeInverseInertiaAboutOrigin} from "./bodyInertia";
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
 const NO_FLAGS = 0, DYNAMIC_FLAG = 1, TRIGGER_FLAG = 2, TOUCHING_FLAG = 4, TAGGED_FLAG = 8, SLEEP_ALLOWED_FLAG = 16, SLEEPING_FLAG = 32, PASSED_FLAG = 64;
-const FELL_ASLEEP_FLAG = 128;
+const FELL_ASLEEP_FLAG = 128, NEW_OR_MOVED_FLAG = 256, NEW_SLEEPER_FLAG = 512;
 const STILL = 0;
 const IMMOVABLE = 0;
 const NO_DEFERRED_MASS = 0;
@@ -30,7 +30,7 @@ export class SolverBodies {
     public friction: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public restitution: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private deferredInertiaMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
-    private flags: Uint8Array = new Uint8Array(INITIAL_SLOT_CAPACITY);
+    private flags: Uint16Array = new Uint16Array(INITIAL_SLOT_CAPACITY);
 
     public get capacity(): number {
         return this.flags.length;
@@ -161,6 +161,22 @@ export class SolverBodies {
         return (this.flags[slot] & SLEEPING_FLAG) !== NO_FLAGS;
     }
 
+    public markNewSleeper(slot: number): void {
+        this.flags[slot] |= NEW_SLEEPER_FLAG;
+    }
+
+    public isSleepingSincePreviousTick(slot: number): boolean {
+        return (this.flags[slot] & (SLEEPING_FLAG | NEW_SLEEPER_FLAG)) === SLEEPING_FLAG;
+    }
+
+    public markNewOrMoved(slot: number): void {
+        this.flags[slot] |= NEW_OR_MOVED_FLAG;
+    }
+
+    public isNewOrMoved(slot: number): boolean {
+        return (this.flags[slot] & NEW_OR_MOVED_FLAG) !== NO_FLAGS;
+    }
+
     public isAwakeDynamic(slot: number): boolean {
         return (this.flags[slot] & (DYNAMIC_FLAG | TRIGGER_FLAG | SLEEPING_FLAG)) === DYNAMIC_FLAG;
     }
@@ -207,6 +223,6 @@ export class SolverBodies {
         this.friction = new Float64Array(capacity);
         this.restitution = new Float64Array(capacity);
         this.deferredInertiaMass = new Float64Array(capacity);
-        this.flags = new Uint8Array(capacity);
+        this.flags = new Uint16Array(capacity);
     }
 }

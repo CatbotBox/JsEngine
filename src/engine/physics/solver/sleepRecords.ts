@@ -1,6 +1,7 @@
 import type {Entity} from "../../core/entity";
 import {AABB_STRIDE} from "../../datatypes/aabb";
 import type {OwnerSlots} from "../ownerSlots";
+import {aabbEqualsAabb} from "../shapes/aabb";
 
 const NO_RECORD = -1;
 const NO_PARTNER = -1;
@@ -19,11 +20,6 @@ function grownFloats(from: Float64Array, length: number): Float64Array {
     const grown = new Float64Array(length);
     grown.set(from);
     return grown;
-}
-
-function sameBounds(a: Float64Array, aOffset: number, b: Float64Array, bOffset: number): boolean {
-    for (let k = 0; k < AABB_STRIDE; k++) if (a[aOffset + k] !== b[bOffset + k]) return false;
-    return true;
 }
 
 export class SleepRecords {
@@ -93,7 +89,7 @@ export class SleepRecords {
     }
 
     public boundsUnchanged(slot: number, slotBounds: Float64Array): boolean {
-        return sameBounds(this.bounds, slot * AABB_STRIDE, slotBounds, slot * AABB_STRIDE);
+        return aabbEqualsAabb(this.bounds, slot * AABB_STRIDE, slotBounds, slot * AABB_STRIDE);
     }
 
     public partnersUnchanged(slot: number, slots: OwnerSlots): boolean {
@@ -101,7 +97,7 @@ export class SleepRecords {
         for (let node = this.firstPartner[slot]; node !== NO_PARTNER; node = this.partnerNext[node]) {
             const partner = this.partnerSlot[node];
             if (entityOf[partner] !== this.partnerEntity[node]) return false;
-            if (!sameBounds(this.partnerBounds, node * AABB_STRIDE, slotBounds, partner * AABB_STRIDE)) return false;
+            if (!aabbEqualsAabb(this.partnerBounds, node * AABB_STRIDE, slotBounds, partner * AABB_STRIDE)) return false;
         }
         return true;
     }

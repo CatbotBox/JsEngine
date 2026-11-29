@@ -6,6 +6,11 @@ export function aabbOverlapsAabb(a: Float64Array, aOffset: number, b: Float64Arr
         && a[aOffset + AABB_MIN_Z] <= b[bOffset + AABB_MAX_Z] && b[bOffset + AABB_MIN_Z] <= a[aOffset + AABB_MAX_Z];
 }
 
+export function aabbEqualsAabb(a: Float64Array, aOffset: number, b: Float64Array, bOffset: number): boolean {
+    for (let k = 0; k < AABB_STRIDE; k++) if (a[aOffset + k] !== b[bOffset + k]) return false;
+    return true;
+}
+
 export function sphereOverlapsAabb(x: number, y: number, z: number, radius: number, bounds: Float64Array, offset: number): boolean {
     const minX = bounds[offset + AABB_MIN_X], maxX = bounds[offset + AABB_MAX_X];
     const minY = bounds[offset + AABB_MIN_Y], maxY = bounds[offset + AABB_MAX_Y];
