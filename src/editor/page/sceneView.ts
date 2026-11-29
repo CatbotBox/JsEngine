@@ -22,11 +22,12 @@ import {
     unionOfBounds,
 } from "./editorCameraMath";
 import type {CameraPose, Quaternion, Vector3} from "./editorCameraMath";
+import {colliderWireframe} from "./colliderGizmos";
 import type {EditorTool} from "./editorTools";
 import {MAX_SELECTION_BOUNDS} from "./editorWorkspace";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {numberOfWire} from "./fieldValueText";
-import {parentLookupOf, topmostEntities, UNPARENT_TARGET} from "./hierarchyDrop";
+import {isWithinSubtrees, parentLookupOf, topmostEntities, UNPARENT_TARGET} from "./hierarchyDrop";
 import {LatestOnly} from "./latestOnly";
 import {isAssetKind} from "./projectFiles";
 import {SceneOverlayInfo} from "./sceneOverlayInfo";
@@ -68,6 +69,7 @@ import {
     projectedBoundsRect,
     projectedBoxEdges,
     projectPoint,
+    projectSegment,
     isInFront,
     layoutRectOf,
     rectContains,
@@ -109,6 +111,9 @@ const MESSAGE_FONT = "13px system-ui, sans-serif";
 const MESSAGE_MARGIN_PX = 10;
 const LINE_WIDTH_PX = 2;
 const OUTLINE_WIDTH_PX = 1.5;
+const COLLIDER_COLOR = "#7ee08a";
+const TRIGGER_COLOR = "#6fc8e8";
+const COLLIDER_LINE_WIDTH_PX = 1;
 const INTERACTIVE_CLASS = "interactive";
 const PICKING_CLASS = "picking-entity";
 const FRAME_INFO: SceneInfoSource = "frame";
@@ -956,6 +961,7 @@ export class SceneView {
             return;
         }
         this.drawOutlines(context, info, scale);
+        this.drawColliders(context, info, scale);
         this.handles = this.buildHandles(info, scale);
         this.drawHandles(context);
     }
@@ -997,6 +1003,29 @@ export class SceneView {
                 const to = overlayPointOf(scale, edge.to);
                 context.moveTo(from.x, from.y);
                 context.lineTo(to.x, to.y);
+            }
+            context.stroke();
+        }
+    }
+
+    private selectedColliders(info: EditorViewInfo): EditorViewInfo["colliders"] {
+        const selected = new Set(this.workspace.selection);
+        const parentOf = (entity: Entity): Entity | null | undefined => this.workspace.summaryOf(entity)?.parent;
+        return info.colliders.filter(shape => isWithinSubtrees(shape.entity, selected, parentOf));
+    }
+
+    private drawColliders(context: CanvasRenderingContext2D, info: EditorViewInfo, scale: OverlayScale): void {
+        context.lineWidth = COLLIDER_LINE_WIDTH_PX;
+        for (const shape of this.selectedColliders(info)) {
+            context.strokeStyle = shape.trigger ? TRIGGER_COLOR : COLLIDER_COLOR;
+            context.beginPath();
+            for (const [from, to] of colliderWireframe(shape, info)) {
+                const segment = projectSegment(info.worldToScreen, from, to);
+                if (segment === undefined) continue;
+                const start = overlayPointOf(scale, segment.from);
+                const end = overlayPointOf(scale, segment.to);
+                context.moveTo(start.x, start.y);
+                context.lineTo(end.x, end.y);
             }
             context.stroke();
         }

@@ -95,6 +95,7 @@ const SWARM_CONFIG_RESOURCE = "SwarmConfig";
 const SWARM_CONFIG_PATH = "assets/config.asset.json";
 const SWARM_GAMEPLAY_SCENE = "scenes/main.scene.json";
 const SHIP_NAME = "ship";
+const SHIP_COLLIDER_RADIUS_UNITS = 2;
 const SWARM_TITLE_PHASE = "Title";
 const SWARM_PLAYING_PHASE = "Playing";
 const EDITED_PATTERN_ROWS = ["#"];
@@ -456,6 +457,13 @@ async function verifyPicking(page: EditorPage, label: string, entity: Entity, na
         `${label}: picking the ${view} view at the projected centre of ${name} (${point.x.toFixed(2)}, ${point.y.toFixed(2)}, ${info.projection}) finds it (${JSON.stringify(picked.entities)})`);
 }
 
+async function verifyColliderGizmo(page: EditorPage, label: string, entity: Entity, name: string): Promise<void> {
+    const info = await page.ask({op: "getViewInfo", view: "scene", entities: [entity]});
+    const [shape] = info.colliders;
+    expect(info.colliders.length === 1 && shape.kind === "sphere" && shape.entity === entity && shape.radius === SHIP_COLLIDER_RADIUS_UNITS && !shape.trigger,
+        `${label}: the Scene view info carries the sphere collider of ${name} (${JSON.stringify(info.colliders)})`);
+}
+
 async function verifyMoving(page: EditorPage, label: string, name: string): Promise<void> {
     const target = await page.entityNamed(name);
     if (target === undefined) return;
@@ -780,6 +788,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
         const ship = await page.entityNamed(SHIP_NAME);
         expect(ship !== undefined && ship.componentTypeNames.includes("Ship") && ship.componentTypeNames.includes("Sprite"),
             `${label}: the gameplay scene has the ship with its Ship and Sprite components`);
+        if (ship !== undefined) await verifyColliderGizmo(page, label, ship.entity, SHIP_NAME);
         await verifySwarmGate(page, label);
         const restoredShip = await page.entityNamed(SHIP_NAME);
         expect(restoredShip !== undefined, `${label}: stopping play restores the ship of the opened scene`);
