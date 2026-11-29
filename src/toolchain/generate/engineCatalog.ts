@@ -150,6 +150,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_SHORTCUT_SCHEMA_ENTRY,
             ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
             ui.UI_NUMBER_FIELD_SCHEMA_ENTRY,
+            ui.UI_VECTOR_FIELD_SCHEMA_ENTRY,
+            ui.UI_COLOR_FIELD_SCHEMA_ENTRY,
             ui.UI_DROPDOWN_SCHEMA_ENTRY,
             ui.UI_POPUP_SCHEMA_ENTRY,
             ui.UI_MODAL_SCHEMA_ENTRY,
@@ -166,7 +168,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_BUTTON_SYSTEMS,
-        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_TOGGLE_SYSTEMS,
@@ -178,11 +180,19 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_NUMBER_FIELD_SYSTEMS,
-        broughtBy: [ui.UI_NUMBER_FIELD_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_NUMBER_FIELD_SCHEMA_ENTRY, ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_VECTOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_POPUP_SYSTEMS,
-        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_COLOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_DROPDOWN_SYSTEMS,
@@ -314,6 +324,8 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TREE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MENU_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_COLOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

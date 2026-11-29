@@ -1,6 +1,7 @@
 import {Resource} from "../core";
 import {TextColor} from "../rendering/textColor";
 import type {UiBorderStyle} from "./layout/flexStyle";
+import {UiThemeWatch} from "./uiThemeWatch";
 
 export const UI_MENU_THEME_RESOURCE_NAME = "UiMenuTheme";
 export const DEFAULT_MENU_CHECK_GLYPH = "✓";
@@ -33,17 +34,8 @@ export function builtInUiMenuTheme(): Readonly<UiMenuTheme> {
     return builtInMenuTheme ??= new UiMenuTheme();
 }
 
-export class UiMenuThemeWatch {
-    private readonly _keys = Object.keys(builtInUiMenuTheme()) as (keyof UiMenuTheme)[];
-    private readonly _seen: Record<string, unknown> = {};
-    private _source: Readonly<UiMenuTheme> | undefined;
-
-    public differs(theme: Readonly<UiMenuTheme>): boolean {
-        return theme !== this._source || this._keys.some(key => this._seen[key] !== theme[key]);
-    }
-
-    public record(theme: Readonly<UiMenuTheme>): void {
-        this._source = theme;
-        for (const key of this._keys) this._seen[key] = theme[key];
+export class UiMenuThemeWatch extends UiThemeWatch<UiMenuTheme> {
+    public constructor() {
+        super(builtInUiMenuTheme());
     }
 }

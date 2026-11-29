@@ -204,7 +204,7 @@ async function runCase(hashCase: HashCase, runtime: DeterministicRuntime, errors
         await startDemoForFrameHashes({demo: hashCase.demo, output, world});
         for (const phase of DEMO_FRAME_HASH_SCRIPTS[hashCase.demo]) {
             segments.begin(phase.segment);
-            phase.atStart?.(keys);
+            phase.atStart?.(keys, world);
             for (let tick = 0; tick < phase.ticks; tick++) {
                 phase.eachTick?.(tick, keys);
                 world.step(FRAME_MS);

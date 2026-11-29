@@ -8,6 +8,11 @@ import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiBox} from "./uiBox";
 import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
 import {UiButtonStyle} from "./uiButtonStyle";
+import {UiColorField} from "./uiColorField";
+import {UiColorFieldState} from "./uiColorFieldState";
+import {UI_COLOR_FIELD_THEME_RESOURCE_NAME, UiColorFieldTheme} from "./uiColorFieldTheme";
+import {UiColorPicker} from "./uiColorPicker";
+import {UiColorPickerPart} from "./uiColorPickerPart";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
 import {UiDraggable} from "./uiDraggable";
 import {UiDropdown} from "./uiDropdown";
@@ -60,8 +65,13 @@ import {UiTreeRename} from "./uiTreeRename";
 import {UiTreeView} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
 import {UiTreeViewState} from "./uiTreeViewState";
+import {UiVectorField} from "./uiVectorField";
+import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
+import {UiVectorFieldState} from "./uiVectorFieldState";
+import {UI_VECTOR_FIELD_THEME_RESOURCE_NAME, UiVectorFieldTheme} from "./uiVectorFieldTheme";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
+const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
 
 export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -166,6 +176,60 @@ export const UI_NUMBER_FIELD_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiNumberField, "UiNumberField").number("value").number("min").number("max").number("step").integer("decimals")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_VECTOR_FIELD_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiVectorField, "UiVectorField").integer("axes").number("x").number("y").number("z").number("w")
+        .number("min").number("max", UNCAPPED_MAXIMUM).number("step").integer("decimals").textLines("labels").string("unit")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_VECTOR_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiVectorFieldState, "UiVectorFieldState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_VECTOR_FIELD_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiVectorFieldPart, "UiVectorFieldPart").entity("field").integer("axis").enum("role", UI_VECTOR_FIELD_PART_ROLES)
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiVectorFieldTheme, UI_VECTOR_FIELD_THEME_RESOURCE_NAME).textColor("xLabelColor").textColor("yLabelColor").textColor("zLabelColor")
+        .textColor("wLabelColor").textColor("unitColor").textColor("disabledColor").textColor("fieldBackground").textColor("focusedFieldBackground")
+        .number("labelGap").number("axisGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_COLOR_FIELD_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiColorField, "UiColorField").rgb("value").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_COLOR_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiColorFieldState, "UiColorFieldState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_COLOR_PICKER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiColorPicker, "UiColorPicker").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_COLOR_PICKER_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiColorPickerPart, "UiColorPickerPart").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_COLOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiColorFieldTheme, UI_COLOR_FIELD_THEME_RESOURCE_NAME).number("swatchColumns").number("swatchGap").number("labelGap")
+        .textColor("disabledForeground").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
+        .enum("partBorder", UI_BORDER_STYLES).textColor("partBorderColor").textColor("focusedPartBorderColor").number("squareColumns").number("squareRows")
+        .number("stripColumns").number("partGap").textColor("hexForeground").textColor("hexBackground").textColor("focusedHexBackground")
+        .rgb("markerDark").rgb("markerLight").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 function dropdownStyleFields(): readonly FieldSchema[] {

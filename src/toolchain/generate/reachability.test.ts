@@ -174,6 +174,23 @@ describe("reachable engine system lists", () => {
         expect(textFieldOnly.includes("UI_NUMBER_FIELD_SYSTEMS")).toBe(false);
     });
 
+    test("a vector field in a prefab brings the vector field, number field and UI input systems but no button systems, and a number field alone brings no vector field systems", () => {
+        const withVectorField = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiVectorField")}).systems, GENERATED_SYSTEMS_FILE);
+        const lists = ["...UI_VECTOR_FIELD_SYSTEMS", "...UI_NUMBER_FIELD_SYSTEMS", "...UI_INPUT_SYSTEMS"];
+        expect([...lists.map(list => listed(withVectorField, list)), withVectorField.includes("UI_BUTTON_SYSTEMS")]).toEqual([true, true, true, false]);
+        const numberFieldOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiNumberField")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(numberFieldOnly.includes("UI_VECTOR_FIELD_SYSTEMS")).toBe(false);
+    });
+
+    test("a colour field in a prefab brings the colour field, popup, button and UI input systems, and a button or a popup alone brings no colour field systems", () => {
+        const withColorField = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiColorField")}).systems, GENERATED_SYSTEMS_FILE);
+        const lists = ["...UI_COLOR_FIELD_SYSTEMS", "...UI_POPUP_SYSTEMS", "...UI_BUTTON_SYSTEMS", "...UI_INPUT_SYSTEMS"];
+        expect(lists.map(list => listed(withColorField, list))).toEqual([true, true, true, true]);
+        const buttonOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiButton")}).systems, GENERATED_SYSTEMS_FILE);
+        const popupOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiPopup")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([buttonOnly.includes("UI_COLOR_FIELD_SYSTEMS"), popupOnly.includes("UI_COLOR_FIELD_SYSTEMS")]).toEqual([false, false]);
+    });
+
     test("a dropdown in a prefab brings the dropdown, popup, button and UI input systems, and a slider alone brings neither dropdown nor popup systems", () => {
         const withDropdown = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiDropdown")}).systems, GENERATED_SYSTEMS_FILE);
         const lists = ["...UI_DROPDOWN_SYSTEMS", "...UI_POPUP_SYSTEMS", "...UI_BUTTON_SYSTEMS", "...UI_INPUT_SYSTEMS"];
