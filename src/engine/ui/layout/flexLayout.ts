@@ -2,9 +2,12 @@ import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexScrollbars} from "./flexScrollbars";
 import {borderInsetOf} from "./flexStyle";
-import type {FlexBoxStyle, FlexContainerStyle, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
+import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
+import {imageHeightUnits, imageWidthUnits} from "./imageUnits";
 import {clampScrollOffset, maxScrollOffset, NO_SCROLLBAR_UNITS, SCROLLBAR_THICKNESS_UNITS, scrollbarReservation, scrollbarThumbLength, scrollbarThumbStart} from "./scrollbarGeometry";
 import {measureTextExtent} from "../text/textColumns";
+import type {TextExtent} from "../text/textColumns";
+import {TEXT_FIELD_LINES, textFieldFitColumns} from "../text/textFieldGeometry";
 import {wrapTextLines} from "../text/wrapTextLines";
 
 export interface FlexLayoutTree {
@@ -14,6 +17,8 @@ export interface FlexLayoutTree {
     readonly sizes: readonly (FlexSizeStyle | undefined)[];
     readonly offsets: readonly (FlexOffsetStyle | undefined)[];
     readonly texts: readonly (FlexTextContent | undefined)[];
+    readonly fields: readonly (FlexFieldContent | undefined)[];
+    readonly images: readonly (FlexImageContent | undefined)[];
     readonly scrolls: readonly (FlexScrollStyle | undefined)[];
     readonly boxes: readonly (FlexBoxStyle | undefined)[];
 }
@@ -27,6 +32,9 @@ const INSET_SIDES_PER_AXIS = 2;
 const OVERFLOW_EPSILON_UNITS = 1e-6;
 const IGNORE_OVERFLOW = false;
 const RESERVE_ON_OVERFLOW = true;
+const SCREEN_SLOTS = 1;
+const SCREEN_INSET = 0;
+const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -49,6 +57,18 @@ export const DEFAULT_FLEX_SIZE: FlexSizeStyle = {
     maxWidth: Infinity,
     minHeight: 0,
     maxHeight: Infinity,
+};
+
+const SCREEN_CONTAINER: FlexContainerStyle = {
+    direction: "column",
+    paddingLeft: 0,
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    gap: 0,
+    justify: "start",
+    align: "start",
+    clip: false,
 };
 
 function mainAxisOf(container: FlexContainerStyle): Axis {
@@ -100,6 +120,21 @@ function anchorOn(offset: FlexOffsetStyle, axis: Axis): number {
 
 function displacementOn(offset: FlexOffsetStyle, axis: Axis): number {
     return axis === AXIS_X ? offset.x : offset.y;
+}
+
+function imageOf(tree: FlexLayoutTree, node: number): FlexImageSize | undefined {
+    return tree.images[node]?.image;
+}
+
+function imageSizeOn(image: FlexImageSize, axis: Axis): number {
+    return axis === AXIS_X ? imageWidthUnits(image.sizeX) : imageHeightUnits(image.sizeY);
+}
+
+function contentSizeOn(textExtent: TextExtent | undefined, field: FlexFieldContent | undefined, image: FlexImageSize | undefined, axis: Axis): number {
+    if (image !== undefined) return imageSizeOn(image, axis);
+    const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
+    if (field === undefined) return textSize;
+    return Math.max(textSize, axis === AXIS_X ? textFieldFitColumns(field.text, field.placeholder) : TEXT_FIELD_LINES);
 }
 
 function alignedStart(align: UiAlign, freeSpace: number): number {
@@ -181,18 +216,51 @@ export class FlexLayout {
         return this._scrollbars;
     }
 
-    public layout(tree: FlexLayoutTree, rootIndex: number, rootWidth: number, rootHeight: number): void {
-        this.ensureCapacity(tree.count);
+    public layout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number): void {
+        this.ensureCapacity(tree.count + SCREEN_SLOTS);
         const end = tree.subtreeEnd[rootIndex];
         for (let node = end - 1; node >= rootIndex; node--) this.measure(tree, node);
-        for (const axis of AXES) {
-            const extent = axis === AXIS_X ? rootWidth : rootHeight;
-            this._position[axis][rootIndex] = 0;
-            this._extent[axis][rootIndex] = extent;
-            this._clipStart[axis][rootIndex] = 0;
-            this._clipEnd[axis][rootIndex] = extent;
-        }
+        const screen = tree.count;
+        this.coverScreen(screen, screenWidth, screenHeight);
+        if (tree.sizes[rootIndex] === undefined && tree.offsets[rootIndex] === undefined) this.fillScreen(screen, rootIndex);
+        else this.placeOnScreen(tree, screen, rootIndex);
+        this.clipToScreen(screen, rootIndex);
         for (let node = rootIndex; node < end; node++) this.arrange(tree, node);
+    }
+
+    private coverScreen(screen: number, width: number, height: number): void {
+        for (const axis of AXES) {
+            const extent = axis === AXIS_X ? width : height;
+            this._position[axis][screen] = 0;
+            this._extent[axis][screen] = extent;
+            this._clipStart[axis][screen] = 0;
+            this._clipEnd[axis][screen] = extent;
+            this._reserve[axis][screen] = NO_SCROLLBAR_UNITS;
+        }
+    }
+
+    private fillScreen(screen: number, root: number): void {
+        for (const axis of AXES) {
+            this._position[axis][root] = this._position[axis][screen];
+            this._extent[axis][root] = this._extent[axis][screen];
+        }
+    }
+
+    private placeOnScreen(tree: FlexLayoutTree, screen: number, root: number): void {
+        this._inFlow.length = 0;
+        this._outOfFlow.length = 0;
+        if (tree.offsets[root] === undefined) this._inFlow.push(root);
+        else this._outOfFlow.push(root);
+        this.arrangeChildren(tree, screen, SCREEN_CONTAINER, SCREEN_INSET, SCREEN_SCROLL, mainAxisOf(SCREEN_CONTAINER));
+    }
+
+    private clipToScreen(screen: number, root: number): void {
+        for (const axis of AXES) {
+            const position = this._position[axis][root];
+            const start = Math.max(this._clipStart[axis][screen], position);
+            this._clipStart[axis][root] = start;
+            this._clipEnd[axis][root] = Math.max(start, Math.min(this._clipEnd[axis][screen], position + this._extent[axis][root]));
+        }
     }
 
     private ensureCapacity(count: number): void {
@@ -231,10 +299,11 @@ export class FlexLayout {
 
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
-        const textExtent = text === undefined ? undefined : measureTextExtent(text.text);
+        const image = imageOf(tree, node);
+        const textExtent = text === undefined || image !== undefined ? undefined : measureTextExtent(text.text);
+        const field = tree.fields[node];
         for (const axis of AXES) {
-            const textSize = textExtent === undefined ? 0 : axis === AXIS_X ? textExtent.columns : textExtent.lines;
-            const inner = Math.max(this._stack[axis][node], textSize);
+            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, field, image, axis));
             const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = clampOn(size, axis, preferred);
         }
@@ -378,7 +447,7 @@ export class FlexLayout {
         for (const child of children) {
             const text = tree.texts[child];
             const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
-            if (text === undefined || text.wrap !== "word" || size.heightMode !== "fit") continue;
+            if (text === undefined || text.wrap !== "word" || size.heightMode !== "fit" || imageOf(tree, child) !== undefined) continue;
             const container = tree.containers[child] ?? DEFAULT_FLEX_CONTAINER;
             const inset = borderInsetOf(tree.boxes[child]);
             const scroll = tree.scrolls[child];

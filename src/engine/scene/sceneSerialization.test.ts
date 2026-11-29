@@ -16,8 +16,6 @@ import {InterpolatedTransform} from "../translation/interpolatedTransform";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {Camera} from "../rendering/camera";
-import {HudElement} from "../rendering/hudElement";
-import {ScreenAnchor} from "../rendering/screenAnchor";
 import {RenderBounds} from "../rendering/renderBounds";
 import {RenderBoundsOffset} from "../rendering/renderBoundsOffset";
 import {TextSprite} from "../rendering/textSprite";
@@ -42,14 +40,22 @@ import {Lifetime} from "../motion/lifetime";
 import {Velocity} from "../motion/velocity";
 import {PanCamera} from "../cameraControllers/2d/panCamera";
 import {FlyCamera} from "../cameraControllers/3d/flyCamera";
+import {UiBlocksGameInput} from "../ui/uiBlocksGameInput";
 import {UiBox} from "../ui/uiBox";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../ui/uiDisplaySettings";
+import {UiFocusable} from "../ui/uiFocusable";
+import {UiFocusScope} from "../ui/uiFocusScope";
 import {UiInteractable} from "../ui/uiInteractable";
 import {UiLayout} from "../ui/uiLayout";
 import {UiOffset} from "../ui/uiOffset";
-import {UiRoot} from "../ui/uiRoot";
+import {UiScale} from "../ui/uiScale";
 import {UiScroll} from "../ui/uiScroll";
+import {UiShortcut} from "../ui/uiShortcut";
 import {UiSize} from "../ui/uiSize";
+import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
+import {UiImage} from "../ui/uiImage";
+import {UiTextField} from "../ui/uiTextField";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -80,7 +86,7 @@ const MATRIX_COLUMN_STRIDE = 4;
 const TRANSLATION_COLUMN = 12;
 const ENABLED = true;
 const DISABLED = false;
-const PREFAB_PATH = "prefabs/hud.prefab.json";
+const PREFAB_PATH = "prefabs/label.prefab.json";
 const SCENE_INSTANCE_ID = 3;
 const CATCH_UP_TICKS = 3;
 const MESH_LOD_BIAS = 2;
@@ -96,7 +102,7 @@ interface EveryComponentWorld {
     readonly child: Entity;
     readonly meshHolder: Entity;
     readonly moon: Entity;
-    readonly hud: Entity;
+    readonly label: Entity;
     readonly sun: Entity;
     readonly asleep: Entity;
 }
@@ -170,9 +176,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "bottom-left";
-    const hud = em.createEntity("hud", [text, new HudElement(), anchor, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
@@ -189,12 +193,15 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     frameLoop.maxCatchUpTicks = CATCH_UP_TICKS;
     const meshSettings = new MeshRenderSettings();
     meshSettings.lodBias = MESH_LOD_BIAS;
-    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH), frameLoop, meshSettings]);
+    const displaySettings = new UiDisplaySettings();
+    displaySettings.scale = 1.25;
+    displaySettings.glyphSource = UI_GLYPH_SOURCES.host;
+    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH), frameLoop, meshSettings, displaySettings]);
 
-    const uiRoot = new UiRoot();
-    uiRoot.scale = 1.5;
-    uiRoot.sortOrder = 2;
-    uiRoot.blocksGameInput = true;
+    const uiScale = new UiScale();
+    uiScale.scale = 1.5;
+    const uiSortOrder = new UiSortOrder();
+    uiSortOrder.order = 2;
     const uiLayout = new UiLayout();
     uiLayout.direction = "row";
     uiLayout.paddingLeft = 1;
@@ -215,6 +222,11 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiText.wrap = "word";
     uiText.overflow = "ellipsis";
     uiText.alignX = "center";
+    uiText.background = TextColor.rgb(4, 5, 6);
+    const uiImage = new UiImage();
+    uiImage.image = spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]);
+    uiImage.tint = 0x00FFCC;
+    uiImage.opacity = 0.75;
     const uiScroll = new UiScroll();
     uiScroll.scrollY = 4;
     uiScroll.axes = "both";
@@ -225,6 +237,8 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiBox.hoveredBackground = TextColor.CYAN;
     uiBox.pressedBackground = TextColor.rgb(10, 20, 30);
     uiBox.disabledBackground = TextColor.BRIGHT_BLACK;
+    uiBox.focusedBackground = TextColor.MAGENTA;
+    uiBox.focusedBorderColor = TextColor.BRIGHT_CYAN;
     uiBox.hoveredBorderColor = TextColor.YELLOW;
     uiBox.pressedBorderColor = TextColor.RED;
     uiBox.disabledBorderColor = TextColor.BLACK;
@@ -233,12 +247,28 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiInteractable.press = true;
     uiInteractable.wheel = true;
     uiInteractable.drag = true;
+    uiInteractable.keys = true;
     uiInteractable.disabled = true;
-    em.createEntity("menu", [uiRoot, uiLayout, uiSize, uiOffset, uiText, uiScroll, uiBox, uiInteractable]);
+    const uiFocusable = new UiFocusable();
+    uiFocusable.tabIndex = 3;
+    uiFocusable.focusOnClick = false;
+    const uiShortcut = new UiShortcut();
+    uiShortcut.chord = "ctrl+s";
+    uiShortcut.name = "save";
+    const uiTextField = new UiTextField();
+    uiTextField.text = "ACE";
+    uiTextField.placeholder = "name";
+    uiTextField.maxLength = 12;
+    uiTextField.selectOnFocus = false;
+    uiTextField.foreground = TextColor.YELLOW;
+    uiTextField.placeholderColor = TextColor.CYAN;
+    uiTextField.selectionBackground = TextColor.MAGENTA;
+    uiTextField.caretColor = TextColor.BRIGHT_WHITE;
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);
-    return {root, child, meshHolder, moon, hud, sun, asleep};
+    return {root, child, meshHolder, moon, label, sun, asleep};
 }
 
 function recordIndexNamed(document: SceneDocument, name: string): number {
@@ -282,7 +312,7 @@ describe("scene serialization", () => {
         stepTimes(source, SETTLE_STEPS);
         const saved = serializeWorld(source, registry);
         expect(saved.report).toEqual({skippedComponentTypes: [], danglingEntityRefs: [], unsavedAssets: []});
-        expect(saved.document.entities.map(record => record.name)).toEqual(["root", "child", "meshHolder", "moon", "hud", "sun", "lamp", "ambient", "menu", "asleep"]);
+        expect(saved.document.entities.map(record => record.name)).toEqual(["root", "child", "meshHolder", "moon", "label", "sun", "lamp", "ambient", "menu", "asleep"]);
 
         const usedNames = new Set(saved.document.entities.flatMap(record => Object.keys(record.components)));
         const savedTypeNames = registry.schemas.filter(schema => schema.persistence !== "implied").map(schema => schema.name);
@@ -319,6 +349,25 @@ describe("scene serialization", () => {
         expect(imageOf(1)).toBe(imageOf(0));
         expect(imageOf(2)).not.toBe(imageOf(0));
         expect(serializeWorld(world, registry).document.entities.map(record => record.components.Sprite.image)).toEqual([lamp, lamp, dot]);
+    });
+
+    test("a UiImage reads and writes its image in the same inline pattern format as a Sprite", () => {
+        const platform = memoryPlatform();
+        const registry = engineRegistry();
+        const cross: SceneJsonValue = {rows: [" # ", "###", " # "], palette: [{char: "#", rgb: "#ffffff"}]};
+        const fields = {image: cross, tint: "#00ffcc", opacity: 1};
+        const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+            {id: 1, name: "spriteCross", enabled: ENABLED, components: {Sprite: fields}},
+            {id: 2, name: "uiCross", enabled: ENABLED, components: {UiImage: fields}},
+        ]});
+        const world = newWorld(platform);
+        const loaded = deserializeInto(world, registry, document, {assets: platformSceneAssetLoader(platform)});
+        const sprite = world.entityManager.getComponent<Sprite>(loaded.entities[0], Sprite)!;
+        const image = world.entityManager.getComponent<UiImage>(loaded.entities[1], UiImage)!;
+        expect(image.image).toBe(sprite.image);
+        expect(image.tint).toBe(sprite.tint);
+        const records = serializeWorld(world, registry).document.entities;
+        expect(records[1].components.UiImage).toEqual(records[0].components.Sprite);
     });
 
     test("F32 values survive the archetype move a parent makes when its child arrives, and the child's LocalToWorld follows it", () => {
@@ -537,11 +586,11 @@ describe("scene serialization", () => {
         const em = world.entityManager;
 
         em.getComponent<LocalPosition>(built.root, LocalPosition)!.xyz = Vec3.alloc(0, 0, 0);
-        em.getComponent<TextSprite>(built.hud, TextSprite)!.image = ["changed"];
+        em.getComponent<TextSprite>(built.label, TextSprite)!.image = ["changed"];
         em.getComponent<LocalRotation>(built.sun, LocalRotation)!.xyzw = Vec4.alloc(0, 0, 0, 1);
         em.removeComponent(built.child, Sprite);
         em.addComponent(built.child, new GameTag());
-        em.addComponent(built.hud, new LocalPosition(4, 4, 4));
+        em.addComponent(built.label, new LocalPosition(4, 4, 4));
         const bullet = em.createEntity("bullet", [new LocalPosition(), new LocalToWorld(), new Parent(built.root)]);
         em.setEnabledState(built.asleep, ENABLED);
         em.setEnabledState(built.sun, DISABLED);
@@ -555,8 +604,8 @@ describe("scene serialization", () => {
         expect(em.exists(bullet)).toBe(false);
         expect(em.getComponent<Children>(built.root, Children)!.has(bullet)).toBe(false);
         expect(Vec.toArray(em.getComponent<LocalPosition>(built.root, LocalPosition)!.xyz)).toEqual([10, -2, 3]);
-        expect(em.getComponent<TextSprite>(built.hud, TextSprite)!.image).toEqual(["hi", "there"]);
-        expect(em.hasComponent(built.hud, LocalPosition)).toBe(false);
+        expect(em.getComponent<TextSprite>(built.label, TextSprite)!.image).toEqual(["hi", "there"]);
+        expect(em.hasComponent(built.label, LocalPosition)).toBe(false);
         expect(em.getComponent<Sprite>(built.child, Sprite)!.tint).toBe(0x123456);
         expect(em.hasComponent(built.child, GameTag)).toBe(true);
         expect(em.isEnabled(built.asleep)).toBe(false);

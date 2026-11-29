@@ -1,9 +1,10 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
-import {HudElement, PresentationStats} from "@jsengine/engine/rendering";
+import {PresentationStats} from "@jsengine/engine/rendering";
 import {AverageStat, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
-import {formatHudText, HudLabel} from "@jsengine/engine/rendering/text";
+import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo2dHud} from "./components";
 import {ColorFadeSystem} from "./game";
 import {Demo2dConfig} from "./config";
@@ -13,6 +14,7 @@ const MS_PER_SECOND = 1000;
 const BYTES_PER_KB = 1024;
 const NO_FPS_SAMPLES = 0;
 const HUD_PRIORITY = 10;
+const LINE_SEPARATOR = "\n";
 
 const Demo2dHudAction = {
     ToggleHud: "toggleHud",
@@ -20,9 +22,6 @@ const Demo2dHudAction = {
 
 export class Demo2dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo2dHud]);
-    private _hudElements = this.createEntityQuery([HudElement]);
-    private _entityCounter = new HudLabel();
-    private _fpsCounter = new HudLabel();
     private readonly _fps = new AverageStat(NO_FPS_SAMPLES);
     private _presentationWindow!: RateWindow;
     private readonly _submits = new WindowedCount();
@@ -41,19 +40,17 @@ export class Demo2dHudSystem extends System {
     }
 
     onUpdate(): void {
+        const hud = this._hud.tryGetSingleton({hud: Demo2dHud}, INCLUDING_DISABLED)?.hud;
         if (this.world.resources.get(Input).actionPressed(this._actions.ToggleHud)) {
             this._visible = !this._visible;
-            commandBufferOf(this.world).setEnabledStateForQuery(this._hudElements, this._visible);
+            if (hud !== undefined && hud.hud !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(hud.hud, this._visible);
         }
         if (!this._visible) return;
         const config = this.world.resources.get(Demo2dConfig).hud;
         this._fps.resetIfWindowSizeChanged(config.fpsAverageFrames);
         const frameDeltaMs = this.world.time.frameDeltaTimeMs;
         if (frameDeltaMs > 0) this._fps.add(MS_PER_SECOND / frameDeltaMs);
-        const hud = this._hud.tryGetSingleton({hud: Demo2dHud}, INCLUDING_DISABLED)?.hud;
-        this._fpsCounter.bindTo(this.world, hud?.fpsCounter ?? NULL_ENTITY);
-        this._entityCounter.bindTo(this.world, hud?.entityCounter ?? NULL_ENTITY);
-        this._fpsCounter.show([formatHudText(config.fpsFormat, {fps: this._fps.getAvg().toFixed(config.fpsDecimals)})]);
+        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.getAvg().toFixed(config.fpsDecimals)}));
         const fadeSystem = this.world.tryGetSystem(ColorFadeSystem);
         const lines = [fadeSystem === undefined
             ? config.fadeSystemInactiveText
@@ -66,7 +63,12 @@ export class Demo2dHudSystem extends System {
                 upload: (this._uploadedBytes.deltaPer(this._submits) / BYTES_PER_KB).toFixed(config.presentationDecimals),
             }));
         }
-        this._entityCounter.show(lines);
+        this.showText(hud?.entityCounter ?? NULL_ENTITY, lines.join(LINE_SEPARATOR));
+    }
+
+    private showText(entity: Entity, text: string): void {
+        const label = this.world.entityManager.getComponent<UiText>(entity, UiText);
+        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     private measurePresentation(stats: PresentationStats, windowMs: number): void {

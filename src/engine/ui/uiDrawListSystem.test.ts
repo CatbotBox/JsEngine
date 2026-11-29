@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -8,6 +8,7 @@ import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {TextColor} from "../rendering/textColor";
+import {setSceneRootOrder} from "../scene/sceneHierarchy";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow, UiTextWrap} from "./layout/flexStyle";
@@ -28,13 +29,16 @@ import {
     UI_DRAW_Y,
     UiDrawList,
 } from "./uiDrawList";
-import {ELLIPSIS_CODE_POINT, UiDrawListSystem} from "./uiDrawListSystem";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
+import {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiRoot} from "./uiRoot";
+import {UiScale} from "./uiScale";
 import {REQUESTED_UI_SCALE_RULE, UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 
 const SCREEN_WIDTH = 40;
@@ -45,6 +49,7 @@ const DOUBLE_SCALE = 2;
 
 interface TextOptions {
     readonly foreground?: TextColor;
+    readonly background?: TextColor;
     readonly wrap?: UiTextWrap;
     readonly overflow?: UiTextOverflow;
     readonly alignX?: UiTextAlign;
@@ -66,6 +71,7 @@ function uiText(value: string, options: TextOptions = {}): UiText {
     const text = new UiText();
     text.text = value;
     text.foreground = options.foreground ?? TextColor.DEFAULT;
+    text.background = options.background ?? TextColor.DEFAULT;
     text.wrap = options.wrap ?? "none";
     text.overflow = options.overflow ?? "clip";
     text.alignX = options.alignX ?? "start";
@@ -78,6 +84,18 @@ function uiBox(background: TextColor, border: UiBorderStyle, borderColor: TextCo
     box.border = border;
     box.borderColor = borderColor;
     return box;
+}
+
+function scaled(scale: number): UiScale {
+    const component = new UiScale();
+    component.scale = scale;
+    return component;
+}
+
+function sortedAt(order: number): UiSortOrder {
+    const component = new UiSortOrder();
+    component.order = order;
+    return component;
 }
 
 function fixedWidth(width: number): UiSize {
@@ -152,8 +170,18 @@ describe("UiDrawListSystem", () => {
         screenSize.y = SCREEN_HEIGHT;
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
-        root = entityManager.createEntity("root", [new UiRoot(), rootLayout]);
+        root = entityManager.createEntity("root", [rootLayout]);
     });
+
+    function labelsUnderGroups(): {readonly first: Entity, readonly second: Entity, readonly early: Entity} {
+        const first = entityManager.createEntity("first group");
+        const second = entityManager.createEntity("second group");
+        const late = entityManager.createEntity("late", [uiText("late")]);
+        const early = entityManager.createEntity("early", [uiText("early")]);
+        attach(entityManager, first, [early, late]);
+        attach(entityManager, second, [entityManager.createEntity("lone", [uiText("lone")])]);
+        return {first, second, early};
+    }
 
     test("a box emits its fill then its border, then its children's text inside the border, in tree order", () => {
         panelWith([
@@ -183,6 +211,30 @@ describe("UiDrawListSystem", () => {
         };
         panelWith([stretched("ab", "start"), stretched("cd", "center"), stretched("ef", "end")], uiBox(TextColor.DEFAULT, "none"));
         expect(texts().map(command => [command.text, command.x])).toEqual([["ab", 0], ["cd", 4], ["ef", 8]]);
+    });
+
+    test("a text background is a one-row fill of exactly each drawn run, emitted just before it in the same clip", () => {
+        const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") =>
+            entityManager.createEntity(value, [uiText(value, {alignX, overflow, background: TextColor.RED}), fixedWidth(6)]);
+        panelWith([run("ab", "start"), run("cd", "center"), run("ef", "end"), run("abcdefgh", "start", "ellipsis")], uiBox(TextColor.DEFAULT, "none"));
+        const commands = drawn();
+        expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT]);
+        const texts = commands.filter(command => command.kind === UI_DRAW_TEXT);
+        expect(texts.map(command => [command.x, command.width])).toEqual([[0, 2], [2, 2], [4, 2], [0, 6]]);
+        for (let i = 0; i < commands.length; i += 2) {
+            const fill = commands[i], text = commands[i + 1];
+            expect([fill.x, fill.y, fill.width, fill.height, fill.color, fill.clip]).toEqual([text.x, text.y, text.width, 1, TextColor.RED, text.clip]);
+        }
+    });
+
+    test("a word-wrapped text with a background fills each line's run, and the default background emits no fill", () => {
+        panelWith([
+            entityManager.createEntity("wrapped", [uiText("one two three", {wrap: "word", background: TextColor.BLUE}), fixedWidth(9)]),
+            entityManager.createEntity("plain", [uiText("plain")]),
+        ], uiBox(TextColor.DEFAULT, "none"));
+        const commands = drawn();
+        expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_TEXT]);
+        expect(commands.filter(command => command.kind === UI_DRAW_FILL).map(fill => [fill.x, fill.y, fill.width])).toEqual([[0, 0, 7], [0, 1, 5]]);
     });
 
     test("word wrap breaks lines at the content width, one command per line", () => {
@@ -226,14 +278,23 @@ describe("UiDrawListSystem", () => {
     });
 
     test("roots draw in sort order, each command naming its root, and each root records its effective scale", () => {
-        const front = new UiRoot();
-        front.sortOrder = 1;
-        front.scale = DOUBLE_SCALE;
-        entityManager.createEntity("front", [front, uiText("front")]);
+        entityManager.createEntity("front", [sortedAt(1), scaled(DOUBLE_SCALE), uiText("front")]);
         attach(entityManager, root, [entityManager.createEntity("back", [uiText("back")])]);
         const commands = texts();
         expect(commands.map(command => [command.text, command.root])).toEqual([["back", 0], ["front", 1]]);
         expect(world.resources.get(UiDrawList).rootScales).toEqual([1, DOUBLE_SCALE]);
+    });
+
+    test("roots of equal sort order draw in hierarchy order, siblings in Children order and scene roots in creation order", () => {
+        labelsUnderGroups();
+        expect(texts().map(command => command.text)).toEqual(["early", "late", "lone"]);
+    });
+
+    test("sort order comes before hierarchy order, and SceneRootOrder reorders the scene roots", () => {
+        const {first, second, early} = labelsUnderGroups();
+        entityManager.addComponent(early, sortedAt(1));
+        setSceneRootOrder(world, [second, root, first]);
+        expect(texts().map(command => command.text)).toEqual(["lone", "late", "early"]);
     });
 
     test("the list keeps its version while nothing changes and rebuilds when a box or text does", () => {
@@ -258,6 +319,7 @@ describe("UiDrawListSystem", () => {
         const box = uiBox(TextColor.BLUE, "single", TextColor.WHITE);
         box.hoveredBackground = TextColor.GREEN;
         box.hoveredBorderColor = TextColor.YELLOW;
+        createSystems(world, UI_INPUT_SYSTEMS);
         const panel = panelWith([], box);
         entityManager.addComponent(panel, new UiInteractable());
         const input = world.resources.getOrCreate(Input);
@@ -276,7 +338,7 @@ describe("UiDrawListSystem", () => {
     });
 
     test("a new scale rule lays the roots out again at the scale it returns", () => {
-        root = entityManager.createEntity("scaled", [new UiRoot(), uiText("x")]);
+        root = entityManager.createEntity("scaled", [uiText("x")]);
         world.step();
         world.resources.get(UiScaleSnapping).use({...REQUESTED_UI_SCALE_RULE, effectiveScale: () => DOUBLE_SCALE});
         world.step();

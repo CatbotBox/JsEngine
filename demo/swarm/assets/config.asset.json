@@ -3,6 +3,9 @@
   "version": 1,
   "type": "SwarmConfig",
   "fields": {
+    "pilotName": "ACE",
+    "uiScale": 1,
+    "smoothText": true,
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -105,11 +108,10 @@
       ]
     },
     "hud": {
-      "statusFormat": "SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
+      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
       "fpsAverageFrames": 30,
-      "panelPaddingColumns": 2,
       "title": {
         "lines": [
           "S W A R M",

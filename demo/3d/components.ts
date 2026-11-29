@@ -24,6 +24,7 @@ export class ModelGridSlot extends Component {
 export class Demo3dHud extends Component {
     public static readonly category = DEMO_3D_CATEGORY;
 
+    public hud: Entity = NULL_ENTITY;
     public preview: Entity = NULL_ENTITY;
     public entityCounter: Entity = NULL_ENTITY;
     public fpsCounter: Entity = NULL_ENTITY;
