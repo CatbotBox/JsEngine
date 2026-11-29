@@ -42,12 +42,12 @@ swarm/pixels late ticks=301 frames=301 sha1=a4a33d6588a534de256c957fbfb91209c9c2
 3d/pixels hud ticks=10 frames=10 sha1=74be723963980f13f061feb01d5f134b2856b662
 3d/pixels reload ticks=9 frames=9 sha1=418ee1f262e72497669f088a310301f224bbd02b
 3d/pixels idle ticks=20 frames=20 sha1=5274fd403f1e7de2de5780f4f14085805c01764c
-widgets/cells start ticks=6 frames=4 sha1=76ccb8efb783a58764a1ddf90945d0edfd0747b8
+widgets/cells start ticks=6 frames=4 sha1=47b93f59366a27483dcad7e4a60b8c989d04a01e
 widgets/cells keys ticks=24 frames=8 sha1=51fc8f3bef2cafa0d08ed91397866387d45b11d4
 widgets/cells jumps ticks=9 frames=3 sha1=31467abf1ef5a222d407d42a55136cb5bb07e379
 widgets/cells pointer ticks=13 frames=6 sha1=51b8a4782427ed0135deaa7592cbe84075d3ec60
 widgets/cells all ticks=13 frames=1 sha1=9d198089022cbd5153f71279aa2cbaf16191de39
-widgets/pixels start ticks=6 frames=5 sha1=c4f200db47dab0ddc0a2e252e140f6997dcd1e66
+widgets/pixels start ticks=6 frames=5 sha1=0a79b2fa55cd3ef122fa81adda2dbf955177f3d1
 widgets/pixels keys ticks=24 frames=24 sha1=f6194424bf58d858521f8a49729e5616adeeae85
 widgets/pixels jumps ticks=9 frames=9 sha1=f9a4850e33bc628e63bfb7fd3171e4ed840948a1
 widgets/pixels pointer ticks=13 frames=13 sha1=2de8a00b70094de8cec903e5001f876b02469af3

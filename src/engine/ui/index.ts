@@ -100,6 +100,7 @@ export type {ListSelection, SelectableRows, SelectionModifiers} from "./selectio
 export {UiList, DEFAULT_LIST_OVERSCAN_ROWS, DEFAULT_LIST_ROW_HEIGHT_UNITS, UI_LIST_SELECTION_MODES} from "./uiList";
 export type {UiListSelectionMode} from "./uiList";
 export {UiListRow} from "./uiListRow";
+export {UiListSpacer} from "./uiListSpacer";
 export {UiListSelection, includesRow, NO_LIST_ROWS} from "./uiListSelection";
 export {UiListState} from "./uiListState";
 export {UiListStyle, UI_LIST_ROW_COLOR_KEYS} from "./uiListStyle";
@@ -312,6 +313,7 @@ export {
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_LIST_ROW_SCHEMA_ENTRY,
+    UI_LIST_SPACER_SCHEMA_ENTRY,
     UI_LIST_SCHEMA_ENTRY,
     UI_LIST_SELECTION_SCHEMA_ENTRY,
     UI_LIST_STATE_SCHEMA_ENTRY,

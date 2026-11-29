@@ -67,6 +67,7 @@ import {UiTooltip} from "../ui/uiTooltip";
 import {UiHitTest} from "../ui/uiHitTest";
 import {UiList} from "../ui/uiList";
 import {UiListRow} from "../ui/uiListRow";
+import {UiListSpacer} from "../ui/uiListSpacer";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -241,7 +242,6 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiScroll = new UiScroll();
     uiScroll.scrollY = 4;
     uiScroll.axes = "both";
-    uiScroll.virtualContentHeight = 40;
     const uiBox = new UiBox();
     uiBox.background = TextColor.BLUE;
     uiBox.border = "double";
@@ -337,7 +337,9 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiList.focusedSelectedRowBackground = TextColor.GREEN;
     const uiListRow = new UiListRow();
     uiListRow.list = root;
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiListSpacer = new UiListSpacer();
+    uiListSpacer.list = root;
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

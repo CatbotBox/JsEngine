@@ -16,6 +16,7 @@ import {PrefabAsset} from "../scene/prefabAsset";
 import {prefabSpawnerOf} from "../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
+import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
@@ -28,6 +29,7 @@ import type {UiListLabelProvider} from "./uiListLabels";
 import {UiListRow} from "./uiListRow";
 import {scrollToListRow, selectListRow, selectListRows} from "./uiListSelecting";
 import {UiListSelection} from "./uiListSelection";
+import {UiListSpacer} from "./uiListSpacer";
 import {UI_LIST_SYSTEMS} from "./uiListSystems";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
@@ -198,10 +200,10 @@ describe("UiListSystem", () => {
             settle();
         });
 
-        test("a list pools rows for its viewport plus overscan, places each at its index times the row height, and declares the virtual content height", () => {
+        test("a list pools rows for its viewport plus overscan, places each at its index times the row height, and scrolls over every row", () => {
             expect([poolSize(), shownRows()]).toEqual([DEFAULT_POOL, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]);
             expect(rowRect(3)).toEqual({x: 0, y: 3, width: LIST_WIDTH - 1, height: 1});
-            expect([scrollOf().virtualContentHeight, scrollOf().contentHeight]).toEqual([ROW_COUNT, ROW_COUNT]);
+            expect([scrollOf().contentWidth, scrollOf().contentHeight]).toEqual([LIST_WIDTH, ROW_COUNT]);
             expect(scrollOf().verticalTrackLength).toBe(VIEWPORT_ROWS);
         });
 
@@ -244,10 +246,20 @@ describe("UiListSystem", () => {
             expect(poolSize()).toBe(DEFAULT_POOL);
         });
 
-        test("destroying the list destroys its rows", () => {
+        test("destroying the list destroys its rows and its spacer", () => {
             entityManager.destroyEntity(names);
             settle();
             expect(new EntityQuery(world, [UiListRow]).entityCountIncludingDisabled()).toBe(0);
+            expect(new EntityQuery(world, [UiSize]).entityCountIncludingDisabled()).toBe(0);
+        });
+
+        test("a leftover spacer from a saved scene is destroyed instead of doubling the scroll extent", () => {
+            const leftover = Object.assign(new UiListSpacer(), {list: names});
+            const leftoverSize = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: 0, height: ROW_COUNT});
+            entityManager.createEntity("names.spacer", [leftover, leftoverSize, new Parent(names)]);
+            settle();
+            expect(new EntityQuery(world, [UiListSpacer]).entityCountIncludingDisabled()).toBe(1);
+            expect(scrollOf().contentHeight).toBe(ROW_COUNT);
         });
 
         test("scrolling a 10 000-row list from top to bottom keeps the pool the same rows and the same size", () => {
