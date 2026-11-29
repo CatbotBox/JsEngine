@@ -5,20 +5,24 @@ import {PointerButton} from "../input/pointerButton";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import {PrefabSpawner} from "../scene/prefabSpawner";
 import {Parent} from "../translation/parent";
+import {PLAIN_CLICK} from "./selection/listSelection";
+import type {SelectionModifiers} from "./selection/listSelection";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEventOfType} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
+import {holdsFocusWithin} from "./uiFocusWithin";
 import {destroyUiHierarchy} from "./uiHierarchyClose";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiLayout} from "./uiLayout";
-import {UiList} from "./uiList";
+import {UI_LIST_SELECTION_MODES, UiList} from "./uiList";
 import {UiListKeys} from "./uiListKeys";
 import {UiListRow} from "./uiListRow";
 import {UiListRowPool} from "./uiListRowPool";
+import {listRowUnder} from "./uiListRowUnder";
 import {UiListSpacer} from "./uiListSpacer";
 import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pooledRowCount} from "./uiListRows";
 import {activateListRow, clickListRow, fitListSelection, listSelectionFits, selectionModifiersFrom} from "./uiListSelecting";
@@ -30,9 +34,10 @@ import {UiRect} from "./uiRect";
 import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
 import {UI_LIST_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTreeIndex} from "./uiTreeIndex";
 
 const UNNAMED_LIST = "list";
 const ROW_NAME_SUFFIX = ".row";
@@ -43,6 +48,7 @@ const ROW_WIDTH_WEIGHT = 1;
 const NEVER_SWEPT = -1;
 const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
+const SINGLE_ROW = 1;
 
 const LIST_COMPONENTS = {
     read: {list: UiList, rect: UiRect, selection: UiListSelection, state: UiListState},
@@ -126,6 +132,8 @@ export class UiListSystem extends System {
     private readonly _placingPools: UiListRowPool[] = [];
     private _keys!: UiListKeys;
     private _focused: Entity = NULL_ENTITY;
+    private _focusVisible = false;
+    private _tree: UiTreeIndex | undefined;
     private _sweptListCount = NEVER_SWEPT;
     private _sweptRowCount = NEVER_SWEPT;
     private _sweptSpacerCount = NEVER_SWEPT;
@@ -158,7 +166,10 @@ export class UiListSystem extends System {
         this._keys.advanceClock(this.world.time.deltaTimeMs);
         this.applyPointerEvents();
         this.sweep();
-        this._focused = this.world.resources.getOrCreate(UiFocus).focused;
+        const focus = this.world.resources.getOrCreate(UiFocus);
+        this._focused = focus.focused;
+        this._focusVisible = focus.focusVisible;
+        this._tree = this.world.resources.tryGet(UiTreeIndex);
         this._placingPools.length = 0;
         this._lists.stream(LIST_COMPONENTS, LIST_OPTIONS).consume(({entity, list, rect, selection, state, box, layout, interactable, scroll}) => {
             if (interactable !== undefined && !interactable.press) this.entityManager.getComponent<UiInteractable>(entity, UiInteractable)!.press = true;
@@ -177,12 +188,23 @@ export class UiListSystem extends System {
             this.fitSpacer(entity, pool, rowCount * rowHeight);
             const pooled = pooledRowCount(rowCount, rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
             const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
-            pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, this._focused === entity);
+            const focused = holdsFocusWithin(this._tree, entity, this._focused);
+            this.showFocusWithin(entity, focused);
+            pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, focused);
             if (pool.rows.length < pooled) this.spawnRows(entity, pool);
             if (pool.placing) this._placingPools.push(pool);
             return changed ? undefined : Unchanged;
         });
         if (this._placingPools.length > 0) this.placeRows();
+    }
+
+    private showFocusWithin(list: Entity, focused: boolean): void {
+        if (list === this._focused) return;
+        const state = this.entityManager.getComponent<UiState>(list, UiState);
+        if (state === undefined) return;
+        const shownFocus = this._focusVisible ? UI_STATE_FOCUSED | UI_STATE_FOCUS_VISIBLE : UI_STATE_FOCUSED;
+        const bits = (state.bits & ~UI_FOCUS_STATE_BITS) | (focused ? shownFocus : NO_UI_STATE);
+        if (bits !== state.bits) state.bits = bits;
     }
 
     private poolOf(list: Entity): UiListRowPool {
@@ -272,31 +294,55 @@ export class UiListSystem extends System {
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
             if (event.type === "press" && event.button === PointerButton.Left) this.pressRow(event);
+            else if (event.type === "release" && event.button === PointerButton.Left) this.releaseRow(event);
             else if (event.type === "doubleClick" && event.button === PointerButton.Left) this.activateRow(event);
         }
     }
 
     private pressRow(event: UiEventOfType<"press">): void {
+        const entityManager = this.entityManager;
+        const state = entityManager.exists(event.target) ? entityManager.getComponent<UiListState>(event.target, UiListState) : undefined;
+        if (state !== undefined && state.pendingPress !== NO_ROW_INDEX) state.pendingPress = NO_ROW_INDEX;
         const index = this.acceptingRowIndex(event.target, event.origin);
-        if (index !== NO_ROW_INDEX) clickListRow(this.world, event.target, index, selectionModifiersFrom(event), event.origin, event.x, event.y);
+        if (index === NO_ROW_INDEX) return;
+        const modifiers = selectionModifiersFrom(event);
+        if (state !== undefined && this.keepsSelectionUntilRelease(event.target, index, modifiers)) {
+            state.pendingPress = index;
+            return;
+        }
+        clickListRow(this.world, event.target, index, modifiers, event.origin, event.x, event.y);
+    }
+
+    private keepsSelectionUntilRelease(list: Entity, index: number, modifiers: SelectionModifiers): boolean {
+        const entityManager = this.entityManager;
+        const plain = !modifiers.toggle && !modifiers.extend;
+        const selection = entityManager.getComponent<UiListSelection>(list, UiListSelection);
+        const multiSelected = entityManager.getComponent<UiList>(list, UiList)?.selection === UI_LIST_SELECTION_MODES.multi && selection !== undefined && selection.selected.length > SINGLE_ROW;
+        return plain && multiSelected && selection.isSelected(index);
+    }
+
+    private releaseRow(event: UiEventOfType<"release">): void {
+        const entityManager = this.entityManager;
+        const state = entityManager.exists(event.target) ? entityManager.getComponent<UiListState>(event.target, UiListState) : undefined;
+        if (state === undefined || state.pendingPress === NO_ROW_INDEX) return;
+        const dragOwnerResolvesPress = entityManager.getComponent<UiInteractable>(event.target, UiInteractable)?.drag === true;
+        if (dragOwnerResolvesPress) return;
+        const index = state.pendingPress;
+        state.pendingPress = NO_ROW_INDEX;
+        clickListRow(this.world, event.target, index, PLAIN_CLICK, event.origin, event.x, event.y);
     }
 
     private activateRow(event: UiEventOfType<"doubleClick">): void {
         const index = this.acceptingRowIndex(event.target, event.origin);
-        if (index !== NO_ROW_INDEX) activateListRow(this.world, event.target, index, event.origin, event.x, event.y);
+        const activates = index !== NO_ROW_INDEX && this.entityManager.getComponent<UiListState>(event.target, UiListState)?.doubleClickActivates !== false;
+        if (activates) activateListRow(this.world, event.target, index, event.origin, event.x, event.y);
     }
 
     private acceptingRowIndex(list: Entity, origin: Entity): number {
         const entityManager = this.entityManager;
         if (!entityManager.exists(list) || !entityManager.hasComponent(list, UiList) || !acceptsUiInput(entityManager, list)) return NO_ROW_INDEX;
-        const tree = this.world.resources.tryGet(UiTreeIndex);
-        if (tree === undefined) return NO_ROW_INDEX;
-        const listNode = tree.indexOf(list);
-        for (let node = tree.indexOf(origin); node !== NOT_IN_TREE && node !== NO_PARENT_INDEX && node !== listNode; node = tree.parentIndex[node]) {
-            const row = entityManager.getComponent<UiListRow>(tree.entities[node], UiListRow);
-            if (row !== undefined && row.list === list) return row.index;
-        }
-        return NO_ROW_INDEX;
+        const row = listRowUnder(this.world, list, origin);
+        return row === NULL_ENTITY ? NO_ROW_INDEX : entityManager.getComponent<UiListRow>(row, UiListRow)!.index;
     }
 
     private sweep(): void {

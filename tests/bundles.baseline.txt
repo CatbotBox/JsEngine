@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 242 modules, 287568 bytes minified
+demo/2d terminal cells main: 242 modules, 290277 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -275,7 +275,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 238 modules, 281069 bytes minified
+demo/2d web cells worker: 238 modules, 281206 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -534,7 +534,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 240 modules, 280812 bytes minified
+demo/2d web pixels worker: 240 modules, 280947 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -795,7 +795,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 269 modules, 331721 bytes minified
+demo/2d web gpu worker: 269 modules, 331862 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1065,7 +1065,7 @@ demo/2d web gpu worker: 269 modules, 331721 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 277 modules, 373594 bytes minified
+demo/3d terminal cells main: 277 modules, 376286 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1376,7 +1376,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 273 modules, 366874 bytes minified
+demo/3d web cells worker: 273 modules, 366994 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1670,7 +1670,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 275 modules, 366269 bytes minified
+demo/3d web pixels worker: 275 modules, 366389 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1966,7 +1966,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 310 modules, 443715 bytes minified
+demo/3d web gpu worker: 310 modules, 443835 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2277,7 +2277,7 @@ demo/3d web gpu worker: 310 modules, 443715 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 361 modules, 411989 bytes minified
+demo/swarm terminal cells main: 361 modules, 415466 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2672,7 +2672,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 357 modules, 405473 bytes minified
+demo/swarm web cells worker: 357 modules, 406378 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3050,7 +3050,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 360 modules, 405720 bytes minified
+demo/swarm web pixels worker: 360 modules, 406625 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3431,7 +3431,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 390 modules, 456932 bytes minified
+demo/swarm web gpu worker: 390 modules, 457837 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3822,9 +3822,10 @@ demo/swarm web gpu worker: 390 modules, 456932 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 284 modules, 335463 bytes minified
+demo/widgets terminal cells main: 317 modules, 375073 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
+  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.terminal.ts
   demo/widgets/generated/schemas.cells.ts
@@ -3993,6 +3994,8 @@ demo/widgets terminal cells main: 284 modules, 335463 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
@@ -4002,14 +4005,25 @@ demo/widgets terminal cells main: 284 modules, 335463 bytes minified
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDragDrop.ts
+  src/engine/ui/uiDragDropCancel.ts
+  src/engine/ui/uiDragDropKeys.ts
+  src/engine/ui/uiDragDropSystem.ts
+  src/engine/ui/uiDragDropSystems.ts
+  src/engine/ui/uiDraggable.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropIndicatorDrawer.ts
+  src/engine/ui/uiDropTarget.ts
+  src/engine/ui/uiDropValidators.ts
   src/engine/ui/uiDropdownStyle.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHierarchyClose.ts
@@ -4032,6 +4046,7 @@ demo/widgets terminal cells main: 284 modules, 335463 bytes minified
   src/engine/ui/uiListLookSystem.ts
   src/engine/ui/uiListRow.ts
   src/engine/ui/uiListRowPool.ts
+  src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
@@ -4088,7 +4103,25 @@ demo/widgets terminal cells main: 284 modules, 335463 bytes minified
   src/engine/ui/uiTheme.ts
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
+  src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -4140,9 +4173,10 @@ demo/widgets web cells page: 21 modules, 31358 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 280 modules, 328950 bytes minified
+demo/widgets web cells worker: 313 modules, 365988 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
+  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-cells.worker.ts
   demo/widgets/generated/schemas.cells.ts
@@ -4311,6 +4345,8 @@ demo/widgets web cells worker: 280 modules, 328950 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
@@ -4320,14 +4356,25 @@ demo/widgets web cells worker: 280 modules, 328950 bytes minified
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDragDrop.ts
+  src/engine/ui/uiDragDropCancel.ts
+  src/engine/ui/uiDragDropKeys.ts
+  src/engine/ui/uiDragDropSystem.ts
+  src/engine/ui/uiDragDropSystems.ts
+  src/engine/ui/uiDraggable.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropIndicatorDrawer.ts
+  src/engine/ui/uiDropTarget.ts
+  src/engine/ui/uiDropValidators.ts
   src/engine/ui/uiDropdownStyle.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHierarchyClose.ts
@@ -4350,6 +4397,7 @@ demo/widgets web cells worker: 280 modules, 328950 bytes minified
   src/engine/ui/uiListLookSystem.ts
   src/engine/ui/uiListRow.ts
   src/engine/ui/uiListRowPool.ts
+  src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
@@ -4406,7 +4454,25 @@ demo/widgets web cells worker: 280 modules, 328950 bytes minified
   src/engine/ui/uiTheme.ts
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
+  src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -4441,9 +4507,10 @@ demo/widgets web pixels page: 19 modules, 23479 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 283 modules, 329244 bytes minified
+demo/widgets web pixels worker: 316 modules, 366282 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
+  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-pixels.worker.ts
   demo/widgets/generated/schemas.pixels.ts
@@ -4615,6 +4682,8 @@ demo/widgets web pixels worker: 283 modules, 329244 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
@@ -4624,14 +4693,25 @@ demo/widgets web pixels worker: 283 modules, 329244 bytes minified
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDragDrop.ts
+  src/engine/ui/uiDragDropCancel.ts
+  src/engine/ui/uiDragDropKeys.ts
+  src/engine/ui/uiDragDropSystem.ts
+  src/engine/ui/uiDragDropSystems.ts
+  src/engine/ui/uiDraggable.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropIndicatorDrawer.ts
+  src/engine/ui/uiDropTarget.ts
+  src/engine/ui/uiDropValidators.ts
   src/engine/ui/uiDropdownStyle.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHierarchyClose.ts
@@ -4654,6 +4734,7 @@ demo/widgets web pixels worker: 283 modules, 329244 bytes minified
   src/engine/ui/uiListLookSystem.ts
   src/engine/ui/uiListRow.ts
   src/engine/ui/uiListRowPool.ts
+  src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
@@ -4710,7 +4791,25 @@ demo/widgets web pixels worker: 283 modules, 329244 bytes minified
   src/engine/ui/uiTheme.ts
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
+  src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
@@ -4745,9 +4844,10 @@ demo/widgets web gpu page: 19 modules, 22992 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 313 modules, 380410 bytes minified
+demo/widgets web gpu worker: 346 modules, 417484 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
+  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-gpu.worker.ts
   demo/widgets/generated/schemas.gpu.ts
@@ -4948,6 +5048,8 @@ demo/widgets web gpu worker: 313 modules, 380410 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
@@ -4957,14 +5059,25 @@ demo/widgets web gpu worker: 313 modules, 380410 bytes minified
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
   src/engine/ui/uiDisplaySettings.ts
+  src/engine/ui/uiDragDrop.ts
+  src/engine/ui/uiDragDropCancel.ts
+  src/engine/ui/uiDragDropKeys.ts
+  src/engine/ui/uiDragDropSystem.ts
+  src/engine/ui/uiDragDropSystems.ts
+  src/engine/ui/uiDraggable.ts
   src/engine/ui/uiDrawList.ts
   src/engine/ui/uiDrawListSystem.ts
+  src/engine/ui/uiDropIndicatorDrawer.ts
+  src/engine/ui/uiDropTarget.ts
+  src/engine/ui/uiDropValidators.ts
   src/engine/ui/uiDropdownStyle.ts
   src/engine/ui/uiEntityContent.ts
+  src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
   src/engine/ui/uiHierarchyClose.ts
@@ -4987,6 +5100,7 @@ demo/widgets web gpu worker: 313 modules, 380410 bytes minified
   src/engine/ui/uiListLookSystem.ts
   src/engine/ui/uiListRow.ts
   src/engine/ui/uiListRowPool.ts
+  src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
@@ -5043,7 +5157,25 @@ demo/widgets web gpu worker: 313 modules, 380410 bytes minified
   src/engine/ui/uiTheme.ts
   src/engine/ui/uiToggleStyle.ts
   src/engine/ui/uiTooltipStyle.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
+  src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts

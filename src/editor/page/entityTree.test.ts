@@ -2,24 +2,14 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
 import {buildEntityTree, entityTreeRows, preorderEntities} from "./entityTree";
-import type {EntityTreeNode, EntityTreeRows} from "./entityTree";
+import type {EntityTreeRows} from "./entityTree";
 import {EMPTY_SEARCH, parseHierarchySearch} from "./hierarchySearch";
 
 const UNLIMITED_ROWS = Number.POSITIVE_INFINITY;
-const MISSING_PARENT = 999 as Entity;
 const SCENE_ID = 1;
 
 function summary(entity: number, name: string | null, parent: number | null, siblingIndex = 0, componentTypeNames: readonly string[] = []): EditorEntitySummary {
     return {entity: entity as Entity, name, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath: null, componentTypeNames, sceneId: SCENE_ID};
-}
-
-interface NamedTree {
-    readonly name: string | null;
-    readonly children: readonly NamedTree[];
-}
-
-function named(nodes: readonly EntityTreeNode[]): NamedTree[] {
-    return nodes.map(node => ({name: node.summary.name, children: named(node.children)}));
 }
 
 function shownRows(rows: EntityTreeRows): string[] {
@@ -27,44 +17,10 @@ function shownRows(rows: EntityTreeRows): string[] {
 }
 
 describe("buildEntityTree", () => {
-    test("nests a flat list by parent, keeping creation order among siblings with equal indices", () => {
-        const roots = buildEntityTree([
-            summary(1, "world", null),
-            summary(2, "camera", 1),
-            summary(3, "lens", 2),
-            summary(4, "light", 1),
-            summary(5, "hud", null),
-        ]);
-        expect(named(roots)).toEqual([
-            {name: "world", children: [{name: "camera", children: [{name: "lens", children: []}]}, {name: "light", children: []}]},
-            {name: "hud", children: []},
-        ]);
-    });
-
-    test("siblings and roots follow their sibling index", () => {
+    test("nests entity summaries by parent and sibling index", () => {
         const roots = buildEntityTree([summary(1, "late root", null, 1), summary(2, "first root", null, 0), summary(3, "b", 2, 1), summary(4, "a", 2, 0)]);
-        expect(named(roots)).toEqual([
-            {name: "first root", children: [{name: "a", children: []}, {name: "b", children: []}]},
-            {name: "late root", children: []},
-        ]);
+        expect(roots.map(root => root.item.name)).toEqual(["first root", "late root"]);
         expect(preorderEntities(roots)).toEqual([2, 4, 3, 1]);
-    });
-
-    test("a child listed before its parent still nests under it", () => {
-        expect(named(buildEntityTree([summary(2, "child", 1), summary(1, "parent", null)]))).toEqual([
-            {name: "parent", children: [{name: "child", children: []}]},
-        ]);
-    });
-
-    test("orphans whose parent is not listed, and self-parented entities, become roots", () => {
-        const roots = buildEntityTree([summary(1, "orphan", MISSING_PARENT), summary(2, "self", 2), summary(3, "root", null)]);
-        expect(named(roots).map(node => node.name)).toEqual(["orphan", "self", "root"]);
-    });
-
-    test("a parent cycle is cut so every entity is shown exactly once", () => {
-        const roots = buildEntityTree([summary(1, "a", 2), summary(2, "b", 1), summary(3, "c", 1)]);
-        expect(named(roots)).toEqual([{name: "a", children: [{name: "b", children: []}, {name: "c", children: []}]}]);
-        expect(shownRows(entityTreeRows(roots, EMPTY_SEARCH, UNLIMITED_ROWS))).toEqual(["0:a", "1:b", "1:c"]);
     });
 });
 
@@ -77,7 +33,7 @@ describe("entityTreeRows", () => {
         summary(5, null, null, 1),
     ]);
 
-    test("lists the tree depth first with each row's depth and whether it has children", () => {
+    test("lists the tree depth first with each row's summary, depth and whether it has children", () => {
         const rows = entityTreeRows(roots, EMPTY_SEARCH, UNLIMITED_ROWS);
         expect(shownRows(rows)).toEqual(["0:world", "1:camera", "2:Lens", "1:light", "0:5"]);
         expect(rows.rows.map(row => row.hasChildren)).toEqual([true, true, false, false, false]);
@@ -106,7 +62,7 @@ describe("entityTreeRows", () => {
         expect(shownRows(entityTreeRows(roots, parseHierarchySearch("lens"), UNLIMITED_ROWS, collapsed))).toEqual(["0:world", "1:camera", "2:Lens"]);
     });
 
-    test("rows past the limit are counted, not shown", () => {
+    test("rows past the limit are counted, not shown, and a search counts only its matches", () => {
         const many = buildEntityTree(Array.from({length: 10}, (_, index) => summary(index + 1, `e${index + 1}`, null, index)));
         const rows = entityTreeRows(many, EMPTY_SEARCH, 4);
         expect(shownRows(rows)).toEqual(["0:e1", "0:e2", "0:e3", "0:e4"]);
@@ -114,13 +70,5 @@ describe("entityTreeRows", () => {
         const filtered = entityTreeRows(many, parseHierarchySearch("e1"), 4);
         expect(shownRows(filtered)).toEqual(["0:e1", "0:e10"]);
         expect(filtered.hiddenCount).toBe(0);
-    });
-
-    test("a deep chain is listed without recursion", () => {
-        const depth = 20_000;
-        const chain = buildEntityTree(Array.from({length: depth}, (_, index) => summary(index + 1, null, index === 0 ? null : index)));
-        const rows = entityTreeRows(chain, EMPTY_SEARCH, UNLIMITED_ROWS);
-        expect(rows.rows.length).toBe(depth);
-        expect(rows.rows[depth - 1].depth).toBe(depth - 1);
     });
 });

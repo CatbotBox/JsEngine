@@ -17,7 +17,7 @@ import {prefabSpawnerOf} from "../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
 import {Parent} from "../translation/parent";
-import {UiBox} from "./uiBox";
+import {UiBox, uiBoxBorderColor} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -35,7 +35,9 @@ import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {NO_UI_STATE, UiState} from "./uiState";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
 import {builtInUiTheme} from "./uiTheme";
 import {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 
@@ -303,6 +305,23 @@ describe("UiListSystem", () => {
             expect(changes).toBe(4);
         });
 
+        test("a plain press on a row of a multi-selection keeps the selection until the release, which then selects only that row", () => {
+            selectListRows(world, names, [1, 2, 3]);
+            settle();
+            const rect = rowRect(2);
+            const x = rect.x + 1, y = rect.y + rect.height / 2;
+            frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            expect([selectionOf().selected, changes]).toEqual([[1, 2, 3], 0]);
+            frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            expect([selectionOf().selected, selectionOf().cursor, changes]).toEqual([[2], 2, 1]);
+            selectListRows(world, names, [1, 2, 3]);
+            settle();
+            press(2, CTRL);
+            expect(selectionOf().selected).toEqual([1, 3]);
+            press(4);
+            expect([selectionOf().selected, changes]).toEqual([[4], 3]);
+        });
+
         test("a press on the scrollbar pages without selecting, and a disabled list ignores presses and keys", () => {
             const x = LIST_WIDTH - 1, y = VIEWPORT_ROWS - 1;
             frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
@@ -441,6 +460,25 @@ describe("UiListSystem", () => {
                 .toEqual([style.focusedSelectedRowBackground, style.focusedSelectedRowBackground, style.cursorRowForeground, style.focusedSelectedRowForeground]);
             const cursorRow = component(entityManager, rowShowing(2), UiListRow);
             expect([cursorRow.selected, cursorRow.cursor, cursorRow.listFocused]).toEqual([true, true, true]);
+        });
+
+        test("the list shows its focused border while focus is anywhere inside it, and drops it once focus leaves", () => {
+            const border = Object.assign(new UiBox(), {border: "single", borderColor: TextColor.BRIGHT_BLACK, focusedBorderColor: TextColor.BRIGHT_WHITE});
+            entityManager.addComponent(names, border);
+            const fieldSize = {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: 1} as const;
+            const inner = entityManager.createEntity("inner", [new UiTextField(), Object.assign(new UiSize(), fieldSize), new Parent(names)]);
+            const outside = entityManager.createEntity("outside", [new UiTextField(), Object.assign(new UiSize(), fieldSize)]);
+            settle();
+            const borderColor = () => uiBoxBorderColor(component(entityManager, names, UiBox), component(entityManager, names, UiState).bits);
+            world.resources.get(UiFocus).focus(inner);
+            settle();
+            expect([borderColor(), component(entityManager, inner, UiState).focused]).toEqual([TextColor.BRIGHT_WHITE, true]);
+            world.resources.get(UiFocus).focus(names);
+            settle();
+            expect(borderColor()).toBe(TextColor.BRIGHT_WHITE);
+            world.resources.get(UiFocus).focus(outside);
+            settle();
+            expect([borderColor(), component(entityManager, names, UiState).bits]).toEqual([TextColor.BRIGHT_BLACK, NO_UI_STATE]);
         });
 
         test("a list's own colours win over the theme, and recycled rows repaint for the row they now hold", () => {

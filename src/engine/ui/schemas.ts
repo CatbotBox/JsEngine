@@ -9,9 +9,11 @@ import {UiBox} from "./uiBox";
 import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
 import {UiButtonStyle} from "./uiButtonStyle";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
+import {UiDraggable} from "./uiDraggable";
 import {UiDropdown} from "./uiDropdown";
 import {UiDropdownState} from "./uiDropdownState";
 import {UiDropdownStyle} from "./uiDropdownStyle";
+import {UI_DROP_ZONE_MODES, UiDropTarget} from "./uiDropTarget";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
@@ -46,6 +48,11 @@ import {UI_TOGGLE_LOOK_CHOICES, UiToggle} from "./uiToggle";
 import {UI_TOGGLE_LOOKS, UiToggleStyle} from "./uiToggleStyle";
 import {UiTooltip} from "./uiTooltip";
 import {UiTooltipStyle} from "./uiTooltipStyle";
+import {UI_TREE_THEME_RESOURCE_NAME, UiTreeTheme} from "./uiTreeTheme";
+import {UiTreeRename} from "./uiTreeRename";
+import {UiTreeView} from "./uiTreeView";
+import {UiTreeViewRow} from "./uiTreeViewRow";
+import {UiTreeViewState} from "./uiTreeViewState";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
@@ -231,6 +238,43 @@ export const UI_LIST_SELECTION_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_LIST_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiListState, "UiListState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TREE_VIEW_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTreeView, "UiTreeView").integer("indentColumns").boolean("startCollapsed").string("search").boolean("renamable")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TREE_VIEW_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTreeViewState, "UiTreeViewState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TREE_VIEW_ROW_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTreeViewRow, "UiTreeViewRow").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TREE_RENAME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTreeRename, "UiTreeRename").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TREE_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DRAGGABLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDraggable, "UiDraggable").string("kind").string("data").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DROP_TARGET_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDropTarget, "UiDropTarget").textLines("accepts").enum("zones", UI_DROP_ZONE_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {

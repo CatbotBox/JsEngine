@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryUiHost} from "../testing/memoryUiHost";
-import {EntityQuery, World} from "../core";
+import {EntityQuery, NULL_ENTITY, World} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
@@ -30,6 +30,7 @@ import {UiOffset} from "./uiOffset";
 import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS} from "./uiPointerNodes";
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
+import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
@@ -45,6 +46,7 @@ const DOUBLE_SCALE = 2;
 const FAR_FROM_UI = 30;
 const PAST_DOUBLE_CLICK_MS = DOUBLE_CLICK_MAX_INTERVAL_MS + 1;
 const NOTCH = 1;
+const CARD_SHIFT = 10;
 
 interface Interest {
     readonly click?: boolean;
@@ -452,6 +454,23 @@ describe("UiPointerSystem", () => {
         attach(entityManager, root, [button("late", {x: 0, y: 0, width: 5, height: 3})]);
         settle();
         expect(frame()).toEqual(["pointerEnter late"]);
+    });
+
+    test("a captured drag hears, without the pointer moving, that the node under the still pointer changed, and only once", () => {
+        const slider = button("slider", {x: 0, y: 0, width: 4, height: 1}, {drag: true});
+        const card = button("card", {x: 10, y: 0, width: 4, height: 1});
+        root = rootWith("root", {}, [slider, card]);
+        settle();
+        const sliderRect = component(entityManager, slider, UiRect), cardRect = component(entityManager, card, UiRect);
+        const cardX = cardRect.x + 1, cardY = cardRect.y;
+        frame(down(sliderRect.x + 1, sliderRect.y));
+        expect(frame(move(cardX, cardY))).toEqual(["pointerLeave slider", "pointerEnter card", "drag slider"]);
+        component(entityManager, card, UiOffset).x += CARD_SHIFT;
+        settle();
+        expect(frame()).toEqual(["pointerLeave card", "drag slider"]);
+        const drag = world.resources.get(UiEvents).of("drag")[0];
+        expect([drag.dx, drag.dy, drag.x, drag.y, drag.origin]).toEqual([0, 0, cardX, cardY, NULL_ENTITY]);
+        expect(frame()).toEqual([]);
     });
 
     test("within lists the events aimed at a node or its subtree", () => {

@@ -14,6 +14,10 @@ export class UiPopupKeys implements UiKeyHandler {
     public constructor(private readonly _world: World) {
     }
 
+    public ownerOf(focused: Entity): Entity {
+        return popupContaining(this._world, focused);
+    }
+
     public keyDown(event: KeyDownEvent, focused: Entity): boolean {
         if (!isPlainEscape(event)) return NOT_CONSUMED;
         const popupEntity = popupContaining(this._world, focused);

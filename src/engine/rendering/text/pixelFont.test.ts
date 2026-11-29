@@ -74,6 +74,44 @@ const HORIZONTAL_ELLIPSIS_ROWS = [
     "........",
 ];
 
+const RIGHT_POINTING_SMALL_TRIANGLE_ROWS = [
+    "........",
+    "........",
+    "........",
+    "........",
+    "..#.....",
+    "..##....",
+    "..###...",
+    "..####..",
+    "..####..",
+    "..###...",
+    "..##....",
+    "..#.....",
+    "........",
+    "........",
+    "........",
+    "........",
+];
+
+const DOWN_POINTING_SMALL_TRIANGLE_ROWS = [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    ".######.",
+    ".######.",
+    "..####..",
+    "..####..",
+    "...##...",
+    "...##...",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+];
+
 const HOLLOW_BOX_ROWS = [
     "........",
     ".######.",
@@ -137,6 +175,16 @@ describe("ASCII_PIXEL_FONT", () => {
 
     test("the horizontal ellipsis is three dots on the baseline with every row doubled", () => {
         expect(renderedRows(ASCII_PIXEL_FONT, "…".codePointAt(0)!)).toEqual(doubledRows(HORIZONTAL_ELLIPSIS_ROWS));
+    });
+
+    test("the small disclosure triangles are filled, centred in the cell and mirror-symmetric across their axis", () => {
+        const right = "▸".codePointAt(0)!, down = "▾".codePointAt(0)!;
+        expect([ASCII_PIXEL_FONT.hasGlyph(right), ASCII_PIXEL_FONT.hasGlyph(down)]).toEqual([true, true]);
+        const rightRows = renderedRows(ASCII_PIXEL_FONT, right), downRows = renderedRows(ASCII_PIXEL_FONT, down);
+        expect(rightRows).toEqual(RIGHT_POINTING_SMALL_TRIANGLE_ROWS);
+        expect(downRows).toEqual(DOWN_POINTING_SMALL_TRIANGLE_ROWS);
+        expect(rightRows).toEqual([...rightRows].reverse());
+        expect(downRows.map(row => row.split("").reverse().join(""))).toEqual(downRows);
     });
 
     test("rows outside the glyph are blank", () => {

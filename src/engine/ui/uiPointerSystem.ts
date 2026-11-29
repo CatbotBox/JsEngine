@@ -133,6 +133,7 @@ export class UiPointerSystem extends System {
     private _dragX = 0;
     private _dragY = 0;
     private _dragScale = DEFAULT_SCALE;
+    private _dragOverStale = false;
 
     private _lastClickTarget: Entity = NULL_ENTITY;
     private _lastClickButton: PointerButton = PointerButton.Left;
@@ -173,6 +174,7 @@ export class UiPointerSystem extends System {
         this._pressTargets.fill(NULL_ENTITY);
         this._clickTargets.fill(NULL_ENTITY);
         this._dragTarget = NULL_ENTITY;
+        this._dragOverStale = false;
         this._lastClickTarget = NULL_ENTITY;
     }
 
@@ -187,8 +189,9 @@ export class UiPointerSystem extends System {
         this._clockMs += this.world.time.deltaTimeMs;
         this._claimed = false;
         this._gameOwnedThisFrame = this._owner === "game";
-        if (this.refreshNodes() && this._pointerKnown) this.hover();
+        if (this.refreshNodes() && this._pointerKnown) this.rehover();
         this.applyInput(input);
+        if (this._dragOverStale) this.dragTo();
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
         if (this._claimed) input.claimPointer();
         if (this._statesDirty) this.writeStates();
@@ -290,6 +293,11 @@ export class UiPointerSystem extends System {
         this.dragTo();
     }
 
+    private rehover(): void {
+        this.hover();
+        this._dragOverStale = this._dragTarget !== NULL_ENTITY;
+    }
+
     private hover(): void {
         const tree = this._tree;
         const nodes = this._pointerNodes;
@@ -353,6 +361,7 @@ export class UiPointerSystem extends System {
     }
 
     private dragTo(): void {
+        this._dragOverStale = false;
         const target = this._dragTarget;
         if (target === NULL_ENTITY) return;
         const scale = this._dragScale;

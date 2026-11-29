@@ -16,6 +16,10 @@ export class UiModalKeys implements UiKeyHandler {
     public constructor(private readonly _world: World, private readonly _stack: UiModalStack) {
     }
 
+    public ownerOf(): Entity {
+        return this._stack.topmost;
+    }
+
     public keyDown(event: KeyDownEvent, focused: Entity): boolean {
         if (!isPlainEscape(event)) return NOT_CONSUMED;
         const topmost = this._stack.topmost;

@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, World} from "../core";
+import {createSystems, NULL_ENTITY, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -197,6 +197,28 @@ describe("UiKeyboardSystem", () => {
         expect(frame(tap(Key.Down))).toEqual(["keyDown editor"]);
         handlers.remove(handler);
         expect([frame(tap(Key.Up)), handled.length]).toEqual([["keyDown editor"], 1]);
+    });
+
+    test("within a band the handler whose owner holds focus most deeply asks first, and handlers without a focused owner keep their places", () => {
+        const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
+        const panel = node("panel", [], [editor]);
+        const page = root("page", [panel]);
+        world.step();
+        focusOn(editor);
+        const asked: string[] = [];
+        const handler = (name: string, owner: Entity | undefined): UiKeyHandler => ({
+            keyDown: () => {
+                asked.push(name);
+                return false;
+            },
+            ...(owner === undefined ? {} : {ownerOf: () => owner}),
+        });
+        const handlers = world.resources.getOrCreate(UiKeyHandlers);
+        for (const added of [handler("first", undefined), handler("page", page), handler("elsewhere", NULL_ENTITY), handler("panel", panel), handler("last", undefined), handler("editor", editor)]) {
+            handlers.addAfterTextField(added);
+        }
+        frame(tap(Key.Up));
+        expect(asked).toEqual(["first", "editor", "elsewhere", "panel", "last", "page"]);
     });
 
     test("a key handler that takes typed text claims the keyboard, and text it declines is left unclaimed", () => {
