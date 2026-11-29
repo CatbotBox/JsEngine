@@ -5,6 +5,7 @@ export {CapsuleCollider} from "./capsuleCollider";
 export {PhysicsBody} from "./physicsBody";
 export {BodyMotionType} from "./bodyMotionType";
 export {Trigger} from "./trigger";
+export {Sleeping} from "./sleeping";
 export {PhysicsSettings} from "./physicsSettings";
 export {PhysicsWorld} from "./physicsWorld";
 export type {ColliderGather} from "./colliderGather";
@@ -48,6 +49,7 @@ export {
     CAPSULE_COLLIDER_SCHEMA_ENTRY,
     PHYSICS_BODY_SCHEMA_ENTRY,
     PHYSICS_SETTINGS_SCHEMA_ENTRY,
+    SLEEPING_SCHEMA_ENTRY,
     SPHERE_COLLIDER_SCHEMA_ENTRY,
     TRIGGER_SCHEMA_ENTRY,
 } from "./schemas";

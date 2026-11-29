@@ -5,13 +5,17 @@ import {INERTIA_STRIDE, writeInverseInertiaAboutOrigin} from "./bodyInertia";
 
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
-const NO_FLAGS = 0, DYNAMIC_FLAG = 1, TRIGGER_FLAG = 2, TOUCHING_FLAG = 4;
+const NO_FLAGS = 0, DYNAMIC_FLAG = 1, TRIGGER_FLAG = 2, TOUCHING_FLAG = 4, TAGGED_FLAG = 8, SLEEP_ALLOWED_FLAG = 16, SLEEPING_FLAG = 32, PASSED_FLAG = 64;
+const FELL_ASLEEP_FLAG = 128;
 const STILL = 0;
 const IMMOVABLE = 0;
+const NO_DEFERRED_MASS = 0;
 const FIRST_SLOT = 0;
 
 export class SolverBodies {
     public slotEnd = 0;
+    public taggedCount = 0;
+    public sleepingCount = 0;
     public inverseMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public inverseInertia: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY * INERTIA_STRIDE);
     public velocityX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
@@ -25,6 +29,7 @@ export class SolverBodies {
     public originZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public friction: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public restitution: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    private deferredInertiaMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private flags: Uint8Array = new Uint8Array(INITIAL_SLOT_CAPACITY);
 
     public get capacity(): number {
@@ -47,7 +52,10 @@ export class SolverBodies {
         this.originZ.fill(STILL, FIRST_SLOT, slotEnd);
         this.friction.fill(DEFAULT_FRICTION, FIRST_SLOT, slotEnd);
         this.restitution.fill(NO_BOUNCE, FIRST_SLOT, slotEnd);
+        this.deferredInertiaMass.fill(NO_DEFERRED_MASS, FIRST_SLOT, slotEnd);
         this.flags.fill(NO_FLAGS, FIRST_SLOT, slotEnd);
+        this.taggedCount = 0;
+        this.sleepingCount = 0;
     }
 
     public setMaterial(slot: number, friction: number, restitution: number): void {
@@ -78,6 +86,17 @@ export class SolverBodies {
             this.inverseInertia, slot * INERTIA_STRIDE);
     }
 
+    public deferInverseInertia(slot: number, mass: number): void {
+        this.deferredInertiaMass[slot] = mass;
+    }
+
+    public writeDeferredInverseInertia(parts: ColliderParts, slots: OwnerSlots, slot: number, ignoreZ: boolean): void {
+        const mass = this.deferredInertiaMass[slot];
+        if (mass === NO_DEFERRED_MASS) return;
+        this.deferredInertiaMass[slot] = NO_DEFERRED_MASS;
+        this.writeInverseInertiaOfParts(parts, slots, slot, mass, ignoreZ);
+    }
+
     public makeDynamic(slot: number, inverseMass: number): void {
         this.inverseMass[slot] = inverseMass;
         this.flags[slot] |= DYNAMIC_FLAG;
@@ -103,6 +122,76 @@ export class SolverBodies {
         return (this.flags[slot] & TOUCHING_FLAG) !== NO_FLAGS;
     }
 
+    public markTagged(slot: number): void {
+        this.flags[slot] |= TAGGED_FLAG;
+        this.taggedCount++;
+    }
+
+    public clearTagged(slot: number): void {
+        if (!this.isTagged(slot)) return;
+        this.flags[slot] &= ~TAGGED_FLAG;
+        this.taggedCount--;
+    }
+
+    public isTagged(slot: number): boolean {
+        return (this.flags[slot] & TAGGED_FLAG) !== NO_FLAGS;
+    }
+
+    public markSleepAllowed(slot: number): void {
+        this.flags[slot] |= SLEEP_ALLOWED_FLAG;
+    }
+
+    public isSleepAllowed(slot: number): boolean {
+        return (this.flags[slot] & SLEEP_ALLOWED_FLAG) !== NO_FLAGS;
+    }
+
+    public markSleeping(slot: number): void {
+        if (this.isSleeping(slot)) return;
+        this.flags[slot] |= SLEEPING_FLAG;
+        this.sleepingCount++;
+    }
+
+    public clearSleeping(slot: number): void {
+        if (!this.isSleeping(slot)) return;
+        this.flags[slot] &= ~SLEEPING_FLAG;
+        this.sleepingCount--;
+    }
+
+    public isSleeping(slot: number): boolean {
+        return (this.flags[slot] & SLEEPING_FLAG) !== NO_FLAGS;
+    }
+
+    public isAwakeDynamic(slot: number): boolean {
+        return (this.flags[slot] & (DYNAMIC_FLAG | TRIGGER_FLAG | SLEEPING_FLAG)) === DYNAMIC_FLAG;
+    }
+
+    public markPassed(slot: number): void {
+        this.flags[slot] |= PASSED_FLAG;
+    }
+
+    public isPassed(slot: number): boolean {
+        return (this.flags[slot] & PASSED_FLAG) !== NO_FLAGS;
+    }
+
+    public isPassDue(slot: number): boolean {
+        return (this.flags[slot] & (DYNAMIC_FLAG | TRIGGER_FLAG | SLEEPING_FLAG | PASSED_FLAG)) === DYNAMIC_FLAG;
+    }
+
+    public stopAndMarkFellAsleep(slot: number): void {
+        this.setVelocity(slot, STILL, STILL, STILL);
+        this.setAngularVelocity(slot, STILL, STILL, STILL);
+        this.flags[slot] |= FELL_ASLEEP_FLAG;
+    }
+
+    public hasNewVelocity(slot: number): boolean {
+        return this.isDynamic(slot) && (this.flags[slot] & (TOUCHING_FLAG | FELL_ASLEEP_FLAG)) !== NO_FLAGS;
+    }
+
+    public moves(slot: number, planar: boolean): boolean {
+        if (this.velocityX[slot] !== STILL || this.velocityY[slot] !== STILL || this.angularZ[slot] !== STILL) return true;
+        return !planar && (this.velocityZ[slot] !== STILL || this.angularX[slot] !== STILL || this.angularY[slot] !== STILL);
+    }
+
     private grow(capacity: number): void {
         this.inverseMass = new Float64Array(capacity);
         this.inverseInertia = new Float64Array(capacity * INERTIA_STRIDE);
@@ -117,6 +206,7 @@ export class SolverBodies {
         this.originZ = new Float64Array(capacity);
         this.friction = new Float64Array(capacity);
         this.restitution = new Float64Array(capacity);
+        this.deferredInertiaMass = new Float64Array(capacity);
         this.flags = new Uint8Array(capacity);
     }
 }

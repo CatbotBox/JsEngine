@@ -6,6 +6,7 @@ import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
 import {aabbOverlapsAabb} from "../shapes/aabb";
 import {INERTIA_STRIDE, INERTIA_XX, INERTIA_XY, INERTIA_XZ, INERTIA_YX, INERTIA_YY, INERTIA_YZ, INERTIA_ZX, INERTIA_ZY, INERTIA_ZZ} from "./bodyInertia";
+import {BodySleep} from "./bodySleep";
 import {SolverBodies} from "./solverBodies";
 import {SolverContacts} from "./solverContacts";
 import {sortAscending} from "./sortAscending";
@@ -23,6 +24,8 @@ const GROWTH_FACTOR = 2;
 const INITIAL_CANDIDATE_CAPACITY = 64;
 const INITIAL_POINT_CAPACITY = 256;
 const INITIAL_MANIFOLD_CAPACITY = 64;
+const INITIAL_LATE_PASS_CAPACITY = 64;
+const BEFORE_PASSES = -1;
 const MISSING_SNAPSHOT = "ContactSolver: call beginTick(snapshot) before finding or solving contacts";
 const INVERSE_SQRT_THREE = 0.5773502691896257;
 const XY_TANGENT_MIN_ABS_NORMAL_X = INVERSE_SQRT_THREE;
@@ -137,6 +140,7 @@ function pushAlong(bodies: SolverBodies, rows: Float64Array, o: number, a: numbe
 
 export class ContactSolver {
     public readonly bodies = new SolverBodies();
+    public readonly sleep = new BodySleep(this.bodies);
     private current = new SolverContacts();
     private previous = new SolverContacts();
     private snapshotOrUndefined: OwnerSnapshot | undefined;
@@ -149,6 +153,9 @@ export class ContactSolver {
     private couplingRows: Float64Array = new Float64Array(INITIAL_MANIFOLD_CAPACITY * MAX_MANIFOLD_POINT_PAIRS);
     private readonly normalSpeeds = new Float64Array(MAX_MANIFOLD_POINTS);
     private readonly startImpulses = new Float64Array(MAX_MANIFOLD_POINTS);
+    private latePasses: Int32Array = new Int32Array(INITIAL_LATE_PASS_CAPACITY);
+    private latePassCount = 0;
+    private passPosition = BEFORE_PASSES;
 
     public get contacts(): SolverContacts {
         return this.current;
@@ -158,6 +165,7 @@ export class ContactSolver {
         this.snapshotOrUndefined = snapshot;
         this.planar = snapshot.ignoreZ;
         this.bodies.reset(snapshot.slots.slotEnd);
+        this.sleep.beginTick(snapshot);
     }
 
     public findContacts(): void {
@@ -168,9 +176,16 @@ export class ContactSolver {
         if (snapshot.version !== this.collectedVersion + 1) this.previous.clear();
         this.collectedVersion = snapshot.version;
         const bodies = this.bodies;
+        if (bodies.sleepingCount > 0) this.wakeSleepersTouchingMovingKinematics(snapshot);
         for (let slot = 0; slot < bodies.slotEnd; slot++) {
-            if (bodies.isDynamic(slot) && !bodies.isTrigger(slot)) this.collectOwnerContacts(snapshot, slot);
+            if (!bodies.isPassDue(slot)) continue;
+            this.passPosition = slot;
+            this.collectOwnerContacts(snapshot, slot);
         }
+        this.passPosition = bodies.slotEnd;
+        for (let k = 0; k < this.latePassCount; k++) if (bodies.isPassDue(this.latePasses[k])) this.collectOwnerContacts(snapshot, this.latePasses[k]);
+        this.latePassCount = 0;
+        this.passPosition = BEFORE_PASSES;
         this.current.warmStartFrom(this.previous);
     }
 
@@ -188,25 +203,72 @@ export class ContactSolver {
         return this.snapshotOrUndefined;
     }
 
-    private collectOwnerContacts(snapshot: OwnerSnapshot, slot: number): void {
+    private sortedCandidatesOf(snapshot: OwnerSnapshot, slot: number): number {
         const bounds = snapshot.slots.bounds, o = slot * AABB_STRIDE, bvh = snapshot.bvh;
         const count = bvh.candidatesInAabb(bounds[o + AABB_MIN_X], bounds[o + AABB_MIN_Y], bounds[o + AABB_MIN_Z],
             bounds[o + AABB_MAX_X], bounds[o + AABB_MAX_Y], bounds[o + AABB_MAX_Z]);
         if (count > this.candidates.length) this.candidates = new Int32Array(Math.max(count, this.candidates.length * GROWTH_FACTOR));
-        const candidates = this.candidates, found = bvh.candidates, bodies = this.bodies;
+        const candidates = this.candidates, found = bvh.candidates;
         for (let k = 0; k < count; k++) candidates[k] = found[k];
         sortAscending(candidates, count);
+        return count;
+    }
+
+    private collectOwnerContacts(snapshot: OwnerSnapshot, slot: number): void {
+        const bodies = this.bodies, count = this.sortedCandidatesOf(snapshot, slot), candidates = this.candidates;
+        bodies.markPassed(slot);
         for (let k = 0; k < count; k++) {
             const other = candidates[k];
-            if (other === slot || bodies.isTrigger(other) || (other < slot && bodies.isDynamic(other))) continue;
-            this.collideOwners(snapshot, slot, other);
+            if (other === slot || bodies.isTrigger(other) || bodies.isPassed(other)) continue;
+            if (!this.collideOwners(snapshot, slot, other)) continue;
+            bodies.markTouching(slot);
+            bodies.markTouching(other);
+            if (bodies.isSleeping(other)) this.wakeIslandOf(other);
         }
     }
 
-    private collideOwners(snapshot: OwnerSnapshot, a: number, b: number): void {
-        const trees = snapshot.partTreesInUse;
+    private wakeSleepersTouchingMovingKinematics(snapshot: OwnerSnapshot): void {
+        const bodies = this.bodies, planar = this.planar;
+        for (let slot = 0; slot < bodies.slotEnd && bodies.sleepingCount > 0; slot++) {
+            if (bodies.isDynamic(slot) || bodies.isTrigger(slot) || !bodies.moves(slot, planar)) continue;
+            this.wakeSleepersTouching(snapshot, slot);
+        }
+    }
+
+    private wakeSleepersTouching(snapshot: OwnerSnapshot, kinematic: number): void {
+        const bodies = this.bodies, count = this.sortedCandidatesOf(snapshot, kinematic), candidates = this.candidates;
+        for (let k = 0; k < count; k++) {
+            const other = candidates[k];
+            if (!bodies.isSleeping(other)) continue;
+            const touching = this.collideOwners(snapshot, kinematic, other);
+            this.current.clear();
+            if (touching) this.wakeIslandOf(other);
+        }
+    }
+
+    private wakeIslandOf(slot: number): void {
+        const sleep = this.sleep, firstWoken = sleep.wokenCount;
+        sleep.wakeIslandOf(slot);
+        for (let k = firstWoken; k < sleep.wokenCount; k++) {
+            const woken = sleep.wokenSlots[k];
+            if (woken < this.passPosition) this.queueLatePass(woken);
+        }
+    }
+
+    private queueLatePass(slot: number): void {
+        if (this.latePassCount === this.latePasses.length) {
+            const grown = new Int32Array(this.latePasses.length * GROWTH_FACTOR);
+            grown.set(this.latePasses);
+            this.latePasses = grown;
+        }
+        this.latePasses[this.latePassCount++] = slot;
+    }
+
+    private collideOwners(snapshot: OwnerSnapshot, a: number, b: number): boolean {
+        const trees = snapshot.partTreesInUse, before = this.current.count;
         if (trees !== undefined && (trees.isTreeOwner(a) || trees.isTreeOwner(b))) this.collideTreeOwners(snapshot, trees, a, b);
         else this.collidePartLists(snapshot, a, b);
+        return this.current.count > before;
     }
 
     private collideTreeOwners(snapshot: OwnerSnapshot, trees: OwnerPartTrees, a: number, b: number): void {
@@ -235,8 +297,6 @@ export class ContactSolver {
         const contacts = this.current, manifold = collidePartsInto(contacts.manifolds, parts, partA, parts, partB, this.planar);
         if (manifold === NO_MANIFOLD) return;
         contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
-        this.bodies.markTouching(a);
-        this.bodies.markTouching(b);
     }
 
     private collidePartLists(snapshot: OwnerSnapshot, a: number, b: number): void {
@@ -253,8 +313,6 @@ export class ContactSolver {
                 const manifold = collidePartsInto(manifolds, parts, partA, parts, partB, this.planar);
                 if (manifold === NO_MANIFOLD) continue;
                 contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
-                this.bodies.markTouching(a);
-                this.bodies.markTouching(b);
             }
         }
     }

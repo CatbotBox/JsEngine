@@ -45,6 +45,7 @@ import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {CapsuleCollider} from "../physics/capsuleCollider";
 import {PhysicsBody} from "../physics/physicsBody";
+import {Sleeping} from "../physics/sleeping";
 import {SphereCollider} from "../physics/sphereCollider";
 import {Trigger} from "../physics/trigger";
 import {PanCamera} from "../cameraControllers/2d/panCamera";
@@ -152,7 +153,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     flyCamera.minFovDegrees = 20;
     const root = em.createEntity("root", [
         new LocalPosition(10, -2, 3), rootRotation, new LocalScale(2, 3, 4), new LocalToWorld(), camera, fieldOfView, offset, panCamera, flyCamera,
-        new PhysicsBody(), new SphereCollider(1.25),
+        new PhysicsBody(), new SphereCollider(1.25), new Sleeping(),
     ]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);

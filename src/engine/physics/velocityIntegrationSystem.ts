@@ -12,6 +12,7 @@ import {PhysicsBody} from "./physicsBody";
 import {VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
+import {Sleeping} from "./sleeping";
 
 const UNDAMPED = 1;
 const NO_STEP_SECONDS = 0;
@@ -20,7 +21,7 @@ const SPIN_COLUMNS = {angular: AngularVelocity};
 type IntegrationSpan = ColumnSpan<"body" | "velocity" | "angular">;
 
 export class VelocityIntegrationSystem extends System {
-    private readonly movingBodies = this.createEntityQuery([PhysicsBody, Velocity]);
+    private readonly movingBodies = this.createEntityQuery([PhysicsBody, Velocity], [Sleeping]);
     private readonly defaultSettings = new PhysicsSettings();
     private stepOrUndefined: MotionStep | undefined;
     private stepSeconds = NO_STEP_SECONDS;

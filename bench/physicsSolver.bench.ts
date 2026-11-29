@@ -38,12 +38,15 @@ const GRID_SIDE = 32, GRID_BOXES = 1000, GRID_SPACING_UNITS = 2;
 const ROW_SPACING_UNITS = 2;
 const STACKS = 10, STACK_LEVELS = 10, STACK_SPACING_UNITS = 3, STACK_GAP_UNITS = 0.01;
 const RESTING_SETTLE_TICKS = 60, STACK_SETTLE_TICKS = 120;
+const WAKE_DROP_GAP_UNITS = 0.5, MAX_WAKE_WAIT_TICKS = 120;
 const OUTPUT_FILE = join(__dirname, "physicsSolver.out.txt");
 const MS_PER_SECOND = 1000;
 const SECONDS_DECIMALS = 1;
 const DRIFT_DECIMALS = 3;
-const NAME_COLUMN = 30, COUNT_COLUMN = 10;
+const NAME_COLUMN = 30, VARIANT_COLUMN = 10, COUNT_COLUMN = 10;
 const KEEP_Z = false, IGNORE_Z = true;
+const SLEEPING_OFF = false, SLEEPING_ON = true;
+const SLEEPING_VARIANTS: readonly boolean[] = [SLEEPING_OFF, SLEEPING_ON];
 
 interface Scene {
     readonly name: string;
@@ -62,7 +65,9 @@ interface Timers {
 
 interface SceneResult {
     readonly name: string;
+    readonly sleepingEnabled: boolean;
     readonly bodies: number;
+    readonly sleeping: number;
     readonly manifolds: number;
     readonly points: number;
     readonly tickMs: number;
@@ -88,6 +93,10 @@ function spawnBox(world: World, x: number, y: number, z: number, halfZ: number =
         new BoxCollider(HALF_UNIT, HALF_UNIT, halfZ), new Velocity(), new AngularVelocity(), new PhysicsBody()]);
 }
 
+function stackLevelY(level: number): number {
+    return HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS;
+}
+
 const RESTING_GRID: Scene = {
     name: "1000 boxes resting",
     ignoreZ: KEEP_Z,
@@ -109,7 +118,7 @@ const STACKED: Scene = {
         const tops: Entity[] = [];
         for (let stack = 0; stack < STACKS; stack++) {
             for (let level = 0; level < STACK_LEVELS; level++) {
-                const box = spawnBox(world, stack * STACK_SPACING_UNITS, HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, 0);
+                const box = spawnBox(world, stack * STACK_SPACING_UNITS, stackLevelY(level), 0);
                 if (level === STACK_LEVELS - 1) tops.push(box);
             }
         }
@@ -142,13 +151,15 @@ function runtimeLabel(): string {
     return bunVersion ? `bun ${bunVersion}` : `node ${process.version}`;
 }
 
-function newWorld(ignoreZ: boolean): World {
+function newWorld(ignoreZ: boolean, sleepingEnabled: boolean): World {
     const world = new World({platform: new MemoryPlatform()});
     world.getOrCreateSystem(FixedStepMotionSystem);
     createSystems(world, ANGULAR_MOTION_SYSTEMS);
     createSystems(world, PHYSICS_SYSTEMS);
     createSystems(world, RIGID_BODY_SYSTEMS);
-    world.resources.getOrCreate(PhysicsSettings).ignoreZ = ignoreZ;
+    const settings = world.resources.getOrCreate(PhysicsSettings);
+    settings.ignoreZ = ignoreZ;
+    settings.sleepingEnabled = sleepingEnabled;
     return world;
 }
 
@@ -172,6 +183,10 @@ function instrument(world: World, timers: Timers): ContactSolver {
     return solver;
 }
 
+function clearTimers(timers: Timers): void {
+    timers.tick = timers.group = timers.solver = timers.contacts = timers.solve = 0;
+}
+
 function horizontalDrift(world: World, tops: readonly Entity[], starts: readonly number[][]): number {
     let drift = 0;
     tops.forEach((top, k) => {
@@ -187,15 +202,21 @@ function dynamicBodyCount(solver: ContactSolver): number {
     return count;
 }
 
-function timeScene(scene: Scene, rounds: number): SceneResult {
-    const world = newWorld(scene.ignoreZ), tracked = scene.build(world);
+function sleepingBodyCount(solver: ContactSolver): number {
+    let count = 0;
+    for (let slot = 0; slot < solver.bodies.slotEnd; slot++) if (solver.bodies.isSleeping(slot)) count++;
+    return count;
+}
+
+function timeScene(scene: Scene, sleepingEnabled: boolean, rounds: number): SceneResult {
+    const world = newWorld(scene.ignoreZ, sleepingEnabled), tracked = scene.build(world);
     const starts = tracked.map(entity => Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz));
     const timers: Timers = {tick: 0, group: 0, solver: 0, contacts: 0, solve: 0};
     const solver = instrument(world, timers);
     for (let tick = 0; tick < scene.settleTicks; tick++) world.step(STEP_MS);
     const ticks: number[] = [], group: number[] = [], whole: number[] = [], contacts: number[] = [], solve: number[] = [];
     for (let round = 0; round < rounds; round++) {
-        timers.tick = timers.group = timers.solver = timers.contacts = timers.solve = 0;
+        clearTimers(timers);
         for (let tick = 0; tick < TICKS_PER_ROUND; tick++) world.step(STEP_MS);
         ticks.push(timers.tick / TICKS_PER_ROUND);
         group.push(timers.group / TICKS_PER_ROUND);
@@ -204,15 +225,50 @@ function timeScene(scene: Scene, rounds: number): SceneResult {
         solve.push(timers.solve / TICKS_PER_ROUND);
     }
     return {
-        name: scene.name, bodies: dynamicBodyCount(solver), manifolds: solver.contacts.count, points: solver.contacts.manifolds.pointTotal,
+        name: scene.name, sleepingEnabled, bodies: dynamicBodyCount(solver), sleeping: sleepingBodyCount(solver),
+        manifolds: solver.contacts.count, points: solver.contacts.manifolds.pointTotal,
         tickMs: median(ticks), groupMs: median(group), solverMs: median(whole), contactsMs: median(contacts), solveMs: median(solve), topDriftUnits: horizontalDrift(world, tracked, starts),
     };
 }
 
+function timeWakingTick(rounds: number): SceneResult {
+    const ticks: number[] = [], group: number[] = [], whole: number[] = [], contacts: number[] = [], solve: number[] = [];
+    let woken = 0, manifolds = 0, points = 0, bodies = 0;
+    for (let round = 0; round < rounds; round++) {
+        const world = newWorld(KEEP_Z, SLEEPING_ON);
+        STACKED.build(world);
+        const timers: Timers = {tick: 0, group: 0, solver: 0, contacts: 0, solve: 0};
+        const solver = instrument(world, timers);
+        for (let tick = 0; tick < STACK_SETTLE_TICKS; tick++) world.step(STEP_MS);
+        for (let stack = 0; stack < STACKS; stack++) spawnBox(world, stack * STACK_SPACING_UNITS, stackLevelY(STACK_LEVELS) + WAKE_DROP_GAP_UNITS, 0);
+        for (let tick = 0; tick < MAX_WAKE_WAIT_TICKS; tick++) {
+            clearTimers(timers);
+            world.step(STEP_MS);
+            if (solver.sleep.wokenCount === 0) continue;
+            woken = solver.sleep.wokenCount;
+            manifolds = solver.contacts.count;
+            points = solver.contacts.manifolds.pointTotal;
+            bodies = dynamicBodyCount(solver);
+            ticks.push(timers.tick);
+            group.push(timers.group);
+            whole.push(timers.solver);
+            contacts.push(timers.contacts);
+            solve.push(timers.solve);
+            break;
+        }
+    }
+    if (ticks.length < rounds) throw new Error("the dropped boxes did not wake the stacks");
+    return {
+        name: "drop on 10 stacks, wake tick", sleepingEnabled: SLEEPING_ON, bodies, sleeping: woken, manifolds, points,
+        tickMs: median(ticks), groupMs: median(group), solverMs: median(whole), contactsMs: median(contacts), solveMs: median(solve), topDriftUnits: 0,
+    };
+}
+
 function resultTable(results: readonly SceneResult[]): string[] {
-    const header = `${"scene".padEnd(NAME_COLUMN)}${"bodies".padStart(COUNT_COLUMN)}${"manifolds".padStart(COUNT_COLUMN)}${"points".padStart(COUNT_COLUMN)}`
-        + "    tick   group  solver contacts   solve  max drift";
-    return [header, ...results.map(result => `${result.name.padEnd(NAME_COLUMN)}${String(result.bodies).padStart(COUNT_COLUMN)}`
+    const header = `${"scene".padEnd(NAME_COLUMN)}${"sleeping".padStart(VARIANT_COLUMN)}${"bodies".padStart(COUNT_COLUMN)}${"asleep".padStart(COUNT_COLUMN)}`
+        + `${"manifolds".padStart(COUNT_COLUMN)}${"points".padStart(COUNT_COLUMN)}    tick   group  solver contacts   solve  max drift`;
+    return [header, ...results.map(result => `${result.name.padEnd(NAME_COLUMN)}${(result.sleepingEnabled ? "on" : "off").padStart(VARIANT_COLUMN)}`
+        + `${String(result.bodies).padStart(COUNT_COLUMN)}${String(result.sleeping).padStart(COUNT_COLUMN)}`
         + `${String(result.manifolds).padStart(COUNT_COLUMN)}${String(result.points).padStart(COUNT_COLUMN)}`
         + ` ${formatMs(result.tickMs)} ${formatMs(result.groupMs)} ${formatMs(result.solverMs)}  ${formatMs(result.contactsMs)} ${formatMs(result.solveMs)}  ${result.topDriftUnits.toFixed(DRIFT_DECIMALS).padStart(9)}`)];
 }
@@ -226,14 +282,17 @@ function main(): void {
         `median ms per tick over ${rounds} rounds of ${TICKS_PER_ROUND} ticks after settling; ${settings.solverIterations} solver iterations, ${TICKS_PER_SECOND} ticks per second`,
         "tick = World.step; group = whole physics group (membership, gather, broadphase, gravity, solver); solver = ContactSolverSystem;",
         "contacts = contact generation and warm-start matching; solve = prepare, warm start, iterations; max drift = largest horizontal move of a tracked box",
+        "asleep = bodies asleep during the last tick; wake tick = median over rounds of the tick where a box dropped on each sleeping stack wakes them (asleep = bodies woken)",
         "",
     ];
     console.log(lines.join("\n"));
-    const results = SCENES.map(scene => {
-        const result = timeScene(scene, rounds);
+    const results: SceneResult[] = [];
+    for (const scene of SCENES) {
+        for (const sleepingEnabled of SLEEPING_VARIANTS) results.push(timeScene(scene, sleepingEnabled, rounds));
         console.log(`timed ${scene.name}`);
-        return result;
-    });
+    }
+    results.push(timeWakingTick(rounds));
+    console.log("timed the waking tick");
     const table = resultTable(results);
     const elapsed = `total bench time ${((performance.now() - started) / MS_PER_SECOND).toFixed(SECONDS_DECIMALS)} s`;
     console.log(["", ...table, "", elapsed].join("\n"));
