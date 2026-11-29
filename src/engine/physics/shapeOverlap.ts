@@ -1,9 +1,10 @@
 import {AABB_STRIDE} from "../datatypes/aabb";
+import {shapeExtensionOf} from "./shapeExtensions";
 import {aabbOverlapsAabb, sphereOverlapsAabb} from "./shapes/aabb";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./shapes/box";
 import {boxOverlapsBox, sphereOverlapsBox} from "./shapes/boxOverlap";
 import {sphereOverlapsSphere} from "./shapes/sphere";
-import {SHAPE_AABB, SHAPE_SPHERE} from "./shapeRecords";
+import {FIRST_EXTENSION_SHAPE, SHAPE_AABB, SHAPE_SPHERE} from "./shapeRecords";
 import type {ShapeRecords} from "./shapeRecords";
 
 function spheresOverlap(a: ShapeRecords, ia: number, b: ShapeRecords, ib: number): boolean {
@@ -24,6 +25,7 @@ export function shapesOverlap(a: ShapeRecords, ia: number, b: ShapeRecords, ib: 
     const kindA = a.kind[ia], kindB = b.kind[ib];
     if (kindA === SHAPE_SPHERE && kindB === SHAPE_SPHERE) return spheresOverlap(a, ia, b, ib);
     if (!aabbOverlapsAabb(a.bounds, ia * AABB_STRIDE, b.bounds, ib * AABB_STRIDE)) return false;
+    if ((kindA | kindB) >= FIRST_EXTENSION_SHAPE) return shapeExtensionOf(kindA > kindB ? kindA : kindB).overlaps(a, ia, b, ib);
     if (kindA === SHAPE_SPHERE) return sphereOverlapsShape(a, ia, b, ib);
     if (kindB === SHAPE_SPHERE) return sphereOverlapsShape(b, ib, a, ia);
     if (kindA === SHAPE_AABB && kindB === SHAPE_AABB) return true;

@@ -43,6 +43,7 @@ import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
+import {CapsuleCollider} from "../physics/capsuleCollider";
 import {PhysicsBody} from "../physics/physicsBody";
 import {SphereCollider} from "../physics/sphereCollider";
 import {Trigger} from "../physics/trigger";
@@ -189,7 +190,8 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
     const sunAngles = new EulerAngles();
     sunAngles.radians = Vec3.alloc(0.7, -0.6, 0);
-    const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4)]);
+    const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4),
+        new CapsuleCollider(0.25, 0.75)]);
     const lampSprite = new Sprite(spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]));
     em.createEntity("lamp", [
         new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite, new AABBCollider(1, 2, 3),

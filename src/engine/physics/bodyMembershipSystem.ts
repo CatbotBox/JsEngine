@@ -2,12 +2,13 @@ import {ComponentType} from "../core/componentType";
 import type {Entity} from "../core/entity";
 import {ComponentLookup} from "../core/entityArchetype";
 import type {EntityArchetype} from "../core/entityArchetype";
+import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {System} from "../core/system";
 import {Velocity} from "../motion/velocity";
 import {Parent} from "../translation/parent";
-import type {AnyCT} from "../util/tokenUtils";
+import type {AnyCT, TokenOrCtor} from "../util/tokenUtils";
 import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
@@ -42,9 +43,8 @@ function hasPositiveFiniteMass(body: PhysicsBody): boolean {
 }
 
 export class BodyMembershipSystem extends System {
-    private readonly spheres = this.createEntityQuery([SphereCollider]);
-    private readonly aabbs = this.createEntityQuery([AABBCollider]);
-    private readonly boxes = this.createEntityQuery([BoxCollider]);
+    private readonly colliderTypes: TokenOrCtor[] = [SphereCollider, AABBCollider, BoxCollider];
+    private readonly colliders: EntityQuery<[TokenOrCtor]>[] = this.colliderTypes.map(colliderType => this.createEntityQuery([colliderType]));
     private readonly bodies = this.createEntityQuery([PhysicsBody]);
     private readonly parented = this.createEntityQuery([Parent]);
     private readonly bodyLookup = new ComponentLookup(this, PhysicsBody);
@@ -55,6 +55,7 @@ export class BodyMembershipSystem extends System {
     private readonly changedColliders: EntityStreamOptions = {structuralFilter: "additions"};
     private readonly changedBodies: EntityStreamOptions = {filterBlackList: [Velocity]};
     private owners: ColliderOwners | undefined;
+    private everyColliderDue = false;
 
     override systemGroup() {
         return PhysicsSystemGroup;
@@ -64,17 +65,24 @@ export class BodyMembershipSystem extends System {
         return BODY_MEMBERSHIP_PRIORITY;
     }
 
+    public addColliderType(colliderType: TokenOrCtor): void {
+        if (this.colliderTypes.includes(colliderType)) return;
+        this.colliderTypes.push(colliderType);
+        this.colliders.push(this.createEntityQuery([colliderType]));
+        this.everyColliderDue = true;
+    }
+
     onUpdate(): void {
         const since = this.lastUpdateStamp;
         const bodiesChanged = changedSince(this.bodies.archetypes, this.bodyType, since);
         if (bodiesChanged) this.checkChangedBodies(since);
         this.owners = this.world.resources.getOrCreate(ColliderOwners);
         const hierarchyChanged = bodiesChanged || changedSince(this.parented.archetypes, this.parentType, since);
-        const options = hierarchyChanged ? this.everyCollider : this.changedColliders;
+        const options = hierarchyChanged || this.everyColliderDue ? this.everyCollider : this.changedColliders;
+        this.everyColliderDue = false;
         this.changedColliders.filterLastUpdated = since;
-        this.spheres.stream({read: {collider: SphereCollider}, optional: HIERARCHY_COLUMNS}, options).consumeSpans(this.resolveOwners);
-        this.aabbs.stream({read: {collider: AABBCollider}, optional: HIERARCHY_COLUMNS}, options).consumeSpans(this.resolveOwners);
-        this.boxes.stream({read: {collider: BoxCollider}, optional: HIERARCHY_COLUMNS}, options).consumeSpans(this.resolveOwners);
+        const colliders = this.colliders, types = this.colliderTypes;
+        for (let k = 0; k < colliders.length; k++) colliders[k].stream({read: {collider: types[k]}, optional: HIERARCHY_COLUMNS}, options).consumeSpans(this.resolveOwners);
     }
 
     private checkChangedBodies(since: number): void {

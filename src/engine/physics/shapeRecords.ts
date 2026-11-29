@@ -10,6 +10,9 @@ import {COLUMN_X, COLUMN_Y, COLUMN_Z, columnLength, longestColumnLength} from ".
 
 export const SHAPE_SPHERE = 0, SHAPE_AABB = 1, SHAPE_BOX = 2;
 
+const BUILT_IN_SHAPE_BITS = 2;
+export const FIRST_EXTENSION_SHAPE = 1 << BUILT_IN_SHAPE_BITS;
+
 const GROWTH_FACTOR = 2;
 const HALF = 0.5;
 const NO_RADIUS = 0;

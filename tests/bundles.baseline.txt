@@ -893,7 +893,7 @@ demo/2d web gpu worker: 227 modules, 294656 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 298 modules, 403470 bytes minified
+demo/3d terminal cells main: 300 modules, 410234 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1033,6 +1033,7 @@ demo/3d terminal cells main: 298 modules, 403470 bytes minified
   src/engine/physics/contacts/contactManifolds.ts
   src/engine/physics/contacts/sphereContacts.ts
   src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerPartTrees.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
@@ -1043,6 +1044,7 @@ demo/3d terminal cells main: 298 modules, 403470 bytes minified
   src/engine/physics/physicsWorld.ts
   src/engine/physics/rigidBodySystems.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -1223,7 +1225,7 @@ demo/3d web cells page: 19 modules, 26140 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 294 modules, 396857 bytes minified
+demo/3d web cells worker: 296 modules, 403621 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1361,6 +1363,7 @@ demo/3d web cells worker: 294 modules, 396857 bytes minified
   src/engine/physics/contacts/contactManifolds.ts
   src/engine/physics/contacts/sphereContacts.ts
   src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerPartTrees.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
@@ -1371,6 +1374,7 @@ demo/3d web cells worker: 294 modules, 396857 bytes minified
   src/engine/physics/physicsWorld.ts
   src/engine/physics/rigidBodySystems.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -1536,7 +1540,7 @@ demo/3d web pixels page: 17 modules, 18264 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 295 modules, 397218 bytes minified
+demo/3d web pixels worker: 297 modules, 403983 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1675,6 +1679,7 @@ demo/3d web pixels worker: 295 modules, 397218 bytes minified
   src/engine/physics/contacts/contactManifolds.ts
   src/engine/physics/contacts/sphereContacts.ts
   src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerPartTrees.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
@@ -1685,6 +1690,7 @@ demo/3d web pixels worker: 295 modules, 397218 bytes minified
   src/engine/physics/physicsWorld.ts
   src/engine/physics/rigidBodySystems.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -1850,7 +1856,7 @@ demo/3d web gpu page: 17 modules, 17804 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 330 modules, 474651 bytes minified
+demo/3d web gpu worker: 332 modules, 481415 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2028,6 +2034,7 @@ demo/3d web gpu worker: 330 modules, 474651 bytes minified
   src/engine/physics/contacts/contactManifolds.ts
   src/engine/physics/contacts/sphereContacts.ts
   src/engine/physics/ownerOverlaps.ts
+  src/engine/physics/ownerPartTrees.ts
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
@@ -2038,6 +2045,7 @@ demo/3d web gpu worker: 330 modules, 474651 bytes minified
   src/engine/physics/physicsWorld.ts
   src/engine/physics/rigidBodySystems.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -2181,7 +2189,7 @@ demo/3d web gpu worker: 330 modules, 474651 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 283 modules, 352546 bytes minified
+demo/swarm terminal cells main: 284 modules, 353261 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2314,6 +2322,7 @@ demo/swarm terminal cells main: 283 modules, 352546 bytes minified
   src/engine/physics/physicsSystems.ts
   src/engine/physics/physicsWorld.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -2496,7 +2505,7 @@ demo/swarm web cells page: 19 modules, 26132 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 279 modules, 346169 bytes minified
+demo/swarm web cells worker: 280 modules, 346884 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2627,6 +2636,7 @@ demo/swarm web cells worker: 279 modules, 346169 bytes minified
   src/engine/physics/physicsSystems.ts
   src/engine/physics/physicsWorld.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -2794,7 +2804,7 @@ demo/swarm web pixels page: 17 modules, 18256 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 284 modules, 347557 bytes minified
+demo/swarm web pixels worker: 285 modules, 348272 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2928,6 +2938,7 @@ demo/swarm web pixels worker: 284 modules, 347557 bytes minified
   src/engine/physics/physicsSystems.ts
   src/engine/physics/physicsWorld.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts
@@ -3097,7 +3108,7 @@ demo/swarm web gpu page: 17 modules, 17796 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 314 modules, 398769 bytes minified
+demo/swarm web gpu worker: 315 modules, 399484 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3257,6 +3268,7 @@ demo/swarm web gpu worker: 314 modules, 398769 bytes minified
   src/engine/physics/physicsSystems.ts
   src/engine/physics/physicsWorld.ts
   src/engine/physics/schemas.ts
+  src/engine/physics/shapeExtensions.ts
   src/engine/physics/shapeOverlap.ts
   src/engine/physics/shapeRecords.ts
   src/engine/physics/shapes/aabb.ts

@@ -1,8 +1,18 @@
 import type {ColliderParts} from "../colliderParts";
 import {axisOffset, halfExtent} from "../contacts/boxAxes";
 import type {OwnerSlots} from "../ownerSlots";
+import {
+    INERTIA_SUM_COMPONENTS,
+    INERTIA_SUM_XX,
+    INERTIA_SUM_XY,
+    INERTIA_SUM_XZ,
+    INERTIA_SUM_YY,
+    INERTIA_SUM_YZ,
+    INERTIA_SUM_ZZ,
+    shapeExtensionOf,
+} from "../shapeExtensions";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "../shapes/box";
-import {SHAPE_SPHERE} from "../shapeRecords";
+import {FIRST_EXTENSION_SHAPE, SHAPE_SPHERE} from "../shapeRecords";
 
 export const INERTIA_STRIDE = 9;
 export const INERTIA_XX = 0, INERTIA_XY = 1, INERTIA_XZ = 2;
@@ -18,16 +28,16 @@ const SINGULAR_DETERMINANT_PER_CUBED_TRACE = 1e-12;
 const SINGULAR_MOMENT_PER_TRACE = 1e-12;
 const NO_ROTATION = 0;
 
-const SUM_XX = 0, SUM_YY = 1, SUM_ZZ = 2, SUM_XY = 3, SUM_XZ = 4, SUM_YZ = 5;
-const SUM_COMPONENTS = 6;
 let sum: Float64Array;
 let sumAllocated = false;
 
 function partWeight(parts: ColliderParts, part: number, ignoreZ: boolean): number {
-    if (parts.kind[part] === SHAPE_SPHERE) {
+    const kind = parts.kind[part];
+    if (kind === SHAPE_SPHERE) {
         const radius = parts.radius[part];
         return ignoreZ ? Math.PI * radius * radius : SPHERE_VOLUME_PER_PI_CUBED_RADIUS * Math.PI * radius * radius * radius;
     }
+    if (kind >= FIRST_EXTENSION_SHAPE) return shapeExtensionOf(kind).weight(parts, part, ignoreZ);
     const boxes = parts.boxes, offset = part * BOX_STRIDE;
     const h0 = halfExtent(boxes, offset, 0), h1 = halfExtent(boxes, offset, 1), h2 = halfExtent(boxes, offset, 2);
     if (!ignoreZ) return BOX_VOLUME_PER_HALF_EXTENT_PRODUCT * h0 * h1 * h2;
@@ -38,22 +48,22 @@ function partWeight(parts: ColliderParts, part: number, ignoreZ: boolean): numbe
 }
 
 function addShiftedPointMass(mass: number, dx: number, dy: number, dz: number): void {
-    sum[SUM_XX] += mass * (dy * dy + dz * dz);
-    sum[SUM_YY] += mass * (dx * dx + dz * dz);
-    sum[SUM_ZZ] += mass * (dx * dx + dy * dy);
-    sum[SUM_XY] -= mass * dx * dy;
-    sum[SUM_XZ] -= mass * dx * dz;
-    sum[SUM_YZ] -= mass * dy * dz;
+    sum[INERTIA_SUM_XX] += mass * (dy * dy + dz * dz);
+    sum[INERTIA_SUM_YY] += mass * (dx * dx + dz * dz);
+    sum[INERTIA_SUM_ZZ] += mass * (dx * dx + dy * dy);
+    sum[INERTIA_SUM_XY] -= mass * dx * dy;
+    sum[INERTIA_SUM_XZ] -= mass * dx * dz;
+    sum[INERTIA_SUM_YZ] -= mass * dy * dz;
 }
 
 function addAxisMoment(boxes: Float64Array, axisStart: number, moment: number): void {
     const x = boxes[axisStart + AXIS_X], y = boxes[axisStart + AXIS_Y], z = boxes[axisStart + AXIS_Z];
-    sum[SUM_XX] += moment * x * x;
-    sum[SUM_YY] += moment * y * y;
-    sum[SUM_ZZ] += moment * z * z;
-    sum[SUM_XY] += moment * x * y;
-    sum[SUM_XZ] += moment * x * z;
-    sum[SUM_YZ] += moment * y * z;
+    sum[INERTIA_SUM_XX] += moment * x * x;
+    sum[INERTIA_SUM_YY] += moment * y * y;
+    sum[INERTIA_SUM_ZZ] += moment * z * z;
+    sum[INERTIA_SUM_XY] += moment * x * y;
+    sum[INERTIA_SUM_XZ] += moment * x * z;
+    sum[INERTIA_SUM_YZ] += moment * y * z;
 }
 
 function addBoxMoments(boxes: Float64Array, offset: number, mass: number): void {
@@ -66,15 +76,17 @@ function addBoxMoments(boxes: Float64Array, offset: number, mass: number): void 
 
 function addSphereMoments(radius: number, mass: number): void {
     const moment = SOLID_SPHERE_MOMENT_PER_MASS_RADIUS_SQUARED * mass * radius * radius;
-    sum[SUM_XX] += moment;
-    sum[SUM_YY] += moment;
-    sum[SUM_ZZ] += moment;
+    sum[INERTIA_SUM_XX] += moment;
+    sum[INERTIA_SUM_YY] += moment;
+    sum[INERTIA_SUM_ZZ] += moment;
 }
 
 function addPartInertia(parts: ColliderParts, part: number, mass: number, originX: number, originY: number, originZ: number): void {
     const boxes = parts.boxes, offset = part * BOX_STRIDE;
     addShiftedPointMass(mass, boxes[offset + BOX_CENTRE_X] - originX, boxes[offset + BOX_CENTRE_Y] - originY, boxes[offset + BOX_CENTRE_Z] - originZ);
-    if (parts.kind[part] === SHAPE_SPHERE) addSphereMoments(parts.radius[part], mass);
+    const kind = parts.kind[part];
+    if (kind === SHAPE_SPHERE) addSphereMoments(parts.radius[part], mass);
+    else if (kind >= FIRST_EXTENSION_SHAPE) shapeExtensionOf(kind).addInertia(parts, part, mass, sum);
     else addBoxMoments(boxes, offset, mass);
 }
 
@@ -83,13 +95,13 @@ function writeLockedRotation(out: Float64Array, offset: number): void {
 }
 
 function writePlanarInverse(out: Float64Array, offset: number): void {
-    const zz = sum[SUM_ZZ], trace = sum[SUM_XX] + sum[SUM_YY] + zz;
+    const zz = sum[INERTIA_SUM_ZZ], trace = sum[INERTIA_SUM_XX] + sum[INERTIA_SUM_YY] + zz;
     writeLockedRotation(out, offset);
     if (zz > SINGULAR_MOMENT_PER_TRACE * trace) out[offset + INERTIA_ZZ] = 1 / zz;
 }
 
 function writeSpaceInverse(out: Float64Array, offset: number): void {
-    const xx = sum[SUM_XX], yy = sum[SUM_YY], zz = sum[SUM_ZZ], xy = sum[SUM_XY], xz = sum[SUM_XZ], yz = sum[SUM_YZ];
+    const xx = sum[INERTIA_SUM_XX], yy = sum[INERTIA_SUM_YY], zz = sum[INERTIA_SUM_ZZ], xy = sum[INERTIA_SUM_XY], xz = sum[INERTIA_SUM_XZ], yz = sum[INERTIA_SUM_YZ];
     const coXX = yy * zz - yz * yz, coXY = xz * yz - xy * zz, coXZ = xy * yz - yy * xz;
     const coYY = xx * zz - xz * xz, coYZ = xy * xz - xx * yz, coZZ = xx * yy - xy * xy;
     const determinant = xx * coXX + xy * coXY + xz * coXZ;
@@ -114,7 +126,7 @@ export function writeInverseInertiaAboutOrigin(parts: ColliderParts, slots: Owne
                                                originX: number, originY: number, originZ: number, mass: number, ignoreZ: boolean,
                                                out: Float64Array, offset: number): void {
     if (!sumAllocated) {
-        sum = new Float64Array(SUM_COMPONENTS);
+        sum = new Float64Array(INERTIA_SUM_COMPONENTS);
         sumAllocated = true;
     }
     const byOwner = parts.byOwner, first = slots.firstPart[slot], count = slots.partCount[slot], end = first + count;

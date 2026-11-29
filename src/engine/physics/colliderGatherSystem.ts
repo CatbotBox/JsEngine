@@ -45,7 +45,6 @@ export class ColliderGatherSystem extends System {
         this.spheres.stream({read: {collider: SphereCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherSpheres);
         this.aabbs.stream({read: {collider: AABBCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherAabbs);
         this.boxes.stream({read: {collider: BoxCollider, localToWorld: LocalToWorld}}).consumeSpans(this.gatherBoxes);
-        physics.finishGather();
     }
 
     private readonly gatherSpheres = (span: GatherSpan): void => {

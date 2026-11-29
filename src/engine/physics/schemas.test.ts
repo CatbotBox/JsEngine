@@ -12,6 +12,7 @@ import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
 import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
+import {CapsuleCollider} from "./capsuleCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {SphereCollider} from "./sphereCollider";
@@ -70,11 +71,14 @@ function settingsFrom(fields: object): PhysicsSettings {
 describe("physics schemas", () => {
     test("the engine registers the colliders, the body and the trigger under Physics", () => {
         const registry = engineRegistry();
-        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, PhysicsBody, Trigger]) {
+        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, CapsuleCollider, PhysicsBody, Trigger]) {
             expect(registry.byType(ComponentType.of(ctor))!.category).toBe(PHYSICS_CATEGORY);
         }
         expect(registry.byType(ComponentType.of(SphereCollider))!.fields.map(field => field.key)).toEqual(["radiusUnits"]);
         expect(registry.byType(ComponentType.of(BoxCollider))!.fields.map(field => field.key)).toEqual(["halfExtentX", "halfExtentY", "halfExtentZ"]);
+        expect(registry.byType(ComponentType.of(CapsuleCollider))!.fields.map(field => field.kind === "number" ? [field.key, field.options] : [field.key])).toEqual([
+            ["radiusUnits", {min: 0}], ["halfHeightUnits", {min: 0}],
+        ]);
         expect(registry.byType(ComponentType.of(PhysicsBody))!.fields.map(field => field.key)).toEqual([
             "motionType", "gravityFactor", "linearDampingPerSecond", "angularDampingPerSecond", "mass", "friction", "restitution",
         ]);
@@ -87,10 +91,12 @@ describe("physics schemas", () => {
         source.entityManager.createEntity("aabb", [new AABBCollider(1, 2, 3)]);
         source.entityManager.createEntity("box", [new BoxCollider(4, 5, 6)]);
         source.entityManager.createEntity("kinematic", [kinematicBody()]);
+        source.entityManager.createEntity("capsule", [new CapsuleCollider(0.25, 1.5)]);
         const saved = serializeWorld(source, registry);
         expect(saved.document.entities.slice(0, 3).map(entity => entity.components.SphereCollider ?? entity.components.AABBCollider ?? entity.components.BoxCollider)).toEqual([
             {radiusUnits: 2}, {halfExtentX: 1, halfExtentY: 2, halfExtentZ: 3}, {halfExtentX: 4, halfExtentY: 5, halfExtentZ: 6},
         ]);
+        expect(saved.document.entities[4].components.CapsuleCollider).toEqual({radiusUnits: 0.25, halfHeightUnits: 1.5});
         expect(saved.document.entities[0].components.PhysicsBody).toEqual({
             motionType: "Dynamic", gravityFactor: 1, linearDampingPerSecond: 0, angularDampingPerSecond: 0, mass: 1, friction: 0.6, restitution: 0,
         });

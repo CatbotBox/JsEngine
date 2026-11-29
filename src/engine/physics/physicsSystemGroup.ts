@@ -1,6 +1,7 @@
 import {SystemGroup} from "../core/systemGroup";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
+import type {TokenOrCtor} from "../util/tokenUtils";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
@@ -15,6 +16,10 @@ export class PhysicsSystemGroup extends SystemGroup {
 
     override priority(): number {
         return PHYSICS_SYSTEM_GROUP_PRIORITY;
+    }
+
+    public addColliderType(colliderType: TokenOrCtor): void {
+        this.requireAnyForUpdate([colliderType, LocalToWorld]);
     }
 
     protected onCreate(): void {
