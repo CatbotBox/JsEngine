@@ -176,7 +176,7 @@ export class ContactSolver {
         if (snapshot.version !== this.collectedVersion + 1) this.previous.clear();
         this.collectedVersion = snapshot.version;
         const bodies = this.bodies;
-        if (bodies.sleepingCount > 0) this.wakeSleepersTouchingMovingKinematics(snapshot);
+        if (bodies.sleepingCount > 0) this.wakeSleepersTouchingChangedNonDynamics(snapshot);
         for (let slot = 0; slot < bodies.slotEnd; slot++) {
             if (!bodies.isPassDue(slot)) continue;
             this.passPosition = slot;
@@ -227,20 +227,21 @@ export class ContactSolver {
         }
     }
 
-    private wakeSleepersTouchingMovingKinematics(snapshot: OwnerSnapshot): void {
+    private wakeSleepersTouchingChangedNonDynamics(snapshot: OwnerSnapshot): void {
         const bodies = this.bodies, planar = this.planar;
         for (let slot = 0; slot < bodies.slotEnd && bodies.sleepingCount > 0; slot++) {
-            if (bodies.isDynamic(slot) || bodies.isTrigger(slot) || !bodies.moves(slot, planar)) continue;
+            if (bodies.isDynamic(slot) || bodies.isTrigger(slot)) continue;
+            if (!bodies.isNewOrMoved(slot) && !bodies.moves(slot, planar)) continue;
             this.wakeSleepersTouching(snapshot, slot);
         }
     }
 
-    private wakeSleepersTouching(snapshot: OwnerSnapshot, kinematic: number): void {
-        const bodies = this.bodies, count = this.sortedCandidatesOf(snapshot, kinematic), candidates = this.candidates;
+    private wakeSleepersTouching(snapshot: OwnerSnapshot, nonDynamic: number): void {
+        const bodies = this.bodies, count = this.sortedCandidatesOf(snapshot, nonDynamic), candidates = this.candidates;
         for (let k = 0; k < count; k++) {
             const other = candidates[k];
-            if (!bodies.isSleeping(other)) continue;
-            const touching = this.collideOwners(snapshot, kinematic, other);
+            if (!bodies.isSleepingSincePreviousTick(other)) continue;
+            const touching = this.collideOwners(snapshot, nonDynamic, other);
             this.current.clear();
             if (touching) this.wakeIslandOf(other);
         }

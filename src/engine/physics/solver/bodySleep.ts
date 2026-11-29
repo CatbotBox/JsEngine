@@ -3,7 +3,7 @@ import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, 
 import type {OwnerSlots} from "../ownerSlots";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
-import {aabbOverlapsAabb} from "../shapes/aabb";
+import {aabbEqualsAabb, aabbOverlapsAabb, copyAabb} from "../shapes/aabb";
 import {NO_MEMBER, SleepIslands} from "./sleepIslands";
 import {SleepRecords} from "./sleepRecords";
 import type {SolverBodies} from "./solverBodies";
@@ -14,10 +14,17 @@ const INITIAL_UNTAG_CAPACITY = 64;
 const GROWTH_FACTOR = 2;
 const FIRST_SLOT = 0;
 const NOT_STILL_SECONDS = 0;
+const WITH_DYNAMIC_PARTNERS = true, WITHOUT_DYNAMIC_PARTNERS = false;
 const MISSING_SNAPSHOT = "BodySleep: call beginTick(snapshot) before waking or sleeping bodies";
 
 function grownEntities(from: Uint32Array, length: number): Uint32Array {
     const grown = new Uint32Array(length);
+    grown.set(from);
+    return grown;
+}
+
+function grownFloats(from: Float64Array, length: number): Float64Array {
+    const grown = new Float64Array(length);
     grown.set(from);
     return grown;
 }
@@ -37,6 +44,7 @@ export class BodySleep {
     public untagCount = 0;
     private ownerOf: Uint32Array = new Uint32Array(INITIAL_SLOT_CAPACITY);
     private stillSeconds: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    private previousBounds: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY * AABB_STRIDE);
     private anyStillSeconds = false;
     private readonly records = new SleepRecords();
     private readonly islands = new SleepIslands();
@@ -64,7 +72,7 @@ export class BodySleep {
             this.forgetEverySleeper(slotEnd);
             return;
         }
-        this.forgetReplacedOwners(slots, slotEnd);
+        this.trackSlotChanges(slots, slotEnd);
         if (this.bodies.taggedCount === 0 && this.records.count === 0) return;
         this.markSleepers(snapshot, slotEnd);
         this.wakeIslandsThatChanged(slots, slotEnd, snapshot.ignoreZ);
@@ -116,17 +124,25 @@ export class BodySleep {
         for (let slot = FIRST_SLOT; slot < slotEnd && bodies.taggedCount > 0; slot++) if (bodies.isTagged(slot)) this.untagAwake(slot);
     }
 
-    private forgetReplacedOwners(slots: OwnerSlots, slotEnd: number): void {
-        const entityOf = slots.entityOf, ownerOf = this.ownerOf, records = this.records;
+    private trackSlotChanges(slots: OwnerSlots, slotEnd: number): void {
+        const entityOf = slots.entityOf, bounds = slots.bounds, ownerOf = this.ownerOf, previousBounds = this.previousBounds, bodies = this.bodies;
         for (let slot = FIRST_SLOT; slot < slotEnd; slot++) {
-            if (ownerOf[slot] === entityOf[slot]) continue;
-            if (records.has(slot)) {
-                this.wakeOtherMembers(slot);
-                records.close(slot);
-            }
-            this.stillSeconds[slot] = NOT_STILL_SECONDS;
-            ownerOf[slot] = entityOf[slot];
+            const o = slot * AABB_STRIDE, replaced = ownerOf[slot] !== entityOf[slot];
+            if (replaced) this.forgetReplacedOwner(slot, entityOf[slot] as Entity);
+            else if (aabbEqualsAabb(previousBounds, o, bounds, o)) continue;
+            copyAabb(previousBounds, o, bounds, o);
+            if (slots.isLive(slot)) bodies.markNewOrMoved(slot);
         }
+    }
+
+    private forgetReplacedOwner(slot: number, newOwner: Entity): void {
+        const records = this.records;
+        if (records.has(slot)) {
+            this.wakeOtherMembers(slot);
+            records.close(slot);
+        }
+        this.stillSeconds[slot] = NOT_STILL_SECONDS;
+        this.ownerOf[slot] = newOwner;
     }
 
     private markSleepers(snapshot: OwnerSnapshot, slotEnd: number): void {
@@ -137,7 +153,10 @@ export class BodySleep {
                 this.untagAwake(slot);
                 continue;
             }
-            if (!records.has(slot)) this.record(snapshot, slot);
+            if (!records.has(slot)) {
+                this.record(snapshot, slot, WITH_DYNAMIC_PARTNERS);
+                bodies.markNewSleeper(slot);
+            }
             bodies.markSleeping(slot);
         }
     }
@@ -193,7 +212,7 @@ export class BodySleep {
             const root = islands.rootOf(slot);
             if (islands.isBlocked(root) || islands.stillSeconds[root] < secondsToSleep) continue;
             bodies.stopAndMarkFellAsleep(slot);
-            this.record(snapshot, slot);
+            this.record(snapshot, slot, WITHOUT_DYNAMIC_PARTNERS);
             this.tagEntities[this.tagCount++] = slots.entityOf[slot];
             if (islands.firstMember[root] === NO_MEMBER) islands.firstMember[root] = slot;
             else records.linkNextMember(islands.lastMember[root], slot);
@@ -207,7 +226,7 @@ export class BodySleep {
         }
     }
 
-    private record(snapshot: OwnerSnapshot, slot: number): void {
+    private record(snapshot: OwnerSnapshot, slot: number, dynamicPartners: boolean): void {
         const slots = snapshot.slots, bounds = slots.bounds, o = slot * AABB_STRIDE, bvh = snapshot.bvh, bodies = this.bodies;
         this.records.open(slot, bounds);
         const count = bvh.candidatesInAabb(bounds[o + AABB_MIN_X], bounds[o + AABB_MIN_Y], bounds[o + AABB_MIN_Z],
@@ -215,7 +234,7 @@ export class BodySleep {
         const candidates = bvh.candidates;
         for (let k = 0; k < count; k++) {
             const other = candidates[k];
-            if (other === slot || bodies.isDynamic(other) || bodies.isTrigger(other)) continue;
+            if (other === slot || bodies.isTrigger(other) || (!dynamicPartners && bodies.isDynamic(other))) continue;
             if (aabbOverlapsAabb(bounds, other * AABB_STRIDE, bounds, o)) this.records.addPartner(slot, other, slots.entityOf[other] as Entity, bounds);
         }
     }
@@ -228,6 +247,7 @@ export class BodySleep {
         const stillSeconds = new Float64Array(capacity);
         stillSeconds.set(this.stillSeconds);
         this.stillSeconds = stillSeconds;
+        this.previousBounds = grownFloats(this.previousBounds, capacity * AABB_STRIDE);
         this.tagEntities = new Uint32Array(capacity);
     }
 }

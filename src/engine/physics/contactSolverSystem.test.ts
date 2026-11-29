@@ -96,6 +96,12 @@ const UNIT_Y = 1;
 const AXIS_X_ROW = 0, AXIS_Y_ROW = 1;
 const ONE_TICK = 1, TWO_TICKS = 2;
 const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
+const BLOCK_HALF_UNITS = 0.5, BLOCK_OVERLAP_UNITS = 0.1, BLOCK_GAP_UNITS = 0.2;
+const CORNER_OFFSET_UNITS = 0.9;
+const PUSH_OUT_TOLERANCE_UNITS = 1e-3;
+const WALL_STEP_UNITS = WALL_SPEED_UNITS_PER_SECOND / TICKS_PER_SECOND;
+const TAGGED_STACK_LEVELS = 3, BOTTOM_LEVEL = 0, TAGGED_MIDDLE_LEVEL = 1;
+const REMOVED_LEVELS: readonly (readonly [string, number])[] = [["bottom", BOTTOM_LEVEL], ["middle", TAGGED_MIDDLE_LEVEL]];
 
 type Quaternion = [number, number, number, number];
 
@@ -588,12 +594,30 @@ function anyFellAsleepWithin(world: World, entities: readonly Entity[], ticks: n
     return fell;
 }
 
+function anyWokeWithin(world: World, entities: readonly Entity[], ticks: number): boolean {
+    let woke = false;
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step(STEP_MS);
+        if (entities.some(entity => !isAsleep(world, entity))) woke = true;
+    }
+    return woke;
+}
+
 function motionStateOf(world: World, entities: readonly Entity[]): number[] {
     return entities.flatMap(entity => [...positionAt(world, entity), ...rotationAt(world, entity), ...velocityAt(world, entity), ...angularAt(world, entity)]);
 }
 
 function spawnRestingBox(world: World, name: string, x: number, options: BoxOptions = {}): Entity {
     return spawnBox(world, name, x, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0, options);
+}
+
+function spawnCollider(world: World, name: string, x: number, y: number, collider: Component, extra: readonly Component[] = []): Entity {
+    return world.entityManager.createEntity(name, [new LocalPosition(x, y, 0), collider, ...extra]);
+}
+
+function spawnTaggedRestingStack(world: World): Entity[] {
+    return Array.from({length: TAGGED_STACK_LEVELS}, (_, level) =>
+        spawnBox(world, `tagged ${level}`, 0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS + level * (2 * HALF_UNIT - SLOP_UNITS), 0, {tags: [new Sleeping()]}));
 }
 
 function spawnPlatform(world: World): Entity {
@@ -708,6 +732,99 @@ describe("ContactSolverSystem sleeping", () => {
         run(world, WALL_PUSH_TICKS);
         expect([isAsleep(world, crate), positionAt(world, crate)[AXIS_X_ROW] > startX]).toEqual([false, true]);
     });
+
+    test("a body-less collider spawned overlapping a sleeping box wakes it and the box gets pushed out", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnRestingBox(world, "crate", 0);
+        expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        const [startX, crateY] = positionAt(world, crate);
+        const blockMinX = startX + HALF_UNIT - BLOCK_OVERLAP_UNITS;
+        spawnCollider(world, "block", blockMinX + BLOCK_HALF_UNITS, crateY, new AABBCollider(BLOCK_HALF_UNITS, BLOCK_HALF_UNITS, BLOCK_HALF_UNITS));
+        run(world, ONE_TICK);
+        expect(isAsleep(world, crate)).toBe(false);
+        run(world, SETTLE_TICKS);
+        const crateMaxX = positionAt(world, crate)[AXIS_X_ROW] + HALF_UNIT;
+        expect(crateMaxX - blockMinX).toBeLessThan(SLOP_UNITS + PUSH_OUT_TOLERANCE_UNITS);
+    });
+
+    test("colliders spawned near a sleeping box but not touching it leave it asleep, whether or not their bounds overlap it", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnRestingBox(world, "crate", 0);
+        expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        const asleep = motionStateOf(world, [crate]), [crateX, crateY] = positionAt(world, crate);
+        spawnCollider(world, "apart", crateX - HALF_UNIT - BLOCK_GAP_UNITS - BLOCK_HALF_UNITS, crateY, new AABBCollider(BLOCK_HALF_UNITS, BLOCK_HALF_UNITS, BLOCK_HALF_UNITS));
+        spawnCollider(world, "corner", crateX + CORNER_OFFSET_UNITS, crateY + CORNER_OFFSET_UNITS, new SphereCollider(SPHERE_RADIUS_UNITS));
+        expect(anyWokeWithin(world, [crate], STAY_TICKS)).toBe(false);
+        expect(motionStateOf(world, [crate])).toEqual(asleep);
+    });
+
+    test("a still kinematic body spawned into a sleeping box wakes it", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnRestingBox(world, "crate", 0);
+        expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        const [crateX, crateY] = positionAt(world, crate);
+        world.entityManager.createEntity("kinematic", [new LocalPosition(crateX + HALF_UNIT - BLOCK_OVERLAP_UNITS + BLOCK_HALF_UNITS, crateY, 0), new LocalToWorld(),
+            new BoxCollider(BLOCK_HALF_UNITS, BLOCK_HALF_UNITS, BLOCK_HALF_UNITS), new Velocity(), bodyOf(BodyMotionType.Kinematic)]);
+        run(world, ONE_TICK);
+        expect(isAsleep(world, crate)).toBe(false);
+    });
+
+    test("a Trigger collider spawned into a sleeping box leaves it asleep", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnRestingBox(world, "crate", 0);
+        expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        const asleep = motionStateOf(world, [crate]), [crateX, crateY] = positionAt(world, crate);
+        spawnCollider(world, "trigger", crateX, crateY, new AABBCollider(TRIGGER_HALF_UNITS, TRIGGER_HALF_UNITS, TRIGGER_HALF_UNITS), [new Trigger()]);
+        expect(anyWokeWithin(world, [crate], STAY_TICKS)).toBe(false);
+        expect(motionStateOf(world, [crate])).toEqual(asleep);
+    });
+
+    test("a body-less wall slid by its LocalPosition into a sleeping box wakes it only on contact and then pushes it", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnRestingBox(world, "crate", 0);
+        const wall = spawnCollider(world, "wall", WALL_START_X, FLOOR_TOP_Y + WALL_CLEARANCE_UNITS + WALL_HALF_Y, new AABBCollider(WALL_HALF_X, WALL_HALF_Y, WALL_HALF_Z));
+        expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        const startX = positionAt(world, crate)[AXIS_X_ROW], wallPosition = world.entityManager.getComponent<LocalPosition>(wall, LocalPosition)!;
+        const slide = (ticks: number): void => {
+            for (let tick = 0; tick < ticks; tick++) {
+                wallPosition.x += WALL_STEP_UNITS;
+                world.step(STEP_MS);
+            }
+        };
+        slide(WALL_APPROACH_TICKS);
+        expect([isAsleep(world, crate), positionAt(world, crate)[AXIS_X_ROW]]).toEqual([true, startX]);
+        slide(WALL_PUSH_TICKS);
+        expect([isAsleep(world, crate), positionAt(world, crate)[AXIS_X_ROW] > startX]).toEqual([false, true]);
+    });
+
+    test("a stack spawned with every box tagged Sleeping at its resting positions stays put", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const stack = spawnTaggedRestingStack(world);
+        const spawned = motionStateOf(world, stack);
+        expect(anyWokeWithin(world, stack, STAY_TICKS)).toBe(false);
+        expect(motionStateOf(world, stack)).toEqual(spawned);
+    });
+
+    for (const [name, removed] of REMOVED_LEVELS) {
+        test(`despawning the ${name} box of a stack spawned tagged Sleeping makes every box above it fall`, () => {
+            const world = newWorld();
+            spawnFloor(world);
+            const stack = spawnTaggedRestingStack(world);
+            run(world, ONE_TICK);
+            const above = stack.slice(removed + 1), restingY = above.map(box => positionAt(world, box)[AXIS_Y_ROW]);
+            world.entityManager.destroyEntity(stack[removed]);
+            run(world, TWO_TICKS);
+            expect(above.map(box => isAsleep(world, box))).toEqual(above.map(() => false));
+            run(world, FALL_CHECK_TICKS);
+            expect(above.map((box, k) => positionAt(world, box)[AXIS_Y_ROW] < restingY[k])).toEqual(above.map(() => true));
+        });
+    }
 
     test("a body with canSleep false never gets the Sleeping tag, and neither does a box resting on it", () => {
         const world = newWorld();
