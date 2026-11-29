@@ -1,5 +1,5 @@
-import type {Entity} from "../core/entity";
-import type {World} from "../core/world";
+import type {Entity} from "./entity";
+import type {World} from "./world";
 
 const UNNAMED = "unnamed";
 

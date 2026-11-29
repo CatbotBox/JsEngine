@@ -16,6 +16,7 @@ import {PhysicsBody} from "./physicsBody";
 import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
+import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -38,6 +39,7 @@ class OverlapReaction extends System {
 function newWorldWithPhysics(): World {
     const world = new World({platform: new MemoryPlatform()});
     createSystems(world, PHYSICS_SYSTEMS);
+    createSystems(world, RIGID_BODY_SYSTEMS);
     return world;
 }
 

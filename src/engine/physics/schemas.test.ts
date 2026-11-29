@@ -23,6 +23,21 @@ const SETTINGS_PATH = "assets/physics.asset.json";
 const HALF_GRAVITY = 0.5;
 const DAMPING_PER_SECOND = 2;
 const SIDEWAYS_GRAVITY: readonly number[] = [0, 0, -4];
+const HEAVY_MASS = 5;
+const ICE_FRICTION = 0.05;
+const BOUNCY_RESTITUTION = 0.8;
+const ANGULAR_DAMPING_PER_SECOND = 3;
+const FEW_SOLVER_ITERATIONS = 4;
+const LOOSE_CONTACT_SLOP_UNITS = 0.02;
+const GENTLE_PUSH_UNITS_PER_SECOND = 1.5;
+const HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND = 2;
+const SOLVER_FIELDS = {
+    solverIterations: FEW_SOLVER_ITERATIONS,
+    contactSlopUnits: LOOSE_CONTACT_SLOP_UNITS,
+    maxContactPushUnitsPerSecond: GENTLE_PUSH_UNITS_PER_SECOND,
+    restitutionThresholdUnitsPerSecond: HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
+};
+const DEFAULT_SOLVER_FIELDS = {solverIterations: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
 
 function engineRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
@@ -38,6 +53,10 @@ function kinematicBody(): PhysicsBody {
     const body = new PhysicsBody(BodyMotionType.Kinematic);
     body.gravityFactor = HALF_GRAVITY;
     body.linearDampingPerSecond = DAMPING_PER_SECOND;
+    body.angularDampingPerSecond = ANGULAR_DAMPING_PER_SECOND;
+    body.mass = HEAVY_MASS;
+    body.friction = ICE_FRICTION;
+    body.restitution = BOUNCY_RESTITUTION;
     return body;
 }
 
@@ -56,7 +75,9 @@ describe("physics schemas", () => {
         }
         expect(registry.byType(ComponentType.of(SphereCollider))!.fields.map(field => field.key)).toEqual(["radiusUnits"]);
         expect(registry.byType(ComponentType.of(BoxCollider))!.fields.map(field => field.key)).toEqual(["halfExtentX", "halfExtentY", "halfExtentZ"]);
-        expect(registry.byType(ComponentType.of(PhysicsBody))!.fields.map(field => field.key)).toEqual(["motionType", "gravityFactor", "linearDampingPerSecond"]);
+        expect(registry.byType(ComponentType.of(PhysicsBody))!.fields.map(field => field.key)).toEqual([
+            "motionType", "gravityFactor", "linearDampingPerSecond", "angularDampingPerSecond", "mass", "friction", "restitution",
+        ]);
         expect(registry.byType(ComponentType.of(Trigger))!.fields).toEqual([]);
     });
 
@@ -70,8 +91,13 @@ describe("physics schemas", () => {
         expect(saved.document.entities.slice(0, 3).map(entity => entity.components.SphereCollider ?? entity.components.AABBCollider ?? entity.components.BoxCollider)).toEqual([
             {radiusUnits: 2}, {halfExtentX: 1, halfExtentY: 2, halfExtentZ: 3}, {halfExtentX: 4, halfExtentY: 5, halfExtentZ: 6},
         ]);
-        expect(saved.document.entities[0].components.PhysicsBody).toEqual({motionType: "Dynamic", gravityFactor: 1, linearDampingPerSecond: 0});
-        expect(saved.document.entities[3].components.PhysicsBody).toEqual({motionType: "Kinematic", gravityFactor: HALF_GRAVITY, linearDampingPerSecond: DAMPING_PER_SECOND});
+        expect(saved.document.entities[0].components.PhysicsBody).toEqual({
+            motionType: "Dynamic", gravityFactor: 1, linearDampingPerSecond: 0, angularDampingPerSecond: 0, mass: 1, friction: 0.6, restitution: 0,
+        });
+        expect(saved.document.entities[3].components.PhysicsBody).toEqual({
+            motionType: "Kinematic", gravityFactor: HALF_GRAVITY, linearDampingPerSecond: DAMPING_PER_SECOND,
+            angularDampingPerSecond: ANGULAR_DAMPING_PER_SECOND, mass: HEAVY_MASS, friction: ICE_FRICTION, restitution: BOUNCY_RESTITUTION,
+        });
 
         const target = newWorld();
         deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
@@ -83,11 +109,23 @@ describe("physics schemas", () => {
         const settings = settingsFrom({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY});
         expect(settings.ignoreZ).toBe(true);
         expect(Vec.toArray(settings.gravityUnitsPerSecondSquared)).toEqual([...SIDEWAYS_GRAVITY]);
-        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY});
+        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY, ...DEFAULT_SOLVER_FIELDS});
         expect(parseDataAssetDocument(serializeDataAsset(registry, new PhysicsSettings())).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared),
+            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS,
         });
         expect(registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.category).toBe(PHYSICS_CATEGORY);
+    });
+
+    test("PhysicsSettings loads the solver tuning from a data asset and saves it back", () => {
+        const registry = engineRegistry(), settings = settingsFrom(SOLVER_FIELDS);
+        expect([settings.solverIterations, settings.contactSlopUnits, settings.maxContactPushUnitsPerSecond, settings.restitutionThresholdUnitsPerSecond]).toEqual([
+            FEW_SOLVER_ITERATIONS, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
+        ]);
+        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
+            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...SOLVER_FIELDS,
+        });
+        const integerFields = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : []);
+        expect(integerFields).toEqual([["solverIterations", {min: 1}]]);
     });
 
     test("PhysicsSettings without a gravity field keeps the default gravity", () => {

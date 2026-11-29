@@ -134,4 +134,21 @@ describe("reachable engine system lists", () => {
     test("a project naming no physics component gets no physics systems", () => {
         expect(physicsListed({[SCENE_FILE]: sceneNaming("Camera", "Sprite"), [CODE_FILE]: `import {LocalPosition} from "@jsengine/engine/translation";\nexport const ORIGIN = new LocalPosition();\n`})).toBe(false);
     });
+
+    test("a PhysicsBody brings the rigid body systems, listed after the physics systems", () => {
+        const shared = sourceOf(generate({[PREFAB_FILE]: sceneNaming("LocalPosition", "PhysicsBody", "Velocity")}).systems, GENERATED_SYSTEMS_FILE).split("\r\n");
+        const physics = shared.indexOf("    ...PHYSICS_SYSTEMS,"), rigidBodies = shared.indexOf("    ...RIGID_BODY_SYSTEMS,");
+        expect(physics >= 0 && rigidBodies > physics).toBe(true);
+    });
+
+    test("colliders without a PhysicsBody bring the physics systems but not the rigid body systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "SphereCollider")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(shared, "...PHYSICS_SYSTEMS"), shared.includes("RIGID_BODY_SYSTEMS")]).toEqual([true, false]);
+    });
+
+    test("AngularVelocity brings the angular motion systems, and nothing else does", () => {
+        const angularListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...ANGULAR_MOTION_SYSTEMS");
+        expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "AngularVelocity")})).toBe(true);
+        expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "Velocity", "PhysicsBody")})).toBe(false);
+    });
 });

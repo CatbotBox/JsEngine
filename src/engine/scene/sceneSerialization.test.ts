@@ -39,6 +39,7 @@ import {TubeAreaLight} from "../rendering/3d/lighting/tubeAreaLight";
 import {RectAreaLight} from "../rendering/3d/lighting/rectAreaLight";
 import {HemisphereLight} from "../rendering/3d/lighting/hemisphereLight";
 import {Lifetime} from "../motion/lifetime";
+import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
@@ -167,8 +168,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const lifetime = new Lifetime();
     lifetime.durationMs = 900;
     lifetime.remainingMs = 400;
+    const spin = new AngularVelocity();
+    spin.xRadiansPerSecond = 0.5;
+    spin.yRadiansPerSecond = -1;
+    spin.zRadiansPerSecond = 2;
     const moon = em.createEntity("moon", [
-        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime,
+        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin,
     ]);
 
     const text = new TextSprite();

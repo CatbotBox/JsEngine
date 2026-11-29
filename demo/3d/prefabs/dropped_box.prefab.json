@@ -39,7 +39,11 @@
         "PhysicsBody": {
           "motionType": "Dynamic",
           "gravityFactor": 1,
-          "linearDampingPerSecond": 0
+          "linearDampingPerSecond": 0,
+          "angularDampingPerSecond": 0,
+          "mass": 1,
+          "friction": 0.6,
+          "restitution": 0
         },
         "BoxCollider": {
           "halfExtentX": 1,
@@ -50,6 +54,11 @@
           "xUnitsPerSecond": 0,
           "yUnitsPerSecond": 0,
           "zUnitsPerSecond": 0
+        },
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 0,
+          "zRadiansPerSecond": 0
         },
         "DroppedBox": {},
         "LocalToWorld": {},

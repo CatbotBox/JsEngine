@@ -12,7 +12,7 @@ import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {ColliderOwners} from "./colliderOwners";
-import {entityLabel} from "./entityLabel";
+import {entityLabel} from "../core/entityLabel";
 import {PhysicsBody} from "./physicsBody";
 import {BODY_MEMBERSHIP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
@@ -21,6 +21,7 @@ import {Trigger} from "./trigger";
 
 const MAX_HIERARCHY_DEPTH = 1024;
 const READ_ONLY = true;
+const NO_MASS = 0;
 const HIERARCHY_COLUMNS = {parent: Parent, body: PhysicsBody, trigger: Trigger};
 const BODY_RULE_COLUMNS = {parent: Parent, velocity: Velocity};
 
@@ -34,6 +35,10 @@ function changedSince(archetypes: IterableIterator<EntityArchetype<AnyCT>>, colu
         if (store !== undefined && store.lastChangeStamp >= since) return true;
     }
     return false;
+}
+
+function hasPositiveFiniteMass(body: PhysicsBody): boolean {
+    return Number.isFinite(body.mass) && body.mass > NO_MASS;
 }
 
 export class BodyMembershipSystem extends System {
@@ -79,15 +84,19 @@ export class BodyMembershipSystem extends System {
 
     private readonly checkBodyRules = (span: BodyRuleSpan): void => {
         const parented = span.stores.parent !== undefined, moving = span.stores.velocity !== undefined;
-        if (!parented && moving) return;
         const bodies = span.stores.body!, entities = span.entities;
         for (let i = span.start; i < span.end; i++) {
-            if ((bodies.get(i) as PhysicsBody).motionType !== BodyMotionType.Dynamic) continue;
-            const body = entityLabel(this.world, entities[i]);
-            if (parented) throw new Error(`dynamic body ${body} has a Parent: dynamic bodies must be roots; make it Kinematic or Static to keep it parented (colliders under a body stay its parts)`);
-            throw new Error(`dynamic body ${body} has no Velocity: add Velocity so physics can move it, or make it Kinematic or Static`);
+            const body = bodies.get(i) as PhysicsBody;
+            if (body.motionType !== BodyMotionType.Dynamic) continue;
+            if (parented) this.throwBodyRule(entities[i], "has a Parent: dynamic bodies must be roots; make it Kinematic or Static to keep it parented (colliders under a body stay its parts)");
+            if (!moving) this.throwBodyRule(entities[i], "has no Velocity: add Velocity so physics can move it, or make it Kinematic or Static");
+            if (!hasPositiveFiniteMass(body)) this.throwBodyRule(entities[i], `has mass ${body.mass}: set a positive mass, or make it Kinematic or Static`);
         }
     };
+
+    private throwBodyRule(entity: Entity, rule: string): never {
+        throw new Error(`dynamic body ${entityLabel(this.world, entity)} ${rule}`);
+    }
 
     private readonly resolveOwners = (span: MembershipSpan): void => {
         const owners = this.owners!, entities = span.entities, parents = span.stores.parent;
