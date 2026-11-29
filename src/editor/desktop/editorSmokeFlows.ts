@@ -52,14 +52,14 @@ import {
     START_ACTION_HOOK,
     START_MESSAGE_ACTION_HOOK,
     SUBMENU_HOOK,
-    MAIN_DOCK_WINDOW,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
 import type {EditorMenuId, ModalKind, SceneInfoSource} from "../project/editorUiHooks";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {DockPanelId, SceneViewId} from "../project/dockPanelIds";
 import {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
+import {MAIN_DOCK_WINDOW} from "../../engine/ui/dock/dockLayout";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {SmokeFlow, SmokeHost, SmokeViewport, SmokeWindowPage} from "./smokeFlows";
 import type {SmokeModifier} from "./smokeInput";
@@ -216,7 +216,7 @@ const SCRIPT_EXTENSION = ".ts";
 const ENABLED_NUMBER_FIELD = `${hookSelector(FIELD_INPUT_HOOK, "number")}:not(:disabled)`;
 const MAIN_DOCK = hookSelector(DOCK_WINDOW_HOOK, MAIN_DOCK_WINDOW);
 const FLOATING_DOCK = `${hookSelector(DOCK_WINDOW_HOOK)}:not(${MAIN_DOCK})`;
-const MOVED_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 460, height: 340};
+const MOVED_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 460, height: 340};
 const CONSOLE_WARNINGS = `${hookSelector(DOCK_PANEL_HOOK, "console")} ${hookSelector(CONSOLE_ENTRY_HOOK, "warn")}`;
 const POPUP_BLOCKED_TEXT = "could not open";
 const BLOCKED_OPEN_PROPERTY = "__smokeUnblockedOpen";
@@ -276,14 +276,14 @@ function viewportFitScript(id: string): string {
 })()`;
 }
 
-const LANDSCAPE_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 1280, height: 720};
+const LANDSCAPE_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 1280, height: 720};
 const MIN_CANVAS_FILL = 0.9;
 const CANVAS_FIT_TOLERANCE_PX = 1;
 const PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE, {command: "entity.createMesh", name: "Mesh"}];
 const ORTHOGRAPHIC_PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE];
 const ORTHOGRAPHIC_CAMERA_PREFIX = "2d ";
 const SETTLE_SCRIPT = pauseScript(SCENE_CAMERA_SETTLE_MS);
-const OFFSCREEN_FLOATING_BOUNDS: ScreenBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
+const OFFSCREEN_FLOATING_BOUNDS: DockBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
 const FLOATING_SCENE_FRAMES_SCRIPT = `(() => {
     const frames = document.querySelector(${JSON.stringify(FLOATING_SCENE_OVERLAY)})?.getAttribute(${JSON.stringify(SCENE_FRAMES_HOOK)});
     return frames === null || frames === undefined ? null : Number(frames);
@@ -495,11 +495,11 @@ const dockingFlow: SmokeFlow = {
     },
 };
 
-function sameBounds(a: ScreenBounds | null, b: ScreenBounds): boolean {
+function sameBounds(a: DockBounds | null, b: DockBounds): boolean {
     return a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-function boundsText(bounds: ScreenBounds | null): string {
+function boundsText(bounds: DockBounds | null): string {
     return bounds === null ? "none" : `${bounds.x},${bounds.y} ${bounds.width}x${bounds.height}`;
 }
 
@@ -552,8 +552,8 @@ async function floatingWindowFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text
     await floatingUi.waitForNone(PALETTE, "the floating window's command palette after Escape");
     floating.setBounds(MOVED_FLOATING_BOUNDS);
     const moved = floating.bounds();
-    let saved: ScreenBounds | null = null;
-    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<ScreenBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
+    let saved: DockBounds | null = null;
+    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<DockBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
         .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; saved ${boundsText(saved)}`));
     await host.reloadPage();
     await waitForPageState(ui, READY_STATE, PROJECT_OPEN_TIMEOUT_MS);

@@ -1,52 +1,48 @@
-import {MAIN_DOCK_WINDOW} from "../project/editorUiHooks";
-import {DOCK_PANEL_KINDS, isDockPanelId, isFirstDockPanelInstance, isInstancedDockPanelKind, nextDockPanelInstance} from "../project/dockPanelIds";
-import type {DockPanelId} from "../project/dockPanelIds";
-import {isScreenBounds} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
-
-export type {DockPanelId};
-export {MAIN_DOCK_WINDOW};
-
 export type DockAxis = "row" | "column";
 
 export type DockEdge = "left" | "right" | "top" | "bottom";
 
-export type DockBounds = ScreenBounds;
+export interface DockBounds {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
 
-export interface DockSplit {
+export interface DockSplit<Panel extends string = string> {
     readonly kind: "split";
     readonly id: string;
     readonly axis: DockAxis;
-    readonly children: readonly DockNode[];
+    readonly children: readonly DockNode<Panel>[];
     readonly sizes: readonly number[];
 }
 
-export interface DockStack {
+export interface DockStack<Panel extends string = string> {
     readonly kind: "stack";
     readonly id: string;
-    readonly panels: readonly DockPanelId[];
-    readonly active: DockPanelId;
+    readonly panels: readonly Panel[];
+    readonly active: Panel;
 }
 
-export type DockNode = DockSplit | DockStack;
+export type DockNode<Panel extends string = string> = DockSplit<Panel> | DockStack<Panel>;
 
-export interface DockClosedPanel {
-    readonly panel: DockPanelId;
+export interface DockClosedPanel<Panel extends string = string> {
+    readonly panel: Panel;
     readonly stack: string;
     readonly index: number;
 }
 
-export interface DockFloatingWindow {
+export interface DockFloatingWindow<Panel extends string = string> {
     readonly id: string;
     readonly bounds: DockBounds;
-    readonly root: DockNode;
+    readonly root: DockNode<Panel>;
 }
 
-export interface DockLayout {
+export interface DockLayout<Panel extends string = string> {
     readonly version: number;
-    readonly root: DockNode | undefined;
-    readonly closed: readonly DockClosedPanel[];
-    readonly floating: readonly DockFloatingWindow[];
+    readonly root: DockNode<Panel> | undefined;
+    readonly closed: readonly DockClosedPanel<Panel>[];
+    readonly floating: readonly DockFloatingWindow<Panel>[];
 }
 
 export interface DockTabTarget {
@@ -68,12 +64,12 @@ export interface DockRootTarget {
 
 export type DockTarget = DockTabTarget | DockEdgeTarget | DockRootTarget;
 
-export interface DockTabHome {
-    readonly withPanel: DockPanelId;
+export interface DockTabHome<Panel extends string = string> {
+    readonly withPanel: Panel;
 }
 
-export interface DockNeighbourHome {
-    readonly nextTo: DockPanelId;
+export interface DockNeighbourHome<Panel extends string = string> {
+    readonly nextTo: Panel;
     readonly edge: DockEdge;
     readonly share?: number;
 }
@@ -83,14 +79,22 @@ export interface DockRootHome {
     readonly share?: number;
 }
 
-export type DockHome = DockTabHome | DockNeighbourHome | DockRootHome;
+export type DockHome<Panel extends string = string> = DockTabHome<Panel> | DockNeighbourHome<Panel> | DockRootHome;
 
+export interface DockRules<Panel extends string = string> {
+    readonly remembersClosed?: (panel: Panel) => boolean;
+}
+
+export type DockPanelCheck<Panel extends string> = (value: unknown) => value is Panel;
+
+export const MAIN_DOCK_WINDOW = "main";
 export const DOCK_LAYOUT_VERSION = 3;
 export const STACK_EDGE_SHARE = 0.5;
 export const ROOT_EDGE_SHARE = 0.25;
 export const MIN_SHARE = 0.05;
 export const MAX_SHARE = 0.95;
 export const EDGE_AXES: Readonly<Record<DockEdge, DockAxis>> = {left: "row", right: "row", top: "column", bottom: "column"};
+export const REMEMBERS_EVERY_PANEL: DockRules = {};
 
 const READABLE_VERSIONS: ReadonlySet<unknown> = new Set<unknown>([1, 2, DOCK_LAYOUT_VERSION]);
 const STACK_ID_PREFIX = "stack";
@@ -105,32 +109,44 @@ const SHARE_TOLERANCE = 1e-9;
 const NOT_FOUND = -1;
 const REMOVED = null;
 const DEFAULT_HOME_EDGE: DockEdge = "left";
+const REMEMBERED = true;
 
-type ParsedNode = DockNode | typeof REMOVED | undefined;
+type ParsedNode<Panel extends string> = DockNode<Panel> | typeof REMOVED | undefined;
+
+function remembers<Panel extends string>(rules: DockRules<Panel>, panel: Panel): boolean {
+    return rules.remembersClosed?.(panel) ?? REMEMBERED;
+}
+
+export function isDockBounds(value: unknown): value is DockBounds {
+    if (typeof value !== "object" || value === null) return false;
+    const {x, y, width, height} = value as Record<string, unknown>;
+    const finite = [x, y, width, height].every(part => typeof part === "number" && Number.isFinite(part));
+    return finite && (width as number) > 0 && (height as number) > 0;
+}
 
 export function isLeadingEdge(edge: DockEdge): boolean {
     return LEADING_EDGES.has(edge);
 }
 
-export function dockStack(id: string, panels: readonly DockPanelId[], active: DockPanelId = panels[0]): DockStack {
+export function dockStack<Panel extends string>(id: string, panels: readonly Panel[], active: Panel = panels[0]): DockStack<Panel> {
     return {kind: "stack", id, panels, active};
 }
 
-export function dockSplit(id: string, axis: DockAxis, children: readonly DockNode[], sizes: readonly number[]): DockSplit {
+export function dockSplit<Panel extends string>(id: string, axis: DockAxis, children: readonly DockNode<Panel>[], sizes: readonly number[]): DockSplit<Panel> {
     return {kind: "split", id, axis, children, sizes};
 }
 
-export function dockLayoutOf(root: DockNode | undefined, closed: readonly DockClosedPanel[] = [], floating: readonly DockFloatingWindow[] = []): DockLayout {
+export function dockLayoutOf<Panel extends string>(root: DockNode<Panel> | undefined, closed: readonly DockClosedPanel<Panel>[] = [], floating: readonly DockFloatingWindow<Panel>[] = []): DockLayout<Panel> {
     return normalizeDockLayout({version: DOCK_LAYOUT_VERSION, root, closed, floating});
 }
 
-export function dockStacks(node: DockNode | undefined): DockStack[] {
+export function dockStacks<Panel extends string>(node: DockNode<Panel> | undefined): DockStack<Panel>[] {
     if (node === undefined) return [];
     if (node.kind === "stack") return [node];
     return node.children.flatMap(child => dockStacks(child));
 }
 
-function dockNodes(node: DockNode | undefined): DockNode[] {
+export function dockNodes<Panel extends string>(node: DockNode<Panel> | undefined): DockNode<Panel>[] {
     if (node === undefined) return [];
     if (node.kind === "stack") return [node];
     return [node, ...node.children.flatMap(child => dockNodes(child))];
@@ -140,23 +156,23 @@ export function dockWindowIds(layout: DockLayout): string[] {
     return [MAIN_DOCK_WINDOW, ...layout.floating.map(window => window.id)];
 }
 
-export function findFloatingWindow(layout: DockLayout, id: string): DockFloatingWindow | undefined {
+export function findFloatingWindow<Panel extends string>(layout: DockLayout<Panel>, id: string): DockFloatingWindow<Panel> | undefined {
     return layout.floating.find(window => window.id === id);
 }
 
-export function dockWindowRoot(layout: DockLayout, window: string): DockNode | undefined {
+export function dockWindowRoot<Panel extends string>(layout: DockLayout<Panel>, window: string): DockNode<Panel> | undefined {
     return window === MAIN_DOCK_WINDOW ? layout.root : findFloatingWindow(layout, window)?.root;
 }
 
-function layoutRoots(layout: DockLayout): DockNode[] {
+function layoutRoots<Panel extends string>(layout: DockLayout<Panel>): DockNode<Panel>[] {
     return [...(layout.root === undefined ? [] : [layout.root]), ...layout.floating.map(window => window.root)];
 }
 
-export function allDockStacks(layout: DockLayout): DockStack[] {
+export function allDockStacks<Panel extends string>(layout: DockLayout<Panel>): DockStack<Panel>[] {
     return layoutRoots(layout).flatMap(root => dockStacks(root));
 }
 
-function allDockNodes(layout: DockLayout): DockNode[] {
+function allDockNodes<Panel extends string>(layout: DockLayout<Panel>): DockNode<Panel>[] {
     return layoutRoots(layout).flatMap(root => dockNodes(root));
 }
 
@@ -164,62 +180,44 @@ export function dockWindowOfNode(layout: DockLayout, id: string): string | undef
     return dockWindowIds(layout).find(window => dockNodes(dockWindowRoot(layout, window)).some(node => node.id === id));
 }
 
-export function dockWindowOfPanel(layout: DockLayout, panel: DockPanelId): string | undefined {
+export function dockWindowOfPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): string | undefined {
     const stack = stackOfPanel(layout, panel);
     return stack === undefined ? undefined : dockWindowOfNode(layout, stack.id);
 }
 
-export function dockWindowPanels(layout: DockLayout, window: string): DockPanelId[] {
+export function dockWindowPanels<Panel extends string>(layout: DockLayout<Panel>, window: string): Panel[] {
     return dockStacks(dockWindowRoot(layout, window)).flatMap(stack => stack.panels);
 }
 
-export function isFloatingPanel(layout: DockLayout, panel: DockPanelId): boolean {
+export function isFloatingPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): boolean {
     const window = dockWindowOfPanel(layout, panel);
     return window !== undefined && window !== MAIN_DOCK_WINDOW;
 }
 
-export function hasOwnFloatingWindow(layout: DockLayout, panel: DockPanelId): boolean {
+export function hasOwnFloatingWindow<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): boolean {
     const window = dockWindowOfPanel(layout, panel);
     const root = window === undefined || window === MAIN_DOCK_WINDOW ? undefined : dockWindowRoot(layout, window);
     return root?.kind === "stack" && root.panels.length === 1;
 }
 
-export function findDockStack(layout: DockLayout, id: string): DockStack | undefined {
+export function findDockStack<Panel extends string>(layout: DockLayout<Panel>, id: string): DockStack<Panel> | undefined {
     return allDockStacks(layout).find(stack => stack.id === id);
 }
 
-export function findDockSplit(layout: DockLayout, id: string): DockSplit | undefined {
-    return allDockNodes(layout).find((node): node is DockSplit => node.kind === "split" && node.id === id);
+export function findDockSplit<Panel extends string>(layout: DockLayout<Panel>, id: string): DockSplit<Panel> | undefined {
+    return allDockNodes(layout).find((node): node is DockSplit<Panel> => node.kind === "split" && node.id === id);
 }
 
-export function stackOfPanel(layout: DockLayout, panel: DockPanelId): DockStack | undefined {
+export function stackOfPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): DockStack<Panel> | undefined {
     return allDockStacks(layout).find(stack => stack.panels.includes(panel));
 }
 
-export function openDockPanels(layout: DockLayout): DockPanelId[] {
+export function openDockPanels<Panel extends string>(layout: DockLayout<Panel>): Panel[] {
     return allDockStacks(layout).flatMap(stack => stack.panels);
 }
 
-export function isDockPanelOpen(layout: DockLayout, panel: DockPanelId): boolean {
+export function isDockPanelOpen<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): boolean {
     return stackOfPanel(layout, panel) !== undefined;
-}
-
-export function closedDockPanels(layout: DockLayout): DockPanelId[] {
-    const open = new Set(openDockPanels(layout));
-    return DOCK_PANEL_KINDS.filter(panel => !open.has(panel));
-}
-
-export function addableDockPanels(layout: DockLayout): DockPanelId[] {
-    const open = new Set(openDockPanels(layout));
-    return DOCK_PANEL_KINDS.flatMap((kind): DockPanelId[] => {
-        if (!open.has(kind)) return [kind];
-        return isInstancedDockPanelKind(kind) ? [nextDockPanelInstance(kind, open)] : [];
-    });
-}
-
-export function releasedDockPanels(layout: DockLayout, panels: Iterable<DockPanelId>): DockPanelId[] {
-    const open = new Set(openDockPanels(layout));
-    return [...panels].filter(panel => !isFirstDockPanelInstance(panel) && !open.has(panel));
 }
 
 function idNumberOf(id: string): number {
@@ -253,10 +251,10 @@ function clampShare(share: number): number {
     return Math.max(MIN_SHARE, Math.min(MAX_SHARE, share));
 }
 
-function replaceNode(node: DockNode, id: string, replace: (node: DockNode) => DockNode | undefined): DockNode | undefined {
+function replaceNode<Panel extends string>(node: DockNode<Panel>, id: string, replace: (node: DockNode<Panel>) => DockNode<Panel> | undefined): DockNode<Panel> | undefined {
     if (node.id === id) return replace(node);
     if (node.kind === "stack") return node;
-    const children: DockNode[] = [];
+    const children: DockNode<Panel>[] = [];
     const sizes: number[] = [];
     node.children.forEach((child, index) => {
         const replaced = replaceNode(child, id, replace);
@@ -267,19 +265,19 @@ function replaceNode(node: DockNode, id: string, replace: (node: DockNode) => Do
     return children.length === 0 ? undefined : {...node, children, sizes};
 }
 
-function withWindowRoot(layout: DockLayout, window: string, root: DockNode | undefined): DockLayout {
+function withWindowRoot<Panel extends string>(layout: DockLayout<Panel>, window: string, root: DockNode<Panel> | undefined): DockLayout<Panel> {
     if (window === MAIN_DOCK_WINDOW) return {...layout, root};
     return {...layout, floating: layout.floating.flatMap(entry => entry.id !== window ? [entry] : root === undefined ? [] : [{...entry, root}])};
 }
 
-function replaceInLayout(layout: DockLayout, id: string, replace: (node: DockNode) => DockNode | undefined): DockLayout {
+function replaceInLayout<Panel extends string>(layout: DockLayout<Panel>, id: string, replace: (node: DockNode<Panel>) => DockNode<Panel> | undefined): DockLayout<Panel> {
     const window = dockWindowOfNode(layout, id);
     const root = window === undefined ? undefined : dockWindowRoot(layout, window);
     if (window === undefined || root === undefined) return layout;
     return withWindowRoot(layout, window, replaceNode(root, id, replace));
 }
 
-function withoutPanel(layout: DockLayout, panel: DockPanelId): DockLayout {
+function withoutPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): DockLayout<Panel> {
     const stack = stackOfPanel(layout, panel);
     if (stack === undefined) return layout;
     const index = stack.panels.indexOf(panel);
@@ -288,27 +286,27 @@ function withoutPanel(layout: DockLayout, panel: DockPanelId): DockLayout {
     return normalizeDockLayout(replaceInLayout(layout, stack.id, () => panels.length === 0 ? undefined : {...stack, panels, active}));
 }
 
-export function activatePanel(layout: DockLayout, panel: DockPanelId): DockLayout {
+export function activatePanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel): DockLayout<Panel> {
     const stack = stackOfPanel(layout, panel);
     if (stack === undefined || stack.active === panel) return layout;
     return replaceInLayout(layout, stack.id, () => ({...stack, active: panel}));
 }
 
-export function closePanel(layout: DockLayout, panel: DockPanelId): DockLayout {
+export function closePanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, rules: DockRules<Panel> = REMEMBERS_EVERY_PANEL): DockLayout<Panel> {
     const stack = stackOfPanel(layout, panel);
     if (stack === undefined) return layout;
-    if (!isFirstDockPanelInstance(panel)) return withoutPanel(layout, panel);
-    const remembered: DockClosedPanel = {panel, stack: stack.id, index: stack.panels.indexOf(panel)};
+    if (!remembers(rules, panel)) return withoutPanel(layout, panel);
+    const remembered: DockClosedPanel<Panel> = {panel, stack: stack.id, index: stack.panels.indexOf(panel)};
     const removed = withoutPanel(layout, panel);
     return normalizeDockLayout({...removed, closed: [...removed.closed.filter(entry => entry.panel !== panel), remembered]});
 }
 
-function besideSplit(id: string, target: DockNode, created: DockNode, edge: DockEdge, share: number): DockSplit {
+function besideSplit<Panel extends string>(id: string, target: DockNode<Panel>, created: DockNode<Panel>, edge: DockEdge, share: number): DockSplit<Panel> {
     const leading = isLeadingEdge(edge);
     return dockSplit(id, EDGE_AXES[edge], leading ? [created, target] : [target, created], leading ? [share, WHOLE - share] : [WHOLE - share, share]);
 }
 
-function insertBeside(node: DockNode, target: string, created: DockStack, edge: DockEdge, share: number, ids: DockIds): DockNode {
+function insertBeside<Panel extends string>(node: DockNode<Panel>, target: string, created: DockStack<Panel>, edge: DockEdge, share: number, ids: DockIds): DockNode<Panel> {
     if (node.kind === "stack") return node.id === target ? besideSplit(ids.fresh(SPLIT_ID_PREFIX), node, created, edge, share) : node;
     const index = node.children.findIndex(child => child.id === target);
     if (index !== NOT_FOUND && node.axis === EDGE_AXES[edge]) {
@@ -323,7 +321,7 @@ function insertBeside(node: DockNode, target: string, created: DockStack, edge: 
     return {...node, children: node.children.map(child => insertBeside(child, target, created, edge, share, ids))};
 }
 
-function insertAtStackEdge(layout: DockLayout, panel: DockPanelId, target: string, edge: DockEdge, share: number): DockLayout {
+function insertAtStackEdge<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, target: string, edge: DockEdge, share: number): DockLayout<Panel> {
     const window = dockWindowOfNode(layout, target);
     const root = window === undefined ? undefined : dockWindowRoot(layout, window);
     if (window === undefined || root === undefined || findDockStack(layout, target) === undefined) return layout;
@@ -332,7 +330,7 @@ function insertAtStackEdge(layout: DockLayout, panel: DockPanelId, target: strin
     return withWindowRoot(layout, window, insertBeside(root, target, created, edge, clampShare(share), ids));
 }
 
-function insertAtRootEdge(layout: DockLayout, panel: DockPanelId, edge: DockEdge, share: number, window: string): DockLayout {
+function insertAtRootEdge<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, edge: DockEdge, share: number, window: string): DockLayout<Panel> {
     const ids = new DockIds(layout);
     const created = dockStack(ids.fresh(STACK_ID_PREFIX), [panel]);
     const root = dockWindowRoot(layout, window);
@@ -350,7 +348,7 @@ function insertAtRootEdge(layout: DockLayout, panel: DockPanelId, edge: DockEdge
     return withWindowRoot(layout, window, besideSplit(ids.fresh(SPLIT_ID_PREFIX), root, created, edge, clamped));
 }
 
-function insertAsTab(layout: DockLayout, panel: DockPanelId, target: string, index: number): DockLayout {
+function insertAsTab<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, target: string, index: number): DockLayout<Panel> {
     const stack = findDockStack(layout, target);
     if (stack === undefined) return layout;
     const panels = [...stack.panels];
@@ -358,7 +356,7 @@ function insertAsTab(layout: DockLayout, panel: DockPanelId, target: string, ind
     return replaceInLayout(layout, stack.id, () => ({...stack, panels, active: panel}));
 }
 
-function reorderTab(layout: DockLayout, stack: DockStack, panel: DockPanelId, index: number): DockLayout {
+function reorderTab<Panel extends string>(layout: DockLayout<Panel>, stack: DockStack<Panel>, panel: Panel, index: number): DockLayout<Panel> {
     const from = stack.panels.indexOf(panel);
     const to = Math.max(0, Math.min(index, stack.panels.length));
     const placed = to > from ? to - 1 : to;
@@ -368,7 +366,7 @@ function reorderTab(layout: DockLayout, stack: DockStack, panel: DockPanelId, in
     return replaceInLayout(layout, stack.id, () => ({...stack, panels, active: panel}));
 }
 
-function moveToRootEdge(layout: DockLayout, panel: DockPanelId, target: DockRootTarget): DockLayout {
+function moveToRootEdge<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, target: DockRootTarget): DockLayout<Panel> {
     const window = target.window ?? MAIN_DOCK_WINDOW;
     if (window !== MAIN_DOCK_WINDOW && findFloatingWindow(layout, window) === undefined) return layout;
     const source = stackOfPanel(layout, panel);
@@ -376,7 +374,7 @@ function moveToRootEdge(layout: DockLayout, panel: DockPanelId, target: DockRoot
     return normalizeDockLayout(insertAtRootEdge(withoutPanel(layout, panel), panel, target.rootEdge, target.share ?? ROOT_EDGE_SHARE, window));
 }
 
-export function movePanel(layout: DockLayout, panel: DockPanelId, target: DockTarget): DockLayout {
+export function movePanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, target: DockTarget): DockLayout<Panel> {
     if ("rootEdge" in target) return moveToRootEdge(layout, panel, target);
     const source = stackOfPanel(layout, panel);
     const destination = findDockStack(layout, target.stack);
@@ -389,7 +387,7 @@ export function movePanel(layout: DockLayout, panel: DockPanelId, target: DockTa
     return normalizeDockLayout(insertAsTab(withoutPanel(layout, panel), panel, target.stack, target.index));
 }
 
-function homeTarget(layout: DockLayout, home: DockHome): DockTarget | undefined {
+function homeTarget<Panel extends string>(layout: DockLayout<Panel>, home: DockHome<Panel>): DockTarget | undefined {
     if ("rootEdge" in home) return home.share === undefined ? {rootEdge: home.rootEdge} : {rootEdge: home.rootEdge, share: home.share};
     const anchorPanel = "withPanel" in home ? home.withPanel : home.nextTo;
     const anchor = dockStacks(layout.root).find(stack => stack.panels.includes(anchorPanel));
@@ -398,7 +396,7 @@ function homeTarget(layout: DockLayout, home: DockHome): DockTarget | undefined 
     return home.share === undefined ? {stack: anchor.id, edge: home.edge} : {stack: anchor.id, edge: home.edge, share: home.share};
 }
 
-function placeAtHome(layout: DockLayout, panel: DockPanelId, homes: readonly DockHome[]): DockLayout {
+function placeAtHome<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, homes: readonly DockHome<Panel>[]): DockLayout<Panel> {
     for (const home of homes) {
         const target = homeTarget(layout, home);
         if (target !== undefined) return movePanel(layout, panel, target);
@@ -407,7 +405,7 @@ function placeAtHome(layout: DockLayout, panel: DockPanelId, homes: readonly Doc
     return movePanel(layout, panel, first === undefined ? {rootEdge: DEFAULT_HOME_EDGE} : {stack: first.id, index: first.panels.length});
 }
 
-export function openPanel(layout: DockLayout, panel: DockPanelId, homes: readonly DockHome[] = []): DockLayout {
+export function openPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, homes: readonly DockHome<Panel>[] = []): DockLayout<Panel> {
     if (isDockPanelOpen(layout, panel)) return activatePanel(layout, panel);
     const remembered = layout.closed.find(entry => entry.panel === panel);
     const previous = remembered === undefined ? undefined : findDockStack(layout, remembered.stack);
@@ -415,7 +413,7 @@ export function openPanel(layout: DockLayout, panel: DockPanelId, homes: readonl
     return placeAtHome(layout, panel, homes);
 }
 
-export function dockPanelHome(layout: DockLayout, panel: DockPanelId, homes: readonly DockHome[] = []): DockLayout {
+export function dockPanelHome<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, homes: readonly DockHome<Panel>[] = []): DockLayout<Panel> {
     if (dockWindowOfPanel(layout, panel) === MAIN_DOCK_WINDOW) return activatePanel(layout, panel);
     return placeAtHome(withoutPanel(layout, panel), panel, homes);
 }
@@ -424,18 +422,18 @@ function sameBounds(a: DockBounds, b: DockBounds): boolean {
     return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-export function moveFloatingWindow(layout: DockLayout, id: string, bounds: DockBounds): DockLayout {
+export function moveFloatingWindow<Panel extends string>(layout: DockLayout<Panel>, id: string, bounds: DockBounds): DockLayout<Panel> {
     const window = findFloatingWindow(layout, id);
-    if (window === undefined || !isScreenBounds(bounds) || sameBounds(window.bounds, bounds)) return layout;
+    if (window === undefined || !isDockBounds(bounds) || sameBounds(window.bounds, bounds)) return layout;
     return {...layout, floating: layout.floating.map(entry => entry.id === id ? {...entry, bounds: {x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height}} : entry)};
 }
 
-export function floatPanel(layout: DockLayout, panel: DockPanelId, bounds: DockBounds): DockLayout {
-    if (!isScreenBounds(bounds)) return layout;
+export function floatPanel<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, bounds: DockBounds): DockLayout<Panel> {
+    if (!isDockBounds(bounds)) return layout;
     const window = dockWindowOfPanel(layout, panel);
     if (window !== undefined && hasOwnFloatingWindow(layout, panel)) return moveFloatingWindow(layout, window, bounds);
     const ids = new DockIds(layout);
-    const created: DockFloatingWindow = {
+    const created: DockFloatingWindow<Panel> = {
         id: ids.fresh(FLOATING_ID_PREFIX),
         bounds: {x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height},
         root: dockStack(ids.fresh(STACK_ID_PREFIX), [panel]),
@@ -444,10 +442,10 @@ export function floatPanel(layout: DockLayout, panel: DockPanelId, bounds: DockB
     return normalizeDockLayout({...removed, floating: [...removed.floating, created]});
 }
 
-export function closeFloatingWindow(layout: DockLayout, id: string): DockLayout {
+export function closeFloatingWindow<Panel extends string>(layout: DockLayout<Panel>, id: string, rules: DockRules<Panel> = REMEMBERS_EVERY_PANEL): DockLayout<Panel> {
     const window = findFloatingWindow(layout, id);
     if (window === undefined) return layout;
-    const remembered = dockStacks(window.root).flatMap(stack => stack.panels.flatMap((panel, index): DockClosedPanel[] => isFirstDockPanelInstance(panel) ? [{panel, stack: stack.id, index}] : []));
+    const remembered = dockStacks(window.root).flatMap(stack => stack.panels.flatMap((panel, index): DockClosedPanel<Panel>[] => remembers(rules, panel) ? [{panel, stack: stack.id, index}] : []));
     return normalizeDockLayout({
         ...layout,
         floating: layout.floating.filter(entry => entry.id !== id),
@@ -468,13 +466,13 @@ function proportions(sizes: readonly number[]): number[] {
     return sanitized.map(size => size / total);
 }
 
-export function resizeSplit(layout: DockLayout, splitId: string, sizes: readonly number[]): DockLayout {
+export function resizeSplit<Panel extends string>(layout: DockLayout<Panel>, splitId: string, sizes: readonly number[]): DockLayout<Panel> {
     const split = findDockSplit(layout, splitId);
     if (split === undefined || sizes.length !== split.children.length || !sizes.every(isPositiveSize)) return layout;
     return replaceInLayout(layout, splitId, () => ({...split, sizes: proportions(sizes)}));
 }
 
-function normalizeNode(node: DockNode, seen: Set<DockPanelId>): DockNode | undefined {
+function normalizeNode<Panel extends string>(node: DockNode<Panel>, seen: Set<Panel>): DockNode<Panel> | undefined {
     if (node.kind === "stack") {
         const panels = node.panels.filter(panel => {
             if (seen.has(panel)) return false;
@@ -485,7 +483,7 @@ function normalizeNode(node: DockNode, seen: Set<DockPanelId>): DockNode | undef
         return {...node, panels, active: panels.includes(node.active) ? node.active : panels[0]};
     }
     const sizes = proportions(node.sizes.length === node.children.length ? node.sizes : node.children.map(() => WHOLE));
-    const children: DockNode[] = [];
+    const children: DockNode<Panel>[] = [];
     const childSizes: number[] = [];
     node.children.forEach((child, index) => {
         const normalized = normalizeNode(child, seen);
@@ -505,7 +503,7 @@ function normalizeNode(node: DockNode, seen: Set<DockPanelId>): DockNode | undef
     return {...node, children, sizes: proportions(childSizes)};
 }
 
-function normalizeFloating(windows: readonly DockFloatingWindow[], seen: Set<DockPanelId>): DockFloatingWindow[] {
+function normalizeFloating<Panel extends string>(windows: readonly DockFloatingWindow<Panel>[], seen: Set<Panel>): DockFloatingWindow<Panel>[] {
     const ids = new Set<string>();
     return windows.flatMap(window => {
         if (ids.has(window.id)) return [];
@@ -516,14 +514,14 @@ function normalizeFloating(windows: readonly DockFloatingWindow[], seen: Set<Doc
     });
 }
 
-export function normalizeDockLayout(layout: DockLayout): DockLayout {
-    const seen = new Set<DockPanelId>();
+export function normalizeDockLayout<Panel extends string>(layout: DockLayout<Panel>, rules: DockRules<Panel> = REMEMBERS_EVERY_PANEL): DockLayout<Panel> {
+    const seen = new Set<Panel>();
     const root = layout.root === undefined ? undefined : normalizeNode(layout.root, seen);
     const floating = normalizeFloating(layout.floating, seen);
-    const latest = new Map<DockPanelId, DockClosedPanel>();
+    const latest = new Map<Panel, DockClosedPanel<Panel>>();
     for (const entry of layout.closed) {
         latest.delete(entry.panel);
-        if (!seen.has(entry.panel) && isFirstDockPanelInstance(entry.panel)) latest.set(entry.panel, entry);
+        if (!seen.has(entry.panel) && remembers(rules, entry.panel)) latest.set(entry.panel, entry);
     }
     return {version: DOCK_LAYOUT_VERSION, root, closed: [...latest.values()], floating};
 }
@@ -538,56 +536,63 @@ function claimId(value: unknown, ids: Set<string>): string | undefined {
     return value;
 }
 
-function parseStack(record: Record<string, unknown>, id: string): ParsedNode {
-    if (!Array.isArray(record.panels)) return undefined;
-    const panels = record.panels.filter(isDockPanelId);
-    if (panels.length === 0) return REMOVED;
-    return dockStack(id, panels, isDockPanelId(record.active) && panels.includes(record.active) ? record.active : panels[0]);
-}
+class DockLayoutReader<Panel extends string> {
+    private readonly ids = new Set<string>();
 
-function parseSplit(record: Record<string, unknown>, id: string, ids: Set<string>): ParsedNode {
-    const {axis, children, sizes} = record;
-    if (typeof axis !== "string" || !AXES.has(axis) || !Array.isArray(children) || !Array.isArray(sizes)) return undefined;
-    if (children.length === 0 || sizes.length !== children.length || !sizes.every(isPositiveSize)) return undefined;
-    const kept: DockNode[] = [];
-    const keptSizes: number[] = [];
-    for (let index = 0; index < children.length; index++) {
-        const child = parseNode(children[index], ids);
-        if (child === undefined) return undefined;
-        if (child === REMOVED) continue;
-        kept.push(child);
-        keptSizes.push(sizes[index] as number);
+    public constructor(private readonly isPanel: DockPanelCheck<Panel>) {
     }
-    return kept.length === 0 ? REMOVED : dockSplit(id, axis as DockAxis, kept, keptSizes);
+
+    public node(value: unknown): ParsedNode<Panel> {
+        if (!isRecord(value)) return undefined;
+        const id = claimId(value.id, this.ids);
+        if (id === undefined) return undefined;
+        if (value.kind === "stack") return this.stack(value, id);
+        if (value.kind === "split") return this.split(value, id);
+        return undefined;
+    }
+
+    public closed(value: unknown): DockClosedPanel<Panel>[] {
+        if (!isRecord(value)) return [];
+        const {panel, stack, index} = value;
+        if (!this.isPanel(panel) || typeof stack !== "string" || typeof index !== "number" || !Number.isInteger(index) || index < 0) return [];
+        return [{panel, stack, index}];
+    }
+
+    public floating(value: unknown): DockFloatingWindow<Panel>[] {
+        if (!isRecord(value) || !isDockBounds(value.bounds) || value.id === MAIN_DOCK_WINDOW) return [];
+        const id = claimId(value.id, this.ids);
+        if (id === undefined) return [];
+        const root = this.node(value.root);
+        if (root === undefined || root === REMOVED) return [];
+        const {x, y, width, height} = value.bounds;
+        return [{id, bounds: {x, y, width, height}, root}];
+    }
+
+    private stack(record: Record<string, unknown>, id: string): ParsedNode<Panel> {
+        if (!Array.isArray(record.panels)) return undefined;
+        const panels = record.panels.filter(this.isPanel);
+        if (panels.length === 0) return REMOVED;
+        return dockStack(id, panels, this.isPanel(record.active) && panels.includes(record.active) ? record.active : panels[0]);
+    }
+
+    private split(record: Record<string, unknown>, id: string): ParsedNode<Panel> {
+        const {axis, children, sizes} = record;
+        if (typeof axis !== "string" || !AXES.has(axis) || !Array.isArray(children) || !Array.isArray(sizes)) return undefined;
+        if (children.length === 0 || sizes.length !== children.length || !sizes.every(isPositiveSize)) return undefined;
+        const kept: DockNode<Panel>[] = [];
+        const keptSizes: number[] = [];
+        for (let index = 0; index < children.length; index++) {
+            const child = this.node(children[index]);
+            if (child === undefined) return undefined;
+            if (child === REMOVED) continue;
+            kept.push(child);
+            keptSizes.push(sizes[index] as number);
+        }
+        return kept.length === 0 ? REMOVED : dockSplit(id, axis as DockAxis, kept, keptSizes);
+    }
 }
 
-function parseNode(value: unknown, ids: Set<string>): ParsedNode {
-    if (!isRecord(value)) return undefined;
-    const id = claimId(value.id, ids);
-    if (id === undefined) return undefined;
-    if (value.kind === "stack") return parseStack(value, id);
-    if (value.kind === "split") return parseSplit(value, id, ids);
-    return undefined;
-}
-
-function parseClosed(value: unknown): DockClosedPanel[] {
-    if (!isRecord(value)) return [];
-    const {panel, stack, index} = value;
-    if (!isDockPanelId(panel) || typeof stack !== "string" || typeof index !== "number" || !Number.isInteger(index) || index < 0) return [];
-    return [{panel, stack, index}];
-}
-
-function parseFloating(value: unknown, ids: Set<string>): DockFloatingWindow[] {
-    if (!isRecord(value) || !isScreenBounds(value.bounds) || value.id === MAIN_DOCK_WINDOW) return [];
-    const id = claimId(value.id, ids);
-    if (id === undefined) return [];
-    const root = parseNode(value.root, ids);
-    if (root === undefined || root === REMOVED) return [];
-    const {x, y, width, height} = value.bounds;
-    return [{id, bounds: {x, y, width, height}, root}];
-}
-
-export function parseDockLayout(text: string | null): DockLayout | undefined {
+export function parseDockLayout<Panel extends string>(text: string | null, isPanel: DockPanelCheck<Panel>, rules: DockRules<Panel> = REMEMBERS_EVERY_PANEL): DockLayout<Panel> | undefined {
     if (text === null) return undefined;
     let parsed: unknown;
     try {
@@ -596,12 +601,12 @@ export function parseDockLayout(text: string | null): DockLayout | undefined {
         return undefined;
     }
     if (!isRecord(parsed) || !READABLE_VERSIONS.has(parsed.version)) return undefined;
-    const ids = new Set<string>();
-    const root = parsed.root === undefined || parsed.root === null ? REMOVED : parseNode(parsed.root, ids);
+    const reader = new DockLayoutReader(isPanel);
+    const root = parsed.root === undefined || parsed.root === null ? REMOVED : reader.node(parsed.root);
     if (root === undefined) return undefined;
-    const closed = Array.isArray(parsed.closed) ? parsed.closed.flatMap(parseClosed) : [];
-    const floating = Array.isArray(parsed.floating) ? parsed.floating.flatMap(entry => parseFloating(entry, ids)) : [];
-    return normalizeDockLayout({version: DOCK_LAYOUT_VERSION, root: root ?? undefined, closed, floating});
+    const closed = Array.isArray(parsed.closed) ? parsed.closed.flatMap(entry => reader.closed(entry)) : [];
+    const floating = Array.isArray(parsed.floating) ? parsed.floating.flatMap(entry => reader.floating(entry)) : [];
+    return normalizeDockLayout({version: DOCK_LAYOUT_VERSION, root: root ?? undefined, closed, floating}, rules);
 }
 
 export function dockLayoutText(layout: DockLayout): string {

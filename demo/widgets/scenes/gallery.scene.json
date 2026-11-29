@@ -56,7 +56,7 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Tab switches to the tree: Left and Right collapse, expand and step between parents and children. F2 or a double-click renames a tree node; Enter keeps the name, Esc drops it. Drag tree nodes onto, before or after a node, or move them with Alt+Up/Down; Esc cancels a drag, else quits.",
+          "text": "Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Tab switches to the tree: Left and Right collapse, expand and step between parents and children. F2 or a double-click renames a tree node; Enter keeps the name, Esc drops it. Drag tree nodes onto, before or after a node, or move them with Alt+Up/Down; Esc cancels a drag, else quits. Drag tabs to dock them; × or a middle click closes a tab, View reopens it.",
           "foreground": {
             "palette": 8
           },
@@ -66,19 +66,19 @@
     },
     {
       "id": 5,
-      "name": "galleryPanels",
+      "name": "galleryDock",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 2
         },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 1
-        },
+        "UiDock": {},
         "UiSize": {
           "heightMode": "fill",
           "height": 1
+        },
+        "GalleryDock": {
+          "status": 33
         }
       }
     },
@@ -88,7 +88,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 34
         },
         "UiList": {
           "rowCount": 10000,
@@ -99,7 +99,9 @@
         },
         "UiSize": {
           "widthMode": "fill",
-          "width": 1
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
         },
         "UiBox": {
           "border": "single",
@@ -112,6 +114,12 @@
         },
         "GalleryList": {
           "status": 8
+        },
+        "GalleryPanel": {
+          "panel": "rows",
+          "title": "Rows",
+          "minimumWidth": 16,
+          "minimumHeight": 4
         }
       }
     },
@@ -121,7 +129,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 34
         },
         "UiTreeView": {
           "startCollapsed": true,
@@ -135,7 +143,9 @@
         },
         "UiSize": {
           "widthMode": "fill",
-          "width": 1
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
         },
         "UiBox": {
           "border": "single",
@@ -156,6 +166,12 @@
         },
         "GalleryTreeView": {
           "status": 9
+        },
+        "GalleryPanel": {
+          "panel": "hierarchy",
+          "title": "Hierarchy",
+          "minimumWidth": 16,
+          "minimumHeight": 4
         }
       }
     },
@@ -242,12 +258,28 @@
       }
     },
     {
-      "id": 13,
-      "name": "galleryInspector",
-      "enabled": false,
+      "id": 33,
+      "name": "galleryDockStatus",
+      "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "galleryInspector",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
         },
         "UiLayout": {
           "direction": "column",
@@ -255,17 +287,19 @@
           "paddingRight": 1
         },
         "UiSize": {
-          "widthMode": "fixed",
-          "width": 44
-        },
-        "UiBox": {
-          "border": "single",
-          "borderColor": {
-            "palette": 8
-          }
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
         },
         "GalleryInspector": {
           "status": 32
+        },
+        "GalleryPanel": {
+          "panel": "inspector",
+          "title": "Inspector",
+          "minimumWidth": 30,
+          "minimumHeight": 8
         }
       }
     },
@@ -595,6 +629,58 @@
             "palette": 11
           },
           "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "galleryPanelContents",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "galleryConsole",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiList": {
+          "rowCount": 400,
+          "rowPrefab": {
+            "path": "prefabs/galleryRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "GalleryConsole": {},
+        "GalleryPanel": {
+          "panel": "console",
+          "title": "Console",
+          "minimumWidth": 16,
+          "minimumHeight": 3
         }
       }
     }

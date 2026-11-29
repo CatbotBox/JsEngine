@@ -123,6 +123,8 @@ const CHECK_MARK_ROWS = [
     "........",
 ];
 
+const LIGHT_VERTICAL_ROWS = new Array<string>(ASCII_PIXEL_FONT_HEIGHT_PX).fill("...##...");
+
 const LIGHT_HORIZONTAL_ROWS = [
     ...new Array<string>(7).fill("........"),
     "########",
@@ -208,6 +210,11 @@ describe("ASCII_PIXEL_FONT", () => {
     test("the menu check mark has every row doubled and the light horizontal line crosses the middle of the cell", () => {
         expect(renderedRows(ASCII_PIXEL_FONT, "✓".codePointAt(0)!)).toEqual(doubledRows(CHECK_MARK_ROWS));
         expect(renderedRows(ASCII_PIXEL_FONT, "─".codePointAt(0)!)).toEqual(LIGHT_HORIZONTAL_ROWS);
+    });
+
+    test("the light vertical line runs down the middle of the cell and the multiplication sign is the small x", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "│".codePointAt(0)!)).toEqual(LIGHT_VERTICAL_ROWS);
+        expect(renderedRows(ASCII_PIXEL_FONT, "×".codePointAt(0)!)).toEqual(renderedRows(ASCII_PIXEL_FONT, "x".codePointAt(0)!));
     });
 
     test("rows outside the glyph are blank", () => {

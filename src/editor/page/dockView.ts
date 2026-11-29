@@ -3,21 +3,21 @@ import type {MenuEntry} from "./commandMenus";
 import {DockArea, onPointerEnd} from "./dockArea";
 import type {DockAreaHost} from "./dockArea";
 import {capturePointer, createButton, createElement, releasePointer} from "./dom";
+import {dockAreaContains, dockDropAt} from "../../engine/ui/dock/dockGeometry";
+import type {DockDrop, DockDropArea, DockMinimumOf, DockRect, DockSize} from "../../engine/ui/dock/dockGeometry";
 import {
     clientPointAt,
     contentOrigin,
-    dockAreaContains,
-    dockDropAt,
     estimatedChrome,
     floatingWindowBounds,
     measuredChrome,
     outerRectOf,
+    ROOT_EDGE_BAND_PX,
     screenPointAt,
-} from "./dockGeometry";
-import type {DockChrome, DockDrop, DockDropArea, DockMinimums, DockPoint, DockPointerSample, DockRect, DockSize, DockWindowMetrics} from "./dockGeometry";
+} from "./dockScreenGeometry";
+import type {DockChrome, DockPoint, DockPointerSample, DockWindowMetrics} from "./dockScreenGeometry";
 import {
     activatePanel,
-    addableDockPanels,
     closeFloatingWindow,
     closePanel,
     dockPanelHome,
@@ -39,11 +39,12 @@ import {
     movePanel,
     openDockPanels,
     openPanel,
-    releasedDockPanels,
     resizeSplit,
     stackOfPanel,
-} from "./dockLayout";
-import type {DockBounds, DockEdge, DockFloatingWindow, DockHome, DockLayout, DockNode, DockPanelId, DockStack, DockTarget} from "./dockLayout";
+} from "../../engine/ui/dock/dockLayout";
+import type {DockBounds, DockEdge, DockFloatingWindow, DockHome, DockLayout, DockNode, DockStack, DockTarget} from "../../engine/ui/dock/dockLayout";
+import {addableDockPanels, EDITOR_DOCK_RULES, releasedDockPanels} from "./editorDockLayout";
+import type {DockPanelId} from "../project/dockPanelIds";
 import type {FloatingWindow, FloatingWindowHost} from "./floatingWindows";
 import {DOCK_PANEL_HOOK, DOCK_TAB_CLOSE_HOOK, DOCK_TAB_HOOK} from "../project/editorUiHooks";
 
@@ -57,8 +58,8 @@ export interface DockPanel {
 
 export interface DockViewOptions {
     readonly panels: ReadonlyMap<DockPanelId, DockPanel>;
-    readonly minimums: DockMinimums;
-    readonly changed: (layout: DockLayout) => void;
+    readonly minimumOf: DockMinimumOf<DockPanelId>;
+    readonly changed: (layout: DockLayout<DockPanelId>) => void;
     readonly closeRequested: (panel: DockPanelId) => void;
     readonly tabMenu: (panel: DockPanelId) => readonly MenuEntry[];
     readonly homes?: (panel: DockPanelId) => readonly DockViewHome[];
@@ -115,7 +116,7 @@ interface DragHover {
 export const DRAG_THRESHOLD_PX = 5;
 export const MAX_HOME_SHARE = 0.5;
 export const FLOATING_TITLE_SUFFIX = " — JsEngine";
-export const DEFAULT_FLOATING_SIZE: DockSize = {widthPx: 480, heightPx: 320};
+export const DEFAULT_FLOATING_SIZE: DockSize = {width: 480, height: 320};
 
 const LEFT_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
@@ -156,7 +157,7 @@ function inWindowTarget(target: DockTarget, window: string): DockTarget {
 }
 
 export class DockView {
-    private current: DockLayout;
+    private current: DockLayout<DockPanelId>;
     private userMaximized: string | undefined;
     private forcedPanel: DockPanelId | undefined;
     private dragging = false;
@@ -172,12 +173,12 @@ export class DockView {
     private readonly panels: Map<DockPanelId, DockPanel>;
     private readonly areaHost: DockAreaHost;
 
-    public constructor(root: HTMLElement, layout: DockLayout, private readonly options: DockViewOptions) {
+    public constructor(root: HTMLElement, layout: DockLayout<DockPanelId>, private readonly options: DockViewOptions) {
         this.current = layout;
         this.document = root.ownerDocument;
         this.panels = new Map(options.panels);
         this.areaHost = {
-            minimums: options.minimums,
+            minimumOf: options.minimumOf,
             tabElement: panel => this.tabParts.get(panel)?.element,
             panelElement: panel => this.panelElement(panel),
             beginGesture: () => this.beginGesture(),
@@ -203,7 +204,7 @@ export class DockView {
         if (changed) this.options.changed(restored);
     }
 
-    public get layout(): DockLayout {
+    public get layout(): DockLayout<DockPanelId> {
         return this.current;
     }
 
@@ -211,7 +212,7 @@ export class DockView {
         return [this.document, ...[...this.windows.values()].map(window => window.document)];
     }
 
-    public setLayout(layout: DockLayout): void {
+    public setLayout(layout: DockLayout<DockPanelId>): void {
         this.userMaximized = undefined;
         this.current = this.withOpenWindows(layout);
         this.render();
@@ -280,7 +281,7 @@ export class DockView {
     }
 
     public closePanel(panel: DockPanelId): void {
-        this.update(closePanel(this.current, panel));
+        this.update(closePanel(this.current, panel, EDITOR_DOCK_RULES));
     }
 
     public movePanel(panel: DockPanelId, target: DockTarget): void {
@@ -328,7 +329,7 @@ export class DockView {
         this.tabParts.get(panel)?.element.classList.toggle(ALERT_CLASS, alert);
     }
 
-    private update(layout: DockLayout): void {
+    private update(layout: DockLayout<DockPanelId>): void {
         if (layout === this.current) return;
         this.current = this.withOpenWindows(layout);
         if (this.userMaximized !== undefined && findDockStack(this.current, this.userMaximized) === undefined) this.userMaximized = undefined;
@@ -373,7 +374,7 @@ export class DockView {
         return true;
     }
 
-    private withOpenWindows(layout: DockLayout): DockLayout {
+    private withOpenWindows(layout: DockLayout<DockPanelId>): DockLayout<DockPanelId> {
         let result = layout;
         const refused: DockPanelId[] = [];
         for (const floating of layout.floating) {
@@ -386,14 +387,14 @@ export class DockView {
             }
             const panels = dockWindowPanels(result, window.id);
             refused.push(...panels);
-            result = closeFloatingWindow(result, window.id);
+            result = closeFloatingWindow(result, window.id, EDITOR_DOCK_RULES);
             for (const panel of panels) result = openPanel(result, panel, this.resolvedHomes(this.homesOf(panel)));
         }
         if (refused.length > 0) this.options.floatingRefused?.(refused);
         return result;
     }
 
-    private openWindow(floating: DockFloatingWindow): FloatingWindow | undefined {
+    private openWindow(floating: DockFloatingWindow<DockPanelId>): FloatingWindow | undefined {
         const host = this.options.floatingHost;
         if (host === undefined) return undefined;
         const id = floating.id;
@@ -417,7 +418,7 @@ export class DockView {
 
     private closedByUser(id: string): void {
         this.forgetWindow(id);
-        this.update(closeFloatingWindow(this.current, id));
+        this.update(closeFloatingWindow(this.current, id, EDITOR_DOCK_RULES));
     }
 
     private forgetWindow(id: string): void {
@@ -451,14 +452,14 @@ export class DockView {
         }
     }
 
-    private maximizedIn(window: string): DockStack | undefined {
+    private maximizedIn(window: string): DockStack<DockPanelId> | undefined {
         const forced = this.forcedPanel === undefined ? undefined : stackOfPanel(this.current, this.forcedPanel);
         if (forced !== undefined && dockWindowOfNode(this.current, forced.id) === window) return forced;
         const user = this.userMaximized === undefined ? undefined : findDockStack(this.current, this.userMaximized);
         return user !== undefined && dockWindowOfNode(this.current, user.id) === window ? user : undefined;
     }
 
-    private shownRootOf(window: string): DockNode | undefined {
+    private shownRootOf(window: string): DockNode<DockPanelId> | undefined {
         return this.maximizedIn(window) ?? dockWindowRoot(this.current, window);
     }
 
@@ -534,8 +535,8 @@ export class DockView {
         if (window !== undefined && window !== MAIN_DOCK_WINDOW) this.windows.get(window)?.focus();
     }
 
-    private resolvedHomes(homes: readonly DockViewHome[]): DockHome[] {
-        return homes.map((home): DockHome => {
+    private resolvedHomes(homes: readonly DockViewHome[]): DockHome<DockPanelId>[] {
+        return homes.map((home): DockHome<DockPanelId> => {
             if ("withPanel" in home) return home;
             if ("rootEdge" in home) {
                 const area = this.mainArea.area();
@@ -588,11 +589,11 @@ export class DockView {
         const chrome = this.chromeOf(window, metrics, scale);
         const origin = contentOrigin(metrics, chrome);
         if (placed === undefined) {
-            const centred = {x: (metrics.innerWidth - DEFAULT_FLOATING_SIZE.widthPx) / HALF, y: (metrics.innerHeight - DEFAULT_FLOATING_SIZE.heightPx) / HALF};
+            const centred = {x: (metrics.innerWidth - DEFAULT_FLOATING_SIZE.width) / HALF, y: (metrics.innerHeight - DEFAULT_FLOATING_SIZE.height) / HALF};
             return floatingWindowBounds(screenPointAt(centred, origin, scale), DEFAULT_FLOATING_SIZE, scale, chrome);
         }
         const topLeft = screenPointAt({x: placed.left + FLOAT_TAB_OFFSET_PX, y: placed.top + FLOAT_TAB_OFFSET_PX}, origin, scale);
-        return floatingWindowBounds(topLeft, {widthPx: placed.width, heightPx: placed.height}, scale, chrome);
+        return floatingWindowBounds(topLeft, {width: placed.width, height: placed.height}, scale, chrome);
     }
 
     private soleStackOf(panel: DockPanelId): string | undefined {
@@ -673,7 +674,7 @@ export class DockView {
     private hoverIn(window: DragWindow, client: DockPoint, excluded: string | undefined): DragHover {
         const local = window.area.localPoint(client.x, client.y);
         const inArea = dockAreaContains(window.drop, local.x, local.y);
-        const found = inArea ? dockDropAt(local.x, local.y, window.drop, excluded) : undefined;
+        const found = inArea ? dockDropAt(local.x, local.y, window.drop, ROOT_EDGE_BAND_PX, excluded) : undefined;
         return {window, inArea, drop: found === undefined ? undefined : {...found, target: inWindowTarget(found.target, window.id)}};
     }
 
@@ -687,7 +688,7 @@ export class DockView {
         if (metrics === undefined) return;
         const topLeft = {x: last.screenX - grab.x * scale, y: last.screenY - grab.y * scale};
         const placed = this.shownStackSize(panel);
-        const size = placed === undefined ? DEFAULT_FLOATING_SIZE : {widthPx: placed.width, heightPx: placed.height};
+        const size = placed === undefined ? DEFAULT_FLOATING_SIZE : {width: placed.width, height: placed.height};
         this.update(floatPanel(this.current, panel, floatingWindowBounds(topLeft, size, scale, this.chromeOf(sourceWindow, metrics, scale))));
         this.focusWindowOf(panel);
     }
