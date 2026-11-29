@@ -38,6 +38,7 @@ const DROP_GAP_UNITS = 0.2, TUMBLE_DROP_Y = 1.5;
 const FLOOR_HALF_UNITS = 5, FLOOR_HALF_THICKNESS_UNITS = 0.5;
 const TILT_Z_RADIANS = 0.4, TILT_X_RADIANS = 0.3;
 const KEEP_Z = false, IGNORE_Z = true;
+const SLEEPING_OFF = false;
 const TWO_POINTS = 2;
 const LOCAL_Y_TO_MINUS_X: readonly number[] = [0.5, -0.5, 0.5, 0.5];
 const LOCAL_Y_TO_Z: readonly number[] = [0.5, 0.5, 0.5, 0.5];
@@ -56,7 +57,9 @@ function newWorld(ignoreZ: boolean): World {
     createSystems(world, PHYSICS_SYSTEMS);
     createSystems(world, CAPSULE_COLLIDER_SYSTEMS);
     createSystems(world, RIGID_BODY_SYSTEMS);
-    if (ignoreZ) world.resources.getOrCreate(PhysicsSettings).ignoreZ = IGNORE_Z;
+    const settings = world.resources.getOrCreate(PhysicsSettings);
+    settings.ignoreZ = ignoreZ;
+    settings.sleepingEnabled = SLEEPING_OFF;
     return world;
 }
 

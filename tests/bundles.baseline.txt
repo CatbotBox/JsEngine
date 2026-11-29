@@ -893,7 +893,7 @@ demo/2d web gpu worker: 227 modules, 294656 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 300 modules, 410234 bytes minified
+demo/3d terminal cells main: 304 modules, 421889 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1054,8 +1054,12 @@ demo/3d terminal cells main: 300 modules, 410234 bytes minified
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyInertia.ts
+  src/engine/physics/solver/bodySleep.ts
   src/engine/physics/solver/contactSolver.ts
+  src/engine/physics/solver/sleepIslands.ts
+  src/engine/physics/solver/sleepRecords.ts
   src/engine/physics/solver/solverBodies.ts
   src/engine/physics/solver/solverContacts.ts
   src/engine/physics/solver/sortAscending.ts
@@ -1225,7 +1229,7 @@ demo/3d web cells page: 19 modules, 26140 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 296 modules, 403621 bytes minified
+demo/3d web cells worker: 300 modules, 415276 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1384,8 +1388,12 @@ demo/3d web cells worker: 296 modules, 403621 bytes minified
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyInertia.ts
+  src/engine/physics/solver/bodySleep.ts
   src/engine/physics/solver/contactSolver.ts
+  src/engine/physics/solver/sleepIslands.ts
+  src/engine/physics/solver/sleepRecords.ts
   src/engine/physics/solver/solverBodies.ts
   src/engine/physics/solver/solverContacts.ts
   src/engine/physics/solver/sortAscending.ts
@@ -1540,7 +1548,7 @@ demo/3d web pixels page: 17 modules, 18264 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 297 modules, 403983 bytes minified
+demo/3d web pixels worker: 301 modules, 415639 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1700,8 +1708,12 @@ demo/3d web pixels worker: 297 modules, 403983 bytes minified
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyInertia.ts
+  src/engine/physics/solver/bodySleep.ts
   src/engine/physics/solver/contactSolver.ts
+  src/engine/physics/solver/sleepIslands.ts
+  src/engine/physics/solver/sleepRecords.ts
   src/engine/physics/solver/solverBodies.ts
   src/engine/physics/solver/solverContacts.ts
   src/engine/physics/solver/sortAscending.ts
@@ -1856,7 +1868,7 @@ demo/3d web gpu page: 17 modules, 17804 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 332 modules, 481415 bytes minified
+demo/3d web gpu worker: 336 modules, 493068 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2055,8 +2067,12 @@ demo/3d web gpu worker: 332 modules, 481415 bytes minified
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
   src/engine/physics/shapes/sphere.ts
+  src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyInertia.ts
+  src/engine/physics/solver/bodySleep.ts
   src/engine/physics/solver/contactSolver.ts
+  src/engine/physics/solver/sleepIslands.ts
+  src/engine/physics/solver/sleepRecords.ts
   src/engine/physics/solver/solverBodies.ts
   src/engine/physics/solver/solverContacts.ts
   src/engine/physics/solver/sortAscending.ts
@@ -2189,7 +2205,7 @@ demo/3d web gpu worker: 332 modules, 481415 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 284 modules, 353261 bytes minified
+demo/swarm terminal cells main: 284 modules, 353691 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2505,7 +2521,7 @@ demo/swarm web cells page: 19 modules, 26132 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 280 modules, 346884 bytes minified
+demo/swarm web cells worker: 280 modules, 347314 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2804,7 +2820,7 @@ demo/swarm web pixels page: 17 modules, 18256 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 285 modules, 348272 bytes minified
+demo/swarm web pixels worker: 285 modules, 348702 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3108,7 +3124,7 @@ demo/swarm web gpu page: 17 modules, 17796 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 315 modules, 399484 bytes minified
+demo/swarm web gpu worker: 315 modules, 399914 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts

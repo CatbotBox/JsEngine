@@ -8,6 +8,7 @@ import {BoxCollider} from "./boxCollider";
 import {CapsuleCollider} from "./capsuleCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
+import {Sleeping} from "./sleeping";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
@@ -47,7 +48,7 @@ export const PHYSICS_BODY_SCHEMA_ENTRY: SchemaEntry = {
         Kinematic: BodyMotionType.Kinematic,
         Dynamic: BodyMotionType.Dynamic,
     }).number("gravityFactor").number("linearDampingPerSecond", NON_NEGATIVE).number("angularDampingPerSecond", NON_NEGATIVE)
-        .number("mass", NON_NEGATIVE).number("friction", NON_NEGATIVE).number("restitution", NON_NEGATIVE)
+        .number("mass", NON_NEGATIVE).number("friction", NON_NEGATIVE).number("restitution", NON_NEGATIVE).boolean("canSleep")
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
@@ -56,10 +57,16 @@ export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
     build: () => componentSchema(Trigger, "Trigger").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
+export const SLEEPING_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(Sleeping, "Sleeping").category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
 export const PHYSICS_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(PhysicsSettings, "PhysicsSettings").boolean("ignoreZ").vec3("gravityUnitsPerSecondSquared")
         .integer("solverIterations", AT_LEAST_ONE).number("contactSlopUnits", NON_NEGATIVE).number("maxContactPushUnitsPerSecond", NON_NEGATIVE)
-        .number("restitutionThresholdUnitsPerSecond", NON_NEGATIVE)
+        .number("restitutionThresholdUnitsPerSecond", NON_NEGATIVE).boolean("sleepingEnabled").number("sleepBelowUnitsPerSecond", NON_NEGATIVE)
+        .number("sleepBelowRadiansPerSecond", NON_NEGATIVE).number("secondsToSleep", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };

@@ -15,6 +15,7 @@ import {BoxCollider} from "./boxCollider";
 import {CapsuleCollider} from "./capsuleCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
+import {Sleeping} from "./sleeping";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
@@ -27,18 +28,30 @@ const SIDEWAYS_GRAVITY: readonly number[] = [0, 0, -4];
 const HEAVY_MASS = 5;
 const ICE_FRICTION = 0.05;
 const BOUNCY_RESTITUTION = 0.8;
+const NEVER_SLEEPS = false;
 const ANGULAR_DAMPING_PER_SECOND = 3;
 const FEW_SOLVER_ITERATIONS = 4;
 const LOOSE_CONTACT_SLOP_UNITS = 0.02;
 const GENTLE_PUSH_UNITS_PER_SECOND = 1.5;
 const HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND = 2;
+const SLEEPING_OFF = false;
+const SLEEP_BELOW_UNITS_PER_SECOND = 0.05;
+const SLEEP_BELOW_RADIANS_PER_SECOND = 0.1;
+const SECONDS_TO_SLEEP = 2;
 const SOLVER_FIELDS = {
     solverIterations: FEW_SOLVER_ITERATIONS,
     contactSlopUnits: LOOSE_CONTACT_SLOP_UNITS,
     maxContactPushUnitsPerSecond: GENTLE_PUSH_UNITS_PER_SECOND,
     restitutionThresholdUnitsPerSecond: HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
 };
+const SLEEP_FIELDS = {
+    sleepingEnabled: SLEEPING_OFF,
+    sleepBelowUnitsPerSecond: SLEEP_BELOW_UNITS_PER_SECOND,
+    sleepBelowRadiansPerSecond: SLEEP_BELOW_RADIANS_PER_SECOND,
+    secondsToSleep: SECONDS_TO_SLEEP,
+};
 const DEFAULT_SOLVER_FIELDS = {solverIterations: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
+const DEFAULT_SLEEP_FIELDS = {sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5};
 
 function engineRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
@@ -58,6 +71,7 @@ function kinematicBody(): PhysicsBody {
     body.mass = HEAVY_MASS;
     body.friction = ICE_FRICTION;
     body.restitution = BOUNCY_RESTITUTION;
+    body.canSleep = NEVER_SLEEPS;
     return body;
 }
 
@@ -69,9 +83,9 @@ function settingsFrom(fields: object): PhysicsSettings {
 }
 
 describe("physics schemas", () => {
-    test("the engine registers the colliders, the body and the trigger under Physics", () => {
+    test("the engine registers the colliders, the body, the trigger and the sleeping tag under Physics", () => {
         const registry = engineRegistry();
-        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, CapsuleCollider, PhysicsBody, Trigger]) {
+        for (const ctor of [SphereCollider, AABBCollider, BoxCollider, CapsuleCollider, PhysicsBody, Trigger, Sleeping]) {
             expect(registry.byType(ComponentType.of(ctor))!.category).toBe(PHYSICS_CATEGORY);
         }
         expect(registry.byType(ComponentType.of(SphereCollider))!.fields.map(field => field.key)).toEqual(["radiusUnits"]);
@@ -80,9 +94,10 @@ describe("physics schemas", () => {
             ["radiusUnits", {min: 0}], ["halfHeightUnits", {min: 0}],
         ]);
         expect(registry.byType(ComponentType.of(PhysicsBody))!.fields.map(field => field.key)).toEqual([
-            "motionType", "gravityFactor", "linearDampingPerSecond", "angularDampingPerSecond", "mass", "friction", "restitution",
+            "motionType", "gravityFactor", "linearDampingPerSecond", "angularDampingPerSecond", "mass", "friction", "restitution", "canSleep",
         ]);
         expect(registry.byType(ComponentType.of(Trigger))!.fields).toEqual([]);
+        expect(registry.byType(ComponentType.of(Sleeping))!.fields).toEqual([]);
     });
 
     test("a body with collider children round-trips through a scene document", () => {
@@ -98,11 +113,11 @@ describe("physics schemas", () => {
         ]);
         expect(saved.document.entities[4].components.CapsuleCollider).toEqual({radiusUnits: 0.25, halfHeightUnits: 1.5});
         expect(saved.document.entities[0].components.PhysicsBody).toEqual({
-            motionType: "Dynamic", gravityFactor: 1, linearDampingPerSecond: 0, angularDampingPerSecond: 0, mass: 1, friction: 0.6, restitution: 0,
+            motionType: "Dynamic", gravityFactor: 1, linearDampingPerSecond: 0, angularDampingPerSecond: 0, mass: 1, friction: 0.6, restitution: 0, canSleep: true,
         });
         expect(saved.document.entities[3].components.PhysicsBody).toEqual({
             motionType: "Kinematic", gravityFactor: HALF_GRAVITY, linearDampingPerSecond: DAMPING_PER_SECOND,
-            angularDampingPerSecond: ANGULAR_DAMPING_PER_SECOND, mass: HEAVY_MASS, friction: ICE_FRICTION, restitution: BOUNCY_RESTITUTION,
+            angularDampingPerSecond: ANGULAR_DAMPING_PER_SECOND, mass: HEAVY_MASS, friction: ICE_FRICTION, restitution: BOUNCY_RESTITUTION, canSleep: NEVER_SLEEPS,
         });
 
         const target = newWorld();
@@ -115,9 +130,11 @@ describe("physics schemas", () => {
         const settings = settingsFrom({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY});
         expect(settings.ignoreZ).toBe(true);
         expect(Vec.toArray(settings.gravityUnitsPerSecondSquared)).toEqual([...SIDEWAYS_GRAVITY]);
-        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY, ...DEFAULT_SOLVER_FIELDS});
+        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
+            ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
+        });
         expect(parseDataAssetDocument(serializeDataAsset(registry, new PhysicsSettings())).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS,
+            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         expect(registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.category).toBe(PHYSICS_CATEGORY);
     });
@@ -128,10 +145,20 @@ describe("physics schemas", () => {
             FEW_SOLVER_ITERATIONS, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
         ]);
         expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...SOLVER_FIELDS,
+            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         const integerFields = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : []);
         expect(integerFields).toEqual([["solverIterations", {min: 1}]]);
+    });
+
+    test("PhysicsSettings loads the sleep settings from a data asset and saves them back", () => {
+        const registry = engineRegistry(), settings = settingsFrom(SLEEP_FIELDS);
+        expect([settings.sleepingEnabled, settings.sleepBelowUnitsPerSecond, settings.sleepBelowRadiansPerSecond, settings.secondsToSleep]).toEqual([
+            SLEEPING_OFF, SLEEP_BELOW_UNITS_PER_SECOND, SLEEP_BELOW_RADIANS_PER_SECOND, SECONDS_TO_SLEEP,
+        ]);
+        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
+            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS, ...SLEEP_FIELDS,
+        });
     });
 
     test("PhysicsSettings without a gravity field keeps the default gravity", () => {

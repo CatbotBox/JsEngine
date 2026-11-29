@@ -15,6 +15,7 @@ export class PhysicsBody extends Component {
     public mass = UNIT_MASS;
     public friction = DEFAULT_FRICTION;
     public restitution = NO_BOUNCE;
+    public canSleep = true;
 
     public constructor(motionType: BodyMotionType = BodyMotionType.Dynamic) {
         super();

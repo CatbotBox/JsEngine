@@ -248,7 +248,9 @@ describe("editor snapshots", () => {
             {typeName: "PhysicsSettings", category: "Physics", fields: [
                 {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverIterations", kind: "integer", options: {min: 1}},
                 {key: "contactSlopUnits", kind: "number", options: {min: 0}}, {key: "maxContactPushUnitsPerSecond", kind: "number", options: {min: 0}},
-                {key: "restitutionThresholdUnitsPerSecond", kind: "number", options: {min: 0}},
+                {key: "restitutionThresholdUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepingEnabled", kind: "boolean"},
+                {key: "sleepBelowUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepBelowRadiansPerSecond", kind: "number", options: {min: 0}},
+                {key: "secondsToSleep", kind: "number", options: {min: 0}},
             ]},
             {typeName: "ActiveScene", category: "Scene", fields:[{key: "sceneId", kind: "integer"}, {key: "path", kind: "string", nullable: true}]},
             {typeName: "Scoreboard", fields: [{key: "wave", kind: "integer"}]},
