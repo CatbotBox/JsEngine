@@ -30,7 +30,9 @@ const ICE_FRICTION = 0.05;
 const BOUNCY_RESTITUTION = 0.8;
 const NEVER_SLEEPS = false;
 const ANGULAR_DAMPING_PER_SECOND = 3;
-const FEW_SOLVER_ITERATIONS = 4;
+const FEW_SOLVER_SUBSTEPS = 2;
+const SOFT_CONTACT_HERTZ = 20;
+const LIGHT_CONTACT_DAMPING_RATIO = 1;
 const LOOSE_CONTACT_SLOP_UNITS = 0.02;
 const GENTLE_PUSH_UNITS_PER_SECOND = 1.5;
 const HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND = 2;
@@ -39,7 +41,9 @@ const SLEEP_BELOW_UNITS_PER_SECOND = 0.05;
 const SLEEP_BELOW_RADIANS_PER_SECOND = 0.1;
 const SECONDS_TO_SLEEP = 2;
 const SOLVER_FIELDS = {
-    solverIterations: FEW_SOLVER_ITERATIONS,
+    solverSubsteps: FEW_SOLVER_SUBSTEPS,
+    contactHertz: SOFT_CONTACT_HERTZ,
+    contactDampingRatio: LIGHT_CONTACT_DAMPING_RATIO,
     contactSlopUnits: LOOSE_CONTACT_SLOP_UNITS,
     maxContactPushUnitsPerSecond: GENTLE_PUSH_UNITS_PER_SECOND,
     restitutionThresholdUnitsPerSecond: HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
@@ -50,7 +54,7 @@ const SLEEP_FIELDS = {
     sleepBelowRadiansPerSecond: SLEEP_BELOW_RADIANS_PER_SECOND,
     secondsToSleep: SECONDS_TO_SLEEP,
 };
-const DEFAULT_SOLVER_FIELDS = {solverIterations: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
+const DEFAULT_SOLVER_FIELDS = {solverSubsteps: 5, contactHertz: 50, contactDampingRatio: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
 const DEFAULT_SLEEP_FIELDS = {sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5};
 
 function engineRegistry(): ComponentSchemaRegistry {
@@ -141,14 +145,15 @@ describe("physics schemas", () => {
 
     test("PhysicsSettings loads the solver tuning from a data asset and saves it back", () => {
         const registry = engineRegistry(), settings = settingsFrom(SOLVER_FIELDS);
-        expect([settings.solverIterations, settings.contactSlopUnits, settings.maxContactPushUnitsPerSecond, settings.restitutionThresholdUnitsPerSecond]).toEqual([
-            FEW_SOLVER_ITERATIONS, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
+        expect([settings.solverSubsteps, settings.contactHertz, settings.contactDampingRatio, settings.contactSlopUnits, settings.maxContactPushUnitsPerSecond,
+            settings.restitutionThresholdUnitsPerSecond]).toEqual([
+            FEW_SOLVER_SUBSTEPS, SOFT_CONTACT_HERTZ, LIGHT_CONTACT_DAMPING_RATIO, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
         ]);
         expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
             ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         const integerFields = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : []);
-        expect(integerFields).toEqual([["solverIterations", {min: 1}]]);
+        expect(integerFields).toEqual([["solverSubsteps", {min: 1}]]);
     });
 
     test("PhysicsSettings loads the sleep settings from a data asset and saves them back", () => {

@@ -25,6 +25,7 @@ import {ContactSolver} from "./solver/contactSolver";
 import {Trigger} from "./trigger";
 
 const NO_STEP_SECONDS = 0;
+const NO_TICK = -1;
 const FLAT_Z = 0;
 const ENTITIES_ONLY = {};
 const BODY_STREAM = {read: {body: PhysicsBody}, optional: {velocity: Velocity, angular: AngularVelocity, localToWorld: LocalToWorld, sleeping: Sleeping}};
@@ -41,6 +42,7 @@ export class ContactSolverSystem extends System {
     private readonly triggers = this.createEntityQuery([Trigger]);
     private readonly defaultSettings = new PhysicsSettings();
     private snapshotOrUndefined: OwnerSnapshot | undefined;
+    private solvedTick = NO_TICK;
 
     override systemGroup() {
         return PhysicsSystemGroup;
@@ -68,10 +70,15 @@ export class ContactSolverSystem extends System {
         this.triggers.stream(ENTITIES_ONLY).consumeSpans(this.markTriggers);
         sleep.wakeChangedIslands(settings);
         solver.findContacts();
-        if (solver.contacts.count > 0) solver.solve(settings, step.stepSeconds);
+        solver.solve(settings, step.stepSeconds);
         sleep.sleepStillIslands(solver.contacts, settings, step.stepSeconds);
-        if (solver.contacts.count > 0 || sleep.tagCount > 0) this.movingBodies.stream(VELOCITY_STREAM).consumeSpans(this.writeVelocities);
+        if (solver.steppedCount > 0 || sleep.tagCount > 0) this.movingBodies.stream(VELOCITY_STREAM).consumeSpans(this.writeVelocities);
         this.queueTagChanges(sleep);
+        this.solvedTick = world.time.tickCount;
+    }
+
+    public solvedThisTick(): boolean {
+        return this.solvedTick === this.world.time.tickCount;
     }
 
     private readonly readBodies = (span: BodySpan): void => {
@@ -102,6 +109,7 @@ export class ContactSolverSystem extends System {
             }
             if (body.motionType !== BodyMotionType.Dynamic) continue;
             table.makeDynamic(slot, 1 / body.mass);
+            table.setMotion(slot, body.gravityFactor, body.linearDampingPerSecond, body.angularDampingPerSecond);
             if (angulars === undefined) continue;
             if (tagged) table.deferInverseInertia(slot, body.mass);
             else table.writeInverseInertiaOfParts(snapshot.parts, slots, slot, body.mass, ignoreZ);

@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import type {Entity} from "../../core/entity";
 import {MAT4_FLOATS} from "../../math/mat4Layout";
+import {Vec} from "../../math/types/vec";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {OwnerSnapshot} from "../ownerSnapshot";
 import {PhysicsSettings} from "../physicsSettings";
@@ -27,7 +28,7 @@ const STEP_SECONDS = 1 / 60;
 const UNIT_MASS = 1;
 const FALLING_UNITS_PER_SECOND = -1;
 const IMPULSE_DIGITS = 4;
-const NO_ITERATIONS = 0;
+const FULL_GRAVITY = 1, NO_DAMPING_PER_SECOND = 0;
 const KEEP_Z = false, IGNORE_Z = true;
 const WITH_SPIN = true, WITHOUT_SPIN = false;
 const UNIT_SCALE = 1;
@@ -83,11 +84,6 @@ function normalImpulsesOf(solver: ContactSolver, manifold: number): number[] {
     return Array.from(solver.contacts.normalImpulse.subarray(first, first + manifolds.pointCount[manifold]));
 }
 
-function settingsWith(iterations: number): PhysicsSettings {
-    const settings = new PhysicsSettings();
-    settings.solverIterations = iterations;
-    return settings;
-}
 
 describe("ContactSolver contact collection", () => {
     test("manifolds are keyed by the dynamic owner first and sorted by (bodyA, bodyB, partA, partB), each dynamic pair once", () => {
@@ -118,7 +114,7 @@ describe("ContactSolver contact collection", () => {
 });
 
 describe("ContactSolver solving", () => {
-    test("a falling box reaching the floor inside the slop stops, with non-negative impulses that sum to its momentum", () => {
+    test("a falling box reaching the floor inside the slop stops within the tick, with non-negative impulses", () => {
         const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
         const shapes = [floorShape(), restingCrate(CRATE, 0)];
         gather(snapshot, KEEP_Z, shapes);
@@ -127,9 +123,21 @@ describe("ContactSolver solving", () => {
         solver.bodies.setVelocity(crate, 0, FALLING_UNITS_PER_SECOND, 0);
         solver.findContacts();
         solver.solve(new PhysicsSettings(), STEP_SECONDS);
-        const impulses = normalImpulsesOf(solver, 0);
-        expect(impulses.every(impulse => impulse >= 0)).toBe(true);
-        expect(impulses.reduce((sum, impulse) => sum + impulse, 0)).toBeCloseTo(-FALLING_UNITS_PER_SECOND * UNIT_MASS, IMPULSE_DIGITS);
+        expect(normalImpulsesOf(solver, 0).every(impulse => impulse >= 0)).toBe(true);
+        expect(solver.bodies.velocityY[crate]).toBeCloseTo(0, IMPULSE_DIGITS);
+    });
+
+    test("a box resting at the slop under gravity stores the normal impulses that carry its weight for one substep", () => {
+        const snapshot = new OwnerSnapshot(), solver = new ContactSolver(), settings = new PhysicsSettings();
+        const shapes = [floorShape(), restingCrate(CRATE, 0, settings.contactSlopUnits)];
+        gather(snapshot, KEEP_Z, shapes);
+        solver.beginTick(snapshot);
+        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITH_SPIN);
+        solver.bodies.setMotion(crate, FULL_GRAVITY, NO_DAMPING_PER_SECOND, NO_DAMPING_PER_SECOND);
+        solver.findContacts();
+        solver.solve(settings, STEP_SECONDS);
+        const weightPerSubstep = -Vec.y(settings.gravityUnitsPerSecondSquared) * UNIT_MASS * STEP_SECONDS / settings.solverSubsteps;
+        expect(normalImpulsesOf(solver, 0).reduce((sum, impulse) => sum + impulse, 0)).toBeCloseTo(weightPerSubstep, IMPULSE_DIGITS);
         expect(solver.bodies.velocityY[crate]).toBeCloseTo(0, IMPULSE_DIGITS);
     });
 
@@ -202,26 +210,32 @@ describe("ContactSolver solving", () => {
 });
 
 describe("ContactSolver warm starting", () => {
-    function solveTick(solver: ContactSolver, snapshot: OwnerSnapshot, shapes: readonly Shape[], dynamicOwners: readonly Entity[], iterations: number): void {
+    function findTick(solver: ContactSolver, snapshot: OwnerSnapshot, shapes: readonly Shape[], dynamicOwners: readonly Entity[]): void {
         gather(snapshot, KEEP_Z, shapes);
         solver.beginTick(snapshot);
         for (const owner of dynamicOwners) {
             const shape = shapes.find(candidate => candidate.owner === owner)!;
-            solver.bodies.setVelocity(makeDynamic(solver, snapshot, owner, shape, WITH_SPIN), 0, FALLING_UNITS_PER_SECOND, 0);
+            const slot = makeDynamic(solver, snapshot, owner, shape, WITH_SPIN);
+            solver.bodies.setVelocity(slot, 0, FALLING_UNITS_PER_SECOND, 0);
+            solver.bodies.setMotion(slot, FULL_GRAVITY, NO_DAMPING_PER_SECOND, NO_DAMPING_PER_SECOND);
         }
         solver.findContacts();
-        solver.solve(settingsWith(iterations), STEP_SECONDS);
+    }
+
+    function solveTick(solver: ContactSolver, snapshot: OwnerSnapshot, shapes: readonly Shape[], dynamicOwners: readonly Entity[]): void {
+        findTick(solver, snapshot, shapes, dynamicOwners);
+        solver.solve(new PhysicsSettings(), STEP_SECONDS);
     }
 
     test("a manifold inserted before others in key order starts at zero while the matched one keeps last tick's impulses", () => {
         const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
         const lifted = {...restingCrate(CRATE, -FAR_X / 2), y: FLOOR_TOP_Y + 2 * HALF_UNIT}, landed = restingCrate(CRATE, -FAR_X / 2);
         const resting = restingCrate(OTHER_CRATE, 0);
-        solveTick(solver, snapshot, [lifted, floorShape(), resting], [CRATE, OTHER_CRATE], new PhysicsSettings().solverIterations);
+        solveTick(solver, snapshot, [lifted, floorShape(), resting], [CRATE, OTHER_CRATE]);
         expect(keysOf(solver)).toEqual([[2, 1, 0, 0]]);
         const restingImpulses = normalImpulsesOf(solver, 0);
         expect(restingImpulses.some(impulse => impulse > 0)).toBe(true);
-        solveTick(solver, snapshot, [landed, floorShape(), resting], [CRATE, OTHER_CRATE], NO_ITERATIONS);
+        findTick(solver, snapshot, [landed, floorShape(), resting], [CRATE, OTHER_CRATE]);
         expect(keysOf(solver)).toEqual([[0, 1, 0, 0], [2, 1, 0, 0]]);
         expect(normalImpulsesOf(solver, 0).every(impulse => impulse === 0)).toBe(true);
         expect(normalImpulsesOf(solver, 1)).toEqual(restingImpulses);
@@ -229,10 +243,10 @@ describe("ContactSolver warm starting", () => {
 
     test("impulses are dropped when the snapshot advanced more than one gather since the last collection", () => {
         const snapshot = new OwnerSnapshot(), solver = new ContactSolver(), shapes = [floorShape(), restingCrate(CRATE, 0)];
-        solveTick(solver, snapshot, shapes, [CRATE], new PhysicsSettings().solverIterations);
+        solveTick(solver, snapshot, shapes, [CRATE]);
         expect(normalImpulsesOf(solver, 0).some(impulse => impulse > 0)).toBe(true);
         gather(snapshot, KEEP_Z, shapes);
-        solveTick(solver, snapshot, shapes, [CRATE], NO_ITERATIONS);
+        findTick(solver, snapshot, shapes, [CRATE]);
         expect(normalImpulsesOf(solver, 0).every(impulse => impulse === 0)).toBe(true);
     });
 });

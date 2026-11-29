@@ -246,7 +246,8 @@ describe("editor snapshots", () => {
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.filter(resource => resource.typeName !== "InputMap")).toEqual([
             {typeName: "PhysicsSettings", category: "Physics", fields: [
-                {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverIterations", kind: "integer", options: {min: 1}},
+                {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverSubsteps", kind: "integer", options: {min: 1}},
+                {key: "contactHertz", kind: "number", options: {min: 0}}, {key: "contactDampingRatio", kind: "number", options: {min: 0}},
                 {key: "contactSlopUnits", kind: "number", options: {min: 0}}, {key: "maxContactPushUnitsPerSecond", kind: "number", options: {min: 0}},
                 {key: "restitutionThresholdUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepingEnabled", kind: "boolean"},
                 {key: "sleepBelowUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepBelowRadiansPerSecond", kind: "number", options: {min: 0}},

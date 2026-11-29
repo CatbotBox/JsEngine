@@ -14,6 +14,7 @@ import {ContactSolverSystem} from "./contactSolverSystem";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
+import {PositionIntegrationSystem} from "./positionIntegrationSystem";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {SphereCollider} from "./sphereCollider";
 import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
@@ -39,7 +40,7 @@ describe("RIGID_BODY_SYSTEMS", () => {
     test("created without PHYSICS_SYSTEMS they bring the physics group, body membership and the collision pipeline, so body rules still hold", () => {
         const world = newWorldWithRigidBodiesOnly();
         expect(world.tryGetSystem(PhysicsSystemGroup)!.systems.map(system => system.constructor))
-            .toEqual([BodyMembershipSystem, ColliderGatherSystem, BroadphaseSystem, VelocityIntegrationSystem, ContactSolverSystem]);
+            .toEqual([BodyMembershipSystem, ColliderGatherSystem, BroadphaseSystem, VelocityIntegrationSystem, ContactSolverSystem, PositionIntegrationSystem]);
         const body = new PhysicsBody();
         body.mass = MASSLESS;
         const crate = world.entityManager.createEntity("crate", [new LocalPosition(), new Velocity(), body]);

@@ -6,9 +6,11 @@ import {INERTIA_STRIDE, writeInverseInertiaAboutOrigin} from "./bodyInertia";
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
 const NO_FLAGS = 0, DYNAMIC_FLAG = 1, TRIGGER_FLAG = 2, TOUCHING_FLAG = 4, TAGGED_FLAG = 8, SLEEP_ALLOWED_FLAG = 16, SLEEPING_FLAG = 32, PASSED_FLAG = 64;
-const FELL_ASLEEP_FLAG = 128, NEW_OR_MOVED_FLAG = 256, NEW_SLEEPER_FLAG = 512;
+const FELL_ASLEEP_FLAG = 128, NEW_OR_MOVED_FLAG = 256, NEW_SLEEPER_FLAG = 512, STEPPED_FLAG = 1024;
 const STILL = 0;
 const IMMOVABLE = 0;
+const NO_GRAVITY = 0;
+const NO_DAMPING = 0;
 const NO_DEFERRED_MASS = 0;
 const FIRST_SLOT = 0;
 
@@ -29,6 +31,9 @@ export class SolverBodies {
     public originZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public friction: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public restitution: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public gravityFactor: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public linearDampingPerSecond: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public angularDampingPerSecond: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private deferredInertiaMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private flags: Uint16Array = new Uint16Array(INITIAL_SLOT_CAPACITY);
 
@@ -52,6 +57,9 @@ export class SolverBodies {
         this.originZ.fill(STILL, FIRST_SLOT, slotEnd);
         this.friction.fill(DEFAULT_FRICTION, FIRST_SLOT, slotEnd);
         this.restitution.fill(NO_BOUNCE, FIRST_SLOT, slotEnd);
+        this.gravityFactor.fill(NO_GRAVITY, FIRST_SLOT, slotEnd);
+        this.linearDampingPerSecond.fill(NO_DAMPING, FIRST_SLOT, slotEnd);
+        this.angularDampingPerSecond.fill(NO_DAMPING, FIRST_SLOT, slotEnd);
         this.deferredInertiaMass.fill(NO_DEFERRED_MASS, FIRST_SLOT, slotEnd);
         this.flags.fill(NO_FLAGS, FIRST_SLOT, slotEnd);
         this.taggedCount = 0;
@@ -61,6 +69,12 @@ export class SolverBodies {
     public setMaterial(slot: number, friction: number, restitution: number): void {
         this.friction[slot] = friction;
         this.restitution[slot] = restitution;
+    }
+
+    public setMotion(slot: number, gravityFactor: number, linearDampingPerSecond: number, angularDampingPerSecond: number): void {
+        this.gravityFactor[slot] = gravityFactor;
+        this.linearDampingPerSecond[slot] = linearDampingPerSecond;
+        this.angularDampingPerSecond[slot] = angularDampingPerSecond;
     }
 
     public setOrigin(slot: number, x: number, y: number, z: number): void {
@@ -177,6 +191,14 @@ export class SolverBodies {
         return (this.flags[slot] & NEW_OR_MOVED_FLAG) !== NO_FLAGS;
     }
 
+    public markStepped(slot: number): void {
+        this.flags[slot] |= STEPPED_FLAG;
+    }
+
+    public isStepped(slot: number): boolean {
+        return (this.flags[slot] & STEPPED_FLAG) !== NO_FLAGS;
+    }
+
     public isAwakeDynamic(slot: number): boolean {
         return (this.flags[slot] & (DYNAMIC_FLAG | TRIGGER_FLAG | SLEEPING_FLAG)) === DYNAMIC_FLAG;
     }
@@ -196,11 +218,11 @@ export class SolverBodies {
     public stopAndMarkFellAsleep(slot: number): void {
         this.setVelocity(slot, STILL, STILL, STILL);
         this.setAngularVelocity(slot, STILL, STILL, STILL);
-        this.flags[slot] |= FELL_ASLEEP_FLAG;
+        this.flags[slot] = (this.flags[slot] | FELL_ASLEEP_FLAG) & ~STEPPED_FLAG;
     }
 
     public hasNewVelocity(slot: number): boolean {
-        return this.isDynamic(slot) && (this.flags[slot] & (TOUCHING_FLAG | FELL_ASLEEP_FLAG)) !== NO_FLAGS;
+        return this.isDynamic(slot) && (this.flags[slot] & (TOUCHING_FLAG | FELL_ASLEEP_FLAG | STEPPED_FLAG)) !== NO_FLAGS;
     }
 
     public moves(slot: number, planar: boolean): boolean {
@@ -222,6 +244,9 @@ export class SolverBodies {
         this.originZ = new Float64Array(capacity);
         this.friction = new Float64Array(capacity);
         this.restitution = new Float64Array(capacity);
+        this.gravityFactor = new Float64Array(capacity);
+        this.linearDampingPerSecond = new Float64Array(capacity);
+        this.angularDampingPerSecond = new Float64Array(capacity);
         this.deferredInertiaMass = new Float64Array(capacity);
         this.flags = new Uint16Array(capacity);
     }

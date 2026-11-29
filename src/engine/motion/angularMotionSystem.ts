@@ -6,22 +6,20 @@ import type {SystemCtor} from "../core/system";
 import {entityLabel} from "../core/entityLabel";
 import {LocalRotation} from "../translation/localRotation";
 import {AngularVelocity} from "./angularVelocity";
+import {ExternallyMoved} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
+import {turnRotationAt} from "./turnRotation";
 
 export const ANGULAR_MOTION_PRIORITY = -29;
 
 const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
 const NO_TURN_RADIANS = 0;
-const ROTATION_X = 0;
-const ROTATION_Y = 1;
-const ROTATION_Z = 2;
-const ROTATION_W = 3;
 
 type SpinSpan = ColumnSpan<"angular" | "rotation">;
 
 export class AngularMotionSystem extends System {
-    private readonly spinning = this.createEntityQuery([AngularVelocity, LocalRotation]);
+    private readonly spinning = this.createEntityQuery([AngularVelocity, LocalRotation], [ExternallyMoved]);
     private stepOrUndefined: MotionStep | undefined;
     private halfStepSeconds = NO_STEP_SECONDS;
 
@@ -50,17 +48,7 @@ export class AngularMotionSystem extends System {
             const wx = angular.xRadiansPerSecond * halfStep, wy = angular.yRadiansPerSecond * halfStep, wz = angular.zRadiansPerSecond * halfStep;
             if (wx === NO_TURN_RADIANS && wy === NO_TURN_RADIANS && wz === NO_TURN_RADIANS) continue;
             turned = true;
-            const r = i * stride;
-            const qx = rotations[r + ROTATION_X], qy = rotations[r + ROTATION_Y], qz = rotations[r + ROTATION_Z], qw = rotations[r + ROTATION_W];
-            const x = qx + wx * qw + wy * qz - wz * qy;
-            const y = qy - wx * qz + wy * qw + wz * qx;
-            const z = qz + wx * qy - wy * qx + wz * qw;
-            const w = qw - wx * qx - wy * qy - wz * qz;
-            const length = Math.sqrt(x * x + y * y + z * z + w * w);
-            rotations[r + ROTATION_X] = x / length;
-            rotations[r + ROTATION_Y] = y / length;
-            rotations[r + ROTATION_Z] = z / length;
-            rotations[r + ROTATION_W] = w / length;
+            turnRotationAt(rotations, i * stride, wx, wy, wz);
         }
         return turned ? undefined : Unchanged;
     };
