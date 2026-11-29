@@ -1,9 +1,12 @@
 import {ContactManifolds} from "../contacts/contactManifolds";
 
+export const WARM_START_MATCH_UNITS = 0.05;
+
 const GROWTH_FACTOR = 2;
 const NOT_FOUND = -1;
 const NO_IMPULSE = 0;
 const BEFORE = -1, SAME = 0, AFTER = 1;
+const NO_POINTS = 0;
 
 function grownInts(from: Int32Array, length: number): Int32Array {
     const grown = new Int32Array(length);
@@ -58,26 +61,53 @@ export class SolverContacts {
         let match = 0;
         for (let m = 0; m < count; m++) {
             while (match < previousCount && keyOrder(previous, match, this, m) === BEFORE) match++;
-            if (match < previousCount && keyOrder(previous, match, this, m) === SAME) this.copyImpulsesByFeature(m, previous, match++);
+            if (match < previousCount && keyOrder(previous, match, this, m) === SAME) this.copyMatchingImpulses(m, previous, match++);
             else this.zeroImpulses(m);
         }
     }
 
-    private copyImpulsesByFeature(manifold: number, previous: SolverContacts, previousManifold: number): void {
-        const features = this.manifolds.feature, previousFeatures = previous.manifolds.feature;
-        const first = this.manifolds.firstPoint[manifold], end = first + this.manifolds.pointCount[manifold];
-        const previousFirst = previous.manifolds.firstPoint[previousManifold], previousEnd = previousFirst + previous.manifolds.pointCount[previousManifold];
-        for (let point = first; point < end; point++) {
-            const feature = features[point];
-            let found = NOT_FOUND;
-            for (let q = previousFirst; q < previousEnd; q++) {
-                if (previousFeatures[q] !== feature) continue;
-                found = q;
-                break;
-            }
-            if (found === NOT_FOUND) this.zeroPoint(point);
-            else this.copyPoint(point, previous, found);
+    private copyMatchingImpulses(manifold: number, previous: SolverContacts, previousManifold: number): void {
+        const first = this.manifolds.firstPoint[manifold], count = this.manifolds.pointCount[manifold];
+        const previousFirst = previous.manifolds.firstPoint[previousManifold], previousCount = previous.manifolds.pointCount[previousManifold];
+        let claimed = NO_POINTS, matched = NO_POINTS;
+        for (let i = 0; i < count; i++) {
+            const q = this.sameFeatureIn(previous, previousFirst, previousCount, first + i);
+            if (q === NOT_FOUND) continue;
+            claimed |= 1 << q;
+            matched |= 1 << i;
+            this.copyPoint(first + i, previous, previousFirst + q);
         }
+        for (let i = 0; i < count; i++) {
+            if ((matched & (1 << i)) !== NO_POINTS) continue;
+            const q = this.nearestUnclaimedIn(previous, previousFirst, previousCount, first + i, claimed);
+            if (q === NOT_FOUND) {
+                this.zeroPoint(first + i);
+                continue;
+            }
+            claimed |= 1 << q;
+            this.copyPoint(first + i, previous, previousFirst + q);
+        }
+    }
+
+    private sameFeatureIn(previous: SolverContacts, previousFirst: number, previousCount: number, point: number): number {
+        const feature = this.manifolds.feature[point], previousFeatures = previous.manifolds.feature;
+        for (let q = 0; q < previousCount; q++) if (previousFeatures[previousFirst + q] === feature) return q;
+        return NOT_FOUND;
+    }
+
+    private nearestUnclaimedIn(previous: SolverContacts, previousFirst: number, previousCount: number, point: number, claimed: number): number {
+        const manifolds = this.manifolds, before = previous.manifolds;
+        const x = manifolds.pointX[point], y = manifolds.pointY[point], z = manifolds.pointZ[point];
+        let found = NOT_FOUND, nearestSquared = WARM_START_MATCH_UNITS * WARM_START_MATCH_UNITS;
+        for (let q = 0; q < previousCount; q++) {
+            if ((claimed & (1 << q)) !== NO_POINTS) continue;
+            const p = previousFirst + q, dx = before.pointX[p] - x, dy = before.pointY[p] - y, dz = before.pointZ[p] - z;
+            const distanceSquared = dx * dx + dy * dy + dz * dz;
+            if (distanceSquared >= nearestSquared) continue;
+            nearestSquared = distanceSquared;
+            found = q;
+        }
+        return found;
     }
 
     private zeroImpulses(manifold: number): void {

@@ -1,6 +1,6 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
 import {collidePartsInto} from "../contacts/collideParts";
-import {NO_MANIFOLD} from "../contacts/contactManifolds";
+import {MAX_MANIFOLD_POINT_PAIRS, MAX_MANIFOLD_POINTS, NO_MANIFOLD} from "../contacts/contactManifolds";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
 import {aabbOverlapsAabb} from "../shapes/aabb";
@@ -38,6 +38,20 @@ const MANIFOLD_FLOATS = 7;
 
 const LEVER_A_X = 0, LEVER_A_Y = 1, LEVER_A_Z = 2, LEVER_B_X = 3, LEVER_B_Y = 4, LEVER_B_Z = 5;
 const LEVER_FLOATS = 6;
+
+const MANIFOLD_NORMAL_PASSES = 8;
+
+function writeNormalCouplings(couplings: Float64Array, start: number, rows: Float64Array, first: number, count: number, inverseMassSum: number): void {
+    for (let i = 0; i < count; i++) {
+        const oi = (first + i) * POINT_FLOATS + NORMAL;
+        for (let j = 0; j < count; j++) {
+            const oj = (first + j) * POINT_FLOATS + NORMAL;
+            couplings[start + i * MAX_MANIFOLD_POINTS + j] = inverseMassSum
+                + rows[oi + ARM_A + X] * rows[oj + TURN_A + X] + rows[oi + ARM_A + Y] * rows[oj + TURN_A + Y] + rows[oi + ARM_A + Z] * rows[oj + TURN_A + Z]
+                + rows[oi + ARM_B + X] * rows[oj + TURN_B + X] + rows[oi + ARM_B + Y] * rows[oj + TURN_B + Y] + rows[oi + ARM_B + Z] * rows[oj + TURN_B + Z];
+        }
+    }
+}
 
 function writeTangents(rows: Float64Array, o: number, nx: number, ny: number, nz: number, planar: boolean): void {
     let t1x = -ny, t1y = nx, t1z = FLAT, t2x = FLAT, t2y = FLAT, t2z = FLAT;
@@ -131,6 +145,9 @@ export class ContactSolver {
     private candidates: Int32Array = new Int32Array(INITIAL_CANDIDATE_CAPACITY);
     private pointRows: Float64Array = new Float64Array(INITIAL_POINT_CAPACITY * POINT_FLOATS);
     private manifoldRows: Float64Array = new Float64Array(INITIAL_MANIFOLD_CAPACITY * MANIFOLD_FLOATS);
+    private couplingRows: Float64Array = new Float64Array(INITIAL_MANIFOLD_CAPACITY * MAX_MANIFOLD_POINT_PAIRS);
+    private readonly normalSpeeds = new Float64Array(MAX_MANIFOLD_POINTS);
+    private readonly startImpulses = new Float64Array(MAX_MANIFOLD_POINTS);
 
     public get contacts(): SolverContacts {
         return this.current;
@@ -210,6 +227,8 @@ export class ContactSolver {
         const pointFloats = manifolds.pointTotal * POINT_FLOATS, manifoldFloats = manifolds.count * MANIFOLD_FLOATS;
         if (pointFloats > this.pointRows.length) this.pointRows = new Float64Array(Math.max(pointFloats, this.pointRows.length * GROWTH_FACTOR));
         if (manifoldFloats > this.manifoldRows.length) this.manifoldRows = new Float64Array(Math.max(manifoldFloats, this.manifoldRows.length * GROWTH_FACTOR));
+        const couplingFloats = manifolds.count * MAX_MANIFOLD_POINT_PAIRS;
+        if (couplingFloats > this.couplingRows.length) this.couplingRows = new Float64Array(Math.max(couplingFloats, this.couplingRows.length * GROWTH_FACTOR));
     }
 
     private prepare(settings: PhysicsSettings, stepSeconds: number): void {
@@ -248,6 +267,7 @@ export class ContactSolver {
                 rows[o + FIRST_TANGENT + IMPULSE] = fx * t1x + fy * t1y + fz * t1z;
                 rows[o + SECOND_TANGENT + IMPULSE] = planar ? NO_IMPULSE : fx * t2x + fy * t2y + fz * t2z;
             }
+            writeNormalCouplings(this.couplingRows, m * MAX_MANIFOLD_POINT_PAIRS, rows, first, end - first, inverseMassSum);
         }
     }
 
@@ -302,12 +322,31 @@ export class ContactSolver {
                 pushAlong(bodies, rows, o1, a, b, bodyBMoves, next1 - old1, t1x, t1y, t1z);
                 pushAlong(bodies, rows, o2, a, b, bodyBMoves, next2 - old2, t2x, t2y, t2z);
             }
-            for (let p = first; p < end; p++) {
-                const o = p * POINT_FLOATS, on = o + NORMAL, old = rows[on + IMPULSE];
-                const next = Math.max(old - (velocityAlong(bodies, rows, on, a, b, nx, ny, nz) - rows[o + BIAS]) * rows[on + MASS], NO_IMPULSE);
+            this.solveNormalsTogether(m, a, b, bodyBMoves, nx, ny, nz);
+        }
+    }
+
+    private solveNormalsTogether(m: number, a: number, b: number, bodyBMoves: boolean, nx: number, ny: number, nz: number): void {
+        const manifolds = this.current.manifolds, bodies = this.bodies, rows = this.pointRows, couplings = this.couplingRows;
+        const speeds = this.normalSpeeds, startImpulses = this.startImpulses;
+        const first = manifolds.firstPoint[m], count = manifolds.pointCount[m], start = m * MAX_MANIFOLD_POINT_PAIRS;
+        for (let i = 0; i < count; i++) {
+            const o = (first + i) * POINT_FLOATS;
+            speeds[i] = velocityAlong(bodies, rows, o + NORMAL, a, b, nx, ny, nz) - rows[o + BIAS];
+            startImpulses[i] = rows[o + NORMAL + IMPULSE];
+        }
+        for (let pass = 0; pass < MANIFOLD_NORMAL_PASSES; pass++) {
+            for (let i = 0; i < count; i++) {
+                const on = (first + i) * POINT_FLOATS + NORMAL, old = rows[on + IMPULSE];
+                const next = Math.max(old - speeds[i] * rows[on + MASS], NO_IMPULSE), change = next - old;
+                if (change === NO_IMPULSE) continue;
                 rows[on + IMPULSE] = next;
-                pushAlong(bodies, rows, on, a, b, bodyBMoves, next - old, nx, ny, nz);
+                for (let j = 0; j < count; j++) speeds[j] += couplings[start + j * MAX_MANIFOLD_POINTS + i] * change;
             }
+        }
+        for (let i = 0; i < count; i++) {
+            const on = (first + i) * POINT_FLOATS + NORMAL;
+            pushAlong(bodies, rows, on, a, b, bodyBMoves, rows[on + IMPULSE] - startImpulses[i], nx, ny, nz);
         }
     }
 
