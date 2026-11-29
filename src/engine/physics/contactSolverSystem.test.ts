@@ -1,0 +1,513 @@
+import {describe, expect, test} from "../testing/harness";
+import {MemoryPlatform} from "../testing/memoryPlatform";
+import {Component} from "../core/component";
+import {createSystems} from "../core/createSystems";
+import type {Entity} from "../core/entity";
+import {System} from "../core/system";
+import {World} from "../core/world";
+import {Quaternions} from "../math/quaternions";
+import {Vec} from "../math/types/vec";
+import type {ReadonlyVec3} from "../math/types/vec";
+import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
+import {AngularVelocity} from "../motion/angularVelocity";
+import {MotionSystem} from "../motion/motionSystem";
+import {Velocity} from "../motion/velocity";
+import {LocalPosition} from "../translation/localPosition";
+import {LocalRotation} from "../translation/localRotation";
+import {LocalToWorld} from "../translation/localToWorld";
+import {Parent} from "../translation/parent";
+import {AABBCollider} from "./aabbCollider";
+import {BodyMotionType} from "./bodyMotionType";
+import {BoxCollider} from "./boxCollider";
+import {ContactEvents} from "./contactEvents";
+import {ContactSolverSystem} from "./contactSolverSystem";
+import {PhysicsBody} from "./physicsBody";
+import {CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
+import {PhysicsSettings} from "./physicsSettings";
+import {PhysicsSystemGroup} from "./physicsSystemGroup";
+import {PHYSICS_SYSTEMS} from "./physicsSystems";
+import {PhysicsWorld} from "./physicsWorld";
+import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
+import {SphereCollider} from "./sphereCollider";
+import {Trigger} from "./trigger";
+
+const TICKS_PER_SECOND = 60;
+const MS_PER_SECOND = 1000;
+const STEP_MS = MS_PER_SECOND / TICKS_PER_SECOND;
+const SLOP_UNITS = new PhysicsSettings().contactSlopUnits;
+const GRAVITY_UNITS_PER_SECOND_SQUARED = -Vec.y(new PhysicsSettings().gravityUnitsPerSecondSquared);
+const FLOOR_TOP_Y = 0, FLOOR_HALF_UNITS = 50, FLOOR_HALF_THICKNESS_UNITS = 0.5;
+const HALF_UNIT = 0.5;
+const DROP_GAP_UNITS = 1;
+const SETTLE_TICKS = 240, TUMBLE_SETTLE_TICKS = 600, STAY_TICKS = 300, STACK_TICKS = 600;
+const REST_DEPTH_TOLERANCE_UNITS = 1e-4;
+const REST_SPEED_UNITS_PER_SECOND = 1e-5;
+const CREEP_UNITS = 1e-6;
+const FLAT_TOLERANCE_DEGREES = 3;
+const DEGREES_PER_HALF_TURN = 180;
+const STACK_LEVELS = 5, STACK_GAP_UNITS = 0.01;
+const STACK_DRIFT_TOLERANCE_UNITS = 0.05;
+const STACK_SAG_TOLERANCE_UNITS = 0.01;
+const BOUNCY = 0.5, NO_BOUNCE = 0, ELASTIC = 1;
+const DROP_HEIGHT_UNITS = 2, SLOW_DROP_HEIGHT_UNITS = 0.03;
+const REBOUND_RATIO_TOLERANCE = 0.1;
+const NO_REBOUND_TOLERANCE_UNITS = 1e-6;
+const BOUNCE_TICKS = 300;
+const SLIDE_SPEED_UNITS_PER_SECOND = 3, SLIDE_TICKS = 120;
+const FRICTIONLESS = 0;
+const STOP_SPEED_UNITS_PER_SECOND = 1e-6;
+const SLIDE_STOP_TICK_TOLERANCE = 6;
+const FLOAT_DIGITS = 9, EXCHANGE_DIGITS = 6, SLOWDOWN_DIGITS = 4;
+const SPHERE_RADIUS_UNITS = 0.5, SPHERE_START_X = 1.5, SPHERE_SPEED_UNITS_PER_SECOND = 2;
+const HEAVY_MASS = 3, LIGHT_MASS = 1;
+const COLLISION_TICKS = 60;
+const NO_GRAVITY = 0;
+const PLATFORM_HALF_X = 2, PLATFORM_HALF_Y = 0.25, PLATFORM_LIFT_UNITS_PER_SECOND = 1, LIFT_TICKS = 60;
+const LIFT_TOLERANCE_UNITS = 0.02;
+const TRIGGER_HALF_UNITS = 1, TRIGGER_TOP_Y = 3, FALL_START_Y = 5, FALL_TICKS = 70;
+const TRIGGER_REFERENCE_X = 20;
+const PART_OFFSET_X = 0.4;
+const COMPOUND_PARTS = 2;
+const PLANAR_TURN_RADIANS = 0.4;
+const OUT_OF_PLANE_UNITS_PER_SECOND = 2, OUT_OF_PLANE_RADIANS_PER_SECOND = 1e-3;
+const QUARTER_TURN_RADIANS = Math.PI / 2;
+const TILT_X_RADIANS = 0.5, TILT_Z_RADIANS = 0.6;
+const DETERMINISM_TICKS = 300;
+const KEEP_Z = false, IGNORE_Z = true;
+const WITH_SPIN = true, WITHOUT_SPIN = false;
+const X_AXIS = Vec.alloc3(1, 0, 0), Z_AXIS = Vec.alloc3(0, 0, 1);
+const UNIT_Y = 1;
+const AXIS_X_ROW = 0, AXIS_Y_ROW = 1;
+const ONE_TICK = 1, TWO_TICKS = 2;
+const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
+
+type Quaternion = [number, number, number, number];
+
+const NO_TURN: Quaternion = [0, 0, 0, 1];
+
+class FixedStepMotionSystem extends MotionSystem {
+    protected override stepMs(): number {
+        return STEP_MS;
+    }
+}
+
+class Crate extends Component {
+}
+
+class CrateContacts extends System {
+    public readonly contacts = new ContactEvents(this, [Crate]);
+    public entered = 0;
+    public exited = 0;
+    public stayed = 0;
+
+    override priority(): number {
+        return AFTER_PHYSICS_PRIORITY;
+    }
+
+    onUpdate(): void {
+        this.contacts.update();
+        this.entered += this.contacts.entered.count;
+        this.exited += this.contacts.exited.count;
+        this.stayed = this.contacts.stayed.count;
+    }
+}
+
+interface BoxOptions {
+    readonly half?: number;
+    readonly halfZ?: number;
+    readonly rotation?: Quaternion;
+    readonly spin?: boolean;
+    readonly body?: PhysicsBody;
+    readonly tags?: readonly Component[];
+}
+
+function newWorld(ignoreZ: boolean = KEEP_Z): World {
+    const world = new World({platform: new MemoryPlatform()});
+    world.getOrCreateSystem(FixedStepMotionSystem);
+    createSystems(world, ANGULAR_MOTION_SYSTEMS);
+    createSystems(world, PHYSICS_SYSTEMS);
+    createSystems(world, RIGID_BODY_SYSTEMS);
+    if (ignoreZ) world.resources.getOrCreate(PhysicsSettings).ignoreZ = IGNORE_Z;
+    return world;
+}
+
+function run(world: World, ticks: number): void {
+    for (let tick = 0; tick < ticks; tick++) world.step(STEP_MS);
+}
+
+function bodyOf(motionType: BodyMotionType = BodyMotionType.Dynamic): PhysicsBody {
+    return new PhysicsBody(motionType);
+}
+
+function bodyWith(configure: (body: PhysicsBody) => void, motionType: BodyMotionType = BodyMotionType.Dynamic): PhysicsBody {
+    const body = new PhysicsBody(motionType);
+    configure(body);
+    return body;
+}
+
+function spawnFloor(world: World, extra: readonly Component[] = [], halfZ: number = FLOOR_HALF_UNITS): Entity {
+    return world.entityManager.createEntity("floor", [new LocalPosition(0, FLOOR_TOP_Y - FLOOR_HALF_THICKNESS_UNITS, 0),
+        new AABBCollider(FLOOR_HALF_UNITS, FLOOR_HALF_THICKNESS_UNITS, halfZ), ...extra]);
+}
+
+function spawnBox(world: World, name: string, x: number, y: number, z: number, options: BoxOptions = {}): Entity {
+    const half = options.half ?? HALF_UNIT, rotation = options.rotation ?? NO_TURN;
+    const components: Component[] = [new LocalPosition(x, y, z), new LocalRotation(...rotation), new LocalToWorld(),
+        new BoxCollider(half, half, options.halfZ ?? half), new Velocity(), options.body ?? bodyOf(), ...(options.tags ?? [])];
+    if (options.spin ?? WITH_SPIN) components.push(new AngularVelocity());
+    return world.entityManager.createEntity(name, components);
+}
+
+function spawnSphere(world: World, name: string, x: number, y: number, body: PhysicsBody, velocityX: number = 0): Entity {
+    const ball = world.entityManager.createEntity(name, [new LocalPosition(x, y, 0), new SphereCollider(SPHERE_RADIUS_UNITS), new Velocity(), body]);
+    velocityOf(world, ball).xUnitsPerSecond = velocityX;
+    return ball;
+}
+
+function velocityOf(world: World, entity: Entity): Velocity {
+    return world.entityManager.getComponent<Velocity>(entity, Velocity)!;
+}
+
+function angularOf(world: World, entity: Entity): AngularVelocity {
+    return world.entityManager.getComponent<AngularVelocity>(entity, AngularVelocity)!;
+}
+
+function positionAt(world: World, entity: Entity): number[] {
+    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
+}
+
+function rotationAt(world: World, entity: Entity): number[] {
+    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
+}
+
+function velocityAt(world: World, entity: Entity): number[] {
+    const velocity = velocityOf(world, entity);
+    return [velocity.xUnitsPerSecond, velocity.yUnitsPerSecond, velocity.zUnitsPerSecond];
+}
+
+function angularAt(world: World, entity: Entity): number[] {
+    const angular = angularOf(world, entity);
+    return [angular.xRadiansPerSecond, angular.yRadiansPerSecond, angular.zRadiansPerSecond];
+}
+
+function length(values: readonly number[]): number {
+    return Math.sqrt(values.reduce((sum, value) => sum + value * value, 0));
+}
+
+function speedOf(world: World, entity: Entity): number {
+    return length(velocityAt(world, entity));
+}
+
+function spinOf(world: World, entity: Entity): number {
+    return length(angularAt(world, entity));
+}
+
+function turnAbout(axis: ReadonlyVec3, radians: number): Quaternion {
+    return Vec.toArray(Quaternions.qFromAxisAngle(axis, radians)) as Quaternion;
+}
+
+function then(first: Quaternion, second: Quaternion): Quaternion {
+    return Vec.toArray(Quaternions.qMul(Vec.alloc4(...second), Vec.alloc4(...first))) as Quaternion;
+}
+
+function axisYComponents([x, y, z, w]: readonly number[]): number[] {
+    return [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)];
+}
+
+function mostUprightAxisDegrees(rotation: readonly number[]): number {
+    const upright = Math.min(UNIT_Y, Math.max(...axisYComponents(rotation).map(Math.abs)));
+    return Math.acos(upright) * DEGREES_PER_HALF_TURN / Math.PI;
+}
+
+function bottomOf(world: World, entity: Entity, half: number = HALF_UNIT): number {
+    return positionAt(world, entity)[AXIS_Y_ROW] - half;
+}
+
+function slotOf(world: World, entity: Entity): number {
+    return world.resources.get(PhysicsWorld).ownerSlotOf(entity);
+}
+
+describe("ContactSolverSystem", () => {
+    test("it runs in the physics group right after velocity integration", () => {
+        const world = newWorld(), solver = world.tryGetSystem(ContactSolverSystem)!;
+        expect(CONTACT_SOLVER_PRIORITY).toBeGreaterThan(VELOCITY_INTEGRATION_PRIORITY);
+        const systems = world.tryGetSystem(PhysicsSystemGroup)!.systems;
+        expect(systems[systems.length - 1]).toBe(solver);
+    });
+
+    test("a box dropped onto a body-less floor comes to rest inside the slop and stays at rest", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
+        run(world, SETTLE_TICKS);
+        expect(Math.abs(bottomOf(world, crate) - (FLOOR_TOP_Y - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
+        expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
+        expect(spinOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
+        const settled = positionAt(world, crate);
+        let fastest = 0, fastestSpin = 0;
+        for (let tick = 0; tick < STAY_TICKS; tick++) {
+            world.step(STEP_MS);
+            fastest = Math.max(fastest, speedOf(world, crate));
+            fastestSpin = Math.max(fastestSpin, spinOf(world, crate));
+        }
+        expect([fastest < REST_SPEED_UNITS_PER_SECOND, fastestSpin < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+        positionAt(world, crate).forEach((value, k) => expect(Math.abs(value - settled[k])).toBeLessThan(CREEP_UNITS));
+    });
+
+    test("a tilted box with AngularVelocity tumbles and settles flat on a face", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt});
+        expect(mostUprightAxisDegrees(rotationAt(world, crate))).toBeGreaterThan(FLAT_TOLERANCE_DEGREES);
+        run(world, TUMBLE_SETTLE_TICKS);
+        expect(mostUprightAxisDegrees(rotationAt(world, crate))).toBeLessThan(FLAT_TOLERANCE_DEGREES);
+        expect([speedOf(world, crate) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, crate) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+    });
+
+    test("the same tilted box without AngularVelocity keeps its rotation and rests on a corner", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt, spin: WITHOUT_SPIN});
+        const start = rotationAt(world, crate);
+        run(world, SETTLE_TICKS);
+        expect(rotationAt(world, crate)).toEqual(start);
+        expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
+        expect(positionAt(world, crate)[AXIS_Y_ROW]).toBeGreaterThan(FLOOR_TOP_Y + HALF_UNIT);
+    });
+
+    test("a stack of five boxes stays standing for 600 ticks", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crates = Array.from({length: STACK_LEVELS}, (_, level) =>
+            spawnBox(world, `crate ${level}`, 0, FLOOR_TOP_Y + HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, 0));
+        const top = crates[STACK_LEVELS - 1];
+        let drift = 0;
+        for (let tick = 0; tick < STACK_TICKS; tick++) {
+            world.step(STEP_MS);
+            const [x, , z] = positionAt(world, top);
+            drift = Math.max(drift, Math.sqrt(x * x + z * z));
+        }
+        expect(drift).toBeLessThan(STACK_DRIFT_TOLERANCE_UNITS);
+        const restingTop = FLOOR_TOP_Y + (2 * STACK_LEVELS - 1) * HALF_UNIT - STACK_LEVELS * SLOP_UNITS;
+        expect(Math.abs(positionAt(world, top)[AXIS_Y_ROW] - restingTop)).toBeLessThan(STACK_SAG_TOLERANCE_UNITS);
+    });
+});
+
+function firstReboundPeak(restitution: number, dropHeightUnits: number): number {
+    const world = newWorld();
+    spawnFloor(world);
+    const ball = spawnSphere(world, "ball", 0, FLOOR_TOP_Y + dropHeightUnits + SPHERE_RADIUS_UNITS, bodyWith(body => body.restitution = restitution));
+    let touched = false, peak = -Infinity;
+    for (let tick = 0; tick < BOUNCE_TICKS; tick++) {
+        world.step(STEP_MS);
+        const rising = velocityOf(world, ball).yUnitsPerSecond > 0;
+        if (rising) touched = true;
+        if (touched) peak = Math.max(peak, bottomOf(world, ball, SPHERE_RADIUS_UNITS));
+        if (touched && !rising && peak > bottomOf(world, ball, SPHERE_RADIUS_UNITS)) break;
+    }
+    return peak;
+}
+
+describe("ContactSolverSystem restitution and friction", () => {
+    test("a sphere with restitution 0.5 rebounds to about e squared times its drop height", () => {
+        const peak = firstReboundPeak(BOUNCY, DROP_HEIGHT_UNITS), expected = BOUNCY * BOUNCY * DROP_HEIGHT_UNITS;
+        expect(Math.abs(peak - expected) / expected).toBeLessThan(REBOUND_RATIO_TOLERANCE);
+    });
+
+    test("restitution 0 does not bounce, and an impact slower than the threshold does not bounce whatever the restitution", () => {
+        expect(firstReboundPeak(NO_BOUNCE, DROP_HEIGHT_UNITS)).toBeLessThan(FLOOR_TOP_Y + NO_REBOUND_TOLERANCE_UNITS);
+        expect(firstReboundPeak(BOUNCY, SLOW_DROP_HEIGHT_UNITS)).toBeLessThan(FLOOR_TOP_Y + NO_REBOUND_TOLERANCE_UNITS);
+    });
+
+    test("a box sliding on the floor decelerates at friction times gravity and stops", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0);
+        run(world, ONE_TICK);
+        velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
+        const friction = new PhysicsBody().friction, slowdownPerTick = friction * GRAVITY_UNITS_PER_SECOND_SQUARED / TICKS_PER_SECOND;
+        let stoppedAt = -1, previous = SLIDE_SPEED_UNITS_PER_SECOND;
+        for (let tick = 1; tick <= SLIDE_TICKS; tick++) {
+            world.step(STEP_MS);
+            const speed = velocityOf(world, crate).xUnitsPerSecond;
+            if (previous > slowdownPerTick) expect(previous - speed).toBeCloseTo(slowdownPerTick, SLOWDOWN_DIGITS);
+            if (stoppedAt < 0 && Math.abs(speed) < STOP_SPEED_UNITS_PER_SECOND) stoppedAt = tick;
+            previous = speed;
+        }
+        expect(Math.abs(stoppedAt - SLIDE_SPEED_UNITS_PER_SECOND / slowdownPerTick)).toBeLessThan(SLIDE_STOP_TICK_TOLERANCE);
+        expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
+    });
+
+    test("with friction 0 on both the box and a static floor body the box keeps its speed", () => {
+        const world = newWorld();
+        spawnFloor(world, [bodyWith(body => body.friction = FRICTIONLESS, BodyMotionType.Static)]);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0, {body: bodyWith(body => body.friction = FRICTIONLESS)});
+        run(world, ONE_TICK);
+        velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
+        run(world, SLIDE_TICKS);
+        expect(velocityOf(world, crate).xUnitsPerSecond).toBeCloseTo(SLIDE_SPEED_UNITS_PER_SECOND, FLOAT_DIGITS);
+        expect(positionAt(world, crate)[AXIS_X_ROW]).toBeGreaterThan(SLIDE_SPEED_UNITS_PER_SECOND * (SLIDE_TICKS - 1) / TICKS_PER_SECOND - REST_DEPTH_TOLERANCE_UNITS);
+    });
+});
+
+describe("ContactSolverSystem dynamic pairs", () => {
+    test("two equal spheres meeting head-on with restitution 1 exchange velocities", () => {
+        const world = newWorld(), elastic = () => bodyWith(body => {
+            body.restitution = ELASTIC;
+            body.gravityFactor = NO_GRAVITY;
+        });
+        const left = spawnSphere(world, "left", -SPHERE_START_X, 0, elastic(), SPHERE_SPEED_UNITS_PER_SECOND);
+        const right = spawnSphere(world, "right", SPHERE_START_X, 0, elastic(), -SPHERE_SPEED_UNITS_PER_SECOND);
+        run(world, COLLISION_TICKS);
+        expect(velocityAt(world, left)[AXIS_X_ROW]).toBeCloseTo(-SPHERE_SPEED_UNITS_PER_SECOND, EXCHANGE_DIGITS);
+        expect(velocityAt(world, right)[AXIS_X_ROW]).toBeCloseTo(SPHERE_SPEED_UNITS_PER_SECOND, EXCHANGE_DIGITS);
+    });
+
+    test("unequal spheres with restitution 0 conserve momentum", () => {
+        const world = newWorld(), plain = (mass: number) => bodyWith(body => {
+            body.mass = mass;
+            body.gravityFactor = NO_GRAVITY;
+        });
+        const heavy = spawnSphere(world, "heavy", -SPHERE_START_X, 0, plain(HEAVY_MASS), SPHERE_SPEED_UNITS_PER_SECOND);
+        const light = spawnSphere(world, "light", SPHERE_START_X, 0, plain(LIGHT_MASS), -SPHERE_SPEED_UNITS_PER_SECOND);
+        const before = HEAVY_MASS * SPHERE_SPEED_UNITS_PER_SECOND - LIGHT_MASS * SPHERE_SPEED_UNITS_PER_SECOND;
+        let touched = false;
+        for (let tick = 0; tick < COLLISION_TICKS; tick++) {
+            world.step(STEP_MS);
+            const momentum = HEAVY_MASS * velocityAt(world, heavy)[AXIS_X_ROW] + LIGHT_MASS * velocityAt(world, light)[AXIS_X_ROW];
+            expect(momentum).toBeCloseTo(before, FLOAT_DIGITS);
+            if (velocityAt(world, light)[AXIS_X_ROW] > 0) touched = true;
+        }
+        expect(touched).toBe(true);
+    });
+
+    test("a kinematic platform moving up lifts a resting box and keeps its own velocity", () => {
+        const world = newWorld();
+        const platform = world.entityManager.createEntity("platform", [new LocalPosition(0, FLOOR_TOP_Y - PLATFORM_HALF_Y, 0), new LocalToWorld(),
+            new BoxCollider(PLATFORM_HALF_X, PLATFORM_HALF_Y, PLATFORM_HALF_X), new Velocity(), bodyOf(BodyMotionType.Kinematic)]);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
+        run(world, SETTLE_TICKS);
+        const restingY = positionAt(world, crate)[AXIS_Y_ROW];
+        velocityOf(world, platform).yUnitsPerSecond = PLATFORM_LIFT_UNITS_PER_SECOND;
+        run(world, LIFT_TICKS);
+        expect(velocityAt(world, platform)).toEqual([0, PLATFORM_LIFT_UNITS_PER_SECOND, 0]);
+        const lifted = positionAt(world, crate)[AXIS_Y_ROW] - restingY;
+        expect(Math.abs(lifted - PLATFORM_LIFT_UNITS_PER_SECOND * LIFT_TICKS / TICKS_PER_SECOND)).toBeLessThan(LIFT_TOLERANCE_UNITS);
+    });
+
+    test("a static body is never moved", () => {
+        const world = newWorld(), floor = spawnFloor(world, [new Velocity(), bodyOf(BodyMotionType.Static)]);
+        const start = positionAt(world, floor);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
+        run(world, SETTLE_TICKS);
+        expect(bottomOf(world, crate)).toBeGreaterThan(FLOOR_TOP_Y - SLOP_UNITS - REST_DEPTH_TOLERANCE_UNITS);
+        expect([positionAt(world, floor), velocityAt(world, floor)]).toEqual([start, [0, 0, 0]]);
+    });
+});
+
+describe("ContactSolverSystem triggers and compounds", () => {
+    test("a dynamic box falls straight through a Trigger collider, and ContactEvents still reports the trigger contact", () => {
+        const world = newWorld(), events = world.getOrCreateSystem(CrateContacts);
+        const trigger = world.entityManager.createEntity("trigger", [new LocalPosition(0, TRIGGER_TOP_Y - TRIGGER_HALF_UNITS, 0),
+            new AABBCollider(TRIGGER_HALF_UNITS, TRIGGER_HALF_UNITS, TRIGGER_HALF_UNITS), new Trigger()]);
+        const crate = spawnBox(world, "crate", 0, FALL_START_Y, 0, {tags: [new Crate()]});
+        const reference = spawnBox(world, "reference", TRIGGER_REFERENCE_X, FALL_START_Y, 0);
+        let touchedTrigger = false;
+        for (let tick = 0; tick < FALL_TICKS; tick++) {
+            world.step(STEP_MS);
+            if (events.contacts.stayed.count > 0) {
+                touchedTrigger = true;
+                expect(events.contacts.stayed.otherAt(0)).toBe(trigger);
+            }
+            expect([velocityAt(world, crate), angularAt(world, crate)]).toEqual([velocityAt(world, reference), angularAt(world, reference)]);
+            expect(positionAt(world, crate)[AXIS_Y_ROW]).toBe(positionAt(world, reference)[AXIS_Y_ROW]);
+        }
+        expect([touchedTrigger, events.entered, events.exited]).toEqual([true, 1, 1]);
+        expect(positionAt(world, crate)[AXIS_Y_ROW]).toBeLessThan(TRIGGER_TOP_Y - 2 * TRIGGER_HALF_UNITS - HALF_UNIT);
+    });
+
+    test("a compound body rests on the floor and its own parts never collide with each other", () => {
+        const world = newWorld(), floor = spawnFloor(world);
+        const root = world.entityManager.createEntity("compound", [new LocalPosition(0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0), new LocalRotation(),
+            new LocalToWorld(), new Velocity(), new AngularVelocity(), bodyOf()]);
+        for (const side of [-1, 1]) {
+            world.entityManager.createEntity(`part ${side}`, [new LocalPosition(side * PART_OFFSET_X, 0, 0), new BoxCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), new Parent(root)]);
+        }
+        run(world, SETTLE_TICKS);
+        expect([speedOf(world, root) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, root) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+        expect(Math.abs(bottomOf(world, root) - (FLOOR_TOP_Y - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
+        const contacts = world.tryGetSystem(ContactSolverSystem)!.solver.contacts;
+        const pairs = Array.from({length: contacts.count}, (_, m) => [contacts.bodyA[m], contacts.bodyB[m], contacts.partA[m]]);
+        expect(pairs).toEqual(Array.from({length: COMPOUND_PARTS}, (_, part) => [slotOf(world, root), slotOf(world, floor), part]));
+    });
+
+    test("a moving body whose colliders are children but which has no LocalToWorld throws, naming it", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const root = world.entityManager.createEntity("loose", [new LocalPosition(0, HALF_UNIT, 0), new Velocity(), bodyOf()]);
+        world.entityManager.createEntity("part", [new LocalPosition(), new BoxCollider(), new Parent(root)]);
+        expect(() => run(world, TWO_TICKS)).toThrow(`body "loose" (entity ${root}) has colliders but no LocalToWorld`);
+    });
+});
+
+describe("ContactSolverSystem under ignoreZ", () => {
+    test("a 2D box turned about z lands and settles flat on a 2D floor", () => {
+        const world = newWorld(IGNORE_Z);
+        spawnFloor(world, [], 0);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {halfZ: 0, rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
+        run(world, TUMBLE_SETTLE_TICKS);
+        const [, , qz, qw] = rotationAt(world, crate), angle = 2 * Math.atan2(qz, qw);
+        const fromQuarter = Math.abs(angle - Math.round(angle / QUARTER_TURN_RADIANS) * QUARTER_TURN_RADIANS);
+        expect(fromQuarter * DEGREES_PER_HALF_TURN / Math.PI).toBeLessThan(FLAT_TOLERANCE_DEGREES);
+        expect([speedOf(world, crate) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, crate) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+    });
+
+    test("the solver leaves a nonzero z velocity and x/y angular velocity exactly unchanged", () => {
+        const world = newWorld(IGNORE_Z);
+        spawnFloor(world, [], 0);
+        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {halfZ: 0, rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
+        velocityOf(world, crate).zUnitsPerSecond = OUT_OF_PLANE_UNITS_PER_SECOND;
+        angularOf(world, crate).xRadiansPerSecond = OUT_OF_PLANE_RADIANS_PER_SECOND;
+        angularOf(world, crate).yRadiansPerSecond = -OUT_OF_PLANE_RADIANS_PER_SECOND;
+        let touched = false;
+        for (let tick = 0; tick < SETTLE_TICKS; tick++) {
+            world.step(STEP_MS);
+            if (world.tryGetSystem(ContactSolverSystem)!.solver.contacts.count > 0) touched = true;
+            expect(Object.is(velocityOf(world, crate).zUnitsPerSecond, OUT_OF_PLANE_UNITS_PER_SECOND)).toBe(true);
+            expect(Object.is(angularOf(world, crate).xRadiansPerSecond, OUT_OF_PLANE_RADIANS_PER_SECOND)).toBe(true);
+            expect(Object.is(angularOf(world, crate).yRadiansPerSecond, -OUT_OF_PLANE_RADIANS_PER_SECOND)).toBe(true);
+        }
+        expect(touched).toBe(true);
+    });
+});
+
+describe("ContactSolverSystem contact events and determinism", () => {
+    test("a box resting on the floor neither exits nor re-enters its floor contact over 300 ticks", () => {
+        const world = newWorld(), events = world.getOrCreateSystem(CrateContacts);
+        spawnFloor(world);
+        spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {tags: [new Crate()]});
+        run(world, SETTLE_TICKS);
+        const enteredBefore = events.entered, exitedBefore = events.exited;
+        let alwaysTouching = true;
+        for (let tick = 0; tick < STAY_TICKS; tick++) {
+            world.step(STEP_MS);
+            if (events.stayed !== 1) alwaysTouching = false;
+        }
+        expect([enteredBefore, exitedBefore, events.entered - enteredBefore, events.exited - exitedBefore, alwaysTouching]).toEqual([1, 0, 0, 0, true]);
+    });
+
+    test("running the same scene twice gives bitwise-identical positions and rotations", () => {
+        const scene = (): number[][] => {
+            const world = newWorld();
+            spawnFloor(world);
+            const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
+            const crates = [spawnBox(world, "tilted", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt}),
+                ...Array.from({length: STACK_LEVELS}, (_, level) => spawnBox(world, `crate ${level}`, 3, FLOOR_TOP_Y + HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, 0))];
+            run(world, DETERMINISM_TICKS);
+            return crates.flatMap(crate => [positionAt(world, crate), rotationAt(world, crate)]);
+        };
+        expect(scene()).toEqual(scene());
+    });
+});

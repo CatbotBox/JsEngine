@@ -2,14 +2,19 @@
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Demo3dDroppedBoxDespawnSystem} from "../droppedBoxes";
 import {Demo3dControlsSystem, Demo3dFlyCameraSystem, Demo3dMotionSystem} from "../game";
+import {Demo3dGroundColliderSystem} from "../ground";
 import {Demo3dHudSystem} from "../hud";
-import {PHYSICS_SYSTEMS} from "@jsengine/engine/physics";
+import {ANGULAR_MOTION_SYSTEMS} from "@jsengine/engine/motion";
+import {PHYSICS_SYSTEMS, RIGID_BODY_SYSTEMS} from "@jsengine/engine/physics";
 
 export const generatedSystems: readonly SystemCtor<System>[] = [
     ...PHYSICS_SYSTEMS,
+    ...RIGID_BODY_SYSTEMS,
+    ...ANGULAR_MOTION_SYSTEMS,
     Demo3dDroppedBoxDespawnSystem,
     Demo3dControlsSystem,
     Demo3dFlyCameraSystem,
     Demo3dMotionSystem,
+    Demo3dGroundColliderSystem,
     Demo3dHudSystem,
 ];

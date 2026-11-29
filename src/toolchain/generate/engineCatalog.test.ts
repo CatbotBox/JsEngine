@@ -2,9 +2,11 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the physics systems come from engine/physics, brought by any collider or PhysicsBody", () => {
+    test("the lists in order: physics (any collider or PhysicsBody), rigid bodies (PhysicsBody), angular motion (AngularVelocity)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"}, broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "PhysicsBody"]},
+            {source: {entryPoint: "engine/physics", name: "RIGID_BODY_SYSTEMS"}, broughtBy: ["PhysicsBody"]},
+            {source: {entryPoint: "engine/motion", name: "ANGULAR_MOTION_SYSTEMS"}, broughtBy: ["AngularVelocity"]},
         ]);
     });
 

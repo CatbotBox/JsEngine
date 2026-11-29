@@ -1,5 +1,7 @@
 import {System} from "../core/system";
 import {LocalPosition} from "../translation/localPosition";
+import {LocalRotation} from "../translation/localRotation";
+import {AngularVelocity} from "./angularVelocity";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
 
@@ -13,6 +15,7 @@ const POSITION_Z = 2;
 
 export class MotionSystem extends System {
     private _moving = this.createEntityQuery([Velocity, LocalPosition]);
+    private _spinning = this.createEntityQuery([AngularVelocity, LocalRotation]);
 
     override priority(): number {
         return MOTION_PRIORITY;
@@ -20,6 +23,7 @@ export class MotionSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._moving);
+        this.requireAnyForUpdate(this._spinning);
         this.world.resources.getOrCreate(MotionStep);
     }
 

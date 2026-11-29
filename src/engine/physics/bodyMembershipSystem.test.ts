@@ -22,6 +22,8 @@ const COLLIDER = true, NO_COLLIDER = false;
 const TRIGGER = true, NO_TRIGGER = false;
 const ROOT = null;
 const MOVING = true, NOT_MOVING = false;
+const MASSLESS = 0, NEGATIVE_MASS = -1;
+const INVALID_MASSES: readonly number[] = [MASSLESS, NEGATIVE_MASS, Number.NaN, Number.POSITIVE_INFINITY];
 
 function newWorldWithPhysics(): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -208,5 +210,32 @@ describe("BodyMembershipSystem body rules", () => {
         world.step();
         world.entityManager.removeComponent(crate, Velocity);
         expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has no Velocity`);
+    });
+
+    test("a dynamic body whose mass is not a positive finite number throws at creation, naming it", () => {
+        for (const mass of INVALID_MASSES) {
+            const world = newWorldWithMotion();
+            const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
+            world.entityManager.getComponent<PhysicsBody>(crate, PhysicsBody)!.mass = mass;
+            expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has mass ${mass}: set a positive mass, or make it Kinematic or Static`);
+        }
+    });
+
+    test("static and kinematic bodies may have no mass", () => {
+        const world = newWorldWithMotion();
+        for (const motionType of [BodyMotionType.Static, BodyMotionType.Kinematic]) {
+            const still = body(world, "still", motionType, ROOT, MOVING);
+            world.entityManager.getComponent<PhysicsBody>(still, PhysicsBody)!.mass = MASSLESS;
+        }
+        world.step();
+        world.step();
+    });
+
+    test("setting a dynamic body's mass to zero later throws", () => {
+        const world = newWorldWithMotion();
+        const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
+        world.step();
+        world.entityManager.getComponent<PhysicsBody>(crate, PhysicsBody)!.mass = MASSLESS;
+        expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has mass 0`);
     });
 });

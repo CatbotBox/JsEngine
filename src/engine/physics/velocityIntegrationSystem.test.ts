@@ -5,20 +5,24 @@ import type {Entity} from "../core/entity";
 import type {System, SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
+import {AngularVelocity} from "../motion/angularVelocity";
 import {MotionStep} from "../motion/motionStep";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
+import {LocalRotation} from "../translation/localRotation";
 import {BodyMotionType} from "./bodyMotionType";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
+import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
 const STEP_MS = 500, STEP_SECONDS = 0.5;
 const CLAMPED_STEP_MS = 100, CLAMPED_STEP_SECONDS = 0.1;
 const DOWN_UNITS_PER_SECOND_SQUARED = -10;
 const NO_GRAVITY = 0, DOUBLE_GRAVITY = 2;
 const DAMPING_PER_SECOND = 1, HALVING_DAMPING_PER_SECOND = 2;
+const NO_ANGULAR_DAMPING_PER_SECOND = 0;
 const FLOAT_DIGITS = 9;
 const FALLING_TICKS = 3;
 const IGNORE_Z = true;
@@ -35,6 +39,7 @@ function newWorld(motionOrNull: SystemCtor<System> | null = MotionSystem): World
     const world = new World({platform: new MemoryPlatform()});
     if (motionOrNull !== null) world.getOrCreateSystem(motionOrNull);
     createSystems(world, PHYSICS_SYSTEMS);
+    createSystems(world, RIGID_BODY_SYSTEMS);
     return world;
 }
 
@@ -49,6 +54,20 @@ function velocityOf(x: number, y: number, z: number): Velocity {
     velocity.yUnitsPerSecond = y;
     velocity.zUnitsPerSecond = z;
     return velocity;
+}
+
+function angularVelocityOf(x: number, y: number, z: number): AngularVelocity {
+    const angular = new AngularVelocity();
+    angular.xRadiansPerSecond = x;
+    angular.yRadiansPerSecond = y;
+    angular.zRadiansPerSecond = z;
+    return angular;
+}
+
+function spinningBodyOf(motionType: BodyMotionType, angularDampingPerSecond: number): PhysicsBody {
+    const body = new PhysicsBody(motionType);
+    body.angularDampingPerSecond = angularDampingPerSecond;
+    return body;
 }
 
 function bodyOf(motionType: BodyMotionType, gravityFactor: number = 1, linearDampingPerSecond: number = 0): PhysicsBody {
@@ -173,5 +192,49 @@ describe("VelocityIntegrationSystem", () => {
         world.step(STEP_MS);
         const ball = spawn(world, "ball", bodyOf(BodyMotionType.Dynamic));
         expect(() => world.step(STEP_MS)).toThrow(`dynamic body "ball" (entity ${ball}) has no motion system`);
+    });
+});
+
+function spawnSpinning(world: World, name: string, body: PhysicsBody, angular: AngularVelocity): Entity {
+    return world.entityManager.createEntity(name, [new LocalPosition(), new LocalRotation(), new Velocity(), angular, body]);
+}
+
+function angularVelocityAt(world: World, entity: Entity): number[] {
+    const angular = world.entityManager.getComponent<AngularVelocity>(entity, AngularVelocity)!;
+    return [angular.xRadiansPerSecond, angular.yRadiansPerSecond, angular.zRadiansPerSecond];
+}
+
+describe("VelocityIntegrationSystem angular damping", () => {
+    test("angular damping scales a dynamic body's angular velocity by 1 / (1 + step * damping)", () => {
+        const world = withGravity(newWorld(), 0, 0, 0);
+        const top = spawnSpinning(world, "top", spinningBodyOf(BodyMotionType.Dynamic, HALVING_DAMPING_PER_SECOND), angularVelocityOf(4, -6, 8));
+        world.step(STEP_MS);
+        expect(angularVelocityAt(world, top)).toEqual([2, -3, 4]);
+    });
+
+    test("no angular damping leaves angular velocity alone, whatever the linear damping", () => {
+        const world = withGravity(newWorld(), 0, 0, 0);
+        const body = spinningBodyOf(BodyMotionType.Dynamic, NO_ANGULAR_DAMPING_PER_SECOND);
+        body.linearDampingPerSecond = HALVING_DAMPING_PER_SECOND;
+        const top = spawnSpinning(world, "top", body, angularVelocityOf(1, 2, 3));
+        world.step(STEP_MS);
+        expect(angularVelocityAt(world, top)).toEqual([1, 2, 3]);
+    });
+
+    test("static and kinematic bodies keep their angular velocity", () => {
+        const world = withGravity(newWorld(), 0, 0, 0);
+        const still = spawnSpinning(world, "still", spinningBodyOf(BodyMotionType.Static, HALVING_DAMPING_PER_SECOND), angularVelocityOf(1, 2, 3));
+        const turntable = spawnSpinning(world, "turntable", spinningBodyOf(BodyMotionType.Kinematic, HALVING_DAMPING_PER_SECOND), angularVelocityOf(0, 2, 0));
+        world.step(STEP_MS);
+        expect(angularVelocityAt(world, still)).toEqual([1, 2, 3]);
+        expect(angularVelocityAt(world, turntable)).toEqual([0, 2, 0]);
+    });
+
+    test("under ignoreZ only the z angular velocity is damped", () => {
+        const world = withGravity(newWorld(), 0, 0, 0);
+        world.resources.get(PhysicsSettings).ignoreZ = IGNORE_Z;
+        const top = spawnSpinning(world, "top", spinningBodyOf(BodyMotionType.Dynamic, HALVING_DAMPING_PER_SECOND), angularVelocityOf(4, -6, 8));
+        world.step(STEP_MS);
+        expect(angularVelocityAt(world, top)).toEqual([4, -6, 4]);
     });
 });

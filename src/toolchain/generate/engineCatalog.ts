@@ -125,12 +125,21 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/physics", exports: physics},
+    {entryPoint: "engine/motion", exports: motion},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: physics.PHYSICS_SYSTEMS,
         broughtBy: [physics.SPHERE_COLLIDER_SCHEMA_ENTRY, physics.AABB_COLLIDER_SCHEMA_ENTRY, physics.BOX_COLLIDER_SCHEMA_ENTRY, physics.PHYSICS_BODY_SCHEMA_ENTRY],
+    },
+    {
+        systems: physics.RIGID_BODY_SYSTEMS,
+        broughtBy: [physics.PHYSICS_BODY_SCHEMA_ENTRY],
+    },
+    {
+        systems: motion.ANGULAR_MOTION_SYSTEMS,
+        broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
     },
 ];
 

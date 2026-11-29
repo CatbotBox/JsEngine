@@ -1,6 +1,6 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema, resourceSchema} from "../scene/componentSchemaBuilder";
-import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
+import type {IntegerFieldBuildOptions, NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
@@ -11,6 +11,7 @@ import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
+const AT_LEAST_ONE: IntegerFieldBuildOptions = {min: 1};
 
 export const SPHERE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -38,7 +39,9 @@ export const PHYSICS_BODY_SCHEMA_ENTRY: SchemaEntry = {
         Static: BodyMotionType.Static,
         Kinematic: BodyMotionType.Kinematic,
         Dynamic: BodyMotionType.Dynamic,
-    }).number("gravityFactor").number("linearDampingPerSecond", NON_NEGATIVE).category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+    }).number("gravityFactor").number("linearDampingPerSecond", NON_NEGATIVE).number("angularDampingPerSecond", NON_NEGATIVE)
+        .number("mass", NON_NEGATIVE).number("friction", NON_NEGATIVE).number("restitution", NON_NEGATIVE)
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
@@ -49,5 +52,7 @@ export const TRIGGER_SCHEMA_ENTRY: SchemaEntry = {
 export const PHYSICS_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(PhysicsSettings, "PhysicsSettings").boolean("ignoreZ").vec3("gravityUnitsPerSecondSquared")
+        .integer("solverIterations", AT_LEAST_ONE).number("contactSlopUnits", NON_NEGATIVE).number("maxContactPushUnitsPerSecond", NON_NEGATIVE)
+        .number("restitutionThresholdUnitsPerSecond", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
