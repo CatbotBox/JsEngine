@@ -1,24 +1,46 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {PointerButton} from "@jsengine/engine/input";
 import {
+    beginTreeRename,
     draggedTreeKeys,
     dragSessionOf,
     isDropAllowed,
+    listContextRowOf,
+    menuItem,
     movedTreeKeys,
     NO_ROW_INDEX,
+    openUiContextMenu,
     planMoves,
     revealTreeNode,
+    selectListRow,
+    submenuItem,
     topmostKeys,
     treeDropTargetOf,
     treeRowAt,
+    UI_MENU_SEPARATOR,
     UiEvents,
     UiList,
+    UiListContextRow,
     UiListSelection,
     UiText,
     UiTreeSources,
     UiTreeViewState,
 } from "@jsengine/engine/ui";
-import type {DropTarget, SiblingLists, UiDropEvent, UiDropZone, UiMoveEvent, UiSubmitEvent, UiTreeKey, UiTreeSource} from "@jsengine/engine/ui";
+import type {
+    DropTarget,
+    SiblingLists,
+    UiChooseEvent,
+    UiContextMenuEvent,
+    UiDropEvent,
+    UiDropZone,
+    UiMenuItem,
+    UiMenuItemDetails,
+    UiMoveEvent,
+    UiSubmitEvent,
+    UiTreeKey,
+    UiTreeSource,
+} from "@jsengine/engine/ui";
 import {GalleryTreeView} from "./components";
 
 export const GALLERY_TREE_NODES = 10_000;
@@ -44,6 +66,30 @@ const TREE_END_TEXT = "the end";
 const RENAME_ARROW = " -> ";
 const STATUS_COMPONENTS = {read: {gallery: GalleryTreeView, list: UiList, selection: UiListSelection}};
 const EVERY_VIEW = {includeEntity: true as const};
+const NO_NODE_DETAILS: UiMenuItemDetails = {disabled: true, disabledReason: "Open the menu on a node to rename, delete or add next to it"};
+const ANY_NODE_DETAILS: UiMenuItemDetails = {};
+
+export const RENAME_NODE_ID = "tree.rename";
+export const DELETE_NODE_ID = "tree.delete";
+export const ADD_CHILD_NODE_ID = "tree.add.child";
+export const ADD_SIBLING_NODE_ID = "tree.add.sibling";
+export const ADD_ROOT_NODE_ID = "tree.add.root";
+
+export function galleryNodeMenu(onNode: boolean): UiMenuItem[] {
+    const nodeDetails = onNode ? ANY_NODE_DETAILS : NO_NODE_DETAILS;
+    return [
+        menuItem(RENAME_NODE_ID, "Rename", {...nodeDetails, shortcut: "F2"}),
+        menuItem(DELETE_NODE_ID, "Delete", nodeDetails),
+        UI_MENU_SEPARATOR,
+        menuItem("tree.paste", "Paste", {shortcut: "Ctrl+V", disabled: true, disabledReason: "Nothing to paste: the gallery has no clipboard"}),
+        UI_MENU_SEPARATOR,
+        submenuItem("tree.add", "Add", [
+            menuItem(ADD_CHILD_NODE_ID, "Child Node", nodeDetails),
+            menuItem(ADD_SIBLING_NODE_ID, "Sibling Node", nodeDetails),
+            menuItem(ADD_ROOT_NODE_ID, "Root Node"),
+        ]),
+    ];
+}
 
 function isGalleryKey(key: UiTreeKey): key is number {
     return typeof key === "number";
@@ -126,6 +172,21 @@ export class GalleryTree implements UiTreeSource {
         return true;
     }
 
+    public add(parent: number | null): number {
+        const key = this.labels.length;
+        const siblings = [...this.lists.get(parent) ?? NO_CHILDREN];
+        this.place(key, parent, siblings);
+        this.lists.set(parent, siblings);
+        this.version++;
+        return key;
+    }
+
+    public remove(key: number): void {
+        const parent = this.parents[key];
+        this.lists.set(parent, (this.lists.get(parent) ?? NO_CHILDREN).filter(sibling => sibling !== key));
+        this.version++;
+    }
+
     private place(key: number, parent: number | null, siblings: number[]): void {
         siblings.push(key);
         this.parents[key] = parent;
@@ -135,15 +196,17 @@ export class GalleryTree implements UiTreeSource {
 }
 
 export function galleryNodeLabel(key: number, depth: number): string {
-    return `${NODE_KINDS[depth]} ${String(key).padStart(NODE_NUMBER_DIGITS, NODE_NUMBER_PADDING)}`;
+    return `${NODE_KINDS[Math.min(depth, NODE_KINDS.length - 1)]} ${String(key).padStart(NODE_NUMBER_DIGITS, NODE_NUMBER_PADDING)}`;
 }
 
 export class GalleryTreeSystem extends System {
     private readonly _views = this.createEntityQuery([GalleryTreeView, UiList, UiListSelection]);
     private readonly _changedViews = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _contextRow = new UiListContextRow();
     private _tree!: GalleryTree;
     private _lastMove = NO_NODE_TEXT;
     private _lastRename = NO_NODE_TEXT;
+    private _menuNode: number | undefined;
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
@@ -170,6 +233,12 @@ export class GalleryTreeSystem extends System {
         for (let i = 0; i < submits.length; i++) {
             if (this.applyRename(submits[i])) changed = true;
         }
+        const chosen = events.of("choose");
+        for (let i = 0; i < chosen.length; i++) {
+            if (this.applyMenuChoice(chosen[i])) changed = true;
+        }
+        const menuRequests = events.of("contextMenu");
+        for (let i = 0; i < menuRequests.length; i++) this.openNodeMenu(menuRequests[i]);
         this._changedViews.filterLastUpdated = this.lastUpdateStamp;
         this._views.stream(STATUS_COMPONENTS, changed ? EVERY_VIEW : this._changedViews).consume(({entity, gallery, list, selection}) => {
             const status = this.entityManager.getComponent<UiText>(gallery.status, UiText);
@@ -177,6 +246,45 @@ export class GalleryTreeSystem extends System {
             const line = this.statusLine(entity, list.rowCount, selection);
             if (status.text !== line) status.text = line;
         });
+    }
+
+    private openNodeMenu(request: UiContextMenuEvent): void {
+        const view = request.target;
+        if (!this._tree.sourcesTreeOf(view)) return;
+        const found = listContextRowOf(this.world, request, this._contextRow);
+        const row = treeRowAt(this.world, view, found.index);
+        const node = row !== undefined && isGalleryKey(row.key) ? row.key : undefined;
+        const pointed = this.world.resources.getOrCreate(UiEvents).clicked(view, PointerButton.Right);
+        const selection = this.entityManager.getComponent<UiListSelection>(view, UiListSelection);
+        if (node !== undefined && pointed && selection?.isSelected(found.index) === false) selectListRow(this.world, view, found.index);
+        this._menuNode = node;
+        openUiContextMenu(this.world, view, galleryNodeMenu(node !== undefined), found.x, found.y);
+    }
+
+    private applyMenuChoice(choice: UiChooseEvent): boolean {
+        const view = choice.target, node = this._menuNode;
+        if (!this._tree.sourcesTreeOf(view)) return false;
+        if (choice.id === ADD_ROOT_NODE_ID) return this.reveal(view, this._tree.add(ROOT_PARENT));
+        if (node === undefined) return false;
+        switch (choice.id) {
+            case RENAME_NODE_ID:
+                beginTreeRename(this.world, view, node);
+                return false;
+            case DELETE_NODE_ID:
+                this._tree.remove(node);
+                return true;
+            case ADD_CHILD_NODE_ID:
+                return this.reveal(view, this._tree.add(node));
+            case ADD_SIBLING_NODE_ID:
+                return this.reveal(view, this._tree.add(this._tree.parents[node]));
+            default:
+                return false;
+        }
+    }
+
+    private reveal(view: Entity, node: number): boolean {
+        revealTreeNode(this.world, view, node);
+        return true;
     }
 
     private applyDrop(drop: UiDropEvent): boolean {

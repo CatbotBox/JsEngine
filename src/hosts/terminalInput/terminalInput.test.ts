@@ -89,6 +89,8 @@ const SCAN_W = 0x11;
 const CHARACTER_W = 0x77;
 const VK_OEM_2 = 0xbf;
 const SCAN_SLASH = 0x35;
+const VK_APPS = 0x5d;
+const SCAN_APPS = 0x5d;
 const CHARACTER_QUESTION_MARK = 0x3f;
 
 function win32Key(virtualKey: number, scanCode: number, character: number, keyDown: number, controlKeyState = NO_CONTROL_KEYS, repeatCount = SINGLE_PRESS): string {
@@ -493,6 +495,17 @@ describe("TerminalInput kitty keyboard protocol", () => {
         ]);
     });
 
+    test("the menu key and Shift+F10 arrive as the keys that ask for a context menu", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(KITTY_FLAGS_WITH_EVENT_TYPES_REPLY);
+        terminal.feed("\x1b[57363u\x1b[57363;1:3u\x1b[21;2~\x1b[21;2:3~");
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([keyDown(Key.ContextMenu), keyUp(Key.ContextMenu), keyDown(Key.F10, {shift: true}), keyUp(Key.F10, {shift: true})]);
+    });
+
     test("an event type proves reported releases without a flags reply; a press before it is still released", async () => {
         const terminal = new MemoryTerminal();
         const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
@@ -571,6 +584,17 @@ describe("TerminalInput win32-input-mode", () => {
             keyDown(Key.Slash, {shift: true}), text("?"), keyUp(Key.Slash, {shift: true}),
             keyDown(Key.Num1, {shift: true}), text("!"), keyUp(Key.Num1, {shift: true}),
         ]);
+    });
+
+    test("the menu key arrives as the context menu key", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(win32Key(VK_APPS, SCAN_APPS, NO_CHARACTER, KEY_DOWN, ENHANCED_KEY));
+        terminal.feed(win32Key(VK_APPS, SCAN_APPS, NO_CHARACTER, KEY_UP, ENHANCED_KEY));
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([keyDown(Key.ContextMenu), keyUp(Key.ContextMenu)]);
     });
 
     test("Ctrl+C reaches a world's Input as the ctrl keyDown of C that quits the demos", () => {

@@ -26,11 +26,18 @@ import {UiListSpacer} from "./uiListSpacer";
 import {UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
 import {UiListStyle} from "./uiListStyle";
+import {UiMenu} from "./uiMenu";
+import {UiMenuBar} from "./uiMenuBar";
+import {UiMenuBarState} from "./uiMenuBarState";
+import {UiMenuBarTitle} from "./uiMenuBarTitle";
+import {UiMenuRow} from "./uiMenuRow";
+import {UiMenuState} from "./uiMenuState";
+import {UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./uiMenuTheme";
 import {UiModal} from "./uiModal";
 import {UiModalStyle} from "./uiModalStyle";
 import {UiNumberField} from "./uiNumberField";
 import {UiOffset} from "./uiOffset";
-import {UI_POPUP_PLACEMENTS, UiPopup} from "./uiPopup";
+import {UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
@@ -180,8 +187,8 @@ export const UI_DROPDOWN_STATE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_POPUP_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiPopup, "UiPopup").entity("anchor").enum("placement", UI_POPUP_PLACEMENTS).boolean("matchAnchorWidth")
-        .boolean("dismissOnOutsidePress").boolean("dismissOnEscape").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiPopup, "UiPopup").entity("anchor").enum("placement", {...UI_POPUP_PLACEMENTS, ...UI_POPUP_SIDE_PLACEMENTS}).number("pointX").number("pointY")
+        .entity("parentPopup").boolean("matchAnchorWidth").boolean("dismissOnOutsidePress").boolean("dismissOnEscape").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 function modalStyleFields(): readonly FieldSchema[] {
@@ -265,6 +272,44 @@ export const UI_TREE_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenu, "UiMenu").entity("owner").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenuState, "UiMenuState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_ROW_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenuRow, "UiMenuRow").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_BAR_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenuBar, "UiMenuBar").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_BAR_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenuBarState, "UiMenuBarState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_BAR_TITLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiMenuBarTitle, "UiMenuBarTitle").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+        .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
+        .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
+        .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DRAGGABLE_SCHEMA_ENTRY: SchemaEntry = {

@@ -48,6 +48,8 @@ import {UiFocusable} from "../ui/uiFocusable";
 import {UiFocusScope} from "../ui/uiFocusScope";
 import {UiInteractable} from "../ui/uiInteractable";
 import {UiLayout} from "../ui/uiLayout";
+import {UiMenu} from "../ui/uiMenu";
+import {UiMenuBar} from "../ui/uiMenuBar";
 import {UiOffset} from "../ui/uiOffset";
 import {UiScale} from "../ui/uiScale";
 import {UiScroll} from "../ui/uiScroll";
@@ -313,6 +315,9 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiPopup = new UiPopup();
     uiPopup.anchor = root;
     uiPopup.placement = "above";
+    uiPopup.pointX = 4;
+    uiPopup.pointY = 2.5;
+    uiPopup.parentPopup = root;
     uiPopup.matchAnchorWidth = true;
     uiPopup.dismissOnOutsidePress = false;
     uiPopup.dismissOnEscape = false;
@@ -353,7 +358,9 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiDropTarget = new UiDropTarget();
     uiDropTarget.accepts = ["lamp", "moon"];
     uiDropTarget.zones = "edges";
-    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiMenu = new UiMenu();
+    uiMenu.owner = root;
+    em.createEntity("menu", [uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
     em.setEnabledState(asleep, DISABLED);

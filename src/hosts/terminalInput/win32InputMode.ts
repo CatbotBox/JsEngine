@@ -52,6 +52,7 @@ const VK_0 = 0x30;
 const VK_9 = 0x39;
 const VK_A = 0x41;
 const VK_Z = 0x5a;
+const VK_APPS = 0x5d;
 const VK_NUMPAD0 = 0x60;
 const NUMPAD_DIGIT_COUNT = 10;
 const VK_MULTIPLY = 0x6a;
@@ -85,7 +86,7 @@ function virtualKeyTable(): ReadonlyMap<number, Key> {
         [VK_BACK, Key.Backspace], [VK_TAB, Key.Tab], [VK_RETURN, Key.Enter], [VK_ESCAPE, Key.Escape],
         [VK_SPACE, Key.Space], [VK_PRIOR, Key.PageUp], [VK_NEXT, Key.PageDown], [VK_END, Key.End],
         [VK_HOME, Key.Home], [VK_LEFT, Key.Left], [VK_UP, Key.Up], [VK_RIGHT, Key.Right], [VK_DOWN, Key.Down],
-        [VK_INSERT, Key.Insert], [VK_DELETE, Key.Delete],
+        [VK_INSERT, Key.Insert], [VK_DELETE, Key.Delete], [VK_APPS, Key.ContextMenu],
         [VK_OEM_1, Key.Semicolon], [VK_OEM_PLUS, Key.Equal], [VK_OEM_COMMA, Key.Comma], [VK_OEM_MINUS, Key.Minus],
         [VK_OEM_PERIOD, Key.Period], [VK_OEM_2, Key.Slash], [VK_OEM_3, Key.Backquote],
         [VK_OEM_4, Key.BracketLeft], [VK_OEM_5, Key.Backslash], [VK_OEM_6, Key.BracketRight], [VK_OEM_7, Key.Quote],

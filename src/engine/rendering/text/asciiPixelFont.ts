@@ -120,6 +120,9 @@ const DARK_SHADE_CODE_POINT = 0x2593;
 const HORIZONTAL_ELLIPSIS_CODE_POINT = 0x2026;
 const RIGHT_POINTING_SMALL_TRIANGLE_CODE_POINT = 0x25B8;
 const DOWN_POINTING_SMALL_TRIANGLE_CODE_POINT = 0x25BE;
+const BOX_DRAWINGS_LIGHT_HORIZONTAL_CODE_POINT = 0x2500;
+const CHECK_MARK_CODE_POINT = 0x2713;
+const LIGHT_LINE_HALF_THICKNESS_PX = 1;
 
 const LIGHT_SHADE_ROW_BITS: readonly number[] = [0x88, 0x22];
 const MEDIUM_SHADE_ROW_BITS: readonly number[] = [0xAA, 0x55];
@@ -127,6 +130,7 @@ const DARK_SHADE_ROW_BITS: readonly number[] = [0x77, 0xDD];
 const HORIZONTAL_ELLIPSIS_SOURCE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x00, 0xDB, 0xDB, 0x00];
 const RIGHT_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x04, 0x0C, 0x1C, 0x3C, 0x3C, 0x1C, 0x0C, 0x04, 0x00, 0x00, 0x00, 0x00];
 const DOWN_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x00, 0x7E, 0x7E, 0x3C, 0x3C, 0x18, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00];
+const CHECK_MARK_SOURCE_ROWS: readonly number[] = [0x00, 0x00, 0xC0, 0x60, 0x33, 0x1E, 0x0C, 0x00];
 
 function repeatedRows(sourceRows: readonly number[]): number[] {
     return sourceRows.flatMap(row => new Array<number>(SOURCE_ROW_REPEAT).fill(row));
@@ -153,6 +157,8 @@ function asciiPixelFontGlyphs(): PixelFontGlyph[] {
         [HORIZONTAL_ELLIPSIS_CODE_POINT, repeatedRows(HORIZONTAL_ELLIPSIS_SOURCE_ROWS)],
         [RIGHT_POINTING_SMALL_TRIANGLE_CODE_POINT, RIGHT_POINTING_SMALL_TRIANGLE_ROWS],
         [DOWN_POINTING_SMALL_TRIANGLE_CODE_POINT, DOWN_POINTING_SMALL_TRIANGLE_ROWS],
+        [BOX_DRAWINGS_LIGHT_HORIZONTAL_CODE_POINT, blockRows(HALF_GLYPH_HEIGHT_PX - LIGHT_LINE_HALF_THICKNESS_PX, HALF_GLYPH_HEIGHT_PX + LIGHT_LINE_HALF_THICKNESS_PX)],
+        [CHECK_MARK_CODE_POINT, repeatedRows(CHECK_MARK_SOURCE_ROWS)],
     );
     return glyphs;
 }

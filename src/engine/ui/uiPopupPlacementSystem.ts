@@ -6,7 +6,7 @@ import {ScreenSize} from "../rendering/screenSize";
 import {untrackedComponentOf} from "../scene/sceneHierarchy";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiOffset} from "./uiOffset";
-import {UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
+import {UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
 import {placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
@@ -63,6 +63,7 @@ export class UiPopupPlacementSystem extends System {
     }
 
     private place(entity: Entity, popup: Readonly<UiPopup>, rect: Readonly<UiRect>, offset: UiOffset, size: UiSize): boolean {
+        if (popup.placement !== UI_POPUP_PLACEMENTS.below && popup.placement !== UI_POPUP_PLACEMENTS.above) return false;
         const tree = this._tree;
         const popupNode = tree.indexOf(entity), anchorNode = tree.indexOf(popup.anchor);
         if (popupNode === NOT_IN_TREE || anchorNode === NOT_IN_TREE) return false;

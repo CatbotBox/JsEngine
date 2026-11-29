@@ -1,16 +1,22 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, World} from "@jsengine/engine/core";
+import {createSystems, NULL_ENTITY, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers} from "@jsengine/engine/input";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {
+    NO_ROW_INDEX,
     selectListRows,
+    treeRenameFieldOf,
     treeRowAt,
     treeRowIndexOf,
     UI_INPUT_SYSTEMS,
     UI_LIST_SYSTEMS,
+    UI_MENU_SYSTEMS,
+    UI_POPUP_SYSTEMS,
+    UI_TOOLTIP_SYSTEMS,
     UI_TREE_VIEW_SYSTEMS,
+    UiEvents,
     UiFocus,
     UiList,
     UiListSelection,
@@ -20,7 +26,7 @@ import {
 } from "@jsengine/engine/ui";
 import type {UiTreeKey} from "@jsengine/engine/ui";
 import {GalleryTreeView} from "./components";
-import {GalleryTreeSystem} from "./galleryTree";
+import {GALLERY_TREE_NODES, GalleryTreeSystem} from "./galleryTree";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
@@ -31,7 +37,9 @@ const SHOWN_ROOTS = 3;
 const ROOT_DEPTH = 0;
 const FIRST_ROOT = 0;
 const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
+const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const LAST_MOVE_FIELD = /last move (.+?) {2}\|/;
+const ADDED_NODE = GALLERY_TREE_NODES;
 
 function tap(key: Key, modifiers: Modifiers): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
@@ -71,7 +79,7 @@ describe("GalleryTreeSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, GalleryTreeSystem]);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_MENU_SYSTEMS, GalleryTreeSystem]);
         const entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
         const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
@@ -98,5 +106,35 @@ describe("GalleryTreeSystem", () => {
         frame(...tap(Key.Up, ALT));
         settle();
         expect([firstRoots(), cursorKey(), lastMove()]).toEqual([[0, 1, 2], FIRST_ROOT, "world 0000 before world 0001"]);
+    });
+
+    function chooseFromNodeMenu(...keys: readonly Key[]): string[] {
+        frame(...tap(Key.F10, SHIFT));
+        settle();
+        const chosen: string[] = [];
+        for (const key of keys) {
+            frame(...tap(key, NO_MODIFIERS));
+            chosen.push(...world.resources.get(UiEvents).of("choose").map(event => event.id));
+            settle();
+        }
+        return chosen;
+    }
+
+    test("Add > Child Node from the cursor node's menu adds a child under it and reveals it; Delete removes the node", () => {
+        expect(treeRowIndexOf(world, view, ADDED_NODE)).toBe(NO_ROW_INDEX);
+        expect(chooseFromNodeMenu(Key.End, Key.Right, Key.Enter)).toEqual(["tree.add.child"]);
+        const added = treeRowIndexOf(world, view, ADDED_NODE);
+        let parentRow = added - 1;
+        while (parentRow > 0 && treeRowAt(world, view, parentRow)!.depth !== ROOT_DEPTH) parentRow--;
+        expect([treeRowAt(world, view, parentRow)?.key, treeRowAt(world, view, added)?.depth, treeRowAt(world, view, added + 1)?.depth]).toEqual([FIRST_ROOT, ROOT_DEPTH + 1, ROOT_DEPTH]);
+        selectListRows(world, view, [treeRowIndexOf(world, view, FIRST_ROOT)]);
+        settle();
+        expect(chooseFromNodeMenu(Key.Down, Key.Down, Key.Enter)).toEqual(["tree.delete"]);
+        expect(firstRoots()).toEqual([1, 2, 3]);
+    });
+
+    test("Rename from the cursor node's menu starts the inline rename, with focus back on the tree first", () => {
+        expect(chooseFromNodeMenu(Key.Down, Key.Enter)).toEqual(["tree.rename"]);
+        expect(treeRenameFieldOf(world, view) === NULL_ENTITY).toBe(false);
     });
 });

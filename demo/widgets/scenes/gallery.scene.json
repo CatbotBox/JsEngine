@@ -35,17 +35,15 @@
     },
     {
       "id": 3,
-      "name": "galleryTitle",
+      "name": "galleryTop",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 2
         },
-        "UiText": {
-          "text": "Widgets gallery: a UiList of 10 000 rows and a UiTreeView of 10 000 nodes",
-          "foreground": {
-            "palette": 14
-          }
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
         }
       }
     },
@@ -191,6 +189,55 @@
             "palette": 11
           },
           "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "galleryMenuBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiMenuBar": {},
+        "UiLayout": {
+          "direction": "row"
+        },
+        "GalleryMenus": {
+          "status": 12
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "galleryTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "Widgets gallery. F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu.",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "galleryMenuStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
         }
       }
     }

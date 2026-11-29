@@ -1,0 +1,86 @@
+import {System} from "../core";
+import type {Entity} from "../core";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {TextColor} from "../rendering/textColor";
+import {UiBox} from "./uiBox";
+import {UiMenu} from "./uiMenu";
+import {UiMenuBarState} from "./uiMenuBarState";
+import {UiMenuBarTitle} from "./uiMenuBarTitle";
+import {menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
+import {menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
+import {UiMenuState} from "./uiMenuState";
+import {UiMenuThemeWatch} from "./uiMenuTheme";
+import type {UiMenuTheme} from "./uiMenuTheme";
+import {UiState} from "./uiState";
+import {UI_MENU_LOOK_PRIORITY} from "./uiSystemPriorities";
+import {UiText} from "./uiText";
+
+const INCLUDE_DISABLED = true;
+
+export class UiMenuLookSystem extends System {
+    private readonly _menus = this.createEntityQuery([UiMenu, UiMenuState]);
+    private readonly _bars = this.createEntityQuery([UiMenuBarState]);
+    private readonly _titles = this.createEntityQuery([UiMenuBarTitle, UiState]);
+    private readonly _themeWatch = new UiMenuThemeWatch();
+    private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _changedTitles = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _every = {includeDisabled: INCLUDE_DISABLED};
+    private readonly _everyTitle = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
+
+    override systemGroup() {
+        return RenderingSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_MENU_LOOK_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._menus);
+        this.requireAnyForUpdate(this._titles);
+    }
+
+    onUpdate() {
+        const theme = menuThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(theme);
+        if (themeChanged) this._themeWatch.record(theme);
+        const stamp = this.lastUpdateStamp;
+        this._changed.filterLastUpdated = stamp;
+        this._changedTitles.filterLastUpdated = stamp;
+        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged ? this._every : this._changed)
+            .consume(({menu, state}) => this.paintRows(menu, state, theme));
+        this._bars.stream({read: {state: UiMenuBarState}}, themeChanged ? this._every : this._changed).consume(({state}) => {
+            for (let i = 0; i < state.titles.length; i++) this.paintTitle(state.titles[i], theme);
+        });
+        this._titles.stream({read: {title: UiMenuBarTitle, state: UiState}}, themeChanged ? this._everyTitle : this._changedTitles)
+            .consume(({entity}) => this.paintTitle(entity, theme));
+    }
+
+    private paintRows(menu: Readonly<UiMenu>, state: Readonly<UiMenuState>, theme: Readonly<UiMenuTheme>): void {
+        const entityManager = this.entityManager;
+        const items = menu.items, rows = state.rows;
+        const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
+        for (let index = 0; index < rows.length && index < items.length; index++) {
+            const box = entityManager.getComponent<UiBox>(rows[index], UiBox);
+            const text = entityManager.getComponent<UiText>(rows[index], UiText);
+            if (box !== undefined && text !== undefined) syncMenuRowLook(box, text, items[index], index === state.highlighted, theme, checkColumns, trailingColumns);
+        }
+    }
+
+    private paintTitle(entity: Entity, theme: Readonly<UiMenuTheme>): void {
+        const entityManager = this.entityManager;
+        if (!entityManager.exists(entity)) return;
+        const title = entityManager.getComponent<UiMenuBarTitle>(entity, UiMenuBarTitle);
+        const barState = title === undefined ? undefined : entityManager.getComponent<UiMenuBarState>(title.bar, UiMenuBarState);
+        const box = entityManager.getComponent<UiBox>(entity, UiBox);
+        const text = entityManager.getComponent<UiText>(entity, UiText);
+        if (title === undefined || barState === undefined || box === undefined || text === undefined) return;
+        const lit = barState.open === title.index || entityManager.getComponent<UiState>(entity, UiState)?.focused === true;
+        const background = lit ? theme.highlightBackground : TextColor.DEFAULT;
+        const hoveredBackground = lit ? theme.highlightBackground : theme.titleHoveredBackground;
+        const foreground = lit ? theme.highlightForeground : theme.titleForeground;
+        if (box.background !== background) box.background = background;
+        if (box.hoveredBackground !== hoveredBackground) box.hoveredBackground = hoveredBackground;
+        if (text.foreground !== foreground) text.foreground = foreground;
+    }
+}

@@ -213,6 +213,29 @@ export const HINT = new UiPopup();
         expect(scrollOnly.includes("UI_LIST_SYSTEMS")).toBe(false);
     });
 
+    test("a menu bar in a prefab brings the menu, popup, tooltip and UI input systems, and a list alone brings no menu systems", () => {
+        const withMenuBar = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiMenuBar", "UiLayout")}).systems, GENERATED_SYSTEMS_FILE);
+        const lists = ["...UI_MENU_SYSTEMS", "...UI_POPUP_SYSTEMS", "...UI_TOOLTIP_SYSTEMS", "...UI_INPUT_SYSTEMS"];
+        expect(lists.map(list => listed(withMenuBar, list))).toEqual([true, true, true, true]);
+        const listOnly = sourceOf(generate({[PREFAB_FILE]: sceneNaming("UiList")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(listOnly.includes("UI_MENU_SYSTEMS")).toBe(false);
+    });
+
+    test("a context menu the project's code opens brings the menu systems and the menu schema, though no class is named", () => {
+        const code = `import {menuItem, openUiContextMenu} from "@jsengine/engine/ui";
+import type {World, Entity} from "@jsengine/engine/core";
+export function openMenu(world: World, owner: Entity): Entity {
+    return openUiContextMenu(world, owner, [menuItem("copy", "Copy")], 0, 0);
+}
+`;
+        const generated = generate({[CODE_FILE]: code});
+        const systems = sourceOf(generated.systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(systems, "...UI_MENU_SYSTEMS"), listed(systems, "...UI_POPUP_SYSTEMS"), listed(systems, "...UI_INPUT_SYSTEMS")]).toEqual([true, true, true]);
+        expect(listed(sourceOf(generated.schemas, GENERATED_SCHEMAS_FILE), "UI_MENU_SCHEMA_ENTRY")).toBe(true);
+        const itemsOnly = sourceOf(generate({[CODE_FILE]: `import {menuItem} from "@jsengine/engine/ui";\nexport const COPY = menuItem("copy", "Copy");\n`}).systems, GENERATED_SYSTEMS_FILE);
+        expect(itemsOnly.includes("UI_MENU_SYSTEMS")).toBe(false);
+    });
+
     test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
         const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
         expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);

@@ -1,12 +1,15 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
+import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, and each widget's systems by its own component", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, and each widget's systems by its own component", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
-                broughtBy: ["UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown", "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiBlocksGameInput"],
+                broughtBy: [
+                    "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown",
+                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiBlocksGameInput",
+                ],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
@@ -26,7 +29,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_POPUP_SYSTEMS"},
-                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip"],
+                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip", "UiMenu", "UiMenuBar"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_DROPDOWN_SYSTEMS"},
@@ -38,7 +41,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TOOLTIP_SYSTEMS"},
-                broughtBy: ["UiTooltip"],
+                broughtBy: ["UiTooltip", "UiMenu", "UiMenuBar"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_LIST_SYSTEMS"},
@@ -52,7 +55,15 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_DRAG_DROP_SYSTEMS"},
                 broughtBy: ["UiDraggable", "UiDropTarget", "UiTreeView"],
             },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_MENU_SYSTEMS"},
+                broughtBy: ["UiMenu", "UiMenuBar"],
+            },
         ]);
+    });
+
+    test("opening a context menu from code brings the menu component", () => {
+        expect(ENGINE_CODE_EXPORTS).toEqual([{source: {entryPoint: "engine/ui", name: "openUiContextMenu"}, brings: "UiMenu"}]);
     });
 
     test("every name that brings a system list is an engine component the project's code can name", () => {
