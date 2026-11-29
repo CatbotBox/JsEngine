@@ -45,9 +45,11 @@ const REST_SPEED_UNITS_PER_SECOND = 1e-5;
 const CREEP_UNITS = 1e-6;
 const FLAT_TOLERANCE_DEGREES = 3;
 const DEGREES_PER_HALF_TURN = 180;
-const STACK_LEVELS = 5, STACK_GAP_UNITS = 0.01;
-const STACK_DRIFT_TOLERANCE_UNITS = 0.05;
-const STACK_SAG_TOLERANCE_UNITS = 0.01;
+const STACK_LEVELS = 5, TALL_STACK_LEVELS = 10, STACK_GAP_UNITS = 0.01;
+const STACK_STAGGER_UNITS = 0.01, STAGGER_PERIOD = 3, NO_STAGGER = 0, FLAT_HALF_Z = 0;
+const STACK_SETTLE_TICKS = 300;
+const STACK_REST_MOVE_UNITS = 1e-4;
+const STACK_LEAN_TOLERANCE_UNITS = 0.02;
 const BOUNCY = 0.5, NO_BOUNCE = 0, ELASTIC = 1;
 const DROP_HEIGHT_UNITS = 2, SLOW_DROP_HEIGHT_UNITS = 0.03;
 const REBOUND_RATIO_TOLERANCE = 0.1;
@@ -277,23 +279,55 @@ describe("ContactSolverSystem", () => {
         expect(positionAt(world, crate)[AXIS_Y_ROW]).toBeGreaterThan(FLOOR_TOP_Y + HALF_UNIT);
     });
 
-    test("a stack of five boxes stays standing for 600 ticks", () => {
+    test("a staggered stack of five boxes comes to rest and stays put", () => {
         const world = newWorld();
         spawnFloor(world);
-        const crates = Array.from({length: STACK_LEVELS}, (_, level) =>
-            spawnBox(world, `crate ${level}`, 0, FLOOR_TOP_Y + HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, 0));
-        const top = crates[STACK_LEVELS - 1];
-        let drift = 0;
-        for (let tick = 0; tick < STACK_TICKS; tick++) {
+        const top = topOf(spawnStaggeredStack(world, STACK_LEVELS));
+        run(world, STACK_SETTLE_TICKS);
+        const settled = positionAt(world, top);
+        let moved = 0;
+        for (let tick = 0; tick < STAY_TICKS; tick++) {
             world.step(STEP_MS);
-            const [x, , z] = positionAt(world, top);
-            drift = Math.max(drift, Math.sqrt(x * x + z * z));
+            moved = Math.max(moved, length(positionAt(world, top).map((value, k) => value - settled[k])));
         }
-        expect(drift).toBeLessThan(STACK_DRIFT_TOLERANCE_UNITS);
-        const restingTop = FLOOR_TOP_Y + (2 * STACK_LEVELS - 1) * HALF_UNIT - STACK_LEVELS * SLOP_UNITS;
-        expect(Math.abs(positionAt(world, top)[AXIS_Y_ROW] - restingTop)).toBeLessThan(STACK_SAG_TOLERANCE_UNITS);
+        expect(moved).toBeLessThan(STACK_REST_MOVE_UNITS);
+        expectEveryJointWithinSlop(world, top, STACK_LEVELS);
+    });
+
+    test("a staggered stack of ten boxes stays standing for 600 ticks", () => {
+        const world = newWorld();
+        spawnFloor(world);
+        const top = topOf(spawnStaggeredStack(world, TALL_STACK_LEVELS));
+        expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
+        expectEveryJointWithinSlop(world, top, TALL_STACK_LEVELS);
     });
 });
+
+function spawnStaggeredStack(world: World, levels: number, halfZ: number = HALF_UNIT): Entity[] {
+    const staggerZ = halfZ === FLAT_HALF_Z ? NO_STAGGER : STACK_STAGGER_UNITS;
+    return Array.from({length: levels}, (_, level) => spawnBox(world, `crate ${level}`, STACK_STAGGER_UNITS * (level % STAGGER_PERIOD - 1),
+        FLOOR_TOP_Y + HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, staggerZ * ((level + 1) % STAGGER_PERIOD - 1), {halfZ}));
+}
+
+function topOf(stack: readonly Entity[]): Entity {
+    return stack[stack.length - 1];
+}
+
+function topLeanOver(world: World, top: Entity, ticks: number): number {
+    const [startX, , startZ] = positionAt(world, top);
+    let lean = 0;
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step(STEP_MS);
+        const [x, , z] = positionAt(world, top);
+        lean = Math.max(lean, Math.hypot(x - startX, z - startZ));
+    }
+    return lean;
+}
+
+function expectEveryJointWithinSlop(world: World, top: Entity, levels: number): void {
+    const sunk = FLOOR_TOP_Y + (2 * levels - 1) * HALF_UNIT - positionAt(world, top)[AXIS_Y_ROW];
+    expect([sunk >= 0, sunk <= levels * SLOP_UNITS]).toEqual([true, true]);
+}
 
 function firstReboundPeak(restitution: number, dropHeightUnits: number): number {
     const world = newWorld();
@@ -462,6 +496,14 @@ describe("ContactSolverSystem under ignoreZ", () => {
         const fromQuarter = Math.abs(angle - Math.round(angle / QUARTER_TURN_RADIANS) * QUARTER_TURN_RADIANS);
         expect(fromQuarter * DEGREES_PER_HALF_TURN / Math.PI).toBeLessThan(FLAT_TOLERANCE_DEGREES);
         expect([speedOf(world, crate) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, crate) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+    });
+
+    test("a staggered 2D stack of ten boxes stays standing for 600 ticks", () => {
+        const world = newWorld(IGNORE_Z);
+        spawnFloor(world, [], FLAT_HALF_Z);
+        const top = topOf(spawnStaggeredStack(world, TALL_STACK_LEVELS, FLAT_HALF_Z));
+        expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
+        expectEveryJointWithinSlop(world, top, TALL_STACK_LEVELS);
     });
 
     test("the solver leaves a nonzero z velocity and x/y angular velocity exactly unchanged", () => {

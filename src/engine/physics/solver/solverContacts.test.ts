@@ -1,21 +1,24 @@
 import {describe, expect, test} from "../../testing/harness";
-import {SolverContacts} from "./solverContacts";
+import {SolverContacts, WARM_START_MATCH_UNITS} from "./solverContacts";
 
 interface ManifoldSpec {
     readonly key: readonly [number, number, number, number];
     readonly features: readonly number[];
+    readonly xs?: readonly number[];
 }
 
 const NORMAL_UP = 1;
 const FRICTION_X_PER_IMPULSE = 0.5, FRICTION_Y_PER_IMPULSE = -0.25, FRICTION_Z_PER_IMPULSE = 2;
 const MANY_MANIFOLDS = 300;
 const NOT_CARRIED = [0, 0, 0, 0];
+const NEAR_UNITS = WARM_START_MATCH_UNITS / 2, FAR_UNITS = WARM_START_MATCH_UNITS * 2;
+const PAIR = [0, 1, 0, 0] as const;
 
 function contactsOf(specs: readonly ManifoldSpec[]): SolverContacts {
     const contacts = new SolverContacts();
-    for (const {key: [bodyA, bodyB, partA, partB], features} of specs) {
+    for (const {key: [bodyA, bodyB, partA, partB], features, xs = features} of specs) {
         const manifold = contacts.manifolds.openManifold(0, NORMAL_UP, 0);
-        for (const feature of features) contacts.manifolds.addPoint(0, 0, 0, 0, feature);
+        features.forEach((feature, k) => contacts.manifolds.addPoint(xs[k], 0, 0, 0, feature));
         contacts.keyManifold(manifold, bodyA, bodyB, partA, partB);
     }
     return contacts;
@@ -56,6 +59,27 @@ describe("SolverContacts.warmStartFrom", () => {
         ]);
         current.warmStartFrom(previous);
         expect(impulsesOf(current)).toEqual([NOT_CARRIED, carried(6), NOT_CARRIED, carried(4), NOT_CARRIED, carried(7)]);
+    });
+
+    test("a point whose feature changed carries the impulse of the nearest previous point within the match distance", () => {
+        const previous = withImpulses(contactsOf([{key: PAIR, features: [1, 2], xs: [0, 1]}]), [3, 8]);
+        const current = contactsOf([{key: PAIR, features: [9, 2], xs: [NEAR_UNITS, 1]}]);
+        current.warmStartFrom(previous);
+        expect(impulsesOf(current)).toEqual([carried(3), carried(8)]);
+    });
+
+    test("a feature match claims its previous point first, so a renamed point nearer to it takes the next nearest or nothing", () => {
+        const previous = withImpulses(contactsOf([{key: PAIR, features: [1, 2], xs: [0, NEAR_UNITS]}]), [3, 8]);
+        const current = contactsOf([{key: PAIR, features: [9, 1, 7], xs: [0, 0, 0]}]);
+        current.warmStartFrom(previous);
+        expect(impulsesOf(current)).toEqual([carried(8), carried(3), NOT_CARRIED]);
+    });
+
+    test("a renamed point farther than the match distance from every previous point starts at zero", () => {
+        const previous = withImpulses(contactsOf([{key: PAIR, features: [1], xs: [0]}]), [3]);
+        const current = contactsOf([{key: PAIR, features: [9], xs: [FAR_UNITS]}]);
+        current.warmStartFrom(previous);
+        expect(impulsesOf(current)).toEqual([NOT_CARRIED]);
     });
 
     test("an empty previous list starts every point at zero", () => {

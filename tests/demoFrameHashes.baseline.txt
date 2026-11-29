@@ -31,7 +31,7 @@ swarm/pixels late ticks=301 frames=301 sha1=eac115b7bbf2952adec484455c4e2b2a4d8d
 3d/cells hud ticks=10 frames=2 sha1=891ca8e0d35274f4df48c6392813eb6d01e155e4
 3d/cells reload ticks=9 frames=4 sha1=ada0ef3e2c6c2b0f094345a949bf0ca2a622a3c5
 3d/cells idle ticks=20 frames=0 sha1=fa10cf2034c8da5f3a5552c4e599d50e4b980727
-3d/cells drop ticks=120 frames=119 sha1=d683146d70fb02a6be4765504ba90ba46bf39143
+3d/cells drop ticks=120 frames=119 sha1=e1c91c6749c61ba70bec40ae66fe15b05f12bc39
 3d/pixels start ticks=4 frames=3 sha1=d7a89c0b3877e95cecb7fb4a5995a34f3a743825
 3d/pixels spawn ticks=15 frames=15 sha1=02650c059bd047fe419d94f1c608cc851538164f
 3d/pixels models ticks=19 frames=19 sha1=560096b9b22386cefea8a337f3b548c10034cfef
@@ -43,4 +43,4 @@ swarm/pixels late ticks=301 frames=301 sha1=eac115b7bbf2952adec484455c4e2b2a4d8d
 3d/pixels hud ticks=10 frames=10 sha1=293b6081005020650eca43853fc82888f445a502
 3d/pixels reload ticks=9 frames=9 sha1=aaddeceb3a5c490a5c49a62f9d207afd0ec671ff
 3d/pixels idle ticks=20 frames=20 sha1=4d4bff8bd229621703d73ea3f51ea88eaab69946
-3d/pixels drop ticks=120 frames=120 sha1=2b29667aa00c2365287b53c93094251345f4b837
+3d/pixels drop ticks=120 frames=120 sha1=a75427636a75311f7b970fb1e353acbbc0c23c89

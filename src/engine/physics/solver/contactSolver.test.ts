@@ -37,6 +37,8 @@ const PLANAR_TURN_RADIANS = 0.3;
 const OUT_OF_PLANE_UNITS_PER_SECOND = 2, TILT_X_RADIANS_PER_SECOND = 0.3, TILT_Y_RADIANS_PER_SECOND = -0.2, SPIN_Z_RADIANS_PER_SECOND = 0.5;
 const KINEMATIC_PUSH_UNITS_PER_SECOND = -2;
 const FAR_X = 30;
+const BOX_FACE_CORNERS = 4;
+const NO_SPIN_RADIANS_PER_SECOND = 1e-9, STOPPED_UNITS_PER_SECOND = 1e-9;
 
 function gather(snapshot: OwnerSnapshot, ignoreZ: boolean, shapes: readonly Shape[]): void {
     snapshot.beginGather(ignoreZ);
@@ -129,6 +131,20 @@ describe("ContactSolver solving", () => {
         expect(impulses.every(impulse => impulse >= 0)).toBe(true);
         expect(impulses.reduce((sum, impulse) => sum + impulse, 0)).toBeCloseTo(-FALLING_UNITS_PER_SECOND * UNIT_MASS, IMPULSE_DIGITS);
         expect(solver.bodies.velocityY[crate]).toBeCloseTo(0, IMPULSE_DIGITS);
+    });
+
+    test("a box landing flat on its four corners stops in one tick without picking up spin", () => {
+        const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
+        const shapes = [floorShape(), restingCrate(CRATE, 0)];
+        gather(snapshot, KEEP_Z, shapes);
+        solver.beginTick(snapshot);
+        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITH_SPIN), bodies = solver.bodies;
+        bodies.setVelocity(crate, 0, FALLING_UNITS_PER_SECOND, 0);
+        solver.findContacts();
+        solver.solve(new PhysicsSettings(), STEP_SECONDS);
+        expect(solver.contacts.manifolds.pointCount[0]).toBe(BOX_FACE_CORNERS);
+        expect(Math.hypot(bodies.angularX[crate], bodies.angularY[crate], bodies.angularZ[crate])).toBeLessThan(NO_SPIN_RADIANS_PER_SECOND);
+        expect(Math.abs(bodies.velocityY[crate])).toBeLessThan(STOPPED_UNITS_PER_SECOND);
     });
 
     test("a kinematic body keeps its velocity and a static one stays still while a dynamic box is pushed between them", () => {
