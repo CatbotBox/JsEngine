@@ -18,6 +18,7 @@ export const UI_NODE_TYPE_NAMES: readonly string[] = [
     "UiTooltip",
     "UiHitTest",
     "UiList",
+    "UiTreeView",
     "UiInteractable",
     "UiFocusable",
     "UiFocusScope",

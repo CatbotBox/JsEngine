@@ -1,5 +1,5 @@
-import {describe, expect, test} from "../../engine/testing/harness";
-import type {Entity} from "../../engine/core";
+import {describe, expect, test} from "../../testing/harness";
+import type {Entity} from "../../core";
 import {
     dropTargetFor,
     dropZoneAt,
@@ -9,19 +9,19 @@ import {
     planRestore,
     siblingListsOf,
     subtreeInListOrder,
-    topmostEntities,
+    topmostKeys,
     UNPARENT_TARGET,
 } from "./hierarchyDrop";
 import type {HierarchyLink, PlannedMove, SiblingLists} from "./hierarchyDrop";
 
 const A = 1 as Entity, B = 2 as Entity, C = 3 as Entity, D1 = 4 as Entity, D2 = 5 as Entity, P = 6 as Entity, Q = 7 as Entity, CHILD = 8 as Entity;
 
-function link(entity: Entity, parent: Entity | null, siblingIndex: number): HierarchyLink {
+function link(entity: Entity, parent: Entity | null, siblingIndex: number): HierarchyLink<Entity> {
     return {entity, parent, siblingIndex};
 }
 
-function applyMoves(lists: SiblingLists, moves: readonly PlannedMove[]): SiblingLists {
-    const result: SiblingLists = new Map([...lists].map(([key, list]) => [key, [...list]]));
+function applyMoves(lists: SiblingLists<Entity>, moves: readonly PlannedMove<Entity>[]): SiblingLists<Entity> {
+    const result: SiblingLists<Entity> = new Map([...lists].map(([key, list]) => [key, [...list]]));
     for (const move of moves) {
         for (const list of result.values()) {
             const index = list.indexOf(move.entity);
@@ -69,7 +69,7 @@ describe("hierarchy drop zones and targets", () => {
     });
 
     test("only the topmost of the dragged entities move, and a subtree lists in list order", () => {
-        expect(topmostEntities([CHILD, P, A], parentOf)).toEqual([P, A]);
+        expect(topmostKeys([CHILD, P, A], parentOf)).toEqual([P, A]);
         expect(subtreeInListOrder(links, P)).toEqual([P, CHILD]);
     });
 });

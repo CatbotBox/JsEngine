@@ -8,3 +8,9 @@ export class GalleryList extends Component {
 
     public status: Entity = NULL_ENTITY;
 }
+
+export class GalleryTreeView extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
+}

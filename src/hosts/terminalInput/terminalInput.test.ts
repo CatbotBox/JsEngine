@@ -13,6 +13,8 @@ const ENABLE_KEY_REPORTING = "\x1b[>27u\x1b[?9001h\x1b[?1004h\x1b[?2004h\x1b[?u"
 const RESTORE_KEY_REPORTING = "\x1b[?2004l\x1b[?1004l\x1b[?9001l\x1b[<u";
 const KITTY_FLAGS_WITH_EVENT_TYPES_REPLY = "\x1b[?27u";
 const KITTY_FLAGS_WITHOUT_EVENT_TYPES_REPLY = "\x1b[?1u";
+const ENABLE_MOUSE = "\x1b[?1003h\x1b[?1006h\x1b[?1016$p\x1b[16t";
+const DISABLE_MOUSE = "\x1b[?1003l\x1b[?1006l\x1b[?1016l";
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -205,7 +207,7 @@ describe("TerminalInput keys", () => {
 });
 
 describe("TerminalInput mouse", () => {
-    test("mouse reports are split from key bytes in arrival order, at 0-based cells", () => {
+    test("mouse reports are split from key bytes in arrival order, at the centre of their 0-based cells", () => {
         const terminal = new MemoryTerminal();
         const {input, sink} = terminalInput({terminal});
         input.start();
@@ -214,7 +216,7 @@ describe("TerminalInput mouse", () => {
         expect(sink.events.slice(0, 5)).toEqual([
             keyDown(Key.A),
             {type: "text", text: "a"},
-            {type: "pointerDown", button: PointerButton.Left, x: 9, y: 4, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Left, x: 9.5, y: 4.5, ...NO_MODIFIERS},
             keyDown(Key.B),
             {type: "text", text: "b"},
         ]);
@@ -227,15 +229,149 @@ describe("TerminalInput mouse", () => {
         terminal.feed("\x1b[<2;1;1M\x1b[<34;3;2M\x1b[<35;4;2M\x1b[<2;4;2m\x1b[<64;5;5M\x1b[<65;5;5M\x1b[<28;2;2M");
         input.stop();
         expect(sink.events).toEqual([
-            {type: "pointerDown", button: PointerButton.Right, x: 0, y: 0, ...NO_MODIFIERS},
-            {type: "pointerMove", x: 2, y: 1, ...NO_MODIFIERS},
-            {type: "pointerMove", x: 3, y: 1, ...NO_MODIFIERS},
-            {type: "pointerUp", button: PointerButton.Right, x: 3, y: 1, ...NO_MODIFIERS},
-            {type: "wheel", delta: 1, x: 4, y: 4, ...NO_MODIFIERS},
-            {type: "wheel", delta: -1, x: 4, y: 4, ...NO_MODIFIERS},
-            {type: "pointerDown", button: PointerButton.Left, x: 1, y: 1, ctrl: true, alt: true, shift: true, meta: false},
-            {type: "pointerUp", button: PointerButton.Left, x: 1, y: 1, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Right, x: 0.5, y: 0.5, ...NO_MODIFIERS},
+            {type: "pointerMove", x: 2.5, y: 1.5, ...NO_MODIFIERS},
+            {type: "pointerMove", x: 3.5, y: 1.5, ...NO_MODIFIERS},
+            {type: "pointerUp", button: PointerButton.Right, x: 3.5, y: 1.5, ...NO_MODIFIERS},
+            {type: "wheel", delta: 1, x: 4.5, y: 4.5, ...NO_MODIFIERS},
+            {type: "wheel", delta: -1, x: 4.5, y: 4.5, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Left, x: 1.5, y: 1.5, ctrl: true, alt: true, shift: true, meta: false},
+            {type: "pointerUp", button: PointerButton.Left, x: 1.5, y: 1.5, ...NO_MODIFIERS},
         ]);
+    });
+});
+
+const PIXEL_COORDINATES_RESET_REPLY = "\x1b[?1016;2$y";
+const PIXEL_COORDINATES_SET_REPLY = "\x1b[?1016;1$y";
+const PIXEL_COORDINATES_UNRECOGNIZED_REPLY = "\x1b[?1016;0$y";
+const CELL_SIZE_8_BY_16_REPLY = "\x1b[6;16;8t";
+const CELL_SIZE_16_BY_32_REPLY = "\x1b[6;32;16t";
+const ENABLE_PIXEL_COORDINATES = "\x1b[?1016h\x1b[?1016$p";
+const QUERY_CELL_SIZE = "\x1b[16t";
+const RESIZED_COLUMNS = 100;
+const RESIZED_ROWS = 30;
+const SPELLED_VIRTUAL_KEY = 0;
+const SPELLED_SCAN_CODE = 0;
+
+function pressed(x: number, y: number): InputEvent {
+    return {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS};
+}
+
+function released(x: number, y: number): InputEvent {
+    return {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS};
+}
+
+function spelledByConpty(sequence: string): string {
+    return [...sequence].map(character => win32Key(SPELLED_VIRTUAL_KEY, SPELLED_SCAN_CODE, character.charCodeAt(0), KEY_DOWN)).join("");
+}
+
+describe("TerminalInput pixel mouse coordinates", () => {
+    test("a terminal that recognises SGR-Pixels is switched to it once the cell size is known, then reports 1-based pixels that become fractional cells", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, keyReporting: "legacy"});
+        input.start();
+        terminal.clear();
+        terminal.feed("\x1b[<0;3;2M");
+        terminal.feed(PIXEL_COORDINATES_RESET_REPLY);
+        const writtenBeforeCellSize = terminal.text();
+        terminal.feed(CELL_SIZE_8_BY_16_REPLY);
+        const writtenAfterCellSize = terminal.text();
+        terminal.feed("\x1b[<0;3;2m");
+        const beforeConfirmation = input.pixelCoordinates;
+        terminal.feed(PIXEL_COORDINATES_SET_REPLY);
+        terminal.feed("\x1b[<0;45;41M\x1b[<32;1;1M\x1b[<64;81;17M\x1b[<0;1;1m");
+        const detected = input.pixelCoordinates;
+        input.stop();
+        expect([writtenBeforeCellSize, writtenAfterCellSize, beforeConfirmation, detected]).toEqual(["", ENABLE_PIXEL_COORDINATES, "requested", "on"]);
+        expect(sink.events).toEqual([
+            pressed(2.5, 1.5), released(2.5, 1.5),
+            pressed(5.5, 2.5),
+            {type: "pointerMove", x: 0, y: 0, ...NO_MODIFIERS},
+            {type: "wheel", delta: 1, x: 10, y: 1, ...NO_MODIFIERS},
+            released(0, 0),
+        ]);
+    });
+
+    test("the mode and cell size replies split across chunks are held until they complete", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, keyReporting: "legacy"});
+        input.start();
+        terminal.clear();
+        terminal.feed("\x1b[6;1");
+        terminal.feed("6;8t\x1b[?1016;");
+        terminal.feed("2$");
+        terminal.feed("y");
+        const written = terminal.text();
+        const events = [...sink.events];
+        input.stop();
+        expect([written, events]).toEqual([ENABLE_PIXEL_COORDINATES, []]);
+    });
+
+    test("a terminal that does not recognise SGR-Pixels, or never answers the query, keeps whole cells and is never asked to switch", () => {
+        const unrecognising = new MemoryTerminal();
+        const first = terminalInput({terminal: unrecognising, keyReporting: "legacy"});
+        first.input.start();
+        unrecognising.clear();
+        unrecognising.feed(`${PIXEL_COORDINATES_UNRECOGNIZED_REPLY}${CELL_SIZE_8_BY_16_REPLY}\x1b[<0;45;41M`);
+        const unrecognised = first.input.pixelCoordinates;
+        first.input.stop();
+        const silent = new MemoryTerminal();
+        const second = terminalInput({terminal: silent, keyReporting: "legacy"});
+        second.input.start();
+        silent.clear();
+        silent.feed(`${CELL_SIZE_8_BY_16_REPLY}\x1b[<0;45;41M`);
+        const unanswered = second.input.pixelCoordinates;
+        second.input.stop();
+        expect([unrecognised, unanswered]).toEqual(["unsupported", "unanswered"]);
+        expect([unrecognising.text(), silent.text()]).toEqual([DISABLE_MOUSE, DISABLE_MOUSE]);
+        expect([first.sink.events[0], second.sink.events[0]]).toEqual([pressed(44.5, 40.5), pressed(44.5, 40.5)]);
+    });
+
+    test("a terminal that leaves SGR-Pixels reset after being asked is not asked again, nor for the cell size on a resize", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, keyReporting: "legacy"});
+        input.start();
+        terminal.clear();
+        terminal.feed(`${PIXEL_COORDINATES_RESET_REPLY}${CELL_SIZE_8_BY_16_REPLY}${PIXEL_COORDINATES_RESET_REPLY}${CELL_SIZE_16_BY_32_REPLY}`);
+        terminal.resize(RESIZED_COLUMNS, RESIZED_ROWS);
+        terminal.feed("\x1b[<0;3;2M");
+        const written = terminal.text();
+        const refused = input.pixelCoordinates;
+        input.stop();
+        expect([written, refused, sink.events[0]]).toEqual([ENABLE_PIXEL_COORDINATES, "unsupported", pressed(2.5, 1.5)]);
+    });
+
+    test("a resize asks for the cell size again and later reports use the new size; stopping stops watching and forgets what was detected", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, keyReporting: "legacy"});
+        input.start();
+        terminal.feed(`${PIXEL_COORDINATES_RESET_REPLY}${CELL_SIZE_8_BY_16_REPLY}${PIXEL_COORDINATES_SET_REPLY}`);
+        terminal.clear();
+        terminal.resize(RESIZED_COLUMNS, RESIZED_ROWS);
+        const asked = terminal.text();
+        terminal.feed(`${CELL_SIZE_16_BY_32_REPLY}\x1b[<0;17;33M\x1b[<0;17;33m`);
+        input.stop();
+        const watchedAfterStop = terminal.resizeListenerCount;
+        input.start();
+        terminal.feed("\x1b[<0;17;33M");
+        const restarted = input.pixelCoordinates;
+        input.stop();
+        expect([asked, watchedAfterStop, restarted]).toEqual([QUERY_CELL_SIZE, 0, "unanswered"]);
+        expect(sink.events.slice(0, 3)).toEqual([pressed(1, 1), released(1, 1), pressed(16.5, 32.5)]);
+    });
+
+    test("in win32-input-mode, replies that ConPTY spells as virtual-key-0 records are read as replies, while other spelled sequences are still typed", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, keyReporting: "legacy"});
+        input.start();
+        terminal.clear();
+        terminal.feed(spelledByConpty(`${PIXEL_COORDINATES_RESET_REPLY}${CELL_SIZE_8_BY_16_REPLY}`));
+        const written = terminal.text();
+        terminal.feed(spelledByConpty("\x1b[?5x"));
+        const events = [...sink.events];
+        input.stop();
+        expect(written).toBe(ENABLE_PIXEL_COORDINATES);
+        expect(events).toEqual([text("["), text("?"), text("5"), text("x")]);
     });
 });
 
@@ -245,20 +381,19 @@ describe("TerminalInput on a terminal input source", () => {
         const {input} = terminalInput({terminal, mouse: true, hideCursor: true});
         input.start();
         expect(terminal.started).toBe(true);
-        expect(terminal.text()).toBe(`\x1b[?1003h\x1b[?1006h\x1b[?25l${ENABLE_KEY_REPORTING}`);
+        expect(terminal.text()).toBe(`${ENABLE_MOUSE}\x1b[?25l${ENABLE_KEY_REPORTING}`);
         input.stop();
         expect(terminal.started).toBe(false);
-        expect(terminal.text()).toBe(
-            `\x1b[?1003h\x1b[?1006h\x1b[?25l${ENABLE_KEY_REPORTING}${RESTORE_KEY_REPORTING}\x1b[?1003l\x1b[?1006l\x1b[?25h`);
+        expect(terminal.text()).toBe(`${ENABLE_MOUSE}\x1b[?25l${ENABLE_KEY_REPORTING}${RESTORE_KEY_REPORTING}${DISABLE_MOUSE}\x1b[?25h`);
     });
 
     test("legacy key reporting writes only the mouse and cursor modes", () => {
         const terminal = new MemoryTerminal();
         const {input} = terminalInput({terminal, mouse: true, hideCursor: true, keyReporting: "legacy"});
         input.start();
-        expect(terminal.text()).toBe("\x1b[?1003h\x1b[?1006h\x1b[?25l");
+        expect(terminal.text()).toBe(`${ENABLE_MOUSE}\x1b[?25l`);
         input.stop();
-        expect(terminal.text()).toBe("\x1b[?1003h\x1b[?1006h\x1b[?25l\x1b[?1003l\x1b[?1006l\x1b[?25h");
+        expect(terminal.text()).toBe(`${ENABLE_MOUSE}\x1b[?25l${DISABLE_MOUSE}\x1b[?25h`);
     });
 
     test("host exit restores the terminal through the platform's exit hook, once", () => {
@@ -268,7 +403,7 @@ describe("TerminalInput on a terminal input source", () => {
         platform.exit();
         expect(input.running).toBe(false);
         expect(terminal.started).toBe(false);
-        expect(terminal.text().endsWith(`${RESTORE_KEY_REPORTING}\x1b[?1003l\x1b[?1006l`)).toBe(true);
+        expect(terminal.text().endsWith(`${RESTORE_KEY_REPORTING}${DISABLE_MOUSE}`)).toBe(true);
         input.stop();
         platform.exit();
         expect(terminal.text().split(RESTORE_KEY_REPORTING).length).toBe(2);
@@ -479,9 +614,9 @@ describe("TerminalInput report parsing", () => {
         input.stop();
         expect(events).toEqual([
             keyDown(Key.W), text("w"),
-            {type: "pointerDown", button: PointerButton.Left, x: 9, y: 4, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Left, x: 9.5, y: 4.5, ...NO_MODIFIERS},
             keyDown(Key.Q), text("q"),
-            {type: "pointerUp", button: PointerButton.Left, x: 9, y: 4, ...NO_MODIFIERS},
+            {type: "pointerUp", button: PointerButton.Left, x: 9.5, y: 4.5, ...NO_MODIFIERS},
             keyUp(Key.W),
         ]);
     });

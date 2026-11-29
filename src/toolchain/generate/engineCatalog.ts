@@ -146,6 +146,9 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_TOOLTIP_SCHEMA_ENTRY,
             ui.UI_HIT_TEST_SCHEMA_ENTRY,
             ui.UI_LIST_SCHEMA_ENTRY,
+            ui.UI_TREE_VIEW_SCHEMA_ENTRY,
+            ui.UI_DRAGGABLE_SCHEMA_ENTRY,
+            ui.UI_DROP_TARGET_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -183,7 +186,15 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_LIST_SYSTEMS,
-        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TREE_VIEW_SYSTEMS,
+        broughtBy: [ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DRAG_DROP_SYSTEMS,
+        broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
     },
 ];
 
@@ -281,6 +292,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     ...ENGINE_SCHEMAS.map(entry => catalogSchemaOnce(ENGINE_SCHEMA_MODULES, entry, NAMED_BY_CODE)),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TREE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

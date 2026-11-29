@@ -111,6 +111,52 @@ export {scrollToListRow, selectionModifiersFrom, selectListRow, selectListRows} 
 export {UiListSystem} from "./uiListSystem";
 export {UiListLookSystem} from "./uiListLookSystem";
 export {UI_LIST_SYSTEMS} from "./uiListSystems";
+export {
+    cloneSiblingLists,
+    DROP_EDGE_FRACTION,
+    dropTargetFor,
+    dropZoneAt,
+    isDropAllowed,
+    isWithinSubtrees,
+    parentLookupOf,
+    planMoves,
+    planRestore,
+    siblingIndexIn,
+    siblingListsOf,
+    subtreeInListOrder,
+    topmostKeys,
+    UI_DROP_ZONES,
+    UNPARENT_TARGET,
+} from "./tree/hierarchyDrop";
+export type {DropRow, DropTarget, HierarchyLink, MovePlan, ParentLookup, PlannedMove, ReadonlySiblingLists, SiblingKey, SiblingLists, UiDropZone} from "./tree/hierarchyDrop";
+export {buildTree, flattenTree, NO_PARENT_ROW, preorderKeys, treeNodeShape, UNLIMITED_TREE_ROWS} from "./tree/treeRows";
+export type {TreeFlattening, TreeNode, TreeRow, TreeRows, TreeShape} from "./tree/treeRows";
+export {UiTreeView, DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, treeIndentColumnsOf, treeLeadingColumns} from "./uiTreeView";
+export type {UiTreeKey} from "./uiTreeView";
+export {UiTreeViewState} from "./uiTreeViewState";
+export {UiTreeViewRow} from "./uiTreeViewRow";
+export {UiTreeRename} from "./uiTreeRename";
+export {beginTreeRename, treeRenameFieldOf} from "./uiTreeRenaming";
+export {UiTreeRenameSystem} from "./uiTreeRenameSystem";
+export {UiTreeSources} from "./uiTreeSources";
+export type {UiTreeSource} from "./uiTreeSources";
+export {UiTreeTheme, builtInUiTreeTheme, UI_TREE_THEME_RESOURCE_NAME} from "./uiTreeTheme";
+export {revealTreeNode, setTreeNodeExpanded, setTreeNodesExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
+export {TREE_COLLAPSED_GLYPH, TREE_EXPANDED_GLYPH} from "./uiTreeRowDrawer";
+export {UiTreeViewSystem} from "./uiTreeViewSystem";
+export {UiTreeRowSystem} from "./uiTreeRowSystem";
+export {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
+export {draggedTreeKeys, movedTreeKeys, treeDropTargetOf} from "./uiTreeDrop";
+export {UiDraggable} from "./uiDraggable";
+export {UiDropTarget, UI_DROP_ZONE_MODES} from "./uiDropTarget";
+export type {UiDropZoneMode} from "./uiDropTarget";
+export {UiDragDrop, UI_DRAG_PHASES, dragSessionOf} from "./uiDragDrop";
+export type {UiDragPhase} from "./uiDragDrop";
+export {UiDropValidators} from "./uiDropValidators";
+export type {UiDropValidator} from "./uiDropValidators";
+export {cancelUiDrag} from "./uiDragDropCancel";
+export {UiDragDropSystem, UI_DRAG_START_DISTANCE_UNITS} from "./uiDragDropSystem";
+export {UI_DRAG_DROP_SYSTEMS} from "./uiDragDropSystems";
 export {firstTabStopWithin} from "./uiFirstTabStop";
 export {FIRST_ROOT_SLOT, isBelowTrap, lowestInputRootSlot, rootSlotOf} from "./uiInputRoots";
 export {UiKeyHandlers} from "./uiKeyHandlers";
@@ -193,13 +239,18 @@ export type {
     UiButtonEvent,
     UiClickEvent,
     UiDoubleClickEvent,
+    UiDragCancelEvent,
     UiDragEvent,
+    UiDragOverEvent,
+    UiDragStartEvent,
+    UiDropEvent,
     UiEvent,
     UiEventFields,
     UiEventOfType,
     UiEventType,
     UiFocusEvent,
     UiKeyDownEvent,
+    UiMoveEvent,
     UiPointerEnterEvent,
     UiPointerLeaveEvent,
     UiPressEvent,
@@ -304,8 +355,10 @@ export {
     UI_BOX_SCHEMA_ENTRY,
     UI_BUTTON_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
+    UI_DRAGGABLE_SCHEMA_ENTRY,
     UI_DROPDOWN_SCHEMA_ENTRY,
     UI_DROPDOWN_STATE_SCHEMA_ENTRY,
+    UI_DROP_TARGET_SCHEMA_ENTRY,
     UI_FOCUS_SCOPE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_HIT_TEST_SCHEMA_ENTRY,
@@ -335,4 +388,9 @@ export {
     UI_THEME_SCHEMA_ENTRY,
     UI_TOGGLE_SCHEMA_ENTRY,
     UI_TOOLTIP_SCHEMA_ENTRY,
+    UI_TREE_RENAME_SCHEMA_ENTRY,
+    UI_TREE_THEME_SCHEMA_ENTRY,
+    UI_TREE_VIEW_ROW_SCHEMA_ENTRY,
+    UI_TREE_VIEW_SCHEMA_ENTRY,
+    UI_TREE_VIEW_STATE_SCHEMA_ENTRY,
 } from "./schemas";

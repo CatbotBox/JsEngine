@@ -4,6 +4,7 @@ import type {HashedDemo} from "./demoFrameHashLaunch";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+export const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
 export class ScriptedInput {
     private held = new Set<Key>();
@@ -257,6 +258,25 @@ const WIDGETS_OTHER_ROW_Y = 10;
 const WIDGETS_WHEEL_DOWN = -3;
 const WIDGETS_SETTLE_TICKS = 10;
 const WIDGETS_TYPED_PREFIX = "row 5";
+const WIDGETS_TREE_X = 70;
+const WIDGETS_DRAGGED_ROW_Y = 12.5;
+const WIDGETS_ONTO_ROW_Y = 14.5;
+const WIDGETS_REORDERED_ROW_Y = 20.5;
+const WIDGETS_ROW_TOP_EDGE_Y = 17.1;
+const WIDGETS_CANCELLED_ROW_Y = 16.5;
+const WIDGETS_CANCEL_OVER_Y = 18.5;
+const WIDGETS_RENAMED_LABEL = "renamed node";
+
+function treeDrag(segment: string, fromY: number, toY: number): ScriptPhase[] {
+    return [
+        {segment, ticks: SINGLE_TICK, atStart: keys => keys.pointerDown(PointerButton.Left, WIDGETS_TREE_X, fromY)},
+        {segment, ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.pointerMove(WIDGETS_TREE_X, toY)},
+    ];
+}
+
+function treeRelease(segment: string, y: number): ScriptPhase {
+    return {segment, ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.pointerUp(PointerButton.Left, WIDGETS_TREE_X, y)};
+}
 
 const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     {segment: "start", ticks: WIDGETS_START_TICKS},
@@ -278,6 +298,28 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_ROW_X, WIDGETS_ROW_Y)},
     tapping("all", Key.A, SHORT_PAUSE_TICKS, CTRL),
     {segment: "all", ticks: WIDGETS_SETTLE_TICKS},
+    tapping("tree", Key.Tab),
+    tapping("tree", Key.Down),
+    tapping("tree", Key.Right),
+    tapping("tree", Key.Down),
+    tapping("tree", Key.Right),
+    tapping("tree", Key.Left),
+    tapping("tree", Key.Left),
+    ...treeDrag("drag", WIDGETS_DRAGGED_ROW_Y, WIDGETS_ONTO_ROW_Y),
+    treeRelease("drag", WIDGETS_ONTO_ROW_Y),
+    ...treeDrag("reorder", WIDGETS_REORDERED_ROW_Y, WIDGETS_ROW_TOP_EDGE_Y),
+    treeRelease("reorder", WIDGETS_ROW_TOP_EDGE_Y),
+    ...treeDrag("dragCancel", WIDGETS_CANCELLED_ROW_Y, WIDGETS_CANCEL_OVER_Y),
+    tapping("dragCancel", Key.Escape),
+    treeRelease("dragCancel", WIDGETS_CANCEL_OVER_Y),
+    tapping("rename", Key.F2),
+    {segment: "rename", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_RENAMED_LABEL)},
+    tapping("rename", Key.Enter),
+    tapping("rename", Key.F2),
+    tapping("rename", Key.Escape),
+    tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
+    tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
+    tapping("keyMove", Key.Down, SHORT_PAUSE_TICKS, ALT),
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {

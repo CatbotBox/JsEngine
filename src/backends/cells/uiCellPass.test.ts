@@ -40,6 +40,18 @@ import {UiList} from "../../engine/ui/uiList";
 import {UiListRow} from "../../engine/ui/uiListRow";
 import {selectListRows} from "../../engine/ui/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/uiListSystems";
+import {UiTreeSources} from "../../engine/ui/uiTreeSources";
+import type {UiTreeSource} from "../../engine/ui/uiTreeSources";
+import {UiTreeTheme} from "../../engine/ui/uiTreeTheme";
+import {UiTreeView} from "../../engine/ui/uiTreeView";
+import type {UiTreeKey} from "../../engine/ui/uiTreeView";
+import {setTreeNodeExpanded} from "../../engine/ui/uiTreeNodes";
+import {UI_TREE_VIEW_SYSTEMS} from "../../engine/ui/uiTreeViewSystems";
+import {UiDraggable} from "../../engine/ui/uiDraggable";
+import {UiDropTarget} from "../../engine/ui/uiDropTarget";
+import {UI_DRAG_DROP_SYSTEMS} from "../../engine/ui/uiDragDropSystems";
+import {PointerButton} from "../../engine/input/pointerButton";
+import type {InputEvent} from "../../engine/input/inputEvent";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -686,5 +698,113 @@ describe("UiCellPassSystem lists", () => {
         const scroll = new UiScroll();
         const scrollbar = new Set(rows.slice(1, 1 + SHOWN_ROWS).map((_row, y) => cellAt(frame, SCROLLBAR_COLUMN, 1 + y).background));
         expect(scrollbar).toEqual(new Set([scroll.trackColor, scroll.thumbColor]));
+    });
+});
+
+class NestedTreeSource implements UiTreeSource {
+    private readonly _children = new Map<UiTreeKey, readonly UiTreeKey[]>([["root", ["child"]], ["child", ["leaf"]], ["other", ["hidden"]]]);
+
+    public sourcesTreeOf(): boolean {
+        return true;
+    }
+
+    public versionOf(): number {
+        return 0;
+    }
+
+    public rootsOf(): readonly UiTreeKey[] {
+        return ["root", "other"];
+    }
+
+    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
+        return this._children.get(key) ?? [];
+    }
+
+    public labelOf(_view: Entity, key: UiTreeKey): string {
+        return String(key);
+    }
+}
+
+describe("UiCellPassSystem tree views", () => {
+    const TREE_WIDTH = 16;
+    const TREE_HEIGHT = 5;
+    const FIRST_DISCLOSURE_COLUMN = 1;
+    const CHILD_DISCLOSURE_COLUMN = 3;
+    const COLLAPSED = false;
+
+    test("a three-level tree indents each row by its depth and draws an open or closed disclosure before every parent in the tree theme's colour", () => {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS]);
+        world.resources.getOrCreate(UiTreeSources).add(new NestedTreeSource());
+        world.resources.insert(Object.assign(new UiTreeTheme(), {disclosureColor: TextColor.MAGENTA}));
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
+        const view = em.createEntity("tree", [new UiTreeView(), size]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        setTreeNodeExpanded(world, view, "other", COLLAPSED);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        const frame = presenter.lastFrame!;
+        expect(screenRows(frame).slice(0, 4).map(row => row.slice(0, TREE_WIDTH).trimEnd())).toEqual([" ▾ root", "   ▾ child", "       leaf", " ▸ other"]);
+        expect([cellAt(frame, FIRST_DISCLOSURE_COLUMN, 0).foreground, cellAt(frame, CHILD_DISCLOSURE_COLUMN, 1).foreground, cellAt(frame, FIRST_DISCLOSURE_COLUMN, 3).foreground]).toEqual([TextColor.MAGENTA, TextColor.MAGENTA, TextColor.MAGENTA]);
+        expect(cellAt(frame, FIRST_DISCLOSURE_COLUMN + 2, 0).foreground).not.toBe(TextColor.MAGENTA);
+    });
+});
+
+describe("UiCellPassSystem drop indicator", () => {
+    const TREE_WIDTH = 16;
+    const TREE_HEIGHT = 5;
+    const LABEL_X = 8;
+    const OTHER_ROW = 3;
+    const LEAF_ROW = 2;
+    const CHILD_ROW = 1;
+    const HIDDEN_ROW = 4;
+    const CONTENT_RIGHT = TREE_WIDTH - 1;
+    const LEAF_LABEL_COLUMN = 7;
+    const CHILD_LABEL_COLUMN = 5;
+    const MIDDLE = 0.5;
+    const TOP_EDGE = 0.1;
+    const NODE = "node";
+
+    function backgroundsOf(frame: CellFrame, row: number, from: number, to: number): Set<number> {
+        const found = new Set<number>();
+        for (let x = from; x < to; x++) {
+            const cell = cellAt(frame, x, row);
+            found.add(cell.kind === CellKind.Text ? cell.background : TextColor.DEFAULT);
+        }
+        return found;
+    }
+
+    test("an accepted drag tints the hovered row's label onto it, an edge line covers the whole label row on cells, and a refused position draws nothing", () => {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
+        world.resources.getOrCreate(UiTreeSources).add(new NestedTreeSource());
+        world.resources.insert(Object.assign(new UiTreeTheme(), {dropOntoBackground: TextColor.GREEN, dropLineColor: TextColor.RED}));
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
+        em.createEntity("tree", [new UiTreeView(), size, Object.assign(new UiDraggable(), {kind: NODE}), Object.assign(new UiDropTarget(), {accepts: [NODE]})]);
+        const input = world.resources.getOrCreate(Input);
+        const settled = (...events: readonly InputEvent[]): CellFrame => {
+            for (const event of events) input.enqueue(event);
+            for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+            return presenter.lastFrame!;
+        };
+        const moveTo = (row: number, fraction: number): InputEvent => ({type: "pointerMove", x: LABEL_X, y: row + fraction, ...NO_MODIFIERS});
+        settled();
+        settled(moveTo(OTHER_ROW, MIDDLE), {type: "pointerDown", button: PointerButton.Left, x: LABEL_X, y: OTHER_ROW + MIDDLE, ...NO_MODIFIERS});
+        const onto = settled(moveTo(LEAF_ROW, MIDDLE));
+        expect([backgroundsOf(onto, LEAF_ROW, LEAF_LABEL_COLUMN, CONTENT_RIGHT), backgroundsOf(onto, LEAF_ROW, 0, LEAF_LABEL_COLUMN).has(TextColor.GREEN)]).toEqual([new Set([TextColor.GREEN]), false]);
+        const before = settled(moveTo(CHILD_ROW, TOP_EDGE));
+        expect([backgroundsOf(before, CHILD_ROW, CHILD_LABEL_COLUMN, CONTENT_RIGHT), backgroundsOf(before, CHILD_ROW, 0, CHILD_LABEL_COLUMN).has(TextColor.RED)]).toEqual([new Set([TextColor.RED]), false]);
+        expect(backgroundsOf(before, LEAF_ROW, 0, TREE_WIDTH).has(TextColor.GREEN)).toBe(false);
+        const refused = settled(moveTo(HIDDEN_ROW, MIDDLE));
+        const drawn = new Set<number>();
+        for (let row = 0; row < TREE_HEIGHT; row++) for (const background of backgroundsOf(refused, row, 0, TREE_WIDTH)) drawn.add(background);
+        expect([drawn.has(TextColor.GREEN), drawn.has(TextColor.RED)]).toEqual([false, false]);
     });
 });

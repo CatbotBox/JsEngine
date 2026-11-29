@@ -28,10 +28,14 @@ const ESCAPE = "\x1b";
 const CSI = `${ESCAPE}[`;
 const REPORT_ALL_MOTION_MODE = "?1003";
 const SGR_EXTENDED_COORDINATES_MODE = "?1006";
+const SGR_PIXEL_COORDINATES_MODE = "?1016";
 const CURSOR_VISIBLE_MODE = "?25";
 const FOCUS_REPORTING_MODE = "?1004";
-const ENABLE_MOUSE = `${CSI}${REPORT_ALL_MOTION_MODE}h${CSI}${SGR_EXTENDED_COORDINATES_MODE}h`;
-const DISABLE_MOUSE = `${CSI}${REPORT_ALL_MOTION_MODE}l${CSI}${SGR_EXTENDED_COORDINATES_MODE}l`;
+const QUERY_PIXEL_COORDINATES = `${CSI}${SGR_PIXEL_COORDINATES_MODE}$p`;
+const QUERY_CELL_SIZE = `${CSI}16t`;
+const ENABLE_MOUSE = `${CSI}${REPORT_ALL_MOTION_MODE}h${CSI}${SGR_EXTENDED_COORDINATES_MODE}h${QUERY_PIXEL_COORDINATES}${QUERY_CELL_SIZE}`;
+const ENABLE_PIXEL_COORDINATES = `${CSI}${SGR_PIXEL_COORDINATES_MODE}h${QUERY_PIXEL_COORDINATES}`;
+const DISABLE_MOUSE = `${CSI}${REPORT_ALL_MOTION_MODE}l${CSI}${SGR_EXTENDED_COORDINATES_MODE}l${CSI}${SGR_PIXEL_COORDINATES_MODE}l`;
 const HIDE_CURSOR = `${CSI}${CURSOR_VISIBLE_MODE}l`;
 const SHOW_CURSOR = `${CSI}${CURSOR_VISIBLE_MODE}h`;
 const ENABLE_FOCUS_REPORTING = `${CSI}${FOCUS_REPORTING_MODE}h`;
@@ -58,6 +62,9 @@ const SGR_WHEEL_BIT = 64;
 const SGR_WHEEL_DOWN_BIT = 1;
 const SGR_BUTTON_MASK = 3;
 const SGR_FIRST_CELL = 1;
+const SGR_FIRST_PIXEL = 1;
+const FIRST_PIXEL_OFFSET = 0;
+const CELL_CENTRE = 0.5;
 const DECIMAL = 10;
 const WHEEL_UP_DELTA = 1;
 const WHEEL_DOWN_DELTA = -1;
@@ -67,7 +74,15 @@ const BUTTON_BY_SGR_LOW_BITS: readonly (PointerButton | undefined)[] =
 const FOCUS_REPORT = /\x1b\[([IO])/y;
 const FOCUS_IN_FINAL = "I";
 
-const INCOMPLETE_REPORT_AT_END = /\x1b(?:\[[<?]?[\d;:]*)?$/;
+const MODE_REPORT = /\x1b\[\?(\d+);(\d+)\$y/y;
+const PIXEL_COORDINATES_MODE_NUMBER = 1016;
+const MODE_SET = 1;
+const MODE_RESET = 2;
+const MODE_PERMANENTLY_SET = 3;
+const CELL_SIZE_REPORT = /\x1b\[6;(\d+);(\d+)t/y;
+const UNKNOWN_CELL_SIZE_PX = 0;
+
+const INCOMPLETE_REPORT_AT_END = /\x1b(?:\[[<?]?[\d;:]*\$?)?$/;
 const MAX_HELD_REPORT_LENGTH = 64;
 const NOTHING_HELD = "";
 const NOT_FOUND = -1;
@@ -87,11 +102,13 @@ const KEY_BY_DECODED_NAME: ReadonlyMap<string, CharacterKey> =
 export type NoTtyPolicy = "warn" | "throw" | "silent";
 export type KeyReporting = "auto" | "legacy";
 export type KeyProtocol = "legacy" | "kitty" | "win32InputMode";
+export type PixelCoordinates = "unanswered" | "unsupported" | "off" | "requested" | "on";
 type KeyReleaseSource = "reported" | "silence";
 
 const DEFAULT_NO_TTY_POLICY: NoTtyPolicy = "warn";
 const DEFAULT_KEY_REPORTING: KeyReporting = "auto";
 const UNDETECTED_KEY_PROTOCOL: KeyProtocol = "legacy";
+const UNANSWERED_PIXEL_COORDINATES: PixelCoordinates = "unanswered";
 
 export interface TerminalInputOptions {
     readonly terminal: TerminalInputSource;
@@ -131,6 +148,12 @@ function typedText(decoded: DecodedKey): string | undefined {
     return sequence;
 }
 
+function pixelCoordinatesReported(previous: PixelCoordinates, modeState: number): PixelCoordinates {
+    if (modeState === MODE_SET || modeState === MODE_PERMANENTLY_SET) return "on";
+    if (modeState === MODE_RESET && previous !== "requested") return "off";
+    return "unsupported";
+}
+
 export class TerminalInput {
     private readonly terminal: TerminalInputSource;
     private readonly platform: Pick<Platform, "onExit">;
@@ -146,20 +169,33 @@ export class TerminalInput {
     private keyReportingToRestore = NO_TERMINAL_MODES;
     private heldReportStart = NOTHING_HELD;
     private stopWatchingExit: (() => void) | undefined;
+    private stopWatchingResize: (() => void) | undefined;
     private readonly keyDecoder = new AnsiKeyDecoder(key => this.handleKey(key));
     private readonly releaseTimers = new Map<Key, ReturnType<typeof setTimeout>>();
     private readonly keysHeldUntilReported = new Set<Key>();
     private readonly buttonsHeld = new Set<PointerButton>();
     private pointerX = 0;
     private pointerY = 0;
+    private _pixelCoordinates: PixelCoordinates = UNANSWERED_PIXEL_COORDINATES;
+    private cellWidthPx = UNKNOWN_CELL_SIZE_PX;
+    private cellHeightPx = UNKNOWN_CELL_SIZE_PX;
     private pastingRawText = false;
     private rawPasteText = NOTHING_PASTED;
-    private readonly win32Paste = new Win32BracketedPaste(record => this.handleWin32Key(record), text => this.emitPaste(text));
+    private readonly win32Paste = new Win32BracketedPaste(
+        record => this.handleWin32Key(record),
+        text => this.emitPaste(text),
+        sequence => this.readSpelledReply(sequence),
+    );
 
+    private readonly modeReportReader: ReportReader = {pattern: MODE_REPORT, accepts: EVERY_REPORT, read: report => this.handleModeReport(report)};
+    private readonly cellSizeReportReader: ReportReader = {pattern: CELL_SIZE_REPORT, accepts: EVERY_REPORT, read: report => this.handleCellSizeReport(report)};
+    private readonly spelledReplyReaders: readonly ReportReader[] = [this.modeReportReader, this.cellSizeReportReader];
     private readonly reportReaders: readonly ReportReader[] = [
         {pattern: BRACKETED_PASTE_START, accepts: EVERY_REPORT, read: () => this.beginRawPaste()},
         {pattern: SGR_MOUSE_REPORT, accepts: EVERY_REPORT, read: report => this.handleMouseReport(report)},
         {pattern: FOCUS_REPORT, accepts: EVERY_REPORT, read: report => this.handleFocusReport(report)},
+        this.modeReportReader,
+        this.cellSizeReportReader,
         {pattern: KITTY_FLAGS_REPLY, accepts: EVERY_REPORT, read: report => this.handleKittyFlagsReply(report)},
         {pattern: KITTY_KEY_REPORT, accepts: EVERY_REPORT, read: report => this.handleKittyKey(readKittyKeyReport(report))},
         // A plain `CSI A` / `CSI 2~` is a legacy key until kitty mode is detected, then a kitty press.
@@ -174,6 +210,9 @@ export class TerminalInput {
     private readonly onData = (data: string): void => this.handleData(data);
     private readonly onExit = (): void => {
         this.stop();
+    };
+    private readonly onResize = (): void => {
+        if (this._pixelCoordinates !== "unsupported") this.terminal.write(QUERY_CELL_SIZE);
     };
 
     public constructor(options: TerminalInputOptions) {
@@ -195,6 +234,10 @@ export class TerminalInput {
         return this._keyProtocol;
     }
 
+    public get pixelCoordinates(): PixelCoordinates {
+        return this._pixelCoordinates;
+    }
+
     public start(): this {
         if (this._running) return this;
         if (!this.terminal.available()) {
@@ -209,7 +252,10 @@ export class TerminalInput {
         const stoppedWhileStarting = !this._running;
         if (stoppedWhileStarting) return this;
 
-        if (this.mouse) this.terminal.write(ENABLE_MOUSE);
+        if (this.mouse) {
+            this.terminal.write(ENABLE_MOUSE);
+            this.stopWatchingResize = this.terminal.onResize?.(this.onResize);
+        }
         if (this.hideCursor) this.terminal.write(HIDE_CURSOR);
         if (this.keyReporting === "auto") {
             this.terminal.write(ENABLE_KEY_REPORTING);
@@ -230,12 +276,17 @@ export class TerminalInput {
         this.keyDecoder.reset();
         this.heldReportStart = NOTHING_HELD;
         this._keyProtocol = UNDETECTED_KEY_PROTOCOL;
+        this._pixelCoordinates = UNANSWERED_PIXEL_COORDINATES;
+        this.cellWidthPx = UNKNOWN_CELL_SIZE_PX;
+        this.cellHeightPx = UNKNOWN_CELL_SIZE_PX;
         this.pastingRawText = false;
         this.rawPasteText = NOTHING_PASTED;
         this.win32Paste.reset();
 
         this.stopWatchingExit?.();
         this.stopWatchingExit = undefined;
+        this.stopWatchingResize?.();
+        this.stopWatchingResize = undefined;
         this.releaseHeld();
         return this;
     }
@@ -297,8 +348,8 @@ export class TerminalInput {
         if (this._running && text.length > 0) this.sink.enqueue({type: "paste", text});
     }
 
-    private reportAt(text: string, index: number): TerminalReport | undefined {
-        for (const reader of this.reportReaders) {
+    private reportAt(text: string, index: number, readers: readonly ReportReader[] = this.reportReaders): TerminalReport | undefined {
+        for (const reader of readers) {
             reader.pattern.lastIndex = index;
             const report = reader.pattern.exec(text);
             if (report !== null && reader.accepts(report)) return {reader, report};
@@ -405,10 +456,48 @@ export class TerminalInput {
         this.sink.enqueue({type: "focus", focused});
     }
 
+    private handleModeReport(report: RegExpExecArray): void {
+        if (Number.parseInt(report[1], DECIMAL) !== PIXEL_COORDINATES_MODE_NUMBER) return;
+        this._pixelCoordinates = pixelCoordinatesReported(this._pixelCoordinates, Number.parseInt(report[2], DECIMAL));
+        this.requestPixelCoordinates();
+    }
+
+    private handleCellSizeReport(report: RegExpExecArray): void {
+        const heightPx = Number.parseInt(report[1], DECIMAL);
+        const widthPx = Number.parseInt(report[2], DECIMAL);
+        if (!(heightPx > UNKNOWN_CELL_SIZE_PX && widthPx > UNKNOWN_CELL_SIZE_PX)) return;
+        this.cellWidthPx = widthPx;
+        this.cellHeightPx = heightPx;
+        this.requestPixelCoordinates();
+    }
+
+    private readSpelledReply(sequence: string): boolean {
+        const found = this.reportAt(sequence, 0, this.spelledReplyReaders);
+        if (found === undefined || found.report[0].length !== sequence.length) return false;
+        found.reader.read(found.report);
+        return true;
+    }
+
+    private cellSizeKnown(): boolean {
+        return this.cellWidthPx > UNKNOWN_CELL_SIZE_PX && this.cellHeightPx > UNKNOWN_CELL_SIZE_PX;
+    }
+
+    private requestPixelCoordinates(): void {
+        if (!this.mouse || this._pixelCoordinates !== "off" || !this.cellSizeKnown()) return;
+        this._pixelCoordinates = "requested";
+        this.terminal.write(ENABLE_PIXEL_COORDINATES);
+    }
+
+    private pointerPosition(reported: number, cellSizePx: number): number {
+        const inPixels = this._pixelCoordinates === "on" && this.cellSizeKnown();
+        if (inPixels) return Math.max(FIRST_PIXEL_OFFSET, reported - SGR_FIRST_PIXEL) / cellSizePx;
+        return reported - SGR_FIRST_CELL + CELL_CENTRE;
+    }
+
     private handleMouseReport(report: RegExpExecArray): void {
         const code = Number.parseInt(report[1], DECIMAL);
-        const x = Number.parseInt(report[2], DECIMAL) - SGR_FIRST_CELL;
-        const y = Number.parseInt(report[3], DECIMAL) - SGR_FIRST_CELL;
+        const x = this.pointerPosition(Number.parseInt(report[2], DECIMAL), this.cellWidthPx);
+        const y = this.pointerPosition(Number.parseInt(report[3], DECIMAL), this.cellHeightPx);
         const modifiers: Modifiers = {
             ctrl: (code & SGR_CTRL_BIT) !== 0,
             alt: (code & SGR_META_BIT) !== 0,

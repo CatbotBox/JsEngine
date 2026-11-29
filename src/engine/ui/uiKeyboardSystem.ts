@@ -77,7 +77,7 @@ export class UiKeyboardSystem extends System {
         const fieldKeys = this._fieldKeys;
         switch (event.type) {
             case "text":
-                return this._keyHandlers?.typed(event.text, focused) === true || fieldKeys.typed(event.text, focused);
+                return this._keyHandlers?.typed(event.text, focused, this.world) === true || fieldKeys.typed(event.text, focused);
             case "paste":
                 return fieldKeys.pasted(event.text, focused);
             case "clipboard":
@@ -90,9 +90,9 @@ export class UiKeyboardSystem extends System {
     }
 
     private route(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
-        if (this._keyHandlers?.keyDown(event, focused) === true) return true;
+        if (this._keyHandlers?.keyDown(event, focused, this.world) === true) return true;
         if (this._fieldKeys.keyDown(event, focused)) return true;
-        if (this._keyHandlers?.keyDownAfterTextField(event, focused) === true) return true;
+        if (this._keyHandlers?.keyDownAfterTextField(event, focused, this.world) === true) return true;
         const focusedNode = tree.indexOf(focused);
         if (focusedNode === NOT_IN_TREE) return this.fireGlobalShortcut(event, tree, focused);
         const activatesFocused = isActivation(event) && this.accepts(focused, "click");
