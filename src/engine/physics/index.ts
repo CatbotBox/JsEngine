@@ -16,6 +16,9 @@ export {ColliderGatherSystem} from "./colliderGatherSystem";
 export {BroadphaseSystem} from "./broadphaseSystem";
 export {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
 export {ContactSolverSystem} from "./contactSolverSystem";
+export {PositionIntegrationSystem} from "./positionIntegrationSystem";
+export {TranslationAfterPhysicsSystem} from "./translationAfterPhysicsSystem";
+export {ExternallyMovedSyncSystem} from "./externallyMovedSyncSystem";
 export {CapsuleColliderGatherSystem} from "./capsuleColliderGatherSystem";
 export {PHYSICS_SYSTEMS} from "./physicsSystems";
 export {CAPSULE_COLLIDER_SYSTEMS} from "./capsuleColliderSystems";
@@ -32,7 +35,9 @@ export {
     COLLIDER_GATHER_PRIORITY,
     CONTACT_SOLVER_PRIORITY,
     PHYSICS_SYSTEM_GROUP_PRIORITY,
+    POSITION_INTEGRATION_PRIORITY,
     SHAPE_EXTENSION_GATHER_PRIORITY,
+    TRANSLATION_AFTER_PHYSICS_PRIORITY,
     VELOCITY_INTEGRATION_PRIORITY,
 } from "./physicsPriorities";
 export {ClusteredBvh, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "./bvh/clusteredBvh";

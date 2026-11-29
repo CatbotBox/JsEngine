@@ -65,7 +65,8 @@ export const SLEEPING_SCHEMA_ENTRY: SchemaEntry = {
 export const PHYSICS_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(PhysicsSettings, "PhysicsSettings").boolean("ignoreZ").vec3("gravityUnitsPerSecondSquared")
-        .integer("solverIterations", AT_LEAST_ONE).number("contactSlopUnits", NON_NEGATIVE).number("maxContactPushUnitsPerSecond", NON_NEGATIVE)
+        .integer("solverSubsteps", AT_LEAST_ONE).number("contactHertz", NON_NEGATIVE).number("contactDampingRatio", NON_NEGATIVE)
+        .number("contactSlopUnits", NON_NEGATIVE).number("maxContactPushUnitsPerSecond", NON_NEGATIVE)
         .number("restitutionThresholdUnitsPerSecond", NON_NEGATIVE).boolean("sleepingEnabled").number("sleepBelowUnitsPerSecond", NON_NEGATIVE)
         .number("sleepBelowRadiansPerSecond", NON_NEGATIVE).number("secondsToSleep", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),

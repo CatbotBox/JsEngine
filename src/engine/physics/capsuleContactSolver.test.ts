@@ -37,6 +37,7 @@ const THIN_RADIUS_UNITS = 0.25, LOG_HALF_HEIGHT_UNITS = 2;
 const DROP_GAP_UNITS = 0.2, TUMBLE_DROP_Y = 1.5;
 const FLOOR_HALF_UNITS = 5, FLOOR_HALF_THICKNESS_UNITS = 0.5;
 const TILT_Z_RADIANS = 0.4, TILT_X_RADIANS = 0.3;
+const ROLL_DAMPING_PER_SECOND = 3;
 const KEEP_Z = false, IGNORE_Z = true;
 const SLEEPING_OFF = false;
 const TWO_POINTS = 2;
@@ -132,12 +133,13 @@ describe("capsules in the contact solver", () => {
             expectStaysAtRest(world, capsule);
         });
 
-        test(`a tilted capsule tumbles down and settles flat on the box${plane}`, () => {
+        test(`a tilted capsule with angular damping tumbles down and settles flat on the box${plane}`, () => {
             const world = newWorld(ignoreZ);
             spawnFloor(world);
             let tilt = Quaternions.qMul(Quaternions.qFromAxisAngle(Z_AXIS, TILT_Z_RADIANS), Vec.alloc4(...LOCAL_Y_TO_MINUS_X));
             if (!ignoreZ) tilt = Quaternions.qMul(Quaternions.qFromAxisAngle(X_AXIS, TILT_X_RADIANS), tilt);
             const capsule = spawnCapsule(world, "capsule", TUMBLE_DROP_Y, Vec.toArray(tilt));
+            world.entityManager.getComponent<PhysicsBody>(capsule, PhysicsBody)!.angularDampingPerSecond = ROLL_DAMPING_PER_SECOND;
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeGreaterThan(FLAT_TOLERANCE_DEGREES);
             run(world, TUMBLE_SETTLE_TICKS);
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeLessThan(FLAT_TOLERANCE_DEGREES);

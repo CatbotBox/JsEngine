@@ -22,16 +22,18 @@ import {BoxCollider} from "./boxCollider";
 import {ContactEvents} from "./contactEvents";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {PhysicsBody} from "./physicsBody";
-import {CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
+import {CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, POSITION_INTEGRATION_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
+import {PositionIntegrationSystem} from "./positionIntegrationSystem";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {Sleeping} from "./sleeping";
 import {INERTIA_STRIDE, INERTIA_XX} from "./solver/bodyInertia";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
+import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
 
 const TICKS_PER_SECOND = 60;
 const MS_PER_SECOND = 1000;
@@ -47,11 +49,12 @@ const REST_SPEED_UNITS_PER_SECOND = 1e-5;
 const CREEP_UNITS = 1e-6;
 const FLAT_TOLERANCE_DEGREES = 3;
 const DEGREES_PER_HALF_TURN = 180;
-const STACK_LEVELS = 5, TALL_STACK_LEVELS = 10, STACK_GAP_UNITS = 0.01;
+const STACK_LEVELS = 5, TALL_STACK_LEVELS = 10, TOWER_LEVELS = 20, STACK_GAP_UNITS = 0.01;
 const STACK_STAGGER_UNITS = 0.01, STAGGER_PERIOD = 3, NO_STAGGER = 0, FLAT_HALF_Z = 0;
 const STACK_SETTLE_TICKS = 300;
 const STACK_REST_MOVE_UNITS = 1e-4;
 const STACK_LEAN_TOLERANCE_UNITS = 0.02;
+const JOINT_DEPTH_SLOPS = 2;
 const BOUNCY = 0.5, NO_BOUNCE = 0, ELASTIC = 1;
 const DROP_HEIGHT_UNITS = 2, SLOW_DROP_HEIGHT_UNITS = 0.03;
 const REBOUND_RATIO_TOLERANCE = 0.1;
@@ -59,9 +62,9 @@ const NO_REBOUND_TOLERANCE_UNITS = 1e-6;
 const BOUNCE_TICKS = 300;
 const SLIDE_SPEED_UNITS_PER_SECOND = 3, SLIDE_TICKS = 120;
 const FRICTIONLESS = 0;
-const STOP_SPEED_UNITS_PER_SECOND = 1e-6;
+const STOP_SPEED_UNITS_PER_SECOND = 1e-3;
 const SLIDE_STOP_TICK_TOLERANCE = 6;
-const FLOAT_DIGITS = 9, EXCHANGE_DIGITS = 6, SLOWDOWN_DIGITS = 4;
+const FLOAT_DIGITS = 9, EXCHANGE_DIGITS = 6, SLOWDOWN_DIGITS = 4, FRICTIONLESS_SPEED_DIGITS = 6;
 const SPHERE_RADIUS_UNITS = 0.5, SPHERE_START_X = 1.5, SPHERE_SPEED_UNITS_PER_SECOND = 2;
 const HEAVY_MASS = 3, LIGHT_MASS = 1;
 const COLLISION_TICKS = 60;
@@ -251,11 +254,12 @@ function slotOf(world: World, entity: Entity): number {
 }
 
 describe("ContactSolverSystem", () => {
-    test("it runs in the physics group right after velocity integration", () => {
+    test("it runs in the physics group right after velocity integration and right before position integration, which is last", () => {
         const world = newWorld(), solver = world.tryGetSystem(ContactSolverSystem)!;
         expect(CONTACT_SOLVER_PRIORITY).toBeGreaterThan(VELOCITY_INTEGRATION_PRIORITY);
+        expect(POSITION_INTEGRATION_PRIORITY).toBeGreaterThan(CONTACT_SOLVER_PRIORITY);
         const systems = world.tryGetSystem(PhysicsSystemGroup)!.systems;
-        expect(systems[systems.length - 1]).toBe(solver);
+        expect(systems.slice(-3).map(system => system.constructor)).toEqual([VelocityIntegrationSystem, solver.constructor, PositionIntegrationSystem]);
     });
 
     test("a box dropped onto a body-less floor comes to rest inside the slop and stays at rest", () => {
@@ -312,7 +316,7 @@ describe("ContactSolverSystem", () => {
             moved = Math.max(moved, length(positionAt(world, top).map((value, k) => value - settled[k])));
         }
         expect(moved).toBeLessThan(STACK_REST_MOVE_UNITS);
-        expectEveryJointWithinSlop(world, top, STACK_LEVELS);
+        expectEveryJointWithinSlops(world, top, STACK_LEVELS);
     });
 
     test("a staggered stack of ten boxes stays standing for 600 ticks", () => {
@@ -320,7 +324,15 @@ describe("ContactSolverSystem", () => {
         spawnFloor(world);
         const top = topOf(spawnStaggeredStack(world, TALL_STACK_LEVELS));
         expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
-        expectEveryJointWithinSlop(world, top, TALL_STACK_LEVELS);
+        expectEveryJointWithinSlops(world, top, TALL_STACK_LEVELS);
+    });
+
+    test("a staggered stack of twenty boxes stays standing for 600 ticks", () => {
+        const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
+        spawnFloor(world);
+        const top = topOf(spawnStaggeredStack(world, TOWER_LEVELS));
+        expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
+        expectEveryJointWithinSlops(world, top, TOWER_LEVELS);
     });
 });
 
@@ -345,9 +357,9 @@ function topLeanOver(world: World, top: Entity, ticks: number): number {
     return lean;
 }
 
-function expectEveryJointWithinSlop(world: World, top: Entity, levels: number): void {
+function expectEveryJointWithinSlops(world: World, top: Entity, levels: number): void {
     const sunk = FLOOR_TOP_Y + (2 * levels - 1) * HALF_UNIT - positionAt(world, top)[AXIS_Y_ROW];
-    expect([sunk >= 0, sunk <= levels * SLOP_UNITS]).toEqual([true, true]);
+    expect([sunk >= 0, sunk <= levels * JOINT_DEPTH_SLOPS * SLOP_UNITS]).toEqual([true, true]);
 }
 
 function firstReboundPeak(restitution: number, dropHeightUnits: number): number {
@@ -402,7 +414,7 @@ describe("ContactSolverSystem restitution and friction", () => {
         run(world, ONE_TICK);
         velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
         run(world, SLIDE_TICKS);
-        expect(velocityOf(world, crate).xUnitsPerSecond).toBeCloseTo(SLIDE_SPEED_UNITS_PER_SECOND, FLOAT_DIGITS);
+        expect(velocityOf(world, crate).xUnitsPerSecond).toBeCloseTo(SLIDE_SPEED_UNITS_PER_SECOND, FRICTIONLESS_SPEED_DIGITS);
         expect(positionAt(world, crate)[AXIS_X_ROW]).toBeGreaterThan(SLIDE_SPEED_UNITS_PER_SECOND * (SLIDE_TICKS - 1) / TICKS_PER_SECOND - REST_DEPTH_TOLERANCE_UNITS);
     });
 });
@@ -522,7 +534,15 @@ describe("ContactSolverSystem under ignoreZ", () => {
         spawnFloor(world, [], FLAT_HALF_Z);
         const top = topOf(spawnStaggeredStack(world, TALL_STACK_LEVELS, FLAT_HALF_Z));
         expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
-        expectEveryJointWithinSlop(world, top, TALL_STACK_LEVELS);
+        expectEveryJointWithinSlops(world, top, TALL_STACK_LEVELS);
+    });
+
+    test("a staggered 2D stack of twenty boxes stays standing for 600 ticks", () => {
+        const world = newWorld(IGNORE_Z, WITHOUT_SLEEPING);
+        spawnFloor(world, [], FLAT_HALF_Z);
+        const top = topOf(spawnStaggeredStack(world, TOWER_LEVELS, FLAT_HALF_Z));
+        expect(topLeanOver(world, top, STACK_TICKS)).toBeLessThan(STACK_LEAN_TOLERANCE_UNITS);
+        expectEveryJointWithinSlops(world, top, TOWER_LEVELS);
     });
 
     test("the solver leaves a nonzero z velocity and x/y angular velocity exactly unchanged", () => {

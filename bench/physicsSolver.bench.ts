@@ -37,6 +37,7 @@ const FLOOR_MARGIN_UNITS = 10;
 const GRID_SIDE = 32, GRID_BOXES = 1000, GRID_SPACING_UNITS = 2;
 const ROW_SPACING_UNITS = 2;
 const STACKS = 10, STACK_LEVELS = 10, STACK_SPACING_UNITS = 3, STACK_GAP_UNITS = 0.01;
+const TOWER_LEVELS = 20, STAGGER_UNITS = 0.01, STAGGER_PERIOD = 3;
 const RESTING_SETTLE_TICKS = 60, STACK_SETTLE_TICKS = 120;
 const WAKE_DROP_GAP_UNITS = 0.5, MAX_WAKE_WAIT_TICKS = 120;
 const OUTPUT_FILE = join(__dirname, "physicsSolver.out.txt");
@@ -126,6 +127,24 @@ const STACKED: Scene = {
     },
 };
 
+const STAGGERED_TOWERS: Scene = {
+    name: "10 staggered stacks of 20",
+    ignoreZ: KEEP_Z,
+    settleTicks: STACK_SETTLE_TICKS,
+    build(world) {
+        spawnFloor(world, STACKS * STACK_SPACING_UNITS + FLOOR_MARGIN_UNITS, FLOOR_MARGIN_UNITS);
+        const tops: Entity[] = [];
+        for (let stack = 0; stack < STACKS; stack++) {
+            for (let level = 0; level < TOWER_LEVELS; level++) {
+                const x = stack * STACK_SPACING_UNITS + STAGGER_UNITS * (level % STAGGER_PERIOD - 1), z = STAGGER_UNITS * ((level + 1) % STAGGER_PERIOD - 1);
+                const box = spawnBox(world, x, stackLevelY(level), z);
+                if (level === TOWER_LEVELS - 1) tops.push(box);
+            }
+        }
+        return tops;
+    },
+};
+
 const RESTING_ROW_2D: Scene = {
     name: "1000 boxes resting, ignoreZ",
     ignoreZ: IGNORE_Z,
@@ -136,7 +155,7 @@ const RESTING_ROW_2D: Scene = {
     },
 };
 
-const SCENES: readonly Scene[] = [RESTING_GRID, STACKED, RESTING_ROW_2D];
+const SCENES: readonly Scene[] = [RESTING_GRID, STACKED, STAGGERED_TOWERS, RESTING_ROW_2D];
 
 function parseRounds(): number {
     const i = process.argv.indexOf("--rounds");
@@ -279,9 +298,9 @@ function main(): void {
     const settings = new PhysicsSettings();
     const lines = [
         `physics solver bench | ${runtimeLabel()} | ${os.platform()} ${os.arch()} | ${cpu}`,
-        `median ms per tick over ${rounds} rounds of ${TICKS_PER_ROUND} ticks after settling; ${settings.solverIterations} solver iterations, ${TICKS_PER_SECOND} ticks per second`,
-        "tick = World.step; group = whole physics group (membership, gather, broadphase, gravity, solver); solver = ContactSolverSystem;",
-        "contacts = contact generation and warm-start matching; solve = prepare, warm start, iterations; max drift = largest horizontal move of a tracked box",
+        `median ms per tick over ${rounds} rounds of ${TICKS_PER_ROUND} ticks after settling; ${settings.solverSubsteps} substeps, ${settings.contactHertz} Hz contacts, ${TICKS_PER_SECOND} ticks per second`,
+        "tick = World.step; group = whole physics group (membership, gather, broadphase, gravity, solver, position integration); solver = ContactSolverSystem;",
+        "contacts = contact generation and warm-start matching; solve = prepare, substeps (gravity, warm start, soft solve, move, relax), restitution; max drift = largest horizontal move of a tracked box",
         "asleep = bodies asleep during the last tick; wake tick = median over rounds of the tick where a box dropped on each sleeping stack wakes them (asleep = bodies woken)",
         "",
     ];

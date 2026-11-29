@@ -91,7 +91,7 @@ function positionAt(world: World, entity: Entity): number[] {
 }
 
 describe("VelocityIntegrationSystem", () => {
-    test("gravity adds g * step to a dynamic body's velocity each tick, after motion moved it by the previous tick's velocity", () => {
+    test("gravity adds g * step to a dynamic body's velocity each tick, and physics moves it by that velocity in the same tick", () => {
         const world = withGravity(newWorld(), 0, DOWN_UNITS_PER_SECOND_SQUARED, 0);
         const ball = spawn(world, "ball", bodyOf(BodyMotionType.Dynamic));
         const positions: number[] = [], velocities: number[] = [];
@@ -100,7 +100,7 @@ describe("VelocityIntegrationSystem", () => {
             positions.push(positionAt(world, ball)[1]);
             velocities.push(velocityAt(world, ball)[1]);
         }
-        expect(positions).toEqual([0, -2.5, -7.5]);
+        expect(positions).toEqual([-2.5, -7.5, -15]);
         expect(velocities).toEqual([-5, -10, -15]);
     });
 
@@ -126,7 +126,7 @@ describe("VelocityIntegrationSystem", () => {
         expect(velocityAt(world, heavy)).toEqual([0, -10, 0]);
     });
 
-    test("static and kinematic bodies keep their velocity, and motion still moves the kinematic one", () => {
+    test("static and kinematic bodies keep their velocity, and position integration still moves the kinematic one", () => {
         const world = withGravity(newWorld(), 0, DOWN_UNITS_PER_SECOND_SQUARED, 0);
         const still = spawn(world, "still", bodyOf(BodyMotionType.Static, 1, DAMPING_PER_SECOND), velocityOf(1, 2, 3));
         const lift = spawn(world, "lift", bodyOf(BodyMotionType.Kinematic, 1, DAMPING_PER_SECOND), velocityOf(0, 2, 0));
@@ -180,7 +180,7 @@ describe("VelocityIntegrationSystem", () => {
         motion.enabled = DISABLED;
         world.step(STEP_MS);
         expect(velocityAt(world, ball)).toEqual([0, -5, 0]);
-        expect(positionAt(world, ball)).toEqual([0, 0, 0]);
+        expect(positionAt(world, ball)).toEqual([0, -2.5, 0]);
         motion.enabled = ENABLED;
         world.step(STEP_MS);
         expect(velocityAt(world, ball)).toEqual([0, -10, 0]);

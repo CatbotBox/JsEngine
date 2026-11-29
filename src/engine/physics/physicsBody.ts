@@ -1,4 +1,7 @@
 import {Component} from "../core/component";
+import type {Entity} from "../core/entity";
+import type {EntityWriteOptions} from "../core/entityWriteOptions";
+import {ExternallyMoved} from "../motion/externallyMoved";
 import {BodyMotionType} from "./bodyMotionType";
 
 const FULL_GRAVITY = 1;
@@ -20,5 +23,9 @@ export class PhysicsBody extends Component {
     public constructor(motionType: BodyMotionType = BodyMotionType.Dynamic) {
         super();
         this.motionType = motionType;
+    }
+
+    public setup(entity: Entity, entityManager: EntityWriteOptions): void {
+        entityManager.addComponent(entity, new ExternallyMoved());
     }
 }

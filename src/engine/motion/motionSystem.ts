@@ -4,6 +4,7 @@ import {System} from "../core/system";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {AngularVelocity} from "./angularVelocity";
+import {ExternallyMoved} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
 
@@ -23,6 +24,7 @@ type MoveSpan = ColumnSpan<"velocity" | "position">;
 export class MotionSystem extends System {
     private _moving = this.createEntityQuery([Velocity, LocalPosition]);
     private _spinning = this.createEntityQuery([AngularVelocity, LocalRotation]);
+    private _moved = this.createEntityQuery([Velocity, LocalPosition], [ExternallyMoved]);
     private stepSeconds = NO_STEP_SECONDS;
 
     override priority(): number {
@@ -45,7 +47,7 @@ export class MotionSystem extends System {
         step.stepSeconds = stepSeconds;
         step.tick = this.world.time.tickCount;
         this.stepSeconds = stepSeconds;
-        this._moving.stream(MOVE_STREAM).consumeSpans(this.move);
+        this._moved.stream(MOVE_STREAM).consumeSpans(this.move);
     }
 
     private readonly move = (span: MoveSpan): typeof Unchanged | undefined => {
