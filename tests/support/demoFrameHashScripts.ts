@@ -1,5 +1,7 @@
+import type {Entity, World} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Input, Modifiers} from "../../src/engine/input";
+import {UiColorFieldState, UiColorPicker, UiRect, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
 import type {HashedDemo} from "./demoFrameHashLaunch";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
@@ -67,7 +69,7 @@ export class ScriptedInput {
 export interface ScriptPhase {
     readonly segment: string;
     readonly ticks: number;
-    readonly atStart?: (keys: ScriptedInput) => void;
+    readonly atStart?: (keys: ScriptedInput, world: World) => void;
     readonly eachTick?: (tick: number, keys: ScriptedInput) => void;
     readonly yieldsToPendingWork?: boolean;
 }
@@ -274,6 +276,124 @@ const WIDGETS_ZOOM_Y = 5.5;
 const WIDGETS_HOVER_OPEN_TICKS = 24;
 const WIDGETS_CONTEXT_ROW_Y = 8.5;
 
+const WIDGETS_TYPED_POSITION = "1.5";
+const WIDGETS_SCRUBBED_VECTOR = "inspectorRotation";
+const WIDGETS_SCRUBBED_AXIS = 1;
+const WIDGETS_SCRUB_UNITS: readonly number[] = [4, 9];
+const HALF = 0.5;
+
+const WIDGETS_COLOR_FIELD = "inspectorTint";
+const WIDGETS_TYPED_HEX = "#3a7";
+const COLOR_PICKER_PART_INSET = 1;
+const BOTH_SIDES = 2;
+
+interface ScreenPoint {
+    readonly x: number;
+    readonly y: number;
+}
+
+interface PickerSpot {
+    readonly across: number;
+    readonly down: number;
+}
+
+type PickerPartName = "square" | "strip";
+
+const WIDGETS_SQUARE_DRAG: readonly PickerSpot[] = [{across: 0.25, down: 0.25}, {across: 0.75, down: 0.5}, {across: 0.6, down: 0.85}];
+const WIDGETS_HUE_DRAG: readonly PickerSpot[] = [{across: HALF, down: 0.2}, {across: HALF, down: HALF}, {across: HALF, down: 0.7}];
+
+function namedUiEntity(world: World, name: string): Entity | undefined {
+    const entityManager = world.entityManager;
+    return world.resources.get(UiTreeIndex).entities.find(entity => entityManager.nameOf(entity) === name);
+}
+
+function colorFieldCentre(world: World): ScreenPoint {
+    const field = namedUiEntity(world, WIDGETS_COLOR_FIELD);
+    const rect = field === undefined ? undefined : world.entityManager.getComponent<UiRect>(field, UiRect);
+    if (rect === undefined) throw new Error(`no laid-out ${WIDGETS_COLOR_FIELD}`);
+    return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+}
+
+function pickerPartPoint(world: World, part: PickerPartName, spot: PickerSpot): ScreenPoint {
+    const entityManager = world.entityManager;
+    const field = namedUiEntity(world, WIDGETS_COLOR_FIELD);
+    const popup = field === undefined ? undefined : entityManager.getComponent<UiColorFieldState>(field, UiColorFieldState)?.popup;
+    const picker = popup === undefined ? undefined : entityManager.getComponent<UiColorPicker>(popup, UiColorPicker);
+    const rect = picker === undefined ? undefined : entityManager.getComponent<UiRect>(picker[part], UiRect);
+    if (rect === undefined) throw new Error(`no laid-out colour picker ${part} for ${WIDGETS_COLOR_FIELD}`);
+    const inset = COLOR_PICKER_PART_INSET, width = rect.width - BOTH_SIDES * inset, height = rect.height - BOTH_SIDES * inset;
+    return {x: rect.x + inset + spot.across * width, y: rect.y + inset + spot.down * height};
+}
+
+function colorFieldClick(segment: string): ScriptPhase[] {
+    return [
+        {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
+            const {x, y} = colorFieldCentre(world);
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Left, x, y);
+        }},
+        {segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+            const {x, y} = colorFieldCentre(world);
+            keys.pointerUp(PointerButton.Left, x, y);
+        }},
+    ];
+}
+
+function pickerDrag(segment: string, part: PickerPartName, spots: readonly PickerSpot[]): ScriptPhase[] {
+    const pressing: ScriptPhase = {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spots[0]);
+        keys.pointerMove(x, y);
+        keys.pointerDown(PointerButton.Left, x, y);
+    }};
+    const dragging = spots.slice(1).map((spot): ScriptPhase => ({segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spot);
+        keys.pointerMove(x, y);
+    }}));
+    const releasing: ScriptPhase = {segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spots[spots.length - 1]);
+        keys.pointerUp(PointerButton.Left, x, y);
+    }};
+    return [pressing, ...dragging, releasing];
+}
+
+function vectorLabelCentre(world: World, vectorName: string, axis: number): ScreenPoint {
+    const entityManager = world.entityManager;
+    const vector = namedUiEntity(world, vectorName);
+    const label = vector === undefined ? undefined : entityManager.getComponent<UiVectorFieldState>(vector, UiVectorFieldState)?.labels[axis];
+    const rect = label === undefined ? undefined : entityManager.getComponent<UiRect>(label, UiRect);
+    if (rect === undefined) throw new Error(`no laid-out label for axis ${axis} of ${vectorName}`);
+    return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+}
+
+function vectorLabelScrub(segment: string, vectorName: string, axis: number): ScriptPhase[] {
+    const pressing: ScriptPhase = {
+        segment,
+        ticks: SINGLE_TICK,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Left, x, y);
+        },
+    };
+    const dragging = WIDGETS_SCRUB_UNITS.map((units): ScriptPhase => ({
+        segment,
+        ticks: SHORT_PAUSE_TICKS,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerMove(x + units, y);
+        },
+    }));
+    const releasing: ScriptPhase = {
+        segment,
+        ticks: SHORT_PAUSE_TICKS,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerUp(PointerButton.Left, x + WIDGETS_SCRUB_UNITS[WIDGETS_SCRUB_UNITS.length - 1], y);
+        },
+    };
+    return [pressing, ...dragging, releasing];
+}
+
 function rightClick(segment: string, x: number, y: number): ScriptPhase {
     return {
         segment,
@@ -362,6 +482,22 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     tapping("contextMenu", Key.Enter),
     tapping("contextMenu", Key.F10, SHORT_PAUSE_TICKS, SHIFT),
     tapping("contextMenu", Key.Escape),
+    tapping("inspector", Key.F4),
+    tapping("vectorType", Key.Tab),
+    {segment: "vectorType", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_POSITION)},
+    tapping("vectorType", Key.Enter),
+    tapping("vectorStep", Key.Up),
+    tapping("vectorStep", Key.Up, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("vectorStep", Key.Tab),
+    tapping("vectorStep", Key.Down),
+    ...vectorLabelScrub("vectorScrub", WIDGETS_SCRUBBED_VECTOR, WIDGETS_SCRUBBED_AXIS),
+    ...colorFieldClick("colorOpen"),
+    ...pickerDrag("colorSquare", "square", WIDGETS_SQUARE_DRAG),
+    ...pickerDrag("colorHue", "strip", WIDGETS_HUE_DRAG),
+    tapping("colorHex", Key.Tab),
+    {segment: "colorHex", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_HEX)},
+    tapping("colorHex", Key.Enter),
+    tapping("colorRevert", Key.Escape),
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {

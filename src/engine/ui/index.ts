@@ -63,6 +63,56 @@ export {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
 export {UiNumberFieldSystem, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
 export {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
 export {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystems";
+export {
+    DEFAULT_VECTOR_AXES,
+    DEFAULT_VECTOR_AXIS_LABELS,
+    DEFAULT_VECTOR_DECIMALS,
+    DEFAULT_VECTOR_STEP,
+    MAX_VECTOR_AXES,
+    MIN_VECTOR_AXES,
+    NO_VECTOR_UNIT,
+    UiVectorField,
+} from "./uiVectorField";
+export {setVectorAxisValue, VECTOR_AXIS_KEYS, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./uiVectorFieldAxes";
+export type {UiVectorAxisKey, UiVectorFieldView} from "./uiVectorFieldAxes";
+export {UiVectorFieldState, NO_VECTOR_PARTS} from "./uiVectorFieldState";
+export {NO_VECTOR_AXIS, UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
+export type {UiVectorFieldPartRole} from "./uiVectorFieldPart";
+export {
+    builtInUiVectorFieldTheme,
+    DEFAULT_VECTOR_AXIS_GAP_COLUMNS,
+    DEFAULT_VECTOR_LABEL_GAP_COLUMNS,
+    UI_VECTOR_FIELD_THEME_RESOURCE_NAME,
+    UiVectorFieldTheme,
+    vectorLabelColor,
+} from "./uiVectorFieldTheme";
+export {UiThemeWatch} from "./uiThemeWatch";
+export {UiVectorFieldSystem} from "./uiVectorFieldSystem";
+export {UiVectorFieldOrderSystem} from "./uiVectorFieldOrderSystem";
+export {UI_VECTOR_FIELD_SYSTEMS} from "./uiVectorFieldSystems";
+export {DEFAULT_COLOR_FIELD_VALUE, UiColorField} from "./uiColorField";
+export {NO_PICKER_ENTITIES, UiColorFieldState} from "./uiColorFieldState";
+export {UiColorPicker} from "./uiColorPicker";
+export {UI_COLOR_PICKER_PART_ROLES, UiColorPickerPart} from "./uiColorPickerPart";
+export type {UiColorPickerPartRole} from "./uiColorPickerPart";
+export {
+    builtInUiColorFieldTheme,
+    DEFAULT_COLOR_LABEL_GAP_COLUMNS,
+    DEFAULT_COLOR_MARKER_DARK,
+    DEFAULT_COLOR_MARKER_LIGHT,
+    DEFAULT_COLOR_PICKER_GAP_COLUMNS,
+    DEFAULT_COLOR_SQUARE_COLUMNS,
+    DEFAULT_COLOR_SQUARE_ROWS,
+    DEFAULT_COLOR_STRIP_COLUMNS,
+    DEFAULT_COLOR_SWATCH_COLUMNS,
+    DEFAULT_COLOR_SWATCH_GAP_COLUMNS,
+    UI_COLOR_FIELD_THEME_RESOURCE_NAME,
+    UiColorFieldTheme,
+} from "./uiColorFieldTheme";
+export {colorLuma, hexColorText, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./uiColorValue";
+export {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./uiColorPickerKeys";
+export {UiColorFieldSystem} from "./uiColorFieldSystem";
+export {UI_COLOR_FIELD_SYSTEMS} from "./uiColorFieldSystems";
 export {UiPopup, UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UI_POPUP_SORT_ORDER} from "./uiPopup";
 export type {UiPopupPlacement} from "./uiPopup";
 export {placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
@@ -273,6 +323,9 @@ export {
     UI_TOGGLE_LOOK_PRIORITY,
     UI_TOGGLE_PRIORITY,
     UI_TOOLTIP_PRIORITY,
+    UI_VECTOR_FIELD_ORDER_PRIORITY,
+    UI_VECTOR_FIELD_PRIORITY,
+    UI_COLOR_FIELD_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -449,4 +502,13 @@ export {
     UI_TREE_VIEW_ROW_SCHEMA_ENTRY,
     UI_TREE_VIEW_SCHEMA_ENTRY,
     UI_TREE_VIEW_STATE_SCHEMA_ENTRY,
+    UI_VECTOR_FIELD_PART_SCHEMA_ENTRY,
+    UI_VECTOR_FIELD_SCHEMA_ENTRY,
+    UI_VECTOR_FIELD_STATE_SCHEMA_ENTRY,
+    UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY,
+    UI_COLOR_FIELD_SCHEMA_ENTRY,
+    UI_COLOR_FIELD_STATE_SCHEMA_ENTRY,
+    UI_COLOR_FIELD_THEME_SCHEMA_ENTRY,
+    UI_COLOR_PICKER_PART_SCHEMA_ENTRY,
+    UI_COLOR_PICKER_SCHEMA_ENTRY,
 } from "./schemas";

@@ -2,18 +2,18 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, and each widget's systems by its own component", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, and each widget's systems by its own component", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: [
-                    "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiDropdown",
+                    "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
                     "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiBlocksGameInput",
                 ],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
-                broughtBy: ["UiButton", "UiToggle", "UiSlider", "UiDropdown"],
+                broughtBy: ["UiButton", "UiToggle", "UiSlider", "UiDropdown", "UiColorField"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TOGGLE_SYSTEMS"},
@@ -25,11 +25,19 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_NUMBER_FIELD_SYSTEMS"},
-                broughtBy: ["UiNumberField"],
+                broughtBy: ["UiNumberField", "UiVectorField"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_VECTOR_FIELD_SYSTEMS"},
+                broughtBy: ["UiVectorField"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_POPUP_SYSTEMS"},
-                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip", "UiMenu", "UiMenuBar"],
+                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip", "UiMenu", "UiMenuBar", "UiColorField"],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_COLOR_FIELD_SYSTEMS"},
+                broughtBy: ["UiColorField"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_DROPDOWN_SYSTEMS"},

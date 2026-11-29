@@ -19,6 +19,14 @@
           }
         ],
         "buttons": []
+      },
+      {
+        "name": "inspector",
+        "keys": [
+          "F4"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }

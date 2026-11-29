@@ -20,3 +20,15 @@ export class GalleryMenus extends Component {
 
     public status: Entity = NULL_ENTITY;
 }
+
+export class GalleryInspector extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
+}
+
+export class GalleryInspectorField extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public label = "";
+}

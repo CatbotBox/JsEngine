@@ -1,0 +1,91 @@
+import {EntityQuery} from "../core";
+import type {WorldSource} from "../core/worldSource";
+import {PACKED_RGB_MASK} from "../rendering/packedRgb";
+import {TextColor} from "../rendering/textColor";
+import type {Rgb} from "../scene/fieldTypeAliases";
+import {codeUnitLength} from "./text/codePoints";
+import {glyphColumnsOf} from "./text/textColumns";
+import {UiColorField} from "./uiColorField";
+import {colorHexLeftColumns, colorSwatchColumns} from "./uiColorFieldColumns";
+import type {UiColorFieldTheme} from "./uiColorFieldTheme";
+import {builtInUiColorFieldTheme, colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
+import {hexColorText} from "./uiColorValue";
+import type {UiContentBox} from "./uiContentBox";
+import type {UiContentDrawer} from "./uiContentDrawers";
+import type {UiDrawList} from "./uiDrawList";
+import {UiInteractable} from "./uiInteractable";
+import {UiRect} from "./uiRect";
+import {NO_UI_STATE, UI_STATE_DISABLED} from "./uiState";
+import {UiText} from "./uiText";
+import {NOT_IN_TREE} from "./uiTreeIndex";
+import type {UiTreeIndex} from "./uiTreeIndex";
+
+const INCLUDE_DISABLED = true;
+const SWATCH_ROWS = 1;
+const NO_SWATCH_COLUMNS = 0;
+const HALVING_SHIFT = 1;
+const DIMMED_CHANNELS_MASK = 0x7F7F7F;
+const FIELD_COMPONENTS = {field: UiColorField, text: UiText};
+const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
+
+function dimmedRgb(rgb: Rgb): Rgb {
+    return (rgb >> HALVING_SHIFT) & DIMMED_CHANNELS_MASK;
+}
+
+export class UiColorFieldDrawer implements UiContentDrawer {
+    private readonly _query: EntityQuery<[typeof UiRect, typeof UiColorField, typeof UiText]>;
+    private readonly _themeWatch = new UiColorFieldThemeWatch();
+    private readonly _drawn: boolean[] = [];
+    private readonly _values: Rgb[] = [];
+    private readonly _foregrounds: TextColor[] = [];
+    private readonly _disabled: boolean[] = [];
+    private _theme: Readonly<UiColorFieldTheme> = builtInUiColorFieldTheme();
+
+    public constructor(private readonly _source: WorldSource) {
+        this._query = new EntityQuery(_source, [UiRect, UiColorField, UiText]);
+    }
+
+    public changedSince(stamp: number): boolean {
+        if (this._themeWatch.differs(colorFieldThemeOf(this._source.world))) return true;
+        return this._query.stream({read: FIELD_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
+    }
+
+    public gather(index: UiTreeIndex): void {
+        const theme = colorFieldThemeOf(this._source.world);
+        this._themeWatch.record(theme);
+        this._theme = theme;
+        const count = index.count;
+        this._drawn.length = count;
+        this._drawn.fill(false);
+        this._values.length = count;
+        this._foregrounds.length = count;
+        this._disabled.length = count;
+        this._query.stream({read: FIELD_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {includeEntity: true}).consume(({entity, field, text, interactable}) => {
+            const node = index.indexOf(entity);
+            if (node === NOT_IN_TREE) return;
+            this._drawn[node] = true;
+            this._values[node] = field.value & PACKED_RGB_MASK;
+            this._foregrounds[node] = text.foreground;
+            this._disabled[node] = interactable?.disabled === true;
+        });
+    }
+
+    public hasContent(node: number): boolean {
+        return this._drawn[node] === true;
+    }
+
+    public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
+        const theme = this._theme;
+        const disabled = this._disabled[node] || (stateBits & UI_STATE_DISABLED) !== NO_UI_STATE;
+        const value = this._values[node];
+        const swatchColumns = colorSwatchColumns(theme);
+        if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
+        list.beginText(content.left + colorHexLeftColumns(theme), content.top, disabled ? theme.disabledForeground : this._foregrounds[node]);
+        const hex = hexColorText(value);
+        for (let i = 0; i < hex.length;) {
+            const codePoint = hex.codePointAt(i)!;
+            list.addGlyph(codePoint, glyphColumnsOf(codePoint));
+            i += codeUnitLength(codePoint);
+        }
+    }
+}
