@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 242 modules, 287857 bytes minified
+demo/2d terminal cells main: 242 modules, 287568 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -275,7 +275,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 238 modules, 281358 bytes minified
+demo/2d web cells worker: 238 modules, 281069 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -534,7 +534,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 240 modules, 281117 bytes minified
+demo/2d web pixels worker: 240 modules, 280812 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -795,7 +795,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 269 modules, 332031 bytes minified
+demo/2d web gpu worker: 269 modules, 331721 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1065,7 +1065,7 @@ demo/2d web gpu worker: 269 modules, 332031 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 277 modules, 373904 bytes minified
+demo/3d terminal cells main: 277 modules, 373594 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1376,7 +1376,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 273 modules, 367184 bytes minified
+demo/3d web cells worker: 273 modules, 366874 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1670,7 +1670,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 275 modules, 366579 bytes minified
+demo/3d web pixels worker: 275 modules, 366269 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1966,7 +1966,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 310 modules, 444025 bytes minified
+demo/3d web gpu worker: 310 modules, 443715 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2277,7 +2277,7 @@ demo/3d web gpu worker: 310 modules, 444025 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 361 modules, 412376 bytes minified
+demo/swarm terminal cells main: 361 modules, 411989 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2672,7 +2672,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 357 modules, 405860 bytes minified
+demo/swarm web cells worker: 357 modules, 405473 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3050,7 +3050,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 360 modules, 406107 bytes minified
+demo/swarm web pixels worker: 360 modules, 405720 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3431,7 +3431,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 390 modules, 457319 bytes minified
+demo/swarm web gpu worker: 390 modules, 456932 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3822,7 +3822,7 @@ demo/swarm web gpu worker: 390 modules, 457319 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 283 modules, 334921 bytes minified
+demo/widgets terminal cells main: 284 modules, 335463 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/generated/game.ts
@@ -4035,6 +4035,7 @@ demo/widgets terminal cells main: 283 modules, 334921 bytes minified
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
   src/engine/ui/uiListStyle.ts
   src/engine/ui/uiListSystem.ts
@@ -4139,7 +4140,7 @@ demo/widgets web cells page: 21 modules, 31358 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 279 modules, 328408 bytes minified
+demo/widgets web cells worker: 280 modules, 328950 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/generated/game.ts
@@ -4352,6 +4353,7 @@ demo/widgets web cells worker: 279 modules, 328408 bytes minified
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
   src/engine/ui/uiListStyle.ts
   src/engine/ui/uiListSystem.ts
@@ -4439,7 +4441,7 @@ demo/widgets web pixels page: 19 modules, 23479 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 282 modules, 328702 bytes minified
+demo/widgets web pixels worker: 283 modules, 329244 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/generated/game.ts
@@ -4655,6 +4657,7 @@ demo/widgets web pixels worker: 282 modules, 328702 bytes minified
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
   src/engine/ui/uiListStyle.ts
   src/engine/ui/uiListSystem.ts
@@ -4742,7 +4745,7 @@ demo/widgets web gpu page: 19 modules, 22992 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 312 modules, 379868 bytes minified
+demo/widgets web gpu worker: 313 modules, 380410 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/generated/game.ts
@@ -4987,6 +4990,7 @@ demo/widgets web gpu worker: 312 modules, 379868 bytes minified
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
   src/engine/ui/uiListStyle.ts
   src/engine/ui/uiListSystem.ts

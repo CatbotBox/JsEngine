@@ -111,11 +111,6 @@ function scrollOffsetOn(scroll: FlexScrollStyle, axis: Axis): number {
     return axis === AXIS_X ? scroll.scrollX : scroll.scrollY;
 }
 
-function virtualContentOn(scroll: FlexScrollStyle | undefined, axis: Axis): number | undefined {
-    const declared = scroll === undefined ? undefined : axis === AXIS_X ? scroll.virtualContentWidth : scroll.virtualContentHeight;
-    return declared !== undefined && Number.isFinite(declared) ? Math.max(0, declared) : undefined;
-}
-
 function alwaysReservedOn(scroll: FlexScrollStyle | undefined, axis: Axis): number {
     return scroll !== undefined && scrollsOn(scroll, crossOf(axis)) ? scrollbarReservation(scroll.scrollbar, IGNORE_OVERFLOW) : NO_SCROLLBAR_UNITS;
 }
@@ -310,8 +305,7 @@ export class FlexLayout {
         const adornmentColumns = text === undefined ? NO_ADORNMENT_COLUMNS : adornmentColumnsOf(text);
         const field = tree.fields[node];
         for (const axis of AXES) {
-            const children = virtualContentOn(scroll, axis) ?? this._stack[axis][node];
-            const inner = Math.max(children, contentSizeOn(textExtent, adornmentColumns, field, image, axis));
+            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, adornmentColumns, field, image, axis));
             const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = clampOn(size, axis, preferred);
         }
@@ -504,11 +498,6 @@ export class FlexLayout {
             const position = this._position[axis], extent = this._extent[axis];
             if (scroll === undefined) {
                 this._content[axis][node] = extent[node];
-                continue;
-            }
-            const virtual = virtualContentOn(scroll, axis);
-            if (virtual !== undefined) {
-                this._content[axis][node] = paddingOn(container, inset, axis) + virtual + this._reserve[axis][node];
                 continue;
             }
             const origin = position[node];

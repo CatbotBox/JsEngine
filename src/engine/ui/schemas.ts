@@ -20,6 +20,7 @@ import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UI_LIST_SELECTION_MODES, UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
+import {UiListSpacer} from "./uiListSpacer";
 import {UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
 import {UiListStyle} from "./uiListStyle";
@@ -96,7 +97,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiScroll, "UiScroll").number("scrollX").number("scrollY").enum("axes", UI_SCROLL_AXES).number("wheelStepUnits")
-        .enum("scrollbar", UI_SCROLLBAR_MODES).textColor("trackColor").textColor("thumbColor").nullableNumber("virtualContentWidth").nullableNumber("virtualContentHeight")
+        .enum("scrollbar", UI_SCROLLBAR_MODES).textColor("trackColor").textColor("thumbColor")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -215,6 +216,11 @@ export const UI_LIST_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_LIST_ROW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiListRow, "UiListRow").entity("list").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_LIST_SPACER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiListSpacer, "UiListSpacer").entity("list").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_LIST_SELECTION_SCHEMA_ENTRY: SchemaEntry = {

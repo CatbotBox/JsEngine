@@ -1,3 +1,4 @@
+import {NULL_ENTITY} from "../core";
 import type {Entity, EntityManager} from "../core";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import type {SceneDocument} from "../scene/sceneDocument";
@@ -10,6 +11,8 @@ export const NO_ROW_HEIGHT = 0;
 export class UiListRowPool {
     public readonly rows: Entity[] = [];
     public readonly slotOf = new Map<Entity, number>();
+    public spacer: Entity = NULL_ENTITY;
+    public spacerHeight = NO_ROW_HEIGHT;
     public prefab: PrefabAsset | undefined = undefined;
     public document: SceneDocument | undefined = undefined;
     public pooled = 0;
@@ -70,6 +73,7 @@ export class UiListRowPool {
     }
 
     public dropDestroyed(entityManager: EntityManager): void {
+        if (!entityManager.exists(this.spacer)) this.spacer = NULL_ENTITY;
         const rows = this.rows;
         let kept = 0, keptLive = 0;
         for (let slot = 0; slot < rows.length; slot++) {

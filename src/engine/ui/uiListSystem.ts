@@ -19,6 +19,7 @@ import {UiList} from "./uiList";
 import {UiListKeys} from "./uiListKeys";
 import {UiListRow} from "./uiListRow";
 import {UiListRowPool} from "./uiListRowPool";
+import {UiListSpacer} from "./uiListSpacer";
 import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pooledRowCount} from "./uiListRows";
 import {activateListRow, clickListRow, fitListSelection, listSelectionFits, selectionModifiersFrom} from "./uiListSelecting";
 import {includesRow, UiListSelection} from "./uiListSelection";
@@ -35,6 +36,8 @@ import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const UNNAMED_LIST = "list";
 const ROW_NAME_SUFFIX = ".row";
+const SPACER_NAME_SUFFIX = ".spacer";
+const SPACER_WIDTH = 0;
 const BUILT_IN_ROW_PADDING_X = 1;
 const ROW_WIDTH_WEIGHT = 1;
 const NEVER_SWEPT = -1;
@@ -48,6 +51,7 @@ const LIST_COMPONENTS = {
 };
 const PLACED_ROW_COMPONENTS = {write: {row: UiListRow, offset: UiOffset, size: UiSize}};
 const SWEPT_ROW_COMPONENTS = {read: {row: UiListRow}};
+const SWEPT_SPACER_COMPONENTS = {read: {spacer: UiListSpacer}};
 const LIST_OPTIONS = {includeEntity: true as const};
 const ROW_OPTIONS = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
@@ -66,6 +70,21 @@ function rowSize(rowHeight: number): UiSize {
     size.width = ROW_WIDTH_WEIGHT;
     size.heightMode = "fixed";
     size.height = rowHeight;
+    return size;
+}
+
+function listSpacer(list: Entity): UiListSpacer {
+    const spacer = new UiListSpacer();
+    spacer.list = list;
+    return spacer;
+}
+
+function spacerSize(height: number): UiSize {
+    const size = new UiSize();
+    size.widthMode = "fixed";
+    size.width = SPACER_WIDTH;
+    size.heightMode = "fixed";
+    size.height = height;
     return size;
 }
 
@@ -99,6 +118,7 @@ function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number,
 export class UiListSystem extends System {
     private readonly _lists = this.createEntityQuery([UiList, UiListSelection, UiListState, UiScroll, UiRect]);
     private readonly _rows = this.createEntityQuery([UiListRow, UiOffset, UiSize]);
+    private readonly _spacers = this.createEntityQuery([UiListSpacer]);
     private readonly _pools = new Map<Entity, UiListRowPool>();
     private readonly _listLookup = new ComponentLookup(this, UiList);
     private readonly _strays: Entity[] = [];
@@ -108,6 +128,7 @@ export class UiListSystem extends System {
     private _focused: Entity = NULL_ENTITY;
     private _sweptListCount = NEVER_SWEPT;
     private _sweptRowCount = NEVER_SWEPT;
+    private _sweptSpacerCount = NEVER_SWEPT;
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -120,6 +141,7 @@ export class UiListSystem extends System {
     protected onCreate() {
         this.requireAnyForUpdate(this._lists);
         this.requireAnyForUpdate(this._rows);
+        this.requireAnyForUpdate(this._spacers);
         this.world.ensureSystemExists(EntityCommandBufferSystem);
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
@@ -143,11 +165,6 @@ export class UiListSystem extends System {
             const rowCount = listRowCountOf(list), rowHeight = listRowHeightOf(list), overscan = listOverscanRowsOf(list);
             if (!listSelectionFits(selection, list.selection, rowCount)) fitListSelection(this.entityManager.getComponent<UiListSelection>(entity, UiListSelection)!, list.selection, rowCount);
             let changed = false;
-            const contentHeight = rowCount * rowHeight;
-            if (scroll.virtualContentHeight !== contentHeight) {
-                scroll.virtualContentHeight = contentHeight;
-                changed = true;
-            }
             if (isRowIndex(state.revealRow, rowCount)) {
                 const scrollY = revealedRowScroll(scroll.scrollY, state.revealRow, rowHeight, rowCount, listViewportHeight(rect, box, layout, scroll));
                 if (scroll.scrollY !== scrollY) {
@@ -157,6 +174,7 @@ export class UiListSystem extends System {
             }
             if (state.revealRow !== NO_ROW_INDEX) this.entityManager.getComponent<UiListState>(entity, UiListState)!.revealRow = NO_ROW_INDEX;
             const pool = this.poolOf(entity);
+            this.fitSpacer(entity, pool, rowCount * rowHeight);
             const pooled = pooledRowCount(rowCount, rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
             const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
             pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, this._focused === entity);
@@ -180,6 +198,20 @@ export class UiListSystem extends System {
             pool.document = prefab?.document;
         }
         return pool;
+    }
+
+    private fitSpacer(list: Entity, pool: UiListRowPool, height: number): void {
+        if (pool.spacer === NULL_ENTITY) {
+            const name = (this.entityManager.nameOf(list) ?? UNNAMED_LIST) + SPACER_NAME_SUFFIX;
+            pool.spacer = this.commandBuffer().createEntity(name, [listSpacer(list), spacerSize(height), new Parent(list)]);
+            pool.spacerHeight = height;
+            return;
+        }
+        if (pool.spacerHeight === height) return;
+        const size = this.entityManager.getComponent<UiSize>(pool.spacer, UiSize);
+        if (size === undefined) return;
+        size.height = height;
+        pool.spacerHeight = height;
     }
 
     private discardRows(pool: UiListRowPool): void {
@@ -269,21 +301,26 @@ export class UiListSystem extends System {
 
     private sweep(): void {
         const listCount = this._lists.entityCountIncludingDisabled(), rowCount = this._rows.entityCountIncludingDisabled();
-        if (listCount === this._sweptListCount && rowCount === this._sweptRowCount) return;
+        const spacerCount = this._spacers.entityCountIncludingDisabled();
+        if (listCount === this._sweptListCount && rowCount === this._sweptRowCount && spacerCount === this._sweptSpacerCount) return;
         this._sweptListCount = listCount;
         this._sweptRowCount = rowCount;
+        this._sweptSpacerCount = spacerCount;
         const entityManager = this.entityManager;
         const gone = this._goneLists;
         gone.length = 0;
         for (const [list, pool] of this._pools) {
-            if (!entityManager.exists(list) || !entityManager.hasComponent(list, UiList)) gone.push(list);
-            else pool.dropDestroyed(entityManager);
+            if (entityManager.exists(list) && entityManager.hasComponent(list, UiList)) pool.dropDestroyed(entityManager);
+            else gone.push(list);
         }
         for (let i = 0; i < gone.length; i++) this._pools.delete(gone[i]);
         const strays = this._strays;
         strays.length = 0;
         this._rows.stream(SWEPT_ROW_COMPONENTS, ROW_OPTIONS).consume(({entity, row}) => {
             if (this._pools.get(row.list)?.slotOf.has(entity) !== true) strays.push(entity);
+        });
+        this._spacers.stream(SWEPT_SPACER_COMPONENTS, ROW_OPTIONS).consume(({entity, spacer}) => {
+            if (this._pools.get(spacer.list)?.spacer !== entity) strays.push(entity);
         });
         if (strays.length === 0) return;
         const buffer = this.commandBuffer();

@@ -72,8 +72,6 @@ export interface FlexScrollStyle {
     readonly scrollY: number;
     readonly axes: UiScrollAxes;
     readonly scrollbar: UiScrollbarMode;
-    readonly virtualContentWidth?: number;
-    readonly virtualContentHeight?: number;
 }
 
 export const UI_DIRECTIONS: Readonly<Record<UiDirection, UiDirection>> = {row: "row", column: "column"};
