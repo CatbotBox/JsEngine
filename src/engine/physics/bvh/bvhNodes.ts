@@ -4,7 +4,7 @@ export const NO_CHILD = -1;
 export const NO_PARENT = -1;
 const SURFACE_AREA_FACTOR = 2;
 const EMPTY_AREA = 0;
-const INITIAL_CAPACITY = 1024;
+const INITIAL_CAPACITY = 2;
 const GROWTH_FACTOR = 2;
 const QUARTER = 0.25;
 

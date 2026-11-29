@@ -1,6 +1,7 @@
 export {SphereCollider} from "./sphereCollider";
 export {AABBCollider} from "./aabbCollider";
 export {BoxCollider} from "./boxCollider";
+export {CapsuleCollider} from "./capsuleCollider";
 export {PhysicsBody} from "./physicsBody";
 export {BodyMotionType} from "./bodyMotionType";
 export {Trigger} from "./trigger";
@@ -14,7 +15,9 @@ export {ColliderGatherSystem} from "./colliderGatherSystem";
 export {BroadphaseSystem} from "./broadphaseSystem";
 export {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
 export {ContactSolverSystem} from "./contactSolverSystem";
+export {CapsuleColliderGatherSystem} from "./capsuleColliderGatherSystem";
 export {PHYSICS_SYSTEMS} from "./physicsSystems";
+export {CAPSULE_COLLIDER_SYSTEMS} from "./capsuleColliderSystems";
 export {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 export {ContactEvents} from "./contactEvents";
 export type {ContactFilter} from "./contactEvents";
@@ -22,7 +25,15 @@ export {PhysicsCasts} from "./physicsCasts";
 export type {CastFilter, CastHit} from "./physicsCasts";
 export {ContactList} from "./contactList";
 export type {ReadonlyContactList} from "./contactList";
-export {BODY_MEMBERSHIP_PRIORITY, BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY, CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
+export {
+    BODY_MEMBERSHIP_PRIORITY,
+    BROADPHASE_PRIORITY,
+    COLLIDER_GATHER_PRIORITY,
+    CONTACT_SOLVER_PRIORITY,
+    PHYSICS_SYSTEM_GROUP_PRIORITY,
+    SHAPE_EXTENSION_GATHER_PRIORITY,
+    VELOCITY_INTEGRATION_PRIORITY,
+} from "./physicsPriorities";
 export {ClusteredBvh, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "./bvh/clusteredBvh";
 export {PairList} from "./bvh/pairList";
 export type {ReadonlyPairList} from "./bvh/pairList";
@@ -31,4 +42,12 @@ export {sphereOverlapsSphere} from "./shapes/sphere";
 export {BOX_STRIDE, boxBounds} from "./shapes/box";
 export {writeBoxFromMatrix} from "./shapes/boxFromMatrix";
 export {boxOverlapsBox, sphereOverlapsBox} from "./shapes/boxOverlap";
-export {AABB_COLLIDER_SCHEMA_ENTRY, BOX_COLLIDER_SCHEMA_ENTRY, PHYSICS_BODY_SCHEMA_ENTRY, PHYSICS_SETTINGS_SCHEMA_ENTRY, SPHERE_COLLIDER_SCHEMA_ENTRY, TRIGGER_SCHEMA_ENTRY} from "./schemas";
+export {
+    AABB_COLLIDER_SCHEMA_ENTRY,
+    BOX_COLLIDER_SCHEMA_ENTRY,
+    CAPSULE_COLLIDER_SCHEMA_ENTRY,
+    PHYSICS_BODY_SCHEMA_ENTRY,
+    PHYSICS_SETTINGS_SCHEMA_ENTRY,
+    SPHERE_COLLIDER_SCHEMA_ENTRY,
+    TRIGGER_SCHEMA_ENTRY,
+} from "./schemas";

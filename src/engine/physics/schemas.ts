@@ -5,6 +5,7 @@ import type {SchemaEntry} from "../scene/schemaEntries";
 import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
+import {CapsuleCollider} from "./capsuleCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {SphereCollider} from "./sphereCollider";
@@ -30,6 +31,12 @@ export const BOX_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(BoxCollider, "BoxCollider")
         .number("halfExtentX", NON_NEGATIVE).number("halfExtentY", NON_NEGATIVE).number("halfExtentZ", NON_NEGATIVE)
+        .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
+};
+
+export const CAPSULE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(CapsuleCollider, "CapsuleCollider").number("radiusUnits", NON_NEGATIVE).number("halfHeightUnits", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 

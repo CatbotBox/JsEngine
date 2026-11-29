@@ -8,14 +8,16 @@ import type {ReadonlyVec3, Vec3} from "../math/types/vec";
 import type {TokenOrCtor} from "../util/tokenUtils";
 import {closestItemAlongSegment, itemsAlongSegment, NO_ITEM, TraversalStack} from "./bvh/segmentTraversal";
 import type {ColliderParts} from "./colliderParts";
+import type {OwnerPartTrees} from "./ownerPartTrees";
 import type {OwnerSnapshot} from "./ownerSnapshot";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {QueryFilter} from "./queryFilter";
+import {shapeExtensionOf} from "./shapeExtensions";
 import {shapesOverlap} from "./shapeOverlap";
-import {SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "./shapeRecords";
+import {FIRST_EXTENSION_SHAPE, SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "./shapeRecords";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./shapes/box";
 import {
     CONTACT_FLOATS,
@@ -68,6 +70,7 @@ export class PhysicsCasts {
     private readonly filter: QueryFilter;
     private readonly start = new ShapeRecords(QUERY_CAPACITY);
     private readonly stack = new TraversalStack();
+    private readonly partStack = new TraversalStack();
     private readonly contact = new Float64Array(CONTACT_FLOATS);
     private readonly closest = new CastHitRecord();
     private hitSlots = new Int32Array(0);
@@ -83,6 +86,7 @@ export class PhysicsCasts {
     private radius = 0;
     private ignoredSlot = NO_SLOT;
     private nearestPart = NO_PART;
+    private treeFirstPart = NO_PART;
     private physicsSystemsFound = false;
     private lastCall = NO_CALL;
     private castTick = NO_TICK;
@@ -194,6 +198,8 @@ export class PhysicsCasts {
         if (slot === this.ignoredSlot) return NO_HIT;
         const snapshot = this.snapshot!, slots = snapshot.slots;
         if (!this.filter.passes(this.system.world, slots.entityOf[slot] as Entity)) return NO_HIT;
+        const trees = snapshot.partTreesInUse;
+        if (trees !== undefined && trees.isTreeOwner(slot)) return this.distanceToTreeOwner(trees, slot, limit);
         const parts = snapshot.parts, byOwner = parts.byOwner, first = slots.firstPart[slot], end = first + slots.partCount[slot];
         let nearest = NO_HIT;
         for (let k = first; k < end; k++) {
@@ -205,6 +211,22 @@ export class PhysicsCasts {
         return nearest;
     };
 
+    private distanceToTreeOwner(trees: OwnerPartTrees, slot: number, limit: number): number {
+        const tree = trees.treeOf(slot), snapshot = this.snapshot!, parts = snapshot.parts;
+        this.treeFirstPart = snapshot.slots.firstPart[slot];
+        const ordinal = closestItemAlongSegment(tree.nodes, tree.root, this.ox, this.oy, this.oz, this.dx, this.dy, this.dz,
+            this.radius, limit, this.distanceToOrdinal, this.partStack);
+        if (ordinal === NO_ITEM) return NO_HIT;
+        const part = parts.byOwner[this.treeFirstPart + ordinal];
+        this.nearestPart = part;
+        return this.distanceToPart(parts, part, limit);
+    }
+
+    private readonly distanceToOrdinal = (ordinal: number, limit: number): number => {
+        const parts = this.snapshot!.parts;
+        return this.distanceToPart(parts, parts.byOwner[this.treeFirstPart + ordinal], limit);
+    };
+
     private distanceToPart(parts: ColliderParts, part: number, limit: number): number {
         if (shapesOverlap(parts, part, this.start, QUERY)) return START_INSIDE_DISTANCE;
         const kind = parts.kind[part], radius = this.radius;
@@ -214,6 +236,7 @@ export class PhysicsCasts {
             return sphereDistance(ox, oy, oz, dx, dy, dz, limit, boxes[o + BOX_CENTRE_X], boxes[o + BOX_CENTRE_Y], boxes[o + BOX_CENTRE_Z], parts.radius[part] + radius);
         }
         if (kind === SHAPE_AABB) return sphereCastAabbDistance(ox, oy, oz, dx, dy, dz, radius, limit, parts.bounds, part * AABB_STRIDE);
+        if (kind >= FIRST_EXTENSION_SHAPE) return shapeExtensionOf(kind).castDistance(parts, part, ox, oy, oz, dx, dy, dz, radius, limit);
         return sphereCastBoxDistance(ox, oy, oz, dx, dy, dz, radius, limit, parts.boxes, part * BOX_STRIDE);
     }
 
@@ -239,6 +262,8 @@ export class PhysicsCasts {
             writeSphereContact(ox, oy, oz, dx, dy, dz, distance, boxes[o + BOX_CENTRE_X], boxes[o + BOX_CENTRE_Y], boxes[o + BOX_CENTRE_Z], parts.radius[part], out);
         } else if (kind === SHAPE_AABB) {
             writeSphereCastAabbContact(ox, oy, oz, dx, dy, dz, radius, distance, parts.bounds, part * AABB_STRIDE, out);
+        } else if (kind >= FIRST_EXTENSION_SHAPE) {
+            shapeExtensionOf(kind).writeCastContact(parts, part, ox, oy, oz, dx, dy, dz, radius, distance, out);
         } else {
             writeSphereCastBoxContact(ox, oy, oz, dx, dy, dz, radius, distance, parts.boxes, part * BOX_STRIDE, out);
         }

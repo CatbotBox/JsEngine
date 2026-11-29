@@ -11,6 +11,7 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {BodyMotionType} from "./bodyMotionType";
 import {BroadphaseSystem} from "./broadphaseSystem";
 import type {OwnerSnapshot} from "./ownerSnapshot";
+import {installPartTrees} from "./ownerPartTrees";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
 import {CONTACT_SOLVER_PRIORITY} from "./physicsPriorities";
@@ -48,7 +49,7 @@ export class ContactSolverSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this.movingBodies);
-        this.world.ensureSystemExists(BroadphaseSystem);
+        this.world.getOrCreateSystem(BroadphaseSystem).partTreeInstaller = installPartTrees;
     }
 
     onUpdate(): void {

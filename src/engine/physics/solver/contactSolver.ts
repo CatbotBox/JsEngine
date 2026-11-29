@@ -1,6 +1,7 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
 import {collidePartsInto} from "../contacts/collideParts";
 import {MAX_MANIFOLD_POINT_PAIRS, MAX_MANIFOLD_POINTS, NO_MANIFOLD} from "../contacts/contactManifolds";
+import type {OwnerPartTrees} from "../ownerPartTrees";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
 import {aabbOverlapsAabb} from "../shapes/aabb";
@@ -203,6 +204,42 @@ export class ContactSolver {
     }
 
     private collideOwners(snapshot: OwnerSnapshot, a: number, b: number): void {
+        const trees = snapshot.partTreesInUse;
+        if (trees !== undefined && (trees.isTreeOwner(a) || trees.isTreeOwner(b))) this.collideTreeOwners(snapshot, trees, a, b);
+        else this.collidePartLists(snapshot, a, b);
+    }
+
+    private collideTreeOwners(snapshot: OwnerSnapshot, trees: OwnerPartTrees, a: number, b: number): void {
+        const parts = snapshot.parts, slots = snapshot.slots, byOwner = parts.byOwner, partBounds = parts.bounds;
+        const firstA = slots.firstPart[a], firstB = slots.firstPart[b], countB = slots.partCount[b];
+        const checkUnionOfB = countB > SINGLE_PART, unionOfB = b * AABB_STRIDE, treeOfA = trees.isTreeOwner(a), treeOfB = trees.isTreeOwner(b);
+        const outer = trees.outerOrdinals, inner = trees.innerOrdinals;
+        const candidatesOfA = treeOfA ? trees.ordinalsInAabb(a, slots.bounds, unionOfB, outer) : slots.partCount[a];
+        if (treeOfA) sortAscending(outer, candidatesOfA);
+        for (let k = 0; k < candidatesOfA; k++) {
+            const ordinalA = treeOfA ? outer[k] : k, partA = byOwner[firstA + ordinalA], boundsA = partA * AABB_STRIDE;
+            if (checkUnionOfB && !aabbOverlapsAabb(partBounds, boundsA, slots.bounds, unionOfB)) continue;
+            if (!treeOfB) {
+                for (let ordinalB = 0; ordinalB < countB; ordinalB++) this.collideParts(snapshot, a, b, ordinalA, partA, ordinalB, byOwner[firstB + ordinalB]);
+                continue;
+            }
+            const found = trees.ordinalsInAabb(b, partBounds, boundsA, inner);
+            sortAscending(inner, found);
+            for (let j = 0; j < found; j++) this.collideParts(snapshot, a, b, ordinalA, partA, inner[j], byOwner[firstB + inner[j]]);
+        }
+    }
+
+    private collideParts(snapshot: OwnerSnapshot, a: number, b: number, ordinalA: number, partA: number, ordinalB: number, partB: number): void {
+        const parts = snapshot.parts;
+        if (!aabbOverlapsAabb(parts.bounds, partA * AABB_STRIDE, parts.bounds, partB * AABB_STRIDE)) return;
+        const contacts = this.current, manifold = collidePartsInto(contacts.manifolds, parts, partA, parts, partB, this.planar);
+        if (manifold === NO_MANIFOLD) return;
+        contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
+        this.bodies.markTouching(a);
+        this.bodies.markTouching(b);
+    }
+
+    private collidePartLists(snapshot: OwnerSnapshot, a: number, b: number): void {
         const parts = snapshot.parts, slots = snapshot.slots, byOwner = parts.byOwner, partBounds = parts.bounds;
         const firstA = slots.firstPart[a], countA = slots.partCount[a], firstB = slots.firstPart[b], countB = slots.partCount[b];
         const checkUnionOfB = countB > SINGLE_PART, unionOfB = b * AABB_STRIDE;

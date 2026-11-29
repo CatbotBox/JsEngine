@@ -131,7 +131,17 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: physics.PHYSICS_SYSTEMS,
-        broughtBy: [physics.SPHERE_COLLIDER_SCHEMA_ENTRY, physics.AABB_COLLIDER_SCHEMA_ENTRY, physics.BOX_COLLIDER_SCHEMA_ENTRY, physics.PHYSICS_BODY_SCHEMA_ENTRY],
+        broughtBy: [
+            physics.SPHERE_COLLIDER_SCHEMA_ENTRY,
+            physics.AABB_COLLIDER_SCHEMA_ENTRY,
+            physics.BOX_COLLIDER_SCHEMA_ENTRY,
+            physics.CAPSULE_COLLIDER_SCHEMA_ENTRY,
+            physics.PHYSICS_BODY_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: physics.CAPSULE_COLLIDER_SYSTEMS,
+        broughtBy: [physics.CAPSULE_COLLIDER_SCHEMA_ENTRY],
     },
     {
         systems: physics.RIGID_BODY_SYSTEMS,

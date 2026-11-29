@@ -131,6 +131,17 @@ describe("reachable engine system lists", () => {
         expect(physicsListed({[CODE_FILE]: `import {BoxCollider} from "@jsengine/engine/physics";\nexport const WALL = new BoxCollider();\n`})).toBe(true);
     });
 
+    test("a capsule in a scene brings the physics systems and, after them, the capsule collider systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "CapsuleCollider")}).systems, GENERATED_SYSTEMS_FILE).split("\r\n");
+        const physics = shared.indexOf("    ...PHYSICS_SYSTEMS,"), capsules = shared.indexOf("    ...CAPSULE_COLLIDER_SYSTEMS,");
+        expect([physics >= 0, capsules > physics, shared.some(line => line.includes("RIGID_BODY_SYSTEMS"))]).toEqual([true, true, false]);
+    });
+
+    test("other colliders and bodies bring no capsule collider systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "SphereCollider", "BoxCollider", "PhysicsBody")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(shared.includes("CAPSULE_COLLIDER_SYSTEMS")).toBe(false);
+    });
+
     test("a project naming no physics component gets no physics systems", () => {
         expect(physicsListed({[SCENE_FILE]: sceneNaming("Camera", "Sprite"), [CODE_FILE]: `import {LocalPosition} from "@jsengine/engine/translation";\nexport const ORIGIN = new LocalPosition();\n`})).toBe(false);
     });

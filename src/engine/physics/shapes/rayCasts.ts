@@ -10,7 +10,7 @@ const BELOW = -1, WITHIN = 0, ABOVE = 1;
 const FACE_REGION_SIDES = 1;
 const NO_AXIS = -1;
 
-function hitWithin(distance: number, limit: number): number {
+export function hitWithin(distance: number, limit: number): number {
     return distance <= limit && distance !== Infinity ? distance : NO_HIT;
 }
 
@@ -18,7 +18,7 @@ function sideOf(value: number, lo: number, hi: number): number {
     return value < lo ? BELOW : value > hi ? ABOVE : WITHIN;
 }
 
-function nearestOf(a: number, b: number): number {
+export function nearestOf(a: number, b: number): number {
     if (a === NO_HIT) return b;
     if (b === NO_HIT) return a;
     return a < b ? a : b;

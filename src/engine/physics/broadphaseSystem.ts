@@ -1,10 +1,13 @@
 import {System} from "../core/system";
 import {ColliderGatherSystem} from "./colliderGatherSystem";
+import type {OwnerSnapshot} from "./ownerSnapshot";
 import {BROADPHASE_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
 
 export class BroadphaseSystem extends System {
+    public partTreeInstaller: ((snapshot: OwnerSnapshot) => unknown) | undefined;
+
     override systemGroup() {
         return PhysicsSystemGroup;
     }
@@ -18,6 +21,9 @@ export class BroadphaseSystem extends System {
     }
 
     onUpdate(): void {
-        this.world.resources.getOrCreate(PhysicsWorld).updateBroadphase();
+        const physics = this.world.resources.getOrCreate(PhysicsWorld);
+        physics.finishGather();
+        this.partTreeInstaller?.(physics.latestSnapshot);
+        physics.updateBroadphase();
     }
 }
