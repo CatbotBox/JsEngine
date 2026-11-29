@@ -9,6 +9,7 @@ import {registerSchemaEntries} from "../scene/schemaEntries";
 import {UI_THEME_SCHEMA_ENTRY} from "./schemas";
 import {UiButtonStyle} from "./uiButtonStyle";
 import {DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, UiDropdownStyle} from "./uiDropdownStyle";
+import {UiListStyle} from "./uiListStyle";
 import {UiModalStyle} from "./uiModalStyle";
 import {DEFAULT_SLIDER_TRACK_COLUMNS, UiSliderStyle} from "./uiSliderStyle";
 import {builtInUiTheme, UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
@@ -118,5 +119,21 @@ describe("UiTheme", () => {
         expect([loaded.tooltip.delaySeconds, loaded.tooltip.border, loaded.tooltip.maxWidth, loaded.tooltip.background]).toEqual([THEMED_DELAY_SECONDS, "single", tooltip.maxWidth, tooltip.background]);
         expect(loaded.tooltip).toBeInstanceOf(UiTooltipStyle);
         expect(loaded.modal).toEqual(new UiModalStyle());
+    });
+
+    test("the built-in list style tells hover, unfocused and focused selection and the cursor apart, and a data asset sets only the list fields it names", () => {
+        const list = builtInUiTheme().list;
+        const shades = [list.hoveredRowBackground, list.selectedRowBackground, list.focusedSelectedRowBackground];
+        expect([shades.some(color => TextColor.isDefault(color)), list.selectedRowBackground === list.focusedSelectedRowBackground, TextColor.isDefault(list.cursorRowForeground)])
+            .toEqual([false, false, false]);
+        const fields = {list: {focusedSelectedRowBackground: {palette: THEMED_PALETTE}}};
+        const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: UI_THEME_RESOURCE_NAME, fields});
+        const world = new World({platform: new MemoryPlatform({files: {[THEME_PATH]: text}})});
+        const registry = new ComponentSchemaRegistry();
+        registerSchemaEntries(registry, [UI_THEME_SCHEMA_ENTRY]);
+        const loaded = dataAssetsOf(world, registry).load(THEME_PATH, UiTheme);
+        expect([loaded.list.focusedSelectedRowBackground, loaded.list.selectedRowBackground]).toEqual([TextColor.palette(THEMED_PALETTE), list.selectedRowBackground]);
+        expect(loaded.list).toBeInstanceOf(UiListStyle);
+        expect(loaded.tooltip).toEqual(new UiTooltipStyle());
     });
 });

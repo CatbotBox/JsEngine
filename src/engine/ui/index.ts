@@ -76,7 +76,7 @@ export {UiDropdownState} from "./uiDropdownState";
 export {FIRST_DROPDOWN_OPTION, isDropdownOption, NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
 export {DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_OPTION_PADDING_X, DEFAULT_DROPDOWN_VISIBLE_ROWS, UiDropdownStyle} from "./uiDropdownStyle";
 export {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
-export {TYPE_AHEAD_RESET_MS} from "./uiDropdownTypeAhead";
+export {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 export {UiDropdownSystem} from "./uiDropdownSystem";
 export {UiDropdownLookSystem} from "./uiDropdownLookSystem";
 export {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
@@ -94,6 +94,22 @@ export {UiTooltip} from "./uiTooltip";
 export {DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, DEFAULT_TOOLTIP_PADDING_X, UiTooltipStyle} from "./uiTooltipStyle";
 export {UiTooltipSystem} from "./uiTooltipSystem";
 export {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
+export {FIRST_ROW_INDEX, isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
+export {clickedSelection, emptyListSelection, PLAIN_CLICK, retainedSelection, selectionModifiersOf} from "./selection/listSelection";
+export type {ListSelection, SelectableRows, SelectionModifiers} from "./selection/listSelection";
+export {UiList, DEFAULT_LIST_OVERSCAN_ROWS, DEFAULT_LIST_ROW_HEIGHT_UNITS, UI_LIST_SELECTION_MODES} from "./uiList";
+export type {UiListSelectionMode} from "./uiList";
+export {UiListRow} from "./uiListRow";
+export {UiListSelection, includesRow, NO_LIST_ROWS} from "./uiListSelection";
+export {UiListState} from "./uiListState";
+export {UiListStyle, UI_LIST_ROW_COLOR_KEYS} from "./uiListStyle";
+export type {UiListRowColorKey} from "./uiListStyle";
+export {UiListLabels} from "./uiListLabels";
+export type {UiListLabelProvider} from "./uiListLabels";
+export {scrollToListRow, selectionModifiersFrom, selectListRow, selectListRows} from "./uiListSelecting";
+export {UiListSystem} from "./uiListSystem";
+export {UiListLookSystem} from "./uiListLookSystem";
+export {UI_LIST_SYSTEMS} from "./uiListSystems";
 export {firstTabStopWithin} from "./uiFirstTabStop";
 export {FIRST_ROOT_SLOT, isBelowTrap, lowestInputRootSlot, rootSlotOf} from "./uiInputRoots";
 export {UiKeyHandlers} from "./uiKeyHandlers";
@@ -145,6 +161,8 @@ export {
     UI_INPUT_PRIORITY,
     UI_KEYBOARD_PRIORITY,
     UI_LAYOUT_PRIORITY,
+    UI_LIST_LOOK_PRIORITY,
+    UI_LIST_PRIORITY,
     UI_MODAL_LOOK_PRIORITY,
     UI_MODAL_PRIORITY,
     UI_NUMBER_FIELD_PRIORITY,
@@ -167,6 +185,7 @@ export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 export {UiPointerSystem, DOUBLE_CLICK_MAX_DISTANCE_UNITS, DOUBLE_CLICK_MAX_INTERVAL_MS} from "./uiPointerSystem";
 export {UiEvents, UiEventRecord} from "./uiEvents";
 export type {
+    UiActivateEvent,
     UiBlurEvent,
     UiCancelEvent,
     UiChangeEvent,
@@ -292,6 +311,10 @@ export {
     UI_IMAGE_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
+    UI_LIST_ROW_SCHEMA_ENTRY,
+    UI_LIST_SCHEMA_ENTRY,
+    UI_LIST_SELECTION_SCHEMA_ENTRY,
+    UI_LIST_STATE_SCHEMA_ENTRY,
     UI_MODAL_SCHEMA_ENTRY,
     UI_NUMBER_FIELD_SCHEMA_ENTRY,
     UI_OFFSET_SCHEMA_ENTRY,

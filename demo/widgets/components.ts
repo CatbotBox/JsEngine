@@ -1,0 +1,10 @@
+import {Component, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+
+const GALLERY_CATEGORY = "Gallery";
+
+export class GalleryList extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
+}

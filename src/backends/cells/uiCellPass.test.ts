@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
+import {System, Unchanged} from "../../engine/core";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
@@ -35,6 +36,10 @@ import {UiModal} from "../../engine/ui/uiModal";
 import {UI_MODAL_SYSTEMS} from "../../engine/ui/uiModalSystems";
 import {UiTooltip} from "../../engine/ui/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
+import {UiList} from "../../engine/ui/uiList";
+import {UiListRow} from "../../engine/ui/uiListRow";
+import {selectListRows} from "../../engine/ui/uiListSelecting";
+import {UI_LIST_SYSTEMS} from "../../engine/ui/uiListSystems";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
@@ -626,5 +631,60 @@ describe("UiCellPassSystem modals and tooltips", () => {
         const style = builtInUiTheme().tooltip;
         const tipCell = cellAt(frame, 1, TIP_ROW);
         expect([tipCell.background, tipCell.foreground]).toEqual([style.background, style.foreground]);
+    });
+});
+
+class RowNumberFillSystem extends System {
+    private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
+
+    onUpdate() {
+        this._rows.stream({read: {row: UiListRow}, write: {text: UiText}}, {filterLastUpdated: this.lastUpdateStamp}).consume(({row, text}) => {
+            const label = `row ${row.index}`;
+            if (text.text === label) return Unchanged;
+            text.text = label;
+            return undefined;
+        });
+    }
+}
+
+describe("UiCellPassSystem lists", () => {
+    const LIST_WIDTH = 12;
+    const LIST_HEIGHT = 6;
+    const LIST_ROWS = 50;
+    const FIRST_SHOWN = 10;
+    const SELECTED = 11;
+    const SHOWN_ROWS = LIST_HEIGHT - BORDER_COLUMNS;
+    const LABEL_COLUMN = 2;
+    const SCROLLBAR_COLUMN = LIST_WIDTH - 2;
+
+    function renderList(): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, CELLS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
+        world.getOrCreateSystem(RowNumberFillSystem);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: LIST_HEIGHT});
+        const list = em.createEntity("names", [Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size, Object.assign(new UiBox(), {border: "single"})]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        selectListRows(world, list, [SELECTED]);
+        em.getComponent<UiScroll>(list, UiScroll)!.scrollY = FIRST_SHOWN;
+        world.resources.getOrCreate(UiFocus).focus(list);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    test("a scrolled list draws its window of rows inside its border beside the scrollbar, the selected cursor row in the focused theme colours", () => {
+        const frame = renderList();
+        const rows = screenRows(frame);
+        expect(rows.slice(1, 1 + SHOWN_ROWS).map(row => row.slice(1, SCROLLBAR_COLUMN))).toEqual([" row 10  ", " row 11  ", " row 12  ", " row 13  "]);
+        expect(rows[0].slice(0, LIST_WIDTH)).toBe("┌──────────┐");
+        const style = builtInUiTheme().list;
+        const selected = cellAt(frame, LABEL_COLUMN, 1 + SELECTED - FIRST_SHOWN), plain = cellAt(frame, LABEL_COLUMN, 1);
+        expect([selected.background, selected.foreground, plain.background === style.focusedSelectedRowBackground]).toEqual([style.focusedSelectedRowBackground, style.cursorRowForeground, false]);
+        const scroll = new UiScroll();
+        const scrollbar = new Set(rows.slice(1, 1 + SHOWN_ROWS).map((_row, y) => cellAt(frame, SCROLLBAR_COLUMN, 1 + y).background));
+        expect(scrollbar).toEqual(new Set([scroll.trackColor, scroll.thumbColor]));
     });
 });

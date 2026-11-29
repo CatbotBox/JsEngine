@@ -3,6 +3,7 @@ import type {Entity} from "../core";
 import type {Modifiers} from "../input/inputEvent";
 import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
+import {NO_ROW_INDEX} from "./uiRowIndex";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -21,7 +22,8 @@ export type UiEventType =
     | "shortcut"
     | "change"
     | "submit"
-    | "cancel";
+    | "cancel"
+    | "activate";
 
 export interface UiEventFields {
     readonly target: Entity;
@@ -90,6 +92,11 @@ export interface UiCancelEvent extends UiEventFields {
     readonly type: "cancel";
 }
 
+export interface UiActivateEvent extends UiEventFields {
+    readonly type: "activate";
+    readonly index: number;
+}
+
 export type UiEvent =
     | UiPointerEnterEvent
     | UiPointerLeaveEvent
@@ -105,7 +112,8 @@ export type UiEvent =
     | UiShortcutEvent
     | UiChangeEvent
     | UiSubmitEvent
-    | UiCancelEvent;
+    | UiCancelEvent
+    | UiActivateEvent;
 
 export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly type: Type}>;
 
@@ -130,6 +138,7 @@ export class UiEventRecord {
     public shift = false;
     public meta = false;
     public name = NO_NAME;
+    public index = NO_ROW_INDEX;
 
     public setModifiers(modifiers: Modifiers): void {
         this.ctrl = modifiers.ctrl;
@@ -158,6 +167,7 @@ export class UiEvents extends Resource {
         change: [],
         submit: [],
         cancel: [],
+        activate: [],
     };
     private readonly _typeLists: readonly UiEventRecord[][] = Object.values(this._byType);
     private _tree: UiTreeIndex | undefined;
@@ -198,6 +208,7 @@ export class UiEvents extends Resource {
         record.shift = false;
         record.meta = false;
         record.name = NO_NAME;
+        record.index = NO_ROW_INDEX;
         this._events.push(record);
         this._byType[type].push(record);
         return record;
@@ -221,6 +232,10 @@ export class UiEvents extends Resource {
 
     public submitted(entity: Entity): boolean {
         return this.targets(this._byType.submit, entity);
+    }
+
+    public activated(entity: Entity): boolean {
+        return this.targets(this._byType.activate, entity);
     }
 
     public within(entity: Entity): readonly UiEvent[] {

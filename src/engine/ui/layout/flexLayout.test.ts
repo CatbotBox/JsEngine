@@ -153,6 +153,10 @@ function textRows(count: number): NodeSpec[] {
     return rows;
 }
 
+function offsetRow(name: string, y: number): NodeSpec {
+    return {name, size: {widthMode: "fill", heightMode: "fixed", width: 1, height: 1}, offset: {y}};
+}
+
 function scrollList(scroll: Partial<FlexScrollStyle>, children: readonly NodeSpec[], size: Partial<FlexSizeStyle> = fixed(10, 4)): LaidOutTree {
     return layOut({name: "root", container: {align: "start"}, children: [{name: "list", size, scroll, children}]}, 20, 20);
 }
@@ -629,6 +633,22 @@ describe("flex layout", () => {
     test("the thumb follows the clamped offset along the track", () => {
         expect(scrollList({scrollbar: "auto", scrollY: 3}, textRows(10)).verticalScrollbar("list").thumbStart).toBe(1);
         expect(scrollList({scrollbar: "auto", scrollY: 50}, textRows(10)).verticalScrollbar("list").thumbStart).toBe(2);
+    });
+
+    test("a declared virtual content height replaces the measured children: it sets the range, reserves the auto scrollbar and sizes the thumb", () => {
+        const laidOut = scrollList({scrollbar: "auto", virtualContentHeight: 100, scrollY: 10}, [offsetRow("first", 10), offsetRow("second", 11)]);
+        expect(laidOut.scroll("list")).toEqual({x: 0, y: 10, contentWidth: 10, contentHeight: 100});
+        expect([laidOut.rect("first"), laidOut.rect("second")]).toEqual([{x: 0, y: 0, width: 9, height: 1}, {x: 0, y: 1, width: 9, height: 1}]);
+        expect(laidOut.verticalScrollbar("list")).toEqual({x: 9, y: 0, length: 4, thumbStart: 3 * 10 / 96, thumbLength: 1});
+        expect(scrollList({scrollbar: "auto", virtualContentHeight: 100, scrollY: 500}, []).scroll("list").y).toBe(96);
+    });
+
+    test("a fit scroll node fits its virtual content height up to its max height, and a non-finite declaration falls back to the children", () => {
+        const fit: Partial<FlexSizeStyle> = {widthMode: "fixed", width: 10};
+        expect(scrollList({scrollbar: "auto", virtualContentHeight: 3}, [], fit).rect("list").height).toBe(3);
+        const capped = scrollList({scrollbar: "auto", virtualContentHeight: 3}, [], {...fit, maxHeight: 2});
+        expect([capped.rect("list").height, capped.scroll("list").contentHeight]).toEqual([2, 3]);
+        expect(scrollList({scrollbar: "auto", virtualContentHeight: Number.NaN}, textRows(2), fit).scroll("list").contentHeight).toBe(2);
     });
 
     test("a bordered scroll node keeps its tracks inside the border, and with both axes the corner unit stays empty", () => {

@@ -12,6 +12,8 @@ export class UiScroll extends UiNodeComponent implements FlexScrollStyle {
     public scrollbar: UiScrollbarMode = "auto";
     public trackColor: TextColor = TextColor.BRIGHT_BLACK;
     public thumbColor: TextColor = TextColor.WHITE;
+    public virtualContentWidth: number | undefined = undefined;
+    public virtualContentHeight: number | undefined = undefined;
     public contentWidth = 0;
     public contentHeight = 0;
     public verticalTrackX = 0;

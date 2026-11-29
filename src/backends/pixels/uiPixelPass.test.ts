@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
+import {System, Unchanged} from "../../engine/core";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
@@ -41,6 +42,10 @@ import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
 import {builtInUiTheme} from "../../engine/ui/uiTheme";
 import {UiTooltip} from "../../engine/ui/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
+import {UiList} from "../../engine/ui/uiList";
+import {UiListRow} from "../../engine/ui/uiListRow";
+import {selectListRows} from "../../engine/ui/uiListSelecting";
+import {UI_LIST_SYSTEMS} from "../../engine/ui/uiListSystems";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
@@ -678,5 +683,52 @@ describe("UiPixelPassSystem modals and tooltips", () => {
         const style = builtInUiTheme().tooltip;
         const backgroundRgb = resolveTextColorRgb(style.background, BACKGROUND_RGB), foregroundRgb = resolveTextColorRgb(style.foreground, BACKGROUND_RGB);
         expect(glyphMatchesFont(presenter.lastFrame!, "O", TIP_TEXT_COLUMN * UNIT_WIDTH_PX, TIP_ROW * UNIT_HEIGHT_PX, foregroundRgb, backgroundRgb)).toBe(true);
+    });
+});
+
+class RowNumberFillSystem extends System {
+    private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
+
+    onUpdate() {
+        this._rows.stream({read: {row: UiListRow}, write: {text: UiText}}, {filterLastUpdated: this.lastUpdateStamp}).consume(({row, text}) => {
+            const label = `row ${row.index}`;
+            if (text.text === label) return Unchanged;
+            text.text = label;
+            return undefined;
+        });
+    }
+}
+
+describe("UiPixelPassSystem lists", () => {
+    const LIST_WIDTH = 12;
+    const LIST_HEIGHT = 5;
+    const LIST_ROWS = 50;
+    const FIRST_SHOWN = 10;
+    const SELECTED = 12;
+    const LABEL_COLUMN = 1;
+
+    test("a scrolled list draws its window of rows, the selected cursor row over the focused selection colour", () => {
+        const presenter = new MemoryPixelPresenter(SIZE);
+        const world = new World({platform: new MemoryPlatform()});
+        installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
+        world.getOrCreateSystem(RowNumberFillSystem);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: LIST_HEIGHT});
+        const list = em.createEntity("names", [uiScale(1), Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        selectListRows(world, list, [SELECTED]);
+        em.getComponent<UiScroll>(list, UiScroll)!.scrollY = FIRST_SHOWN;
+        world.resources.getOrCreate(UiFocus).focus(list);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        const frame = presenter.lastFrame!;
+        const style = builtInUiTheme().list;
+        const selectedRgb = resolveTextColorRgb(style.focusedSelectedRowBackground, BACKGROUND_RGB);
+        const cursorRgb = resolveTextColorRgb(style.cursorRowForeground, BACKGROUND_RGB);
+        const selectedTop = (SELECTED - FIRST_SHOWN) * UNIT_HEIGHT_PX;
+        expect(glyphMatchesFont(frame, "r", LABEL_COLUMN * UNIT_WIDTH_PX, selectedTop, cursorRgb, selectedRgb)).toBe(true);
+        expect(rgbsIn(frame, 0, 0, UNIT_WIDTH_PX, UNIT_HEIGHT_PX)).toEqual(new Set([BACKGROUND_RGB]));
+        expect(rgbsIn(frame, 0, selectedTop, UNIT_WIDTH_PX, selectedTop + UNIT_HEIGHT_PX)).toEqual(new Set([selectedRgb]));
     });
 });

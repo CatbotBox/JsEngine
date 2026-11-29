@@ -45,6 +45,8 @@ const CASES: readonly HashCase[] = [
     {demo: "2d", backend: "pixels"},
     {demo: "3d", backend: "cells"},
     {demo: "3d", backend: "pixels"},
+    {demo: "widgets", backend: "cells"},
+    {demo: "widgets", backend: "pixels"},
 ];
 
 interface SegmentResult {

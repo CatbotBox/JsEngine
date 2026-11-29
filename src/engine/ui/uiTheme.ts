@@ -1,6 +1,7 @@
 import {Resource} from "../core";
 import {UiButtonStyle} from "./uiButtonStyle";
 import {UiDropdownStyle} from "./uiDropdownStyle";
+import {UiListStyle} from "./uiListStyle";
 import {UiModalStyle} from "./uiModalStyle";
 import {UiSliderStyle} from "./uiSliderStyle";
 import {UiToggleStyle} from "./uiToggleStyle";
@@ -15,6 +16,7 @@ export class UiTheme extends Resource {
     public dropdown = new UiDropdownStyle();
     public modal = new UiModalStyle();
     public tooltip = new UiTooltipStyle();
+    public list = new UiListStyle();
 }
 
 let builtInTheme: UiTheme | undefined;

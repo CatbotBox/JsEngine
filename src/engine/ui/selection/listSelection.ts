@@ -8,6 +8,11 @@ export interface SelectionModifiers {
     readonly extend: boolean;
 }
 
+export interface SelectableRows<T> {
+    indexOf(item: T): number;
+    slice(start: number, end: number): T[];
+}
+
 export const PLAIN_CLICK: SelectionModifiers = {toggle: false, extend: false};
 
 export function emptyListSelection<T>(): ListSelection<T> {
@@ -18,14 +23,15 @@ export function selectionModifiersOf(event: {readonly ctrlKey: boolean, readonly
     return {toggle: event.ctrlKey || event.metaKey, extend: event.shiftKey};
 }
 
-export function clickedSelection<T>(visible: readonly T[], current: ListSelection<T>, clicked: T, modifiers: SelectionModifiers): ListSelection<T> {
+export function clickedSelection<T>(visible: SelectableRows<T>, current: ListSelection<T>, clicked: T, modifiers: SelectionModifiers): ListSelection<T> {
     const anchor = current.anchor;
     if (modifiers.extend && anchor !== undefined) {
         const from = visible.indexOf(anchor);
         const to = visible.indexOf(clicked);
         if (from >= 0 && to >= 0) {
             const range = visible.slice(Math.min(from, to), Math.max(from, to) + 1);
-            const base = modifiers.toggle ? current.selected.filter(selected => !range.includes(selected)) : [];
+            const inRange = new Set(range);
+            const base = modifiers.toggle ? current.selected.filter(selected => !inRange.has(selected)) : [];
             return {selected: [...base, ...(from <= to ? range : range.reverse())], anchor};
         }
     }

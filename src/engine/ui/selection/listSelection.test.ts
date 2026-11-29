@@ -1,4 +1,4 @@
-import {describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../testing/harness";
 import {clickedSelection, emptyListSelection, PLAIN_CLICK, retainedSelection, selectionModifiersOf} from "./listSelection";
 import type {ListSelection} from "./listSelection";
 
