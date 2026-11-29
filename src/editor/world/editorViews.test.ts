@@ -8,6 +8,7 @@ import {ScreenSize} from "../../engine/rendering/screenSize";
 import {HudElement} from "../../engine/rendering/hudElement";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
+import {SphereCollider} from "../../engine/physics/sphereCollider";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {EditorOnly, parseSceneDocument} from "../../engine/scene";
@@ -220,6 +221,20 @@ describe("editor views", () => {
         const [placed] = info.bounds;
         expect(rounded(placed.pivot)).toEqual([10, 1, 0]);
         expect(rounded(placed.rotation)).toEqual(rounded(quarterTurn));
+    });
+
+    test("view info carries the world collider shapes of the requested entities", async () => {
+        const scene = {} as Scene2d;
+        let ball = 0 as Entity;
+        const harnessed = editorWorld(world => {
+            scene2d(world, scene);
+            ball = world.entityManager.createEntity("ball", [new LocalPosition(4, 1, 0), new LocalToWorld(), new SphereCollider(2)]);
+            world.entityManager.createEntity("other ball", [new LocalPosition(), new LocalToWorld(), new SphereCollider(1)]);
+        });
+        expect(await framesPass(harnessed)).toBe(true);
+        const info = await ask(harnessed, {op: "getViewInfo", view: "game", entities: [ball, scene.small]});
+        expect(info.colliders).toEqual([{kind: "sphere", entity: ball, trigger: false, center: [4, 1, 0], radius: 2}]);
+        expect((await ask(harnessed, {op: "getViewInfo", view: "game"})).colliders).toEqual([]);
     });
 
     test("2D picking returns the boxes under the point, nearest z then smallest first, skipping HUD and disabled entities", async () => {

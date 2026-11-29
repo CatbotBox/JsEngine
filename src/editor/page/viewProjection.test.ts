@@ -3,6 +3,7 @@ import {identityMat4, orthographicWorldToScreen, perspectiveWorldToScreen} from 
 import {
     amountAlongScreenAxis,
     distanceToSegmentPx,
+    MIN_PROJECTED_W,
     layoutRectOf,
     overlayPointOf,
     overlayScaleOf,
@@ -11,6 +12,7 @@ import {
     projectedBoundsRect,
     projectedBoxEdges,
     projectPoint,
+    projectSegment,
     screenAxisPx,
     screenPointOf,
     viewAxisOf,
@@ -64,6 +66,25 @@ describe("projecting through worldToScreen", () => {
         expect(partial.right).toBeCloseTo(44, DIGITS);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, 5], [1, 1, 6]).length).toBe(12);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, -5], [1, 1, 6]).length).toBe(4);
+    });
+
+    test("a segment in front projects both ends as points do", () => {
+        const segment = projectSegment(PERSPECTIVE.worldToScreen, [1, 2, 5], [-3, 1, 8])!;
+        const from = projectPoint(PERSPECTIVE.worldToScreen, [1, 2, 5]);
+        const to = projectPoint(PERSPECTIVE.worldToScreen, [-3, 1, 8]);
+        expect(segment).toEqual({from: {x: from.x, y: from.y}, to: {x: to.x, y: to.y}});
+    });
+
+    test("a segment crossing behind the camera is cut at the near plane, and one wholly behind is absent", () => {
+        const segment = projectSegment(PERSPECTIVE.worldToScreen, [1, 0, 10], [1, 0, -10])!;
+        const from = projectPoint(PERSPECTIVE.worldToScreen, [1, 0, 10]);
+        const nearPoint = projectPoint(PERSPECTIVE.worldToScreen, [1, 0, MIN_PROJECTED_W]);
+        expect(segment.from.x).toBeCloseTo(from.x, DIGITS);
+        expect(segment.to.x / nearPoint.x).toBeCloseTo(1, DIGITS);
+        expect(segment.to.y).toBeCloseTo(nearPoint.y, DIGITS);
+        const reversed = projectSegment(PERSPECTIVE.worldToScreen, [1, 0, -10], [1, 0, 10])!;
+        expect(reversed.from.x / nearPoint.x).toBeCloseTo(1, DIGITS);
+        expect(projectSegment(PERSPECTIVE.worldToScreen, [1, 0, -1], [-1, 0, -10])).toBeUndefined();
     });
 });
 
