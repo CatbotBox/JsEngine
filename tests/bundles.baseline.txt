@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 253 modules, 297164 bytes minified
+demo/2d terminal cells main: 259 modules, 305233 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.terminal.ts
@@ -86,8 +86,14 @@ demo/2d terminal cells main: 253 modules, 297164 bytes minified
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/requireDebugWorld.ts
   src/engine/debugging/table.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -286,7 +292,7 @@ demo/2d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 249 modules, 288391 bytes minified
+demo/2d web cells worker: 255 modules, 296441 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-cells.worker.ts
@@ -371,8 +377,14 @@ demo/2d web cells worker: 249 modules, 288391 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -556,7 +568,7 @@ demo/2d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 251 modules, 288112 bytes minified
+demo/2d web pixels worker: 257 modules, 296162 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-pixels.worker.ts
   demo/2d/generated/schemas.pixels.ts
@@ -642,8 +654,14 @@ demo/2d web pixels worker: 251 modules, 288112 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -828,7 +846,7 @@ demo/2d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 280 modules, 339028 bytes minified
+demo/2d web gpu worker: 286 modules, 347078 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-gpu.worker.ts
   demo/2d/generated/schemas.gpu.ts
@@ -940,8 +958,14 @@ demo/2d web gpu worker: 280 modules, 339028 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -2720,7 +2744,7 @@ demo/3d web gpu worker: 409 modules, 555117 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 416 modules, 465904 bytes minified
+demo/swarm terminal cells main: 423 modules, 473661 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.terminal.ts
   demo/swarm/generated/schemas.cells.ts
@@ -2808,8 +2832,15 @@ demo/swarm terminal cells main: 416 modules, 465904 bytes minified
   src/engine/debugging/consoleOverride.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
+  src/engine/input/actionAxis.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3170,7 +3201,7 @@ demo/swarm web cells page: 21 modules, 31653 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 412 modules, 457086 bytes minified
+demo/swarm web cells worker: 419 modules, 464828 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-cells.worker.ts
   demo/swarm/generated/schemas.cells.ts
@@ -3256,8 +3287,15 @@ demo/swarm web cells worker: 412 modules, 457086 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/actionAxis.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3603,7 +3641,7 @@ demo/swarm web pixels page: 19 modules, 23774 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 415 modules, 457366 bytes minified
+demo/swarm web pixels worker: 422 modules, 465104 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-pixels.worker.ts
   demo/swarm/generated/schemas.pixels.ts
@@ -3691,8 +3729,15 @@ demo/swarm web pixels worker: 415 modules, 457366 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/actionAxis.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -4039,7 +4084,7 @@ demo/swarm web gpu page: 19 modules, 23287 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 445 modules, 508591 bytes minified
+demo/swarm web gpu worker: 452 modules, 516329 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-gpu.worker.ts
   demo/swarm/generated/schemas.gpu.ts
@@ -4153,8 +4198,15 @@ demo/swarm web gpu worker: 445 modules, 508591 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/actionAxis.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
