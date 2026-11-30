@@ -28,6 +28,10 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             files at the current version and lists them; --check lists them and fails instead of writing
   link      [--project <dir>]                   points the project's package.json at this checkout's engine packages
             (link:), writes a tsconfig.json if it has none and runs bun install
+  import    aseprite <json> [--project <dir>] [--out <path>] [--force]
+            writes a .spriteanim.json from a sprite sheet JSON Aseprite exported (its frame tags become clips);
+            <json> and --out resolve from the current folder and lie inside the project; without --out it goes
+            next to the JSON as <json stem>.spriteanim.json; --force overwrites an existing file
   toolchain-server                              answers editor build and generate requests, one JSON line each on stdin,
             with one reply record each on stdout, from a warm generator until stdin closes (the editor's project server runs it)
   help

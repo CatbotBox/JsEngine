@@ -23,6 +23,7 @@ import {
 } from "./simulation";
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {ShipConfig} from "./config";
+import {playShootSound} from "./sounds";
 
 const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
@@ -132,5 +133,6 @@ export class ShipWeaponSystem extends System {
         const position = bullet.rootComponent(LocalPosition);
         position.x = state.shipX;
         position.y = state.shipY;
+        playShootSound(this.world);
     }
 }

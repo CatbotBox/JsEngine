@@ -4,6 +4,11 @@ import type {ProjectSources} from "./projectSources";
 export const GENERATED_LINE_BREAK = "\r\n";
 export const GENERATED_INDENT = "    ";
 
+export interface ModuleExport {
+    readonly entryPoint: string;
+    readonly name: string;
+}
+
 export interface ModuleImport {
     readonly names: readonly string[];
     readonly module: string;

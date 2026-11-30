@@ -3,6 +3,7 @@ import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {inflate} from "../../engine/rendering/3d";
+import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {SceneDocument} from "../../engine/scene";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
@@ -15,6 +16,12 @@ const SMALL_STRIP_TRIANGLES = 1;
 const BIG_STRIP_TRIANGLES = 400;
 const ROOT_ENTITY_ID = 1;
 const ON_DEMAND_BYTES = 4096;
+const SHEET_BYTES = ON_DEMAND_BYTES + 1;
+const FRAME_SIZE = 8;
+const FRAME_MS = 100;
+const ANIMATION_PATH = "anim/coin.spriteanim.json";
+const SHEET_PATH = "sprites/coin.png";
+const COIN_PREFAB_PATH = "prefabs/coin.prefab.json";
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
 
 interface ModelFixture {
@@ -70,6 +77,43 @@ function flagsOf(manifest: ProjectAssetManifest): Readonly<Record<string, string
     return Object.fromEntries(manifest.files.map(file => [file.path, file.statOnly === true ? "stat-only" : file.lazy === true ? "lazy" : "up front"]));
 }
 
+function animatedCoin(): SceneDocument {
+    return {
+        format: SCENE_DOCUMENT_FORMAT,
+        version: SCENE_DOCUMENT_VERSION,
+        entities: [{
+            id: ROOT_ENTITY_ID,
+            name: "coin",
+            enabled: true,
+            components: {
+                Sprite: {image: null, tint: "#ffffff", opacity: 1},
+                SpriteAnimator: {animation: {path: ANIMATION_PATH}, clip: "", speed: 1, playing: true, timeMs: 0},
+            },
+        }],
+    };
+}
+
+function coinAnimationText(): string {
+    return JSON.stringify({
+        format: SPRITE_ANIMATION_FILE_FORMAT,
+        version: SPRITE_ANIMATION_FILE_VERSION,
+        source: {sheet: SHEET_PATH, frameWidth: FRAME_SIZE, frameHeight: FRAME_SIZE},
+        clips: [{name: "spin", frames: [0, 1], frameMs: FRAME_MS, loop: "Loop"}],
+    });
+}
+
+function withAnimatedCoin(documentPath: string, animationText: string, run: (root: string) => void): void {
+    const root = mkdtempSync(join(tmpdir(), "jsengine-assets-"));
+    try {
+        writeProjectFile(root, documentPath, JSON.stringify(animatedCoin()));
+        writeProjectFile(root, ANIMATION_PATH, animationText);
+        writeProjectFile(root, SHEET_PATH, "x".repeat(SHEET_BYTES));
+        run(root);
+    } finally {
+        rmSync(root, {recursive: true, force: true});
+    }
+}
+
 function withModels(run: (root: string) => void): void {
     const root = mkdtempSync(join(tmpdir(), "jsengine-assets-"));
     try {
@@ -115,6 +159,35 @@ describe("buildProjectAssetManifest", () => {
         withModels(root => {
             writeProjectFile(root, "scenes/main.scene.json", JSON.stringify(modelPrefab(BIG)));
             expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES))[`${PROJECT_DIRECTORY}/.meshcache/big.obj.meshcache`]).toBe("up front");
+        });
+    });
+
+    test("a sprite animation a scene names brings the sheet it names, both fetched up front", () => {
+        withAnimatedCoin("scenes/main.scene.json", coinAnimationText(), root => {
+            expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES))).toEqual({
+                [`${PROJECT_DIRECTORY}/${ANIMATION_PATH}`]: "up front",
+                [`${PROJECT_DIRECTORY}/${SHEET_PATH}`]: "up front",
+            });
+        });
+    });
+
+    test("a sprite animation only an on-demand prefab names is fetched with that prefab, sheet included", () => {
+        withAnimatedCoin(COIN_PREFAB_PATH, coinAnimationText(), root => {
+            const manifest = buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES);
+            expect(flagsOf(manifest)).toEqual({
+                [`${PROJECT_DIRECTORY}/${ANIMATION_PATH}`]: "lazy",
+                [`${PROJECT_DIRECTORY}/${SHEET_PATH}`]: "lazy",
+            });
+            expect(manifest.prefabs.map(prefab => [prefab.path, prefab.files])).toEqual([
+                [COIN_PREFAB_PATH, [`${PROJECT_DIRECTORY}/${ANIMATION_PATH}`, `${PROJECT_DIRECTORY}/${SHEET_PATH}`]],
+            ]);
+        });
+    });
+
+    test("a sprite animation it cannot read fails the build naming the file", () => {
+        withAnimatedCoin("scenes/main.scene.json", JSON.stringify({format: SPRITE_ANIMATION_FILE_FORMAT, version: SPRITE_ANIMATION_FILE_VERSION}), root => {
+            expect(() => buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry()))
+                .toThrow(`could not read the files that ${PROJECT_DIRECTORY}/${ANIMATION_PATH} names: `);
         });
     });
 

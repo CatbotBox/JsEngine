@@ -2,7 +2,7 @@ import * as ts from "typescript";
 import {PROJECT_MANIFEST_FILE, SCHEMAS_MANIFEST_KEY} from "../../engine/project/projectManifest";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {ENGINE_ASSET_TYPES} from "../../engine/scene/assetTypes";
+import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import {STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
 import {
     GENERATED_SCHEMAS_EXPORT,
@@ -114,7 +114,8 @@ export interface GeneratedProjectSchemas {
     readonly warnings: readonly string[];
 }
 
-const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = ENGINE_ASSET_TYPES.map(type => [type.valueName, {kind: "asset", assetType: type.name}]);
+const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = ENGINE_SCHEMAS.flatMap((entry): (readonly [string, GeneratedType])[] =>
+    entry.kind === "assetType" ? [[entry.type.valueName, {kind: "asset", assetType: entry.type.name}]] : []);
 
 const ENGINE_NAMED_TYPES: ReadonlyMap<string, GeneratedType> = new Map<string, GeneratedType>([
     ["Int", {kind: "integer"}],

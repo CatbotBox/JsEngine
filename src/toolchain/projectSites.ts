@@ -9,7 +9,7 @@ import {REPO_ROOT, repoRelative} from "./repoPaths";
 
 const PROJECT_QUERY_PARAMETER = "project";
 const PROJECT_PATH_SEPARATOR = "/";
-const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets"];
+const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio"];
 const SITE_FOLDER_SEPARATOR = "/";
 
 export function sampleProjectPaths(): string[] {

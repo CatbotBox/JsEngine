@@ -6,6 +6,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
+import {asFloat32Array} from "@jsengine/engine/math";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
 import {Bullet, Enemy, Ship, Spark} from "./components";
@@ -14,6 +15,7 @@ import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab} from "./simulation";
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
+import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const DEFEATED_HIT_POINTS = 0;
@@ -50,11 +52,22 @@ function spriteOf(world: World, entity: Entity): Sprite | undefined {
     return world.entityManager.getComponent<Sprite>(entity, Sprite);
 }
 
+function spawnExplosionAtEntity(buffer: EntityCommandBuffer, world: World, entity: Entity): void {
+    const localToWorld = world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld);
+    if (localToWorld === undefined) return;
+    const matrix = asFloat32Array(localToWorld.matrix);
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "explosion.prefab");
+    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
+    position.x = matrix[MAT4_TRANSLATION_X];
+    position.y = matrix[MAT4_TRANSLATION_Y];
+}
+
 // Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
 function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
     enemy.hitPoints = DEFEATED_HIT_POINTS;
     const sprite = spriteOf(world, entity);
     if (sprite !== undefined) sprite.opacity = HIDDEN_OPACITY;
+    spawnExplosionAtEntity(buffer, world, entity);
     buffer.destroyEntity(entity);
 }
 
@@ -83,6 +96,7 @@ export class SparkFadeSystem extends System {
 
 export class BulletHitSystem extends System {
     private _bullets = this.createEntityQuery([Bullet, SphereCollider, LocalToWorld]);
+    private _hitsThisFrame = 0;
 
     override priority(): number {
         return BULLET_HIT_PRIORITY;
@@ -100,6 +114,7 @@ export class BulletHitSystem extends System {
         if (state.phase !== SwarmPhase.Playing) return;
         const physics = this.world.resources.get(PhysicsWorld);
         const buffer = commandBufferOf(this.world);
+        this._hitsThisFrame = 0;
         this._bullets.stream({read: {collider: SphereCollider, localToWorld: LocalToWorld}, write: {bullet: Bullet}}).consumeSpans(({start, end, cols, stores, entities}) => {
             const radii = cols.collider!, matrices = cols.localToWorld!, bullets = stores.bullet!;
             for (let i = start; i < end; i++) {
@@ -111,6 +126,7 @@ export class BulletHitSystem extends System {
                 if (bullet.remainingDamage <= 0) buffer.destroyEntity(entities[i]);
             }
         });
+        playHitSounds(this.world, this._hitsThisFrame);
     }
 
     private damageTouching(state: SwarmState, buffer: EntityCommandBuffer, physics: PhysicsWorld, bullet: Bullet, touching: number): void {
@@ -122,6 +138,7 @@ export class BulletHitSystem extends System {
             const dealt = Math.min(bullet.remainingDamage, enemy.hitPoints);
             enemy.hitPoints -= dealt;
             bullet.remainingDamage -= dealt;
+            this._hitsThisFrame++;
             if (enemy.hitPoints > 0) {
                 const sprite = spriteOf(this.world, entity);
                 if (sprite !== undefined) sprite.tint = enemy.woundedTint;
@@ -152,6 +169,7 @@ export class BombSystem extends System {
         if (state.phase !== SwarmPhase.Playing || state.bombs <= 0) return;
         if (!this.world.resources.get(Input).actionPressed(this._actions.Bomb)) return;
         state.bombs--;
+        playBombSound(this.world);
         const config = this.world.resources.get(SwarmConfig);
         const radius = config.bomb.radiusUnits;
         const physics = this.world.resources.get(PhysicsWorld);
@@ -210,6 +228,7 @@ export class ShipContactSystem extends System {
             return;
         }
         state.phase = SwarmPhase.GameOver;
+        playGameOverSound(this.world);
         spawnSparks(buffer, this.world, sparks, state.shipX, state.shipY, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
     }
 }
