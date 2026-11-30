@@ -11,11 +11,27 @@ import type {InputActionDefinition} from "./inputMap";
 import {InputSystem} from "./inputSystem";
 import {Key, keyForCharacter} from "./key";
 import {PointerButton} from "./pointerButton";
-import {isInputEvent, NO_MODIFIERS} from "./inputEvent";
-import type {InputEvent, KeyDownEvent, KeyUpEvent, PointerDownEvent, PointerUpEvent} from "./inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent, NO_MODIFIERS} from "./inputEvent";
+import type {
+    GamepadAxisEvent,
+    GamepadButtonEvent,
+    GamepadConnectedEvent,
+    InputEvent,
+    KeyDownEvent,
+    KeyUpEvent,
+    PointerDownEvent,
+    PointerUpEvent,
+} from "./inputEvent";
+import {GamepadAxis} from "./gamepadAxis";
+import {GamepadButton} from "./gamepadButton";
 
 const NOT_REPEATED = false;
 const REPEATED = true;
+
+const PAD_CONNECTED: GamepadConnectedEvent = {type: "gamepadConnected", pad: 0, id: "pad", standardMapping: true};
+const PAD_BUTTON: GamepadButtonEvent = {type: "gamepadButton", pad: 0, button: GamepadButton.RightTrigger, pressed: true, value: 0.75};
+const PAD_AXIS: GamepadAxisEvent = {type: "gamepadAxis", pad: 0, axis: GamepadAxis.LeftY, value: 0.5};
+const GAMEPAD_EVENTS: readonly InputEvent[] = [PAD_CONNECTED, PAD_BUTTON, PAD_AXIS, {type: "gamepadDisconnected", pad: 0}];
 
 function keyDown(key: Key, repeat: boolean = NOT_REPEATED): KeyDownEvent {
     return {type: "keyDown", key, repeat, ...NO_MODIFIERS};
@@ -411,5 +427,39 @@ describe("isInputEvent", () => {
         expect(isInputEvent({type: "toString"})).toBe(false);
         expect(isInputEvent(null)).toBe(false);
         expect(isInputEvent("keyDown")).toBe(false);
+    });
+
+    test("accepts gamepad events and rejects out-of-range or non-integer indices, bad values and missing fields", () => {
+        const valid: InputEvent[] = [...GAMEPAD_EVENTS, {...PAD_BUTTON, pad: GAMEPAD_SLOT_LIMIT - 1, button: CHROMIUM_GAMEPAD_BUTTON_LIMIT - 1, value: 0}];
+        expect(valid.every(isInputEvent)).toBe(true);
+        expect(isInputEvent({...PAD_AXIS, axis: CHROMIUM_GAMEPAD_AXIS_LIMIT - 1, value: -1})).toBe(true);
+
+        expect(isInputEvent({...PAD_CONNECTED, pad: GAMEPAD_SLOT_LIMIT})).toBe(false);
+        expect(isInputEvent({...PAD_CONNECTED, pad: -1})).toBe(false);
+        expect(isInputEvent({...PAD_CONNECTED, pad: 0.5})).toBe(false);
+        expect(isInputEvent({...PAD_CONNECTED, id: 3})).toBe(false);
+        expect(isInputEvent({type: "gamepadConnected", pad: 0, id: "pad"})).toBe(false);
+        expect(isInputEvent({type: "gamepadDisconnected"})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, button: CHROMIUM_GAMEPAD_BUTTON_LIMIT})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, button: 1.5})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, value: Number.NaN})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, value: 1.5})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, value: -0.5})).toBe(false);
+        expect(isInputEvent({...PAD_BUTTON, pressed: 1})).toBe(false);
+        expect(isInputEvent({type: "gamepadButton", pad: 0, button: GamepadButton.South, value: 1})).toBe(false);
+        expect(isInputEvent({...PAD_AXIS, axis: CHROMIUM_GAMEPAD_AXIS_LIMIT})).toBe(false);
+        expect(isInputEvent({...PAD_AXIS, axis: -1})).toBe(false);
+        expect(isInputEvent({...PAD_AXIS, value: -1.5})).toBe(false);
+        expect(isInputEvent({...PAD_AXIS, value: Number.POSITIVE_INFINITY})).toBe(false);
+        expect(isInputEvent({type: "gamepadAxis", pad: 0, axis: GamepadAxis.LeftX})).toBe(false);
+    });
+});
+
+describe("Input gamepad events", () => {
+    test("pass through events in order and touch no key or button state", () => {
+        const input = new Input();
+        const events: InputEvent[] = [...GAMEPAD_EVENTS, keyDown(Key.A)];
+        expect(frame(input, ...events)).toEqual(events);
+        expect([input.keyHeld(Key.A), input.buttonHeld(PointerButton.Left)]).toEqual([true, false]);
     });
 });

@@ -36,6 +36,7 @@ import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
+import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
     readonly entryPoint: string;
@@ -72,6 +73,7 @@ export interface CatalogImageDecoder {
 export interface CatalogSystemList {
     readonly source: SourceExport;
     readonly broughtBy: readonly string[];
+    readonly broughtByClasses?: readonly string[];
 }
 
 interface SourceModule {
@@ -82,6 +84,7 @@ interface SourceModule {
 interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
+    readonly broughtByClasses?: readonly AnyCtor[];
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -128,6 +131,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/input", exports: input},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -165,6 +169,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
+    {systems: input.GAMEPAD_SYSTEMS, broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY], broughtByClasses: [input.Gamepads]},
 ];
 
 const NAMED_BY_CODE = true;
@@ -268,9 +273,17 @@ function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
     return schema.name;
 }
 
+function engineClassNameOf(ctor: AnyCtor, listLabel: string): string {
+    sourceExportOf(ENGINE_SCHEMA_MODULES, ctor, `the class ${ctor.name}, which brings ${listLabel}`);
+    return ctor.name;
+}
+
 function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
-    return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const classes = rule.broughtByClasses ?? [];
+    if (classes.length === 0) return list;
+    return {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
 }
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);

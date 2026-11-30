@@ -11,6 +11,10 @@ export type {
     ClipboardCommand,
     ClipboardCommandEvent,
     FocusChangeEvent,
+    GamepadAxisEvent,
+    GamepadButtonEvent,
+    GamepadConnectedEvent,
+    GamepadDisconnectedEvent,
     InputEvent,
     InputEventSink,
     InputEventType,
@@ -26,4 +30,11 @@ export type {
     TextTypedEvent,
     WheelScrollEvent,
 } from "./inputEvent"
-export {INPUT_MAP_SCHEMA_ENTRY} from "./schemas"
+export {GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY} from "./schemas"
+export {ANY_PAD, Gamepads} from "./gamepads"
+export {GamepadSettings} from "./gamepadSettings"
+export {GamepadButton} from "./gamepadButton"
+export {GamepadAxis, GamepadStick} from "./gamepadAxis"
+export {GamepadInputSystem} from "./gamepadInputSystem"
+export {GAMEPAD_SYSTEMS} from "./gamepadSystems"
+export {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent"
