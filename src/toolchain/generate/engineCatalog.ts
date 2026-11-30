@@ -290,6 +290,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: animation.TWEEN_SPRITE_OPACITY_SYSTEMS,
         broughtBy: [animation.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY],
     },
+    {
+        systems: animation.TWEEN_UI_OFFSET_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_OFFSET_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY],
+    },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [

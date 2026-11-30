@@ -92,6 +92,9 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/animation", name: "TWEEN_ROTATION_SYSTEMS"}, broughtBy: ["TweenRotation"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_TINT_SYSTEMS"}, broughtBy: ["TweenSpriteTint"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_OPACITY_SYSTEMS"}, broughtBy: ["TweenSpriteOpacity"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_OFFSET_SYSTEMS"}, broughtBy: ["TweenUiOffset"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_IMAGE_OPACITY_SYSTEMS"}, broughtBy: ["TweenUiImageOpacity"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_IMAGE_TINT_SYSTEMS"}, broughtBy: ["TweenUiImageTint"]},
         ]);
     });
 

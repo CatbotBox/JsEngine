@@ -16,9 +16,15 @@ import {TweenSpriteOpacity} from "../animation/tweenSpriteOpacity";
 import {TweenSpriteOpacityCurve} from "../animation/tweenSpriteOpacityCurve";
 import {TweenSpriteTint} from "../animation/tweenSpriteTint";
 import {TweenSpriteTintCurve} from "../animation/tweenSpriteTintCurve";
+import {TweenUiImageOpacity} from "../animation/tweenUiImageOpacity";
+import {TweenUiImageOpacityCurve} from "../animation/tweenUiImageOpacityCurve";
+import {TweenUiImageTint} from "../animation/tweenUiImageTint";
+import {TweenUiImageTintCurve} from "../animation/tweenUiImageTintCurve";
+import {TweenUiOffset} from "../animation/tweenUiOffset";
+import {TweenUiOffsetCurve} from "../animation/tweenUiOffsetCurve";
 import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
 import type {Entity} from "../core";
-import {Vec, Vec3, Vec4} from "../math/types/vec";
+import {Vec, Vec2, Vec3, Vec4} from "../math/types/vec";
 import {Quaternions} from "../math/quaternions";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -231,11 +237,29 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     tweenSpriteOpacity.loop = LoopMode.Loop;
     tweenSpriteOpacity.durationMs = 600;
     tweenSpriteOpacity.onComplete = TweenEnd.Keep;
+    const tweenUiOffset = new TweenUiOffset();
+    tweenUiOffset.fromCurrent = false;
+    Vec.copy(tweenUiOffset.from, Vec2.alloc(-3, 1.5));
+    Vec.copy(tweenUiOffset.to, Vec2.alloc(12, -6));
+    tweenUiOffset.ease = Ease.Curve;
+    tweenUiOffset.loop = LoopMode.PingPong;
+    const tweenUiImageOpacity = new TweenUiImageOpacity();
+    tweenUiImageOpacity.from = 0.75;
+    tweenUiImageOpacity.to = 0.125;
+    tweenUiImageOpacity.delayMs = 300;
+    tweenUiImageOpacity.onComplete = TweenEnd.DestroyEntity;
+    const tweenUiImageTint = new TweenUiImageTint();
+    tweenUiImageTint.to = 0x3366CC;
+    tweenUiImageTint.ease = Ease.QuadInOut;
+    tweenUiImageTint.speed = 0.5;
+    tweenUiImageTint.finished = true;
     const settle = new EaseCurve(SETTLE_CURVE_KEYS);
     em.addComponents(root, [
         tweenPosition, tweenScale, tweenRotation, tweenSpriteTint, tweenSpriteOpacity,
         new TweenPositionCurve(new EaseCurve(HOP_CURVE_KEYS, CURVE_PATH)), new TweenScaleCurve(settle), new TweenRotationCurve(settle),
         new TweenSpriteTintCurve(new EaseCurve([{time: 0.25, value: 0.5, inTangent: 0, outTangent: 0}])), new TweenSpriteOpacityCurve(),
+        tweenUiOffset, tweenUiImageOpacity, tweenUiImageTint,
+        new TweenUiOffsetCurve(new EaseCurve([{time: 0, value: 0, inTangent: 0, outTangent: 3}, {time: 1, value: 1, inTangent: 0.5, outTangent: 0}])), new TweenUiImageOpacityCurve(settle), new TweenUiImageTintCurve(),
     ]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);

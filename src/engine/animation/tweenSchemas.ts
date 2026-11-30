@@ -20,6 +20,12 @@ import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
 import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
 import {TweenSpriteTint} from "./tweenSpriteTint";
 import {TweenSpriteTintCurve} from "./tweenSpriteTintCurve";
+import {TweenUiImageOpacity} from "./tweenUiImageOpacity";
+import {TweenUiImageOpacityCurve} from "./tweenUiImageOpacityCurve";
+import {TweenUiImageTint} from "./tweenUiImageTint";
+import {TweenUiImageTintCurve} from "./tweenUiImageTintCurve";
+import {TweenUiOffset} from "./tweenUiOffset";
+import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 const UNIT_INTERVAL: NumberFieldBuildOptions = {min: 0, max: 1};
@@ -88,4 +94,37 @@ export const TWEEN_SPRITE_TINT_CURVE_SCHEMA_ENTRY: SchemaEntry = {
 export const TWEEN_SPRITE_OPACITY_CURVE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => tweenCurveSchema(TweenSpriteOpacityCurve, "TweenSpriteOpacityCurve"),
+};
+
+export const TWEEN_UI_OFFSET_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => withTweenTimingFields(componentSchema(TweenUiOffset, "TweenUiOffset").vec2("from").vec2("to"))
+        .category(ENGINE_COMPONENT_CATEGORIES.animation).build(),
+};
+
+export const TWEEN_UI_IMAGE_OPACITY_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => withTweenTimingFields(componentSchema(TweenUiImageOpacity, "TweenUiImageOpacity").number("from", UNIT_INTERVAL).number("to", UNIT_INTERVAL))
+        .category(ENGINE_COMPONENT_CATEGORIES.animation).build(),
+};
+
+export const TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => withTweenTimingFields(componentSchema(TweenUiImageTint, "TweenUiImageTint").rgb("from").rgb("to"))
+        .category(ENGINE_COMPONENT_CATEGORIES.animation).build(),
+};
+
+export const TWEEN_UI_OFFSET_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenUiOffsetCurve, "TweenUiOffsetCurve"),
+};
+
+export const TWEEN_UI_IMAGE_OPACITY_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenUiImageOpacityCurve, "TweenUiImageOpacityCurve"),
+};
+
+export const TWEEN_UI_IMAGE_TINT_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenUiImageTintCurve, "TweenUiImageTintCurve"),
 };
