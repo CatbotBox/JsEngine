@@ -3,7 +3,15 @@ import {mirroredSpriteImageX, spriteImageRegion} from "../rendering/2d/spriteIma
 import {FrameAnimation, frameAnimationLabel, frameClipDurationMs} from "./frameAnimation";
 import type {NamedFrameClip} from "./frameAnimation";
 import type {LoopMode} from "./loopMode";
-import type {SpriteAnimationClipSource, SpriteAnimationSource, SpriteImageListSource, SpriteSheetSource} from "./spriteAnimationFile";
+import type {
+    SpriteAnimationClipSource,
+    SpriteAnimationFramesSource,
+    SpriteAnimationSource,
+    SpriteImageListSource,
+    SpriteSheetRegion,
+    SpriteSheetRegionsSource,
+    SpriteSheetSource,
+} from "./spriteAnimationFile";
 
 export const SPRITE_ANIMATION_NOUN = "sprite animation";
 
@@ -56,6 +64,27 @@ function sheetSlicer(source: SpriteSheetSource, sheet: SpriteImage, label: strin
     };
 }
 
+function isRegionInsideSheet(region: SpriteSheetRegion, sheet: SpriteImage): boolean {
+    return region.x + region.width <= sheet.sizeX && region.y + region.height <= sheet.sizeY;
+}
+
+function regionsSlicer(source: SpriteSheetRegionsSource, sheet: SpriteImage, label: string): FrameSlicer {
+    const regions = source.regions;
+    regions.forEach((region, index) => {
+        if (!isRegionInsideSheet(region, sheet)) {
+            const {x, y, width, height} = region;
+            throw new Error(`${label}: region ${index} (x ${x}, y ${y}, ${width}x${height}) lies outside the ${sheet.sizeX}x${sheet.sizeY} sheet "${source.sheet}"`);
+        }
+    });
+    return {
+        frameCount: regions.length,
+        frameAt: index => {
+            const {x, y, width, height} = regions[index];
+            return spriteImageRegion(sheet, x, y, width, height);
+        },
+    };
+}
+
 function imageListSlicer(source: SpriteImageListSource, imageAt: (path: string) => SpriteImage): FrameSlicer {
     const images = source.images.map(imageAt);
     return {frameCount: images.length, frameAt: index => images[index]};
@@ -93,11 +122,15 @@ class FrameResolver {
     }
 }
 
+function framesSlicer(frames: SpriteAnimationFramesSource, imageAt: (path: string) => SpriteImage, label: string): FrameSlicer {
+    if ("regions" in frames) return regionsSlicer(frames, imageAt(frames.sheet), label);
+    if ("sheet" in frames) return sheetSlicer(frames, imageAt(frames.sheet), label);
+    return imageListSlicer(frames, imageAt);
+}
+
 export function resolveSpriteAnimation(source: SpriteAnimationSource, imageAt: (path: string) => SpriteImage, sourcePath?: string): SpriteAnimation {
     const label = frameAnimationLabel(SPRITE_ANIMATION_NOUN, sourcePath);
-    const frames = source.source;
-    const slicer = "sheet" in frames ? sheetSlicer(frames, imageAt(frames.sheet), label) : imageListSlicer(frames, imageAt);
-    const resolver = new FrameResolver(slicer, label);
+    const resolver = new FrameResolver(framesSlicer(source.source, imageAt, label), label);
     const clips = source.clips.map(clip => new SpriteAnimationClip(clip.name, resolver.framesOf(clip), clip.frameDurationsMs, clip.loop));
     return new SpriteAnimation(clips, sourcePath);
 }

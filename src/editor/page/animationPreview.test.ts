@@ -50,6 +50,13 @@ function spriteAnimationText(sheet: string): string {
     });
 }
 
+const REGIONS_ANIMATION_TEXT = JSON.stringify({
+    format: "jsengine-sprite-animation",
+    version: 1,
+    source: {sheet: SHEET_PATH, regions: [{x: 2, y: 0, width: 1, height: 1}, {x: 0, y: 0, width: 2, height: 1}]},
+    clips: [{name: "pulse", frames: [0, 1], frameMs: WALK_FRAME_MS, loop: "Loop"}],
+});
+
 const TEXT_ANIMATION_TEXT = JSON.stringify({
     format: "jsengine-text-animation",
     version: 1,
@@ -284,6 +291,20 @@ describe("animation preview", () => {
         click(button);
         step(frames, HIT_LAST_FRAME_MS);
         expect([frameIndex(element), playback(element), frames.pending.length]).toEqual(["0", "paused", 0]);
+    });
+
+    test("a sprite animation over sheet regions shows the sheet and region count and paints each region", async () => {
+        const frames = animationFrames();
+        const {preview, element} = previewOf(new Map([[SHEET_PATH, SHEET_TEXT], [SPRITE_ANIMATION_PATH, REGIONS_ANIMATION_TEXT]]), frames);
+        preview.show(fileEntry(SPRITE_ANIMATION_PATH));
+        await settled(element);
+        const regionFacts = facts(element);
+        expect([regionFacts.get("Sheet"), regionFacts.get("Regions"), regionFacts.has("Frame size")]).toEqual([SHEET_PATH, "2", false]);
+        const canvas = hooked(element, ANIMATION_PREVIEW_HOOK);
+        expect([canvas.width, canvas.height, paintedPixel(canvas)]).toEqual([1, 1, BLUE]);
+        step(frames, 0);
+        step(frames, WALK_FRAME_MS);
+        expect([frameIndex(element), canvas.width, canvas.height, paintedPixel(canvas)]).toEqual(["1", 2, 1, [...RED, ...GREEN]]);
     });
 
     test("a text animation shows its frame rows in the preview and steps through them", async () => {

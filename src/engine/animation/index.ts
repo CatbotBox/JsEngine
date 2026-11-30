@@ -22,10 +22,14 @@ export type {
     SpriteAnimationFramesSource,
     SpriteAnimationSource,
     SpriteImageListSource,
+    SpriteSheetRegion,
+    SpriteSheetRegionsSource,
     SpriteSheetSource,
 } from "./spriteAnimationFile";
 export {clipCycleMs, clipFrameAt, isClipFinished, wrappedClipTimeMs} from "./spriteAnimationTiming";
 export {SpriteAnimator} from "./spriteAnimator";
+export {importAsepriteSpriteAnimation, isAsepriteSheetJson} from "./asepriteSpriteAnimation";
+export type {AsepriteSpriteAnimationImport} from "./asepriteSpriteAnimation";
 export type {SpriteAnimatorPlayOptions} from "./spriteAnimator";
 export {SPRITE_ANIMATION_SYSTEMS, SpriteAnimationSystem} from "./spriteAnimationSystem";
 export {SPRITE_ANIMATION_ASSET_TYPE, SPRITE_ANIMATION_ASSET_TYPE_NAME} from "./spriteAnimationAssetType";

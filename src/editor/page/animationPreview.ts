@@ -268,6 +268,7 @@ async function readSpriteImages(files: ProjectFileSystem, animationPath: string,
 
 function spriteSourceFacts(source: SpriteAnimationSource): AnimationPreviewFact[] {
     const frames = source.source;
+    if ("regions" in frames) return [["Sheet", frames.sheet], ["Regions", String(frames.regions.length)]];
     if ("sheet" in frames) return [["Sheet", frames.sheet], ["Frame size", `${frames.frameWidth} × ${frames.frameHeight}`]];
     return [["Images", String(frames.images.length)]];
 }
