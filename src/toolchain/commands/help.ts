@@ -16,7 +16,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--simulate web|window|terminal] [--backend cells|pixels|gpu]
                                                 editor only: the editor worker with that target's features and backend
             [--report json]                     the result as JSON on the last line
-  build     --report bundles [--update-baseline]  every sample project bundle against tests/bundles.baseline.txt and its target's features
+  build     --report bundles [--update-baseline]  every sample project bundle against tests/baselines/bundles.baseline.txt and its target's features
   package   --target window [--project <dir>] [--backend cells|pixels|gpu] [--no-build] [--no-zip]
             a desktop app of that project alone, named after the manifest's "name"
   generate  [--project <dir>] [--check | --print | --report json]
