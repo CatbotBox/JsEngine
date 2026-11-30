@@ -1,6 +1,6 @@
 import {MAX_MANIFOLD_POINT_PAIRS} from "../contacts/contactManifolds";
 import {INERTIA_STRIDE} from "./bodyInertia";
-import {writeArmsAndMass, velocityAlong, writeNormalCouplings} from "./contactJacobians";
+import {speedAlong, writeArmsAndMass, writeNormalCouplings} from "./contactJacobians";
 import {
     ANCHOR_A,
     ANCHOR_B,
@@ -71,11 +71,17 @@ export function prepareContacts(contacts: SolverContacts, bodies: SolverBodies, 
         const t2x = manifoldRows[mo + SECOND_TANGENT_X], t2y = manifoldRows[mo + SECOND_TANGENT_Y], t2z = manifoldRows[mo + SECOND_TANGENT_Z];
         const inverseMassSum = bodies.inverseMass[a] + bodies.inverseMass[b];
         const ia = a * INERTIA_STRIDE, ib = b * INERTIA_STRIDE;
+        const originAX = bodies.originX[a], originAY = bodies.originY[a], originAZ = bodies.originZ[a];
+        const originBX = bodies.originX[b], originBY = bodies.originY[b], originBZ = bodies.originZ[b];
+        const relativeX = bodies.velocityX[b] - bodies.velocityX[a], relativeY = bodies.velocityY[b] - bodies.velocityY[a];
+        const relativeZ = bodies.velocityZ[b] - bodies.velocityZ[a];
+        const angularAX = bodies.angularX[a], angularAY = bodies.angularY[a], angularAZ = bodies.angularZ[a];
+        const angularBX = bodies.angularX[b], angularBY = bodies.angularY[b], angularBZ = bodies.angularZ[b];
         const first = manifolds.firstPoint[m], end = first + manifolds.pointCount[m];
         for (let p = first; p < end; p++) {
             const o = p * POINT_FLOATS, px = manifolds.pointX[p], py = manifolds.pointY[p], pz = manifolds.pointZ[p];
-            const rAx = px - bodies.originX[a], rAy = py - bodies.originY[a], rAz = pz - bodies.originZ[a];
-            const rBx = px - bodies.originX[b], rBy = py - bodies.originY[b], rBz = pz - bodies.originZ[b];
+            const rAx = px - originAX, rAy = py - originAY, rAz = pz - originAZ;
+            const rBx = px - originBX, rBy = py - originBY, rBz = pz - originBZ;
             rows[o + ANCHOR_A + X] = rAx;
             rows[o + ANCHOR_A + Y] = rAy;
             rows[o + ANCHOR_A + Z] = rAz;
@@ -86,7 +92,7 @@ export function prepareContacts(contacts: SolverContacts, bodies: SolverBodies, 
             writeArmsAndMass(rows, o + FIRST_TANGENT, t1x, t1y, t1z, rAx, rAy, rAz, rBx, rBy, rBz, inertia, ia, ib, inverseMassSum);
             if (!planar) writeArmsAndMass(rows, o + SECOND_TANGENT, t2x, t2y, t2z, rAx, rAy, rAz, rBx, rBy, rBz, inertia, ia, ib, inverseMassSum);
             rows[o + BASE_SEPARATION] = -manifolds.depth[p];
-            rows[o + APPROACH] = velocityAlong(bodies, rows, o + NORMAL, a, b, nx, ny, nz);
+            rows[o + APPROACH] = speedAlong(rows, o + NORMAL, nx, ny, nz, relativeX, relativeY, relativeZ, angularAX, angularAY, angularAZ, angularBX, angularBY, angularBZ);
             rows[o + MOST_IMPULSE] = NO_IMPULSE;
             const fx = contacts.frictionX[p], fy = contacts.frictionY[p], fz = contacts.frictionZ[p];
             rows[o + NORMAL + IMPULSE] = contacts.normalImpulse[p];

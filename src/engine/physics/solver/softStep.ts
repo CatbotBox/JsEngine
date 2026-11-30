@@ -1,8 +1,9 @@
 import {Vec} from "../../math/types/vec";
 import type {PhysicsSettings} from "../physicsSettings";
+import {offsetAlong} from "./bodyDeltas";
 import type {BodyDeltas} from "./bodyDeltas";
 import {integrateDeltas, integrateVelocities} from "./bodyMotion";
-import {solveFriction, storeImpulses, warmStart} from "./contactImpulses";
+import {solveNormalsAndFriction, storeImpulses, warmStart} from "./contactImpulses";
 import {prepareContacts} from "./contactPrepare";
 import {applyRestitution} from "./contactRestitution";
 import {ANCHOR_A, ANCHOR_B, BASE_SEPARATION, POINT_FLOATS, X, Y, Z} from "./contactRows";
@@ -61,8 +62,7 @@ export class SoftStep {
     private solveContacts(contacts: SolverContacts, bodies: SolverBodies, deltas: BodyDeltas, rows: ContactRows, planar: boolean, useBias: boolean): void {
         for (let m = 0; m < contacts.count; m++) {
             this.writeBiases(contacts, bodies, deltas, rows, m, planar, useBias);
-            this.normals.solve(contacts, bodies, rows, m);
-            solveFriction(contacts, bodies, rows, m, planar);
+            solveNormalsAndFriction(contacts, bodies, rows, this.normals, m, planar);
         }
     }
 
@@ -71,12 +71,16 @@ export class SoftStep {
         const a = contacts.bodyA[m], b = contacts.bodyB[m], bodyBDynamic = bodies.isDynamic(b), bodyBMoved = bodyBDynamic || bodies.moves(b, planar);
         const softness = bodyBDynamic ? this.dynamicSoftness : this.staticSoftness;
         const nx = manifolds.normalX[m], ny = manifolds.normalY[m], nz = manifolds.normalZ[m];
+        const pax = deltas.positionX[a], pay = deltas.positionY[a], paz = deltas.positionZ[a];
+        const qax = deltas.rotationX[a], qay = deltas.rotationY[a], qaz = deltas.rotationZ[a], qaw = deltas.rotationW[a];
+        const pbx = deltas.positionX[b], pby = deltas.positionY[b], pbz = deltas.positionZ[b];
+        const qbx = deltas.rotationX[b], qby = deltas.rotationY[b], qbz = deltas.rotationZ[b], qbw = deltas.rotationW[b];
         const first = manifolds.firstPoint[m], count = manifolds.pointCount[m];
         for (let i = 0; i < count; i++) {
             const o = (first + i) * POINT_FLOATS;
             let separation = rows[o + BASE_SEPARATION] + this.slopUnits
-                - deltas.offsetAlong(a, rows[o + ANCHOR_A + X], rows[o + ANCHOR_A + Y], rows[o + ANCHOR_A + Z], nx, ny, nz);
-            if (bodyBMoved) separation += deltas.offsetAlong(b, rows[o + ANCHOR_B + X], rows[o + ANCHOR_B + Y], rows[o + ANCHOR_B + Z], nx, ny, nz);
+                - offsetAlong(pax, pay, paz, qax, qay, qaz, qaw, rows[o + ANCHOR_A + X], rows[o + ANCHOR_A + Y], rows[o + ANCHOR_A + Z], nx, ny, nz);
+            if (bodyBMoved) separation += offsetAlong(pbx, pby, pbz, qbx, qby, qbz, qbw, rows[o + ANCHOR_B + X], rows[o + ANCHOR_B + Y], rows[o + ANCHOR_B + Z], nx, ny, nz);
             if (separation > TOUCHING_SEPARATION) {
                 normals.bias[i] = separation / this.substepSeconds;
                 normals.massScale[i] = FULL_MASS;
