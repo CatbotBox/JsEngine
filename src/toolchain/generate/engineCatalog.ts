@@ -14,6 +14,7 @@ import {PIXELS_PASS_LISTS} from "../../backends/pixels/pixelsStandardPasses";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
+import * as audio from "../../engine/audio";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
@@ -88,6 +89,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -126,6 +128,7 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/physics", exports: physics},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
 ];
@@ -163,6 +166,15 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_SHORTCUT_SCHEMA_ENTRY,
             ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: audio.AUDIO_SYSTEMS,
+        broughtBy: [
+            audio.AUDIO_SOURCE_SCHEMA_ENTRY,
+            audio.AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+            audio.AUDIO_LISTENER_SCHEMA_ENTRY,
+            audio.AUDIO_MIXER_SCHEMA_ENTRY,
         ],
     },
 ];
