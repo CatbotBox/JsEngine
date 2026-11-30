@@ -1,7 +1,5 @@
 import {Component} from "../core/component";
-import type {ComponentCtor} from "../core/componentType";
 import type {Entity} from "../core/entity";
-import {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Vec} from "../math/types/vec";
 import type {ReadonlyVec} from "../math/types/vec";
@@ -46,11 +44,6 @@ export function applyTweenOptions(tween: Tween, options: TweenOptions): void {
     if (options.loop !== undefined) tween.loop = options.loop;
     if (options.speed !== undefined) tween.speed = options.speed;
     if (options.onComplete !== undefined) tween.onComplete = options.onComplete;
-}
-
-export function addComponentUnlessPending<T extends Component>(writer: EntityWriteOptions, entity: Entity, component: T): void {
-    if (writer instanceof EntityCommandBuffer && writer.hasPendingWrite(entity, component.constructor as ComponentCtor<T>)) return;
-    writer.addComponent(entity, component);
 }
 
 export function addOrReplaceComponent<T extends Component>(writer: EntityWriteOptions, entity: Entity, component: T): void {
