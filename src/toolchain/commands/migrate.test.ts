@@ -3,6 +3,7 @@ import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
+import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -22,6 +23,8 @@ const PATTERN_PATH = "sprites/ship.pattern.json";
 const MISNAMED_PATTERN_PATH = "sprites/other.pattern.json";
 const ANIMATION_PATH = "anim/coin.spriteanim.json";
 const MISNAMED_ANIMATION_PATH = "anim/other.spriteanim.json";
+const TEXT_ANIMATION_PATH = "anim/wave.textanim.json";
+const MISNAMED_TEXT_ANIMATION_PATH = "anim/other.textanim.json";
 const FRAME_SIZE = 8;
 const FRAME_MS = 100;
 
@@ -70,6 +73,12 @@ const ANIMATION_TEXT = formatted({
     version: SPRITE_ANIMATION_FILE_VERSION,
     source: {sheet: "sprites/coin.png", frameWidth: FRAME_SIZE, frameHeight: FRAME_SIZE},
     clips: [{name: "spin", frames: [0, 1], frameMs: FRAME_MS, loop: "Loop"}],
+}, LF, LF);
+const TEXT_ANIMATION_TEXT = formatted({
+    format: TEXT_ANIMATION_FILE_FORMAT,
+    version: TEXT_ANIMATION_FILE_VERSION,
+    frames: [["o/"], ["o|"]],
+    clips: [{name: "wave", frames: [0, 1], frameMs: FRAME_MS, loop: "Loop"}],
 }, LF, LF);
 
 describe("jsengine migrate", () => {
@@ -124,6 +133,16 @@ describe("jsengine migrate", () => {
         const failure = await failureOf(["--project", root, "--check"]);
         expect(failure.exitCode).toBe(EXIT_FAILURE);
         expect(failure.details).toEqual([`Sprite animation "${MISNAMED_ANIMATION_PATH}": format must be "${SPRITE_ANIMATION_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`]);
+    });
+
+    test("text animation files are checked too: a current one needs no migration and one it cannot read fails the run naming the file", async () => {
+        writeProjectFile(TEXT_ANIMATION_PATH, TEXT_ANIMATION_TEXT);
+        expect(await migrateCommand(["--project", root])).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(TEXT_ANIMATION_PATH)).toBe(TEXT_ANIMATION_TEXT);
+        writeProjectFile(MISNAMED_TEXT_ANIMATION_PATH, formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION}, LF, LF));
+        const failure = await failureOf(["--project", root, "--check"]);
+        expect(failure.exitCode).toBe(EXIT_FAILURE);
+        expect(failure.details).toEqual([`Text animation "${MISNAMED_TEXT_ANIMATION_PATH}": format must be "${TEXT_ANIMATION_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`]);
     });
 
     test("a document it cannot migrate fails the run before anything is written", async () => {

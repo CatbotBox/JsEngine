@@ -3,6 +3,8 @@ import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {SPRITE_ANIMATION_ASSET_TYPE, SPRITE_ANIMATION_ASSET_TYPE_NAME} from "./spriteAnimationAssetType";
 import {SpriteAnimator} from "./spriteAnimator";
+import {TEXT_ANIMATION_ASSET_TYPE, TEXT_ANIMATION_ASSET_TYPE_NAME} from "./textAnimationAssetType";
+import {TextSpriteAnimator} from "./textSpriteAnimator";
 
 export const SPRITE_ANIMATOR_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -11,3 +13,11 @@ export const SPRITE_ANIMATOR_SCHEMA_ENTRY: SchemaEntry = {
 };
 
 export const SPRITE_ANIMATION_ASSET_TYPE_ENTRY: SchemaEntry = {kind: "assetType", type: SPRITE_ANIMATION_ASSET_TYPE};
+
+export const TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(TextSpriteAnimator, "TextSpriteAnimator").asset("animation", TEXT_ANIMATION_ASSET_TYPE_NAME).string("clip").number("speed").boolean("playing").number("timeMs")
+        .category(ENGINE_COMPONENT_CATEGORIES.animation).build(),
+};
+
+export const TEXT_ANIMATION_ASSET_TYPE_ENTRY: SchemaEntry = {kind: "assetType", type: TEXT_ANIMATION_ASSET_TYPE};

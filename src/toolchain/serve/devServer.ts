@@ -4,6 +4,7 @@ import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} f
 import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimationFile";
+import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFile";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {CliError} from "../cliArguments";
 import {isWebProjectDataFile} from "../build/webDistFiles";
@@ -33,7 +34,7 @@ const REBUILD_DEBOUNCE_MS = 300;
 const IGNORED_CHANGE_MARKERS: readonly string[] = [".jsengine", "node_modules"];
 const IGNORED_CHANGE_FOLDERS: readonly string[] = [GENERATED_FOLDER];
 const PATH_SEPARATOR = "/";
-const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX, SPRITE_ANIMATION_FILE_SUFFIX];
+const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX, SPRITE_ANIMATION_FILE_SUFFIX, TEXT_ANIMATION_FILE_SUFFIX];
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WEB_BUILD_ARGUMENTS: readonly string[] = ["build", "--target", "web"];
 const PROD_FLAG = "--prod";
