@@ -1,10 +1,12 @@
-import {EntityCommandBufferSystem, System, Unchanged} from "../core";
+import {EntityCommandBuffer, EntityCommandBufferSystem, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {Children} from "../translation/children";
 import type {UiDirection} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
+import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiOffset} from "./uiOffset";
@@ -13,7 +15,9 @@ import {UiSize} from "./uiSize";
 import {UiSplit} from "./uiSplit";
 import type {UiSplitView} from "./uiSplit";
 import {inFlowChildrenOf} from "./uiSplitChildren";
+import {UiSplitHandle} from "./uiSplitHandle";
 import {destroyUiSplitHandles, placeSplitHandle, splitHandleComponents, splitHandleName, splitHandlePlaced, splitHandlePlaces} from "./uiSplitHandles";
+import type {SplitHandlePlace} from "./uiSplitHandles";
 import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLengths";
 import {UiSplitState} from "./uiSplitState";
 import {DEFAULT_SPLITTER_THICKNESS, splitThemeOf} from "./uiSplitTheme";
@@ -25,7 +29,7 @@ const FILL_WEIGHT = 1;
 const READ_ONLY = true;
 const FIXED = "fixed";
 const FILL = "fill";
-const SPLIT_COMPONENTS = {read: {split: UiSplit, rect: UiRect}, write: {state: UiSplitState}};
+const SPLIT_COMPONENTS = {read: {split: UiSplit, rect: UiRect, interactable: UiInteractable}, write: {state: UiSplitState}};
 const EVERY_SPLIT = {includeEntity: true as const};
 
 function fitsAlong(size: Readonly<UiSize>, axis: UiDirection, length: number): boolean {
@@ -48,11 +52,13 @@ function sizeAlong(size: UiSize, axis: UiDirection, length: number): void {
 }
 
 export class UiSplitLayoutSystem extends System {
-    private readonly _splits = this.createEntityQuery([UiSplit, UiRect, UiSplitState]);
+    private readonly _splits = this.createEntityQuery([UiSplit, UiRect, UiSplitState, UiInteractable]);
     private readonly _sizes = new ComponentLookup(this, UiSize);
     private readonly _layouts = new ComponentLookup(this, UiLayout);
     private readonly _boxes = new ComponentLookup(this, UiBox);
     private readonly _offsets = new ComponentLookup(this, UiOffset);
+    private readonly _buffer = new EntityCommandBuffer();
+    private readonly _createdHandles: Entity[] = [];
     private readonly _children: Entity[] = [];
     private readonly _content = new UiContentBox();
     private _layout!: UiLayoutSystem;
@@ -80,13 +86,14 @@ export class UiSplitLayoutSystem extends System {
             this._tree = this.world.resources.tryGet(UiTreeIndex);
             if (this._tree === undefined) return;
             this._resized = false;
-            this._splits.stream(SPLIT_COMPONENTS, EVERY_SPLIT).consume(({entity, split, rect, state}) => this.fit(entity, split, rect, state) ? undefined : Unchanged);
+            this._splits.stream(SPLIT_COMPONENTS, EVERY_SPLIT).consume(({entity, split, rect, interactable, state}) => this.fit(entity, split, rect, interactable.disabled, state) ? undefined : Unchanged);
+            this.attachCreatedHandles();
             if (!this._resized) return;
             this._layout.update();
         }
     }
 
-    private fit(entity: Entity, split: UiSplitView, rect: Readonly<UiRect>, state: UiSplitState): boolean {
+    private fit(entity: Entity, split: UiSplitView, rect: Readonly<UiRect>, disabled: boolean, state: UiSplitState): boolean {
         const layout = this._layouts.tryGetComponent(entity, READ_ONLY);
         if (layout === undefined) return false;
         if (layout.direction !== split.axis || layout.gap !== this._thickness) {
@@ -111,18 +118,16 @@ export class UiSplitLayoutSystem extends System {
             state.fittedExtent = inner;
             state.fittedThickness = this._thickness;
         }
-        return this.placeHandles(entity, split.axis, state, content) || refitted;
+        return this.placeHandles(entity, split.axis, state, content, disabled) || refitted;
     }
 
-    private placeHandles(entity: Entity, axis: UiDirection, state: UiSplitState, content: Readonly<UiContentBox>): boolean {
+    private placeHandles(entity: Entity, axis: UiDirection, state: UiSplitState, content: Readonly<UiContentBox>, disabled: boolean): boolean {
         const entityManager = this.entityManager;
         const places = splitHandlePlaces(axis, state.lengths, this._thickness, content);
         const handles = state.handles;
         if (handles.length !== places.length) {
-            const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-            destroyUiSplitHandles(entityManager, buffer, state);
-            const name = splitHandleName(entityManager, entity);
-            state.handles = places.map((place, gap) => buffer.createEntity(name, splitHandleComponents(entity, gap, place)));
+            this.replaceHandles(entity, state, places, disabled);
+            this._resized = true;
             return true;
         }
         for (let gap = 0; gap < handles.length; gap++) {
@@ -132,6 +137,30 @@ export class UiSplitLayoutSystem extends System {
             this._resized = true;
         }
         return false;
+    }
+
+    private replaceHandles(entity: Entity, state: UiSplitState, places: readonly SplitHandlePlace[], disabled: boolean): void {
+        const entityManager = this.entityManager, buffer = this._buffer, created = this._createdHandles;
+        const children = entityManager.getComponent<Children>(entity, Children);
+        if (children !== undefined) for (const handle of state.handles) children.removeChildKeepingOrder(handle);
+        destroyUiSplitHandles(entityManager, buffer, state);
+        const name = splitHandleName(entityManager, entity);
+        state.handles = places.map((place, gap) => {
+            const handle = buffer.createEntity(name, splitHandleComponents(entity, gap, place, disabled));
+            created.push(handle);
+            return handle;
+        });
+    }
+
+    private attachCreatedHandles(): void {
+        if (this._buffer.isEmpty) return;
+        const entityManager = this.entityManager, created = this._createdHandles;
+        this._buffer.playback(entityManager);
+        for (let i = 0; i < created.length; i++) {
+            const split = entityManager.getComponent<UiSplitHandle>(created[i], UiSplitHandle)!.split;
+            entityManager.getComponent<Children>(split, Children)?.addChild(created[i]);
+        }
+        created.length = 0;
     }
 
     private fitted(state: Readonly<UiSplitState>, split: UiSplitView, inner: number, children: readonly Entity[]): boolean {

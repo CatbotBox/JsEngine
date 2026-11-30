@@ -248,6 +248,18 @@ describe("UiLayoutSystem", () => {
         expect([clip.clipTop, clip.clipBottom]).toEqual([4, 6]);
     });
 
+    test("a UiScroll with neither axis enabled stops the layout with an error naming the entity, under a scrolling parent too", () => {
+        const neither = {horizontalScrollEnabled: false, verticalScrollEnabled: false};
+        const items = entityManager.createEntity("items", [Object.assign(new UiScroll(), neither)]);
+        attach(entityManager, root, [title, group, footer, items]);
+        expect(() => world.step()).toThrow(`UiScroll on "items" (entity ${items}) has neither horizontalScrollEnabled nor verticalScrollEnabled`);
+
+        Object.assign(component(entityManager, items, UiScroll), {verticalScrollEnabled: true});
+        const unnamed = entityManager.createEntity(undefined, [Object.assign(new UiScroll(), neither)]);
+        attach(entityManager, items, [unnamed]);
+        expect(() => world.step()).toThrow(`UiScroll on entity ${unnamed} has neither horizontalScrollEnabled nor verticalScrollEnabled`);
+    });
+
     test("a screen that grows shrinks the overflow, pulls the scroll offset back and writes it to UiScroll", () => {
         const list = entityManager.createEntity("list", [new UiScroll(), new UiSize()]);
         component(entityManager, list, UiSize).heightMode = "fill";

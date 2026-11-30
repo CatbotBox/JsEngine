@@ -1,4 +1,5 @@
 import {System} from "../../engine/core";
+import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
@@ -104,7 +105,7 @@ export class UiPixelPassSystem extends System {
     onUpdate() {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (framebuffer === undefined || list === undefined) return;
+        if (framebuffer === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
         this._images.beginFrame();

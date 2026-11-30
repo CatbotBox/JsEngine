@@ -66,7 +66,7 @@ function popupRoot(anchor: Entity, anchorWidth: number, highlighted: number, cou
     const size = new UiSize();
     size.minWidth = anchorWidth;
     const scroll = new UiScroll();
-    scroll.axes = "vertical";
+    scroll.verticalScrollEnabled = true;
     applyDropdownPopupLook(box, size, scroll, style, count);
     scroll.scrollY = revealedOptionScroll(TOP_SCROLL, highlighted, visibleOptionRows(style, count));
     return [popup, box, new UiLayout(), size, scroll, new UiFocusable(), new Children(...rows)];

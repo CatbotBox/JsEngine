@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
+import {EntityCommandBufferSystem, getEntityCreationOrder, NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
 import {parentEntityOf} from "../scene/sceneHierarchy";
 import {UiEvents} from "./uiEvents";
@@ -6,6 +6,7 @@ import {UiFocus} from "./uiFocus";
 import {destroyUiHierarchy, returnUiFocus} from "./uiHierarchyClose";
 import {UiModal} from "./uiModal";
 import {NOT_STACKED, UiModalStack} from "./uiModalStack";
+import {UiPendingModalCloses} from "./uiPendingModalCloses";
 import {isWithinEntity} from "./uiPopupScope";
 
 const NO_POSITION = 0;
@@ -35,13 +36,28 @@ export function forgetUiModal(world: World, modal: Entity): void {
     if (restoresFocus) returnUiFocus(world, focus, returnFocus);
 }
 
+function emitModalCancel(world: World, modal: Entity): void {
+    world.resources.getOrCreate(UiEvents).emit("cancel", modal, modal, NO_POSITION, NO_POSITION);
+}
+
+function closeUiModalOnceSpawned(world: World, entity: Entity, emitsCancel: boolean): void {
+    if (getEntityCreationOrder(entity) === undefined) return;
+    const pending = world.resources.getOrCreate(UiPendingModalCloses).modals;
+    if (pending.includes(entity)) return;
+    pending.push(entity);
+    if (emitsCancel) emitModalCancel(world, entity);
+}
+
 export function closeUiModal(world: World, entity: Entity, emitsCancel: boolean): void {
     const entityManager = world.entityManager;
-    if (!entityManager.exists(entity)) return;
+    if (!entityManager.exists(entity)) {
+        closeUiModalOnceSpawned(world, entity, emitsCancel);
+        return;
+    }
     const modal = entityManager.getComponent<UiModal>(entity, UiModal);
     if (modal === undefined || modal.closing) return;
     modal.closing = true;
     forgetUiModal(world, entity);
-    if (emitsCancel) world.resources.getOrCreate(UiEvents).emit("cancel", entity, entity, NO_POSITION, NO_POSITION);
+    if (emitsCancel) emitModalCancel(world, entity);
     destroyUiHierarchy(world, world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer(), entity);
 }

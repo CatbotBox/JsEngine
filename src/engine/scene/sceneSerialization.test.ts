@@ -252,7 +252,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     uiImage.opacity = 0.75;
     const uiScroll = new UiScroll();
     uiScroll.scrollY = 4;
-    uiScroll.axes = "both";
+    uiScroll.horizontalScrollEnabled = true;
     const uiBox = new UiBox();
     uiBox.background = TextColor.BLUE;
     uiBox.border = "double";

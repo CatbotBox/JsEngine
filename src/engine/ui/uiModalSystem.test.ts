@@ -1,7 +1,13 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, NULL_ENTITY, World} from "../core";
-import type {Component, Entity, EntityManager} from "../core";
+import {createSystems, EntityCommandBufferSystem, NULL_ENTITY, World} from "../core";
+import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../core";
+import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
+import {PrefabAsset} from "../scene/prefabAsset";
+import {prefabSpawnerOf} from "../scene/prefabSpawner";
+import {platformSceneAssetLoader} from "../scene/sceneAssets";
+import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {InputEvent, Modifiers} from "../input/inputEvent";
@@ -39,7 +45,7 @@ import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
-import {UiTreeIndex} from "./uiTreeIndex";
+import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -57,6 +63,10 @@ const SAVE_CHORD = "ctrl+s";
 const TYPED_NAME = "ab";
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
+const SETTLING_FRAMES = 3;
+const PREFAB_ENTITY_COUNT = 3;
+const PREFAB_ENTITY_ENABLED = true;
+const MODAL_PREFAB_PATH = "prefabs/confirm.prefab.json";
 const WATCHED_EVENTS: ReadonlySet<string> = new Set(["pointerEnter", "press", "click", "wheel", "shortcut", "cancel", "change"]);
 
 interface OpenedModal {
@@ -391,6 +401,80 @@ describe("UiModalSystem", () => {
         openModal();
         focus(save, true);
         expect(focused()).toBe("yes");
+    });
+
+    function bufferOf(): EntityCommandBuffer {
+        return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    }
+
+    function spawnModalThroughBuffer(name: string): Entity[] {
+        const buffer = bufferOf();
+        const modal = buffer.createEntity(name, [new UiModal()]);
+        const dialog = buffer.createEntity("dialog", [new UiBox(), new UiLayout(), new Parent(modal)]);
+        const ok = buffer.createEntity("ok", [new UiInteractable(), new UiFocusable(), label("ok"), new Parent(dialog)]);
+        names.set(modal, name);
+        return [modal, dialog, ok];
+    }
+
+    function cancelled(): string[] {
+        return world.resources.get(UiEvents).of("cancel").map(event => names.get(event.target) ?? String(event.target));
+    }
+
+    function framesAfterClosing(modal: Entity): (string | number | boolean)[][] {
+        const seen: (string | number | boolean)[][] = [];
+        for (let i = 0; i < SETTLING_FRAMES; i++) {
+            world.step();
+            const tree = world.resources.get(UiTreeIndex);
+            seen.push([focused(), world.resources.get(UiModalStack).count, world.resources.get(UiFocus).trap === NULL_ENTITY, tree.indexOf(modal) === NOT_IN_TREE]);
+        }
+        return seen;
+    }
+
+    function settledFrames(): (string | number | boolean)[][] {
+        return Array.from({length: SETTLING_FRAMES}, () => ["save", 0, true, true]);
+    }
+
+    test("a modal spawned through a command buffer and closed in that frame never shows or takes focus, and it and everything below it are destroyed", () => {
+        focus(save, true);
+        const spawned = spawnModalThroughBuffer("buffered");
+        closeUiModal(world, spawned[0], WITHOUT_CANCEL);
+        expect(cancelled()).toEqual([]);
+        expect(framesAfterClosing(spawned[0])).toEqual(settledFrames());
+        expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
+        expect(frame(...tap(Key.S, CTRL))).toEqual(["shortcut page"]);
+    });
+
+    test("closing a modal spawned through a command buffer with cancel emits cancel at once, as closing an open modal does", () => {
+        focus(save, true);
+        const opened = openModal();
+        closeUiModal(world, opened.modal, EMITS_CANCEL);
+        const openCancels = cancelled();
+        world.step();
+        const spawned = spawnModalThroughBuffer("modal");
+        closeUiModal(world, spawned[0], EMITS_CANCEL);
+        closeUiModal(world, spawned[0], EMITS_CANCEL);
+        expect([openCancels, cancelled()]).toEqual([["modal"], ["modal"]]);
+        expect(framesAfterClosing(spawned[0])).toEqual(settledFrames());
+        expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
+    });
+
+    test("a modal spawned from a prefab and closed in that frame never shows, and the prefab's children are destroyed with it", () => {
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        const spawner = prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
+        const dialogId = FIRST_SCENE_ENTITY_ID + 1, okId = FIRST_SCENE_ENTITY_ID + 2;
+        const prefab = new PrefabAsset(MODAL_PREFAB_PATH, parseSceneDocument({
+            format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+                {id: FIRST_SCENE_ENTITY_ID, name: "prefabbed", enabled: PREFAB_ENTITY_ENABLED, components: {UiModal: {}}},
+                {id: dialogId, name: "dialog", enabled: PREFAB_ENTITY_ENABLED, components: {UiBox: {}, UiLayout: {}, Parent: {entity: FIRST_SCENE_ENTITY_ID}}},
+                {id: okId, name: "ok", enabled: PREFAB_ENTITY_ENABLED, components: {UiInteractable: {}, UiFocusable: {}, UiText: {text: "OK"}, Parent: {entity: dialogId}}},
+            ],
+        }));
+        focus(save, true);
+        const spawned = spawner.spawn(bufferOf(), prefab);
+        closeUiModal(world, spawned.root, WITHOUT_CANCEL);
+        expect(framesAfterClosing(spawned.root)).toEqual(settledFrames());
+        expect([spawned.entities.length, spawned.entities.filter(entity => entityManager.exists(entity))]).toEqual([PREFAB_ENTITY_COUNT, []]);
     });
 });
 

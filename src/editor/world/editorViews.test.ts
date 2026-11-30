@@ -13,6 +13,12 @@ import {EditorOnly, parseSceneDocument} from "../../engine/scene";
 import {MemoryPixelPresenter} from "../../backends/pixels/memoryPixelPresenter";
 import {PixelPresenterResource, PixelRenderTargets} from "../../backends/pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../backends/pixels/pixelRenderSystemGroup";
+import type {PixelFrame} from "../../backends/pixels/pixelFrame";
+import {UiPixelPassSystem} from "../../backends/pixels/uiPixelPassSystem";
+import {TextColor} from "../../engine/rendering/textColor";
+import {DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
+import {UiBox} from "../../engine/ui/uiBox";
+import {UiSize} from "../../engine/ui/uiSize";
 import type {EditorGameCameraChangedEvent} from "../editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, sleep, waitUntil} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -34,6 +40,14 @@ const PIXELS_PER_SCREEN_UNIT_Y = 16;
 const RECENT_WALKS = 2;
 const ENABLED = true;
 const EVENT_DELIVERY_MS = 10;
+const HUD_WIDTH = 4;
+const HUD_HEIGHT = 2;
+const HUD_COLOR = TextColor.RED;
+const RED_BYTE = 0;
+const GREEN_BYTE = 1;
+const BLUE_BYTE = 2;
+const RED_SHIFT_BITS = 16;
+const GREEN_SHIFT_BITS = 8;
 
 class CameraProbeSystem extends System {
     public enabledCameras: Entity[][] = [];
@@ -281,6 +295,11 @@ describe("editor 3D views", () => {
     });
 });
 
+function firstPixelRgb(frame: PixelFrame): number {
+    const rgba = frame.rgba;
+    return (rgba[RED_BYTE] << RED_SHIFT_BITS) | (rgba[GREEN_BYTE] << GREEN_SHIFT_BITS) | rgba[BLUE_BYTE];
+}
+
 function screenSizeOf(world: World, camera: Entity): number[] {
     const size = world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
     return [size.x, size.y];
@@ -400,6 +419,25 @@ describe("editor views with a scene view presenter", () => {
 
         service.detach();
         expect(world.resources.tryGet(PixelRenderTargets)).toBeUndefined();
+    });
+
+    test("the scene view draws no UI while the game view draws the HUD", async () => {
+        const scene = {} as Scene2d;
+        const host = new MemoryPixelPresenter({widthPx: PRESENTER_WIDTH_PX, heightPx: PRESENTER_HEIGHT_PX});
+        const sceneView = new MemoryPixelPresenter({widthPx: PRESENTER_WIDTH_PX, heightPx: PRESENTER_HEIGHT_PX});
+        const harnessed = editorWorld(world => {
+            scene2d(world, scene);
+            world.resources.insert(new PixelPresenterResource(host));
+            world.getOrCreateSystem(PixelRenderSystemGroup);
+            world.getOrCreateSystem(UiPixelPassSystem);
+            const hudSize = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: HUD_WIDTH, height: HUD_HEIGHT});
+            world.entityManager.createEntity("hud", [Object.assign(new UiBox(), {background: HUD_COLOR}), hudSize]);
+        });
+        const {service} = harnessed;
+        service.showSceneView("scene", {kind: "pixels", presenter: sceneView, presentedFrames: () => sceneView.frames.length});
+        expect(await framesPass(harnessed)).toBe(true);
+        const hudRgb = resolveTextColorRgb(HUD_COLOR, DEFAULT_TEXT_BACKGROUND_RGB);
+        expect([firstPixelRgb(host.lastFrame!) === hudRgb, firstPixelRgb(sceneView.lastFrame!) === hudRgb]).toEqual([true, false]);
     });
 });
 

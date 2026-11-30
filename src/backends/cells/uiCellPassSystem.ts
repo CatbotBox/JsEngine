@@ -1,4 +1,5 @@
 import {System} from "../../engine/core";
+import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
@@ -101,7 +102,7 @@ export class UiCellPassSystem extends System {
     onUpdate() {
         const grid = this.world.resources.tryGet(CellGrid);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (grid === undefined || list === undefined) return;
+        if (grid === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         const screen = grid.screenBuffer;
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
         this._images.beginFrame();
