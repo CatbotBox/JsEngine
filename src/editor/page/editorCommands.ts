@@ -1,7 +1,8 @@
 import type {Entity} from "../../engine/core";
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorComponentDetails} from "../editorProtocol";
+import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
+import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "./editorTools";
@@ -167,6 +168,7 @@ export interface AssetCommands {
     readonly rename: Command<string>;
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
+    readonly importAseprite: Command<string | undefined>;
 }
 
 export interface EntityCommands {
@@ -185,6 +187,7 @@ export interface PlayCommands {
     readonly play: Command<void>;
     readonly pause: Command<void>;
     readonly step: Command<void>;
+    readonly previewTweens: Command<void>;
 }
 
 export interface ToolCommands {
@@ -272,6 +275,10 @@ export const PANEL_CLOSED_REASON = "The panel is closed";
 export const PANEL_ALREADY_OPEN_REASON = "The panel is already open";
 export const PANEL_HAS_OWN_WINDOW_REASON = "The tab already has a window of its own";
 export const PANEL_DOCKED_REASON = "The tab is already in the main window";
+export const PREVIEW_TWEENS_LABEL = "Preview Tweens";
+export const STOP_TWEEN_PREVIEW_LABEL = "Stop Preview";
+export const NO_TWEEN_SELECTED_REASON = "Select an entity with a tween component to preview its tweens";
+export const PREVIEW_WHILE_PLAYING_REASON = "Tweens preview only while editing; stop the game first";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const UNDO_WHILE_PLAYING_REASON = "Undo is not available while the game runs; stop it first";
@@ -319,12 +326,23 @@ function worldStoppedReason(workspace: EditorWorkspace): string | undefined {
     return error === null ? undefined : `World stopped: ${error}. Load a scene to reset it.`;
 }
 
+function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
+    if (mode === "play") workspace.session.audio?.unlock();
+    void workspace.setMode(mode);
+}
+
 function selectionProblem(entities: readonly Entity[]): string | undefined {
     return entities.length === 0 ? NOTHING_SELECTED_REASON : undefined;
 }
 
 function editingProblem(workspace: EditorWorkspace): string | undefined {
     return workspace.mode === "edit" ? undefined : STOP_GAME_REASON;
+}
+
+function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
+    if (workspace.mode !== "edit") return PREVIEW_WHILE_PLAYING_REASON;
+    if (workspace.tweenPreviewing) return undefined;
+    return worldStoppedReason(workspace) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
 }
 
 function isActiveEntry(scenes: SceneDocuments, entry: SceneEntry): boolean {
@@ -634,6 +652,17 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
             run: paths => void mounted().project.remove(paths),
         }),
+        importAseprite: registry.addTargeted<string | undefined>({
+            id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
+            target: () => {
+                const selected = selectedPaths();
+                return selected[selected.length - 1];
+            },
+            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
+            run: path => {
+                if (path !== undefined) void mounted().project.importAsepriteAnimation(path);
+            },
+        }),
     };
 
     const template = (id: string, kind: EntityTemplate): Command<void> => action(id, ENTITY_CATEGORY, `Create ${ENTITY_TEMPLATE_NAMES[kind]}`, ({workspace}) => void workspace.createFromTemplate(kind), {
@@ -658,18 +687,25 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const play: PlayCommands = {
-        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => void workspace.setMode(workspace.mode === "edit" ? "play" : "edit"), {
+        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, workspace.mode === "edit" ? "play" : "edit"), {
             labelFor: () => (host.views()?.workspace.mode ?? "edit") === "edit" ? PLAY_LABEL : STOP_LABEL,
             shortcuts: ["Ctrl+P"],
             checked: () => (host.views()?.workspace.mode ?? "edit") !== "edit",
             disabledReason: whenOpen(({workspace}) => workspace.mode === "edit" ? worldStoppedReason(workspace) : undefined),
         }),
-        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => void workspace.setMode(workspace.mode === "paused" ? "play" : "paused"), {
+        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => setModeFromGesture(workspace, workspace.mode === "paused" ? "play" : "paused"), {
             checked: () => host.views()?.workspace.mode === "paused",
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
         }),
         step: action("play.step", PLAY_CATEGORY, "Step", ({workspace}) => void workspace.step(), {
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
+        }),
+        previewTweens: action("tween.preview", PLAY_CATEGORY, PREVIEW_TWEENS_LABEL, ({workspace}) => void workspace.toggleTweenPreview(), {
+            labelFor: () => host.views()?.workspace.tweenPreviewing === true ? STOP_TWEEN_PREVIEW_LABEL : PREVIEW_TWEENS_LABEL,
+            shortcuts: ["Ctrl+Alt+P"],
+            checked: () => host.views()?.workspace.tweenPreviewing === true,
+            disabledReason: whenOpen(({workspace}) => tweenPreviewProblem(workspace)),
+            explainsWhenDisabled: playing,
         }),
     };
 

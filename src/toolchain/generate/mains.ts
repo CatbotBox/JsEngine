@@ -27,17 +27,15 @@ import {
 import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {GENERATED_INDENT, generatedText, importLines} from "./generatedModule";
-import type {ModuleImport} from "./generatedModule";
+import type {ModuleExport, ModuleImport} from "./generatedModule";
+import {HOST_FEATURE_MAINS, reachableHostFeatureMains} from "./hostFeatureMains";
+import type {HostFeatureMain} from "./hostFeatureMains";
 import type {ProjectSources} from "./projectSources";
+import {projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
 export const MAINS_GENERATOR_VERSION = 7;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
-
-interface ModuleExport {
-    readonly entryPoint: string;
-    readonly name: string;
-}
 
 interface BackendMain {
     readonly installer: ModuleExport;
@@ -98,6 +96,14 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
     },
 };
 const GPU_DEVICE_VARIABLE = "device";
+const WORLD_ARGUMENT = "world";
+const WORLD_AND_PAGE_ARGUMENTS = "world, page";
+
+type HostFeatureModule = (entry: HostFeatureMain) => ModuleExport | undefined;
+
+const PAGE_FEATURE: HostFeatureModule = entry => entry.page;
+const WORKER_FEATURE: HostFeatureModule = entry => entry.worker;
+const TERMINAL_FEATURE: HostFeatureModule = entry => entry.terminal;
 
 class MainsWriter {
     private readonly slug: string;
@@ -106,7 +112,7 @@ class MainsWriter {
     private readonly webSettings: ProjectTargetSettings;
     private readonly serverSettings: ServerTargetSettings | undefined;
 
-    public constructor(private readonly sources: ProjectSources) {
+    public constructor(private readonly sources: ProjectSources, private readonly hostFeatures: readonly HostFeatureMain[]) {
         this.slug = projectSlug(sources.folder);
         this.gameName = sources.manifest?.name ?? this.slug;
         this.entryModule = sources.projectModule(sources.manifest?.entry ?? DEFAULT_ENTRY_FILE);
@@ -130,6 +136,23 @@ class MainsWriter {
 
     private exported(module: ModuleExport): ModuleImport {
         return {names: [module.name], module: this.sources.entryPointModule(module.entryPoint)};
+    }
+
+    private hostFeatureModules(module: HostFeatureModule): ModuleExport[] {
+        const modules: ModuleExport[] = [];
+        for (const entry of this.hostFeatures) {
+            const named = module(entry);
+            if (named !== undefined && !modules.some(each => each.name === named.name)) modules.push(named);
+        }
+        return modules;
+    }
+
+    private hostFeatureImports(module: HostFeatureModule): ModuleImport[] {
+        return this.hostFeatureModules(module).map(named => this.exported(named));
+    }
+
+    private hostFeatureInstallLines(module: HostFeatureModule, installArguments: string): string[] {
+        return this.hostFeatureModules(module).map(named => `${GENERATED_INDENT}${named.name}(${installArguments});`);
     }
 
     private startProjectImport(): ModuleImport {
@@ -156,6 +179,7 @@ class MainsWriter {
         return this.source(TERMINAL_MAIN_FILE, [
             this.exported(backend.installer),
             {names: ["runTerminalGame"], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
+            ...this.hostFeatureImports(TERMINAL_FEATURE),
             this.startProjectImport(),
             ...this.backendHostImports(TERMINAL_BACKEND),
         ], [
@@ -163,6 +187,7 @@ class MainsWriter {
             "",
             `runTerminalGame(${JSON.stringify(this.gameName)}, async (world, presenter) => {`,
             `${GENERATED_INDENT}${backend.installer.name}(world, presenter, ${generatedBackendPassesExport(TERMINAL_BACKEND)});`,
+            ...this.hostFeatureInstallLines(TERMINAL_FEATURE, WORLD_ARGUMENT),
             `${GENERATED_INDENT}await ${START_PROJECT_EXPORT}(world, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${this.backendHostOptions(TERMINAL_BACKEND)}});`,
             "});",
         ]);
@@ -205,11 +230,14 @@ class MainsWriter {
     private webPageMain(kind: RenderBackendKind): GeneratedSource {
         const display = this.webPageDisplay(kind);
         const worker = JSON.stringify(webBundleFile(webWorkerBundle(this.slug, kind)));
+        const features = this.hostFeatureModules(PAGE_FEATURE);
+        const featureArgument = features.length === 0 ? "" : `, [${features.map(feature => feature.name).join(", ")}]`;
         return this.source(webPageMainFile(kind), [
             this.exported(display.module),
             {names: ["startWorldPage"], module: this.sources.entryPointModule(WEB_PAGE_ENTRY_POINT)},
+            ...this.hostFeatureImports(PAGE_FEATURE),
         ], [
-            `startWorldPage(${worker}, ${JSON.stringify(this.gameName)}, ${display.expression});`,
+            `startWorldPage(${worker}, ${JSON.stringify(this.gameName)}, ${display.expression}${featureArgument});`,
         ]);
     }
 
@@ -220,6 +248,7 @@ class MainsWriter {
             this.exported(backend.installer),
             ...backend.setupImports.map(module => this.exported(module)),
             {names: ["runProjectInWorker", "runWorldWorker"], module: this.sources.entryPointModule(WEB_WORKER_ENTRY_POINT)},
+            ...this.hostFeatureImports(WORKER_FEATURE),
             this.startProjectImport(),
             ...this.backendHostImports(kind),
         ], [
@@ -229,6 +258,7 @@ class MainsWriter {
             ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}const world = new App({platform: page.platform}).createDebugWorld();`,
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${generatedBackendPassesExport(kind)});`,
+            ...this.hostFeatureInstallLines(WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
             `${GENERATED_INDENT}await runProjectInWorker(world, page, files, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${START_PROJECT_EXPORT}, ${this.backendHostOptions(kind)}});`,
             "});",
         ]);
@@ -243,6 +273,7 @@ class MainsWriter {
             this.exported(backend.editorPasses),
             ...backend.setupImports.map(module => this.exported(module)),
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
+            ...this.hostFeatureImports(WORKER_FEATURE),
             this.startProjectImport(),
             {names: [GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
@@ -250,14 +281,16 @@ class MainsWriter {
             `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}}, async (world, page) => {`,
             ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
+            ...this.hostFeatureInstallLines(WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
             ...(canvasPresenter === undefined ? [] : [`${GENERATED_INDENT}return {canvasPresenter: ${canvasPresenter.name}(${GPU_DEVICE_VARIABLE})};`]),
             "});",
         ]);
     }
 }
 
-function mainsOf(sources: ProjectSources): GeneratorOutput {
-    return {sources: new MainsWriter(sources).all(), warnings: []};
+export function mainsOf(sources: ProjectSources, table: readonly HostFeatureMain[]): GeneratorOutput {
+    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources).engineSystemLists);
+    return {sources: new MainsWriter(sources, hostFeatures).all(), warnings: []};
 }
 
 export const MAINS_GENERATOR: ProjectGenerator = {
@@ -270,5 +303,5 @@ export const MAINS_GENERATOR: ProjectGenerator = {
         ...RENDER_BACKEND_KINDS.map(editorWorkerMainFile),
         SERVER_MAIN_FILE,
     ],
-    generate: mainsOf,
+    generate: sources => mainsOf(sources, HOST_FEATURE_MAINS),
 };

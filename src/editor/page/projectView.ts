@@ -9,6 +9,7 @@ import type {ListSelection, SelectionModifiers} from "../../engine/ui/selection/
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ITEM_HOOK} from "../project/editorUiHooks";
+import {importAsepriteAnimation} from "./asepriteImport";
 import {askForChoice, askForText} from "./dialogs";
 import {commandButton} from "./commandButtons";
 import {showCommandMenu} from "./commandMenus";
@@ -60,7 +61,7 @@ export interface ProjectViewOptions {
     readonly rebuildsOnCodeChange: boolean;
 }
 
-const ICON_TEXT: Readonly<Record<ProjectItemKind, string>> = {folder: "DIR", scene: "SCN", prefab: "PFB", dataAsset: "DATA", mesh: "OBJ", image: "IMG", pattern: "PAT", code: "CODE", other: "FILE"};
+const ICON_TEXT: Readonly<Record<ProjectItemKind, string>> = {folder: "DIR", scene: "SCN", prefab: "PFB", dataAsset: "DATA", mesh: "OBJ", image: "IMG", pattern: "PAT", spriteAnimation: "ANIM", textAnimation: "TANM", audio: "SND", curve: "CRV", code: "CODE", other: "FILE"};
 const DRAG_TEXT_TYPE = "text/plain";
 const DROP_TARGET_CLASS = "drop-target";
 const SELECTED_CLASS = "selected";
@@ -82,6 +83,7 @@ const BYTES_PER_MEGABYTE = 1024 * 1024;
 const MAX_UNDOABLE_DELETE_BYTES = 256 * BYTES_PER_MEGABYTE;
 const UNDOABLE_DELETE_TEXT = "Undo (Ctrl+Z) restores it.";
 const PERMANENT_DELETE_TEXT = "This cannot be undone.";
+const UNDOABLE_REPLACE_TEXT = "Undo (Ctrl+Z) brings the old file back.";
 const PLAYING_DELETE_REASON = "File changes made while the game runs are not undoable.";
 const TOO_LARGE_DELETE_REASON = `More than ${MAX_UNDOABLE_DELETE_BYTES / BYTES_PER_MEGABYTE} MB, so it is not kept for undo.`;
 const REBUILD_HINT = "the editor rebuilds the game code and runs jsengine generate when the project server sees the new file";
@@ -130,7 +132,7 @@ export class ProjectView {
     private selection: ListSelection<string> = emptyListSelection();
     private visibleItems: readonly ProjectItemRef[] = [];
     private unsubscribeFiles: () => void = () => undefined;
-    private loading = false;
+    private loading: Promise<void> | undefined;
     private loadAgain = false;
     private shownStartScene: string | null = null;
 
@@ -228,12 +230,24 @@ export class ProjectView {
         return this.selection.selected;
     }
 
-    public async reload(): Promise<void> {
-        if (this.loading) {
-            this.loadAgain = true;
-            return;
+    public reload(): Promise<void> {
+        this.loadAgain = true;
+        this.loading ??= this.loadUntilCurrent();
+        return this.loading;
+    }
+
+    private async loadUntilCurrent(): Promise<void> {
+        try {
+            while (this.loadAgain) {
+                this.loadAgain = false;
+                await this.loadEntries();
+            }
+        } finally {
+            this.loading = undefined;
         }
-        this.loading = true;
+    }
+
+    private async loadEntries(): Promise<void> {
         try {
             this.entries = (await this.workspace.session.files.list()).filter(entry => !isInMeshCacheFolder(entry.path));
             this.root = buildProjectTree(this.entries);
@@ -243,12 +257,6 @@ export class ProjectView {
             this.render();
         } catch (error) {
             this.workspace.reportError(error);
-        } finally {
-            this.loading = false;
-            if (this.loadAgain) {
-                this.loadAgain = false;
-                void this.reload();
-            }
         }
     }
 
@@ -687,6 +695,26 @@ export class ProjectView {
         await this.reload();
         const copies = created.map(tree => tree.path);
         if (copies.length > 0) this.setSelection({selected: copies, anchor: copies[copies.length - 1]});
+    }
+
+    public async importAsepriteAnimation(path: string): Promise<void> {
+        const workspace = this.workspace;
+        const written = await importAsepriteAnimation({
+            files: workspace.files,
+            readText: file => workspace.session.files.readText(file),
+            run: work => workspace.run(work),
+            confirmOverwrite: async animationPath => await askForChoice(this.grid.ownerDocument, {
+                title: "Replace animation",
+                message: `${animationPath} already exists. Replace it with the imported animation?${workspace.recording ? ` ${UNDOABLE_REPLACE_TEXT}` : ""}`,
+                choices: [{label: "Replace", value: true, primary: true}],
+            }) === true,
+            record: command => workspace.record(command),
+            notice: (level, text) => workspace.notice(level, text),
+        }, path);
+        if (written === undefined) return;
+        await this.reload();
+        this.reveal(written);
+        this.setSelection({selected: [written], anchor: written});
     }
 
     public async remove(paths: readonly string[]): Promise<void> {

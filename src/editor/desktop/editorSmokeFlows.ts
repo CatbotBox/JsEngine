@@ -1,5 +1,15 @@
 import {join} from "path";
 import {
+    ADD_COMPONENT_CHOICE_HOOK,
+    ADD_COMPONENT_HOOK,
+    ANIMATION_CLIP_CHOICE_HOOK,
+    ANIMATION_CLIP_HOOK,
+    ANIMATION_PLAYBACK_HOOK,
+    ANIMATION_PREVIEW_HOOK,
+    AUDIO_CLIP_PANE_HOOK,
+    AUDIO_COUNTS_HOOK,
+    AUDIO_PRELOAD_HOOK,
+    AUDIO_PREVIEW_HOOK,
     BUILD_ACTION_HOOK,
     BUILD_TARGET_HOOK,
     BUILD_TARGET_STATE_HOOK,
@@ -16,6 +26,11 @@ import {
     CONSOLE_REPEAT_HOOK,
     CONSOLE_SEARCH_HOOK,
     CONSOLE_STACK_HOOK,
+    CURVE_EDITOR_HOOK,
+    CURVE_KEY_POINT_AXIS_SEPARATOR,
+    CURVE_KEY_POINTS_HOOK,
+    CURVE_KEY_POINTS_SEPARATOR,
+    CURVE_PRESET_HOOK,
     DATA_ASSET_DIRTY_HOOK,
     DATA_ASSET_FIELDS_HOOK,
     DATA_ASSET_HOOK,
@@ -34,12 +49,20 @@ import {
     HISTORY_STATE_HOOK,
     HISTORY_STEP_HOOK,
     hookSelector,
+    INPUT_MAP_ACTION_HOOK,
+    INPUT_MAP_ADD_HOOK,
+    INPUT_MAP_BINDING_HOOK,
+    INPUT_MAP_PATH_HOOK,
+    INSPECTOR_COMPONENT_HOOK,
+    INSPECTOR_FIELD_HOOK,
     MENU_HOOK,
     MODAL_HOOK,
     MODAL_INPUT_HOOK,
     POPUP_MENU_HOOK,
     PREFAB_BREADCRUMB_HOOK,
     PROJECT_ITEM_HOOK,
+    PROJECT_SETTINGS_ACTION_HOOK,
+    PROJECT_SETTINGS_TAB_HOOK,
     RECENT_PROJECT_HOOK,
     SCENE_BOUNDS_HOOK,
     SCENE_CAMERA_HOOK,
@@ -54,13 +77,19 @@ import {
     SUBMENU_HOOK,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
-import type {EditorMenuId, ModalKind, SceneInfoSource} from "../project/editorUiHooks";
+import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource} from "../project/editorUiHooks";
+import {PROJECT_API_PREFIX, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
+import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {DockPanelId, SceneViewId} from "../project/dockPanelIds";
 import {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
 import {MAIN_DOCK_WINDOW} from "../../engine/ui/dock/dockLayout";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
+import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
+import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import type {SmokeFlow, SmokeHost, SmokeViewport, SmokeWindowPage} from "./smokeFlows";
 import type {SmokeModifier} from "./smokeInput";
 import {SmokeFailure} from "./smokeUi";
@@ -180,6 +209,7 @@ const COMMANDS = {
     snap: "tools.toggleSnap",
     snapStep: "tools.snapStep",
     play: "play.play",
+    pause: "play.pause",
     newScene: "file.newScene",
     openScene: "file.openScene",
     build: "file.build",
@@ -188,6 +218,9 @@ const COMMANDS = {
     createDataAsset: "assets.createDataAsset",
     createScript: "assets.createScript",
     openAsset: "assets.open",
+    projectSettings: "file.projectSettings",
+    importAseprite: "assets.importAseprite",
+    previewTweens: "tween.preview",
 } as const;
 const PATH_SEPARATORS = /[\\/]+/g;
 const NORMALIZED_SEPARATOR = "/";
@@ -212,6 +245,19 @@ const CREATED_DATA_ASSET_NAME = "Smoke Data";
 const CREATED_DATA_ASSET_PATH = "Smoke Data.asset.json";
 const CREATED_SCRIPT_NAME = "SmokeSpin";
 const RECOVERY_ESCAPES = 3;
+const AUDIO_GALLERY_NAME = "Audio gallery";
+const SOUNDS_FOLDER = "sounds";
+const BEEP_CLIP = "sounds/beep.wav";
+const HUM_CLIP = "sounds/hum.wav";
+const BEEP_CHORD = "Space";
+const HUM_CHORD = "M";
+const EDIT_MODE_SILENCE_MS = 500;
+const NO_LIVE_VOICES = 0;
+const PREVIEW_PROBE_PROPERTY = "__smokeAudioPreview";
+const PREVIEW_PROBE_SCRIPT = `(window.${PREVIEW_PROBE_PROPERTY} ?? [])`;
+const PLAYING_PREVIEW: AudioPreviewState = "playing";
+const IDLE_PREVIEW: AudioPreviewState = "idle";
+const FAILED_PREVIEW: AudioPreviewState = "failed";
 const SCRIPT_EXTENSION = ".ts";
 const ENABLED_NUMBER_FIELD = `${hookSelector(FIELD_INPUT_HOOK, "number")}:not(:disabled)`;
 const MAIN_DOCK = hookSelector(DOCK_WINDOW_HOOK, MAIN_DOCK_WINDOW);
@@ -241,6 +287,7 @@ const INSPECTOR_TEXT_LINES_FIELD = `${hookSelector(DOCK_PANEL_HOOK, "inspector")
 const GAME_VIEWPORT = hookSelector(EDITOR_VIEWPORT_HOOK, "game");
 const FLOATING_GAME_VIEWPORT = `${FLOATING_DOCK} ${GAME_VIEWPORT}`;
 const FLOATING_GAME_CANVAS = `${FLOATING_GAME_VIEWPORT} canvas`;
+const GAME_CANVAS = `${GAME_VIEWPORT} canvas`;
 const FLOATING_SCENE_OVERLAY = `${FLOATING_DOCK} ${hookSelector(SCENE_OVERLAY_HOOK)}`;
 const SCENE_VIEW_ID = "scene";
 const GAME_VIEW_ID = "game";
@@ -301,6 +348,130 @@ const RESUMED_FRAMES = 3;
 const SECOND_SCENE_VIEW: SceneViewId = "scene:2";
 const PAN_DRAG_END: SmokeElementPoint = {x: 0.7, y: 0.65};
 const CAMERA_STORE_SETTLE_MS = 600;
+const PROJECT_SETTINGS = hookSelector(MODAL_HOOK, "projectSettings");
+const INPUT_MAP_TAB = "inputMap";
+const FIRST_INPUT_ACTION = 0;
+const BOUND_PAD_BUTTON = "South";
+const BOUND_PAD_STICK = {axis: "LeftX", direction: "Positive", text: "Pad LeftX+"} as const;
+const PROJECT_QUERY_PARAMETER = "project";
+const GENERATED_FOLDER_PREFIX = "generated/";
+const INPUT_MAP_BUDGET_MS = 300_000;
+const GENERATE_TIMEOUT_MS = 90_000;
+const ANIMATION_SHEET_FILE = "SmokeSheet.pattern.json";
+const SPRITE_ANIMATION_FILE = "SmokeSprite.spriteanim.json";
+const TEXT_ANIMATION_FILE = "SmokeText.textanim.json";
+const ANIMATED_SCENE_FILE = "SmokeAnimated.scene.json";
+const ANIMATED_ENTITY_NAME = "SmokeAnimated";
+const ANIMATED_ENTITY_ID = 1;
+const ANIMATION_FRAME_SIZE_PX = 2;
+const LOOPING_CLIP = "walk";
+const ONCE_CLIP = "hit";
+const ADDED_CLIP = "jump";
+const FIRST_TEXT_CLIP = "idle";
+const SECOND_TEXT_CLIP = "wave";
+const FIRST_CLIP_VALUE = "";
+const LOOPING_FRAME_MS = 100;
+const LONG_ONCE_FRAME_MS = 600_000;
+const TEXT_FRAME_MS = 200;
+const TEXT_ROW_SEPARATOR = "\n";
+const RELOADING_GAME_CODE_TEXT = "Reloading the game code";
+const RELOADED_GAME_CODE_TEXT = "Reloaded the game code";
+const GAME_RELOAD_TIMEOUT_MS = 120_000;
+const RELOAD_QUIET_MS = 3_000;
+const NOT_FOUND = -1;
+const ANIMATION_SHEET_TEXT = JSON.stringify({
+    format: SPRITE_PATTERN_FILE_FORMAT,
+    version: SPRITE_PATTERN_FILE_VERSION,
+    rows: ["rrgg", "rrgg"],
+    palette: [{char: "r", rgb: "#ff0000"}, {char: "g", rgb: "#00ff00"}],
+});
+const SPRITE_ANIMATION_CLIPS: readonly object[] = [
+    {name: LOOPING_CLIP, frames: [0, 1], frameMs: LOOPING_FRAME_MS, loop: "Loop"},
+    {name: ONCE_CLIP, frames: [1, 0], frameDurationsMs: [LONG_ONCE_FRAME_MS, LONG_ONCE_FRAME_MS], loop: "Once", flipX: true},
+];
+const ADDED_SPRITE_ANIMATION_CLIP = {name: ADDED_CLIP, frames: [0], frameMs: LOOPING_FRAME_MS, loop: "Once"};
+const TEXT_ANIMATION_FRAMES: readonly (readonly string[])[] = [["(o)", "/|)"], ["(o/", " | "]];
+const TEXT_ANIMATION_TEXT = JSON.stringify({
+    format: TEXT_ANIMATION_FILE_FORMAT,
+    version: TEXT_ANIMATION_FILE_VERSION,
+    frames: TEXT_ANIMATION_FRAMES,
+    clips: [
+        {name: FIRST_TEXT_CLIP, frames: [0], frameMs: TEXT_FRAME_MS, loop: "Loop"},
+        {name: SECOND_TEXT_CLIP, frames: [0, 1], frameMs: TEXT_FRAME_MS, loop: "PingPong"},
+    ],
+});
+const ANIMATED_SCENE_TEXT = JSON.stringify({
+    format: SCENE_DOCUMENT_FORMAT,
+    version: SCENE_DOCUMENT_VERSION,
+    entities: [{
+        id: ANIMATED_ENTITY_ID,
+        name: ANIMATED_ENTITY_NAME,
+        enabled: true,
+        components: {
+            LocalPosition: {xyz: [0, 0, 0]},
+            Sprite: {image: null, tint: "#ffffff", opacity: 1},
+            SpriteAnimator: {animation: {path: SPRITE_ANIMATION_FILE}, clip: FIRST_CLIP_VALUE, speed: 1, playing: true, timeMs: 0},
+        },
+    }],
+});
+const ASEPRITE_JSON_FILE = "SmokeAseprite.json";
+const ASEPRITE_SHEET_FILE = "SmokeAsepriteSheet.pattern.json";
+const ASEPRITE_ANIMATION_FILE = "SmokeAseprite.spriteanim.json";
+const ASEPRITE_CLIP = "blink";
+const ASEPRITE_FRAME_COUNT = 2;
+const ASEPRITE_FRAME_MS = 150;
+const ASEPRITE_JSON_TEXT = JSON.stringify({
+    frames: Array.from({length: ASEPRITE_FRAME_COUNT}, (_, index) => ({
+        frame: {x: index * ANIMATION_FRAME_SIZE_PX, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        rotated: false,
+        trimmed: false,
+        spriteSourceSize: {x: 0, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        sourceSize: {w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        duration: ASEPRITE_FRAME_MS,
+    })),
+    meta: {
+        app: "https://www.aseprite.org/",
+        image: ASEPRITE_SHEET_FILE,
+        size: {w: ASEPRITE_FRAME_COUNT * ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        frameTags: [{name: ASEPRITE_CLIP, from: 0, to: ASEPRITE_FRAME_COUNT - 1, direction: "pingpong"}],
+    },
+});
+const INSPECTOR_PANEL = hookSelector(DOCK_PANEL_HOOK, "inspector");
+const INSPECTOR_SPRITE_STAGE = `${INSPECTOR_PANEL} canvas${hookSelector(ANIMATION_PREVIEW_HOOK, "sprite")}`;
+const INSPECTOR_TEXT_STAGE = `${INSPECTOR_PANEL} pre${hookSelector(ANIMATION_PREVIEW_HOOK, "text")}`;
+const INSPECTOR_PLAYBACK = `${INSPECTOR_PANEL} ${hookSelector(ANIMATION_PLAYBACK_HOOK)}`;
+const SPRITE_ANIMATOR_CLIP_CHOICE = `${INSPECTOR_PANEL} select${hookSelector(ANIMATION_CLIP_CHOICE_HOOK, "SpriteAnimator")}`;
+const PLAYING_STATE = "playing";
+const PAUSED_STATE = "paused";
+const DISCARD_CHANGES_TITLE = "Don't save";
+const DISCARD_CHANGES_BUTTON = `${hookSelector(MODAL_HOOK, "choice")} button[title=${JSON.stringify(DISCARD_CHANGES_TITLE)}]`;
+const SPRITE_STAGE_SIZE_SCRIPT = `(() => {
+    const canvas = document.querySelector(${JSON.stringify(INSPECTOR_SPRITE_STAGE)});
+    return canvas === null ? null : {width: canvas.width, height: canvas.height};
+})()`;
+const CLIP_CHOICE_VALUES_SCRIPT = `[...(document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)})?.options ?? [])].map(option => option.value)`;
+const CLIP_CHOICE_VALUE_SCRIPT = `document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)})?.value ?? null`;
+const EMPTY_ENTITY_NAME = "Entity";
+const TWEEN_TYPE = "TweenPosition";
+const TWEEN_CURVE_TYPE = "TweenPositionCurve";
+const TWEEN_TO_X_TEXT = "6";
+const TWEEN_DURATION_MS_TEXT = "1500";
+const CURVE_EASE = "Curve";
+const LINEAR_EASE = "Linear";
+const NUMBER_FIELD_INPUT = hookSelector(FIELD_INPUT_HOOK, "number");
+const ADD_COMPONENT_CHOICES = `${hookSelector(DOCK_PANEL_HOOK, "inspector")} ${hookSelector(ADD_COMPONENT_CHOICE_HOOK)}`;
+const CURVE_TWEEN_TYPE = "TweenSpriteTint";
+const CURVE_COMPANION_TYPE = "TweenSpriteTintCurve";
+const CURVE_FIELD_KEY = "curve";
+const CURVE_FIELD_EDITOR: CurveEditorKind = "field";
+const CURVE_PRESET = "Ease In";
+const LINEAR_CURVE_KEY_NUMBERS: readonly number[] = [0, 0, 1, 1, 1, 1, 1, 1];
+const EASE_IN_CURVE_KEY_NUMBERS: readonly number[] = [0, 0, 0, 0, 1, 1, 2, 2];
+const LINEAR_CURVE_KEY_COUNT = 2;
+const LAST_CURVE_KEY_VALUE_INDEX = 5;
+const LINEAR_CURVE_END_VALUE = 1;
+const CURVE_KEY_DRAG_DOWN_FRACTION = 0.3;
+const MAX_CURVE_DRAG_END_FRACTION = 0.95;
 
 function pauseScript(ms: number): string {
     return `new Promise(resolve => setTimeout(() => resolve(true), ${ms}))`;
@@ -387,6 +558,14 @@ async function menuCommandEnabled(ui: SmokeUi, menu: EditorMenuId, command: stri
     await openMenu(ui, menu);
     await ui.waitForVisible(popupCommand(command), command);
     return await ui.attribute(popupCommand(command), DISABLED_ATTRIBUTE) === null;
+}
+
+async function waitForMenuCommandEnabled(ui: SmokeUi, menu: EditorMenuId, command: string, description: string): Promise<void> {
+    await ui.waitFor(`${description} to be enabled`, async () => {
+        const enabled = await menuCommandEnabled(ui, menu, command);
+        await closeMenus(ui);
+        return enabled;
+    });
 }
 
 async function showDockTab(ui: SmokeUi, panel: DockPanelId): Promise<void> {
@@ -669,6 +848,128 @@ async function setPlaying(ui: SmokeUi, playing: boolean): Promise<void> {
     if (await ui.attribute(play, ARIA_PRESSED) === wanted) return;
     await ui.click(play, playing ? "the Play button" : "the Stop button");
     await ui.waitForAttribute(play, ARIA_PRESSED, wanted, "the Play button");
+}
+
+function clipPane(path: string): string {
+    return `${dockPanel("inspector")} ${hookSelector(AUDIO_CLIP_PANE_HOOK, path)}`;
+}
+
+function clipPreviewButton(path: string): string {
+    return `${clipPane(path)} ${hookSelector(AUDIO_PREVIEW_HOOK)}`;
+}
+
+function clipPreloadCheckbox(path: string): string {
+    return `${clipPane(path)} ${hookSelector(AUDIO_PRELOAD_HOOK, path)}`;
+}
+
+function installPreviewProbeScript(button: string): string {
+    return `(() => {
+        const button = document.querySelector(${JSON.stringify(button)});
+        if (button === null) return false;
+        const states = window.${PREVIEW_PROBE_PROPERTY} = [button.getAttribute(${JSON.stringify(AUDIO_PREVIEW_HOOK)})];
+        new MutationObserver(() => states.push(button.getAttribute(${JSON.stringify(AUDIO_PREVIEW_HOOK)}))).observe(button, {attributes: true, attributeFilter: [${JSON.stringify(AUDIO_PREVIEW_HOOK)}]});
+        return true;
+    })()`;
+}
+
+function checkedScript(selector: string): string {
+    return `(document.querySelector(${JSON.stringify(selector)})?.checked ?? null)`;
+}
+
+async function audioCounts(ui: SmokeUi): Promise<AudioCounts> {
+    const text = await ui.attribute(GAME_VIEWPORT, AUDIO_COUNTS_HOOK);
+    if (text === null) return ui.fail(`the Game view shows no ${AUDIO_COUNTS_HOOK}: the page has seen no audio records from the game`);
+    return JSON.parse(text) as AudioCounts;
+}
+
+async function waitForAudioCounts(ui: SmokeUi, description: string, wanted: (counts: AudioCounts) => boolean): Promise<AudioCounts> {
+    let seen: AudioCounts | undefined;
+    await ui.waitFor(description, async () => wanted(seen = await audioCounts(ui))).catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; saw ${JSON.stringify(seen ?? null)}`));
+    return seen!;
+}
+
+async function pressInGameView(ui: SmokeUi, chord: string): Promise<void> {
+    await ui.click(GAME_VIEWPORT, "the Game view");
+    await ui.waitForFocus(GAME_CANVAS, "the Game view's canvas");
+    await ui.press(chord);
+}
+
+async function selectClip(ui: SmokeUi, path: string): Promise<void> {
+    await ui.click(projectItem(path), path);
+    await ui.waitForAttribute(projectItem(path), ARIA_SELECTED, TRUE_TEXT, path);
+    await ui.waitForVisible(clipPane(path), `the clip pane of ${path} in the Inspector`);
+}
+
+async function previewToggles(ui: SmokeUi, path: string): Promise<string> {
+    const button = clipPreviewButton(path);
+    await ui.waitForAttribute(button, AUDIO_PREVIEW_HOOK, IDLE_PREVIEW, `the preview button of ${path}`);
+    ui.expect(await ui.read<boolean>(installPreviewProbeScript(button)), `the preview button of ${path} could not be watched`);
+    await ui.click(button, `the preview button of ${path}`);
+    let states: readonly string[] = [];
+    await ui.waitFor(`the preview of ${path} to play`, async () => {
+        states = await ui.read<string[]>(PREVIEW_PROBE_SCRIPT);
+        return states.includes(PLAYING_PREVIEW) || states.includes(FAILED_PREVIEW);
+    }).catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; the button went ${states.join(" -> ")}`));
+    ui.expect(!states.includes(FAILED_PREVIEW), `the preview of ${path} failed: ${await ui.attribute(button, TITLE_ATTRIBUTE) ?? ""}`);
+    if (await ui.attribute(button, AUDIO_PREVIEW_HOOK) !== IDLE_PREVIEW) await ui.click(button, `the preview button of ${path} to stop it`);
+    await ui.waitForAttribute(button, AUDIO_PREVIEW_HOOK, IDLE_PREVIEW, `the preview button of ${path} after stopping`);
+    return (await ui.read<string[]>(PREVIEW_PROBE_SCRIPT)).join(" -> ");
+}
+
+async function preloadShown(ui: SmokeUi, path: string): Promise<boolean | null> {
+    const checkbox = clipPreloadCheckbox(path);
+    if (await ui.attribute(checkbox, DISABLED_ATTRIBUTE) !== null) return null;
+    return await ui.read<boolean | null>(checkedScript(checkbox));
+}
+
+async function waitForPreload(ui: SmokeUi, path: string, preload: boolean, description: string): Promise<void> {
+    let seen: boolean | null = null;
+    await ui.waitFor(description, async () => (seen = await preloadShown(ui, path)) === preload)
+        .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; the checkbox showed ${String(seen)}`));
+}
+
+async function playbackSteps(ui: SmokeUi): Promise<string> {
+    await setPlaying(ui, false);
+    const editing = await audioCounts(ui);
+    await pressInGameView(ui, BEEP_CHORD);
+    await ui.read<boolean>(pauseScript(EDIT_MODE_SILENCE_MS));
+    ui.expect((await audioCounts(ui)).plays === editing.plays, `${BEEP_CHORD} in the Game view played audio in edit mode`);
+    await setPlaying(ui, true);
+    await pressInGameView(ui, BEEP_CHORD);
+    const beeped = await waitForAudioCounts(ui, `a PLAY after ${BEEP_CHORD} in play mode`, counts => counts.plays > editing.plays);
+    await ui.press(HUM_CHORD);
+    const humming = await waitForAudioCounts(ui, `a PLAY of the hum after ${HUM_CHORD}`, counts => counts.plays > beeped.plays && counts.liveVoices > NO_LIVE_VOICES);
+    const pause = toolbarCommand(COMMANDS.pause);
+    await ui.click(pause, "the Pause button");
+    await ui.waitForAttribute(pause, ARIA_PRESSED, TRUE_TEXT, "the Pause button");
+    const paused = await waitForAudioCounts(ui, "a SUSPEND after Pause", counts => counts.suspends > humming.suspends);
+    ui.expect(paused.stopAlls === humming.stopAlls && paused.liveVoices > NO_LIVE_VOICES, `Pause stopped voices: ${JSON.stringify(paused)}`);
+    await setPlaying(ui, false);
+    const stopped = await waitForAudioCounts(ui, "no live voices after Stop", counts => counts.liveVoices === NO_LIVE_VOICES);
+    return `editing ${JSON.stringify(editing)}, playing ${JSON.stringify(humming)}, paused ${JSON.stringify(paused)}, stopped ${JSON.stringify(stopped)}`;
+}
+
+async function clipSteps(ui: SmokeUi): Promise<string> {
+    await showDockTab(ui, "project");
+    if (!await ui.isVisible(projectItem(BEEP_CLIP))) {
+        await ui.click(projectItem(SOUNDS_FOLDER), `the ${SOUNDS_FOLDER} folder`);
+        await ui.press(ENTER_CHORD);
+        await ui.waitForVisible(projectItem(BEEP_CLIP), `${BEEP_CLIP} in the Project panel`);
+    }
+    await selectClip(ui, BEEP_CLIP);
+    const previewed = await previewToggles(ui, BEEP_CLIP);
+    await selectClip(ui, HUM_CLIP);
+    await ui.waitFor(`the Preload checkbox of ${HUM_CLIP} to show its setting`, async () => await preloadShown(ui, HUM_CLIP) !== null);
+    const preloadBefore = await preloadShown(ui, HUM_CLIP) === true;
+    try {
+        await ui.click(clipPreloadCheckbox(HUM_CLIP), `the Preload checkbox of ${HUM_CLIP}`);
+        await waitForPreload(ui, HUM_CLIP, !preloadBefore, `the Preload checkbox of ${HUM_CLIP} to change`);
+        await runFromMenu(ui, "edit", COMMANDS.undo);
+        await waitForPreload(ui, HUM_CLIP, preloadBefore, `undo to restore the Preload setting of ${HUM_CLIP}`);
+    } finally {
+        if (await preloadShown(ui, HUM_CLIP) === !preloadBefore) await ui.click(clipPreloadCheckbox(HUM_CLIP), `the Preload checkbox of ${HUM_CLIP} to restore it`);
+    }
+    return `the ${BEEP_CLIP} preview went ${previewed}; Preload of ${HUM_CLIP} toggled from ${String(preloadBefore)} and undone`;
 }
 
 async function checkFloatingGameInput(ui: SmokeUi, floatingUi: SmokeUi): Promise<void> {
@@ -1160,6 +1461,175 @@ const spritePatternFlow: SmokeFlow = {
     },
 };
 
+function inspectorComponent(typeName: string): string {
+    return `${dockPanel("inspector")} ${hookSelector(INSPECTOR_COMPONENT_HOOK, typeName)}`;
+}
+
+function inspectorField(typeName: string, key: string): string {
+    return `${inspectorComponent(typeName)} ${hookSelector(INSPECTOR_FIELD_HOOK, key)}`;
+}
+
+function addComponentChoice(typeName: string): string {
+    return `${dockPanel("inspector")} ${hookSelector(ADD_COMPONENT_CHOICE_HOOK, typeName)}`;
+}
+
+function inputValuesScript(selector: string): string {
+    return `[...document.querySelectorAll(${JSON.stringify(selector)})].map(input => input.value)`;
+}
+
+function sameTexts(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((text, index) => text === b[index]);
+}
+
+async function enterNumber(ui: SmokeUi, input: string, text: string, description: string): Promise<void> {
+    await ui.click(input, description);
+    await ui.waitForFocus(input, description);
+    await ui.press(SELECT_ALL_CHORD);
+    await ui.type(text);
+    await ui.press(TAB_CHORD);
+    await ui.waitFor(`${description} to show ${text}`, async () => Number((await ui.read<string[]>(inputValuesScript(input)))[0]) === Number(text));
+}
+
+async function chooseOption(ui: SmokeUi, select: string, value: string): Promise<void> {
+    ui.expect(await ui.read<boolean>(chooseOptionScript(select, value)), `no ${select} to choose ${value} in`);
+}
+
+async function searchAddComponent(ui: SmokeUi, typeName: string): Promise<void> {
+    await ui.click(`${dockPanel("inspector")} ${hookSelector(ADD_COMPONENT_HOOK)}`, "the inspector's Add Component button");
+    await ui.waitFor("Add Component to list components", async () => await ui.visibleCount(ADD_COMPONENT_CHOICES) > 0);
+    await ui.type(typeName);
+    await ui.waitForVisible(addComponentChoice(typeName), `${typeName} in Add Component`);
+}
+
+async function chooseAddComponent(ui: SmokeUi, typeName: string): Promise<void> {
+    await ui.click(addComponentChoice(typeName), `${typeName} in Add Component`);
+    await ui.waitForVisible(inspectorComponent(typeName), `the ${typeName} component in the inspector`);
+}
+
+async function createTweenTarget(ui: SmokeUi, rowsBefore: number): Promise<string> {
+    if (await menuCommandEnabled(ui, "entity", SPRITE_TEMPLATE.command)) {
+        await createFromTemplate(ui, SPRITE_TEMPLATE, rowsBefore);
+        return SPRITE_TEMPLATE.name;
+    }
+    await ui.click(popupCommand(COMMANDS.createEmpty), "Create Empty");
+    await ui.waitForCount(ENTITY_ROWS, rowsBefore + 1, "hierarchy entity rows");
+    await ui.waitFor(`the new ${EMPTY_ENTITY_NAME} to be selected in the hierarchy`, async () => (await ui.texts(SELECTED_ENTITY_ROWS)).includes(EMPTY_ENTITY_NAME));
+    return EMPTY_ENTITY_NAME;
+}
+
+async function tweenPreviewFlowSteps(ui: SmokeUi, note: (text: string) => void): Promise<void> {
+    const position = `${inspectorField("LocalPosition", "xyz")} ${NUMBER_FIELD_INPUT}`;
+    const tweenTo = `${inspectorField(TWEEN_TYPE, "to")} ${NUMBER_FIELD_INPUT}`;
+    const duration = `${inspectorField(TWEEN_TYPE, "durationMs")} ${NUMBER_FIELD_INPUT}`;
+    const ease = `${inspectorField(TWEEN_TYPE, "ease")} select`;
+    const preview = `${dockPanel("inspector")} ${hookSelector(COMMAND_HOOK, COMMANDS.previewTweens)}`;
+    const positionTexts = async (): Promise<string[]> => await ui.read<string[]>(inputValuesScript(position));
+    const easeText = async (): Promise<string | null> => await ui.read<string | null>(`document.querySelector(${JSON.stringify(ease)})?.value ?? null`);
+
+    await searchAddComponent(ui, TWEEN_TYPE);
+    await ui.waitFor(`Add Component to list only ${TWEEN_TYPE} for its name`, async () => await ui.visibleCount(ADD_COMPONENT_CHOICES) === 1);
+    ui.expect(await ui.visibleCount(addComponentChoice(TWEEN_CURVE_TYPE)) === 0, `Add Component offers ${TWEEN_CURVE_TYPE}, which the tween's ease manages`);
+    await chooseAddComponent(ui, TWEEN_TYPE);
+    await enterNumber(ui, tweenTo, TWEEN_TO_X_TEXT, `${TWEEN_TYPE}.to x`);
+    await enterNumber(ui, duration, TWEEN_DURATION_MS_TEXT, `${TWEEN_TYPE}.durationMs`);
+    await ui.waitForVisible(position, "the entity's position in the inspector");
+    const start = await positionTexts();
+
+    await ui.waitForAttribute(preview, DISABLED_ATTRIBUTE, null, "the inspector's Preview button");
+    await ui.click(preview, "the inspector's Preview button");
+    await ui.waitForAttribute(preview, ARIA_PRESSED, TRUE_TEXT, "the Preview button while the tween plays");
+    let moved: string[] = start;
+    await ui.waitFor("the entity's position to move during the preview", async () => !sameTexts(moved = await positionTexts(), start));
+    await ui.waitForAttribute(preview, ARIA_PRESSED, FALSE_TEXT, "the Preview button once the preview ended by itself");
+    let restored: string[] = [];
+    await ui.waitFor(`the position to return to ${start.join(", ")} after the preview`, async () => sameTexts(restored = await positionTexts(), start))
+        .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; it shows ${restored.join(", ")}`));
+    note(`the position moved from ${start.join(", ")} through ${moved.join(", ")} and came back`);
+
+    await chooseOption(ui, ease, CURVE_EASE);
+    await ui.waitForVisible(inspectorComponent(TWEEN_CURVE_TYPE), `${TWEEN_CURVE_TYPE} once the ease is ${CURVE_EASE}`);
+    await chooseOption(ui, ease, LINEAR_EASE);
+    await ui.waitForNone(inspectorComponent(TWEEN_CURVE_TYPE), `${TWEEN_CURVE_TYPE} once the ease is ${LINEAR_EASE}`);
+    await runFromMenu(ui, "edit", COMMANDS.undo);
+    await ui.waitForVisible(inspectorComponent(TWEEN_CURVE_TYPE), `${TWEEN_CURVE_TYPE} back after one Undo`);
+    await ui.waitFor(`the ease to show ${CURVE_EASE} after one Undo`, async () => await easeText() === CURVE_EASE);
+}
+
+async function onNewTweenTarget(ui: SmokeUi, note: (text: string) => void, steps: () => Promise<void>): Promise<void> {
+    await runFromMenu(ui, "window", COMMANDS.showInspector);
+    await ui.waitForVisible(dockPanel("inspector"), "the inspector");
+    await runFromMenu(ui, "edit", COMMANDS.undoHistory);
+    const current = `${dockPanel("history")} ${hookSelector(HISTORY_STATE_HOOK, "current")}`;
+    await ui.waitForVisible(current, "the current history step");
+    const startDepth = Number(await ui.attribute(current, HISTORY_STEP_HOOK));
+    const rowsBefore = await ui.visibleCount(ENTITY_ROWS);
+    const created = await createTweenTarget(ui, rowsBefore);
+    note(`tweened a new ${created}`);
+    try {
+        await steps();
+    } finally {
+        await ui.click(`${dockPanel("history")} ${hookSelector(HISTORY_STEP_HOOK, startDepth)}`, "the history step before the flow");
+        await ui.waitForCount(ENTITY_ROWS, rowsBefore, "hierarchy entity rows after jumping back");
+    }
+}
+
+const tweenPreviewFlow: SmokeFlow = {
+    name: "tweenPreview",
+    async run({ui, note}) {
+        await onNewTweenTarget(ui, note, () => tweenPreviewFlowSteps(ui, note));
+    },
+};
+
+function curveKeyPointsOf(text: string | null): SmokeElementPoint[] {
+    if (text === null || text.length === 0) return [];
+    return text.split(CURVE_KEY_POINTS_SEPARATOR).map(pair => {
+        const [x, y] = pair.split(CURVE_KEY_POINT_AXIS_SEPARATOR).map(Number);
+        return {x, y};
+    });
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+async function curveEditorFlowSteps(ui: SmokeUi, note: (text: string) => void): Promise<void> {
+    const ease = `${inspectorField(CURVE_TWEEN_TYPE, "ease")} select`;
+    const curveField = inspectorField(CURVE_COMPANION_TYPE, CURVE_FIELD_KEY);
+    const graph = `${curveField} ${hookSelector(CURVE_EDITOR_HOOK, CURVE_FIELD_EDITOR)} canvas`;
+    const keyInputs = `${curveField} ${NUMBER_FIELD_INPUT}`;
+    const keyNumbers = async (): Promise<number[]> => (await ui.read<string[]>(inputValuesScript(keyInputs))).map(Number);
+
+    await searchAddComponent(ui, CURVE_TWEEN_TYPE);
+    await chooseAddComponent(ui, CURVE_TWEEN_TYPE);
+    await chooseOption(ui, ease, CURVE_EASE);
+    await ui.waitForVisible(inspectorComponent(CURVE_COMPANION_TYPE), `${CURVE_COMPANION_TYPE} once the ease is ${CURVE_EASE}`);
+    await ui.waitFor(`${CURVE_COMPANION_TYPE}.${CURVE_FIELD_KEY} to hold the linear default keys`, async () => sameNumbers(await keyNumbers(), LINEAR_CURVE_KEY_NUMBERS));
+    await ui.waitForVisible(graph, "the curve editor's graph");
+    await ui.hover(graph, "the curve editor's graph");
+    let points: SmokeElementPoint[] = [];
+    await ui.waitFor("the curve editor to draw both keys", async () => (points = curveKeyPointsOf(await ui.attribute(graph, CURVE_KEY_POINTS_HOOK))).length === LINEAR_CURVE_KEY_COUNT);
+    const last = points[points.length - 1];
+    await ui.drag(graph, graph, "dragging the last curve key down", {x: last.x, y: Math.min(last.y + CURVE_KEY_DRAG_DOWN_FRACTION, MAX_CURVE_DRAG_END_FRACTION)}, last);
+    let dragged: number[] = [];
+    await ui.waitFor("the dragged key's value to drop below 1", async () => (dragged = await keyNumbers())[LAST_CURVE_KEY_VALUE_INDEX] < LINEAR_CURVE_END_VALUE);
+    note(`dragged the last curve key down to ${dragged[LAST_CURVE_KEY_VALUE_INDEX]}`);
+
+    await ui.click(`${curveField} ${hookSelector(CURVE_PRESET_HOOK, CURVE_PRESET)}`, `the ${CURVE_PRESET} curve preset`);
+    await ui.waitFor(`the keys to become the ${CURVE_PRESET} preset`, async () => sameNumbers(await keyNumbers(), EASE_IN_CURVE_KEY_NUMBERS));
+    await runFromMenu(ui, "edit", COMMANDS.undo);
+    let restored: number[] = [];
+    await ui.waitFor("one Undo to bring back the dragged keys", async () => sameNumbers(restored = await keyNumbers(), dragged))
+        .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; the keys are ${restored.join(", ")}, the drag left ${dragged.join(", ")}`));
+    note(`the ${CURVE_PRESET} preset replaced the keys and one Undo took it back`);
+}
+
+const curveEditorFlow: SmokeFlow = {
+    name: "curveEditor",
+    async run({ui, note}) {
+        await onNewTweenTarget(ui, note, () => curveEditorFlowSteps(ui, note));
+    },
+};
+
 const localGlobalFlow: SmokeFlow = {
     name: "localGlobal",
     async run({ui, note}) {
@@ -1316,6 +1786,18 @@ async function editableDataAsset(ui: SmokeUi): Promise<string | undefined> {
     return undefined;
 }
 
+const audioFlow: SmokeFlow = {
+    name: "audio",
+    async run({ui, note}) {
+        if (!((await ui.text(EDITOR_TITLE)) ?? "").includes(AUDIO_GALLERY_NAME)) {
+            note(`only the ${AUDIO_GALLERY_NAME} project is checked for audio`);
+            return;
+        }
+        note(await playbackSteps(ui));
+        note(await clipSteps(ui));
+    },
+};
+
 const dataAssetsFlow: SmokeFlow = {
     name: "dataAssets",
     async run({ui}) {
@@ -1344,6 +1826,118 @@ const dataAssetsFlow: SmokeFlow = {
     },
 };
 
+function projectApiScript(body: string): string {
+    return `(async () => {
+        const project = new URLSearchParams(location.search).get(${JSON.stringify(PROJECT_QUERY_PARAMETER)}) ?? "";
+        const opened = await fetch(${JSON.stringify(projectApiUrl("open"))}, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path: project})});
+        if (!opened.ok) throw new Error("the project server did not open " + project + ": " + opened.status);
+        const projectBase = ${JSON.stringify(PROJECT_API_PREFIX)} + encodeURIComponent((await opened.json()).id) + "/";
+        const request = async (route, init = {}) => {
+            const response = await fetch(projectBase + route, {cache: "no-store", ...init});
+            if (!response.ok) throw new Error(route + " answered " + response.status + ": " + await response.text());
+            return response;
+        };
+        ${body}
+    })()`;
+}
+
+function projectFileRouteText(path: string): string {
+    return JSON.stringify(`file/${projectFileRoute(path)}`);
+}
+
+function readProjectFileBytesScript(path: string): string {
+    return projectApiScript(`return [...new Uint8Array(await (await request(${projectFileRouteText(path)})).arrayBuffer())];`);
+}
+
+function readProjectFileTextScript(path: string): string {
+    return projectApiScript(`return await (await request(${projectFileRouteText(path)})).text();`);
+}
+
+function writeProjectFileBytesScript(path: string, bytes: readonly number[]): string {
+    return projectApiScript(`await request(${projectFileRouteText(path)}, {method: "PUT", headers: {"Content-Type": "application/octet-stream"}, body: new Uint8Array(${JSON.stringify(bytes)})}); return true;`);
+}
+
+function generatedTextsScript(): string {
+    return projectApiScript(`
+        const entries = await (await request("files")).json();
+        const paths = entries.filter(entry => entry.kind === "file" && entry.path.startsWith(${JSON.stringify(GENERATED_FOLDER_PREFIX)})).map(entry => entry.path).sort();
+        const texts = {};
+        for (const path of paths) texts[path] = (await (await request("file/" + path.split("/").map(encodeURIComponent).join("/"))).text()).replace(/\\r\\n/g, "\\n");
+        return texts;
+    `);
+}
+
+function chooseOptionScript(selector: string, value: string): string {
+    return `(() => {
+        const select = document.querySelector(${JSON.stringify(selector)});
+        if (select === null || ![...select.options].some(option => option.value === ${JSON.stringify(value)})) return false;
+        select.value = ${JSON.stringify(value)};
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+        return true;
+    })()`;
+}
+
+function sameTextsByPath(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean {
+    const paths = Object.keys(a);
+    return paths.length === Object.keys(b).length && paths.every(path => a[path] === b[path]);
+}
+
+function inputMapActionPart(selector: string): string {
+    return `${PROJECT_SETTINGS} ${hookSelector(INPUT_MAP_ACTION_HOOK, FIRST_INPUT_ACTION)} ${selector}`;
+}
+
+async function addBindingThrough(ui: SmokeUi, kind: InputMapAddKind, value: string, chip: string): Promise<void> {
+    const select = inputMapActionPart(hookSelector(INPUT_MAP_ADD_HOOK, kind));
+    await ui.waitForVisible(select, `the first action's ${kind} select`);
+    ui.expect(await ui.read<boolean>(chooseOptionScript(select, value)), `the ${kind} select has no ${value} option`);
+    await ui.waitForVisible(inputMapActionPart(hookSelector(INPUT_MAP_BINDING_HOOK, chip)), `the ${chip} binding on the first action`);
+}
+
+function savedPadBindingsProblem(text: string): string | undefined {
+    const action = (JSON.parse(text) as {fields?: {actions?: {gamepadButtons?: unknown, gamepadAxes?: unknown}[]}}).fields?.actions?.[FIRST_INPUT_ACTION];
+    const buttons = action?.gamepadButtons;
+    const axes = action?.gamepadAxes;
+    if (!Array.isArray(buttons) || !buttons.includes(BOUND_PAD_BUTTON)) return `the first action's gamepadButtons are ${JSON.stringify(buttons)}, without ${BOUND_PAD_BUTTON}`;
+    const boundAxis = Array.isArray(axes) && axes.some(axis => JSON.stringify(axis) === JSON.stringify({axis: BOUND_PAD_STICK.axis, direction: BOUND_PAD_STICK.direction, threshold: DEFAULT_GAMEPAD_AXIS_THRESHOLD}));
+    return boundAxis ? undefined : `the first action's gamepadAxes are ${JSON.stringify(axes)}, without ${BOUND_PAD_STICK.text}`;
+}
+
+const inputMapGamepadFlow: SmokeFlow = {
+    name: "inputMapGamepad",
+    budgetMs: INPUT_MAP_BUDGET_MS,
+    async run({ui, note}) {
+        const save = `${PROJECT_SETTINGS} ${hookSelector(PROJECT_SETTINGS_ACTION_HOOK, "save" satisfies ProjectSettingsAction)}`;
+        const close = `${PROJECT_SETTINGS} ${hookSelector(PROJECT_SETTINGS_ACTION_HOOK, "close" satisfies ProjectSettingsAction)}`;
+        const pathLabel = `${PROJECT_SETTINGS} ${hookSelector(INPUT_MAP_PATH_HOOK)}`;
+        await runFromMenu(ui, "file", COMMANDS.projectSettings);
+        await ui.waitForVisible(PROJECT_SETTINGS, "the Project Settings window");
+        await ui.click(`${PROJECT_SETTINGS} ${hookSelector(PROJECT_SETTINGS_TAB_HOOK, INPUT_MAP_TAB)}`, "the Input Map tab");
+        await ui.waitForVisible(pathLabel, "the input map's path on the Input Map tab");
+        await ui.waitForVisible(`${PROJECT_SETTINGS} ${hookSelector(INPUT_MAP_ACTION_HOOK, FIRST_INPUT_ACTION)}`, "the first input action");
+        const path = await ui.attribute(pathLabel, INPUT_MAP_PATH_HOOK) ?? ui.fail("the Input Map tab names no input map file");
+        const original = await ui.read<number[]>(readProjectFileBytesScript(path));
+        const generatedBefore = await ui.read<Record<string, string>>(generatedTextsScript());
+        try {
+            await addBindingThrough(ui, "padButton", BOUND_PAD_BUTTON, `Pad ${BOUND_PAD_BUTTON}`);
+            await addBindingThrough(ui, "padStick", BOUND_PAD_STICK.text, BOUND_PAD_STICK.text);
+            await ui.waitForAttribute(save, DISABLED_ATTRIBUTE, null, "the Save button");
+            await ui.click(save, "the Project Settings Save button");
+            await ui.waitFor("the input map to be saved", async () => await ui.attribute(save, DISABLED_ATTRIBUTE) !== null);
+            const problem = savedPadBindingsProblem(await ui.read<string>(readProjectFileTextScript(path)));
+            if (problem !== undefined) ui.fail(`${path} read back through the project server: ${problem}`);
+            const generatedChanged = await ui.waitFor("generated/ to pick up the pad bindings", async () => !sameTextsByPath(await ui.read<Record<string, string>>(generatedTextsScript()), generatedBefore), GENERATE_TIMEOUT_MS).then(() => true, () => false);
+            note(generatedChanged ? `saving pad bindings to ${path} regenerated generated/` : `generated/ did not change within ${GENERATE_TIMEOUT_MS} ms of saving pad bindings to ${path}`);
+        } finally {
+            await ui.read<boolean>(writeProjectFileBytesScript(path, original));
+        }
+        await ui.waitFor(`${path} to hold its original bytes again`, async () => JSON.stringify(await ui.read<number[]>(readProjectFileBytesScript(path))) === JSON.stringify(original));
+        await ui.waitFor("generated/ to match the original input map again", async () => sameTextsByPath(await ui.read<Record<string, string>>(generatedTextsScript()), generatedBefore), GENERATE_TIMEOUT_MS);
+        await ui.waitForNone(inputMapActionPart(hookSelector(INPUT_MAP_BINDING_HOOK, BOUND_PAD_STICK.text)), "the restored input map's first action without the pad stick binding");
+        await ui.click(close, "the Project Settings Close button");
+        await ui.waitForNone(PROJECT_SETTINGS, "the Project Settings window");
+    },
+};
+
 const buildWindowFlow: SmokeFlow = {
     name: "buildWindow",
     budgetMs: BUILD_BUDGET_MS,
@@ -1367,6 +1961,136 @@ const buildWindowFlow: SmokeFlow = {
         await ui.waitForNone(build, "the Build window");
     },
 };
+
+function spriteAnimationText(clips: readonly object[]): string {
+    return JSON.stringify({
+        format: SPRITE_ANIMATION_FILE_FORMAT,
+        version: SPRITE_ANIMATION_FILE_VERSION,
+        source: {sheet: ANIMATION_SHEET_FILE, frameWidth: ANIMATION_FRAME_SIZE_PX, frameHeight: ANIMATION_FRAME_SIZE_PX},
+        clips,
+    });
+}
+
+function lastIndexMatching(texts: readonly string[], text: string): number {
+    return texts.findLastIndex(entry => entry.includes(text));
+}
+
+async function waitForSettledReload(ui: SmokeUi, consoleEntries: string): Promise<void> {
+    let lastStart = NOT_FOUND;
+    let quietSinceMs = 0;
+    await ui.waitFor("the game code to reload with the animation systems the new scene brings, and no further reload to start", async () => {
+        const texts = await ui.texts(consoleEntries);
+        const start = lastIndexMatching(texts, RELOADING_GAME_CODE_TEXT);
+        const nowMs = await ui.read<number>(PAGE_CLOCK_SCRIPT);
+        if (start === NOT_FOUND || lastIndexMatching(texts, RELOADED_GAME_CODE_TEXT) < start) return false;
+        if (start !== lastStart) {
+            lastStart = start;
+            quietSinceMs = nowMs;
+            return false;
+        }
+        return nowMs - quietSinceMs >= RELOAD_QUIET_MS;
+    }, GAME_RELOAD_TIMEOUT_MS);
+}
+
+function inspectorClipRow(name: string): string {
+    return `${INSPECTOR_PANEL} ${hookSelector(ANIMATION_CLIP_HOOK, name)}`;
+}
+
+function chooseClipScript(name: string): string {
+    return `(() => {
+        const select = document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)});
+        if (select === null) return false;
+        select.value = ${JSON.stringify(name)};
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+        return true;
+    })()`;
+}
+
+function sameValues(seen: readonly string[], expected: readonly string[]): boolean {
+    return seen.length === expected.length && seen.every((value, index) => value === expected[index]);
+}
+
+async function waitForClipChoices(ui: SmokeUi, expected: readonly string[], description: string): Promise<void> {
+    let seen: string[] = [];
+    await ui.waitFor(`${description} to list ${JSON.stringify(expected)}`, async () => sameValues(seen = await ui.read<string[]>(CLIP_CHOICE_VALUES_SCRIPT), expected)).catch(error => {
+        throw new SmokeFailure(`${error instanceof Error ? error.message : String(error)}; saw ${JSON.stringify(seen)}`);
+    });
+}
+
+async function waitForClipChoice(ui: SmokeUi, expected: string, description: string): Promise<void> {
+    let seen: string | null = null;
+    await ui.waitFor(`${description} to show ${JSON.stringify(expected)}`, async () => (seen = await ui.read<string | null>(CLIP_CHOICE_VALUE_SCRIPT)) === expected).catch(error => {
+        throw new SmokeFailure(`${error instanceof Error ? error.message : String(error)}; saw ${JSON.stringify(seen)}`);
+    });
+}
+
+async function togglePlayback(ui: SmokeUi): Promise<void> {
+    const before = await ui.attribute(INSPECTOR_PLAYBACK, ANIMATION_PLAYBACK_HOOK);
+    ui.expect(before === PLAYING_STATE || before === PAUSED_STATE, `the playback button says ${String(before)}`);
+    const after = before === PLAYING_STATE ? PAUSED_STATE : PLAYING_STATE;
+    await ui.click(INSPECTOR_PLAYBACK, "the animation preview's playback button");
+    await ui.waitForAttribute(INSPECTOR_PLAYBACK, ANIMATION_PLAYBACK_HOOK, after, "the animation preview's playback button");
+}
+
+async function previewAnimationFiles(ui: SmokeUi): Promise<void> {
+    await showDockTab(ui, "project");
+    await ui.click(projectItem(SPRITE_ANIMATION_FILE), SPRITE_ANIMATION_FILE);
+    await ui.waitForVisible(INSPECTOR_SPRITE_STAGE, "the sprite animation preview in the inspector");
+    await ui.waitForVisible(inspectorClipRow(LOOPING_CLIP), `the ${LOOPING_CLIP} clip row`);
+    await ui.waitForVisible(inspectorClipRow(ONCE_CLIP), `the ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(LOOPING_CLIP), ARIA_SELECTED, TRUE_TEXT, `the first clip row, ${LOOPING_CLIP},`);
+    const size = await ui.read<{width: number, height: number} | null>(SPRITE_STAGE_SIZE_SCRIPT);
+    ui.expect(size !== null && size.width === ANIMATION_FRAME_SIZE_PX && size.height === ANIMATION_FRAME_SIZE_PX, `the sprite preview canvas is ${JSON.stringify(size)}, not one ${ANIMATION_FRAME_SIZE_PX}x${ANIMATION_FRAME_SIZE_PX} frame`);
+    await ui.click(inspectorClipRow(ONCE_CLIP), `the ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(ONCE_CLIP), ARIA_SELECTED, TRUE_TEXT, `the clicked ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(LOOPING_CLIP), ARIA_SELECTED, FALSE_TEXT, `the ${LOOPING_CLIP} clip row after choosing ${ONCE_CLIP}`);
+    await togglePlayback(ui);
+    await togglePlayback(ui);
+    await ui.click(projectItem(TEXT_ANIMATION_FILE), TEXT_ANIMATION_FILE);
+    await ui.waitForVisible(INSPECTOR_TEXT_STAGE, "the text animation preview in the inspector");
+    await ui.waitForVisible(inspectorClipRow(FIRST_TEXT_CLIP), `the ${FIRST_TEXT_CLIP} clip row`);
+    await ui.waitForVisible(inspectorClipRow(SECOND_TEXT_CLIP), `the ${SECOND_TEXT_CLIP} clip row`);
+    const firstFrame = TEXT_ANIMATION_FRAMES[0].join(TEXT_ROW_SEPARATOR).trim();
+    await ui.waitFor(`the text preview to show the first frame ${JSON.stringify(firstFrame)}`, async () => await ui.text(INSPECTOR_TEXT_STAGE) === firstFrame);
+}
+
+async function closeSceneTabDiscarding(ui: SmokeUi, key: string, tabsAfter: number): Promise<void> {
+    await ui.click(`${sceneTab(key)} ${hookSelector(SCENE_TAB_CLOSE_HOOK)}`, `the ${key} tab's close button`);
+    await ui.waitFor(`the ${key} tab to close or ask to save`, async () => await ui.visibleCount(SCENE_TABS) === tabsAfter || await ui.isVisible(DISCARD_CHANGES_BUTTON));
+    if (await ui.isVisible(DISCARD_CHANGES_BUTTON)) await ui.click(DISCARD_CHANGES_BUTTON, DISCARD_CHANGES_TITLE);
+    await ui.waitForCount(SCENE_TABS, tabsAfter, "scene tabs after closing the animated scene");
+}
+
+async function chooseAnimatorClip(ui: SmokeUi, host: SmokeHost, folder: string): Promise<void> {
+    const tabsBefore = await ui.visibleCount(SCENE_TABS);
+    const firstKey = await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK);
+    await showDockTab(ui, "project");
+    await ui.rightClick(projectItem(ANIMATED_SCENE_FILE), ANIMATED_SCENE_FILE);
+    await ui.click(popupCommand(COMMANDS.openAsset), "Open in the scene's context menu");
+    await ui.waitForCount(SCENE_TABS, tabsBefore + 1, "scene tabs after opening the animated scene");
+    await ui.waitFor("the animated scene's tab to be active", async () => await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK) !== firstKey);
+    const sceneKey = await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK);
+    if (sceneKey === null) ui.fail("no scene tab is active after opening the animated scene");
+    await ui.waitForCount(ENTITY_ROWS, 1, "entity rows of the animated scene");
+    await ui.click(ENTITY_ROWS, ANIMATED_ENTITY_NAME);
+    await ui.waitFor(`${ANIMATED_ENTITY_NAME} to be selected`, async () => (await ui.texts(SELECTED_ENTITY_ROWS)).includes(ANIMATED_ENTITY_NAME));
+    await ui.waitForVisible(SPRITE_ANIMATOR_CLIP_CHOICE, "the SpriteAnimator clip dropdown");
+    await waitForClipChoices(ui, [FIRST_CLIP_VALUE, LOOPING_CLIP, ONCE_CLIP], "the SpriteAnimator clip dropdown");
+    await waitForClipChoice(ui, FIRST_CLIP_VALUE, "the SpriteAnimator clip dropdown");
+    ui.expect(await ui.read<boolean>(chooseClipScript(ONCE_CLIP)), "the SpriteAnimator clip dropdown went away before a clip was chosen");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after choosing a clip");
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.undo, "Undo after choosing a clip");
+    await runFromMenu(ui, "edit", COMMANDS.undo);
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.redo, "Redo after undoing the clip choice");
+    await waitForClipChoice(ui, FIRST_CLIP_VALUE, "the SpriteAnimator clip dropdown after Undo");
+    await runFromMenu(ui, "edit", COMMANDS.redo);
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.undo, "Undo after redoing the clip choice");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after Redo");
+    await host.writeFile(join(folder, SPRITE_ANIMATION_FILE), spriteAnimationText([...SPRITE_ANIMATION_CLIPS, ADDED_SPRITE_ANIMATION_CLIP]));
+    await waitForClipChoices(ui, [FIRST_CLIP_VALUE, LOOPING_CLIP, ONCE_CLIP, ADDED_CLIP], "the SpriteAnimator clip dropdown after the file gained a clip");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after the file gained a clip");
+    await closeSceneTabDiscarding(ui, sceneKey, tabsBefore);
+}
 
 function projectFlows(): SmokeFlow[] {
     let project: SmokeProject | undefined;
@@ -1464,6 +2188,46 @@ function projectFlows(): SmokeFlow[] {
             await ui.waitForNone(stack, "the collapsed stack trace");
         },
     };
+    const animationAssets: SmokeFlow = {
+        name: "animationAssets",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            const entries = `${dockPanel("console")} ${hookSelector(CONSOLE_ENTRY_HOOK)}`;
+            await showDockTab(ui, "console");
+            await ui.click(`${dockPanel("console")} ${hookSelector(CONSOLE_ACTION_HOOK, "clear")}`, "the console's Clear button");
+            await ui.waitForCount(entries, 0, "console entries after Clear");
+            await host.writeFile(join(folder, ANIMATION_SHEET_FILE), ANIMATION_SHEET_TEXT);
+            await host.writeFile(join(folder, SPRITE_ANIMATION_FILE), spriteAnimationText(SPRITE_ANIMATION_CLIPS));
+            await host.writeFile(join(folder, TEXT_ANIMATION_FILE), TEXT_ANIMATION_TEXT);
+            await host.writeFile(join(folder, ANIMATED_SCENE_FILE), ANIMATED_SCENE_TEXT);
+            await waitForSettledReload(ui, entries);
+            await showDockTab(ui, "project");
+            for (const file of [SPRITE_ANIMATION_FILE, TEXT_ANIMATION_FILE, ANIMATED_SCENE_FILE]) await ui.waitForVisible(projectItem(file), `${file} in the Project panel`);
+            await previewAnimationFiles(ui);
+            await chooseAnimatorClip(ui, host, folder);
+        },
+    };
+    const asepriteImport: SmokeFlow = {
+        name: "asepriteImport",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            await host.writeFile(join(folder, ASEPRITE_SHEET_FILE), ANIMATION_SHEET_TEXT);
+            await host.writeFile(join(folder, ASEPRITE_JSON_FILE), ASEPRITE_JSON_TEXT);
+            await showDockTab(ui, "project");
+            await ui.waitForVisible(projectItem(ASEPRITE_JSON_FILE), `${ASEPRITE_JSON_FILE} in the Project panel`);
+            await ui.rightClick(projectItem(ASEPRITE_JSON_FILE), ASEPRITE_JSON_FILE);
+            await ui.click(popupCommand(COMMANDS.importAseprite), "Import Aseprite Animation in the JSON's context menu");
+            await ui.waitForNone(POPUP, "the popup menu");
+            await ui.waitForAttribute(projectItem(ASEPRITE_ANIMATION_FILE), ARIA_SELECTED, TRUE_TEXT, `the imported ${ASEPRITE_ANIMATION_FILE} in the Project panel`);
+            ui.expect(await host.fileExists(join(folder, ASEPRITE_ANIMATION_FILE)), `${ASEPRITE_ANIMATION_FILE} was not written to ${folder}`);
+            await ui.waitForVisible(INSPECTOR_SPRITE_STAGE, "the imported animation's preview in the inspector");
+            await ui.waitForVisible(inspectorClipRow(ASEPRITE_CLIP), `the imported ${ASEPRITE_CLIP} clip row`);
+        },
+    };
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -1482,7 +2246,7 @@ function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, openProject];
 }
 
 export function editorSmokeFlows(): SmokeFlow[] {
@@ -1498,11 +2262,15 @@ export function editorSmokeFlows(): SmokeFlow[] {
         snapFlow,
         entityTemplatesFlow,
         spritePatternFlow,
+        tweenPreviewFlow,
+        curveEditorFlow,
         localGlobalFlow,
         undoHistoryFlow,
         sceneTabsFlow,
         consoleFlow,
+        audioFlow,
         dataAssetsFlow,
+        inputMapGamepadFlow,
         buildWindowFlow,
         ...projectFlows(),
     ];

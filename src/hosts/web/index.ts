@@ -1,5 +1,6 @@
 export {startWorldPage} from "./worldPage";
 export type {PageDisplay, PageDisplayFactory} from "./worldPage";
+export type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 export {connectWorldWorker, displayBackendOf, startingStatus, STOPPED_STATUS, surfaceMismatchMessage} from "./worldWorkerPage";
 export type {
     CellWorldDisplay,
@@ -26,6 +27,16 @@ export type {
     DomPointerEvent,
     DomWheelEvent,
 } from "./domInput";
+export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, installGamepadInput} from "./gamepadInput";
+export type {
+    GamepadButtonSource,
+    GamepadInputEventMap,
+    GamepadInputOptions,
+    GamepadInputTarget,
+    GamepadNavigator,
+    GamepadSource,
+    GamepadWindow,
+} from "./gamepadInput";
 export {caretClientRect, CSS_CURSOR_OF_SHAPE, DomUiHost} from "./domUiHost";
 export type {ClientRect, DomUiHostDisplay} from "./domUiHost";
 export {
@@ -49,6 +60,7 @@ export type {
     FixedFramebufferSize,
     FixedTerminalSize,
     FrameMessage,
+    HostCommandsMessage,
     InitMessage,
     InputEventsMessage,
     PageToWorldMessage,

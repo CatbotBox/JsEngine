@@ -11,9 +11,11 @@ import * as pixels2d from "../../backends/pixels/2d";
 import * as pixels3d from "../../backends/pixels/3d";
 import {PIXELS_SCHEMAS} from "../../backends/pixels/pixelsComponentSchemas";
 import {PIXELS_PASS_LISTS} from "../../backends/pixels/pixelsStandardPasses";
+import * as animation from "../../engine/animation";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
+import * as audio from "../../engine/audio";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
@@ -37,6 +39,7 @@ import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
+import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
     readonly entryPoint: string;
@@ -70,9 +73,16 @@ export interface CatalogImageDecoder {
     readonly extensions: readonly string[];
 }
 
+export interface DataTypeRule {
+    readonly typeName: string;
+    readonly matches: (fields: unknown) => boolean;
+}
+
 export interface CatalogSystemList {
     readonly source: SourceExport;
     readonly broughtBy: readonly string[];
+    readonly broughtByClasses?: readonly string[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 export interface CatalogCodeExport {
@@ -88,6 +98,8 @@ interface SourceModule {
 interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
+    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 interface CodeExportRule {
@@ -96,9 +108,11 @@ interface CodeExportRule {
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -137,9 +151,12 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 ];
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/physics", exports: physics},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/network", exports: network},
 ];
 
@@ -270,6 +287,55 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_DOCK_SYSTEMS,
         broughtBy: [ui.UI_DOCK_SCHEMA_ENTRY],
     },
+    {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {
+        systems: audio.AUDIO_SYSTEMS,
+        broughtBy: [
+            audio.AUDIO_SOURCE_SCHEMA_ENTRY,
+            audio.AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+            audio.AUDIO_LISTENER_SCHEMA_ENTRY,
+            audio.AUDIO_MIXER_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: animation.TWEEN_POSITION_SYSTEMS,
+        broughtBy: [animation.TWEEN_POSITION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SCALE_SYSTEMS,
+        broughtBy: [animation.TWEEN_SCALE_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_ROTATION_SYSTEMS,
+        broughtBy: [animation.TWEEN_ROTATION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_OFFSET_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_OFFSET_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: input.GAMEPAD_SYSTEMS,
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
+        broughtByClasses: [input.Gamepads],
+        broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
     {
         systems: network.NETWORK_SYSTEMS,
         broughtBy: [network.NETWORK_CONNECTION_SCHEMA_ENTRY, network.NETWORK_SETTINGS_SCHEMA_ENTRY, network.GHOST_SCHEMA_ENTRY],
@@ -389,12 +455,31 @@ function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
     return schema.name;
 }
 
-function catalogSystemList(rule: SystemListRule): CatalogSystemList {
-    const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
-    return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+function engineClassNameOf(ctor: AnyCtor, listLabel: string): string {
+    sourceExportOf(ENGINE_SCHEMA_MODULES, ctor, `the class ${ctor.name}, which brings ${listLabel}`);
+    return ctor.name;
 }
 
-export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);
+function catalogSystemList(rule: SystemListRule): CatalogSystemList {
+    const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
+    const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const classes = rule.broughtByClasses ?? [];
+    const dataRules = rule.broughtByData ?? [];
+    const withClasses = classes.length === 0 ? list : {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
+    return dataRules.length === 0 ? withClasses : {...withClasses, broughtByData: dataRules};
+}
+
+const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+
+export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
+    const list = catalogSystemList(rule);
+    catalogSystemListsBySystems.set(rule.systems, list);
+    return list;
+});
+
+export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
+    return catalogSystemListsBySystems.get(systems);
+}
 
 const CODE_EXPORT_LABEL = "a code export that brings a schema";
 

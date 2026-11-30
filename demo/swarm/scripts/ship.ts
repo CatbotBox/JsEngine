@@ -1,12 +1,12 @@
 import {System} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
+import {actionAxis, Input} from "@jsengine/engine/input";
 import {pointerWorldPositionInto} from "@jsengine/engine/rendering";
 import type {WorldPosition} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Velocity} from "@jsengine/engine/motion";
-import {axis, swarmActionsOf} from "./actions";
+import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
 import {Ship} from "./components";
 import {SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
@@ -23,8 +23,11 @@ import {
 } from "./simulation";
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {ShipConfig} from "./config";
+import {playShootSound} from "./sounds";
 
 const BLINK_PHASES = 2;
+const FULL_DEFLECTION = 1;
+const NO_AIM = 0;
 
 export class ShipSystem extends System {
     private _ship = this.createEntityQuery([Ship, LocalPosition, Sprite]);
@@ -59,10 +62,11 @@ export class ShipSystem extends System {
     }
 
     private steer(state: SwarmState, ship: ShipConfig, input: Input, stepMs: number): void {
-        const right = axis(input, this._actions.MoveRight, this._actions.MoveLeft);
-        const down = axis(input, this._actions.MoveDown, this._actions.MoveUp);
+        const right = actionAxis(input, this._actions.MoveRight, this._actions.MoveLeft);
+        const down = actionAxis(input, this._actions.MoveDown, this._actions.MoveUp);
         if (right !== 0 || down !== 0) {
-            const distance = ship.speedUnitsPerSecond * stepMs / MS_PER_SECOND / Math.hypot(right, down);
+            const deflection = Math.hypot(right, down);
+            const distance = ship.speedUnitsPerSecond * stepMs / MS_PER_SECOND * Math.min(FULL_DEFLECTION, deflection) / deflection;
             state.shipX += right * distance;
             state.shipY += down * distance;
         }
@@ -102,9 +106,11 @@ export class ShipWeaponSystem extends System {
         const state = this.world.resources.get(SwarmState);
         if (state.phase !== SwarmPhase.Playing) return;
         const input = this.world.resources.get(Input);
-        let right = axis(input, this._actions.FireRight, this._actions.FireLeft);
-        let down = axis(input, this._actions.FireDown, this._actions.FireUp);
-        if (input.actionHeld(this._actions.FireAtPointer)) {
+        const actions = this._actions;
+        const aiming = input.actionHeld(actions.FireRight) || input.actionHeld(actions.FireLeft) || input.actionHeld(actions.FireDown) || input.actionHeld(actions.FireUp);
+        let right = aiming ? actionAxis(input, actions.FireRight, actions.FireLeft) : NO_AIM;
+        let down = aiming ? actionAxis(input, actions.FireDown, actions.FireUp) : NO_AIM;
+        if (input.actionHeld(actions.FireAtPointer)) {
             const pointer = pointerWorldPositionInto(this._pointer, this.world.resources.get(SwarmArena).view, input.pointerX, input.pointerY);
             right = pointer.x - state.shipX;
             down = pointer.y - state.shipY;
@@ -127,5 +133,6 @@ export class ShipWeaponSystem extends System {
         const position = bullet.rootComponent(LocalPosition);
         position.x = state.shipX;
         position.y = state.shipY;
+        playShootSound(this.world);
     }
 }

@@ -4,6 +4,7 @@ import {isProjectTarget, PROJECT_TARGETS, SERVER_TARGET, TARGET_BACKEND_KEY, TAR
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneJsonValue} from "../../engine/scene";
+import {jsonTextFormattedLike} from "./jsonTextFormat";
 import {normalizeProjectPath} from "./projectFiles";
 
 export type ManifestEdit =
@@ -49,16 +50,11 @@ export interface ManifestDraftCheck {
 
 export const DEFAULT_TARGET_SETTING = "";
 
-const WINDOWS_LINE_END = "\r\n";
-const UNIX_LINE_END = "\n";
-const DEFAULT_INDENT = "  ";
 const NAME_KEY = "name";
 const ENTRY_KEY = "entry";
 const START_SCENE_KEY = "startScene";
 const RESOURCES_KEY = "resources";
 const EXCLUDE_KEY = "exclude";
-const INDENTED_LINE = /\n([ \t]+)\S/;
-const TRAILING_LINE_END = /\r?\n$/;
 const WHOLE_NUMBER = /^\d+$/;
 const PROBLEM_PATH = /^"([A-Za-z]+)(?:[.[]([A-Za-z]+))?/;
 const NOT_AN_OBJECT_PROBLEM = "The project manifest must hold a JSON object";
@@ -89,13 +85,6 @@ function isManifestObject(value: unknown): value is ManifestObject {
 function sameJson(a: unknown, b: unknown): boolean {
     if (a === undefined || b === undefined) return a === b;
     return sceneJsonEquals(a as SceneJsonValue, b as SceneJsonValue);
-}
-
-function formattedLike(original: string, value: ManifestObject): string {
-    const lineEnd = original.includes(WINDOWS_LINE_END) ? WINDOWS_LINE_END : UNIX_LINE_END;
-    const indent = INDENTED_LINE.exec(original)?.[1] ?? DEFAULT_INDENT;
-    const text = JSON.stringify(value, null, indent).split(UNIX_LINE_END).join(lineEnd);
-    return TRAILING_LINE_END.test(original) ? text + lineEnd : text;
 }
 
 function parsedManifest(text: string): ManifestObject | undefined {
@@ -241,7 +230,7 @@ export function manifestTextWithDraft(text: string, draft: ManifestDraft): strin
         if (value === undefined) delete edited[writer.key];
         else edited[writer.key] = value;
     }
-    return formattedLike(text, edited);
+    return jsonTextFormattedLike(text, edited);
 }
 
 export function manifestProblemArea(problem: string): ManifestProblemArea {
@@ -272,7 +261,7 @@ function editedManifest(text: string, edit: (manifest: ManifestObject) => void):
     if (parsed === undefined) return {ok: false, problems: [NOT_AN_OBJECT_PROBLEM]};
     const edited: ManifestObject = {...parsed};
     edit(edited);
-    const editedText = formattedLike(text, edited);
+    const editedText = jsonTextFormattedLike(text, edited);
     const validated = validateProjectManifest(editedText);
     return validated.ok ? {ok: true, text: editedText} : validated;
 }

@@ -70,7 +70,9 @@ import {
 import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
-import {FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {AudioClipPreview, createBrowserPreviewContext} from "./audioClipPreview";
+import {writeClipPreload} from "./audioClipSettings";
 import {GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText, isLayoutMaximized, parseGameViewOptions, withGameViewOption} from "./gameViewOptions";
 import type {GameViewOptionChoice, GameViewOptions} from "./gameViewOptions";
 import {HANDLE_MODES_STORAGE_KEY, handleModesText, parseHandleModes} from "./handleModes";
@@ -80,6 +82,8 @@ import type {StackMapper} from "./stackMapper";
 import type {TabHistory} from "./sceneDocuments";
 import {parseSnapEnabled, parseSnapSteps, SNAP_ENABLED_STORAGE_KEY, SNAP_STEPS_STORAGE_KEY, snapStepsText, withSnapStep} from "./snapSteps";
 import type {SnapStepChoice, SnapSteps} from "./snapSteps";
+import {curveCompanionChangesOf, curveCompanionOf, isTweenTypeName, LINEAR_CURVE_COMPANION_VALUES} from "./tweenCurveCompanions";
+import type {CurveCompanionChange} from "./tweenCurveCompanions";
 import {
     ComponentPresenceCommand,
     CompositeCommand,
@@ -169,8 +173,10 @@ export class EditorWorkspace implements UndoContext {
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
+    public readonly clipPreview: AudioClipPreview;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
+    public tweenPreviewing = false;
     public tool: EditorTool = "move";
     public snapSteps: SnapSteps;
     public snapEnabled: boolean;
@@ -215,6 +221,7 @@ export class EditorWorkspace implements UndoContext {
             removed: path => this.scenes.pathDeleted(path),
             changed: () => this.emit("files"),
         });
+        this.clipPreview = new AudioClipPreview(createBrowserPreviewContext, this.files);
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,
@@ -266,6 +273,11 @@ export class EditorWorkspace implements UndoContext {
 
     public get pickingEntity(): boolean {
         return this.entityPick !== undefined;
+    }
+
+    public get selectionHasTween(): boolean {
+        const known = this.knownTypeNames();
+        return this.selectionDetails.details.some(details => details.components.some(component => isTweenTypeName(component.typeName, known)));
     }
 
     public summaryOf(entity: Entity): EditorEntitySummary | undefined {
@@ -360,6 +372,8 @@ export class EditorWorkspace implements UndoContext {
         this.closed = false;
         this.gameCameraMissing = false;
         this.subscribeEvents();
+        this.tweenPreviewing = false;
+        this.refresh.setTweenPreviewing(false);
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
         this.sendSelection();
@@ -509,6 +523,14 @@ export class EditorWorkspace implements UndoContext {
         return [...type.builtInPaths, ...typed.filter((path): path is string => path !== undefined)];
     }
 
+    public async setClipPreload(clipPath: string, preload: boolean): Promise<boolean> {
+        const written = await this.run(async () => {
+            this.record(await writeClipPreload(this.files, clipPath, preload));
+            return true;
+        });
+        return written === true;
+    }
+
     public openDataAsset(path: string): void {
         this.openedDataAsset = normalizeProjectPath(path);
         this.emit("openDataAsset");
@@ -579,12 +601,22 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => this.applyServiceState(await this.request({op: "step"})));
     }
 
+    public async toggleTweenPreview(): Promise<void> {
+        await this.run(async () => {
+            const result = this.tweenPreviewing
+                ? await this.request({op: "stopTweenPreview"})
+                : await this.request({op: "startTweenPreview", entities: this.selection});
+            this.applyTweenPreview(result.previewing);
+        });
+    }
+
     public async undoLast(): Promise<void> {
         if (!this.recording) {
             this.notice("warn", "Undo is not available while the game runs; stop it first");
             return;
         }
         await this.run(async () => {
+            await this.stopTweenPreviewFirst();
             await this.undo.undo();
         });
     }
@@ -595,6 +627,7 @@ export class EditorWorkspace implements UndoContext {
             return;
         }
         await this.run(async () => {
+            await this.stopTweenPreviewFirst();
             await this.undo.redo();
         });
     }
@@ -606,6 +639,7 @@ export class EditorWorkspace implements UndoContext {
         }
         const history = this.undo;
         await this.run(async () => {
+            await this.stopTweenPreviewFirst();
             if (this.undo === history) await history.jumpTo(depth);
         });
     }
@@ -730,9 +764,21 @@ export class EditorWorkspace implements UndoContext {
 
     public setFields(changes: readonly FieldChange[], label: string, coalesceKey?: string): Promise<SetFieldsResult | undefined> {
         return this.run(async () => {
-            const result = await this.applyFieldChanges(changes);
+            const companions = curveCompanionChangesOf(changes, this.knownTypeNames());
+            const added = await this.applyCurveCompanionChanges(companions.filter(companion => companion.present));
+            let result: SetFieldsResult;
+            try {
+                result = await this.applyFieldChanges(changes);
+            } catch (error) {
+                for (const command of [...added].reverse()) await command.undo(this);
+                throw error;
+            }
+            const removed = await this.applyCurveCompanionChanges(companions.filter(companion => !companion.present));
             const recordable = changes.filter(change => !isInlineAssetSummary(change.before as EditorFieldValue));
-            if (recordable.length > 0) this.record(FieldsCommand.record(this.refs, label, recordable), coalesceKey);
+            const fields: UndoCommand[] = recordable.length > 0 ? [FieldsCommand.record(this.refs, label, recordable)] : [];
+            const commands = [...added, ...fields, ...removed];
+            if (commands.length === 1) this.record(commands[0], coalesceKey);
+            else if (commands.length > 1) this.record(new CompositeCommand(label, commands), coalesceKey);
             return result;
         });
     }
@@ -753,13 +799,16 @@ export class EditorWorkspace implements UndoContext {
 
     public async removeComponent(entities: readonly Entity[], typeName: string): Promise<void> {
         await this.run(async () => {
+            const companion = curveCompanionOf(typeName, this.knownTypeNames());
+            const label = `Remove ${typeName}`;
             const commands: UndoCommand[] = [];
             for (const entity of entities) {
                 const details = await this.request({op: "getEntity", entity});
                 const component = details.components.find(candidate => candidate.typeName === typeName);
                 if (component === undefined) continue;
                 await this.request({op: "removeComponent", entity, typeName});
-                commands.push(new ComponentPresenceCommand(`Remove ${typeName}`, this.refs.refOf(entity), typeName, this.storedComponentValues(component), false));
+                commands.push(new ComponentPresenceCommand(label, this.refs.refOf(entity), typeName, this.storedComponentValues(component), false));
+                commands.push(...await this.removeCurveCompanion(details, companion, label));
             }
             if (commands.length > 0) this.record(commands.length === 1 ? commands[0] : new CompositeCommand(commands[0].label, commands));
         });
@@ -767,6 +816,8 @@ export class EditorWorkspace implements UndoContext {
 
     public async resetComponent(entities: readonly Entity[], typeName: string): Promise<void> {
         await this.run(async () => {
+            const companion = curveCompanionOf(typeName, this.knownTypeNames());
+            const label = `Reset ${typeName}`;
             const commands: UndoCommand[] = [];
             for (const entity of entities) {
                 const details = await this.request({op: "getEntity", entity});
@@ -776,10 +827,11 @@ export class EditorWorkspace implements UndoContext {
                 const added = await this.request({op: "addComponent", entity, typeName, values: NO_VALUES});
                 const reset = added.components.find(candidate => candidate.typeName === typeName);
                 const ref = this.refs.refOf(entity);
-                commands.push(new ComponentPresenceCommand(`Reset ${typeName}`, ref, typeName, this.storedComponentValues(component), false));
-                commands.push(new ComponentPresenceCommand(`Reset ${typeName}`, ref, typeName, this.storedComponentValues(reset), true));
+                commands.push(new ComponentPresenceCommand(label, ref, typeName, this.storedComponentValues(component), false));
+                commands.push(new ComponentPresenceCommand(label, ref, typeName, this.storedComponentValues(reset), true));
+                commands.push(...await this.removeCurveCompanion(details, companion, label));
             }
-            if (commands.length > 0) this.record(new CompositeCommand(`Reset ${typeName}`, commands));
+            if (commands.length > 0) this.record(new CompositeCommand(label, commands));
         });
     }
 
@@ -924,6 +976,36 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
+    public async editProjectFile(path: string, label: string, edit: (text: string) => string): Promise<boolean> {
+        const edited = await this.run(async () => {
+            const normalized = normalizeProjectPath(path);
+            const before = await this.files.read(normalized);
+            const text = new TextDecoder().decode(before);
+            const editedText = edit(text);
+            if (editedText === text) return true;
+            const after = new TextEncoder().encode(editedText);
+            await this.files.write(normalized, after);
+            this.record(new FileContentsCommand(label, normalized, before, after));
+            return true;
+        });
+        return edited === true;
+    }
+
+    public async openProjectFile(path: string): Promise<void> {
+        const normalized = normalizeProjectPath(path);
+        try {
+            const entry = (await this.files.list()).find(candidate => candidate.kind === "file" && normalizeProjectPath(candidate.path) === normalized);
+            if (entry === undefined) {
+                this.notice("warn", `${normalized} is not in the project`);
+                return;
+            }
+            this.reveal(normalized);
+            this.inspectFile(entry);
+        } catch (error) {
+            this.reportError(error);
+        }
+    }
+
     public async applyPrefab(root: Entity): Promise<void> {
         if (!this.recording) {
             this.notice("warn", "Overrides can only be applied while editing; stop the game first");
@@ -987,6 +1069,48 @@ export class EditorWorkspace implements UndoContext {
             values.push((await this.request({op: "setField", entity: change.entity, typeName: change.typeName, key: change.key, value: change.after})).value);
         }
         return {values};
+    }
+
+    private knownTypeNames(): ReadonlySet<string> {
+        return new Set(this.schemas.keys());
+    }
+
+    private async applyCurveCompanionChanges(changes: readonly CurveCompanionChange[]): Promise<UndoCommand[]> {
+        const commands: UndoCommand[] = [];
+        for (const change of changes) {
+            const details = await this.request({op: "getEntity", entity: change.entity});
+            const current = details.components.find(component => component.typeName === change.typeName);
+            if (change.present === (current !== undefined)) continue;
+            const ref = this.refs.refOf(change.entity);
+            if (current !== undefined) {
+                await this.request({op: "removeComponent", entity: change.entity, typeName: change.typeName});
+                commands.push(new ComponentPresenceCommand(`Remove ${change.typeName}`, ref, change.typeName, this.storedComponentValues(current), false));
+                continue;
+            }
+            const added = await this.request({op: "addComponent", entity: change.entity, typeName: change.typeName, values: LINEAR_CURVE_COMPANION_VALUES});
+            const companion = added.components.find(component => component.typeName === change.typeName);
+            commands.push(new ComponentPresenceCommand(`Add ${change.typeName}`, ref, change.typeName, this.storedComponentValues(companion), true));
+        }
+        return commands;
+    }
+
+    private async removeCurveCompanion(details: EditorEntityDetails, companionTypeName: string | undefined, label: string): Promise<UndoCommand[]> {
+        const companion = details.components.find(component => component.typeName === companionTypeName);
+        if (companionTypeName === undefined || companion === undefined) return [];
+        await this.request({op: "removeComponent", entity: details.entity, typeName: companionTypeName});
+        return [new ComponentPresenceCommand(label, this.refs.refOf(details.entity), companionTypeName, this.storedComponentValues(companion), false)];
+    }
+
+    private async stopTweenPreviewFirst(): Promise<void> {
+        if (this.tweenPreviewing) this.applyTweenPreview((await this.request({op: "stopTweenPreview"})).previewing);
+    }
+
+    private applyTweenPreview(previewing: boolean): void {
+        if (previewing === this.tweenPreviewing) return;
+        this.tweenPreviewing = previewing;
+        this.refresh.setTweenPreviewing(previewing);
+        if (!previewing) this.refresh.refreshAll();
+        this.emit("state");
     }
 
     private storedComponentValues(component: EditorComponentDetails | undefined): StoredValues {
@@ -1089,6 +1213,9 @@ export class EditorWorkspace implements UndoContext {
             case "gameCameraChanged":
                 this.gameCameraMissing = !event.present;
                 this.emit("gameCamera");
+                return;
+            case "tweenPreviewChanged":
+                this.applyTweenPreview(event.previewing);
                 return;
         }
     }

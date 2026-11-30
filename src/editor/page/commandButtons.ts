@@ -28,7 +28,7 @@ const OPEN_CLASS = "open";
 const DROPDOWN_CLASS = "dropdown-button";
 const DROPDOWN_ARROW = "▾";
 
-function commandTitle(state: CommandState, hint?: string): string {
+export function commandTitle(state: CommandState, hint?: string): string {
     if (state.reason !== undefined) return `${state.label}: ${state.reason}`;
     const shortcut = state.shortcutText === undefined ? "" : ` (${state.shortcutText})`;
     return `${state.label}${shortcut}${hint === undefined ? "" : `: ${hint}`}`;

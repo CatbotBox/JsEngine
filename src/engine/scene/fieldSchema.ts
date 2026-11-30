@@ -81,6 +81,7 @@ export interface EntityFieldType {
 export interface AssetFieldType {
     readonly kind: "asset";
     readonly assetType: string;
+    readonly preloadField?: string;
 }
 
 export interface ListFieldType {

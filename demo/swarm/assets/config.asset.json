@@ -53,6 +53,11 @@
       "shipDestroyedCount": 160,
       "shipDestroyedReachUnits": 14
     },
+    "explosion": {
+      "prefab": {
+        "path": "prefabs/explosion.prefab.json"
+      }
+    },
     "waves": {
       "firstWave": 1,
       "intermissionMs": 2000,
@@ -184,6 +189,23 @@
       },
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
+      }
+    },
+    "sounds": {
+      "shoot": {
+        "path": "sounds/shoot.wav"
+      },
+      "hit": {
+        "path": "sounds/hit.wav"
+      },
+      "bomb": {
+        "path": "sounds/bomb.wav"
+      },
+      "waveStart": {
+        "path": "sounds/waveStart.wav"
+      },
+      "gameOver": {
+        "path": "sounds/gameOver.wav"
       }
     }
   }

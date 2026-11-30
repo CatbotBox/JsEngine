@@ -1,5 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
 import {commandEntry, menuItemsOf} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import {CommandRegistry, keyChordOf} from "./commandRegistry";
@@ -13,13 +14,17 @@ import {
     NO_RECENT_SCENES_REASON,
     PREFAB_START_SCENE_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
+    NO_TWEEN_SELECTED_REASON,
     PANEL_ALREADY_OPEN_REASON,
     PANEL_CLOSED_REASON,
     PANEL_DOCKED_REASON,
     PANEL_HAS_OWN_WINDOW_REASON,
+    PREVIEW_TWEENS_LABEL,
+    PREVIEW_WHILE_PLAYING_REASON,
     registerEditorCommands,
     SHOW_IN_EXPLORER_UNAVAILABLE_REASON,
     STOP_GAME_REASON,
+    STOP_TWEEN_PREVIEW_LABEL,
     UNSAVED_START_SCENE_REASON,
     WAITING_REASON,
 } from "./editorCommands";
@@ -86,6 +91,8 @@ interface FakeWorkspace {
     gameViewOptions: GameViewOptions;
     projectSelection: readonly string[];
     handleModes: HandleModes;
+    tweenPreviewing: boolean;
+    selectionHasTween: boolean;
 }
 
 function fakeEditor(closeProject?: () => void): FakeEditor {
@@ -93,7 +100,7 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -143,10 +150,13 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
                 get canUndo() { return workspace.undoLabel !== undefined; },
                 canRedo: false,
             },
-            session: {files: {
-                get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
-                get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
-            }},
+            session: {
+                files: {
+                    get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
+                    get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
+                },
+                audio: {unlock: () => calls.push("unlockAudio")},
+            },
             get gameViewOptions() { return workspace.gameViewOptions; },
             setGameViewOption: (choice: GameViewOptionChoice) => workspace.gameViewOptions = withGameViewOption(workspace.gameViewOptions, choice),
             dataAssetTypeNames: () => ["SwarmTuning"],
@@ -156,6 +166,9 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             createEmpty: (parent: Entity | null) => calls.push(`createEmpty ${parent}`),
             select: (entities: readonly Entity[]) => calls.push(`select ${entities.join(",")}`),
             setMode: (mode: string) => calls.push(`setMode ${mode}`),
+            get tweenPreviewing() { return workspace.tweenPreviewing; },
+            get selectionHasTween() { return workspace.selectionHasTween; },
+            toggleTweenPreview: () => calls.push("toggleTweenPreview"),
             setTool: (tool: string) => calls.push(`setTool ${tool}`),
             setSnapStep: (choice: SnapStepChoice) => workspace.snapSteps = withSnapStep(workspace.snapSteps, choice),
             get snapEnabled() { return workspace.snapEnabled; },
@@ -179,6 +192,7 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             duplicate: (paths: readonly string[]) => calls.push(`duplicate ${paths.join(",")}`),
             remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
             open: (path: string) => calls.push(`open ${path}`),
+            importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
         },
         dataAssets: {hasFocus: () => false, dirty: false},
     } as unknown as EditorCommandViews;
@@ -284,7 +298,7 @@ describe("editor menu bar", () => {
             "New Scene", "Open Scene…", "Open Recent", "-", "Save", "Save As…", "Save All", "-", "Set as Start Scene", "Project Settings…", "Build…", "-", "Close Project",
         ]);
         expect(labels(menuNamed(menus, "Edit"))).toEqual([
-            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "-", "Preferences…",
+            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
         expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Data Asset"]);
@@ -420,6 +434,18 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.handleRotation.stateAlone().enabled).toBe(true);
     });
 
+    test("Play and Pause unlock the session's audio only when they start the game running", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        editor.workspace.mode = "play";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        editor.workspace.mode = "paused";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["unlockAudio", "setMode play", "setMode paused", "unlockAudio", "setMode play", "setMode edit"]);
+    });
+
     test("Snap toggles snapping on and off", () => {
         const editor = fakeEditor();
         editor.mount();
@@ -481,6 +507,34 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Undo Rename").title).toBe("Undo is not available while the game runs; stop it first");
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Stop").checked).toBe(true);
     });
+
+    test("Preview Tweens needs a tween in the selection while editing, then turns into a checked Stop Preview", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.id, preview.stateAlone().enabled, preview.stateAlone().reason]).toEqual(["tween.preview", false, NO_TWEEN_SELECTED_REASON]);
+        editor.workspace.selectionHasTween = true;
+        expect(preview.runAlone()).toBe(true);
+        editor.workspace.tweenPreviewing = true;
+        editor.workspace.selectionHasTween = false;
+        expect([preview.stateAlone().label, preview.stateAlone().checked, preview.stateAlone().enabled]).toEqual([STOP_TWEEN_PREVIEW_LABEL, true, true]);
+        expect(action(menuNamed(menuBarItems(editor), "Edit"), STOP_TWEEN_PREVIEW_LABEL).checked).toBe(true);
+        expect(boundCommand(editor, key("p", {ctrlKey: true, altKey: true})).runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["toggleTweenPreview", "toggleTweenPreview"]);
+    });
+
+    test("Preview Tweens is unavailable while the game runs or after the world stopped, and says why", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        editor.workspace.selectionHasTween = true;
+        editor.workspace.mode = "play";
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.stateAlone().reason, preview.explainsWhenDisabled()]).toEqual([PREVIEW_WHILE_PLAYING_REASON, true]);
+        editor.workspace.mode = "edit";
+        editor.workspace.worldStoppedError = "boom";
+        expect(preview.stateAlone().enabled).toBe(false);
+        expect(preview.stateAlone().label).toBe(PREVIEW_TWEENS_LABEL);
+    });
 });
 
 describe("editor shortcuts", () => {
@@ -500,6 +554,7 @@ describe("editor shortcuts", () => {
         expect(bound(key("f"))).toBe("edit.frameSelected");
         expect(["q", "w", "e", "r"].map(letter => bound(key(letter)))).toEqual(["tools.hand", "tools.move", "tools.rotate", "tools.scale"]);
         expect(bound(key("P", {ctrlKey: true, shiftKey: true}))).toBe("help.commandPalette");
+        expect(bound(key("p", {ctrlKey: true, altKey: true}))).toBe("tween.preview");
     });
 
     test("a shortcut acts on the current selection", () => {
@@ -581,6 +636,23 @@ describe("editor context menus", () => {
         editor.workspace.openExternally = true;
         action(items(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in Editor").run();
         expect(editor.calls).toEqual(["open game.ts"]);
+    });
+
+    test("a .json file of no other kind offers Import Aseprite Animation, which the palette runs on the Project selection", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const json = items(projectItemMenu(editor.commands, {path: "art/hero.json", kind: "other"}));
+        expect(labels(json)).toEqual(["Open in Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        action(json, "Import Aseprite Animation").run();
+        expect(labels(items(projectItemMenu(editor.commands, {path: "art/hero.spriteanim.json", kind: "spriteAnimation"}))).includes("Import Aseprite Animation")).toBe(false);
+        expect(labels(items(projectItemMenu(editor.commands, {path: "notes.txt", kind: "other"}))).includes("Import Aseprite Animation")).toBe(false);
+        const command = editor.commands.assets.importAseprite;
+        expect(command.stateAlone().reason).toBe(NOTHING_SELECTED_IN_PROJECT_REASON);
+        editor.workspace.projectSelection = ["art/hero.png"];
+        expect(command.stateAlone().reason).toBe(NOT_IMPORTABLE_AS_ASEPRITE_REASON);
+        editor.workspace.projectSelection = ["art/hero.png", "art/walk.json"];
+        expect(command.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["importAsepriteAnimation art/hero.json", "importAsepriteAnimation art/walk.json"]);
     });
 
     test("project item menus act on the whole selection when the clicked item is in it, else on the clicked item", () => {

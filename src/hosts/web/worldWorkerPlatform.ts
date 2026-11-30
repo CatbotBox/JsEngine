@@ -6,6 +6,7 @@ import type {PixelPresenter} from "../../backends/pixels/pixelPresenter";
 import {pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {UiHost} from "../../engine/ui/uiHost";
 import type {UiScreenRect} from "../../engine/ui/uiHost";
@@ -172,6 +173,12 @@ export class PageConnection {
         return () => {
             this.dataAssetReloadListeners.delete(entry);
         };
+    }
+
+    public postHostCommands(batch: HostCommandBatch): void {
+        const records = batch.records.slice();
+        const payloads = [...batch.payloads];
+        this.scope.postMessage({type: "hostCommands", channels: [...batch.channels], records, payloads}, [records.buffer, ...payloads]);
     }
 
     public showStatus(text: string): void {

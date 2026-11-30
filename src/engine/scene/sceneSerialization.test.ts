@@ -1,9 +1,30 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {EaseCurve} from "../animation/easeCurve";
+import {easeCurveFileJson, easeCurveFileText} from "../animation/easeCurveFile";
+import {Ease} from "../animation/easing";
+import {LoopMode} from "../animation/loopMode";
+import {TweenEnd} from "../animation/tweenEnd";
+import {TweenPosition} from "../animation/tweenPosition";
+import {TweenPositionCurve} from "../animation/tweenPositionCurve";
+import {TweenRotation} from "../animation/tweenRotation";
+import {TweenRotationCurve} from "../animation/tweenRotationCurve";
+import {TweenScale} from "../animation/tweenScale";
+import {TweenScaleCurve} from "../animation/tweenScaleCurve";
+import {TweenSpriteOpacity} from "../animation/tweenSpriteOpacity";
+import {TweenSpriteOpacityCurve} from "../animation/tweenSpriteOpacityCurve";
+import {TweenSpriteTint} from "../animation/tweenSpriteTint";
+import {TweenSpriteTintCurve} from "../animation/tweenSpriteTintCurve";
+import {TweenUiImageOpacity} from "../animation/tweenUiImageOpacity";
+import {TweenUiImageOpacityCurve} from "../animation/tweenUiImageOpacityCurve";
+import {TweenUiImageTint} from "../animation/tweenUiImageTint";
+import {TweenUiImageTintCurve} from "../animation/tweenUiImageTintCurve";
+import {TweenUiOffset} from "../animation/tweenUiOffset";
+import {TweenUiOffsetCurve} from "../animation/tweenUiOffsetCurve";
 import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
 import type {Entity} from "../core";
-import {Vec, Vec3, Vec4} from "../math/types/vec";
+import {Vec, Vec2, Vec3, Vec4} from "../math/types/vec";
 import {Quaternions} from "../math/quaternions";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -40,6 +61,8 @@ import {HemisphereLight} from "../rendering/3d/lighting/hemisphereLight";
 import {Lifetime} from "../motion/lifetime";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
+import {SpriteAnimator} from "../animation/spriteAnimator";
+import {TextSpriteAnimator} from "../animation/textSpriteAnimator";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {CapsuleCollider} from "../physics/capsuleCollider";
@@ -74,6 +97,10 @@ import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
 import {UiImage} from "../ui/uiImage";
 import {UiTextField} from "../ui/uiTextField";
+import {AudioClip} from "../audio/audioClip";
+import {AudioListener} from "../audio/audioListener";
+import {AudioOneShot} from "../audio/audioOneShot";
+import {AudioSource} from "../audio/audioSource";
 import {UiToggle} from "../ui/uiToggle";
 import {UiSlider} from "../ui/uiSlider";
 import {UiNumberField} from "../ui/uiNumberField";
@@ -104,7 +131,12 @@ const LAMP_PATTERN_ROWS = ["#.", ".#"];
 const LAMP_PATTERN_RGB = 0x4FA3F7;
 const MESH_PATH = "models/tri.obj";
 const SPRITE_PATH = "sprites/dot.ppm";
+const CURVE_PATH = "curves/hop.curve.json";
+const HOP_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 0.5, value: 1, inTangent: 0, outTangent: 0}, {time: 1, value: 0, inTangent: -2, outTangent: 0}];
+const SETTLE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 1.5}, {time: 0.7, value: 1.1, inTangent: 0.25, outTangent: -0.5}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
 const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+const SOUND_PATH = "sounds/beep.wav";
+const SOUND_BYTES = new Uint8Array([82, 73, 70, 70]);
 const FILLER_ENTITIES = 5;
 const SETTLE_STEPS = 3;
 const MATRIX_DIGITS = 4;
@@ -143,6 +175,8 @@ function memoryPlatform(): MemoryPlatform {
     return new MemoryPlatform({files: {
         [MESH_PATH]: TRIANGLE_OBJ,
         [SPRITE_PATH]: encodePpm(1, 1, new Uint8Array([10, 20, 30, 255])),
+        [SOUND_PATH]: SOUND_BYTES,
+        [CURVE_PATH]: easeCurveFileText(easeCurveFileJson(new EaseCurve(HOP_CURVE_KEYS))),
     }});
 }
 
@@ -185,6 +219,58 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
         new LocalPosition(10, -2, 3), rootRotation, new LocalScale(2, 3, 4), new LocalToWorld(), camera, fieldOfView, offset, panCamera, flyCamera,
         new PhysicsBody(), new SphereCollider(1.25), new Sleeping(),
     ]);
+    const tweenPosition = new TweenPosition();
+    Vec.copy(tweenPosition.to, Vec3.alloc(4, 5, 6));
+    tweenPosition.ease = Ease.BackOut;
+    tweenPosition.loop = LoopMode.PingPong;
+    tweenPosition.elapsedMs = 120;
+    const tweenScale = new TweenScale();
+    tweenScale.fromCurrent = false;
+    Vec.copy(tweenScale.from, Vec3.alloc(0.5, 0.5, 0.5));
+    tweenScale.delayMs = 250;
+    tweenScale.speed = 2;
+    tweenScale.onComplete = TweenEnd.Keep;
+    tweenScale.ease = Ease.Curve;
+    const tweenRotation = new TweenRotation();
+    Vec.copy(tweenRotation.to, Quaternions.eulerToQuat(Vec3.alloc(0, 0, 0.5)));
+    tweenRotation.durationMs = 800;
+    tweenRotation.onComplete = TweenEnd.DestroyEntity;
+    tweenRotation.finished = true;
+    const tweenSpriteTint = new TweenSpriteTint();
+    tweenSpriteTint.fromCurrent = false;
+    tweenSpriteTint.from = 0x102030;
+    tweenSpriteTint.to = 0xFFB7CE;
+    tweenSpriteTint.ease = Ease.SineInOut;
+    tweenSpriteTint.elapsedMs = 40;
+    const tweenSpriteOpacity = new TweenSpriteOpacity();
+    tweenSpriteOpacity.to = 0.25;
+    tweenSpriteOpacity.loop = LoopMode.Loop;
+    tweenSpriteOpacity.durationMs = 600;
+    tweenSpriteOpacity.onComplete = TweenEnd.Keep;
+    const tweenUiOffset = new TweenUiOffset();
+    tweenUiOffset.fromCurrent = false;
+    Vec.copy(tweenUiOffset.from, Vec2.alloc(-3, 1.5));
+    Vec.copy(tweenUiOffset.to, Vec2.alloc(12, -6));
+    tweenUiOffset.ease = Ease.Curve;
+    tweenUiOffset.loop = LoopMode.PingPong;
+    const tweenUiImageOpacity = new TweenUiImageOpacity();
+    tweenUiImageOpacity.from = 0.75;
+    tweenUiImageOpacity.to = 0.125;
+    tweenUiImageOpacity.delayMs = 300;
+    tweenUiImageOpacity.onComplete = TweenEnd.DestroyEntity;
+    const tweenUiImageTint = new TweenUiImageTint();
+    tweenUiImageTint.to = 0x3366CC;
+    tweenUiImageTint.ease = Ease.QuadInOut;
+    tweenUiImageTint.speed = 0.5;
+    tweenUiImageTint.finished = true;
+    const settle = new EaseCurve(SETTLE_CURVE_KEYS);
+    em.addComponents(root, [
+        tweenPosition, tweenScale, tweenRotation, tweenSpriteTint, tweenSpriteOpacity,
+        new TweenPositionCurve(new EaseCurve(HOP_CURVE_KEYS, CURVE_PATH)), new TweenScaleCurve(settle), new TweenRotationCurve(settle),
+        new TweenSpriteTintCurve(new EaseCurve([{time: 0.25, value: 0.5, inTangent: 0, outTangent: 0}])), new TweenSpriteOpacityCurve(),
+        tweenUiOffset, tweenUiImageOpacity, tweenUiImageTint,
+        new TweenUiOffsetCurve(new EaseCurve([{time: 0, value: 0, inTangent: 0, outTangent: 3}, {time: 1, value: 1, inTangent: 0.5, outTangent: 0}])), new TweenUiImageOpacityCurve(settle), new TweenUiImageTintCurve(),
+    ]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);
     sprite.opacity = 0.5;
@@ -204,8 +290,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     spin.xRadiansPerSecond = 0.5;
     spin.yRadiansPerSecond = -1;
     spin.zRadiansPerSecond = 2;
+    const animator = new SpriteAnimator(undefined, "glow");
+    animator.speed = -0.5;
+    animator.playing = false;
+    animator.timeMs = 40;
     const moon = em.createEntity("moon", [
-        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin,
+        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin, animator,
     ]);
 
     const text = new TextSprite();
@@ -213,7 +303,11 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
+    const textAnimator = new TextSpriteAnimator(undefined, "wave");
+    textAnimator.speed = 2;
+    textAnimator.playing = false;
+    textAnimator.timeMs = 75;
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"]), textAnimator]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
@@ -222,7 +316,13 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4),
         new CapsuleCollider(0.25, 0.75)]);
     const lampSprite = new Sprite(spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]));
-    em.createEntity("lamp", [
+    const beep = new AudioClip(SOUND_PATH, SOUND_BYTES);
+    const hum = Object.assign(new AudioSource(), {
+        clip: beep, volume: 0.5, pitch: 1.5, loop: true, playOnEnable: false, bus: "music", spatial: true, minDistanceUnits: 2, maxDistanceUnits: 40,
+    });
+    const click = Object.assign(new AudioOneShot(), {clip: beep, volume: 0.25, pitch: 0.5, bus: "sfx", spatial: true, minDistanceUnits: 3, maxDistanceUnits: 30});
+    const ears = Object.assign(new AudioListener(), {ignoreZ: true});
+    em.createEntity("lamp", [hum, click, ears,
         new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite, new AABBCollider(1, 2, 3),
         new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), new SphereAreaLight(8, 0.5, 0xFF8040, 1.5), new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
     ]);
@@ -568,7 +668,9 @@ describe("scene serialization", () => {
         expect(inline).toEqual({image: {width: INLINE_SIZE, height: INLINE_SIZE, rgbaBase64: "/wAA/wD/AIAAAP8ACQgH/w=="}, tint: "#123456", opacity: 0.5});
         expect(componentsNamed(saved.document, "moon").Sprite.image).toEqual({path: SPRITE_PATH});
         expect(componentsNamed(saved.document, "meshHolder").RenderMesh).toEqual({mesh: {path: MESH_PATH}, color: "#00ff7f", faceCulling: "None"});
-        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}]);
+        expect(componentsNamed(saved.document, "root").TweenPositionCurve).toEqual({curve: {path: CURVE_PATH}});
+        expect(componentsNamed(saved.document, "root").TweenScaleCurve).toEqual({curve: {keys: SETTLE_CURVE_KEYS}});
+        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "easeCurve", path: CURVE_PATH}, {kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}, {kind: "audioClip", path: SOUND_PATH}]);
 
         const target = newWorld(platform);
         const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: platformSceneAssetLoader(platform)});
@@ -580,6 +682,10 @@ describe("scene serialization", () => {
         expect(mesh.sourcePath).toBe(MESH_PATH);
         expect(mesh.triangleCount).toBe(1);
         expect(em.getComponent<Sprite>(loaded.entities[recordIndexNamed(saved.document, "moon")], Sprite)!.image!.sourcePath).toBe(SPRITE_PATH);
+        const rootEntity = loaded.entities[recordIndexNamed(saved.document, "root")];
+        const fileCurve = em.getComponent<TweenPositionCurve>(rootEntity, TweenPositionCurve)!.curve!;
+        expect([fileCurve.sourcePath, fileCurve.keys]).toEqual([CURVE_PATH, HOP_CURVE_KEYS]);
+        expect(em.getComponent<TweenScaleCurve>(rootEntity, TweenScaleCurve)!.curve!.sourcePath).toBeUndefined();
     });
 
     test("a mesh without a source path is reported unsaved", () => {

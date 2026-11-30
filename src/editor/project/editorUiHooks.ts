@@ -31,6 +31,16 @@ export const MODAL_HOOK = "data-modal";
 export const MODAL_INPUT_HOOK = "data-modal-input";
 export const MODAL_ACTION_HOOK = "data-modal-action";
 export const FIELD_INPUT_HOOK = "data-field-input";
+export const INSPECTOR_COMPONENT_HOOK = "data-inspector-component";
+export const INSPECTOR_FIELD_HOOK = "data-inspector-field";
+export const ADD_COMPONENT_HOOK = "data-add-component";
+export const ADD_COMPONENT_CHOICE_HOOK = "data-add-component-choice";
+export const CURVE_EDITOR_HOOK = "data-curve-editor";
+export const CURVE_KEY_POINTS_HOOK = "data-curve-key-points";
+export const CURVE_KEY_POINTS_SEPARATOR = " ";
+export const CURVE_KEY_POINT_AXIS_SEPARATOR = ",";
+export const CURVE_PRESET_HOOK = "data-curve-preset";
+export const CURVE_ACTION_HOOK = "data-curve-action";
 export const BUILD_TARGET_HOOK = "data-target";
 export const BUILD_TARGET_STATE_HOOK = "data-build-state";
 export const BUILD_ACTION_HOOK = "data-build-action";
@@ -38,6 +48,12 @@ export const DATA_ASSET_HOOK = "data-asset-path";
 export const DATA_ASSET_DIRTY_HOOK = "data-dirty";
 export const DATA_ASSETS_ACTION_HOOK = "data-assets-action";
 export const DATA_ASSET_FIELDS_HOOK = "data-asset-fields";
+export const PROJECT_SETTINGS_TAB_HOOK = "data-project-settings-tab";
+export const PROJECT_SETTINGS_ACTION_HOOK = "data-project-settings-action";
+export const INPUT_MAP_PATH_HOOK = "data-input-map-path";
+export const INPUT_MAP_ACTION_HOOK = "data-input-map-action";
+export const INPUT_MAP_ADD_HOOK = "data-input-map-add";
+export const INPUT_MAP_BINDING_HOOK = "data-input-map-binding";
 export const PROJECT_ITEM_HOOK = "data-path";
 export const START_ACTION_HOOK = "data-start-action";
 export const START_MESSAGE_ACTION_HOOK = "data-start-message-action";
@@ -51,6 +67,15 @@ export const SCENE_VIEWS_HOOK = "data-scene-views";
 export const SCENE_VIEWS_SEPARATOR = " ";
 export const SCENE_INFO_SOURCE_HOOK = "data-scene-info-source";
 export const SCENE_BOUNDS_HOOK = "data-scene-bounds";
+export const ANIMATION_PREVIEW_HOOK = "data-animation-preview";
+export const ANIMATION_CLIP_HOOK = "data-animation-clip";
+export const ANIMATION_FRAME_HOOK = "data-animation-frame";
+export const ANIMATION_PLAYBACK_HOOK = "data-animation-playback";
+export const ANIMATION_CLIP_CHOICE_HOOK = "data-animation-clip-choice";
+export const AUDIO_COUNTS_HOOK = "data-audio-counts";
+export const AUDIO_CLIP_PANE_HOOK = "data-audio-clip-pane";
+export const AUDIO_PREVIEW_HOOK = "data-audio-preview";
+export const AUDIO_PRELOAD_HOOK = "data-audio-preload";
 
 export type EditorMenuId = "file" | "edit" | "assets" | "entity" | "window" | "help";
 export type DropdownId = "snapSteps" | "gameTarget" | "gameViewAspect";
@@ -62,9 +87,22 @@ export type BuildTargetState = "idle" | "running" | "ok" | "failing";
 export type HistoryStepState = "done" | "current" | "undone";
 export type SceneInfoSource = "frame" | "request";
 export type DataAssetsAction = "save" | "revert" | "refresh";
+export type ProjectSettingsAction = "save" | "revert" | "close";
+export type InputMapAddKind = "key" | "mouseButton" | "padButton" | "padStick";
 export type FieldInputKind = "number" | "textLines";
+export type CurveEditorKind = "field" | "file";
+export type CurveAction = "newCurve" | "editFile" | "makeInline";
 export type StartAction = "open" | "sample";
 export type StartMessageAction = "createProject" | "retry" | "back";
+export type AudioPreviewState = "idle" | "loading" | "playing" | "failed";
+
+export interface AudioCounts {
+    readonly plays: number;
+    readonly suspends: number;
+    readonly resumes: number;
+    readonly stopAlls: number;
+    readonly liveVoices: number;
+}
 
 export const EDITOR_MENU_IDS: readonly EditorMenuId[] = ["file", "edit", "assets", "entity", "window", "help"];
 

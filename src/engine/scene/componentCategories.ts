@@ -6,10 +6,12 @@ export const ENGINE_COMPONENT_CATEGORIES = {
     rendering3d: "Rendering 3D",
     lighting: "Lighting",
     motion: "Motion",
+    animation: "Animation",
     network: "Network",
     physics: "Physics",
     prefab: "Prefab",
     scene: "Scene",
     settings: "Settings",
     ui: "UI",
+    audio: "Audio",
 } as const;

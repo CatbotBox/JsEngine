@@ -21,6 +21,10 @@
     {
       "type": "PhysicsSettings",
       "path": "assets/physics.asset.json"
+    },
+    {
+      "type": "AudioMixer",
+      "path": "assets/audio.asset.json"
     }
   ],
   "schemas": {
