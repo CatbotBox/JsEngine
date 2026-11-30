@@ -1,8 +1,8 @@
-import {System} from "@jsengine/engine/core";
+import {NetworkRoles, System} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
-import {Enemy} from "./components";
+import {Enemy, Ship} from "./components";
 import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {
@@ -19,9 +19,17 @@ import {
 } from "./simulation";
 import {MS_PER_SECOND, SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
+import {presentsEffects} from "./session";
 import {playWaveStartSound} from "./sounds";
 
 const UNSCALED = 1;
+const SHIP_COORDINATES = 2;
+const SHIP_X = 0;
+const SHIP_Y = 1;
+const INITIAL_SHIP_CAPACITY = 4;
+const CAPACITY_GROWTH_FACTOR = 2;
+const NO_SHIP = -1;
+const SHIP_ROWS = {read: {ship: Ship}};
 
 function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, roll: number): EnemySpawn {
     if (enemies.length === 0) throw new Error(`SwarmConfig.waves.enemies is empty: list at least one enemy prefab in ${SWARM_CONFIG_FILE}`);
@@ -35,6 +43,10 @@ function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, 
 
 export class WaveSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
 
     override priority(): number {
         return WAVE_PRIORITY;
@@ -74,7 +86,7 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = waves.enemyCount.valueAt(state.wave - waves.firstWave);
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
-        playWaveStartSound(this.world);
+        if (presentsEffects(this.world)) playWaveStartSound(this.world);
     }
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {
@@ -128,6 +140,13 @@ export class WaveSystem extends System {
 
 export class EnemySeekSystem extends System {
     private _enemies = this.createEntityQuery([Enemy, LocalPosition]);
+    private _ships = this.createEntityQuery([Ship]);
+    private _shipPositions = new Float64Array(INITIAL_SHIP_CAPACITY * SHIP_COORDINATES);
+    private _shipCount = 0;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
 
     override priority(): number {
         return SEEK_PRIORITY;
@@ -142,16 +161,20 @@ export class EnemySeekSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
         if (state.phase !== SwarmPhase.Playing) return;
+        this._shipCount = 0;
+        this._ships.stream(SHIP_ROWS).consume(({ship}) => this.addShip(ship.xUnits, ship.yUnits));
+        if (this._shipCount === 0) return;
         const stopDistance = this.world.resources.get(SwarmConfig).waves.seekStopDistanceUnits;
         const stepSeconds = simulationStepMs(this.world) / MS_PER_SECOND;
-        const targetX = state.shipX, targetY = state.shipY;
+        const ships = this._shipPositions;
         this._enemies.stream({read: {enemy: Enemy}, write: {position: LocalPosition}}).consumeSpans(({start, end, cols, stores}) => {
             const positions = cols.position!, enemies = stores.enemy!;
             for (let i = start; i < end; i++) {
                 const enemy = enemies.get(i) as Enemy;
                 const p = i * POSITION_STRIDE;
-                const dx = targetX - positions[p + POSITION_X];
-                const dy = targetY - positions[p + POSITION_Y];
+                const target = this.nearestShipTo(positions[p + POSITION_X], positions[p + POSITION_Y]) * SHIP_COORDINATES;
+                const dx = ships[target + SHIP_X] - positions[p + POSITION_X];
+                const dy = ships[target + SHIP_Y] - positions[p + POSITION_Y];
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 if (distance <= stopDistance) continue;
                 const scale = Math.min(enemy.speedUnitsPerSecond * stepSeconds, distance) / distance;
@@ -160,5 +183,30 @@ export class EnemySeekSystem extends System {
                 positions[p + POSITION_Y] += stepX * enemy.steerSin + stepY * enemy.steerCos;
             }
         });
+    }
+
+    private addShip(x: number, y: number): void {
+        const index = this._shipCount * SHIP_COORDINATES;
+        if (index + SHIP_COORDINATES > this._shipPositions.length) {
+            const grown = new Float64Array(this._shipPositions.length * CAPACITY_GROWTH_FACTOR);
+            grown.set(this._shipPositions);
+            this._shipPositions = grown;
+        }
+        this._shipPositions[index + SHIP_X] = x;
+        this._shipPositions[index + SHIP_Y] = y;
+        this._shipCount++;
+    }
+
+    private nearestShipTo(x: number, y: number): number {
+        const ships = this._shipPositions;
+        let nearest = NO_SHIP, nearestSquared = Number.POSITIVE_INFINITY;
+        for (let s = 0; s < this._shipCount; s++) {
+            const dx = ships[s * SHIP_COORDINATES + SHIP_X] - x, dy = ships[s * SHIP_COORDINATES + SHIP_Y] - y;
+            const squared = dx * dx + dy * dy;
+            if (squared >= nearestSquared) continue;
+            nearest = s;
+            nearestSquared = squared;
+        }
+        return nearest;
     }
 }

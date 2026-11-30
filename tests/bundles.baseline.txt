@@ -2846,7 +2846,7 @@ demo/3d web gpu worker: 409 modules, 556929 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 457 modules, 507939 bytes minified
+demo/swarm terminal cells main: 517 modules, 641710 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.terminal.ts
   demo/swarm/generated/schemas.cells.ts
@@ -2862,8 +2862,13 @@ demo/swarm terminal cells main: 457 modules, 507939 bytes minified
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/networkHud.ts
+  demo/swarm/scripts/observedEffects.ts
+  demo/swarm/scripts/players.ts
   demo/swarm/scripts/resources.ts
   demo/swarm/scripts/rumble.ts
+  demo/swarm/scripts/scoreboard.ts
+  demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
   demo/swarm/scripts/settingRows.ts
   demo/swarm/scripts/settingText.ts
@@ -2939,6 +2944,7 @@ demo/swarm terminal cells main: 457 modules, 507939 bytes minified
   src/engine/core/frameLoopSettings.ts
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
+  src/engine/core/networkRoles.ts
   src/engine/core/ownership.ts
   src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
@@ -2964,7 +2970,6 @@ demo/swarm terminal cells main: 457 modules, 507939 bytes minified
   src/engine/debugging/table.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
-  src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -2995,7 +3000,61 @@ demo/swarm terminal cells main: 457 modules, 507939 bytes minified
   src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
+  src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
+  src/engine/network/actionInput.ts
+  src/engine/network/actionInputSystem.ts
+  src/engine/network/clientGhosts.ts
+  src/engine/network/clientInputCommands.ts
+  src/engine/network/clientPrediction.ts
+  src/engine/network/connectionInputCommands.ts
+  src/engine/network/ghost.ts
+  src/engine/network/ghostInterpolationSystem.ts
+  src/engine/network/ghostOwner.ts
+  src/engine/network/ghostPrediction.ts
+  src/engine/network/ghostReceiveSystem.ts
+  src/engine/network/ghostRelevancy.ts
+  src/engine/network/ghostSamples.ts
+  src/engine/network/ghostSendSystem.ts
+  src/engine/network/inputCommand.ts
+  src/engine/network/inputCommandApplySystem.ts
+  src/engine/network/inputCommandCodec.ts
+  src/engine/network/inputCommandLayout.ts
+  src/engine/network/inputCommandSendSystem.ts
+  src/engine/network/inputCommandStage.ts
+  src/engine/network/inputMapActionOrder.ts
+  src/engine/network/interpolatedGhost.ts
+  src/engine/network/joinServer.ts
+  src/engine/network/malformedNetworkMessageError.ts
+  src/engine/network/networkBytes.ts
+  src/engine/network/networkClient.ts
+  src/engine/network/networkCloseReason.ts
+  src/engine/network/networkConnection.ts
+  src/engine/network/networkId.ts
+  src/engine/network/networkLink.ts
+  src/engine/network/networkMessageReceiving.ts
+  src/engine/network/networkMessages.ts
+  src/engine/network/networkPriorities.ts
+  src/engine/network/networkRoleRestriction.ts
+  src/engine/network/networkServer.ts
+  src/engine/network/networkSettings.ts
+  src/engine/network/networkStats.ts
+  src/engine/network/networkSystems.ts
+  src/engine/network/networkViewpoint.ts
+  src/engine/network/predictedGhost.ts
+  src/engine/network/predictedMotionSystem.ts
+  src/engine/network/predictedSimulationGroup.ts
+  src/engine/network/predictionCorrectionSystems.ts
+  src/engine/network/predictionTick.ts
+  src/engine/network/replicatedFieldCodec.ts
+  src/engine/network/replicationLayout.ts
+  src/engine/network/schemas.ts
+  src/engine/network/serverGhosts.ts
+  src/engine/network/snapshotCadence.ts
+  src/engine/network/snapshotCandidates.ts
+  src/engine/network/snapshotCodec.ts
+  src/engine/network/spawnGhost.ts
+  src/engine/network/webSocketClientTransport.ts
   src/engine/physics/aabbCollider.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
@@ -3296,6 +3355,7 @@ demo/swarm terminal cells main: 457 modules, 507939 bytes minified
   src/hosts/terminal/nodePlatform.ts
   src/hosts/terminal/nodeTerminal.ts
   src/hosts/terminal/terminalGame.ts
+  src/hosts/terminal/terminalNetworkClient.ts
   src/hosts/terminal/terminalUiHost.ts
   src/hosts/terminalInput/ansiKeyDecoder.ts
   src/hosts/terminalInput/bracketedPaste.ts
@@ -3350,7 +3410,7 @@ demo/swarm web cells page: 34 modules, 46727 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 454 modules, 499387 bytes minified
+demo/swarm web cells worker: 514 modules, 632619 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-cells.worker.ts
   demo/swarm/generated/schemas.cells.ts
@@ -3366,8 +3426,13 @@ demo/swarm web cells worker: 454 modules, 499387 bytes minified
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/networkHud.ts
+  demo/swarm/scripts/observedEffects.ts
+  demo/swarm/scripts/players.ts
   demo/swarm/scripts/resources.ts
   demo/swarm/scripts/rumble.ts
+  demo/swarm/scripts/scoreboard.ts
+  demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
   demo/swarm/scripts/settingRows.ts
   demo/swarm/scripts/settingText.ts
@@ -3444,6 +3509,7 @@ demo/swarm web cells worker: 454 modules, 499387 bytes minified
   src/engine/core/frameLoopSettings.ts
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
+  src/engine/core/networkRoles.ts
   src/engine/core/ownership.ts
   src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
@@ -3466,7 +3532,6 @@ demo/swarm web cells worker: 454 modules, 499387 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
-  src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -3497,7 +3562,61 @@ demo/swarm web cells worker: 454 modules, 499387 bytes minified
   src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
+  src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
+  src/engine/network/actionInput.ts
+  src/engine/network/actionInputSystem.ts
+  src/engine/network/clientGhosts.ts
+  src/engine/network/clientInputCommands.ts
+  src/engine/network/clientPrediction.ts
+  src/engine/network/connectionInputCommands.ts
+  src/engine/network/ghost.ts
+  src/engine/network/ghostInterpolationSystem.ts
+  src/engine/network/ghostOwner.ts
+  src/engine/network/ghostPrediction.ts
+  src/engine/network/ghostReceiveSystem.ts
+  src/engine/network/ghostRelevancy.ts
+  src/engine/network/ghostSamples.ts
+  src/engine/network/ghostSendSystem.ts
+  src/engine/network/inputCommand.ts
+  src/engine/network/inputCommandApplySystem.ts
+  src/engine/network/inputCommandCodec.ts
+  src/engine/network/inputCommandLayout.ts
+  src/engine/network/inputCommandSendSystem.ts
+  src/engine/network/inputCommandStage.ts
+  src/engine/network/inputMapActionOrder.ts
+  src/engine/network/interpolatedGhost.ts
+  src/engine/network/joinServer.ts
+  src/engine/network/malformedNetworkMessageError.ts
+  src/engine/network/networkBytes.ts
+  src/engine/network/networkClient.ts
+  src/engine/network/networkCloseReason.ts
+  src/engine/network/networkConnection.ts
+  src/engine/network/networkId.ts
+  src/engine/network/networkLink.ts
+  src/engine/network/networkMessageReceiving.ts
+  src/engine/network/networkMessages.ts
+  src/engine/network/networkPriorities.ts
+  src/engine/network/networkRoleRestriction.ts
+  src/engine/network/networkServer.ts
+  src/engine/network/networkSettings.ts
+  src/engine/network/networkStats.ts
+  src/engine/network/networkSystems.ts
+  src/engine/network/networkViewpoint.ts
+  src/engine/network/predictedGhost.ts
+  src/engine/network/predictedMotionSystem.ts
+  src/engine/network/predictedSimulationGroup.ts
+  src/engine/network/predictionCorrectionSystems.ts
+  src/engine/network/predictionTick.ts
+  src/engine/network/replicatedFieldCodec.ts
+  src/engine/network/replicationLayout.ts
+  src/engine/network/schemas.ts
+  src/engine/network/serverGhosts.ts
+  src/engine/network/snapshotCadence.ts
+  src/engine/network/snapshotCandidates.ts
+  src/engine/network/snapshotCodec.ts
+  src/engine/network/spawnGhost.ts
+  src/engine/network/webSocketClientTransport.ts
   src/engine/physics/aabbCollider.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
@@ -3797,6 +3916,7 @@ demo/swarm web cells worker: 454 modules, 499387 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/pageHostCommands.ts
+  src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -3838,7 +3958,7 @@ demo/swarm web pixels page: 32 modules, 38838 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 457 modules, 499689 bytes minified
+demo/swarm web pixels worker: 517 modules, 632912 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-pixels.worker.ts
   demo/swarm/generated/schemas.pixels.ts
@@ -3854,8 +3974,13 @@ demo/swarm web pixels worker: 457 modules, 499689 bytes minified
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/networkHud.ts
+  demo/swarm/scripts/observedEffects.ts
+  demo/swarm/scripts/players.ts
   demo/swarm/scripts/resources.ts
   demo/swarm/scripts/rumble.ts
+  demo/swarm/scripts/scoreboard.ts
+  demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
   demo/swarm/scripts/settingRows.ts
   demo/swarm/scripts/settingText.ts
@@ -3934,6 +4059,7 @@ demo/swarm web pixels worker: 457 modules, 499689 bytes minified
   src/engine/core/frameLoopSettings.ts
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
+  src/engine/core/networkRoles.ts
   src/engine/core/ownership.ts
   src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
@@ -3956,7 +4082,6 @@ demo/swarm web pixels worker: 457 modules, 499689 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
-  src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -3987,7 +4112,61 @@ demo/swarm web pixels worker: 457 modules, 499689 bytes minified
   src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
+  src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
+  src/engine/network/actionInput.ts
+  src/engine/network/actionInputSystem.ts
+  src/engine/network/clientGhosts.ts
+  src/engine/network/clientInputCommands.ts
+  src/engine/network/clientPrediction.ts
+  src/engine/network/connectionInputCommands.ts
+  src/engine/network/ghost.ts
+  src/engine/network/ghostInterpolationSystem.ts
+  src/engine/network/ghostOwner.ts
+  src/engine/network/ghostPrediction.ts
+  src/engine/network/ghostReceiveSystem.ts
+  src/engine/network/ghostRelevancy.ts
+  src/engine/network/ghostSamples.ts
+  src/engine/network/ghostSendSystem.ts
+  src/engine/network/inputCommand.ts
+  src/engine/network/inputCommandApplySystem.ts
+  src/engine/network/inputCommandCodec.ts
+  src/engine/network/inputCommandLayout.ts
+  src/engine/network/inputCommandSendSystem.ts
+  src/engine/network/inputCommandStage.ts
+  src/engine/network/inputMapActionOrder.ts
+  src/engine/network/interpolatedGhost.ts
+  src/engine/network/joinServer.ts
+  src/engine/network/malformedNetworkMessageError.ts
+  src/engine/network/networkBytes.ts
+  src/engine/network/networkClient.ts
+  src/engine/network/networkCloseReason.ts
+  src/engine/network/networkConnection.ts
+  src/engine/network/networkId.ts
+  src/engine/network/networkLink.ts
+  src/engine/network/networkMessageReceiving.ts
+  src/engine/network/networkMessages.ts
+  src/engine/network/networkPriorities.ts
+  src/engine/network/networkRoleRestriction.ts
+  src/engine/network/networkServer.ts
+  src/engine/network/networkSettings.ts
+  src/engine/network/networkStats.ts
+  src/engine/network/networkSystems.ts
+  src/engine/network/networkViewpoint.ts
+  src/engine/network/predictedGhost.ts
+  src/engine/network/predictedMotionSystem.ts
+  src/engine/network/predictedSimulationGroup.ts
+  src/engine/network/predictionCorrectionSystems.ts
+  src/engine/network/predictionTick.ts
+  src/engine/network/replicatedFieldCodec.ts
+  src/engine/network/replicationLayout.ts
+  src/engine/network/schemas.ts
+  src/engine/network/serverGhosts.ts
+  src/engine/network/snapshotCadence.ts
+  src/engine/network/snapshotCandidates.ts
+  src/engine/network/snapshotCodec.ts
+  src/engine/network/spawnGhost.ts
+  src/engine/network/webSocketClientTransport.ts
   src/engine/physics/aabbCollider.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
@@ -4288,6 +4467,7 @@ demo/swarm web pixels worker: 457 modules, 499689 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/pageHostCommands.ts
+  src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -4329,7 +4509,7 @@ demo/swarm web gpu page: 32 modules, 38352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 487 modules, 550865 bytes minified
+demo/swarm web gpu worker: 547 modules, 684604 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-gpu.worker.ts
   demo/swarm/generated/schemas.gpu.ts
@@ -4345,8 +4525,13 @@ demo/swarm web gpu worker: 487 modules, 550865 bytes minified
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/networkHud.ts
+  demo/swarm/scripts/observedEffects.ts
+  demo/swarm/scripts/players.ts
   demo/swarm/scripts/resources.ts
   demo/swarm/scripts/rumble.ts
+  demo/swarm/scripts/scoreboard.ts
+  demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
   demo/swarm/scripts/settingRows.ts
   demo/swarm/scripts/settingText.ts
@@ -4451,6 +4636,7 @@ demo/swarm web gpu worker: 487 modules, 550865 bytes minified
   src/engine/core/frameLoopSettings.ts
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
+  src/engine/core/networkRoles.ts
   src/engine/core/ownership.ts
   src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
@@ -4473,7 +4659,6 @@ demo/swarm web gpu worker: 487 modules, 550865 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
-  src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -4504,7 +4689,61 @@ demo/swarm web gpu worker: 487 modules, 550865 bytes minified
   src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
   src/engine/motion/schemas.ts
+  src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
+  src/engine/network/actionInput.ts
+  src/engine/network/actionInputSystem.ts
+  src/engine/network/clientGhosts.ts
+  src/engine/network/clientInputCommands.ts
+  src/engine/network/clientPrediction.ts
+  src/engine/network/connectionInputCommands.ts
+  src/engine/network/ghost.ts
+  src/engine/network/ghostInterpolationSystem.ts
+  src/engine/network/ghostOwner.ts
+  src/engine/network/ghostPrediction.ts
+  src/engine/network/ghostReceiveSystem.ts
+  src/engine/network/ghostRelevancy.ts
+  src/engine/network/ghostSamples.ts
+  src/engine/network/ghostSendSystem.ts
+  src/engine/network/inputCommand.ts
+  src/engine/network/inputCommandApplySystem.ts
+  src/engine/network/inputCommandCodec.ts
+  src/engine/network/inputCommandLayout.ts
+  src/engine/network/inputCommandSendSystem.ts
+  src/engine/network/inputCommandStage.ts
+  src/engine/network/inputMapActionOrder.ts
+  src/engine/network/interpolatedGhost.ts
+  src/engine/network/joinServer.ts
+  src/engine/network/malformedNetworkMessageError.ts
+  src/engine/network/networkBytes.ts
+  src/engine/network/networkClient.ts
+  src/engine/network/networkCloseReason.ts
+  src/engine/network/networkConnection.ts
+  src/engine/network/networkId.ts
+  src/engine/network/networkLink.ts
+  src/engine/network/networkMessageReceiving.ts
+  src/engine/network/networkMessages.ts
+  src/engine/network/networkPriorities.ts
+  src/engine/network/networkRoleRestriction.ts
+  src/engine/network/networkServer.ts
+  src/engine/network/networkSettings.ts
+  src/engine/network/networkStats.ts
+  src/engine/network/networkSystems.ts
+  src/engine/network/networkViewpoint.ts
+  src/engine/network/predictedGhost.ts
+  src/engine/network/predictedMotionSystem.ts
+  src/engine/network/predictedSimulationGroup.ts
+  src/engine/network/predictionCorrectionSystems.ts
+  src/engine/network/predictionTick.ts
+  src/engine/network/replicatedFieldCodec.ts
+  src/engine/network/replicationLayout.ts
+  src/engine/network/schemas.ts
+  src/engine/network/serverGhosts.ts
+  src/engine/network/snapshotCadence.ts
+  src/engine/network/snapshotCandidates.ts
+  src/engine/network/snapshotCodec.ts
+  src/engine/network/spawnGhost.ts
+  src/engine/network/webSocketClientTransport.ts
   src/engine/physics/aabbCollider.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
@@ -4809,6 +5048,7 @@ demo/swarm web gpu worker: 487 modules, 550865 bytes minified
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/gpuWorldDevice.ts
   src/hosts/web/pageHostCommands.ts
+  src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
