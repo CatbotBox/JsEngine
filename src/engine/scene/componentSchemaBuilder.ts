@@ -4,6 +4,7 @@ import type {Vec2, Vec3, Vec4} from "../math/types/vec";
 import type {TextColor} from "../rendering/textColor";
 import type {Mesh} from "../rendering/3d/mesh";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
+import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
 import {DEFAULT_COMPONENT_CATEGORY, MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME, STATIC_SCHEMA_KEY} from "./fieldSchema";
 import type {
     ComponentPersistence,
@@ -64,6 +65,10 @@ export interface IntegerFieldBuildOptions extends NumberFieldOptions {
 export interface StructFieldBuildOptions {
     readonly typeName?: string;
     readonly create?: () => object;
+}
+
+export interface AssetFieldBuildOptions<T> {
+    readonly preloadField?: FieldKey<T, AssetPreloadPolicy>;
 }
 
 const NULLABLE_ENTITY_FIELD: EntityFieldOptions = {nullable: true};
@@ -188,8 +193,9 @@ export abstract class FieldListBuilder<T extends object> {
         return this.field(key, structFieldType(NULLABLE, fields, options));
     }
 
-    public asset(key: WritableKeys<T> & string, assetType: string): this {
-        return this.field(key, {kind: "asset", assetType});
+    public asset(key: WritableKeys<T> & string, assetType: string, options?: AssetFieldBuildOptions<T>): this {
+        const preloadField = options?.preloadField;
+        return this.field(key, preloadField === undefined ? {kind: "asset", assetType} : {kind: "asset", assetType, preloadField});
     }
 
     public mesh(key: FieldKey<T, Mesh | undefined>): this {

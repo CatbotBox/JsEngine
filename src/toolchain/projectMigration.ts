@@ -1,6 +1,7 @@
 import {readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
+import {audioClipSidecarText, isAudioClipSidecarFile, migrateAudioClipSidecarJson, parseAudioClipSidecar} from "../engine/audio/audioClipSidecar";
 import {
     dataAssetDocumentText,
     migrateDataAssetJson,
@@ -42,6 +43,12 @@ const DATA_ASSET_FILES: VersionedFileKind = {
     text: dataAssetDocumentText,
 };
 
+const AUDIO_CLIP_SIDECAR_FILES: VersionedFileKind = {
+    migrate: migrateAudioClipSidecarJson,
+    validate: (migrated, path) => void parseAudioClipSidecar(migrated, path),
+    text: audioClipSidecarText,
+};
+
 const SPRITE_PATTERN_FILES: VersionedFileKind = {
     migrate: migrateSpritePatternJson,
     validate: (migrated, path) => void parseSpritePatternFile(migrated, path),
@@ -68,6 +75,7 @@ function parsedJson(path: string, text: string): unknown {
 }
 
 function fileKindOf(path: string): VersionedFileKind {
+    if (isAudioClipSidecarFile(path)) return AUDIO_CLIP_SIDECAR_FILES;
     if (isSceneOrPrefab(path)) return SCENE_FILES;
     return isSpritePatternFile(path) ? SPRITE_PATTERN_FILES : DATA_ASSET_FILES;
 }

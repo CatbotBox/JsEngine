@@ -1,5 +1,16 @@
 import type {HostCommandReader} from "../hostCommands/hostCommandReader";
-import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, LOAD_CLIP_FIELDS, LOOPING, PLAY_FIELDS, SET_BUS_GAIN_FIELDS, STOP_FIELDS, UPDATE_FIELDS} from "./audioCommands";
+import {
+    AUDIO_CHANNEL_NAME,
+    AUDIO_OPCODES,
+    LOAD_CLIP_FIELDS,
+    LOOPING,
+    PLAY_FIELDS,
+    SET_BUS_GAIN_FIELDS,
+    SET_VOICE_GAIN_FIELDS,
+    SET_VOICE_RATE_FIELDS,
+    STOP_FIELDS,
+    UPDATE_FIELDS,
+} from "./audioCommands";
 
 export type AudioCommand =
     | {readonly kind: "loadClip"; readonly clip: number; readonly bytes: ArrayBuffer}
@@ -9,7 +20,9 @@ export type AudioCommand =
     | {readonly kind: "setBusGain"; readonly bus: number; readonly gain: number}
     | {readonly kind: "suspend"}
     | {readonly kind: "resume"}
-    | {readonly kind: "stopAll"};
+    | {readonly kind: "stopAll"}
+    | {readonly kind: "setVoiceGain"; readonly voice: number; readonly gain: number}
+    | {readonly kind: "setVoiceRate"; readonly voice: number; readonly rate: number};
 
 export function readAudioCommand(reader: HostCommandReader): AudioCommand {
     if (reader.channel !== AUDIO_CHANNEL_NAME) throw new Error(`readAudioCommand: the record is on the "${reader.channel}" channel, not "${AUDIO_CHANNEL_NAME}"`);
@@ -47,6 +60,10 @@ export function readAudioCommand(reader: HostCommandReader): AudioCommand {
             return {kind: "resume"};
         case AUDIO_OPCODES.stopAll:
             return {kind: "stopAll"};
+        case AUDIO_OPCODES.setVoiceGain:
+            return {kind: "setVoiceGain", voice: reader.field(SET_VOICE_GAIN_FIELDS.voice), gain: reader.field(SET_VOICE_GAIN_FIELDS.gain)};
+        case AUDIO_OPCODES.setVoiceRate:
+            return {kind: "setVoiceRate", voice: reader.field(SET_VOICE_RATE_FIELDS.voice), rate: reader.field(SET_VOICE_RATE_FIELDS.rate)};
         default:
             throw new Error(`readAudioCommand: ${reader.opcode} is not an audio opcode`);
     }

@@ -1,6 +1,21 @@
 export {AudioClip, AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME} from "./audioClip";
-export {DEFAULT_MAX_DISTANCE_UNITS, DEFAULT_MIN_DISTANCE_UNITS, MASTER_BUS_INDEX, MASTER_BUS_NAME} from "./audioDefaults";
+export {
+    AUDIO_CLIP_SIDECAR_FORMAT,
+    AUDIO_CLIP_SIDECAR_MIGRATIONS,
+    AUDIO_CLIP_SIDECAR_SUFFIX,
+    AUDIO_CLIP_SIDECAR_VERSION,
+    audioClipSidecarPathOf,
+    audioClipSidecarText,
+    isAudioClipSidecarFile,
+    migrateAudioClipSidecarJson,
+    parseAudioClipSidecar,
+} from "./audioClipSidecar";
+export type {AudioClipSidecar} from "./audioClipSidecar";
+export {DEFAULT_MAX_DISTANCE_UNITS, DEFAULT_MIN_DISTANCE_UNITS, MASTER_BUS_INDEX, MASTER_BUS_NAME, NO_AUDIO_VOICE} from "./audioDefaults";
+export type {AudioVoice} from "./audioDefaults";
+export {AudioWhenNotLoaded, audioWhenNotLoadedSchemaMembers} from "./audioWhenNotLoaded";
 export {AudioSource} from "./audioSource";
+export type {AudioClipPlayOptions} from "./audioSource";
 export {AudioOneShot} from "./audioOneShot";
 export type {AudioOneShotOptions} from "./audioOneShot";
 export {AudioListener} from "./audioListener";
@@ -15,6 +30,8 @@ export {
     NOT_LOOPING,
     PLAY_FIELDS,
     SET_BUS_GAIN_FIELDS,
+    SET_VOICE_GAIN_FIELDS,
+    SET_VOICE_RATE_FIELDS,
     STOP_FIELDS,
     UPDATE_FIELDS,
 } from "./audioCommands";
