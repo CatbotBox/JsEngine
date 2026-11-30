@@ -177,6 +177,8 @@ export {NetworkServer, replicationHashText} from "./networkServer";
 export type {NetworkServerConnection} from "./networkServer";
 export {NetworkClient, NetworkClientState} from "./networkClient";
 export {NETWORK_SYSTEMS, NetworkClientSystem, NetworkServerSystem, replicationRegistryOf} from "./networkSystems";
+export {restrictToNetworkRoles} from "./networkRoleRestriction";
+export {JOIN_QUERY_PARAMETER, joinServer, joinUrlProblem} from "./joinServer";
 export {
     ACTION_INPUT_PRIORITY,
     GHOST_INTERPOLATION_PRIORITY,

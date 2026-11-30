@@ -4,9 +4,12 @@ import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {CliError, EXIT_USAGE} from "../cliArguments";
+import {terminalCommandFor} from "../launch/terminalLaunch";
 import {runCommand} from "./run";
 
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-run-");
+const JOIN_URL = "ws://localhost:7777";
+const TERMINAL_ENTRY = "generated/main.terminal.ts";
 
 let folder = "";
 
@@ -56,5 +59,36 @@ describe("jsengine run --target server", () => {
         writeManifest({name: "Offline", targets: {web: {}}});
         const withTargets = await usageErrorOf(["--target", "server", "--project", folder]);
         expect(withTargets.includes(`does not declare the server target; add "server": {} under "targets"`)).toBe(true);
+    });
+});
+
+describe("jsengine run --join", () => {
+    beforeEach(() => {
+        folder = mkdtempSync(FIXTURE_PREFIX);
+    });
+
+    afterEach(() => {
+        rmSync(folder, {recursive: true, force: true});
+    });
+
+    test("--join belongs to the terminal target", async () => {
+        writeManifest({name: "Online", targets: {web: {}, window: {}, terminal: {}, server: {}}});
+        for (const target of ["web", "window", "server"]) {
+            expect(await usageErrorOf(["--target", target, "--project", folder, "--join", JOIN_URL])).toBe("--join applies to --target terminal only; drop it");
+        }
+    });
+
+    test("--join takes a ws:// or wss:// URL", async () => {
+        writeManifest({name: "Online", targets: {terminal: {}}});
+        const error = await usageErrorOf(["--target", "terminal", "--project", folder, "--join=http://localhost:7777"]);
+        expect(error.startsWith(`cannot join "http://localhost:7777"`)).toBe(true);
+    });
+
+    test("the terminal main gets --join after its entry, under bun, bun --watch and node", () => {
+        const runtime = process.execPath;
+        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: false, joinUrl: JOIN_URL})).toEqual([runtime, TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: true, joinUrl: JOIN_URL})).toEqual([runtime, "--watch", TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {node: true, watch: false, joinUrl: JOIN_URL}).slice(-3)).toEqual([TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: false})).toEqual([runtime, TERMINAL_ENTRY]);
     });
 });

@@ -13,8 +13,9 @@ import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {GhostSendSystem} from "./ghostSendSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputCommandSendSystem} from "./inputCommandSendSystem";
-import {NetworkClient} from "./networkClient";
+import {NetworkClient, NetworkClientState} from "./networkClient";
 import {NETWORK_RECEIVE_PRIORITY} from "./networkPriorities";
+import {restrictToNetworkRoles} from "./networkRoleRestriction";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
@@ -23,6 +24,7 @@ import {PredictedSimulationGroup} from "./predictedSimulationGroup";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
 
 const NO_SCENE_PATH = "";
+const NOT_RESTRICTED = -1;
 
 function activeScenePathOf(world: World): string {
     return world.resources.tryGet(SceneLoader)?.active()?.path ?? NO_SCENE_PATH;
@@ -55,6 +57,8 @@ export class NetworkServerSystem extends System {
 }
 
 export class NetworkClientSystem extends System {
+    private systemCountWhenRestricted = NOT_RESTRICTED;
+
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
     }
@@ -73,6 +77,19 @@ export class NetworkClientSystem extends System {
         const client = resources.get(NetworkClient);
         client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world), resources.tryGet(InputMap));
         client.updateStats(resources.getOrCreate(NetworkStats));
+        this.keepClientOnly(client);
+    }
+
+    private keepClientOnly(client: NetworkClient): void {
+        if (this.systemCountWhenRestricted === NOT_RESTRICTED) {
+            if (client.state !== NetworkClientState.Connected) return;
+            restrictToNetworkRoles(this.world, NetworkRoles.Client);
+        } else if (this.world.systemCount !== this.systemCountWhenRestricted) {
+            for (const system of restrictToNetworkRoles(this.world, NetworkRoles.Client)) {
+                console.error(`NetworkClientSystem: removed ${system.constructor.name}, created after the client connected, because its network roles exclude the client`);
+            }
+        }
+        this.systemCountWhenRestricted = this.world.systemCount;
     }
 }
 

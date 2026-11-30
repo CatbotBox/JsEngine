@@ -45,9 +45,9 @@ export class NetworkSessions {
         return {world, server, url: memoryNetworkUrl(listener.port)};
     }
 
-    public clientWorld(settings?: NetworkLinkSettings): ClientSession {
+    public clientWorld(settings?: NetworkLinkSettings, roles: NetworkRoles = NetworkRoles.Client): ClientSession {
         const world = this.app.createWorld();
-        createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Client);
+        createSystems(world, NETWORK_SYSTEMS, roles);
         if (settings !== undefined) {
             const resource = world.resources.getOrCreate(NetworkSettings);
             resource.maxMessageBytes = settings.maxMessageBytes;

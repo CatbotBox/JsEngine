@@ -6,6 +6,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
 
   run       [--project <dir>] [--target web|window|terminal|server] [--backend cells|pixels|gpu]
             [--node] [--watch]                  terminal only
+            [--join <url>]                      terminal only: joins the game server at that URL (ws://host:port)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
             [--port <n>]                        server only: overrides targets.server.port (default ${DEFAULT_GAME_SERVER_PORT}; 0 = any free port)
