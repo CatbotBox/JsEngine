@@ -3,15 +3,24 @@ import type {ComponentType} from "../core/componentType";
 import {entityLabel} from "../core/entityLabel";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
+import type {ColumnSpan} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
+import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
+import {LocalToWorld} from "../translation/localToWorld";
 import {Ghost, NO_PREFAB_SOURCE_PATH} from "./ghost";
+import {NO_RELEVANCY_RADIUS} from "./ghostRelevancy";
+import {NetworkConnection} from "./networkConnection";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {NETWORK_SEND_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
+import {DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS, NetworkSettings} from "./networkSettings";
+import type {SnapshotBandwidthSettings} from "./networkSettings";
+import {NetworkStats} from "./networkStats";
+import {NetworkViewpoint} from "./networkViewpoint";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
-import {ServerGhosts} from "./serverGhosts";
+import {NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 import {ticksPerSnapshotOf} from "./snapshotCadence";
 
 interface GatherStream {
@@ -19,14 +28,24 @@ interface GatherStream {
     readonly spec: {readonly read: {readonly id: typeof NetworkId, readonly component: ComponentType<Component>}};
 }
 
+type PlacementSpan = ColumnSpan<"id" | "ghost" | "localToWorld">;
+
 const UNREGISTERED_GHOST_ROWS = {read: {ghost: Ghost}};
+const PLACEMENT_ROWS = {read: {id: NetworkId, ghost: Ghost}, optional: {localToWorld: LocalToWorld}};
+const VIEWPOINT_ROWS = {read: {connection: NetworkConnection, viewpoint: NetworkViewpoint}};
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
 const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
+const INCLUDE_DISABLED = true;
 const NO_SNAPSHOT_DUE = 0;
 
 export class GhostSendSystem extends System {
     private readonly unregistered = this.createEntityQuery([Ghost], [NetworkId]);
+    private readonly placements = this.createEntityQuery([NetworkId, Ghost]);
+    private readonly viewpoints = this.createEntityQuery([NetworkConnection, NetworkViewpoint]);
     private readonly gatherStreams = new Map<number, GatherStream>();
+    private readonly changedRows: EntityStreamOptions = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: NO_CHANGE_STAMP};
+    private placedGhosts: ServerGhosts | undefined;
+    private placedSnapshot = NO_SNAPSHOT;
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -44,21 +63,31 @@ export class GhostSendSystem extends System {
         const resources = this.world.resources;
         const server = resources.get(NetworkServer);
         const ghosts = resources.getOrCreate(ServerGhosts);
+        const stats = resources.getOrCreate(NetworkStats);
         const tick = this.world.time.tickCount;
         const layout = server.replicationLayout;
         this.registerGhosts(ghosts, tick, layout);
         ghosts.trackConnections(server.connections, tick);
-        if (tick % ticksPerSnapshotOf(this.world) !== NO_SNAPSHOT_DUE) return;
+        if (tick % ticksPerSnapshotOf(this.world) === NO_SNAPSHOT_DUE) this.sendSnapshot(server, ghosts, stats, tick, layout);
+        stats.ghostCount = ghosts.ghostCount;
+    }
+
+    private sendSnapshot(server: NetworkServer, ghosts: ServerGhosts, stats: NetworkStats, tick: number, layout: ReplicationLayout): void {
         ghosts.dropDespawned(this.entityManager);
         if (server.connectionCount === 0) return;
-        const snapshot = ghosts.beginSnapshot();
-        this.gather(ghosts, layout, snapshot);
-        ghosts.sendSnapshots(server.connections, tick, layout, snapshot);
+        const bandwidth: SnapshotBandwidthSettings = this.world.resources.tryGet(NetworkSettings) ?? DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS;
+        const snapshot = ghosts.beginSnapshot(this.world.changeStamps.advance());
+        this.gather(ghosts, layout, snapshot, ghosts.changedSinceStamp);
+        this.gatherPlacements(ghosts, snapshot);
+        if (bandwidth.relevancyRadiusUnits > NO_RELEVANCY_RADIUS) this.resolveViewpoints(ghosts);
+        ghosts.settleComponents(snapshot);
+        ghosts.sendSnapshots(server.connections, tick, layout, snapshot, bandwidth);
+        stats.lastSnapshotBytes = ghosts.lastSnapshotBytes;
+        stats.deferredGhostCount = ghosts.deferredGhosts;
     }
 
     private registerGhosts(ghosts: ServerGhosts, tick: number, layout: ReplicationLayout): void {
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        const componentCount = layout.components.length;
         this.unregistered.stream(UNREGISTERED_GHOST_ROWS, WITH_ENTITY).consume(({entity, ghost}) => {
             const prefabPath = ghost.prefabSourcePath;
             if (prefabPath === NO_PREFAB_SOURCE_PATH) {
@@ -67,19 +96,52 @@ export class GhostSendSystem extends System {
                 commands.addComponent(entity, new NetworkId(NO_NETWORK_ID));
                 return;
             }
-            commands.addComponent(entity, new NetworkId(ghosts.register(entity, prefabPath, tick, componentCount)));
+            commands.addComponent(entity, new NetworkId(ghosts.register(entity, prefabPath, tick, layout)));
         });
     }
 
-    private gather(ghosts: ServerGhosts, layout: ReplicationLayout, snapshot: number): void {
-        const components = layout.components;
+    private gather(ghosts: ServerGhosts, layout: ReplicationLayout, snapshot: number, changedSince: number): void {
+        const components = layout.components, changedRows = this.changedRows;
+        changedRows.filterLastUpdated = changedSince;
         for (let c = 0; c < components.length; c++) {
             const component = components[c];
             const {query, spec} = this.gatherStreamOf(component);
             query.stream(spec, INCLUDING_DISABLED).consume(row => {
                 ghosts.ghostWithId(row.id.id)?.gather(component, row.component as Component, snapshot);
             });
+            query.stream(spec, changedRows).consume(row => {
+                ghosts.ghostWithId(row.id.id)?.markChanged(snapshot);
+            });
         }
+    }
+
+    private gatherPlacements(ghosts: ServerGhosts, snapshot: number): void {
+        this.placedGhosts = ghosts;
+        this.placedSnapshot = snapshot;
+        this.placements.stream(PLACEMENT_ROWS, INCLUDING_DISABLED).consumeSpans(this.gatherPlacementSpan);
+        this.placedGhosts = undefined;
+    }
+
+    private readonly gatherPlacementSpan = (span: PlacementSpan): void => {
+        const ghosts = this.placedGhosts!, snapshot = this.placedSnapshot;
+        const ids = span.stores.id!, settings = span.stores.ghost!, matrices = span.cols.localToWorld;
+        for (let i = span.start; i < span.end; i++) {
+            const ghost = ghosts.ghostWithId((ids.get(i) as NetworkId).id);
+            if (ghost === undefined) continue;
+            const setting = settings.get(i) as Ghost;
+            ghost.gatherRelevance(setting.importance, setting.alwaysRelevant);
+            if (matrices === undefined) continue;
+            const offset = i << MAT4_FLOATS_SHIFT;
+            ghost.placeAt(matrices[offset + MAT4_TRANSLATION_X], matrices[offset + MAT4_TRANSLATION_Y], matrices[offset + MAT4_TRANSLATION_Z], snapshot);
+        }
+    };
+
+    private resolveViewpoints(ghosts: ServerGhosts): void {
+        const world = this.world;
+        ghosts.clearViewpoints();
+        this.viewpoints.stream(VIEWPOINT_ROWS).consume(({connection, viewpoint}) => {
+            ghosts.resolveViewpoint(world, connection.id, viewpoint.entity);
+        });
     }
 
     private gatherStreamOf(component: ReplicatedComponentLayout): GatherStream {

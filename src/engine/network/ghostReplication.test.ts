@@ -22,7 +22,7 @@ import {
 import {ClientGhosts, NO_DESPAWN_TICK, NO_SAMPLED_TICK} from "./clientGhosts";
 import {NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
-import {DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS} from "./networkSettings";
+import {DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS, DEFAULT_POSITION_QUANTIZE_STEP} from "./networkSettings";
 import {fnv1a32} from "./replicationLayout";
 
 interface Position {
@@ -101,6 +101,13 @@ const ENABLED_WORD = 1;
 const DISABLED_WORD = 0;
 const PINNED_CLIENT_HASHES = [403519263, 963464077];
 const NOT_FOUND = -1;
+const LOSS_FRACTION = 0.05;
+const RETRANSMIT_DELAY_MS = 200;
+const LOSSY_CONDITIONS: MemoryNetworkConditions = {...LATENT_CONDITIONS, lossFraction: LOSS_FRACTION, retransmitDelayMs: RETRANSMIT_DELAY_MS};
+const LOSSY_POSITION_STEP = 0.2;
+const LOSSY_END_TICK = 240;
+const LOSSY_SETTLED_TICK = 210;
+const RETRANSMIT_HOLD_FRAMES = Math.floor(RETRANSMIT_DELAY_MS / RIG_TICK_MS);
 
 class DroneScript extends System {
     private readonly drones = this.createEntityQuery([Beacon, LocalPosition]);
@@ -184,7 +191,7 @@ function lastFrameIndexWith(frames: readonly ClientFrame[], id: number): number 
 }
 
 class ScriptedRun {
-    public readonly rig = new ReplicationRig(LATENT_CONDITIONS);
+    public readonly rig: ReplicationRig;
     public readonly serverFrames = new Map<number, ReadonlyMap<number, Position>>();
     public readonly clientFrames: ClientFrame[][] = [];
     public readonly sessions: ClientSession[] = [];
@@ -192,7 +199,8 @@ class ScriptedRun {
     private readonly wordScratch = new Float32Array(1);
     private readonly wordBits = new Uint32Array(this.wordScratch.buffer);
 
-    public constructor(clientCount: number) {
+    public constructor(clientCount: number, conditions: MemoryNetworkConditions = LATENT_CONDITIONS, positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP) {
+        this.rig = new ReplicationRig(conditions, undefined, positionQuantizeStep);
         createSystems(this.rig.server.world, [DroneScript], NetworkRoles.Server);
         for (let i = 0; i < clientCount; i++) this.addClient();
     }
@@ -492,6 +500,29 @@ describe("ghost replication over a 50 ms network with jitter", () => {
             expect(frames[stall.last + 1].newestServerTick > frozen.newestServerTick).toBe(true);
             expect(frames.slice(0, stall.first).every(isNearTarget)).toBe(true);
             expect(frames.slice(stall.last + 1).every(isNearTarget)).toBe(true);
+        }
+    });
+
+    test("with 5% of messages held back 200 ms and a position step, every client still converges to the server's exact quantized positions", () => {
+        const run = new ScriptedRun(PLAYER_COUNT, LOSSY_CONDITIONS, LOSSY_POSITION_STEP);
+        run.advanceTo(LOSSY_END_TICK);
+        const quantized = (value: number) => Math.fround(Math.round(value / LOSSY_POSITION_STEP) * LOSSY_POSITION_STEP);
+        const finalPositions = run.serverFrames.get(LOSSY_END_TICK)!;
+        expect([...finalPositions.keys()]).toEqual(LIVE_IDS);
+        for (let c = 0; c < PLAYER_COUNT; c++) {
+            const frames = runningFrames(run, c);
+            expectNeverBackwards(frames);
+            const hold = longestNewestTickHold(frames);
+            expect(hold.last - hold.first + 1 >= RETRANSMIT_HOLD_FRAMES).toBe(true);
+            const settled = run.clientFrames[c].filter(frame => frame.serverTick >= LOSSY_SETTLED_TICK);
+            expect(settled.length).toBe(LOSSY_END_TICK - LOSSY_SETTLED_TICK + 1);
+            for (const frame of settled) {
+                expect([...frame.ghosts.keys()].sort((a, b) => a - b)).toEqual(LIVE_IDS);
+                for (const [id, position] of finalPositions) {
+                    const ghost = frame.ghosts.get(id)!;
+                    expect([ghost.x, ghost.y, ghost.z]).toEqual([quantized(position.x), quantized(position.y), quantized(position.z)]);
+                }
+            }
         }
     });
 

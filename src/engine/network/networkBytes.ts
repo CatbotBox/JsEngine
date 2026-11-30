@@ -31,6 +31,12 @@ export function unzigzagOf(zigzag: number): number {
     return zigzag % ZIGZAG_FACTOR === 0 ? zigzag / ZIGZAG_FACTOR : -(zigzag + 1) / ZIGZAG_FACTOR;
 }
 
+export function varuintByteCount(value: number): number {
+    let bytes = U8_BYTES;
+    for (let remaining = value; remaining >= VARUINT_RADIX; remaining = Math.floor(remaining / VARUINT_RADIX)) bytes++;
+    return bytes;
+}
+
 export class NetworkByteWriter {
     private buffer: Uint8Array;
     private view: DataView;

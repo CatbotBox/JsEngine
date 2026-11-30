@@ -10,7 +10,9 @@ import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./ne
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
 import type {NetworkMessage, NetworkRejectReason} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
+import {positionQuantizeStepOf} from "./networkSettings";
 import type {NetworkSettings} from "./networkSettings";
+import type {NetworkStats} from "./networkStats";
 import type {NetworkClientTransport} from "./networkTransport";
 import {ReplicationLayoutCache} from "./replicationLayout";
 import type {ReplicationLayout} from "./replicationLayout";
@@ -29,6 +31,9 @@ const NO_DETAIL = "";
 const DISCONNECTED_BEFORE_CONNECTING_DETAIL = "disconnected before the connection was made";
 const CLIENT_CONNECTION_ENTITY_NAME = "NetworkConnection";
 const NO_REGISTRY = undefined;
+const NO_BYTES = 0;
+const CONNECTED_COUNT = 1;
+const DISCONNECTED_COUNT = 0;
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -48,6 +53,8 @@ export class NetworkClient extends Resource {
     private readonly layouts = new ReplicationLayoutCache();
     private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
     private readonly snapshots: Uint8Array[] = [];
+    private retiredSentBytes = NO_BYTES;
+    private retiredReceivedBytes = NO_BYTES;
 
     public constructor(private readonly transport: NetworkClientTransport, private readonly nowMs: () => number) {
         super();
@@ -81,6 +88,24 @@ export class NetworkClient extends Resource {
         return this.snapshots;
     }
 
+    public get roundTripMs(): number {
+        return this.link?.roundTripMs ?? Number.NaN;
+    }
+
+    public get sentPayloadBytes(): number {
+        return this.retiredSentBytes + (this.link?.sentPayloadBytes ?? NO_BYTES);
+    }
+
+    public get receivedPayloadBytes(): number {
+        return this.retiredReceivedBytes + (this.link?.receivedPayloadBytes ?? NO_BYTES);
+    }
+
+    public updateStats(stats: NetworkStats): void {
+        stats.roundTripMs = this.roundTripMs;
+        stats.connectionCount = this._state === NetworkClientState.Connected ? CONNECTED_COUNT : DISCONNECTED_COUNT;
+        stats.recordTraffic(this.nowMs(), this.sentPayloadBytes, this.receivedPayloadBytes);
+    }
+
     public connect(url: string): void {
         if (this._state !== NetworkClientState.Disconnected) throw new Error(`NetworkClient.connect(${url}): the client is ${this._state}; disconnect first`);
         this._state = NetworkClientState.Connecting;
@@ -102,7 +127,7 @@ export class NetworkClient extends Resource {
 
     public update(commands: EntityCommandBuffer, settings: NetworkSettings | undefined, scenes: SceneLoader | undefined, registry: ComponentSchemaRegistry | undefined): void {
         this.snapshots.length = 0;
-        this.layout = this.layouts.layoutFor(registry);
+        this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
         if (this.disconnectRequested) {
             this.disconnectRequested = false;
             this.closeLocally(commands);
@@ -188,6 +213,11 @@ export class NetworkClient extends Resource {
     private finish(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {
         if (this.entity !== NULL_ENTITY) commands.destroyEntity(this.entity);
         this.entity = NULL_ENTITY;
+        const link = this.link;
+        if (link !== undefined) {
+            this.retiredSentBytes += link.sentPayloadBytes;
+            this.retiredReceivedBytes += link.receivedPayloadBytes;
+        }
         this.link = undefined;
         this.snapshots.length = 0;
         this._state = NetworkClientState.Disconnected;

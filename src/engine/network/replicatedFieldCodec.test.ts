@@ -8,14 +8,22 @@ import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
 import {LocalPosition} from "../translation/localPosition";
-import {NetworkByteReader, NetworkByteWriter} from "./networkBytes";
+import {MAX_VARINT, NetworkByteReader, NetworkByteWriter} from "./networkBytes";
 import {MalformedNetworkMessageError} from "./networkMessages";
 import {
     decodeReplicatedComponent,
     decodeReplicatedComponentSlots,
+    decodeReplicatedComponentWire,
+    decodeReplicatedSlotDelta,
     encodeReplicatedComponent,
+    encodeReplicatedComponentWire,
+    encodeReplicatedSlotDelta,
     interpolateReplicatedComponentSlots,
     readReplicatedComponentSlots,
+    readReplicatedComponentWire,
+    replicatedComponentDiffers,
+    replicatedSlotDiffers,
+    wireToReplicatedSlots,
     writeReplicatedComponentSlots,
 } from "./replicatedFieldCodec";
 import {replicationLayoutOf} from "./replicationLayout";
@@ -37,6 +45,7 @@ const RGB = 0x123456;
 const INVALID_BOOLEAN_BYTE = 2;
 const FLAG_BYTE = 7;
 const MOOD_BYTE = 8;
+const POSITION_SLOTS = 3;
 
 class Everything extends Component {
     public amount = 0;
@@ -240,6 +249,83 @@ describe("replicated field codec", () => {
         expect([target.count, target.flag, target.mood, target.tint]).toEqual([-300, true, Mood.Angry, RGB]);
         expect(rounded(asFloat32Array(target.offset))).toEqual(rounded([1, -1.075]));
         expect(Array.from(asFloat32Array(target.position))).toEqual([2.25, -1.5, 2]);
+    });
+
+    test("wire values hold quantized fields as steps and the rest as encoded, and encode to the same bytes as the instance", () => {
+        const layout = everythingLayout();
+        const wire = new Float64Array(layout.slotCount);
+        readReplicatedComponentWire(layout, sample(), wire);
+        expect(Array.from(wire.subarray(0, 5))).toEqual([1.5, 5, -300, 1, 1]);
+        const offset = layout.fields.find(field => field.key === "offset")!.slotOffset;
+        expect(Array.from(wire.subarray(offset, offset + 2))).toEqual([2, -8]);
+        const writer = new NetworkByteWriter();
+        encodeReplicatedComponentWire(writer, layout, wire);
+        expect(Array.from(writer.bytes())).toEqual(Array.from(encoded(layout, sample())));
+        const decoded = new Float64Array(layout.slotCount);
+        decodeReplicatedComponentWire(readerOf(writer.bytes().slice()), layout, decoded);
+        expect(Array.from(decoded)).toEqual(Array.from(wire));
+        const slots = new Float64Array(layout.slotCount);
+        wireToReplicatedSlots(layout, wire, slots);
+        expect(Array.from(slots.subarray(0, 5))).toEqual([1.5, 1.25, -300, 1, 1]);
+        expect(Array.from(slots.subarray(offset, offset + 2))).toEqual([0.5, -2]);
+    });
+
+    test("slot deltas carry steps and integers as zigzag differences and everything else raw, and applied to the baseline give the current values", () => {
+        const layout = everythingLayout();
+        const baseline = new Float64Array(layout.slotCount);
+        const current = new Float64Array(layout.slotCount);
+        readReplicatedComponentWire(layout, sample(), baseline);
+        const changed = sample();
+        changed.amount = 2.5;
+        changed.stepped = 2;
+        changed.count = -298;
+        changed.flag = false;
+        changed.mood = Mood.Calm;
+        asFloat32Array(changed.offset).set([0.5, 1]);
+        asFloat32Array(changed.position).set([1.25, 0, 3]);
+        asFloat32Array(changed.rotation).set([0, 0, 0, 1]);
+        changed.tint = 0;
+        changed.ink = TextColor.rgb(1, 2, 3);
+        readReplicatedComponentWire(layout, changed, current);
+        expect(replicatedComponentDiffers(layout, current, baseline)).toBe(true);
+        expect(replicatedComponentDiffers(layout, baseline, baseline.slice())).toBe(false);
+        const writer = new NetworkByteWriter();
+        const changedSlots: number[] = [];
+        for (const field of layout.fields) {
+            for (let slot = field.slotOffset; slot < field.slotOffset + field.slotCount; slot++) {
+                if (!replicatedSlotDiffers(current, baseline, slot)) continue;
+                changedSlots.push(slot);
+                encodeReplicatedSlotDelta(writer, layout, field, current, baseline, slot);
+            }
+        }
+        const offset = layout.fields.find(field => field.key === "offset")!.slotOffset;
+        const position = layout.fields.find(field => field.key === "position")!.slotOffset;
+        expect(changedSlots.includes(offset)).toBe(false);
+        expect(changedSlots.includes(offset + 1)).toBe(true);
+        expect(changedSlots.filter(slot => slot >= position && slot < position + POSITION_SLOTS)).toEqual([position + 1]);
+        const bytes = writer.bytes().slice();
+        expect(Array.from(bytes.subarray(4, 9))).toEqual([6, 4, 0, 0, 24]);
+        const applied = baseline.slice();
+        const reader = readerOf(bytes);
+        for (const field of layout.fields) {
+            for (let slot = field.slotOffset; slot < field.slotOffset + field.slotCount; slot++) {
+                if (changedSlots.includes(slot)) decodeReplicatedSlotDelta(reader, layout, field, applied, slot);
+            }
+        }
+        reader.finish();
+        expect(Array.from(applied)).toEqual(Array.from(current));
+    });
+
+    test("a delta that moves a counted field outside the varint range is malformed", () => {
+        const layout = everythingLayout();
+        const count = layout.fields.find(field => field.key === "count")!;
+        const wire = new Float64Array(layout.slotCount);
+        wire[count.slotOffset] = MAX_VARINT;
+        const writer = new NetworkByteWriter();
+        writer.varint(1);
+        const bytes = writer.bytes().slice();
+        expect(malformedMessageOf(() => decodeReplicatedSlotDelta(readerOf(bytes), layout, count, wire, count.slotOffset)))
+            .toBe(`a ${bytes.length}-byte ${LABEL} moves Everything.count to ${MAX_VARINT + 1} steps, outside the varint range`);
     });
 
     test("rotation interpolates by normalized lerp along the shorter arc", () => {

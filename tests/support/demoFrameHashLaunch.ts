@@ -37,7 +37,7 @@ interface SwarmConfigDocumentJson {
     readonly fields: {randomSeed: number | null};
 }
 
-type TextOverlay = (text: string) => string;
+export type TextOverlay = (text: string) => string;
 
 const DEMO_3D_CONFIG_SITE_PATH = normalizePath(joinPath(DEMO_3D_PROJECT.directory, DEMO_3D_CONFIG_FILE));
 const SWARM_CONFIG_SITE_PATH = normalizePath(joinPath(SWARM_PROJECT.directory, SWARM_CONFIG_FILE));
@@ -90,6 +90,10 @@ class OverlaidFileSource implements FileSource {
 
 export function seededSwarmFiles(files: FileSource, seed: number): FileSource {
     return new OverlaidFileSource(files, new Map([[SWARM_CONFIG_SITE_PATH, text => seededSwarmConfigText(text, seed)]]));
+}
+
+export function overlaidFiles(files: FileSource, overlays: ReadonlyMap<string, TextOverlay>): FileSource {
+    return new OverlaidFileSource(files, overlays);
 }
 
 export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSource {

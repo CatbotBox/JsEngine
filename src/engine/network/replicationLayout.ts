@@ -2,6 +2,7 @@ import type {Component} from "../core/component";
 import {ComponentType} from "../core/componentType";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {ComponentSchema, EnumValue, FieldKind, FieldSchema, ReplicatedFieldOptions} from "../scene/fieldSchema";
+import {LocalPosition} from "../translation/localPosition";
 
 export const ReplicatedFieldEncoding = {
     Float32: 0,
@@ -44,6 +45,7 @@ export interface ReplicatedComponentLayout {
     readonly schema: ComponentSchema;
     readonly type: ComponentType<Component>;
     readonly fields: readonly ReplicatedFieldLayout[];
+    readonly slotOffset: number;
     readonly slotCount: number;
 }
 
@@ -59,6 +61,7 @@ const ENUM_MEMBER_SEPARATOR = ",";
 const NO_ENUM_VALUES: readonly EnumValue[] = [];
 const REPLICABLE_KINDS_TEXT = "number, integer, boolean, enum, vec2, vec3, rotation, rgb, textColor";
 const NUMBER_LIKE_KINDS_TEXT = "number, vec2, vec3, rotation";
+const POSITION_FIELD_KEY = "xyz";
 
 interface ReplicatedField {
     readonly quantizeStep: number;
@@ -191,18 +194,32 @@ interface ReplicatedSchema {
     readonly replicated: readonly ReplicatedField[];
 }
 
-function replicatedSchemaOf(schema: ComponentSchema): ReplicatedSchema {
+function isReplicatedPosition(schema: ComponentSchema, field: FieldSchema): boolean {
+    return schema.ctor === LocalPosition && field.key === POSITION_FIELD_KEY;
+}
+
+function replicatedOptionsOf(schema: ComponentSchema, field: FieldSchema, options: ReplicatedFieldOptions, positionQuantizeStep: number): ReplicatedFieldOptions {
+    if (positionQuantizeStep === NO_QUANTIZE_STEP || !isReplicatedPosition(schema, field)) return options;
+    return {...options, quantizeStep: positionQuantizeStep};
+}
+
+function requirePositionQuantizeStep(step: number): number {
+    if (step === NO_QUANTIZE_STEP || (Number.isFinite(step) && step > 0)) return step;
+    throw new Error(`NetworkSettings.positionQuantizeStep must be 0 (exact f32) or a positive number of units, got ${String(step)}`);
+}
+
+function replicatedSchemaOf(schema: ComponentSchema, positionQuantizeStep: number): ReplicatedSchema {
     const fields: FieldSchema[] = [];
     const replicated: ReplicatedField[] = [];
     for (const field of schema.fields) {
         if (field.replicated === undefined) continue;
         fields.push(field);
-        replicated.push(replicatedFieldOf(schema, field, field.replicated));
+        replicated.push(replicatedFieldOf(schema, field, replicatedOptionsOf(schema, field, field.replicated, positionQuantizeStep)));
     }
     return {schema, fields, replicated};
 }
 
-function componentLayoutOf({schema, fields, replicated}: ReplicatedSchema, index: number): ReplicatedComponentLayout {
+function componentLayoutOf({schema, fields, replicated}: ReplicatedSchema, index: number, slotOffset: number): ReplicatedComponentLayout {
     const layouts: ReplicatedFieldLayout[] = [];
     let slotCount = 0;
     for (let i = 0; i < fields.length; i++) {
@@ -210,7 +227,18 @@ function componentLayoutOf({schema, fields, replicated}: ReplicatedSchema, index
         layouts.push(layout);
         slotCount += layout.slotCount;
     }
-    return Object.freeze({index, schema, type: ComponentType.of(schema.ctor), fields: Object.freeze(layouts), slotCount});
+    return Object.freeze({index, schema, type: ComponentType.of(schema.ctor), fields: Object.freeze(layouts), slotOffset, slotCount});
+}
+
+function componentLayoutsOf(replicated: readonly ReplicatedSchema[]): readonly ReplicatedComponentLayout[] {
+    const components: ReplicatedComponentLayout[] = [];
+    let slotOffset = 0;
+    for (let index = 0; index < replicated.length; index++) {
+        const component = componentLayoutOf(replicated[index], index, slotOffset);
+        components.push(component);
+        slotOffset += component.slotCount;
+    }
+    return Object.freeze(components);
 }
 
 function hasReplicatedFields(schema: ComponentSchema): boolean {
@@ -243,14 +271,22 @@ export function fnv1a32(bytes: Uint8Array): number {
 
 export class ReplicationLayout {
     public readonly components: readonly ReplicatedComponentLayout[];
+    public readonly slotCount: number;
+    public readonly positionQuantizeStep: number;
     public readonly canonicalText: string;
     public readonly hash: number;
     private readonly byTypeId = new Map<number, ReplicatedComponentLayout>();
 
-    public constructor(schemas: readonly ComponentSchema[]) {
-        const replicated = schemas.filter(hasReplicatedFields).sort(compareSchemaNames).map(replicatedSchemaOf);
-        this.components = Object.freeze(replicated.map(componentLayoutOf));
-        for (const component of this.components) this.byTypeId.set(component.type.id, component);
+    public constructor(schemas: readonly ComponentSchema[], positionQuantizeStep: number = NO_QUANTIZE_STEP) {
+        this.positionQuantizeStep = requirePositionQuantizeStep(positionQuantizeStep);
+        const replicated = schemas.filter(hasReplicatedFields).sort(compareSchemaNames).map(schema => replicatedSchemaOf(schema, positionQuantizeStep));
+        this.components = componentLayoutsOf(replicated);
+        let slotCount = 0;
+        for (const component of this.components) {
+            this.byTypeId.set(component.type.id, component);
+            slotCount += component.slotCount;
+        }
+        this.slotCount = slotCount;
         this.canonicalText = replicated.map(canonicalComponentText).join(COMPONENT_SEPARATOR);
         this.hash = fnv1a32(new TextEncoder().encode(this.canonicalText));
     }
@@ -264,22 +300,25 @@ export class ReplicationLayout {
     }
 }
 
-export function replicationLayoutOf(registry: ComponentSchemaRegistry | undefined): ReplicationLayout {
-    return new ReplicationLayout(registry?.schemas ?? []);
+export function replicationLayoutOf(registry: ComponentSchemaRegistry | undefined, positionQuantizeStep: number = NO_QUANTIZE_STEP): ReplicationLayout {
+    return new ReplicationLayout(registry?.schemas ?? [], positionQuantizeStep);
 }
 
 export class ReplicationLayoutCache {
     private registry: ComponentSchemaRegistry | undefined;
     private schemaCount = 0;
+    private positionQuantizeStep = NO_QUANTIZE_STEP;
     private layout: ReplicationLayout | undefined;
 
-    public layoutFor(registry: ComponentSchemaRegistry | undefined): ReplicationLayout {
+    public layoutFor(registry: ComponentSchemaRegistry | undefined, positionQuantizeStep: number = NO_QUANTIZE_STEP): ReplicationLayout {
         const schemaCount = registry?.schemas.length ?? 0;
         const cached = this.layout;
-        if (cached !== undefined && registry === this.registry && schemaCount === this.schemaCount) return cached;
-        const layout = replicationLayoutOf(registry);
+        const unchanged = registry === this.registry && schemaCount === this.schemaCount && positionQuantizeStep === this.positionQuantizeStep;
+        if (cached !== undefined && unchanged) return cached;
+        const layout = replicationLayoutOf(registry, positionQuantizeStep);
         this.registry = registry;
         this.schemaCount = schemaCount;
+        this.positionQuantizeStep = positionQuantizeStep;
         this.layout = layout;
         return layout;
     }

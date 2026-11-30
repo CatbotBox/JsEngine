@@ -1,6 +1,17 @@
 import type {Component} from "../core/component";
 import {NetworkByteReader, NetworkByteWriter} from "./networkBytes";
-import {decodeReplicatedComponent, decodeReplicatedComponentSlots, encodeReplicatedComponent} from "./replicatedFieldCodec";
+import type {MalformedNetworkMessageError} from "./networkMessages";
+import {
+    decodeReplicatedComponent,
+    decodeReplicatedComponentSlots,
+    decodeReplicatedComponentWire,
+    decodeReplicatedSlotDelta,
+    encodeReplicatedComponent,
+    encodeReplicatedComponentWire,
+    encodeReplicatedSlotDelta,
+    replicatedComponentDiffers,
+    replicatedSlotDiffers,
+} from "./replicatedFieldCodec";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 
 const SnapshotStage = {
@@ -9,25 +20,71 @@ const SnapshotStage = {
     PrefabDefinitions: 2,
     DespawnedGhosts: 3,
     SpawnedGhosts: 4,
-    GhostStates: 5,
-    Finished: 6,
+    FullStates: 5,
+    Deltas: 6,
+    Finished: 7,
 } as const;
 
 type SnapshotStage = typeof SnapshotStage[keyof typeof SnapshotStage];
 
-const STAGE_NAMES: readonly string[] = ["idle", "begin", "prefabDefinitions", "despawnedGhosts", "spawnedGhosts", "ghostStates", "finish"];
+const STAGE_NAMES: readonly string[] = ["idle", "begin", "prefabDefinitions", "despawnedGhosts", "spawnedGhosts", "fullStates", "deltas", "finish"];
 const SNAPSHOT_LABEL = "Snapshot";
 const NONE_LEFT = 0;
 const NO_GHOST_ID = 0;
 const NO_PREFAB_INDEX = 0;
 const NO_PREFAB_PATH = "";
 const NO_SERVER_TICK = 0;
+const NOT_CARRIED = 0;
+const MASK_BITS_PER_BYTE = 8;
+const NO_MASK_BITS = 0;
+const INITIAL_MASK_BYTES = 4;
+const IMPLIED_COMPONENT_COUNT = 1;
+export const NO_STRAY_MASK_BIT = -1;
+
+export function changeMaskBytes(bitCount: number): number {
+    return Math.ceil(bitCount / MASK_BITS_PER_BYTE);
+}
+
+function carriedCountOf(componentCount: number, carried: Uint8Array): number {
+    let count = 0;
+    for (let c = 0; c < componentCount; c++) {
+        if (carried[c] !== NOT_CARRIED) count++;
+    }
+    return count;
+}
+
+class ChangeMask {
+    private bytes = new Uint8Array(INITIAL_MASK_BYTES);
+    private bitCount = 0;
+
+    public read(reader: NetworkByteReader, bitCount: number): void {
+        const byteCount = changeMaskBytes(bitCount);
+        if (byteCount > this.bytes.length) this.bytes = new Uint8Array(byteCount);
+        for (let i = 0; i < byteCount; i++) this.bytes[i] = reader.u8();
+        this.bitCount = bitCount;
+    }
+
+    public has(bit: number): boolean {
+        return (this.bytes[Math.floor(bit / MASK_BITS_PER_BYTE)] & (1 << (bit % MASK_BITS_PER_BYTE))) !== 0;
+    }
+
+    public strayBit(): number {
+        const end = changeMaskBytes(this.bitCount) * MASK_BITS_PER_BYTE;
+        for (let bit = this.bitCount; bit < end; bit++) {
+            if (this.has(bit)) return bit;
+        }
+        return NO_STRAY_MASK_BIT;
+    }
+}
 
 export class SnapshotWriter {
     private readonly writer: NetworkByteWriter;
     private stage: SnapshotStage = SnapshotStage.Idle;
     private itemsLeft = NONE_LEFT;
     private componentsLeft = NONE_LEFT;
+    private previousGhostId = NO_GHOST_ID;
+    private maskByte = NO_MASK_BITS;
+    private maskBits = 0;
 
     public constructor(initialCapacityBytes?: number) {
         this.writer = new NetworkByteWriter(initialCapacityBytes);
@@ -35,6 +92,10 @@ export class SnapshotWriter {
 
     public get capacity(): number {
         return this.writer.capacity;
+    }
+
+    public get length(): number {
+        return this.writer.length;
     }
 
     public begin(serverTick: number): void {
@@ -74,28 +135,97 @@ export class SnapshotWriter {
         this.writer.varuint(prefabIndex);
     }
 
-    public ghostStates(count: number): void {
-        this.startSection(SnapshotStage.SpawnedGhosts, SnapshotStage.GhostStates, count);
+    public fullStates(count: number): void {
+        this.startSection(SnapshotStage.SpawnedGhosts, SnapshotStage.FullStates, count);
     }
 
-    public ghostState(ghostId: number, componentCount: number): void {
-        this.takeItem(SnapshotStage.GhostStates, "ghostState");
-        this.writer.varuint(ghostId);
+    public fullState(ghostId: number, componentCount: number): void {
+        this.requireItem(SnapshotStage.FullStates, "fullState");
+        this.writeGhostId(ghostId, "fullState");
+        this.itemsLeft--;
         this.writer.varuint(componentCount);
         this.componentsLeft = componentCount;
     }
 
     public componentState(component: ReplicatedComponentLayout, instance: Component): void {
-        if (this.stage !== SnapshotStage.GhostStates || this.componentsLeft === NONE_LEFT) throw this.outOfOrder("componentState");
-        this.componentsLeft--;
-        this.writer.varuint(component.index);
+        this.takeComponent("componentState", component);
         encodeReplicatedComponent(this.writer, component, instance);
     }
 
+    public componentStateFromWire(component: ReplicatedComponentLayout, wire: Float64Array): void {
+        this.takeComponent("componentStateFromWire", component);
+        encodeReplicatedComponentWire(this.writer, component, wire);
+    }
+
+    public deltas(count: number): void {
+        this.startSection(SnapshotStage.FullStates, SnapshotStage.Deltas, count);
+    }
+
+    public ghostDelta(ghostId: number, layout: ReplicationLayout, carried: Uint8Array, current: Float64Array, baseline: Float64Array): void {
+        this.requireItem(SnapshotStage.Deltas, "ghostDelta");
+        this.writeGhostId(ghostId, "ghostDelta");
+        this.itemsLeft--;
+        const components = layout.components;
+        const isMaskImplied = carriedCountOf(components.length, carried) === IMPLIED_COMPONENT_COUNT;
+        if (!isMaskImplied) {
+            this.beginMask();
+            for (let c = 0; c < components.length; c++) {
+                if (carried[c] !== NOT_CARRIED) this.maskBit(replicatedComponentDiffers(components[c], current, baseline));
+            }
+            this.finishMask();
+        }
+        for (let c = 0; c < components.length; c++) {
+            if (carried[c] === NOT_CARRIED) continue;
+            if (isMaskImplied || replicatedComponentDiffers(components[c], current, baseline)) this.componentDelta(components[c], current, baseline);
+        }
+    }
+
     public finish(): Uint8Array {
-        this.requireSectionDone(SnapshotStage.GhostStates, "finish");
+        this.requireSectionDone(SnapshotStage.Deltas, "finish");
         this.stage = SnapshotStage.Finished;
         return this.writer.bytes();
+    }
+
+    private componentDelta(component: ReplicatedComponentLayout, current: Float64Array, baseline: Float64Array): void {
+        const fields = component.fields, firstSlot = component.slotOffset;
+        this.beginMask();
+        for (let s = firstSlot; s < firstSlot + component.slotCount; s++) this.maskBit(replicatedSlotDiffers(current, baseline, s));
+        this.finishMask();
+        for (let f = 0; f < fields.length; f++) {
+            const field = fields[f], fieldSlot = firstSlot + field.slotOffset;
+            for (let s = fieldSlot; s < fieldSlot + field.slotCount; s++) {
+                if (replicatedSlotDiffers(current, baseline, s)) encodeReplicatedSlotDelta(this.writer, component, field, current, baseline, s);
+            }
+        }
+    }
+
+    private beginMask(): void {
+        this.maskByte = NO_MASK_BITS;
+        this.maskBits = 0;
+    }
+
+    private maskBit(set: boolean): void {
+        if (set) this.maskByte |= 1 << (this.maskBits % MASK_BITS_PER_BYTE);
+        this.maskBits++;
+        if (this.maskBits % MASK_BITS_PER_BYTE !== 0) return;
+        this.writer.u8(this.maskByte);
+        this.maskByte = NO_MASK_BITS;
+    }
+
+    private finishMask(): void {
+        if (this.maskBits % MASK_BITS_PER_BYTE !== 0) this.writer.u8(this.maskByte);
+    }
+
+    private writeGhostId(ghostId: number, call: string): void {
+        if (ghostId <= this.previousGhostId) throw new Error(`SnapshotWriter: ${call}(${ghostId}) after ghost ${this.previousGhostId}; ghost ids must increase within a section`);
+        this.writer.varuint(ghostId - this.previousGhostId);
+        this.previousGhostId = ghostId;
+    }
+
+    private takeComponent(call: string, component: ReplicatedComponentLayout): void {
+        if (this.stage !== SnapshotStage.FullStates || this.componentsLeft === NONE_LEFT) throw this.outOfOrder(call);
+        this.componentsLeft--;
+        this.writer.varuint(component.index);
     }
 
     private startSection(previous: SnapshotStage, next: SnapshotStage, count: number): void {
@@ -103,11 +233,16 @@ export class SnapshotWriter {
         this.writer.varuint(count);
         this.stage = next;
         this.itemsLeft = count;
+        this.previousGhostId = NO_GHOST_ID;
     }
 
     private takeItem(stage: SnapshotStage, call: string): void {
-        if (this.stage !== stage || this.itemsLeft === NONE_LEFT || this.componentsLeft !== NONE_LEFT) throw this.outOfOrder(call);
+        this.requireItem(stage, call);
         this.itemsLeft--;
+    }
+
+    private requireItem(stage: SnapshotStage, call: string): void {
+        if (this.stage !== stage || this.itemsLeft === NONE_LEFT || this.componentsLeft !== NONE_LEFT) throw this.outOfOrder(call);
     }
 
     private requireSectionDone(stage: SnapshotStage, call: string): void {
@@ -121,6 +256,8 @@ export class SnapshotWriter {
 
 export class SnapshotReader {
     private readonly reader = new NetworkByteReader(SNAPSHOT_LABEL);
+    private readonly componentMask = new ChangeMask();
+    private readonly slotMask = new ChangeMask();
     private _serverTick = NO_SERVER_TICK;
     private _ghostId = NO_GHOST_ID;
     private _prefabIndex = NO_PREFAB_INDEX;
@@ -175,12 +312,13 @@ export class SnapshotReader {
         this._prefabIndex = this.reader.varuint();
     }
 
-    public ghostStateCount(): number {
+    public fullStateCount(): number {
+        this._ghostId = NO_GHOST_ID;
         return this.reader.varuint();
     }
 
-    public readGhostState(): number {
-        this._ghostId = this.reader.varuint();
+    public readFullState(): number {
+        this._ghostId += this.reader.varuint();
         return this.reader.varuint();
     }
 
@@ -199,7 +337,62 @@ export class SnapshotReader {
         decodeReplicatedComponentSlots(this.reader, component, slots, offset);
     }
 
+    public readComponentWire(component: ReplicatedComponentLayout, wire: Float64Array): void {
+        decodeReplicatedComponentWire(this.reader, component, wire);
+    }
+
+    public deltaCount(): number {
+        this._ghostId = NO_GHOST_ID;
+        return this.reader.varuint();
+    }
+
+    public readDeltaGhostId(): number {
+        this._ghostId += this.reader.varuint();
+        return this._ghostId;
+    }
+
+    public readGhostDelta(layout: ReplicationLayout, carried: Uint8Array, wire: Float64Array): void {
+        const components = layout.components, mask = this.componentMask;
+        const componentCount = carriedCountOf(components.length, carried);
+        if (componentCount === IMPLIED_COMPONENT_COUNT) {
+            for (let c = 0; c < components.length; c++) {
+                if (carried[c] !== NOT_CARRIED) this.readComponentDelta(components[c], wire);
+            }
+            return;
+        }
+        mask.read(this.reader, componentCount);
+        const stray = mask.strayBit();
+        if (stray !== NO_STRAY_MASK_BIT) {
+            throw this.reader.malformed(`sets component bit ${stray} in the delta for ghost ${this._ghostId}, which carries ${componentCount} replicated components`);
+        }
+        let bit = 0;
+        for (let c = 0; c < components.length; c++) {
+            if (carried[c] === NOT_CARRIED) continue;
+            if (mask.has(bit)) this.readComponentDelta(components[c], wire);
+            bit++;
+        }
+    }
+
     public finish(): void {
         this.reader.finish();
+    }
+
+    public malformed(problem: string): MalformedNetworkMessageError {
+        return this.reader.malformed(problem);
+    }
+
+    private readComponentDelta(component: ReplicatedComponentLayout, wire: Float64Array): void {
+        const fields = component.fields, mask = this.slotMask, firstSlot = component.slotOffset;
+        mask.read(this.reader, component.slotCount);
+        const stray = mask.strayBit();
+        if (stray !== NO_STRAY_MASK_BIT) {
+            throw this.reader.malformed(`sets slot bit ${stray} in a delta for ${component.schema.name}, which has ${component.slotCount} replicated slots`);
+        }
+        for (let f = 0; f < fields.length; f++) {
+            const field = fields[f];
+            for (let s = field.slotOffset; s < field.slotOffset + field.slotCount; s++) {
+                if (mask.has(s)) decodeReplicatedSlotDelta(this.reader, component, field, wire, firstSlot + s);
+            }
+        }
     }
 }

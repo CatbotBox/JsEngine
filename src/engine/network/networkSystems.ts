@@ -13,6 +13,7 @@ import {NetworkClient} from "./networkClient";
 import {NETWORK_RECEIVE_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
+import {NetworkStats} from "./networkStats";
 
 const NO_SCENE_PATH = "";
 
@@ -38,8 +39,11 @@ export class NetworkServerSystem extends System {
     }
 
     public onUpdate(): void {
+        const resources = this.world.resources;
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        this.world.resources.get(NetworkServer).update(commands, activeScenePathOf(this.world), replicationRegistryOf(this.world));
+        const server = resources.get(NetworkServer);
+        server.update(commands, activeScenePathOf(this.world), replicationRegistryOf(this.world), resources.tryGet(NetworkSettings));
+        server.updateStats(resources.getOrCreate(NetworkStats));
     }
 }
 
@@ -59,7 +63,9 @@ export class NetworkClientSystem extends System {
     public onUpdate(): void {
         const resources = this.world.resources;
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        resources.get(NetworkClient).update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world));
+        const client = resources.get(NetworkClient);
+        client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world));
+        client.updateStats(resources.getOrCreate(NetworkStats));
     }
 }
 

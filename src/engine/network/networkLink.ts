@@ -42,6 +42,8 @@ export class NetworkLink implements NetworkTransportHandlers {
     private _closeReason: NetworkCloseReason | undefined;
     private _closeDetail = "";
     private _roundTripMs = Number.NaN;
+    private _sentPayloadBytes = 0;
+    private _receivedPayloadBytes = 0;
     private connection: NetworkTransportConnection | undefined;
     private started = false;
     private lastReceivedMs = 0;
@@ -77,6 +79,14 @@ export class NetworkLink implements NetworkTransportHandlers {
         return this.settings.maxMessageBytes - FRAME_KIND_BYTES;
     }
 
+    public get sentPayloadBytes(): number {
+        return this._sentPayloadBytes;
+    }
+
+    public get receivedPayloadBytes(): number {
+        return this._receivedPayloadBytes;
+    }
+
     public connect(transport: NetworkClientTransport, url: string): void {
         this.start();
         const connection = transport.connect(url, this);
@@ -99,6 +109,7 @@ export class NetworkLink implements NetworkTransportHandlers {
         frame[FRAME_KIND_OFFSET] = DATA_FRAME_KIND;
         frame.set(payload, FRAME_BODY_OFFSET);
         this.connection!.send(frame);
+        this._sentPayloadBytes += payload.length;
     }
 
     public receive(): Uint8Array | undefined {
@@ -155,6 +166,7 @@ export class NetworkLink implements NetworkTransportHandlers {
         const kind = frame[FRAME_KIND_OFFSET];
         if (kind === DATA_FRAME_KIND) {
             this.incoming.push(frame.subarray(FRAME_BODY_OFFSET));
+            this._receivedPayloadBytes += frame.length - FRAME_KIND_BYTES;
             return;
         }
         if (kind !== PING_FRAME_KIND && kind !== PONG_FRAME_KIND) {

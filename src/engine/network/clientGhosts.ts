@@ -6,6 +6,7 @@ import {GhostSamples} from "./ghostSamples";
 import type {SampleBracket} from "./ghostSamples";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {MalformedNetworkMessageError} from "./networkMessages";
+import type {ReplicationLayout} from "./replicationLayout";
 
 export const NO_DESPAWN_TICK = Number.POSITIVE_INFINITY;
 export const NO_SAMPLED_TICK = Number.NaN;
@@ -14,6 +15,10 @@ const NO_ENTITIES: readonly Entity[] = [];
 const ENABLED = true;
 const NO_BLEND = 0;
 const CLOCK_TICKS_PER_UPDATE = 1;
+const NO_STATE_TICK = -1;
+const NO_COMPONENTS = 0;
+const CARRIED = 1;
+const NOT_CARRIED = 0;
 
 export class ClientGhost implements SampleBracket {
     public samples: GhostSamples | undefined;
@@ -22,6 +27,10 @@ export class ClientGhost implements SampleBracket {
     public olderSample = 0;
     public newerSample = 0;
     public blend = NO_BLEND;
+    public readonly wire: Float64Array;
+    public readonly carried: Uint8Array;
+    private _componentCount = NO_COMPONENTS;
+    private stateTick = NO_STATE_TICK;
 
     public constructor(
         public readonly id: number,
@@ -30,11 +39,37 @@ export class ClientGhost implements SampleBracket {
         public readonly root: Entity,
         public readonly entities: readonly Entity[],
         public readonly enabledEntities: readonly Entity[],
+        layout: ReplicationLayout,
     ) {
+        this.wire = new Float64Array(layout.slotCount);
+        this.carried = new Uint8Array(layout.components.length);
     }
 
     public get isSpawned(): boolean {
         return this.root !== NULL_ENTITY;
+    }
+
+    public get componentCount(): number {
+        return this._componentCount;
+    }
+
+    public carries(componentIndex: number): boolean {
+        return this.carried[componentIndex] !== NOT_CARRIED;
+    }
+
+    public beginState(serverTick: number): void {
+        if (this.stateTick === serverTick) throw new MalformedNetworkMessageError(`a Snapshot at server tick ${serverTick} carries two states for ghost ${this.id}`);
+        this.stateTick = serverTick;
+    }
+
+    public clearComponents(): void {
+        this.carried.fill(NOT_CARRIED);
+        this._componentCount = NO_COMPONENTS;
+    }
+
+    public carry(componentIndex: number): void {
+        this.carried[componentIndex] = CARRIED;
+        this._componentCount++;
     }
 
     public get sampledTick(): number {
@@ -56,8 +91,8 @@ export class ClientGhost implements SampleBracket {
     }
 }
 
-export function unspawnedGhost(id: number, prefabPath: string, spawnTick: number): ClientGhost {
-    return new ClientGhost(id, prefabPath, spawnTick, NULL_ENTITY, NO_ENTITIES, NO_ENTITIES);
+export function unspawnedGhost(id: number, prefabPath: string, spawnTick: number, layout: ReplicationLayout): ClientGhost {
+    return new ClientGhost(id, prefabPath, spawnTick, NULL_ENTITY, NO_ENTITIES, NO_ENTITIES, layout);
 }
 
 export class ClientGhosts extends Resource {
@@ -150,7 +185,10 @@ export class ClientGhosts extends Resource {
     }
 
     public requireUnknownGhost(id: number, serverTick: number): void {
-        if (this.ghostsById.has(id)) throw new MalformedNetworkMessageError(`a Snapshot at server tick ${serverTick} spawns ghost ${id}, which this client already has`);
+        const known = this.ghostsById.get(id);
+        if (known !== undefined && known.despawnTick === NO_DESPAWN_TICK) {
+            throw new MalformedNetworkMessageError(`a Snapshot at server tick ${serverTick} spawns ghost ${id}, which this client already has`);
+        }
     }
 
     public requireGhost(id: number, serverTick: number): ClientGhost {
@@ -199,7 +237,7 @@ export class ClientGhosts extends Resource {
             const ghost = ghosts[i];
             if (clockTick > ghost.despawnTick) {
                 ghost.destroy(commands);
-                this.ghostsById.delete(ghost.id);
+                if (this.ghostsById.get(ghost.id) === ghost) this.ghostsById.delete(ghost.id);
                 continue;
             }
             ghosts[kept++] = ghost;

@@ -1,12 +1,12 @@
 import type {Component} from "../core/component";
-import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../rendering/packedRgb";
+import {CHANNEL_MASK, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT} from "../rendering/packedRgb";
 import type {EnumValue} from "../scene/fieldSchema";
 import {isNumberSlots} from "../scene/fieldValueCodec";
 import type {NumberSlots} from "../scene/fieldValueCodec";
 import {MAX_VARINT, MIN_VARINT} from "./networkBytes";
 import type {NetworkByteReader, NetworkByteWriter} from "./networkBytes";
 import {ReplicatedFieldEncoding, ReplicatedSlotBlend} from "./replicationLayout";
-import type {ReplicatedComponentLayout, ReplicatedFieldLayout} from "./replicationLayout";
+import type {ReplicatedComponentLayout, ReplicatedFieldLayout, ReplicationLayout} from "./replicationLayout";
 
 type FieldValues = Record<string, unknown>;
 
@@ -20,6 +20,8 @@ const ROTATION_Y = 1;
 const ROTATION_Z = 2;
 const ROTATION_W = 3;
 const ZERO_LENGTH = 0;
+const UNSIGNED_SHIFT = 0;
+const NOT_CARRIED = 0;
 
 function valuesOf(instance: Component): FieldValues {
     return instance as unknown as FieldValues;
@@ -66,44 +68,64 @@ function isVarint(value: number): boolean {
     return Number.isInteger(value) && value >= MIN_VARINT && value <= MAX_VARINT;
 }
 
-function encodeScalar(writer: NetworkByteWriter, component: ReplicatedComponentLayout, field: ReplicatedFieldLayout, scalar: number): void {
+function isCountedInSteps(field: ReplicatedFieldLayout): boolean {
+    return field.encoding === ReplicatedFieldEncoding.QuantizedVarint || field.encoding === ReplicatedFieldEncoding.ZigzagVarint;
+}
+
+function wireOfScalar(component: ReplicatedComponentLayout, field: ReplicatedFieldLayout, scalar: number): number {
     switch (field.encoding) {
         case ReplicatedFieldEncoding.Float32:
-            writer.f32(scalar);
-            return;
+            return Math.fround(scalar);
         case ReplicatedFieldEncoding.QuantizedVarint: {
             const steps = Math.round(scalar / field.quantizeStep);
             if (!isVarint(steps)) throw new RangeError(`${fieldPath(component, field)} = ${scalar} does not quantize to a varint with step ${field.quantizeStep}`);
-            writer.varint(steps);
-            return;
+            return steps;
         }
         case ReplicatedFieldEncoding.ZigzagVarint:
             if (!isVarint(scalar)) throw new RangeError(`${fieldPath(component, field)} = ${scalar} is not an integer a varint can hold`);
-            writer.varint(scalar);
+            return scalar;
+        case ReplicatedFieldEncoding.Rgb:
+            return (scalar >>> UNSIGNED_SHIFT) & PACKED_RGB_MASK;
+        default:
+            return scalar;
+    }
+}
+
+function valueOfWire(field: ReplicatedFieldLayout, wire: number): number {
+    return field.encoding === ReplicatedFieldEncoding.QuantizedVarint ? wire * field.quantizeStep : wire;
+}
+
+function encodeWire(writer: NetworkByteWriter, field: ReplicatedFieldLayout, wire: number): void {
+    switch (field.encoding) {
+        case ReplicatedFieldEncoding.Float32:
+            writer.f32(wire);
+            return;
+        case ReplicatedFieldEncoding.QuantizedVarint:
+        case ReplicatedFieldEncoding.ZigzagVarint:
+            writer.varint(wire);
             return;
         case ReplicatedFieldEncoding.Boolean:
-            writer.u8(scalar);
+            writer.u8(wire);
             return;
         case ReplicatedFieldEncoding.EnumIndex:
-            writer.varuint(scalar);
+            writer.varuint(wire);
             return;
         case ReplicatedFieldEncoding.Rgb:
-            writer.u8((scalar >>> RED_SHIFT) & CHANNEL_MASK);
-            writer.u8((scalar >>> GREEN_SHIFT) & CHANNEL_MASK);
-            writer.u8(scalar & CHANNEL_MASK);
+            writer.u8((wire >>> RED_SHIFT) & CHANNEL_MASK);
+            writer.u8((wire >>> GREEN_SHIFT) & CHANNEL_MASK);
+            writer.u8(wire & CHANNEL_MASK);
             return;
         case ReplicatedFieldEncoding.TextColor:
-            writer.u32(scalar);
+            writer.u32(wire);
             return;
     }
 }
 
-function decodeScalar(reader: NetworkByteReader, component: ReplicatedComponentLayout, field: ReplicatedFieldLayout): number {
+function decodeWire(reader: NetworkByteReader, component: ReplicatedComponentLayout, field: ReplicatedFieldLayout): number {
     switch (field.encoding) {
         case ReplicatedFieldEncoding.Float32:
             return reader.f32();
         case ReplicatedFieldEncoding.QuantizedVarint:
-            return reader.varint() * field.quantizeStep;
         case ReplicatedFieldEncoding.ZigzagVarint:
             return reader.varint();
         case ReplicatedFieldEncoding.Boolean: {
@@ -126,6 +148,10 @@ function decodeScalar(reader: NetworkByteReader, component: ReplicatedComponentL
     }
 }
 
+function isSameWire(a: number, b: number): boolean {
+    return a === b || (a !== a && b !== b);
+}
+
 export function encodeReplicatedComponent(writer: NetworkByteWriter, component: ReplicatedComponentLayout, instance: Component): void {
     const fields = component.fields;
     const values = valuesOf(instance);
@@ -133,9 +159,9 @@ export function encodeReplicatedComponent(writer: NetworkByteWriter, component: 
         const field = fields[f];
         if (field.isVector) {
             const vector = vectorOf(component, field, instance);
-            for (let i = 0; i < field.slotCount; i++) encodeScalar(writer, component, field, vector[i]);
+            for (let i = 0; i < field.slotCount; i++) encodeWire(writer, field, wireOfScalar(component, field, vector[i]));
         } else {
-            encodeScalar(writer, component, field, scalarOf(component, field, values[field.key]));
+            encodeWire(writer, field, wireOfScalar(component, field, scalarOf(component, field, values[field.key])));
         }
     }
 }
@@ -147,9 +173,9 @@ export function decodeReplicatedComponent(reader: NetworkByteReader, component: 
         const field = fields[f];
         if (field.isVector) {
             const vector = vectorOf(component, field, instance);
-            for (let i = 0; i < field.slotCount; i++) vector[i] = decodeScalar(reader, component, field);
+            for (let i = 0; i < field.slotCount; i++) vector[i] = valueOfWire(field, decodeWire(reader, component, field));
         } else {
-            values[field.key] = valueOfScalar(field, decodeScalar(reader, component, field));
+            values[field.key] = valueOfScalar(field, valueOfWire(field, decodeWire(reader, component, field)));
         }
     }
 }
@@ -159,7 +185,7 @@ export function decodeReplicatedComponentSlots(reader: NetworkByteReader, compon
     for (let f = 0; f < fields.length; f++) {
         const field = fields[f];
         const start = offset + field.slotOffset;
-        for (let i = 0; i < field.slotCount; i++) slots[start + i] = decodeScalar(reader, component, field);
+        for (let i = 0; i < field.slotCount; i++) slots[start + i] = valueOfWire(field, decodeWire(reader, component, field));
     }
 }
 
@@ -176,6 +202,95 @@ export function readReplicatedComponentSlots(component: ReplicatedComponentLayou
             slots[start] = scalarOf(component, field, values[field.key]);
         }
     }
+}
+
+export function readReplicatedComponentWire(component: ReplicatedComponentLayout, instance: Component, wire: Float64Array): void {
+    const fields = component.fields;
+    const values = valuesOf(instance);
+    for (let f = 0; f < fields.length; f++) {
+        const field = fields[f];
+        const start = component.slotOffset + field.slotOffset;
+        if (field.isVector) {
+            const vector = vectorOf(component, field, instance);
+            for (let i = 0; i < field.slotCount; i++) wire[start + i] = wireOfScalar(component, field, vector[i]);
+        } else {
+            wire[start] = wireOfScalar(component, field, scalarOf(component, field, values[field.key]));
+        }
+    }
+}
+
+export function encodeReplicatedComponentWire(writer: NetworkByteWriter, component: ReplicatedComponentLayout, wire: Float64Array): void {
+    const fields = component.fields;
+    for (let f = 0; f < fields.length; f++) {
+        const field = fields[f];
+        const start = component.slotOffset + field.slotOffset;
+        for (let i = 0; i < field.slotCount; i++) encodeWire(writer, field, wire[start + i]);
+    }
+}
+
+export function decodeReplicatedComponentWire(reader: NetworkByteReader, component: ReplicatedComponentLayout, wire: Float64Array): void {
+    const fields = component.fields;
+    for (let f = 0; f < fields.length; f++) {
+        const field = fields[f];
+        const start = component.slotOffset + field.slotOffset;
+        for (let i = 0; i < field.slotCount; i++) wire[start + i] = decodeWire(reader, component, field);
+    }
+}
+
+export function wireToReplicatedSlots(component: ReplicatedComponentLayout, wire: Float64Array, slots: Float64Array): void {
+    const fields = component.fields;
+    for (let f = 0; f < fields.length; f++) {
+        const field = fields[f];
+        const start = component.slotOffset + field.slotOffset;
+        for (let i = 0; i < field.slotCount; i++) slots[start + i] = valueOfWire(field, wire[start + i]);
+    }
+}
+
+export function replicatedSlotDiffers(current: Float64Array, baseline: Float64Array, slot: number): boolean {
+    return !isSameWire(current[slot], baseline[slot]);
+}
+
+export function replicatedComponentDiffers(component: ReplicatedComponentLayout, current: Float64Array, baseline: Float64Array): boolean {
+    const start = component.slotOffset;
+    for (let i = start; i < start + component.slotCount; i++) {
+        if (!isSameWire(current[i], baseline[i])) return true;
+    }
+    return false;
+}
+
+export function replicatedValuesDiffer(layout: ReplicationLayout, carried: Uint8Array, current: Float64Array, baseline: Float64Array): boolean {
+    const components = layout.components;
+    for (let c = 0; c < components.length; c++) {
+        if (carried[c] !== NOT_CARRIED && replicatedComponentDiffers(components[c], current, baseline)) return true;
+    }
+    return false;
+}
+
+export function encodeReplicatedSlotDelta(
+    writer: NetworkByteWriter,
+    component: ReplicatedComponentLayout,
+    field: ReplicatedFieldLayout,
+    current: Float64Array,
+    baseline: Float64Array,
+    slot: number,
+): void {
+    if (!isCountedInSteps(field)) {
+        encodeWire(writer, field, current[slot]);
+        return;
+    }
+    const difference = current[slot] - baseline[slot];
+    if (!isVarint(difference)) throw new RangeError(`${fieldPath(component, field)} changed by ${difference} steps, more than a varint can hold`);
+    writer.varint(difference);
+}
+
+export function decodeReplicatedSlotDelta(reader: NetworkByteReader, component: ReplicatedComponentLayout, field: ReplicatedFieldLayout, wire: Float64Array, slot: number): void {
+    if (!isCountedInSteps(field)) {
+        wire[slot] = decodeWire(reader, component, field);
+        return;
+    }
+    const updated = wire[slot] + reader.varint();
+    if (!isVarint(updated)) throw reader.malformed(`moves ${fieldPath(component, field)} to ${updated} steps, outside the varint range`);
+    wire[slot] = updated;
 }
 
 function writeFieldSlots(component: ReplicatedComponentLayout, field: ReplicatedFieldLayout, slots: Float64Array, start: number, instance: Component): void {

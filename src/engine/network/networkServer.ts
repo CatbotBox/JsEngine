@@ -9,6 +9,9 @@ import type {NetworkLinkSettings} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import type {HelloMessage} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
+import {positionQuantizeStepOf} from "./networkSettings";
+import type {NetworkSettings} from "./networkSettings";
+import type {NetworkStats} from "./networkStats";
 import type {NetworkListener, NetworkServerTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
 import {ReplicationLayoutCache} from "./replicationLayout";
 import type {ReplicationLayout} from "./replicationLayout";
@@ -25,6 +28,7 @@ const UNSET_CLOCK_MS = 0;
 const HASH_RADIX = 16;
 const HASH_DIGITS = 8;
 const NO_REGISTRY = undefined;
+const NO_BYTES = 0;
 
 function unsetClock(): number {
     return UNSET_CLOCK_MS;
@@ -49,9 +53,36 @@ export class NetworkServer extends Resource {
     private readonly codec = new NetworkMessageCodec();
     private readonly layouts = new ReplicationLayoutCache();
     private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
+    private retiredSentBytes = NO_BYTES;
+    private retiredReceivedBytes = NO_BYTES;
 
     public get replicationLayout(): ReplicationLayout {
         return this.layout;
+    }
+
+    public get sentPayloadBytes(): number {
+        let total = this.retiredSentBytes;
+        for (let i = 0; i < this.pending.length; i++) total += this.pending[i].sentPayloadBytes;
+        for (let i = 0; i < this.joined.length; i++) total += this.joined[i].link.sentPayloadBytes;
+        return total;
+    }
+
+    public get receivedPayloadBytes(): number {
+        let total = this.retiredReceivedBytes;
+        for (let i = 0; i < this.pending.length; i++) total += this.pending[i].receivedPayloadBytes;
+        for (let i = 0; i < this.joined.length; i++) total += this.joined[i].link.receivedPayloadBytes;
+        return total;
+    }
+
+    public get meanRoundTripMs(): number {
+        let total = 0, measured = 0;
+        for (let i = 0; i < this.joined.length; i++) {
+            const roundTripMs = this.joined[i].link.roundTripMs;
+            if (!Number.isFinite(roundTripMs)) continue;
+            total += roundTripMs;
+            measured++;
+        }
+        return measured === 0 ? Number.NaN : total / measured;
     }
 
     public get connectionCount(): number {
@@ -87,11 +118,17 @@ export class NetworkServer extends Resource {
         listener?.close();
     }
 
-    public update(commands: EntityCommandBuffer, activeScenePath: string, registry: ComponentSchemaRegistry | undefined): void {
-        this.layout = this.layouts.layoutFor(registry);
+    public update(commands: EntityCommandBuffer, activeScenePath: string, registry: ComponentSchemaRegistry | undefined, settings: NetworkSettings | undefined): void {
+        this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
         this.announceScene(activeScenePath);
         this.updatePending(commands, activeScenePath);
         this.updateJoined(commands);
+    }
+
+    public updateStats(stats: NetworkStats): void {
+        stats.roundTripMs = this.meanRoundTripMs;
+        stats.connectionCount = this.joined.length;
+        stats.recordTraffic(this.nowMs(), this.sentPayloadBytes, this.receivedPayloadBytes);
     }
 
     private accept(connection: NetworkTransportConnection): NetworkTransportHandlers {
@@ -117,10 +154,16 @@ export class NetworkServer extends Resource {
         for (let i = 0; i < pending.length; i++) {
             const link = pending[i];
             link.update();
-            const joined = this.handshake(link, commands, activeScenePath);
-            if (!joined && link.state !== NetworkLinkState.Closed) pending[kept++] = link;
+            if (this.handshake(link, commands, activeScenePath)) continue;
+            if (link.state === NetworkLinkState.Closed) this.retire(link);
+            else pending[kept++] = link;
         }
         pending.length = kept;
+    }
+
+    private retire(link: NetworkLink): void {
+        this.retiredSentBytes += link.sentPayloadBytes;
+        this.retiredReceivedBytes += link.receivedPayloadBytes;
     }
 
     private handshake(link: NetworkLink, commands: EntityCommandBuffer, activeScenePath: string): boolean {
@@ -171,8 +214,12 @@ export class NetworkServer extends Resource {
             const link = connection.link;
             link.update();
             this.receiveFromJoined(link);
-            if (link.state === NetworkLinkState.Closed) commands.destroyEntity(connection.entity);
-            else joined[kept++] = connection;
+            if (link.state !== NetworkLinkState.Closed) {
+                joined[kept++] = connection;
+                continue;
+            }
+            this.retire(link);
+            commands.destroyEntity(connection.entity);
         }
         joined.length = kept;
     }

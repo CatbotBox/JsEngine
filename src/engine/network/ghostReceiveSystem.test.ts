@@ -25,6 +25,9 @@ import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink} from "./networkLink";
 import {NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
+import {DEFAULT_POSITION_QUANTIZE_STEP, NetworkSettings} from "./networkSettings";
+import {NetworkStats} from "./networkStats";
+import {readReplicatedComponentWire} from "./replicatedFieldCodec";
 import {replicationLayoutOf} from "./replicationLayout";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 import {SnapshotWriter} from "./snapshotCodec";
@@ -40,12 +43,19 @@ interface GhostState {
     readonly level?: number;
 }
 
+interface GhostDelta {
+    readonly id: number;
+    readonly from: GhostState;
+    readonly to: GhostState;
+}
+
 interface SnapshotContent {
     readonly prefabs?: readonly string[];
     readonly firstPrefabIndex?: number;
     readonly despawned?: readonly number[];
     readonly spawned?: readonly SpawnedGhost[];
     readonly states?: readonly GhostState[];
+    readonly deltas?: readonly GhostDelta[];
 }
 
 interface HandDrivenServer {
@@ -97,6 +107,24 @@ const LANTERN_PREFAB = 0;
 const TICKS_PER_SNAPSHOT = 3;
 const MAX_CATCH_UP_SENDS = 20;
 const LEVEL_SLOTS = 1;
+const MOVED_POSITION: readonly [number, number, number] = [X_B, 0, 0];
+const CARRIED = 1;
+const TICK_BYTES = 4;
+const LITTLE_ENDIAN = true;
+const EMPTY_SECTIONS_BEFORE_DELTAS = [0, 0, 0, 0];
+const ONE_DELTA = 1;
+const DELTA_COUNT_AND_GHOST_ID_BYTES = 2;
+const RAW_DELTA_HEADER_BYTES = TICK_BYTES + EMPTY_SECTIONS_BEFORE_DELTAS.length + DELTA_COUNT_AND_GHOST_ID_BYTES;
+const BEACON_CHANGED_MASK = 0b01;
+const POSITION_CHANGED_MASK = 0b10;
+const X_SLOT_MASK = 0b1;
+const STRAY_SLOT_BIT = 1;
+const STRAY_COMPONENT_BIT = 2;
+const QUARTER_STEP = 0.25;
+const UNQUANTIZED_POSITION: readonly [number, number, number] = [3.3, -1.1, 0.6];
+const QUANTIZED_POSITION: readonly [number, number, number] = [3.25, -1, 0.5];
+const UNQUANTIZED_MOVE: readonly [number, number, number] = [3.4, -1.4, 0.6];
+const QUANTIZED_MOVE: readonly [number, number, number] = [3.5, -1.5, 0.5];
 
 function handDrivenServer(sessions: NetworkSessions): HandDrivenServer {
     const links: NetworkLink[] = [];
@@ -109,18 +137,36 @@ function handDrivenServer(sessions: NetworkSessions): HandDrivenServer {
     return {url: memoryNetworkUrl(listener.port), links};
 }
 
-function projectLayout(): ReplicationLayout {
-    return replicationLayoutOf(replicationRegistry());
+function projectLayout(positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP): ReplicationLayout {
+    return replicationLayoutOf(replicationRegistry(), positionQuantizeStep);
 }
 
 function componentOf(layout: ReplicationLayout, ctor: ComponentCtor<Component>): ReplicatedComponentLayout {
     return layout.componentOf(ComponentType.of(ctor))!;
 }
 
-function snapshotBody(serverTick: number, content: SnapshotContent): Uint8Array {
-    const layout = projectLayout();
+function wireOf(layout: ReplicationLayout, state: GhostState): Float64Array {
+    const wire = new Float64Array(layout.slotCount);
+    if (state.level !== undefined) {
+        const beacon = new Beacon();
+        beacon.level = state.level;
+        readReplicatedComponentWire(componentOf(layout, Beacon), beacon, wire);
+    }
+    if (state.position !== undefined) readReplicatedComponentWire(componentOf(layout, LocalPosition), new LocalPosition(...state.position), wire);
+    return wire;
+}
+
+function carriedOf(layout: ReplicationLayout, state: GhostState): Uint8Array {
+    const carried = new Uint8Array(layout.components.length);
+    if (state.level !== undefined) carried[componentOf(layout, Beacon).index] = CARRIED;
+    if (state.position !== undefined) carried[componentOf(layout, LocalPosition).index] = CARRIED;
+    return carried;
+}
+
+function snapshotBody(serverTick: number, content: SnapshotContent, positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP): Uint8Array {
+    const layout = projectLayout(positionQuantizeStep);
     const writer = new SnapshotWriter();
-    const prefabs = content.prefabs ?? [], despawned = content.despawned ?? [], spawned = content.spawned ?? [], states = content.states ?? [];
+    const prefabs = content.prefabs ?? [], despawned = content.despawned ?? [], spawned = content.spawned ?? [], states = content.states ?? [], deltas = content.deltas ?? [];
     const firstPrefabIndex = content.firstPrefabIndex ?? 0;
     writer.begin(serverTick);
     writer.prefabDefinitions(prefabs.length);
@@ -129,9 +175,9 @@ function snapshotBody(serverTick: number, content: SnapshotContent): Uint8Array 
     for (const id of despawned) writer.despawnedGhost(id);
     writer.spawnedGhosts(spawned.length);
     for (const ghost of spawned) writer.spawnedGhost(ghost.id, ghost.prefabIndex);
-    writer.ghostStates(states.length);
+    writer.fullStates(states.length);
     for (const state of states) {
-        writer.ghostState(state.id, (state.level === undefined ? 0 : 1) + (state.position === undefined ? 0 : 1));
+        writer.fullState(state.id, (state.level === undefined ? 0 : 1) + (state.position === undefined ? 0 : 1));
         if (state.level !== undefined) {
             const beacon = new Beacon();
             beacon.level = state.level;
@@ -139,6 +185,29 @@ function snapshotBody(serverTick: number, content: SnapshotContent): Uint8Array 
         }
         if (state.position !== undefined) writer.componentState(componentOf(layout, LocalPosition), new LocalPosition(...state.position));
     }
+    writer.deltas(deltas.length);
+    for (const delta of deltas) writer.ghostDelta(delta.id, layout, carriedOf(layout, delta.to), wireOf(layout, delta.to), wireOf(layout, delta.from));
+    return writer.finish().slice();
+}
+
+function rawDeltaBody(serverTick: number, ghostId: number, ...deltaBytes: number[]): Uint8Array {
+    const header = new Uint8Array(TICK_BYTES);
+    new DataView(header.buffer).setUint32(0, serverTick, LITTLE_ENDIAN);
+    return new Uint8Array([...header, ...EMPTY_SECTIONS_BEFORE_DELTAS, ONE_DELTA, ghostId, ...deltaBytes]);
+}
+
+function outOfOrderFullStateBody(serverTick: number): Uint8Array {
+    const layout = projectLayout();
+    const writer = new SnapshotWriter();
+    writer.begin(serverTick);
+    writer.prefabDefinitions(0);
+    writer.despawnedGhosts(0);
+    writer.spawnedGhosts(0);
+    writer.fullStates(1);
+    writer.fullState(DRONE_ID, 2);
+    writer.componentState(componentOf(layout, LocalPosition), new LocalPosition(...MOVED_POSITION));
+    writer.componentState(componentOf(layout, Beacon), new Beacon());
+    writer.deltas(0);
     return writer.finish().slice();
 }
 
@@ -148,8 +217,9 @@ class ScriptedServer {
     private readonly server = handDrivenServer(this.sessions);
     private readonly codec = new NetworkMessageCodec();
 
-    public constructor() {
+    public constructor(positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP) {
         this.player = this.sessions.clientWorld();
+        this.player.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = positionQuantizeStep;
         new SceneManager(this.player.world, replicationRegistry());
         this.player.client.connect(this.server.url);
         this.sessions.run(HANDSHAKE_MS);
@@ -294,6 +364,27 @@ describe("GhostReceiveSystem", () => {
         ["a truncated snapshot",
             () => snapshotBody(SECOND_TICK, {}).subarray(0, TRUNCATED_BYTES),
             `a ${TRUNCATED_BYTES}-byte Snapshot is truncated at byte 0`],
+        ["a delta for a ghost the client does not have",
+            () => snapshotBody(SECOND_TICK, {deltas: [{id: UNKNOWN_ID, from: {id: UNKNOWN_ID, position: DRONE_POSITION}, to: {id: UNKNOWN_ID, position: MOVED_POSITION}}]}),
+            `a Snapshot at server tick ${SECOND_TICK} names ghost ${UNKNOWN_ID}, which this client does not have`],
+        ["a delta that sets a slot bit past its component's slots",
+            () => rawDeltaBody(SECOND_TICK, DRONE_ID, BEACON_CHANGED_MASK, 1 << STRAY_SLOT_BIT),
+            `a ${RAW_DELTA_HEADER_BYTES + 2}-byte Snapshot sets slot bit ${STRAY_SLOT_BIT} in a delta for Beacon, which has 1 replicated slots`],
+        ["a delta that sets a component bit past the ghost's components",
+            () => rawDeltaBody(SECOND_TICK, DRONE_ID, 1 << STRAY_COMPONENT_BIT),
+            `a ${RAW_DELTA_HEADER_BYTES + 1}-byte Snapshot sets component bit ${STRAY_COMPONENT_BIT} in the delta for ghost ${DRONE_ID}, which carries 2 replicated components`],
+        ["a truncated delta",
+            () => rawDeltaBody(SECOND_TICK, DRONE_ID, POSITION_CHANGED_MASK, X_SLOT_MASK, 0, 0),
+            `a ${RAW_DELTA_HEADER_BYTES + 4}-byte Snapshot is truncated at byte ${RAW_DELTA_HEADER_BYTES + 2}`],
+        ["a full state and a delta for the same ghost in one snapshot",
+            () => snapshotBody(SECOND_TICK, {
+                states: [{id: DRONE_ID, position: MOVED_POSITION}],
+                deltas: [{id: DRONE_ID, from: {id: DRONE_ID, position: DRONE_POSITION}, to: {id: DRONE_ID, position: MOVED_POSITION}}],
+            }),
+            `a Snapshot at server tick ${SECOND_TICK} carries two states for ghost ${DRONE_ID}`],
+        ["a full state that lists its components out of layout order",
+            () => outOfOrderFullStateBody(SECOND_TICK),
+            `a ${outOfOrderFullStateBody(SECOND_TICK).length}-byte Snapshot lists Beacon out of layout order in the full state of ghost ${DRONE_ID}`],
     ];
 
     for (const [what, body, detail] of malformed) {
@@ -320,6 +411,70 @@ describe("GhostReceiveSystem", () => {
         server.send(snapshotBody(THIRD_TICK, {states: [{id: DRONE_ID, level: LEVEL_C, position: [X_C, 0, 0]}]}));
         expect(slotAt(samples, samples.sampleAt(0), Beacon)).toBe(LEVEL_C);
         expect(server.player.client.state).toBe(NetworkClientState.Connected);
+    });
+
+    test("a delta changes only what it names, and a ghost with no state in a snapshot still gets a sample holding its values", () => {
+        const server = new ScriptedServer();
+        spawnDrone(server);
+        server.send(snapshotBody(SECOND_TICK, {deltas: [{
+            id: DRONE_ID,
+            from: {id: DRONE_ID, level: DRONE_LEVEL, position: DRONE_POSITION},
+            to: {id: DRONE_ID, level: DRONE_LEVEL, position: MOVED_POSITION},
+        }]}));
+        const samples = server.ghosts.ghostWithId(DRONE_ID)!.samples!;
+        expect(samples.count).toBe(2);
+        expect(slotAt(samples, samples.sampleAt(0), LocalPosition)).toBe(X_B);
+        expect(slotAt(samples, samples.sampleAt(0), Beacon)).toBe(DRONE_LEVEL);
+        server.send(snapshotBody(THIRD_TICK, {}));
+        expect(samples.count).toBe(3);
+        expect(samples.ticks[samples.sampleAt(0)]).toBe(THIRD_TICK);
+        expect(slotAt(samples, samples.sampleAt(0), LocalPosition)).toBe(X_B);
+        expect(slotAt(samples, samples.sampleAt(0), Beacon)).toBe(DRONE_LEVEL);
+        expect(server.player.client.state).toBe(NetworkClientState.Connected);
+    });
+
+    test("a ghost whose prefab could not load still follows its deltas, so later deltas apply to the right values", () => {
+        const server = new ScriptedServer();
+        consoleMessagesDuring("error", () => server.send(snapshotBody(FIRST_TICK, {
+            prefabs: [MISSING_PREFAB_PATH],
+            spawned: [{id: DRONE_ID, prefabIndex: DRONE_PREFAB}],
+            states: [{id: DRONE_ID, position: DRONE_POSITION}],
+        })));
+        server.send(snapshotBody(SECOND_TICK, {deltas: [{id: DRONE_ID, from: {id: DRONE_ID, position: DRONE_POSITION}, to: {id: DRONE_ID, position: MOVED_POSITION}}]}));
+        const ghost = server.ghosts.ghostWithId(DRONE_ID)!;
+        expect(ghost.isSpawned).toBe(false);
+        expect(ghost.samples).toBeUndefined();
+        const position = componentOf(projectLayout(), LocalPosition);
+        expect(Array.from(ghost.wire.subarray(position.slotOffset, position.slotOffset + position.slotCount))).toEqual([...MOVED_POSITION]);
+        expect(server.player.client.state).toBe(NetworkClientState.Connected);
+    });
+
+    test("with NetworkSettings.positionQuantizeStep the client holds positions on the step, through full states and deltas", () => {
+        const server = new ScriptedServer(QUARTER_STEP);
+        server.send(snapshotBody(FIRST_TICK, {
+            prefabs: [DRONE_PREFAB_PATH],
+            spawned: [{id: DRONE_ID, prefabIndex: DRONE_PREFAB}],
+            states: [{id: DRONE_ID, position: UNQUANTIZED_POSITION}],
+        }, QUARTER_STEP));
+        const [spawned] = ghostPositionsIn(server.player.world);
+        expect([spawned.x, spawned.y, spawned.z]).toEqual([...QUANTIZED_POSITION]);
+        server.send(snapshotBody(SECOND_TICK, {deltas: [{id: DRONE_ID, from: {id: DRONE_ID, position: UNQUANTIZED_POSITION}, to: {id: DRONE_ID, position: UNQUANTIZED_MOVE}}]}, QUARTER_STEP));
+        const samples = server.ghosts.ghostWithId(DRONE_ID)!.samples!;
+        const position = componentOf(projectLayout(QUARTER_STEP), LocalPosition);
+        const newest = samples.sampleStart(samples.sampleAt(0)) + samples.componentOffset(position.index);
+        expect(Array.from(samples.slots.subarray(newest, newest + position.slotCount))).toEqual([...QUANTIZED_MOVE]);
+    });
+
+    test("NetworkStats on the client counts ghosts and the latest snapshot body", () => {
+        const server = new ScriptedServer();
+        spawnDrone(server);
+        const body = snapshotBody(SECOND_TICK, {});
+        server.send(body);
+        const stats = server.player.world.resources.get(NetworkStats);
+        expect(stats.ghostCount).toBe(1);
+        expect(stats.lastSnapshotBytes).toBe(body.length);
+        expect(stats.connectionCount).toBe(1);
+        expect(stats.bytesReceivedPerSecond > 0).toBe(true);
     });
 });
 

@@ -1,4 +1,4 @@
-export const NETWORK_PROTOCOL_VERSION = 2;
+export const NETWORK_PROTOCOL_VERSION = 3;
 export const UNKNOWN_REPLICATION_HASH = 0;
 
 export const NetworkMessageKind = {

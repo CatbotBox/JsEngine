@@ -16,6 +16,8 @@ import type {NetworkLinkSettings} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import type {NetworkMessage} from "./networkMessages";
 import {NetworkServer, replicationHashText} from "./networkServer";
+import {NetworkSettings} from "./networkSettings";
+import {NetworkStats} from "./networkStats";
 import {replicationLayoutOf} from "./replicationLayout";
 
 const HANDSHAKE_MS = 100;
@@ -35,6 +37,9 @@ const QUICK_TIMEOUT: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pi
 const FIRST_PROTOCOL_VERSION = 1;
 const OTHER_REPLICATION_HASH = 0x12345678;
 const STARTING_HIT_POINTS = 3;
+const POSITION_STEP = 0.03125;
+const HELLO_PAYLOAD_BYTES = 7;
+const STATS_WINDOW_PASSED_MS = 1100;
 
 class Health extends Component {
     public hitPoints: Int = STARTING_HIT_POINTS;
@@ -177,6 +182,48 @@ describe("NetworkServer", () => {
         expect(mismatched.client.rejectReason).toBe(NetworkRejectReason.ReplicationMismatch);
         expect(mismatched.client.closeDetail.startsWith(`the client's replicated schemas hash to ${replicationHashText(mismatched.client.replicationLayout.hash)}`)).toBe(true);
         expect(connectionIdsIn(server.world)).toEqual([matching.client.connectionId]);
+    });
+
+    test("a client whose NetworkSettings.positionQuantizeStep differs from the server's is rejected with ReplicationMismatch, and a matching one joins", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        useRegistry(server.world, engineRegistry());
+        server.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = POSITION_STEP;
+        const matching = sessions.clientWorld();
+        useRegistry(matching.world, engineRegistry());
+        matching.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = POSITION_STEP;
+        const exact = sessions.clientWorld();
+        useRegistry(exact.world, engineRegistry());
+        matching.client.connect(server.url);
+        exact.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        expect(server.server.replicationLayout.hash).toBe(replicationLayoutOf(engineRegistry(), POSITION_STEP).hash);
+        expect(matching.client.state).toBe(NetworkClientState.Connected);
+        expect(exact.client.state).toBe(NetworkClientState.Disconnected);
+        expect(exact.client.rejectReason).toBe(NetworkRejectReason.ReplicationMismatch);
+        expect(connectionIdsIn(server.world)).toEqual([matching.client.connectionId]);
+    });
+
+    test("NetworkStats on the server counts joined connections, the mean round trip over them and the payload bytes in the last second", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld(QUICK_TIMEOUT);
+        const first = sessions.clientWorld(QUICK_TIMEOUT);
+        const second = sessions.clientWorld(QUICK_TIMEOUT);
+        first.client.connect(server.url);
+        second.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        const stats = server.world.resources.get(NetworkStats);
+        expect(stats.connectionCount).toBe(TWO_CONNECTIONS);
+        expect(stats.roundTripMs).toBe(0);
+        expect(stats.bytesReceivedPerSecond).toBe(2 * HELLO_PAYLOAD_BYTES);
+        expect(stats.bytesSentPerSecond > 0 && stats.bytesSentPerSecond <= server.server.sentPayloadBytes).toBe(true);
+        first.client.disconnect();
+        sessions.run(HANDSHAKE_MS);
+        expect(stats.connectionCount).toBe(ONE_CONNECTION);
+        expect(server.server.receivedPayloadBytes).toBe(2 * HELLO_PAYLOAD_BYTES);
+        sessions.run(STATS_WINDOW_PASSED_MS);
+        expect(stats.bytesReceivedPerSecond).toBe(0);
+        expect(stats.bytesSentPerSecond > 0).toBe(true);
     });
 
     test("a message other than Hello before the handshake, or a malformed one, closes the link with MalformedMessage", () => {

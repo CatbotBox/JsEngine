@@ -28,6 +28,8 @@ const NEGATIVE_STEP = -1;
 const STEPPED: ReplicatedFieldOptions = {quantizeStep: STEP};
 const INTERPOLATED: ReplicatedFieldOptions = {interpolate: true};
 const COUNT_TYPE_NAME = "Count";
+const POSITION_STEP = 0.03125;
+const OTHER_POSITION_STEP = 0.0625;
 
 class Everything extends Component {
     public amount = 0;
@@ -154,7 +156,7 @@ describe("ReplicationLayout", () => {
             .not.toBe(probeHash(builder => builder.enum("mood", RenamedMood).replicated()));
     });
 
-    test("the cache rebuilds only for another registry or one that gained schemas", () => {
+    test("the cache rebuilds only for another registry, one that gained schemas, or another position step", () => {
         const cache = new ReplicationLayoutCache();
         const registry = registryOf(zetaSchema());
         const first = cache.layoutFor(registry);
@@ -163,7 +165,52 @@ describe("ReplicationLayout", () => {
         const grown = cache.layoutFor(registry);
         expect(grown).not.toBe(first);
         expect(grown.components.length).toBe(2);
+        const stepped = cache.layoutFor(registry, POSITION_STEP);
+        expect(stepped).not.toBe(grown);
+        expect(stepped.positionQuantizeStep).toBe(POSITION_STEP);
+        expect(cache.layoutFor(registry, POSITION_STEP)).toBe(stepped);
         expect(cache.layoutFor(undefined).hash).toBe(FNV_OFFSET_BASIS);
+    });
+
+    test("components sit one after another in the layout's slot space", () => {
+        const layout = replicationLayoutOf(registryOf(zetaSchema(), alphaSchema()));
+        expect(layout.components.map(component => [component.slotOffset, component.slotCount])).toEqual([[0, 2], [2, 6]]);
+        expect(layout.slotCount).toBe(8);
+        expect(replicationLayoutOf(undefined).slotCount).toBe(0);
+    });
+});
+
+describe("NetworkSettings.positionQuantizeStep in the layout", () => {
+    function engineLayout(positionQuantizeStep?: number): ReplicationLayout {
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        return replicationLayoutOf(registry, positionQuantizeStep);
+    }
+
+    test("0 keeps LocalPosition.xyz exact f32; a step quantizes that field only, like a quantizeStep mark", () => {
+        expect(engineLayout(NO_STEP).canonicalText).toBe(engineLayout().canonicalText);
+        const stepped = engineLayout(POSITION_STEP);
+        expect(stepped.canonicalText).toBe(`LocalPosition(xyz:vec3@${POSITION_STEP}~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)`);
+        const position = stepped.componentOf(ComponentType.of(LocalPosition))!.fields[0];
+        expect([position.encoding, position.quantizeStep, position.blend]).toEqual([ReplicatedFieldEncoding.QuantizedVarint, POSITION_STEP, ReplicatedSlotBlend.Lerp]);
+        expect(stepped.componentOf(ComponentType.of(LocalScale))!.fields[0].encoding).toBe(ReplicatedFieldEncoding.Float32);
+        expect(stepped.componentOf(ComponentType.of(LocalRotation))!.fields[0].encoding).toBe(ReplicatedFieldEncoding.Float32);
+    });
+
+    test("the step is part of the handshake hash", () => {
+        const hashes = [engineLayout().hash, engineLayout(POSITION_STEP).hash, engineLayout(OTHER_POSITION_STEP).hash];
+        expect(new Set(hashes).size).toBe(hashes.length);
+        expect(engineLayout(POSITION_STEP).hash).toBe(engineLayout(POSITION_STEP).hash);
+    });
+
+    test("a layout without a replicated LocalPosition ignores the step", () => {
+        expect(replicationLayoutOf(registryOf(zetaSchema()), POSITION_STEP).hash).toBe(replicationLayoutOf(registryOf(zetaSchema())).hash);
+    });
+
+    test("a negative or non-finite step throws naming the setting", () => {
+        expect(() => engineLayout(NEGATIVE_STEP)).toThrow("NetworkSettings.positionQuantizeStep must be 0 (exact f32) or a positive number of units, got -1");
+        expect(() => engineLayout(Number.NaN)).toThrow("got NaN");
+        expect(() => engineLayout(Number.POSITIVE_INFINITY)).toThrow("got Infinity");
     });
 });
 

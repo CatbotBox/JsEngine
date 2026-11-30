@@ -1,22 +1,41 @@
 import {describe, expect, test} from "../testing/harness";
-import {World} from "../core";
+import {NULL_ENTITY, World} from "../core";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerSchemaEntries} from "../scene/schemaEntries";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {Ghost, GhostMode, NO_PREFAB_SOURCE_PATH} from "./ghost";
+import {DEFAULT_GHOST_IMPORTANCE, Ghost, GhostMode, NO_PREFAB_SOURCE_PATH} from "./ghost";
 import {NetworkConnection} from "./networkConnection";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
-import {DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS, DEFAULT_SNAPSHOTS_PER_SECOND, NetworkSettings, networkLinkSettingsOf} from "./networkSettings";
-import {GHOST_SCHEMA_ENTRY, NETWORK_CONNECTION_SCHEMA_ENTRY, NETWORK_ID_SCHEMA_ENTRY, NETWORK_SETTINGS_SCHEMA_ENTRY} from "./schemas";
+import {
+    DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS,
+    DEFAULT_POSITION_QUANTIZE_STEP,
+    DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS,
+    DEFAULT_SNAPSHOTS_PER_SECOND,
+    NetworkSettings,
+    networkLinkSettingsOf,
+    positionQuantizeStepOf,
+} from "./networkSettings";
+import {NetworkViewpoint} from "./networkViewpoint";
+import {
+    GHOST_SCHEMA_ENTRY,
+    NETWORK_CONNECTION_SCHEMA_ENTRY,
+    NETWORK_ID_SCHEMA_ENTRY,
+    NETWORK_SETTINGS_SCHEMA_ENTRY,
+    NETWORK_VIEWPOINT_SCHEMA_ENTRY,
+} from "./schemas";
 
 const TUNED_TIMEOUT_MS = 2500;
+const NO_RADIUS = 0;
+const NO_BUDGET = 0;
 const EXPECTED_SNAPSHOTS_PER_SECOND = 20;
 const EXPECTED_INTERPOLATION_DELAY_SNAPSHOTS = 2;
+const EXACT_POSITIONS = 0;
+const TUNED_POSITION_STEP = 0.03125;
 
 function networkRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
-    registerSchemaEntries(registry, [NETWORK_SETTINGS_SCHEMA_ENTRY, NETWORK_CONNECTION_SCHEMA_ENTRY, GHOST_SCHEMA_ENTRY, NETWORK_ID_SCHEMA_ENTRY]);
+    registerSchemaEntries(registry, [NETWORK_SETTINGS_SCHEMA_ENTRY, NETWORK_CONNECTION_SCHEMA_ENTRY, GHOST_SCHEMA_ENTRY, NETWORK_ID_SCHEMA_ENTRY, NETWORK_VIEWPOINT_SCHEMA_ENTRY]);
     return registry;
 }
 
@@ -34,6 +53,22 @@ describe("NetworkSettings", () => {
         expect(settings.interpolationDelaySnapshots).toBe(EXPECTED_INTERPOLATION_DELAY_SNAPSHOTS);
     });
 
+    test("positionQuantizeStep defaults to 0, exact f32 positions, and a world without the resource uses that too", () => {
+        expect(new NetworkSettings().positionQuantizeStep).toBe(EXACT_POSITIONS);
+        expect(DEFAULT_POSITION_QUANTIZE_STEP).toBe(EXACT_POSITIONS);
+        expect(positionQuantizeStepOf(undefined)).toBe(EXACT_POSITIONS);
+        const settings = new NetworkSettings();
+        settings.positionQuantizeStep = TUNED_POSITION_STEP;
+        expect(positionQuantizeStepOf(settings)).toBe(TUNED_POSITION_STEP);
+    });
+
+    test("relevancy and the snapshot budget default to off: no radius, every ghost relevant, no budget beyond the message cap", () => {
+        const settings = new NetworkSettings();
+        expect(settings.relevancyRadiusUnits).toBe(NO_RADIUS);
+        expect(settings.snapshotBudgetBytes).toBe(NO_BUDGET);
+        expect(DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS).toEqual({relevancyRadiusUnits: NO_RADIUS, snapshotBudgetBytes: NO_BUDGET});
+    });
+
     test("a world's resource supplies the link settings", () => {
         const world = new World({platform: new MemoryPlatform()});
         world.resources.getOrCreate(NetworkSettings).timeoutMs = TUNED_TIMEOUT_MS;
@@ -43,22 +78,42 @@ describe("NetworkSettings", () => {
     test("the settings resource saves its fields and the connection component is registered but never saved", () => {
         const registry = networkRegistry();
         expect(registry.resourceByName("NetworkSettings")?.fields.map(field => field.key))
-            .toEqual(["maxMessageBytes", "pingIntervalMs", "timeoutMs", "snapshotsPerSecond", "interpolationDelaySnapshots"]);
+            .toEqual([
+                "maxMessageBytes",
+                "pingIntervalMs",
+                "timeoutMs",
+                "snapshotsPerSecond",
+                "interpolationDelaySnapshots",
+                "positionQuantizeStep",
+                "relevancyRadiusUnits",
+                "snapshotBudgetBytes",
+            ]);
         const connection = registry.byName("NetworkConnection");
         expect(connection?.ctor).toBe(NetworkConnection);
         expect(connection?.persistence).toBe("implied");
         expect(connection?.fields).toEqual([]);
     });
 
-    test("Ghost saves its mode only, and NetworkId is registered but never saved", () => {
+    test("Ghost saves its mode, importance and alwaysRelevant, NetworkId and NetworkViewpoint are registered but never saved", () => {
         const registry = networkRegistry();
         const ghost = registry.byName("Ghost");
         expect(ghost?.ctor).toBe(Ghost);
         expect(ghost?.persistence).toBe("fields");
-        expect(ghost?.fields).toEqual([{key: "mode", kind: "enum", members: [{name: "Interpolated", value: GhostMode.Interpolated}]}]);
+        expect(ghost?.fields).toEqual([
+            {key: "mode", kind: "enum", members: [{name: "Interpolated", value: GhostMode.Interpolated}]},
+            {key: "importance", kind: "number", options: {min: 0}},
+            {key: "alwaysRelevant", kind: "boolean"},
+        ]);
         const created = ghost!.create() as Ghost;
         expect(created.mode).toBe(GhostMode.Interpolated);
+        expect(created.importance).toBe(DEFAULT_GHOST_IMPORTANCE);
+        expect(created.alwaysRelevant).toBe(false);
         expect(created.prefabSourcePath).toBe(NO_PREFAB_SOURCE_PATH);
+        const viewpoint = registry.byName("NetworkViewpoint");
+        expect(viewpoint?.ctor).toBe(NetworkViewpoint);
+        expect(viewpoint?.persistence).toBe("implied");
+        expect(viewpoint?.fields).toEqual([]);
+        expect(new NetworkViewpoint().entity).toBe(NULL_ENTITY);
         const networkId = registry.byName("NetworkId");
         expect(networkId?.ctor).toBe(NetworkId);
         expect(networkId?.persistence).toBe("implied");

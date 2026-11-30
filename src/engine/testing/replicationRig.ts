@@ -4,6 +4,7 @@ import {consoleOverride} from "../debugging/consoleOverride";
 import {originalConsole} from "../debugging/originalConsole";
 import {NetworkId} from "../network/networkId";
 import type {NetworkLinkSettings} from "../network/networkLink";
+import {DEFAULT_POSITION_QUANTIZE_STEP, NetworkSettings} from "../network/networkSettings";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {DataAssets} from "../scene/dataAssets";
@@ -146,16 +147,22 @@ export class ReplicationRig {
     public readonly clients: ClientSession[] = [];
     private readonly worlds: World[] = [];
 
-    public constructor(conditions?: MemoryNetworkConditions, serverSettings?: NetworkLinkSettings) {
+    public constructor(
+        conditions?: MemoryNetworkConditions,
+        serverSettings?: NetworkLinkSettings,
+        private readonly positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP,
+    ) {
         this.sessions = new NetworkSessions(replicationProjectFiles());
         if (conditions !== undefined) this.sessions.network.conditions = conditions;
         this.server = this.sessions.serverWorld(serverSettings);
+        this.server.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = positionQuantizeStep;
         new SceneManager(this.server.world, replicationRegistry());
         this.worlds.push(this.server.world);
     }
 
     public addClient(): ClientSession {
         const session = this.sessions.clientWorld();
+        session.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = this.positionQuantizeStep;
         new SceneManager(session.world, replicationRegistry());
         session.world.getOrCreateSystem(LocalToWorldSystem);
         session.client.connect(this.server.url);

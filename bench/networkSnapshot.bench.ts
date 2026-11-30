@@ -1,19 +1,46 @@
 import {deflateRawSync} from "node:zlib";
-import {App, EntityQuery} from "../src/engine/core";
-import type {Entity, World} from "../src/engine/core";
+import {App, EntityQuery, NetworkRoles} from "../src/engine/core";
+import type {ComponentCtor, Component, World} from "../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../src/engine/input";
-import {LocalPosition} from "../src/engine/translation";
-import {Sprite} from "../src/engine/rendering/2d";
+import {
+    formatNetworkStats,
+    GHOST_SCHEMA_ENTRY,
+    GhostSendSystem,
+    NETWORK_CONNECTION_SCHEMA_ENTRY,
+    NETWORK_ID_SCHEMA_ENTRY,
+    NETWORK_SETTINGS_SCHEMA_ENTRY,
+    NETWORK_SYSTEMS,
+    NetworkClient,
+    NetworkClientState,
+    NetworkId,
+    NetworkServer,
+    NetworkSettings,
+    NetworkStats,
+    ServerGhosts,
+    SnapshotReader,
+} from "../src/engine/network";
+import {joinPath, normalizePath} from "../src/engine/platform";
+import type {FileSource} from "../src/engine/platform";
+import {startGame} from "../src/engine/project";
+import type {SchemaEntry} from "../src/engine/scene";
+import {MemoryNetwork, memoryNetworkUrl} from "../src/engine/testing/memoryNetwork";
 import {MemoryPlatform} from "../src/engine/testing/memoryPlatform";
 import {nodePlatform} from "../src/hosts/terminal";
 import {SWARM_PROJECT} from "../tests/support/demoProjects";
-import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
+import {overlaidFiles, seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
+import type {TextOverlay} from "../tests/support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
+import {generatedSchemas as swarmSchemas} from "../demo/swarm/generated/schemas";
 import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
 import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 import {formatMs, median} from "./_harness";
 
+interface SceneDocumentJson {
+    readonly entities: {components: Record<string, unknown>}[];
+}
+
 const SEED = 20261113;
+const NETWORK_SEED = 20261130;
 const MS_PER_SECOND = 1000;
 const TICKS_PER_SECOND = 60;
 const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
@@ -22,363 +49,36 @@ const SAFE_LIVES = 99;
 const SPAWNED_FRACTION_BEFORE_MEASURING = 0.6;
 const MAX_WAIT_SECONDS = 90;
 const MAX_WAIT_TICKS = MAX_WAIT_SECONDS * TICKS_PER_SECOND;
+const MAX_JOIN_TICKS = TICKS_PER_SECOND;
 const MEASURED_TICKS = 360;
 const BOMB_TICK = 300;
-const SNAPSHOT_INTERVALS_TICKS = [1, 2, 3];
-const ACK_AGE_MS = 150;
-const MIN_LAG_SNAPSHOTS = 1;
-const HISTORY_TICKS = 12;
 const FIRE_AND_MOVE_KEYS: readonly Key[] = [Key.Right, Key.Up, Key.A];
-
 const POSITION_STEPS_PER_UNIT = 32;
-const OPACITY_STEPS = 255;
-const RGB_BYTES = 3;
-const RAW_FLOAT_BYTES = 4;
-const RAW_ID_BYTES = 4;
-const RAW_PREFAB_BYTES = 2;
-const RAW_HEADER_BYTES = 8;
-const QUANTIZED_HEADER_BYTES = 4;
-const VARINT_PAYLOAD_BITS = 7;
-const VARINT_PAYLOAD_MASK = 0x7F;
-const VARINT_CONTINUE = 0x80;
-const BYTE_MASK = 0xFF;
-const BITS_PER_BYTE = 8;
-const NEW_GHOST_FLAG = 0x80;
-const INITIAL_CAPACITY = 1024;
-const INITIAL_WRITER_BYTES = 1 << 16;
-const SORT_SLOT = 1 << 16;
+const POSITION_QUANTIZE_STEP = 1 / POSITION_STEPS_PER_UNIT;
+const ANY_FREE_PORT = 0;
+const GHOST_PREFABS = ["swarmer", "brute", "bullet", "spark", "ship"];
+const GHOST_FIELDS = {mode: "Interpolated"};
+const ROOT_ENTITY = 0;
+const NETWORK_SCHEMAS: readonly SchemaEntry[] = [GHOST_SCHEMA_ENTRY, NETWORK_ID_SCHEMA_ENTRY, NETWORK_SETTINGS_SCHEMA_ENTRY, NETWORK_CONNECTION_SCHEMA_ENTRY];
 const BYTES_PER_KB = 1024;
-const KB_DECIMALS = 1;
-const PERCENT = 100;
-const SIZE_COLUMN_WIDTH = 14;
+const KB_DECIMALS = 2;
 const BYTE_DECIMALS = 1;
-
-const FIELD_X = 0;
-const FIELD_Y = 1;
-const FIELD_Z = 2;
-const FIELD_HIT_POINTS = 3;
-const FIELD_TINT = 4;
-const FIELD_OPACITY = 5;
-const FIELD_COUNT = 6;
-
-const KIND_SHIP = 0;
-const KIND_ENEMY = 1;
-const KIND_BULLET = 2;
-const KIND_SPARK = 3;
+const NO_SNAPSHOT_DUE = 0;
+const TICKS_PER_SNAPSHOT = 3;
 const KIND_NAMES = ["ship", "enemy", "bullet", "spark"];
-const NO_EXCLUDED_KINDS = 0;
-const SPARKS_EXCLUDED = 1 << KIND_SPARK;
-
-const POSITION_MASK = (1 << FIELD_X) | (1 << FIELD_Y) | (1 << FIELD_Z);
-const KIND_FIELD_MASKS = [
-    POSITION_MASK | (1 << FIELD_OPACITY),
-    POSITION_MASK | (1 << FIELD_HIT_POINTS) | (1 << FIELD_TINT),
-    POSITION_MASK,
-    POSITION_MASK | (1 << FIELD_TINT) | (1 << FIELD_OPACITY),
-];
+const KIND_COMPONENTS: readonly ComponentCtor<Component>[] = [Ship, Enemy, Bullet, Spark];
+const KIND_ENEMY = 1;
+const N0_QUANTIZED_FULL_KB = 16.6;
+const N0_DELTA_PREVIOUS_MEDIAN_KB = 2.7;
+const N0_DELTA_PREVIOUS_PEAK_KB = 5.6;
+const N0_DEFLATED_FULL_KB = 3.8;
+const N0_DEFLATED_ACKED_DELTA_MEDIAN_KB = 2.2;
+const N0_MEDIAN_ENEMIES = 1484;
+const N0_DELTA_ENCODE_MS = 0.02;
+const N0_GATHER_MS = 0.15;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
-}
-
-function fieldCount(mask: number): number {
-    let count = 0;
-    for (let field = 0; field < FIELD_COUNT; field++) if ((mask & (1 << field)) !== 0) count++;
-    return count;
-}
-
-const RAW_BYTES_BY_KIND = KIND_FIELD_MASKS.map(mask => RAW_ID_BYTES + RAW_PREFAB_BYTES + fieldCount(mask) * RAW_FLOAT_BYTES);
-
-class ByteWriter {
-    public bytes = new Uint8Array(INITIAL_WRITER_BYTES);
-    public length = 0;
-
-    public reset(): void {
-        this.length = 0;
-    }
-
-    public u8(value: number): void {
-        if (this.length === this.bytes.length) this.grow();
-        this.bytes[this.length++] = value & BYTE_MASK;
-    }
-
-    public varuint(value: number): void {
-        while (value > VARINT_PAYLOAD_MASK) {
-            this.u8((value & VARINT_PAYLOAD_MASK) | VARINT_CONTINUE);
-            value >>>= VARINT_PAYLOAD_BITS;
-        }
-        this.u8(value);
-    }
-
-    public varint(value: number): void {
-        this.varuint(((value << 1) ^ (value >> 31)) >>> 0);
-    }
-
-    public rgb(value: number): void {
-        for (let byte = RGB_BYTES - 1; byte >= 0; byte--) this.u8(value >>> (byte * BITS_PER_BYTE));
-    }
-
-    public view(): Uint8Array {
-        return this.bytes.subarray(0, this.length);
-    }
-
-    private grow(): void {
-        const grown = new Uint8Array(this.bytes.length * 2);
-        grown.set(this.bytes);
-        this.bytes = grown;
-    }
-}
-
-class Snapshot {
-    public count = 0;
-    public ids = new Int32Array(INITIAL_CAPACITY);
-    public kinds = new Uint8Array(INITIAL_CAPACITY);
-    public values = new Int32Array(INITIAL_CAPACITY * FIELD_COUNT);
-
-    public ensureCapacity(count: number): void {
-        if (count <= this.ids.length) return;
-        let capacity = this.ids.length;
-        while (capacity < count) capacity *= 2;
-        const ids = this.ids, kinds = this.kinds, values = this.values;
-        this.ids = new Int32Array(capacity);
-        this.kinds = new Uint8Array(capacity);
-        this.values = new Int32Array(capacity * FIELD_COUNT);
-        this.ids.set(ids);
-        this.kinds.set(kinds);
-        this.values.set(values);
-    }
-}
-
-class SnapshotGatherer {
-    private readonly ships: EntityQuery;
-    private readonly enemies: EntityQuery;
-    private readonly bullets: EntityQuery;
-    private readonly sparks: EntityQuery;
-    private readonly idsByEntity = new Map<Entity, number>();
-    private nextId = 1;
-    private scratch = new Snapshot();
-    private sortKeys = new Float64Array(INITIAL_CAPACITY);
-
-    public constructor(world: World) {
-        this.ships = new EntityQuery(world, [Ship, LocalPosition, Sprite]);
-        this.enemies = new EntityQuery(world, [Enemy, LocalPosition, Sprite]);
-        this.bullets = new EntityQuery(world, [Bullet, LocalPosition]);
-        this.sparks = new EntityQuery(world, [Spark, LocalPosition, Sprite]);
-    }
-
-    public gatherInto(out: Snapshot): void {
-        const scratch = this.scratch;
-        scratch.count = 0;
-        this.ships.stream({read: {position: LocalPosition, sprite: Sprite}}).consumeSpans(({start, end, entities, cols, stores}) => {
-            const positions = cols.position!, sprites = stores.sprite!;
-            for (let i = start; i < end; i++) {
-                const row = this.pushRow(entities[i], KIND_SHIP, positions, i);
-                scratch.values[row + FIELD_OPACITY] = Math.round((sprites.get(i) as Sprite).opacity * OPACITY_STEPS);
-            }
-        });
-        this.enemies.stream({read: {position: LocalPosition, enemy: Enemy, sprite: Sprite}}).consumeSpans(({start, end, entities, cols, stores}) => {
-            const positions = cols.position!, enemies = stores.enemy!, sprites = stores.sprite!;
-            for (let i = start; i < end; i++) {
-                const row = this.pushRow(entities[i], KIND_ENEMY, positions, i);
-                scratch.values[row + FIELD_HIT_POINTS] = (enemies.get(i) as Enemy).hitPoints;
-                scratch.values[row + FIELD_TINT] = (sprites.get(i) as Sprite).tint;
-            }
-        });
-        this.bullets.stream({read: {position: LocalPosition}}).consumeSpans(({start, end, entities, cols}) => {
-            const positions = cols.position!;
-            for (let i = start; i < end; i++) this.pushRow(entities[i], KIND_BULLET, positions, i);
-        });
-        this.sparks.stream({read: {position: LocalPosition, sprite: Sprite}}).consumeSpans(({start, end, entities, cols, stores}) => {
-            const positions = cols.position!, sprites = stores.sprite!;
-            for (let i = start; i < end; i++) {
-                const row = this.pushRow(entities[i], KIND_SPARK, positions, i);
-                const sprite = sprites.get(i) as Sprite;
-                scratch.values[row + FIELD_TINT] = sprite.tint;
-                scratch.values[row + FIELD_OPACITY] = Math.round(sprite.opacity * OPACITY_STEPS);
-            }
-        });
-        this.sortById(out);
-    }
-
-    private pushRow(entity: Entity, kind: number, positions: Float32Array, index: number): number {
-        const scratch = this.scratch;
-        let id = this.idsByEntity.get(entity);
-        if (id === undefined) {
-            id = this.nextId++;
-            this.idsByEntity.set(entity, id);
-        }
-        scratch.ensureCapacity(scratch.count + 1);
-        const slot = scratch.count++;
-        scratch.ids[slot] = id;
-        scratch.kinds[slot] = kind;
-        const row = slot * FIELD_COUNT;
-        const p = index * LocalPosition.f32Width;
-        scratch.values.fill(0, row, row + FIELD_COUNT);
-        scratch.values[row + FIELD_X] = Math.round(positions[p] * POSITION_STEPS_PER_UNIT);
-        scratch.values[row + FIELD_Y] = Math.round(positions[p + 1] * POSITION_STEPS_PER_UNIT);
-        scratch.values[row + FIELD_Z] = Math.round(positions[p + 2] * POSITION_STEPS_PER_UNIT);
-        return row;
-    }
-
-    private sortById(out: Snapshot): void {
-        const scratch = this.scratch, count = scratch.count;
-        if (this.sortKeys.length < count) this.sortKeys = new Float64Array(count * 2);
-        const keys = this.sortKeys.subarray(0, count);
-        for (let slot = 0; slot < count; slot++) keys[slot] = scratch.ids[slot] * SORT_SLOT + slot;
-        keys.sort();
-        out.ensureCapacity(count);
-        out.count = count;
-        for (let sorted = 0; sorted < count; sorted++) {
-            const slot = keys[sorted] % SORT_SLOT;
-            out.ids[sorted] = scratch.ids[slot];
-            out.kinds[sorted] = scratch.kinds[slot];
-            out.values.set(scratch.values.subarray(slot * FIELD_COUNT, (slot + 1) * FIELD_COUNT), sorted * FIELD_COUNT);
-        }
-    }
-}
-
-function isExcluded(kind: number, excludedKinds: number): boolean {
-    return (excludedKinds & (1 << kind)) !== 0;
-}
-
-function rawFullBytes(snapshot: Snapshot, excludedKinds: number): number {
-    let bytes = RAW_HEADER_BYTES;
-    for (let slot = 0; slot < snapshot.count; slot++) {
-        const kind = snapshot.kinds[slot];
-        if (!isExcluded(kind, excludedKinds)) bytes += RAW_BYTES_BY_KIND[kind];
-    }
-    return bytes;
-}
-
-function writeAbsoluteFields(writer: ByteWriter, values: Int32Array, row: number, mask: number): void {
-    for (let field = FIELD_X; field <= FIELD_Z; field++) if ((mask & (1 << field)) !== 0) writer.varint(values[row + field]);
-    if ((mask & (1 << FIELD_HIT_POINTS)) !== 0) writer.varuint(values[row + FIELD_HIT_POINTS]);
-    if ((mask & (1 << FIELD_TINT)) !== 0) writer.rgb(values[row + FIELD_TINT]);
-    if ((mask & (1 << FIELD_OPACITY)) !== 0) writer.u8(values[row + FIELD_OPACITY]);
-}
-
-function writeQuantizedFull(writer: ByteWriter, snapshot: Snapshot, excludedKinds: number): void {
-    writer.reset();
-    writer.varuint(snapshot.count);
-    let previousId = 0;
-    for (let slot = 0; slot < snapshot.count; slot++) {
-        const kind = snapshot.kinds[slot];
-        if (isExcluded(kind, excludedKinds)) continue;
-        const id = snapshot.ids[slot];
-        writer.varuint(id - previousId);
-        previousId = id;
-        writer.u8(kind);
-        writeAbsoluteFields(writer, snapshot.values, slot * FIELD_COUNT, KIND_FIELD_MASKS[kind]);
-    }
-}
-
-interface DeltaCounts {
-    unchanged: number;
-    matched: number;
-}
-
-function changedFieldMask(current: Snapshot, currentSlot: number, baseline: Snapshot, baselineSlot: number, kindMask: number): number {
-    const row = currentSlot * FIELD_COUNT, baseRow = baselineSlot * FIELD_COUNT;
-    let mask = 0;
-    for (let field = 0; field < FIELD_COUNT; field++) {
-        if ((kindMask & (1 << field)) !== 0 && current.values[row + field] !== baseline.values[baseRow + field]) mask |= 1 << field;
-    }
-    return mask;
-}
-
-function writeDeltaFields(writer: ByteWriter, current: Snapshot, currentSlot: number, baseline: Snapshot, baselineSlot: number, mask: number): void {
-    const row = currentSlot * FIELD_COUNT, baseRow = baselineSlot * FIELD_COUNT;
-    for (let field = FIELD_X; field <= FIELD_HIT_POINTS; field++) {
-        if ((mask & (1 << field)) !== 0) writer.varint(current.values[row + field] - baseline.values[baseRow + field]);
-    }
-    if ((mask & (1 << FIELD_TINT)) !== 0) writer.rgb(current.values[row + FIELD_TINT]);
-    if ((mask & (1 << FIELD_OPACITY)) !== 0) writer.u8(current.values[row + FIELD_OPACITY]);
-}
-
-function writeDelta(changes: ByteWriter, removals: ByteWriter, current: Snapshot, baseline: Snapshot, excludedKinds: number, counts: DeltaCounts): number {
-    changes.reset();
-    removals.reset();
-    counts.unchanged = 0;
-    counts.matched = 0;
-    let base = 0, previousChangedId = 0, previousRemovedId = 0, changedCount = 0, removedCount = 0;
-    for (let slot = 0; slot < current.count; slot++) {
-        const id = current.ids[slot], kind = current.kinds[slot];
-        while (base < baseline.count && baseline.ids[base] < id) {
-            if (!isExcluded(baseline.kinds[base], excludedKinds)) {
-                removals.varuint(baseline.ids[base] - previousRemovedId);
-                previousRemovedId = baseline.ids[base];
-                removedCount++;
-            }
-            base++;
-        }
-        if (isExcluded(kind, excludedKinds)) continue;
-        const kindMask = KIND_FIELD_MASKS[kind];
-        if (base < baseline.count && baseline.ids[base] === id) {
-            counts.matched++;
-            const mask = changedFieldMask(current, slot, baseline, base, kindMask);
-            base++;
-            if (mask === 0) {
-                counts.unchanged++;
-                continue;
-            }
-            changes.varuint(id - previousChangedId);
-            changes.u8(mask);
-            writeDeltaFields(changes, current, slot, baseline, base - 1, mask);
-        } else {
-            changes.varuint(id - previousChangedId);
-            changes.u8(NEW_GHOST_FLAG);
-            changes.u8(kind);
-            writeAbsoluteFields(changes, current.values, slot * FIELD_COUNT, kindMask);
-        }
-        previousChangedId = id;
-        changedCount++;
-    }
-    for (; base < baseline.count; base++) {
-        if (isExcluded(baseline.kinds[base], excludedKinds)) continue;
-        removals.varuint(baseline.ids[base] - previousRemovedId);
-        previousRemovedId = baseline.ids[base];
-        removedCount++;
-    }
-    return QUANTIZED_HEADER_BYTES + varuintBytes(changedCount) + changes.length + varuintBytes(removedCount) + removals.length;
-}
-
-function varuintBytes(value: number): number {
-    let bytes = 1;
-    while (value > VARINT_PAYLOAD_MASK) {
-        value >>>= VARINT_PAYLOAD_BITS;
-        bytes++;
-    }
-    return bytes;
-}
-
-function deflatedBytes(...parts: Uint8Array[]): number {
-    let total = 0;
-    for (const part of parts) total += part.length;
-    const joined = new Uint8Array(total);
-    let offset = 0;
-    for (const part of parts) {
-        joined.set(part, offset);
-        offset += part.length;
-    }
-    return deflateRawSync(joined).length;
-}
-
-class SizeSeries {
-    public readonly rawFull: number[] = [];
-    public readonly quantizedFull: number[] = [];
-    public readonly deltaPrevious: number[] = [];
-    public readonly deltaAcked: number[] = [];
-    public readonly deflatedFull: number[] = [];
-    public readonly deflatedDeltaAcked: number[] = [];
-    public readonly unchangedFraction: number[] = [];
-}
-
-class TimingSeries {
-    public readonly gatherMs: number[] = [];
-    public readonly fullMs: number[] = [];
-    public readonly deltaMs: number[] = [];
-    public readonly deflateMs: number[] = [];
-    public readonly stepMs: number[] = [];
 }
 
 function kb(bytes: number): string {
@@ -389,8 +89,22 @@ function max(values: readonly number[]): number {
     return values.reduce((best, value) => Math.max(best, value), 0);
 }
 
-function lagSnapshots(intervalTicks: number): number {
-    return Math.max(MIN_LAG_SNAPSHOTS, Math.round(ACK_AGE_MS / (intervalTicks * TICK_MS)));
+function ghostPrefabText(text: string): string {
+    const document = JSON.parse(text) as SceneDocumentJson;
+    document.entities[ROOT_ENTITY].components.Ghost = GHOST_FIELDS;
+    return JSON.stringify(document);
+}
+
+function networkedSwarmFiles(files: FileSource): FileSource {
+    const overlays = new Map<string, TextOverlay>();
+    for (const name of GHOST_PREFABS) overlays.set(normalizePath(joinPath(SWARM_PROJECT.directory, `prefabs/${name}.prefab.json`)), ghostPrefabText);
+    return overlaidFiles(seededSwarmFiles(files, SEED), overlays);
+}
+
+function quantizedSettings(): NetworkSettings {
+    const settings = new NetworkSettings();
+    settings.positionQuantizeStep = POSITION_QUANTIZE_STEP;
+    return settings;
 }
 
 function tap(input: Input, key: Key): void {
@@ -402,11 +116,31 @@ function hold(input: Input, keys: readonly Key[]): void {
     for (const key of keys) input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
 }
 
-async function startHeadlessSwarm(): Promise<World> {
-    const platform = new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
-    const world = new App({platform}).createWorld();
-    await SWARM_PROJECT.startProject(world, {directory: SWARM_PROJECT.directory, backendSystems: [], hostSchemas: SWARM_PROJECT.cells.schemas});
-    return world;
+async function startServer(app: App, network: MemoryNetwork): Promise<{world: World, url: string}> {
+    const world = app.createWorld();
+    const settings = world.resources.insert(quantizedSettings());
+    await SWARM_PROJECT.startProject(world, {
+        directory: SWARM_PROJECT.directory,
+        backendSystems: NETWORK_SYSTEMS,
+        hostSchemas: [...SWARM_PROJECT.cells.schemas, ...NETWORK_SCHEMAS],
+        networkRoles: NetworkRoles.Server,
+    });
+    const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, settings.linkSettings(), network.now);
+    return {world, url: memoryNetworkUrl(listener.port)};
+}
+
+async function startClient(app: App, network: MemoryNetwork): Promise<{world: World, client: NetworkClient}> {
+    const world = app.createWorld();
+    world.resources.insert(quantizedSettings());
+    await startGame(world, {
+        directory: SWARM_PROJECT.directory,
+        schemas: swarmSchemas,
+        hostSchemas: [...SWARM_PROJECT.cells.schemas, ...NETWORK_SCHEMAS],
+        systems: NETWORK_SYSTEMS,
+        networkRoles: NetworkRoles.Client,
+    });
+    const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    return {world, client};
 }
 
 async function reachMeasuredWave(world: World): Promise<SwarmState> {
@@ -428,100 +162,126 @@ async function reachMeasuredWave(world: World): Promise<SwarmState> {
     throw new Error(`wave ${MEASURED_WAVE} did not spawn within ${MAX_WAIT_TICKS} ticks`);
 }
 
-async function main(): Promise<void> {
-    const world = await startHeadlessSwarm();
-    const state = await reachMeasuredWave(world);
-    const input = world.resources.getOrCreate(Input);
-    const gatherer = new SnapshotGatherer(world);
-    const history = Array.from({length: HISTORY_TICKS}, () => new Snapshot());
-    const full = new ByteWriter(), changes = new ByteWriter(), removals = new ByteWriter();
-    const counts: DeltaCounts = {unchanged: 0, matched: 0};
-    const variants = [NO_EXCLUDED_KINDS, SPARKS_EXCLUDED];
-    const sizes = SNAPSHOT_INTERVALS_TICKS.map(() => variants.map(() => new SizeSeries()));
-    const timing = new TimingSeries();
-    const kindCounts = KIND_NAMES.map((): number[] => []);
-    const peakKindCounts = KIND_NAMES.map(() => 0);
+class SnapshotSendTimer {
+    public readonly snapshotMs: number[] = [];
+    public readonly compared: number[] = [];
+    public readonly stampSkipped: number[] = [];
 
-    for (let tick = 0; tick < MEASURED_TICKS; tick++) {
-        if (tick === BOMB_TICK) tap(input, Key.Space);
-        const stepStarted = performance.now();
-        world.step(TICK_MS);
-        timing.stepMs.push(performance.now() - stepStarted);
+    public constructor(world: World) {
+        const system = world.getOrCreateSystem(GhostSendSystem);
+        const update = system.onUpdate;
+        system.onUpdate = () => {
+            const startMs = performance.now();
+            update.call(system);
+            const elapsedMs = performance.now() - startMs;
+            if (world.time.tickCount % TICKS_PER_SNAPSHOT !== NO_SNAPSHOT_DUE) return;
+            const ghosts = world.resources.get(ServerGhosts);
+            this.snapshotMs.push(elapsedMs);
+            this.compared.push(ghosts.comparedGhosts);
+            this.stampSkipped.push(ghosts.stampSkippedGhosts);
+        };
+    }
+}
 
-        const current = history[tick % HISTORY_TICKS];
-        const gatherStarted = performance.now();
-        gatherer.gatherInto(current);
-        timing.gatherMs.push(performance.now() - gatherStarted);
+function countsIn(queries: readonly EntityQuery[]): number[] {
+    return queries.map(query => query.stream({}).count());
+}
 
-        const perKind = KIND_NAMES.map(() => 0);
-        for (let slot = 0; slot < current.count; slot++) perKind[current.kinds[slot]]++;
-        for (let kind = 0; kind < perKind.length; kind++) {
-            kindCounts[kind].push(perKind[kind]);
-            peakKindCounts[kind] = Math.max(peakKindCounts[kind], perKind[kind]);
-        }
-        if (tick % TICKS_PER_SECOND === 0) {
-            const lastAcked = sizes[SNAPSHOT_INTERVALS_TICKS.length - 1][0].deltaAcked;
-            log(`tick ${tick}: phase ${state.phase}, wave ${state.wave}, spawned ${state.waveEnemiesSpawned}/${state.waveEnemyTarget}, kills ${state.kills}, `
-                + `${KIND_NAMES.map((name, kind) => `${name} ${perKind[kind]}`).join(" ")}, step ${formatMs(timing.stepMs[tick])} ms, `
-                + `last 20 Hz acked delta ${lastAcked.length === 0 ? "-" : kb(lastAcked[lastAcked.length - 1])} KB`);
-        }
+class SnapshotRecord {
+    public readonly bodyBytes: number[] = [];
+    public readonly deflatedBytes: number[] = [];
+    public readonly deltaCounts: number[] = [];
+    public readonly serverGhostCounts: number[] = [];
+    public readonly kindCounts = KIND_NAMES.map((): number[] => []);
+    private readonly kindQueries: readonly EntityQuery[];
+    private readonly reader = new SnapshotReader();
 
-        const fullStarted = performance.now();
-        writeQuantizedFull(full, current, NO_EXCLUDED_KINDS);
-        timing.fullMs.push(performance.now() - fullStarted);
-
-        SNAPSHOT_INTERVALS_TICKS.forEach((interval, intervalIndex) => {
-            const ackLagTicks = interval * lagSnapshots(interval);
-            if (tick % interval !== 0 || tick < ackLagTicks) return;
-            const previous = history[(tick - interval) % HISTORY_TICKS];
-            const acked = history[(tick - ackLagTicks) % HISTORY_TICKS];
-            variants.forEach((excluded, variantIndex) => {
-                const series = sizes[intervalIndex][variantIndex];
-                series.rawFull.push(rawFullBytes(current, excluded));
-                writeQuantizedFull(full, current, excluded);
-                series.quantizedFull.push(QUANTIZED_HEADER_BYTES + full.length);
-                series.deflatedFull.push(QUANTIZED_HEADER_BYTES + deflatedBytes(full.view()));
-                series.deltaPrevious.push(writeDelta(changes, removals, current, previous, excluded, counts));
-                series.unchangedFraction.push(counts.matched === 0 ? 0 : counts.unchanged / counts.matched);
-                const deltaStarted = performance.now();
-                const ackedBytes = writeDelta(changes, removals, current, acked, excluded, counts);
-                if (intervalIndex === SNAPSHOT_INTERVALS_TICKS.length - 1 && variantIndex === 0) timing.deltaMs.push(performance.now() - deltaStarted);
-                series.deltaAcked.push(ackedBytes);
-                const deflateStarted = performance.now();
-                series.deflatedDeltaAcked.push(QUANTIZED_HEADER_BYTES + deflatedBytes(changes.view(), removals.view()));
-                if (intervalIndex === SNAPSHOT_INTERVALS_TICKS.length - 1 && variantIndex === 0) timing.deflateMs.push(performance.now() - deflateStarted);
-            });
-        });
+    public constructor(private readonly server: World, private readonly client: NetworkClient) {
+        this.kindQueries = KIND_COMPONENTS.map(ctor => new EntityQuery(server, [ctor]));
     }
 
-    log(`swarm wave ${state.wave}, headless (no renderer), seed ${SEED}, ${MEASURED_TICKS} ticks at ${TICKS_PER_SECOND} Hz, bomb at tick ${BOMB_TICK}`);
-    log(`ghosts per tick (median / peak): ${KIND_NAMES.map((name, kind) => `${name} ${median(kindCounts[kind])} / ${peakKindCounts[kind]}`).join(", ")}`);
-    log(`position quantization 1/${POSITION_STEPS_PER_UNIT} unit, opacity ${OPACITY_STEPS} steps, acked baseline ${ACK_AGE_MS} ms old`);
+    public recordReceived(): void {
+        for (const body of this.client.receivedSnapshots) {
+            this.bodyBytes.push(body.length);
+            this.deflatedBytes.push(deflateRawSync(body).length);
+            this.deltaCounts.push(this.deltaCountOf(body));
+            this.serverGhostCounts.push(this.server.resources.get(ServerGhosts).ghostCount);
+            countsIn(this.kindQueries).forEach((count, kind) => this.kindCounts[kind].push(count));
+        }
+    }
+
+    private deltaCountOf(body: Uint8Array): number {
+        const reader = this.reader, layout = this.client.replicationLayout, wire = new Float64Array(layout.slotCount);
+        reader.begin(body);
+        for (let n = reader.prefabDefinitionCount(); n > 0; n--) reader.readPrefabDefinition();
+        for (let n = reader.despawnedGhostCount(); n > 0; n--) reader.readDespawnedGhost();
+        for (let n = reader.spawnedGhostCount(); n > 0; n--) reader.readSpawnedGhost();
+        for (let n = reader.fullStateCount(); n > 0; n--) {
+            for (let c = reader.readFullState(); c > 0; c--) reader.readComponentWire(reader.readComponentLayout(layout), wire);
+        }
+        return reader.deltaCount();
+    }
+}
+
+async function main(): Promise<void> {
+    const network = new MemoryNetwork({seed: NETWORK_SEED});
+    const app = new App({platform: new MemoryPlatform({fileSource: networkedSwarmFiles(nodePlatform().files)})});
+    const server = await startServer(app, network);
+    const state = await reachMeasuredWave(server.world);
+    const {world: clientWorld, client} = await startClient(app, network);
+    const record = new SnapshotRecord(server.world, client);
+    client.connect(server.url);
+    for (let join = 0; join < MAX_JOIN_TICKS && record.bodyBytes.length === 0; join++) {
+        network.advance(TICK_MS);
+        server.world.step(TICK_MS);
+        clientWorld.step(TICK_MS);
+        record.recordReceived();
+    }
+    if (client.state !== NetworkClientState.Connected) throw new Error(`the client did not join (${client.state}: ${client.closeDetail})`);
+    await pendingWorkSettled();
+
+    const input = server.world.resources.getOrCreate(Input);
+    const timer = new SnapshotSendTimer(server.world);
+    const stepMs: number[] = [];
+    for (let measured = 0; measured < MEASURED_TICKS; measured++) {
+        if (measured === BOMB_TICK) tap(input, Key.Space);
+        network.advance(TICK_MS);
+        const startMs = performance.now();
+        server.world.step(TICK_MS);
+        stepMs.push(performance.now() - startMs);
+        clientWorld.step(TICK_MS);
+        record.recordReceived();
+    }
+    if (client.state !== NetworkClientState.Connected) throw new Error(`the client dropped (${client.closeReason}: ${client.closeDetail})`);
+    const {bodyBytes, deflatedBytes, deltaCounts, serverGhostCounts, kindCounts} = record;
+    const steadyDeltaCounts = deltaCounts.slice(1);
+    const ghostKinds = countsIn(KIND_COMPONENTS.map(ctor => new EntityQuery(server.world, [ctor, NetworkId])));
+
+    const steady = bodyBytes.slice(1), steadyDeflated = deflatedBytes.slice(1);
+    const enemies = median(kindCounts[KIND_ENEMY]);
+    log(`swarm wave ${state.wave}, headless server world (Server role, seed ${SEED}), ${MEASURED_TICKS} ticks at ${TICKS_PER_SECOND} Hz, bomb at tick ${BOMB_TICK}, `
+        + `one client over MemoryNetwork (NETWORK_SYSTEMS only), positionQuantizeStep 1/${POSITION_STEPS_PER_UNIT}, ${bodyBytes.length} snapshots`);
+    log(`ghosts per snapshot (median / peak): server ${median(serverGhostCounts)} / ${max(serverGhostCounts)}, `
+        + `${KIND_NAMES.map((name, kind) => `${name} ${median(kindCounts[kind])} / ${max(kindCounts[kind])}`).join(", ")}`);
+    log(`entities with a NetworkId at the end: ${KIND_NAMES.map((name, kind) => `${name} ${ghostKinds[kind]}`).join(", ")}`);
     log("");
-    log("sizes per snapshot in KB, median / peak; KB/s = acked delta x snapshot rate");
-    log("rate   variant     raw full      quant full    deflate full  delta prev    delta acked   deflate acked  unchanged  KB/s acked");
-    SNAPSHOT_INTERVALS_TICKS.forEach((interval, intervalIndex) => {
-        const snapshotsPerSecond = TICKS_PER_SECOND / interval;
-        variants.forEach((excluded, variantIndex) => {
-            const series = sizes[intervalIndex][variantIndex];
-            const name = excluded === NO_EXCLUDED_KINDS ? "all ghosts" : "no sparks ";
-            const pair = (values: number[]) => `${kb(median(values))} / ${kb(max(values))}`.padEnd(SIZE_COLUMN_WIDTH);
-            log(`${String(snapshotsPerSecond).padStart(2)} Hz  ${name}  ${pair(series.rawFull)}${pair(series.quantizedFull)}${pair(series.deflatedFull)}`
-                + `${pair(series.deltaPrevious)}${pair(series.deltaAcked)}${pair(series.deflatedDeltaAcked)} `
-                + `${(median(series.unchangedFraction) * PERCENT).toFixed(0).padStart(4)} %     `
-                + `${kb(median(series.deltaAcked) * snapshotsPerSecond)} / ${kb(max(series.deltaAcked) * snapshotsPerSecond)}`);
-        });
-    });
-    const enemiesMedian = median(kindCounts[KIND_ENEMY]);
-    const slowest = sizes[SNAPSHOT_INTERVALS_TICKS.length - 1][1];
-    log(`bytes per ghost, no sparks at ${TICKS_PER_SECOND / SNAPSHOT_INTERVALS_TICKS[SNAPSHOT_INTERVALS_TICKS.length - 1]} Hz (median enemies ${enemiesMedian}): `
-        + `raw full ${(median(slowest.rawFull) / enemiesMedian).toFixed(BYTE_DECIMALS)}, quant full ${(median(slowest.quantizedFull) / enemiesMedian).toFixed(BYTE_DECIMALS)}, `
-        + `acked delta ${(median(slowest.deltaAcked) / enemiesMedian).toFixed(BYTE_DECIMALS)}`);
+    log("snapshot body bytes, before permessage-deflate (KB = 1024 bytes):");
+    log(`  first snapshot (full: spawns + full states of ${serverGhostCounts[0]} ghosts): ${kb(bodyBytes[0])} KB, deflated ${kb(deflatedBytes[0])} KB, `
+        + `${(bodyBytes[0] / serverGhostCounts[0]).toFixed(BYTE_DECIMALS)} B per ghost`);
+    log(`  steady-state deltas, median / peak: ${kb(median(steady))} / ${kb(max(steady))} KB, deflated ${kb(median(steadyDeflated))} / ${kb(max(steadyDeflated))} KB, `
+        + `${(median(steady) / enemies).toFixed(BYTE_DECIMALS)} B per enemy`);
+    log(`  N0 prototype (same scene, ${N0_MEDIAN_ENEMIES} median enemies): quantized full ${N0_QUANTIZED_FULL_KB} KB (deflated ${N0_DEFLATED_FULL_KB}), `
+        + `delta vs previous ${N0_DELTA_PREVIOUS_MEDIAN_KB} / ${N0_DELTA_PREVIOUS_PEAK_KB} KB, deflated acked delta ${N0_DEFLATED_ACKED_DELTA_MEDIAN_KB} KB`);
+    log(`  changed ghosts per delta snapshot, median / peak: ${median(steadyDeltaCounts)} / ${max(steadyDeltaCounts)}, `
+        + `${(median(steady) / median(steadyDeltaCounts)).toFixed(BYTE_DECIMALS)} B per changed ghost`);
+    log(`  at 20 snapshots/s: ${kb(median(steady) * TICKS_PER_SECOND / TICKS_PER_SNAPSHOT)} KB/s median per client before deflate`);
     log("");
-    log(`step (headless sim) median ${formatMs(median(timing.stepMs))} ms, max ${formatMs(max(timing.stepMs))} ms`);
-    log(`gather median ${formatMs(median(timing.gatherMs))} ms, full encode median ${formatMs(median(timing.fullMs))} ms, `
-        + `acked delta encode median ${formatMs(median(timing.deltaMs))} ms, max ${formatMs(max(timing.deltaMs))} ms, `
-        + `deflate of it median ${formatMs(median(timing.deflateMs))} ms (one client)`);
+    log(`change stamps per snapshot (median): ${median(timer.compared)} ghosts compared, ${median(timer.stampSkipped)} skipped unchanged by stamp`);
+    log(`server GhostSendSystem on snapshot ticks (gather, compare, encode, send; one client): median ${formatMs(median(timer.snapshotMs))} ms, `
+        + `max ${formatMs(max(timer.snapshotMs))} ms; N0 gather ${N0_GATHER_MS} ms + delta encode ${N0_DELTA_ENCODE_MS} ms`);
+    log(`server world step (game + network) median ${formatMs(median(stepMs))} ms, max ${formatMs(max(stepMs))} ms`);
+    log(`server stats: ${formatNetworkStats(server.world.resources.get(NetworkStats))}`);
+    log(`client stats: ${formatNetworkStats(clientWorld.resources.get(NetworkStats))}`);
 }
 
 void main();

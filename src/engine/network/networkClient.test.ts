@@ -37,7 +37,8 @@ function emptySnapshotBody(serverTick: number): number[] {
     writer.prefabDefinitions(0);
     writer.despawnedGhosts(0);
     writer.spawnedGhosts(0);
-    writer.ghostStates(0);
+    writer.fullStates(0);
+    writer.deltas(0);
     return Array.from(writer.finish());
 }
 
