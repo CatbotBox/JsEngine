@@ -67,6 +67,7 @@ export interface DomInputEventMap {
     pointermove: DomPointerEvent;
     pointercancel: DomPointerEvent;
     wheel: DomWheelEvent;
+    contextmenu: DomConsumable;
     focusin: DomFocusEvent;
     focusout: DomFocusEvent;
     beforecopy: DomConsumable;
@@ -107,7 +108,7 @@ const NAMED_KEYS: ReadonlyMap<string, Key> = new Map([
     ["ArrowUp", Key.Up], ["ArrowDown", Key.Down], ["ArrowLeft", Key.Left], ["ArrowRight", Key.Right],
     ["Enter", Key.Enter], ["Tab", Key.Tab], ["Escape", Key.Escape], ["Backspace", Key.Backspace],
     ["Delete", Key.Delete], ["Insert", Key.Insert], ["Home", Key.Home], ["End", Key.End],
-    ["PageUp", Key.PageUp], ["PageDown", Key.PageDown],
+    ["PageUp", Key.PageUp], ["PageDown", Key.PageDown], ["ContextMenu", Key.ContextMenu],
     ["F1", Key.F1], ["F2", Key.F2], ["F3", Key.F3], ["F4", Key.F4], ["F5", Key.F5], ["F6", Key.F6],
     ["F7", Key.F7], ["F8", Key.F8], ["F9", Key.F9], ["F10", Key.F10], ["F11", Key.F11], ["F12", Key.F12],
     ["Shift", Key.Shift], ["Control", Key.Ctrl], ["Alt", Key.Alt], ["Meta", Key.Meta],
@@ -205,6 +206,7 @@ class DomInput {
         target.addEventListener("pointermove", this.onPointerMove, CAPTURE);
         target.addEventListener("pointercancel", this.onPointerCancel, CAPTURE);
         target.addEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
+        target.addEventListener("contextmenu", this.onContextMenu, CAPTURE);
         target.addEventListener("focusin", this.onFocusIn, CAPTURE);
         target.addEventListener("focusout", this.onFocusOut, CAPTURE);
         target.addEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
@@ -225,6 +227,7 @@ class DomInput {
         target.removeEventListener("pointermove", this.onPointerMove, CAPTURE);
         target.removeEventListener("pointercancel", this.onPointerCancel, CAPTURE);
         target.removeEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
+        target.removeEventListener("contextmenu", this.onContextMenu, CAPTURE);
         target.removeEventListener("focusin", this.onFocusIn, CAPTURE);
         target.removeEventListener("focusout", this.onFocusOut, CAPTURE);
         target.removeEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
@@ -310,6 +313,11 @@ class DomInput {
     private readonly onWheel = (event: DomWheelEvent): void => {
         if (event.deltaY === 0) return;
         this.options.sink.enqueue({type: "wheel", delta: wheelNotches(event), ...this.cellPosition(event), ...modifiersOf(event)});
+        event.preventDefault();
+        event.stopPropagation();
+    };
+
+    private readonly onContextMenu = (event: DomConsumable): void => {
         event.preventDefault();
         event.stopPropagation();
     };

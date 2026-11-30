@@ -61,14 +61,16 @@ export class EntityCommandBuffer implements EntityWriteOptions {
     }
 
     public addComponent<T extends Component>(entity: Entity, component: T): Readonly<T> {
-        this.recordAdd(this.pendingFor(entity), this.tokenOf(component), component);
-        component.setup(entity, this);
+        const token = this.tokenOf(component);
+        this.recordAdd(this.pendingFor(entity), token, component);
+        token.attachCompanions(entity, component, this);
         return component
     }
 
     public addTrackedComponent<T extends Component>(entity: Entity, component: T): T {
-        this.recordAdd(this.pendingFor(entity), this.tokenOf(component), component);
-        component.setup(entity, this);
+        const token = this.tokenOf(component);
+        this.recordAdd(this.pendingFor(entity), token, component);
+        token.attachCompanions(entity, component, this);
         return persistentTrackComponent(entity, component);
     }
 
@@ -78,7 +80,7 @@ export class EntityCommandBuffer implements EntityWriteOptions {
         const tokens = components.map(c => this.tokenOf(c));
         this.recordFirstInstances(pending, tokens, components);
         for (let i = 0; i < tokens.length; i++) {
-            if (tokens.indexOf(tokens[i]) === i) components[i].setup(entity, this);
+            if (tokens.indexOf(tokens[i]) === i) tokens[i].attachCompanions(entity, components[i], this);
         }
         this.recordFirstInstances(pending, tokens, components);
     }
@@ -91,10 +93,10 @@ export class EntityCommandBuffer implements EntityWriteOptions {
 
     public setComponent<T extends Component>(entity: Entity, component: Component): void {
         const pending = this.pendingFor(entity);
-        const token = ComponentType.of<T>(component.constructor as ComponentCtor<T>);
+        const token = this.tokenOf(component);
         pending.remove.delete(token);
         pending.set.set(token, component);
-        component.setup(entity, this);
+        token.attachCompanions(entity, component, this);
     }
 
     public setEnabledState(entity: Entity, enabled: boolean): void {

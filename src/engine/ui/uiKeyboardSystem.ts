@@ -7,8 +7,10 @@ import {PointerButton} from "../input/pointerButton";
 import {chordMatches, UiChordParser} from "./uiChord";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
+import {isBelowTrap, lowestInputRootSlot} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiShortcut} from "./uiShortcut";
 import {UI_KEYBOARD_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal} from "./uiTabOrder";
@@ -25,6 +27,8 @@ function isActivation(event: KeyDownEvent): boolean {
 export class UiKeyboardSystem extends System {
     private readonly _chords = new UiChordParser();
     private _events: UiEvents | undefined;
+    private _keyHandlers: UiKeyHandlers | undefined;
+    private _trap: Entity = NULL_ENTITY;
     private _fieldKeys!: UiTextFieldKeys;
 
     override systemGroup() {
@@ -48,8 +52,11 @@ export class UiKeyboardSystem extends System {
         const tree = resources.tryGet(UiTreeIndex);
         if (tree === undefined) return;
         const input = resources.getOrCreate(Input);
-        const focused = resources.getOrCreate(UiFocus).focused;
+        const focus = resources.getOrCreate(UiFocus);
+        this._trap = focus.trap;
+        const focused = this.focusAboveTrap(tree, focus.focused);
         this._events = resources.getOrCreate(UiEvents);
+        this._keyHandlers = resources.tryGet(UiKeyHandlers);
         const events = input.events;
         let consumed = false;
         for (let i = 0; i < events.length; i++) {
@@ -61,11 +68,16 @@ export class UiKeyboardSystem extends System {
         if (consumed) input.claimKeyboard();
     }
 
+    private focusAboveTrap(tree: UiTreeIndex, focused: Entity): Entity {
+        const node = tree.indexOf(focused);
+        return node !== NOT_IN_TREE && isBelowTrap(tree, node, this._trap) ? NULL_ENTITY : focused;
+    }
+
     private routeToField(event: InputEvent, focused: Entity): boolean {
         const fieldKeys = this._fieldKeys;
         switch (event.type) {
             case "text":
-                return fieldKeys.typed(event.text, focused);
+                return this._keyHandlers?.typed(event.text, focused, this.world) === true || fieldKeys.typed(event.text, focused);
             case "paste":
                 return fieldKeys.pasted(event.text, focused);
             case "clipboard":
@@ -78,7 +90,9 @@ export class UiKeyboardSystem extends System {
     }
 
     private route(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
+        if (this._keyHandlers?.keyDown(event, focused, this.world) === true) return true;
         if (this._fieldKeys.keyDown(event, focused)) return true;
+        if (this._keyHandlers?.keyDownAfterTextField(event, focused, this.world) === true) return true;
         const focusedNode = tree.indexOf(focused);
         if (focusedNode === NOT_IN_TREE) return this.fireGlobalShortcut(event, tree, focused);
         const activatesFocused = isActivation(event) && this.accepts(focused, "click");
@@ -106,7 +120,8 @@ export class UiKeyboardSystem extends System {
 
     private fireGlobalShortcut(event: KeyDownEvent, tree: UiTreeIndex, focused: Entity): boolean {
         const roots = tree.roots;
-        for (let slot = roots.length - 1; slot >= 0; slot--) {
+        const lowestSlot = lowestInputRootSlot(tree, this._trap);
+        for (let slot = roots.length - 1; slot >= lowestSlot; slot--) {
             const root = tree.entities[roots[slot]];
             if (this.fireShortcut(event, root, focused === NULL_ENTITY ? root : focused)) return true;
         }

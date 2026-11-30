@@ -10,7 +10,6 @@ import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
-import type {UiScrollAxes} from "./layout/flexStyle";
 import {UiEvents} from "./uiEvents";
 import {UiFocusSystem} from "./uiFocusSystem";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -74,10 +73,8 @@ function label(value: string): UiText {
     return text;
 }
 
-function scrolling(axes: UiScrollAxes = "vertical"): UiScroll {
-    const scroll = new UiScroll();
-    scroll.axes = axes;
-    return scroll;
+function scrolling(fields: Partial<UiScroll> = {}): UiScroll {
+    return Object.assign(new UiScroll(), fields);
 }
 
 function clickable(): UiInteractable {
@@ -179,7 +176,7 @@ describe("UiScrollSystem", () => {
     });
 
     test("the wheel step is per scroll node, and a horizontal-only node scrolls along x", () => {
-        const scroll = scrolling("horizontal");
+        const scroll = scrolling({horizontalScrollEnabled: true, verticalScrollEnabled: false});
         scroll.wheelStepUnits = 2;
         list = entityManager.createEntity("strip", [scroll, fixedSize(5, 2), startAligned("row")]);
         attach(entityManager, list, [entityManager.createEntity("wide", [label("abcdefghijkl")])]);

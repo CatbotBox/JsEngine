@@ -5,7 +5,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
-    "smoothText": true,
+    "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -181,6 +181,9 @@
     "menu": {
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
+      },
+      "resetConfirmPrefab": {
+        "path": "prefabs/resetConfirm.prefab.json"
       }
     }
   }

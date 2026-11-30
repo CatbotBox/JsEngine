@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryUiHost} from "../testing/memoryUiHost";
-import {EntityQuery, World} from "../core";
+import {EntityQuery, NULL_ENTITY, World} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
@@ -18,8 +18,10 @@ import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
+import {contextMenuOn} from "./uiContextMenuKeys";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
+import {UiHitTest} from "./uiHitTest";
 import {UiHost} from "./uiHost";
 import {UiImage} from "./uiImage";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -29,6 +31,7 @@ import {UiOffset} from "./uiOffset";
 import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS} from "./uiPointerNodes";
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
+import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
@@ -44,6 +47,7 @@ const DOUBLE_SCALE = 2;
 const FAR_FROM_UI = 30;
 const PAST_DOUBLE_CLICK_MS = DOUBLE_CLICK_MAX_INTERVAL_MS + 1;
 const NOTCH = 1;
+const CARD_SHIFT = 10;
 
 interface Interest {
     readonly click?: boolean;
@@ -281,6 +285,20 @@ describe("UiPointerSystem", () => {
         expect(frame(down(2, 1), up(2, 1))).toEqual(["pointerLeave front", "pointerEnter back", "click back"]);
     });
 
+    test("UiHitTest always makes an undrawn node catch the pointer, and never lets it through a node and everything inside", () => {
+        const back = button("back", {x: 0, y: 0, width: 10, height: 3});
+        rootWith("backRoot", {sortOrder: 0}, [back]);
+        const blocker = named("blocker", [...placed({x: 0, y: 0, width: 4, height: 3}), Object.assign(new UiHitTest(), {mode: "always"})]);
+        rootWith("blockerRoot", {sortOrder: 1}, [blocker]);
+        const glassButton = button("glassButton", {x: 0, y: 0, width: 2, height: 1});
+        const glass = named("glass", [...placed({x: 5, y: 0, width: 5, height: 3}), filled(), Object.assign(new UiHitTest(), {mode: "never"})]);
+        attach(entityManager, glass, [glassButton]);
+        rootWith("glassRoot", {sortOrder: 2}, [glass]);
+        settle();
+        expect(frame(down(1, 1), up(1, 1))).toEqual([]);
+        expect(frame(down(6, 0), up(6, 0))).toEqual(["pointerEnter back", "click back"]);
+    });
+
     test("each event goes to the nearest ancestor of the origin that declared interest in it", () => {
         const text = named("text", [label("go")]);
         const inner = button("inner", {x: 1, y: 1, width: 6, height: 3}, {press: true}, [text]);
@@ -329,9 +347,23 @@ describe("UiPointerSystem", () => {
         world.step(PAST_DOUBLE_CLICK_MS);
         expect(frame(down(1, 1), up(1, 1))).toEqual(["click target"]);
         expect(frame(down(3, 1), up(3, 1))).toEqual(["click target"]);
-        expect(frame(down(3, 1, PointerButton.Right), up(3, 1, PointerButton.Right))).toEqual(["click target"]);
+        expect(frame(down(3, 1, PointerButton.Right), up(3, 1, PointerButton.Right))).toEqual(["click target", "contextMenu target"]);
         expect(world.resources.get(UiEvents).clicked(target)).toBe(false);
         expect(world.resources.get(UiEvents).clicked(target, PointerButton.Right)).toBe(true);
+    });
+
+    test("a right-button click also asks its target for a context menu at the pointer in the root's units; other buttons and releases elsewhere do not", () => {
+        const icon = named("icon", [label("ic")]);
+        const target = button("target", {x: 2, y: 1, width: 6, height: 2}, {click: true}, [icon]);
+        const other = button("other", {x: 10, y: 1, width: 4, height: 2});
+        root = rootWith("root", {scale: DOUBLE_SCALE}, [target, other]);
+        settle();
+        expect(frame(down(7, 5, PointerButton.Right), up(7, 5, PointerButton.Right))).toEqual(["pointerEnter target", "click target", "contextMenu target"]);
+        const request = contextMenuOn(world.resources.get(UiEvents), target)!;
+        expect([request.type, request.x, request.y, nameOf(request.origin)]).toEqual(["contextMenu", 3.5, 2.5, "icon"]);
+        expect(frame(down(7, 5, PointerButton.Middle), up(7, 5, PointerButton.Middle))).toEqual(["click target"]);
+        expect(frame(down(7, 5, PointerButton.Right), move(22, 5), up(22, 5, PointerButton.Right))).toEqual(["pointerLeave target", "pointerEnter other"]);
+        expect([contextMenuOn(world.resources.get(UiEvents), target), contextMenuOn(world.resources.get(UiEvents), other)]).toEqual([undefined, undefined]);
     });
 
     test("a drag target keeps the pointer until release, outside itself and outside every root", () => {
@@ -437,6 +469,23 @@ describe("UiPointerSystem", () => {
         attach(entityManager, root, [button("late", {x: 0, y: 0, width: 5, height: 3})]);
         settle();
         expect(frame()).toEqual(["pointerEnter late"]);
+    });
+
+    test("a captured drag hears, without the pointer moving, that the node under the still pointer changed, and only once", () => {
+        const slider = button("slider", {x: 0, y: 0, width: 4, height: 1}, {drag: true});
+        const card = button("card", {x: 10, y: 0, width: 4, height: 1});
+        root = rootWith("root", {}, [slider, card]);
+        settle();
+        const sliderRect = component(entityManager, slider, UiRect), cardRect = component(entityManager, card, UiRect);
+        const cardX = cardRect.x + 1, cardY = cardRect.y;
+        frame(down(sliderRect.x + 1, sliderRect.y));
+        expect(frame(move(cardX, cardY))).toEqual(["pointerLeave slider", "pointerEnter card", "drag slider"]);
+        component(entityManager, card, UiOffset).x += CARD_SHIFT;
+        settle();
+        expect(frame()).toEqual(["pointerLeave card", "drag slider"]);
+        const drag = world.resources.get(UiEvents).of("drag")[0];
+        expect([drag.dx, drag.dy, drag.x, drag.y, drag.origin]).toEqual([0, 0, cardX, cardY, NULL_ENTITY]);
+        expect(frame()).toEqual([]);
     });
 
     test("within lists the events aimed at a node or its subtree", () => {

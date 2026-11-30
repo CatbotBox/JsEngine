@@ -2,7 +2,7 @@ import {CliError, EXIT_FAILURE, EXIT_SUCCESS, parseOptions, usageError} from "..
 import type {ParsedOptions} from "../cliArguments";
 import {
     BUNDLE_BASELINE_FILE,
-    buildSampleProjectBundles,
+    buildCheckedProjectBundles,
     bundleRecordHeader,
     compareBundles,
     readBundleBaseline,
@@ -21,7 +21,7 @@ import {
 } from "../build/featureDetection";
 import type {BundleFeatureResult, TargetFeatureReport} from "../build/featureDetection";
 import {checkTerminalBuild} from "../build/terminalBuild";
-import {buildWebSite, regenerateSampleProjects} from "../build/webBuild";
+import {buildWebSite, regenerateCheckedProjects} from "../build/webBuild";
 import {buildWindowSite} from "../launch/windowLaunch";
 import {projectFolderOf} from "../project";
 import {repoRelative} from "../repoPaths";
@@ -124,9 +124,9 @@ function bundleFeaturesFailure(features: readonly BundleFeatureResult[]): string
 
 async function bundlesReport(options: ParsedOptions): Promise<CommandResult> {
     const excluded = BUNDLES_REPORT_EXCLUDED_OPTIONS.find(name => options.has(name));
-    if (excluded !== undefined) throw usageError(`--report ${BUNDLES_REPORT} covers every sample project, target and backend; drop --${excluded}`);
-    regenerateSampleProjects();
-    const bundles = await buildSampleProjectBundles();
+    if (excluded !== undefined) throw usageError(`--report ${BUNDLES_REPORT} covers every sample and gallery project, target and backend; drop --${excluded}`);
+    regenerateCheckedProjects();
+    const bundles = await buildCheckedProjectBundles();
     const records = bundles.map(bundle => bundle.record);
     const features = checkBundleFeatures(bundles.map(bundle => bundle.features));
     const baselineName = repoRelative(BUNDLE_BASELINE_FILE);

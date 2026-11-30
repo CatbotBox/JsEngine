@@ -222,6 +222,17 @@ describe("UiFocusSystem", () => {
         expect([focusedName(), focus.focusVisible, ...stateOf(late)]).toEqual(["late", true, true, true]);
     });
 
+    test("Tab on a focused node that is not laid out yet keeps the focus there and claims the key, then walks from it once laid out", () => {
+        root("root", [button("first"), button("second")]);
+        world.step();
+        const late = button("late");
+        const lateRoot = entityManager.createEntity("lateRoot", [column(), Object.assign(new UiSortOrder(), {order: 1})]);
+        attach(entityManager, lateRoot, [late, button("late2")]);
+        focus.focus(late);
+        expect([...tab(), input.keyboardClaimed]).toEqual(["late", true]);
+        expect(tab()).toEqual(["late2"]);
+    });
+
     test("focus clears when the focused node is disabled, destroyed or leaves the tree, and stays on a node detached into a root of its own", () => {
         const first = button("first"), second = button("second"), third = button("third");
         const rootEntity = root("root", [first, second, third]);

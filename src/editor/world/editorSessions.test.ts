@@ -7,40 +7,64 @@ import {resourceSchema, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {ComponentSchemaRegistry} from "../../engine/scene";
 import type {EditorEvent} from "../editorProtocol";
 import {ask, byName, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, FRAME_INTERVAL_MS, framesPass, SETTLE_FRAMES, sleep, waitUntil} from "./editorServiceTestHarness";
-import type {Harnessed} from "./editorServiceTestHarness";
+import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
 
 const SAVED_WAVE = 4;
 const PLAY_WAVE = 6;
 const NOT_REPORTED = -1;
+const THROWING_PRIORITY = 1;
+const LATER_PRIORITY = 2;
+const REPEATED_FRAMES = 3;
+const ONE_FRAME = 1;
+const ONE_FAILURE = 1;
+const NO_FAILURES_LEFT = 0;
+const FIRST_FAILURE = "first failure";
+const SECOND_FAILURE = "second failure";
+const RENDER_FAILURE = "render exploded";
+const PLAIN_STOP_TEXT = "The world was stopped";
 
 class Scoreboard extends Resource {
     public static readonly schema = resourceSchema(Scoreboard, "Scoreboard").integer("wave").build();
     public wave = 1;
 }
 
-class FailingGameplaySystem extends System {
-    public static failNext = false;
+class ThrowingSystem extends System {
+    public failure: string | undefined;
+    public attempts = 0;
+
+    override priority(): number {
+        return THROWING_PRIORITY;
+    }
 
     public onUpdate(): void {
-        if (FailingGameplaySystem.failNext) {
-            FailingGameplaySystem.failNext = false;
-            throw new Error("gameplay exploded");
-        }
+        this.attempts++;
+        if (this.failure !== undefined) throw new Error(this.failure);
+    }
+}
+
+class AfterThrowingSystem extends System {
+    public runs = 0;
+
+    override priority(): number {
+        return LATER_PRIORITY;
+    }
+
+    public onUpdate(): void {
+        this.runs++;
     }
 }
 
 class FailingRenderSystem extends System {
-    public static failNext = false;
+    public failuresLeft = NO_FAILURES_LEFT;
 
     override systemGroup() {
         return RenderingSystemGroup;
     }
 
     public onUpdate(): void {
-        if (FailingRenderSystem.failNext) {
-            FailingRenderSystem.failNext = false;
-            throw new Error("render exploded");
-        }
+        if (this.failuresLeft === NO_FAILURES_LEFT) return;
+        this.failuresLeft--;
+        throw new Error(RENDER_FAILURE);
     }
 }
 
@@ -52,6 +76,32 @@ function registerScoreboard(registry: ComponentSchemaRegistry): void {
 
 function eventsOfKind<K extends EditorEvent["kind"]>(harnessed: Harnessed, kind: K): Extract<EditorEvent, {kind: K}>[] {
     return harnessed.events.filter((event): event is Extract<EditorEvent, {kind: K}> => event.kind === kind);
+}
+
+function consoleErrors(harnessed: Harnessed): Extract<EditorEvent, {kind: "console"}>[] {
+    return eventsOfKind(harnessed, "console").filter(event => event.level === "error");
+}
+
+async function settledConsoleErrorTexts(harnessed: Harnessed): Promise<string[]> {
+    await sleep(FRAME_INTERVAL_MS * SETTLE_FRAMES);
+    return consoleErrors(harnessed).map(event => event.text);
+}
+
+function systemFailureText(message: string): string {
+    return `Error: error while running system: ThrowingSystem Error: Error: ${message}`;
+}
+
+function runFrames(harnessed: Harnessed, frames: number): void {
+    for (let frame = 0; frame < frames; frame++) harnessed.frameAfter(harnessed.world.loopTiming.tickDeltaMs);
+}
+
+function throwingWorld(options: EditorWorldOptions = {}): {readonly harnessed: Harnessed, readonly throwing: ThrowingSystem, readonly later: AfterThrowingSystem} {
+    const harnessed = editorWorld(world => {
+        world.getOrCreateSystem(ThrowingSystem).failure = FIRST_FAILURE;
+        world.getOrCreateSystem(AfterThrowingSystem);
+    }, {...options, debugWorld: true, drivenFrames: false});
+    const world = harnessed.world;
+    return {harnessed, throwing: world.tryGetSystem(ThrowingSystem)!, later: world.tryGetSystem(AfterThrowingSystem)!};
 }
 
 describe("editor events", () => {
@@ -93,62 +143,116 @@ describe("editor readiness", () => {
         expect([reports, renderTicksAtReport]).toEqual([1, 1]);
     });
 
-    test("a first frame that stops the world is still reported once, after the stop", async () => {
+    test("a first frame that throws is still reported once, with the loop already running again", async () => {
         let reports = 0;
-        let stoppedAtReport: string | undefined;
-        FailingRenderSystem.failNext = true;
+        let runningAtReport = false;
         const harnessed: Harnessed = editorWorld(world => {
-            world.getOrCreateSystem(FailingRenderSystem);
+            world.getOrCreateSystem(FailingRenderSystem).failuresLeft = ONE_FAILURE;
         }, {
             onFirstFrame: () => {
                 reports++;
-                stoppedAtReport = harnessed.service.worldStoppedError;
+                runningAtReport = harnessed.scheduler.running;
             },
         });
         expect(await waitUntil(() => reports > 0)).toBe(true);
-        expect(stoppedAtReport).toBe("render exploded");
-        await sleep(FRAME_INTERVAL_MS * SETTLE_FRAMES);
+        expect(runningAtReport).toBe(true);
+        expect(await framesPass(harnessed)).toBe(true);
         expect(reports).toBe(1);
     });
 });
 
-describe("editor robustness", () => {
-    test("a DebugWorld system error posts worldStopped and blocks play and step until a scene loads", async () => {
-        const harnessed = editorWorld(world => {
-            world.getOrCreateSystem(FailingGameplaySystem);
-            world.entityManager.createEntity("only", [new LocalPosition()]);
-        }, {debugWorld: true, gameplaySystems: [FailingGameplaySystem]});
-        const sceneText = (await ask(harnessed, {op: "saveScene"})).sceneText;
-        FailingGameplaySystem.failNext = true;
-        await ask(harnessed, {op: "setMode", mode: "play"});
-        expect(await waitUntil(() => eventsOfKind(harnessed, "worldStopped").length > 0)).toBe(true);
-        expect(eventsOfKind(harnessed, "worldStopped")[0].error).toBe("error while running system: FailingGameplaySystem Error: Error: gameplay exploded");
-        expect(eventsOfKind(harnessed, "worldStopped")[0].stack?.split("\n")[0].includes("editorSessions.test.ts:")).toBe(true);
-        expect(harnessed.service.worldStoppedError).toBeDefined();
+describe("editor error isolation", () => {
+    test("in edit mode a throwing DebugWorld system is reported once with its stack, the systems after it still run, and play and step are accepted", async () => {
+        const {harnessed, throwing, later} = throwingWorld();
+        const {scheduler, service} = harnessed;
+        runFrames(harnessed, REPEATED_FRAMES);
 
-        expect(await failureOf(ask(harnessed, {op: "setMode", mode: "play"})))
-            .toBe('Editor request "setMode" failed: Cannot play: the world stopped (error while running system: FailingGameplaySystem Error: Error: gameplay exploded); load a scene or import a snapshot to reset it');
-        expect((await failureOf(ask(harnessed, {op: "step"}))).startsWith('Editor request "step" failed: Cannot step: the world stopped')).toBe(true);
-        const stopped = await ask(harnessed, {op: "setMode", mode: "edit"});
-        expect(stopped.worldStoppedError).toBe("error while running system: FailingGameplaySystem Error: Error: gameplay exploded");
+        expect([throwing.attempts, later.runs]).toEqual([REPEATED_FRAMES, REPEATED_FRAMES]);
+        expect(await settledConsoleErrorTexts(harnessed)).toEqual([systemFailureText(FIRST_FAILURE)]);
+        expect(consoleErrors(harnessed)[0].stack?.split("\n")[0].includes("editorSessions.test.ts:")).toBe(true);
+        expect([scheduler.running, service.worldStoppedError, eventsOfKind(harnessed, "worldStopped").length]).toEqual([true, undefined, 0]);
 
-        await ask(harnessed, {op: "loadScene", sceneText});
-        expect(harnessed.service.worldStoppedError).toBeUndefined();
-        expect((await ask(harnessed, {op: "setMode", mode: "play"})).worldStoppedError).toBe(null);
+        expect(await ask(harnessed, {op: "setMode", mode: "play"})).toEqual({mode: "play", gameplayTicks: 0, worldStoppedError: null});
+        expect(await ask(harnessed, {op: "step"})).toEqual({mode: "paused", gameplayTicks: 1, worldStoppedError: null});
+        runFrames(harnessed, REPEATED_FRAMES);
+        expect(later.runs).toBe(REPEATED_FRAMES + ONE_FRAME + REPEATED_FRAMES);
+        expect((await settledConsoleErrorTexts(harnessed)).length).toBe(1);
     });
 
-    test("an error thrown out of a plain World's frame stops the loop and posts worldStopped", async () => {
+    test("in play mode a throwing gameplay system is reported once, the systems after it still run and gameplay keeps ticking through pause and step", async () => {
+        const {harnessed, throwing, later} = throwingWorld({gameplaySystems: [ThrowingSystem, AfterThrowingSystem]});
+        const {service} = harnessed;
+        runFrames(harnessed, ONE_FRAME);
+        expect(throwing.attempts).toBe(0);
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        runFrames(harnessed, REPEATED_FRAMES);
+
+        expect([throwing.attempts, later.runs, service.gameplayTicks, service.mode]).toEqual([REPEATED_FRAMES, REPEATED_FRAMES, REPEATED_FRAMES, "play"]);
+        expect(await settledConsoleErrorTexts(harnessed)).toEqual([systemFailureText(FIRST_FAILURE)]);
+        expect(eventsOfKind(harnessed, "worldStopped")).toEqual([]);
+
+        expect(await ask(harnessed, {op: "setMode", mode: "paused"})).toEqual({mode: "paused", gameplayTicks: REPEATED_FRAMES, worldStoppedError: null});
+        expect(await ask(harnessed, {op: "step"})).toEqual({mode: "paused", gameplayTicks: REPEATED_FRAMES + ONE_FRAME, worldStoppedError: null});
+        expect(later.runs).toBe(REPEATED_FRAMES + ONE_FRAME);
+        expect((await settledConsoleErrorTexts(harnessed)).length).toBe(1);
+    });
+
+    test("a system failing every frame is reported once per message until an update completes, then again when it fails again", async () => {
+        const {harnessed, throwing} = throwingWorld();
+        runFrames(harnessed, REPEATED_FRAMES);
+        throwing.failure = SECOND_FAILURE;
+        runFrames(harnessed, REPEATED_FRAMES);
+        throwing.failure = FIRST_FAILURE;
+        runFrames(harnessed, REPEATED_FRAMES);
+        expect(await settledConsoleErrorTexts(harnessed)).toEqual([systemFailureText(FIRST_FAILURE), systemFailureText(SECOND_FAILURE)]);
+
+        throwing.failure = undefined;
+        runFrames(harnessed, ONE_FRAME);
+        throwing.failure = FIRST_FAILURE;
+        runFrames(harnessed, REPEATED_FRAMES);
+        expect(await settledConsoleErrorTexts(harnessed)).toEqual([
+            systemFailureText(FIRST_FAILURE), systemFailureText(SECOND_FAILURE), systemFailureText(FIRST_FAILURE),
+        ]);
+    });
+
+    test("an error thrown out of a plain World's frame is reported once while it repeats, and the loop keeps running", async () => {
         const harnessed = editorWorld(world => {
-            world.getOrCreateSystem(FailingRenderSystem);
-        });
-        expect(await framesPass(harnessed)).toBe(true);
-        FailingRenderSystem.failNext = true;
+            world.getOrCreateSystem(FailingRenderSystem).failuresLeft = REPEATED_FRAMES;
+        }, {drivenFrames: false});
+        const {probe, scheduler, service, world} = harnessed;
+        runFrames(harnessed, REPEATED_FRAMES);
+        expect(await settledConsoleErrorTexts(harnessed)).toEqual([`Editor: a frame failed in edit mode: Error: ${RENDER_FAILURE}`]);
+        expect(consoleErrors(harnessed)[0].stack?.split("\n")[0].includes("editorSessions.test.ts:")).toBe(true);
+        expect([scheduler.running, service.worldStoppedError, eventsOfKind(harnessed, "worldStopped").length]).toEqual([true, undefined, 0]);
+
+        const framesBefore = probe.frames;
+        runFrames(harnessed, REPEATED_FRAMES);
+        expect(probe.frames).toBe(framesBefore + REPEATED_FRAMES);
+        world.tryGetSystem(FailingRenderSystem)!.failuresLeft = ONE_FAILURE;
+        runFrames(harnessed, ONE_FRAME);
+        expect((await settledConsoleErrorTexts(harnessed)).length).toBe(2);
+        expect((await ask(harnessed, {op: "setMode", mode: "play"})).worldStoppedError).toBe(null);
+    });
+});
+
+describe("editor robustness", () => {
+    test("an explicit world.stop() posts worldStopped and blocks play and step until a scene loads", async () => {
+        const harnessed = editorWorld(world => {
+            world.entityManager.createEntity("only", [new LocalPosition()]);
+        }, {debugWorld: true});
+        const sceneText = (await ask(harnessed, {op: "saveScene"})).sceneText;
+        harnessed.world.stop();
         expect(await waitUntil(() => eventsOfKind(harnessed, "worldStopped").length > 0)).toBe(true);
-        expect(eventsOfKind(harnessed, "worldStopped")[0].error).toBe("render exploded");
-        expect(eventsOfKind(harnessed, "worldStopped")[0].stack?.includes("editorSessions.test.ts")).toBe(true);
-        const frames = harnessed.probe.frames;
-        expect(await waitUntil(() => eventsOfKind(harnessed, "console").some(event => event.level === "error"))).toBe(true);
-        expect(harnessed.probe.frames).toBe(frames);
+        expect(eventsOfKind(harnessed, "worldStopped")).toEqual([{kind: "worldStopped", error: PLAIN_STOP_TEXT}]);
+        expect([harnessed.service.worldStoppedError, harnessed.scheduler.running]).toEqual([PLAIN_STOP_TEXT, false]);
+
+        expect(await failureOf(ask(harnessed, {op: "setMode", mode: "play"})))
+            .toBe(`Editor request "setMode" failed: Cannot play: the world stopped (${PLAIN_STOP_TEXT}); load a scene or import a snapshot to reset it`);
+        expect((await failureOf(ask(harnessed, {op: "step"}))).startsWith('Editor request "step" failed: Cannot step: the world stopped')).toBe(true);
+
+        await ask(harnessed, {op: "loadScene", sceneText});
+        expect([harnessed.service.worldStoppedError, harnessed.scheduler.running]).toEqual([undefined, true]);
+        expect((await ask(harnessed, {op: "setMode", mode: "play"})).worldStoppedError).toBe(null);
     });
 
     test("stopping discards command-buffer work queued during play", async () => {

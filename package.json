@@ -20,6 +20,7 @@
   "scripts": {
     "check": "bun scripts/runChecks.ts",
     "check:release": "bun scripts/runChecks.ts --release",
+    "generate:projects": "bun scripts/generateProjects.ts",
     "typecheck": "tsc -p tsconfig.check.json --noEmit",
     "build:library": "tsc -p tsconfig.json",
     "test": "bun test",

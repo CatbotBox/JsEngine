@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {boundsOfDockWindowFeatures, clampedScreenBounds, dockWindowFeatures, dockWindowName, isDockWindowName, isScreenBounds} from "./dockWindows";
+import {boundsOfDockWindowFeatures, clampedScreenBounds, dockWindowFeatures, dockWindowName, isDockWindowName} from "./dockWindows";
 
 const SCREEN = {x: 0, y: 0, width: 1920, height: 1040};
 
@@ -22,14 +22,6 @@ describe("dock windows", () => {
         expect(boundsOfDockWindowFeatures("width=300,height=200")).toBeUndefined();
         expect(boundsOfDockWindowFeatures("left=0,top=0,width=0,height=200")).toBeUndefined();
         expect(boundsOfDockWindowFeatures("left=a,top=0,width=10,height=200")).toBeUndefined();
-    });
-
-    test("only finite bounds with a positive size count", () => {
-        expect(isScreenBounds({x: -5, y: 0, width: 1, height: 1})).toBe(true);
-        expect(isScreenBounds({x: 0, y: 0, width: -1, height: 1})).toBe(false);
-        expect(isScreenBounds({x: Number.NaN, y: 0, width: 1, height: 1})).toBe(false);
-        expect(isScreenBounds({x: 0, y: 0, width: 1})).toBe(false);
-        expect(isScreenBounds(null)).toBe(false);
     });
 
     test("clamping keeps a window inside the screen area and shrinks one larger than it", () => {

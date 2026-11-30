@@ -8,15 +8,16 @@ import type {RegisteredCommand} from "./commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
-import {dockLayoutText, openDockPanels, parseDockLayout} from "./dockLayout";
-import type {DockLayout} from "./dockLayout";
+import {dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
+import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
 import type {DockPanel, DockViewHome} from "./dockView";
-import type {DockSize} from "./dockGeometry";
+import type {DockSize} from "../../engine/ui/dock/dockGeometry";
+import {parseEditorDockLayout} from "./editorDockLayout";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
-import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_MINIMUMS, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelTitleOf} from "./editorPanels";
+import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
 import type {EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
@@ -273,7 +274,7 @@ class EditorShellImplementation implements EditorShell {
         applyPageUiScale(this.document.documentElement, storedPageUiScale(window));
         this.followScreenScale(window);
         this.gameViewAspectId = gameViewAspectOf(readStorage(window, GAME_VIEW_ASPECT_STORAGE_KEY)).id;
-        const layout = parseDockLayout(readStorage(window, DOCK_LAYOUT_STORAGE_KEY)) ?? defaultDockLayout(this.dockArea());
+        const layout = parseEditorDockLayout(readStorage(window, DOCK_LAYOUT_STORAGE_KEY)) ?? defaultDockLayout(this.dockArea());
         this.gameViewSizes = [observeViewportSize(this.viewport), new FollowedElementSize(this.layout.stage, () => this.applyGameViewAspect())];
         this.registerSceneView(FIRST_SCENE_VIEW, this.layout.firstScene);
         for (const panel of openDockPanels(layout)) {
@@ -413,7 +414,7 @@ class EditorShellImplementation implements EditorShell {
         };
     }
 
-    private createDock(window: (Window & typeof globalThis) | null, layout: DockLayout): DockView {
+    private createDock(window: (Window & typeof globalThis) | null, layout: DockLayout<DockPanelId>): DockView {
         const panels = new Map<DockPanelId, DockPanel>(DOCK_PANEL_KINDS.filter(kind => kind !== SCENE_VIEW_KIND).map(kind => [kind, {
             id: kind,
             title: DOCK_PANEL_TITLES[kind],
@@ -424,7 +425,7 @@ class EditorShellImplementation implements EditorShell {
         for (const state of this.sceneViews.values()) panels.set(state.view, this.sceneViewPanel(state));
         const dock = new DockView(this.layout.dock, layout, {
             panels,
-            minimums: DOCK_PANEL_MINIMUMS,
+            minimumOf: dockPanelMinimumOf,
             changed: layout => {
                 writeStorage(window, DOCK_LAYOUT_STORAGE_KEY, dockLayoutText(layout));
                 this.commands.changed();
@@ -558,7 +559,7 @@ class EditorShellImplementation implements EditorShell {
 
     private dockArea(): DockSize {
         const dock = this.layout.dock;
-        return {widthPx: dock.clientWidth, heightPx: dock.clientHeight};
+        return {width: dock.clientWidth, height: dock.clientHeight};
     }
 
     private panelShown(panel: DockPanelKind, shown: boolean): void {

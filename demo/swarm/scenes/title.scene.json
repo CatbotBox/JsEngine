@@ -165,30 +165,19 @@
           "anchorX": 0.5,
           "anchorY": 1
         },
-        "UiLayout": {
-          "paddingLeft": 1,
-          "paddingRight": 1
-        },
-        "UiBox": {
+        "UiButton": {
           "border": "single",
           "borderColor": {
             "palette": 14
           },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          }
+          "paddingX": 1
         },
         "UiText": {
-          "text": "SETTINGS",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "SETTINGS"
         },
-        "UiInteractable": {
-          "click": true
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
         },
         "SwarmSettingButton": {
           "action": "Open"

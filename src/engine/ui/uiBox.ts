@@ -15,6 +15,7 @@ export class UiBox extends UiNodeComponent implements FlexBoxStyle {
     public pressedBorderColor: TextColor = TextColor.DEFAULT;
     public focusedBorderColor: TextColor = TextColor.DEFAULT;
     public disabledBorderColor: TextColor = TextColor.DEFAULT;
+    public cornerRadius = 0;
 }
 
 function hasState(stateBits: number, state: number): boolean {
