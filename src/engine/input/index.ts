@@ -13,6 +13,7 @@ export {
 } from "./inputMap"
 export type {GamepadAxisBindingDefinition, InputActionDefinition, InputActionNames, KeyChordDefinition, ResolvedInputActions} from "./inputMap"
 export {actionAxis} from "./actionAxis"
+export {actionPressedWithoutKeyDown} from "./actionPressedWithoutKeyDown"
 export {inputMapFieldsBindGamepad} from "./inputMapFieldsBindGamepad"
 export {InputSystem} from "./inputSystem"
 export {Key, keyForCharacter} from "./key"
