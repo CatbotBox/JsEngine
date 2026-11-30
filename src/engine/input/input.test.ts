@@ -213,6 +213,48 @@ describe("Input pointer claim", () => {
     });
 });
 
+describe("Input keyboard claim", () => {
+    test("a claim hides keys from the game for one frame, the raw events stay", () => {
+        const input = new Input();
+        frame(input, keyDown(Key.A));
+        input.claimKeyboard();
+        expect([input.keyboardClaimed, input.keyPressed(Key.A), input.keyHeld(Key.A)]).toEqual([true, false, false]);
+        expect(input.events.map(event => event.type)).toEqual(["keyDown"]);
+        frame(input, keyUp(Key.A));
+        expect([input.keyboardClaimed, input.keyReleased(Key.A)]).toEqual([false, true]);
+        input.claimKeyboard();
+        expect(input.keyReleased(Key.A)).toBe(false);
+    });
+
+    test("while the keyboard is claimed, actions answer from their buttons alone", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}, start: {keys: [Key.Enter]}});
+        const fire = input.action("fire"), start = input.action("start");
+        frame(input, keyDown(Key.Space), keyDown(Key.Enter));
+        input.claimKeyboard();
+        expect([input.actionPressed(fire), input.actionHeld(fire), input.actionPressed(start), input.actionHeld(start)]).toEqual([false, false, false, false]);
+        frame(input, pointerDown(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([true, true]);
+        frame(input, pointerUp(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        expect([input.actionReleased(fire), input.actionHeld(fire)]).toEqual([true, false]);
+        frame(input);
+        expect([input.actionHeld(fire), input.actionPressed(fire), input.actionHeld(start), input.actionPressed(start)]).toEqual([true, false, true, false]);
+    });
+
+    test("with both devices claimed no action answers, and each claim lifts on its own next frame", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}});
+        const fire = input.action("fire");
+        frame(input, keyDown(Key.Space), pointerDown(PointerButton.Left, 1, 1));
+        input.claimKeyboard();
+        input.claimPointer();
+        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([false, false]);
+        frame(input);
+        input.claimPointer();
+        expect([input.keyboardClaimed, input.actionHeld(fire)]).toEqual([false, true]);
+    });
+});
+
 describe("Input actions", () => {
     test("an action is held, pressed and released through any of its keys", () => {
         const input = inputWith({jump: {keys: [Key.Space, Key.W]}});
@@ -321,6 +363,19 @@ describe("keyForCharacter", () => {
     });
 });
 
+describe("Input host text events", () => {
+    test("paste, clipboard and composition events reach the frame's events in order and touch no key or button state", () => {
+        const input = new Input();
+        const events: InputEvent[] = [
+            {type: "composition", text: "k", caret: 1},
+            {type: "paste", text: "p"},
+            {type: "clipboard", command: "cut"},
+        ];
+        expect(frame(input, ...events)).toEqual(events);
+        expect([input.keyHeld(Key.V), input.keyboardClaimed]).toEqual([false, false]);
+    });
+});
+
 describe("isInputEvent", () => {
     test("accepts every event shape and rejects wrong fields", () => {
         const valid: InputEvent[] = [
@@ -332,9 +387,21 @@ describe("isInputEvent", () => {
             {type: "pointerMove", x: 1, y: 1, ...NO_MODIFIERS},
             {type: "wheel", delta: -1, x: 1, y: 1, ...NO_MODIFIERS},
             {type: "focus", focused: false},
+            {type: "paste", text: "two\nlines"},
+            {type: "clipboard", command: "cut"},
+            {type: "composition", text: "かな", caret: 2},
+            {type: "composition", text: "😀x", caret: 1},
+            {type: "composition", text: "", caret: 0},
         ];
         expect(valid.every(isInputEvent)).toBe(true);
 
+        expect(isInputEvent({type: "paste"})).toBe(false);
+        expect(isInputEvent({type: "clipboard", command: "copy"})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "かな", caret: 3})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "😀", caret: 2})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "ab", caret: 0.5})).toBe(false);
+        expect(isInputEvent({type: "composition", text: "ab", caret: -1})).toBe(false);
+        expect(isInputEvent({type: "composition", text: 1, caret: 0})).toBe(false);
         expect(isInputEvent({...keyDown(Key.Up), key: "hyper"})).toBe(false);
         expect(isInputEvent({type: "keyDown", key: Key.Up, ...NO_MODIFIERS})).toBe(false);
         expect(isInputEvent({...pointerDown(PointerButton.Left, 0, 0), button: 3})).toBe(false);

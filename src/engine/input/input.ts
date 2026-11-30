@@ -23,6 +23,7 @@ export type InputAction = number & {readonly [inputActionBrand]: true};
 const NO_BUTTONS = 0;
 const NO_WHEEL_DELTA = 0;
 const NO_ACTIONS: readonly InputAction[] = [];
+const NO_TRANSITIONS: readonly boolean[] = [];
 
 interface CompiledAction {
     readonly name: string;
@@ -92,6 +93,7 @@ export class Input extends Resource implements InputEventSink {
     private _wheelDelta = 0;
     private _focused = true;
     private _pointerClaimed = false;
+    private _keyboardClaimed = false;
     private readonly focusLossReleases = new Set<InputEvent>();
 
     private inputMap: InputMap | undefined;
@@ -104,6 +106,9 @@ export class Input extends Resource implements InputEventSink {
     private readonly keyActionsHeld: boolean[] = [];
     private readonly keyActionsPressed: boolean[] = [];
     private readonly keyActionsReleased: boolean[] = [];
+    private readonly buttonActionsHeld: boolean[] = [];
+    private readonly buttonActionsPressed: boolean[] = [];
+    private readonly buttonActionsReleased: boolean[] = [];
     private readonly actionsByKey = new Map<Key, InputAction[]>();
     private readonly actionsByButton: InputAction[][] = POINTER_BUTTONS.map(() => []);
 
@@ -131,8 +136,16 @@ export class Input extends Resource implements InputEventSink {
         return this._pointerClaimed;
     }
 
+    public get keyboardClaimed(): boolean {
+        return this._keyboardClaimed;
+    }
+
     public claimPointer(): void {
         this._pointerClaimed = true;
+    }
+
+    public claimKeyboard(): void {
+        this._keyboardClaimed = true;
     }
 
     public releasedByFocusLoss(event: InputEvent): boolean {
@@ -153,15 +166,15 @@ export class Input extends Resource implements InputEventSink {
     }
 
     public keyHeld(key: Key): boolean {
-        return this.keysHeld.has(key);
+        return !this._keyboardClaimed && this.keysHeld.has(key);
     }
 
     public keyPressed(key: Key): boolean {
-        return this.keysPressed.has(key);
+        return !this._keyboardClaimed && this.keysPressed.has(key);
     }
 
     public keyReleased(key: Key): boolean {
-        return this.keysReleased.has(key);
+        return !this._keyboardClaimed && this.keysReleased.has(key);
     }
 
     public buttonHeld(button: PointerButton): boolean {
@@ -201,18 +214,15 @@ export class Input extends Resource implements InputEventSink {
     }
 
     public actionHeld(action: InputAction): boolean {
-        const index = this.requireAction(action);
-        return this._pointerClaimed ? this.keyActionsHeld[index] : this.actionsHeld[index];
+        return this.unclaimedTransitions(this.actionsHeld, this.keyActionsHeld, this.buttonActionsHeld)[this.requireAction(action)] === true;
     }
 
     public actionPressed(action: InputAction): boolean {
-        const index = this.requireAction(action);
-        return this._pointerClaimed ? this.keyActionsPressed[index] : this.actionsPressed[index];
+        return this.unclaimedTransitions(this.actionsPressed, this.keyActionsPressed, this.buttonActionsPressed)[this.requireAction(action)] === true;
     }
 
     public actionReleased(action: InputAction): boolean {
-        const index = this.requireAction(action);
-        return this._pointerClaimed ? this.keyActionsReleased[index] : this.actionsReleased[index];
+        return this.unclaimedTransitions(this.actionsReleased, this.keyActionsReleased, this.buttonActionsReleased)[this.requireAction(action)] === true;
     }
 
     public actionName(action: InputAction): string {
@@ -232,6 +242,12 @@ export class Input extends Resource implements InputEventSink {
             default:
                 return false;
         }
+    }
+
+    private unclaimedTransitions(anyBinding: readonly boolean[], keyBindings: readonly boolean[], buttonBindings: readonly boolean[]): readonly boolean[] {
+        if (this._pointerClaimed && this._keyboardClaimed) return NO_TRANSITIONS;
+        if (this._pointerClaimed) return keyBindings;
+        return this._keyboardClaimed ? buttonBindings : anyBinding;
     }
 
     private requireAction(action: InputAction): number {
@@ -259,6 +275,9 @@ export class Input extends Resource implements InputEventSink {
         this.keyActionsHeld[action] = this.computeKeyHeld(compiled);
         this.keyActionsPressed[action] = false;
         this.keyActionsReleased[action] = false;
+        this.buttonActionsHeld[action] = this.computeButtonHeld(compiled);
+        this.buttonActionsPressed[action] = false;
+        this.buttonActionsReleased[action] = false;
     }
 
     private listenToKey(key: Key, action: InputAction): void {
@@ -282,7 +301,11 @@ export class Input extends Resource implements InputEventSink {
     }
 
     private computeHeld(compiled: CompiledAction): boolean {
-        return (compiled.buttonMask & this.buttonsHeld) !== NO_BUTTONS || this.computeKeyHeld(compiled);
+        return this.computeButtonHeld(compiled) || this.computeKeyHeld(compiled);
+    }
+
+    private computeButtonHeld(compiled: CompiledAction): boolean {
+        return (compiled.buttonMask & this.buttonsHeld) !== NO_BUTTONS;
     }
 
     private computeKeyHeld(compiled: CompiledAction): boolean {
@@ -297,6 +320,7 @@ export class Input extends Resource implements InputEventSink {
             const compiled = this.compiledActions[action];
             refreshTransition(this.actionsHeld, this.actionsPressed, this.actionsReleased, action, this.computeHeld(compiled));
             refreshTransition(this.keyActionsHeld, this.keyActionsPressed, this.keyActionsReleased, action, this.computeKeyHeld(compiled));
+            refreshTransition(this.buttonActionsHeld, this.buttonActionsPressed, this.buttonActionsReleased, action, this.computeButtonHeld(compiled));
         }
     }
 
@@ -326,11 +350,14 @@ export class Input extends Resource implements InputEventSink {
         this.buttonsReleased = NO_BUTTONS;
         this._wheelDelta = NO_WHEEL_DELTA;
         this._pointerClaimed = false;
+        this._keyboardClaimed = false;
         this.focusLossReleases.clear();
         this.actionsPressed.fill(false);
         this.actionsReleased.fill(false);
         this.keyActionsPressed.fill(false);
         this.keyActionsReleased.fill(false);
+        this.buttonActionsPressed.fill(false);
+        this.buttonActionsReleased.fill(false);
     }
 
     private apply(event: InputEvent): void {
@@ -360,6 +387,9 @@ export class Input extends Resource implements InputEventSink {
                 this.applyFocus(event);
                 break;
             case "text":
+            case "paste":
+            case "clipboard":
+            case "composition":
                 this.frameEvents.push(event);
                 break;
         }

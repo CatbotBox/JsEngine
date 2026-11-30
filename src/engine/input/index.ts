@@ -8,6 +8,8 @@ export type {CharacterKey} from "./key"
 export {PointerButton, POINTER_BUTTONS} from "./pointerButton"
 export {NO_MODIFIERS, isInputEvent} from "./inputEvent"
 export type {
+    ClipboardCommand,
+    ClipboardCommandEvent,
     FocusChangeEvent,
     InputEvent,
     InputEventSink,
@@ -19,6 +21,8 @@ export type {
     PointerMoveEvent,
     PointerPosition,
     PointerUpEvent,
+    TextCompositionEvent,
+    TextPastedEvent,
     TextTypedEvent,
     WheelScrollEvent,
 } from "./inputEvent"

@@ -8,12 +8,11 @@ import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {PixelPresenterResource} from "./pixelPresenterResource";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_HUD_TEXT_PASSES} from "./pixelsHudTextPasses";
+import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 import {PIXELS_WORLD_TEXT_PASSES} from "./pixelsWorldTextPasses";
-import {PIXELS_HUD_SPRITE_PASSES} from "./2d/pixelsHudSpritePasses";
 import {PIXELS_SPRITE_PASSES} from "./2d/pixelsSpritePasses";
 import {PIXELS_MESH_PASSES} from "./3d/pixelsMeshPasses";
-import {PIXELS_2D_AND_HUD_PASSES, PIXELS_PASS_LISTS, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
+import {PIXELS_PASSES_WITHOUT_MESHES, PIXELS_PASS_LISTS, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
 
 const SIZE = {widthPx: 64, heightPx: 48};
 const NO_PASSES: readonly RenderPassCtor[] = [];
@@ -28,9 +27,9 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 }
 
 describe("installPixelsBackend", () => {
-    test("the standard passes are the pass lists in order, and the 2D and HUD passes all but the mesh list", () => {
+    test("the standard passes are the pass lists in order, and the 2D and UI passes all but the mesh list", () => {
         expect(PIXELS_PASS_LISTS.flat()).toEqual([...PIXELS_STANDARD_PASSES]);
-        expect(PIXELS_PASS_LISTS.filter(list => list !== PIXELS_MESH_PASSES).flat()).toEqual([...PIXELS_2D_AND_HUD_PASSES]);
+        expect(PIXELS_PASS_LISTS.filter(list => list !== PIXELS_MESH_PASSES).flat()).toEqual([...PIXELS_PASSES_WITHOUT_MESHES]);
     });
 
     test("inserts the presenter and only the pixels marker", () => {
@@ -45,13 +44,12 @@ describe("installPixelsBackend", () => {
     });
 
     test("creates the passes in the order given, which decides equal priorities", () => {
-        const hud = [...PIXELS_HUD_SPRITE_PASSES, ...PIXELS_HUD_TEXT_PASSES];
         const spritesFirst = [...PIXELS_SPRITE_PASSES, ...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_MESH_PASSES];
         const meshesFirst = [...PIXELS_MESH_PASSES, ...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_SPRITE_PASSES];
         for (const passes of [spritesFirst, meshesFirst]) {
             const world = newWorld();
-            installPixelsBackend(world, new MemoryPixelPresenter(SIZE), [...hud, ...passes]);
-            expect(passOrder(world, [...hud, ...passes])).toEqual([...passes, ...hud]);
+            installPixelsBackend(world, new MemoryPixelPresenter(SIZE), [...PIXELS_UI_PASSES, ...passes]);
+            expect(passOrder(world, [...PIXELS_UI_PASSES, ...passes])).toEqual([...passes, ...PIXELS_UI_PASSES]);
         }
     });
 

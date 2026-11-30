@@ -1,27 +1,32 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
-import {TextSprite} from "../../engine/rendering/textSprite";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
 import {UiBox} from "../../engine/ui/uiBox";
+import {UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
 import {UiLayout} from "../../engine/ui/uiLayout";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiOffset} from "../../engine/ui/uiOffset";
+import {UiScale} from "../../engine/ui/uiScale";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/uiScroll";
 import {UiSize} from "../../engine/ui/uiSize";
 import {UiText} from "../../engine/ui/uiText";
+import {UiTextField} from "../../engine/ui/uiTextField";
+import {UiFocus} from "../../engine/ui/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
+import {Input} from "../../engine/input/input";
+import {NO_MODIFIERS} from "../../engine/input/inputEvent";
+import {Key} from "../../engine/input/key";
 import {CellKind, copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_HUD_TEXT_PASSES} from "./cellsHudTextPasses";
 import {CELLS_UI_PASSES} from "./cellsUiPasses";
 
 const COLUMNS = 30;
@@ -30,9 +35,34 @@ const PANEL_WIDTH = 10;
 const PANEL_HEIGHT = 6;
 const BORDER_COLUMNS = 2;
 const CONTENT_WIDTH = PANEL_WIDTH - BORDER_COLUMNS;
-const HUD_LINE = "Z".repeat(PANEL_WIDTH + BORDER_COLUMNS);
 const SETTLE_STEPS = 3;
 const REQUESTED_SCALE = 1.5;
+const FIELD_TEXT = "abc";
+const FIELD_WIDTH = 6;
+const NARROW_PANEL_WIDTH = 2;
+const LAST_GLYPH_COLUMN = 2;
+const LABEL = "FPS 60";
+const LABEL_ROWS = 1;
+const BLANK_GLYPH = " ";
+const START = 0;
+const CENTER = 0.5;
+const END = 1;
+const UNSCALED = 1;
+const DISPLAY_SCALES: readonly number[] = [UNSCALED, REQUESTED_SCALE];
+
+interface AnchorCase {
+    readonly name: string;
+    readonly x: number;
+    readonly y: number;
+}
+
+const ANCHORS: readonly AnchorCase[] = [
+    {name: "top-left", x: START, y: START},
+    {name: "top-right", x: END, y: START},
+    {name: "bottom-left", x: START, y: END},
+    {name: "bottom-right", x: END, y: END},
+    {name: "middle-center", x: CENTER, y: CENTER},
+];
 
 interface DrawnCell {
     readonly glyph: string;
@@ -103,31 +133,17 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function topLeft(): ScreenAnchor {
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = "top-left";
-    return anchor;
-}
-
-function hudText(value: string, foreground: TextColor): TextSprite {
-    const sprite = new TextSprite();
-    sprite.image = [value];
-    sprite.foreground = foreground;
-    return sprite;
-}
-
 function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1): {frame: CellFrame, world: World} {
     const presenter = new FrameKeeper();
     const world = new World({platform: new MemoryPlatform()});
-    installCellsBackend(world, presenter, [...CELLS_HUD_TEXT_PASSES, ...CELLS_UI_PASSES]);
+    installCellsBackend(world, presenter, CELLS_UI_PASSES);
     const em = world.entityManager;
     em.createEntity("camera", [new Camera()]);
-    em.createEntity("hud", [hudText(HUD_LINE, TextColor.MAGENTA), new HudElement(), topLeft()]);
     const rootLayout = new UiLayout();
     rootLayout.align = "start";
-    const uiRoot = new UiRoot();
-    uiRoot.scale = requestedScale;
-    const root = em.createEntity("root", [uiRoot, rootLayout]);
+    const rootScale = new UiScale();
+    rootScale.scale = requestedScale;
+    const root = em.createEntity("root", [rootScale, rootLayout]);
     const panelLayout = new UiLayout();
     panelLayout.align = "start";
     panelLayout.clip = true;
@@ -151,7 +167,7 @@ function renderScrollList(): CellFrame {
     em.createEntity("camera", [new Camera()]);
     const rootLayout = new UiLayout();
     rootLayout.align = "start";
-    const root = em.createEntity("root", [new UiRoot(), rootLayout]);
+    const root = em.createEntity("root", [rootLayout]);
     const size = fixedWidth(PANEL_WIDTH);
     size.heightMode = "fixed";
     size.height = PANEL_HEIGHT;
@@ -163,6 +179,51 @@ function renderScrollList(): CellFrame {
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return presenter.lastFrame!;
 }
+
+function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): CellFrame {
+    const presenter = new FrameKeeper();
+    const world = new World({platform: new MemoryPlatform()});
+    installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+    const em = world.entityManager;
+    em.createEntity("camera", [new Camera()]);
+    em.createEntity("display", [Object.assign(new UiDisplaySettings(), {scale: displayScale})]);
+    em.createEntity("fps", [text(LABEL, TextColor.YELLOW), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
+    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+    return presenter.lastFrame!;
+}
+
+function shownGlyph(frame: CellFrame, x: number, y: number): string {
+    const cell = cellAt(frame, x, y);
+    return cell.kind === CellKind.Background ? String.fromCodePoint(frame.backgroundStyle.glyph) : cell.glyph;
+}
+
+function screenRows(frame: CellFrame): string[] {
+    const rows: string[] = [];
+    for (let y = 0; y < ROWS; y++) {
+        let row = "";
+        for (let x = 0; x < COLUMNS; x++) row += shownGlyph(frame, x, y);
+        rows.push(row);
+    }
+    return rows;
+}
+
+function rowsWithLabelAt(column: number, row: number): string[] {
+    const blank = BLANK_GLYPH.repeat(COLUMNS);
+    const rows: string[] = [];
+    for (let y = 0; y < ROWS; y++) rows.push(y === row ? blank.slice(0, column) + LABEL + blank.slice(column + LABEL.length) : blank);
+    return rows;
+}
+
+describe("UiCellPassSystem root placement", () => {
+    for (const anchor of ANCHORS) {
+        for (const displayScale of DISPLAY_SCALES) {
+            test(`a lone ${LABEL} root anchored ${anchor.name} draws in that place of the screen at display scale ${displayScale}`, () => {
+                const column = Math.round(anchor.x * (COLUMNS - LABEL.length)), row = Math.round(anchor.y * (ROWS - LABEL_ROWS));
+                expect(screenRows(renderAnchoredLabel(anchor, displayScale))).toEqual(rowsWithLabelAt(column, row));
+            });
+        }
+    }
+});
 
 describe("UiCellPassSystem", () => {
     test("a single border draws box-drawing corners and edges over the box's background", () => {
@@ -208,14 +269,6 @@ describe("UiCellPassSystem", () => {
         expect(cellAt(frame, PANEL_WIDTH, 4).kind).toBe(CellKind.Background);
     });
 
-    test("UI draws over HUD text at the same place and leaves the HUD beside it", () => {
-        const {frame} = renderPanel();
-        expect(cellAt(frame, 0, 0).glyph).toBe("┌");
-        expect(cellAt(frame, 3, 0).glyph).toBe("─");
-        expect(rowText(frame, 0, PANEL_WIDTH, HUD_LINE.length)).toBe("ZZ");
-        expect(cellAt(frame, PANEL_WIDTH, 0).foreground).toBe(TextColor.MAGENTA);
-    });
-
     test("cells lay a UI unit out as one cell whatever the root's scale", () => {
         const {frame, world} = renderPanel("single", REQUESTED_SCALE);
         expect(world.resources.get(UiScaleSnapping).effectiveScale(REQUESTED_SCALE)).toBe(1);
@@ -231,5 +284,107 @@ describe("UiCellPassSystem", () => {
         expect(rowText(frame, 0, 0, 6)).toBe("item 0");
         expect(rowText(frame, PANEL_HEIGHT - 1, 0, 6)).toBe("item 5");
         expect(cellAt(frame, barX - 1, 0).background).toBe(TextColor.DEFAULT);
+    });
+
+    interface FieldScene {
+        readonly focused: boolean;
+        readonly caretColor: TextColor;
+        readonly background?: TextColor;
+        readonly panelWidth?: number;
+        readonly caretOnLastGlyph?: boolean;
+    }
+
+    function renderField({focused, caretColor, background, panelWidth = FIELD_WIDTH, caretOnLastGlyph = false}: FieldScene): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+        createSystems(world, UI_INPUT_SYSTEMS);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const panelLayout = new UiLayout();
+        panelLayout.align = "start";
+        panelLayout.clip = true;
+        const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
+        const textField = new UiTextField();
+        textField.text = FIELD_TEXT;
+        textField.foreground = TextColor.YELLOW;
+        textField.caretColor = caretColor;
+        textField.selectOnFocus = false;
+        const fieldComponents = background === undefined ? [textField, fixedWidth(FIELD_WIDTH)] : [textField, fixedWidth(FIELD_WIDTH), box(background, "none", TextColor.DEFAULT)];
+        const field = em.createEntity("field", fieldComponents);
+        attach(em, root, [panel]);
+        attach(em, panel, [field]);
+        if (focused) world.resources.getOrCreate(UiFocus).focus(field);
+        if (caretOnLastGlyph) world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Left, repeat: false, ...NO_MODIFIERS});
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    test("the caret inverts its cell: the glyph under it in the field's background over the caret colour", () => {
+        const frame = renderField({focused: true, caretColor: TextColor.WHITE, background: TextColor.BLUE, caretOnLastGlyph: true});
+        expect(rowText(frame, 0, 0, FIELD_TEXT.length)).toBe(FIELD_TEXT);
+        expect(cellAt(frame, LAST_GLYPH_COLUMN, 0)).toEqual({glyph: "c", foreground: TextColor.BLUE, background: TextColor.WHITE, kind: CellKind.Text});
+        expect(cellAt(frame, 1, 0)).toEqual({glyph: "b", foreground: TextColor.YELLOW, background: TextColor.BLUE, kind: CellKind.Text});
+    });
+
+    test("when the colour under the caret would not read on it, the caret draws its glyph in black or white instead", () => {
+        const light = renderField({focused: true, caretColor: TextColor.WHITE});
+        expect(cellAt(light, FIELD_TEXT.length, 0)).toEqual({glyph: " ", foreground: TextColor.BLACK, background: TextColor.WHITE, kind: CellKind.Text});
+        const dark = renderField({focused: true, caretColor: TextColor.BLUE, caretOnLastGlyph: true});
+        expect(cellAt(dark, LAST_GLYPH_COLUMN, 0)).toEqual({glyph: "c", foreground: TextColor.WHITE, background: TextColor.BLUE, kind: CellKind.Text});
+    });
+
+    test("an unfocused field draws no caret, and a caret outside its clip is not drawn", () => {
+        const unfocused = renderField({focused: false, caretColor: TextColor.WHITE});
+        expect(cellAt(unfocused, FIELD_TEXT.length, 0).kind).toBe(CellKind.Background);
+        const clipped = renderField({focused: true, caretColor: TextColor.WHITE, panelWidth: NARROW_PANEL_WIDTH});
+        expect(rowText(clipped, 0, 0, NARROW_PANEL_WIDTH)).toBe("ab");
+        expect(cellAt(clipped, NARROW_PANEL_WIDTH, 0).kind).toBe(CellKind.Background);
+        expect(cellAt(clipped, FIELD_TEXT.length, 0).kind).toBe(CellKind.Background);
+    });
+});
+
+describe("UiCellPassSystem text backgrounds", () => {
+    function renderBackgrounds(): CellFrame {
+        const presenter = new FrameKeeper();
+        const world = new World({platform: new MemoryPlatform()});
+        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
+        const em = world.entityManager;
+        em.createEntity("camera", [new Camera()]);
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") => {
+            const component = text(value, TextColor.YELLOW, alignX, overflow);
+            component.background = TextColor.RED;
+            return em.createEntity(value, [component, fixedWidth(CONTENT_WIDTH)]);
+        };
+        attach(em, root, [run("ab", "start"), run("ab", "center"), run("ab", "end"), run("abcdefghijkl", "start", "ellipsis")]);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        return presenter.lastFrame!;
+    }
+
+    function backgroundColumns(frame: CellFrame, y: number): number[] {
+        const columns: number[] = [];
+        for (let x = 0; x < COLUMNS; x++) if (cellAt(frame, x, y).background === TextColor.RED) columns.push(x);
+        return columns;
+    }
+
+    test("the background colours only the cells under each run, wherever alignX puts it", () => {
+        const frame = renderBackgrounds();
+        expect(backgroundColumns(frame, 0)).toEqual([0, 1]);
+        expect(backgroundColumns(frame, 1)).toEqual([3, 4]);
+        expect(backgroundColumns(frame, 2)).toEqual([6, 7]);
+        expect(cellAt(frame, 3, 1)).toEqual({glyph: "a", foreground: TextColor.YELLOW, background: TextColor.RED, kind: CellKind.Text});
+        expect(cellAt(frame, 2, 1).kind).toBe(CellKind.Background);
+    });
+
+    test("an ellipsised run is coloured up to and including its ellipsis", () => {
+        const frame = renderBackgrounds();
+        expect(rowText(frame, 3, 0, CONTENT_WIDTH)).toBe("abcdefg…");
+        expect(backgroundColumns(frame, 3)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     });
 });

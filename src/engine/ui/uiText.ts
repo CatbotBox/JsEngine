@@ -5,6 +5,7 @@ import type {FlexTextContent, UiTextAlign, UiTextOverflow, UiTextWrap} from "./l
 export class UiText extends UiNodeComponent implements FlexTextContent {
     public text = "";
     public foreground: TextColor = TextColor.DEFAULT;
+    public background: TextColor = TextColor.DEFAULT;
     public wrap: UiTextWrap = "none";
     public overflow: UiTextOverflow = "clip";
     public alignX: UiTextAlign = "start";

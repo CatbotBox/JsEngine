@@ -10,6 +10,8 @@ const VISIBLE = true;
 const RESIZE_EVENT = "resize";
 const CLICK_EVENT = "click";
 const CHANGE_EVENT = "change";
+const FOCUS_IN_EVENT = "focusin";
+const FOCUS_OUT_EVENT = "focusout";
 const ONCE: AddEventListenerOptions = {once: true};
 
 type DisplayWindow = Window & typeof globalThis;
@@ -92,6 +94,10 @@ export class CanvasDisplayShell<Frame> {
         this.canvas.focus();
     }
 
+    public setCursor(cursor: string): void {
+        this.canvas.style.cursor = cursor;
+    }
+
     public dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
@@ -100,6 +106,8 @@ export class CanvasDisplayShell<Frame> {
         this.stopFollowingWindow = stopNothing;
         this.container.removeEventListener(RESIZE_EVENT, this.containerResized);
         this.container.removeEventListener(CLICK_EVENT, this.focusCanvas);
+        this.container.removeEventListener(FOCUS_IN_EVENT, this.showKeyboardFocus);
+        this.container.removeEventListener(FOCUS_OUT_EVENT, this.showKeyboardFocus);
         this.canvas.remove();
         this.status.remove();
     }
@@ -212,12 +220,13 @@ export class CanvasDisplayShell<Frame> {
     }
 
     private trackFocus(showFocusNow: boolean): void {
-        const update = (): void => {
-            const document = this.canvas.ownerDocument;
-            document.body.classList.toggle(UNFOCUSED_CLASS, document.activeElement !== this.canvas);
-        };
-        this.canvas.addEventListener("focus", update);
-        this.canvas.addEventListener("blur", update);
-        if (showFocusNow) update();
+        this.container.addEventListener(FOCUS_IN_EVENT, this.showKeyboardFocus);
+        this.container.addEventListener(FOCUS_OUT_EVENT, this.showKeyboardFocus);
+        if (showFocusNow) this.showKeyboardFocus();
     }
+
+    private readonly showKeyboardFocus = (): void => {
+        const document = this.canvas.ownerDocument;
+        document.body.classList.toggle(UNFOCUSED_CLASS, !this.container.contains(document.activeElement));
+    };
 }

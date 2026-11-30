@@ -5,7 +5,6 @@ import {LocalPosition} from "../../engine/translation/localPosition";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
-import {HudElement} from "../../engine/rendering/hudElement";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {SphereCollider} from "../../engine/physics/sphereCollider";
@@ -90,7 +89,6 @@ function scene2d(world: World, scene: Scene2d): void {
     scene.camera = em.createEntity("gameCamera", [new Camera(), new LocalPosition(0, 0, 0), new LocalToWorld(), sizedScreen()]);
     scene.small = em.createEntity("small", [new LocalPosition(0, 0, 0), new LocalToWorld(), bounds(-2, -2, 0, 2, 2, 0)]);
     scene.large = em.createEntity("large", [new LocalPosition(0, 0, 1), new LocalToWorld(), bounds(0, 0, 1, 4, 4, 1)]);
-    em.createEntity("hud", [new HudElement(), bounds(-100, -100, -1, 100, 100, -1)]);
     const hidden = em.createEntity("hidden", [new LocalPosition(0, 0, -5), new LocalToWorld(), bounds(-100, -100, -5, 100, 100, -5)]);
     em.setEnabledState(hidden, DISABLED);
 }
@@ -237,7 +235,7 @@ describe("editor views", () => {
         expect((await ask(harnessed, {op: "getViewInfo", view: "game"})).colliders).toEqual([]);
     });
 
-    test("2D picking returns the boxes under the point, nearest z then smallest first, skipping HUD and disabled entities", async () => {
+    test("2D picking returns the boxes under the point, nearest z then smallest first, skipping disabled entities", async () => {
         const scene = {} as Scene2d;
         const harnessed = editorWorld(world => scene2d(world, scene));
         expect(await framesPass(harnessed)).toBe(true);

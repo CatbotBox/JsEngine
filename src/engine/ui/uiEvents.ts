@@ -1,10 +1,27 @@
 import {NULL_ENTITY, Resource} from "../core";
 import type {Entity} from "../core";
+import type {Modifiers} from "../input/inputEvent";
+import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
-export type UiEventType = "pointerEnter" | "pointerLeave" | "press" | "release" | "click" | "doubleClick" | "drag" | "wheel";
+export type UiEventType =
+    | "pointerEnter"
+    | "pointerLeave"
+    | "press"
+    | "release"
+    | "click"
+    | "doubleClick"
+    | "drag"
+    | "wheel"
+    | "focus"
+    | "blur"
+    | "keyDown"
+    | "shortcut"
+    | "change"
+    | "submit"
+    | "cancel";
 
 export interface UiEventFields {
     readonly target: Entity;
@@ -26,7 +43,8 @@ export interface UiButtonEvent<Type extends UiEventType> extends UiEventFields {
     readonly button: PointerButton;
 }
 
-export type UiPressEvent = UiButtonEvent<"press">;
+export interface UiPressEvent extends UiButtonEvent<"press">, Modifiers {
+}
 export type UiReleaseEvent = UiButtonEvent<"release">;
 export type UiClickEvent = UiButtonEvent<"click">;
 export type UiDoubleClickEvent = UiButtonEvent<"doubleClick">;
@@ -41,6 +59,37 @@ export interface UiWheelEvent extends UiEventFields {
     readonly delta: number;
 }
 
+export interface UiFocusEvent extends UiEventFields {
+    readonly type: "focus";
+}
+
+export interface UiBlurEvent extends UiEventFields {
+    readonly type: "blur";
+}
+
+export interface UiKeyDownEvent extends UiEventFields, Modifiers {
+    readonly type: "keyDown";
+    readonly key: Key;
+    readonly repeat: boolean;
+}
+
+export interface UiShortcutEvent extends UiEventFields {
+    readonly type: "shortcut";
+    readonly name: string;
+}
+
+export interface UiChangeEvent extends UiEventFields {
+    readonly type: "change";
+}
+
+export interface UiSubmitEvent extends UiEventFields {
+    readonly type: "submit";
+}
+
+export interface UiCancelEvent extends UiEventFields {
+    readonly type: "cancel";
+}
+
 export type UiEvent =
     | UiPointerEnterEvent
     | UiPointerLeaveEvent
@@ -49,12 +98,20 @@ export type UiEvent =
     | UiClickEvent
     | UiDoubleClickEvent
     | UiDragEvent
-    | UiWheelEvent;
+    | UiWheelEvent
+    | UiFocusEvent
+    | UiBlurEvent
+    | UiKeyDownEvent
+    | UiShortcutEvent
+    | UiChangeEvent
+    | UiSubmitEvent
+    | UiCancelEvent;
 
 export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly type: Type}>;
 
 const NO_EVENTS: readonly UiEvent[] = [];
 const NO_DELTA = 0;
+const NO_NAME = "";
 
 export class UiEventRecord {
     public type: UiEventType = "press";
@@ -66,6 +123,20 @@ export class UiEventRecord {
     public dx = NO_DELTA;
     public dy = NO_DELTA;
     public delta = NO_DELTA;
+    public key: Key = Key.Escape;
+    public repeat = false;
+    public ctrl = false;
+    public alt = false;
+    public shift = false;
+    public meta = false;
+    public name = NO_NAME;
+
+    public setModifiers(modifiers: Modifiers): void {
+        this.ctrl = modifiers.ctrl;
+        this.alt = modifiers.alt;
+        this.shift = modifiers.shift;
+        this.meta = modifiers.meta;
+    }
 }
 
 export class UiEvents extends Resource {
@@ -80,6 +151,13 @@ export class UiEvents extends Resource {
         doubleClick: [],
         drag: [],
         wheel: [],
+        focus: [],
+        blur: [],
+        keyDown: [],
+        shortcut: [],
+        change: [],
+        submit: [],
+        cancel: [],
     };
     private readonly _typeLists: readonly UiEventRecord[][] = Object.values(this._byType);
     private _tree: UiTreeIndex | undefined;
@@ -114,6 +192,12 @@ export class UiEvents extends Resource {
         record.dx = NO_DELTA;
         record.dy = NO_DELTA;
         record.delta = NO_DELTA;
+        record.repeat = false;
+        record.ctrl = false;
+        record.alt = false;
+        record.shift = false;
+        record.meta = false;
+        record.name = NO_NAME;
         this._events.push(record);
         this._byType[type].push(record);
         return record;
@@ -131,6 +215,14 @@ export class UiEvents extends Resource {
         return false;
     }
 
+    public changed(entity: Entity): boolean {
+        return this.targets(this._byType.change, entity);
+    }
+
+    public submitted(entity: Entity): boolean {
+        return this.targets(this._byType.submit, entity);
+    }
+
     public within(entity: Entity): readonly UiEvent[] {
         let found: UiEvent[] | undefined;
         const events = this.events;
@@ -139,6 +231,13 @@ export class UiEvents extends Resource {
             if (this.targetsSubtree(events[i].target, entity, ancestor)) (found ??= []).push(events[i]);
         }
         return found ?? NO_EVENTS;
+    }
+
+    private targets(records: readonly UiEventRecord[], entity: Entity): boolean {
+        for (let i = 0; i < records.length; i++) {
+            if (records[i].target === entity) return true;
+        }
+        return false;
     }
 
     private targetsSubtree(target: Entity, entity: Entity, ancestor: number): boolean {

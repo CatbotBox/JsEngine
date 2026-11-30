@@ -56,6 +56,24 @@ export interface FocusChangeEvent {
     readonly focused: boolean;
 }
 
+export interface TextPastedEvent {
+    readonly type: "paste";
+    readonly text: string;
+}
+
+export type ClipboardCommand = "cut";
+
+export interface ClipboardCommandEvent {
+    readonly type: "clipboard";
+    readonly command: ClipboardCommand;
+}
+
+export interface TextCompositionEvent {
+    readonly type: "composition";
+    readonly text: string;
+    readonly caret: number;
+}
+
 export type InputEvent =
     | KeyDownEvent
     | KeyUpEvent
@@ -64,7 +82,10 @@ export type InputEvent =
     | PointerUpEvent
     | PointerMoveEvent
     | WheelScrollEvent
-    | FocusChangeEvent;
+    | FocusChangeEvent
+    | TextPastedEvent
+    | ClipboardCommandEvent
+    | TextCompositionEvent;
 
 export type InputEventType = InputEvent["type"];
 
@@ -76,6 +97,7 @@ type EventFields = Readonly<Record<string, unknown>>;
 
 const KEYS: ReadonlySet<unknown> = new Set<unknown>(Object.values(Key));
 const BUTTONS: ReadonlySet<unknown> = new Set<unknown>(POINTER_BUTTONS);
+const CLIPBOARD_COMMANDS: ReadonlySet<unknown> = new Set<ClipboardCommand>(["cut"]);
 
 const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 const isFiniteNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value);
@@ -83,6 +105,16 @@ const hasModifiers = (event: EventFields): boolean =>
     isBoolean(event.ctrl) && isBoolean(event.alt) && isBoolean(event.shift) && isBoolean(event.meta);
 const hasPosition = (event: EventFields): boolean => isFiniteNumber(event.x) && isFiniteNumber(event.y);
 const isButtonEvent = (event: EventFields): boolean => BUTTONS.has(event.button) && hasPosition(event) && hasModifiers(event);
+
+function codePointCount(text: string): number {
+    let count = 0;
+    for (const _codePoint of text) count++;
+    return count;
+}
+
+function isCompositionCaret(caret: unknown, text: string): boolean {
+    return typeof caret === "number" && Number.isInteger(caret) && caret >= 0 && caret <= codePointCount(text);
+}
 
 const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) => boolean>> = {
     keyDown: event => KEYS.has(event.key) && isBoolean(event.repeat) && hasModifiers(event),
@@ -93,6 +125,9 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
     pointerMove: event => hasPosition(event) && hasModifiers(event),
     wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
     focus: event => isBoolean(event.focused),
+    paste: event => typeof event.text === "string",
+    clipboard: event => CLIPBOARD_COMMANDS.has(event.command),
+    composition: event => typeof event.text === "string" && isCompositionCaret(event.caret, event.text),
 };
 
 export function isInputEvent(value: unknown): value is InputEvent {

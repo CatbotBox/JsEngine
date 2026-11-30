@@ -2,7 +2,6 @@
 import {RenderBounds} from "./renderBounds";
 import {RenderingSystemGroup} from "./renderingSystemGroup";
 import {LocalToWorld} from "../translation";
-import {anchorFractionX, anchorFractionY, ScreenAnchor} from "./screenAnchor";
 import {TextSprite} from "./textSprite";
 import {WorldSpaceRenderBoundsComputeSystem} from "./worldSpaceRenderBoundsComputeSystem";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../datatypes/aabb";
@@ -33,7 +32,6 @@ export class TextSpriteBoundsSystem extends System {
         this._query.stream({
             read: {image: TextSprite},
             write: {bounds: RenderBounds},
-            optional: {anchor: ScreenAnchor},
         }, {
             filterLastUpdated: this.lastUpdateStamp,
             structuralFilter: "additions",
@@ -41,22 +39,14 @@ export class TextSpriteBoundsSystem extends System {
         }).consumeSpans(({start, end, cols, stores}) => {
             const rb = cols.bounds!;
             const images = stores.image!;
-            const anchors = stores.anchor;
 
             let wrote = false;
             for (let i = start; i < end; i++) {
                 const image = images.get(i) as TextSprite;
 
-                let ax = CENTER_FRACTION, ay = CENTER_FRACTION;
-                const anchor = anchors?.get(i) as ScreenAnchor | undefined;
-                if (anchor !== undefined) {
-                    ax = anchorFractionX(anchor.anchorPosition);
-                    ay = anchorFractionY(anchor.anchorPosition);
-                }
-
                 const sizeX = image.sizeX, sizeY = image.sizeY * SCREEN_UNIT_HEIGHT_PER_WIDTH;
-                const x0 = -ax * sizeX;
-                const y0 = -ay * sizeY;
+                const x0 = -CENTER_FRACTION * sizeX;
+                const y0 = -CENTER_FRACTION * sizeY;
                 const x1 = x0 + sizeX;
                 const y1 = y0 + sizeY;
 

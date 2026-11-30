@@ -1,19 +1,23 @@
 import {NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {Input} from "../input/input";
-import type {InputEvent} from "../input/inputEvent";
+import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
+import {UiHost} from "./uiHost";
+import {UiImage} from "./uiImage";
+import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
+import type {UiPointerShape} from "./uiPointerShape";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiPointerDowns} from "./uiPointerDowns";
 import {
     NO_HIT,
     NO_POINTER_FLAGS,
     POINTER_NODE_ACCEPTS_PRESS,
-    POINTER_NODE_BLOCKS_GAME_INPUT,
     POINTER_NODE_DECLARES_CLICK,
     POINTER_NODE_DECLARES_DRAG,
     POINTER_NODE_DECLARES_WHEEL,
@@ -21,17 +25,17 @@ import {
     POINTER_NODE_HOVERABLE,
     POINTER_NODE_INTERACTIVE,
     POINTER_NODE_PRESENT,
+    POINTER_NODE_TEXT_FIELD,
     pointerFlagsOf,
     UiPointerNodes,
 } from "./uiPointerNodes";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
-import {UiScrollSystem} from "./uiScrollSystem";
 import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_BITS, UiState} from "./uiState";
 import {UI_POINTER_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 export const DOUBLE_CLICK_MAX_INTERVAL_MS = 500;
@@ -45,6 +49,8 @@ const NO_TREE_VERSION = -1;
 const NO_BUTTONS = 0;
 const NO_NODES = 0;
 const DEFAULT_SCALE = 1;
+const TEXT_POINTER_SHAPE: UiPointerShape = "text";
+const CLICKABLE_POINTER_SHAPE: UiPointerShape = "pointer";
 
 const WATCHED_NODE_COMPONENTS = {
     rect: UiRect,
@@ -52,7 +58,8 @@ const WATCHED_NODE_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
-    root: UiRoot,
+    image: UiImage,
+    textField: UiTextField,
 };
 
 const GATHERED_COMPONENTS = {
@@ -60,7 +67,8 @@ const GATHERED_COMPONENTS = {
     scroll: UiScroll,
     box: UiBox,
     text: UiText,
-    root: UiRoot,
+    image: UiImage,
+    textField: UiTextField,
 };
 
 function buttonBit(button: PointerButton): number {
@@ -84,6 +92,7 @@ export class UiPointerSystem extends System {
     private _gatheredStamp = 0;
 
     private _events: UiEvents | undefined;
+    private _pointerDowns: UiPointerDowns | undefined;
     private _tree: UiTreeIndex | undefined;
     private _snapping: UiScaleSnapping | undefined;
     private _clockMs = 0;
@@ -128,6 +137,9 @@ export class UiPointerSystem extends System {
     private _lastClickX = 0;
     private _lastClickY = 0;
 
+    private _shapeHost: UiHost | undefined;
+    private _shownShape: UiPointerShape = DEFAULT_POINTER_SHAPE;
+
     override systemGroup() {
         return UiInputSystemGroup;
     }
@@ -139,8 +151,8 @@ export class UiPointerSystem extends System {
     protected onCreate() {
         this.world.resources.getOrCreate(Input);
         this.world.resources.getOrCreate(UiEvents);
+        this.world.resources.getOrCreate(UiPointerDowns);
         this.world.ensureSystemExists(UiLayoutSystem);
-        this.world.ensureSystemExists(UiScrollSystem);
     }
 
     override onEnable(): void {
@@ -165,6 +177,8 @@ export class UiPointerSystem extends System {
         const resources = this.world.resources;
         const input = resources.getOrCreate(Input);
         this._events = resources.getOrCreate(UiEvents);
+        this._pointerDowns = resources.getOrCreate(UiPointerDowns);
+        this._pointerDowns.clear();
         this._tree = resources.tryGet(UiTreeIndex);
         this._snapping = resources.getOrCreate(UiScaleSnapping);
         this._clockMs += this.world.time.deltaTimeMs;
@@ -175,6 +189,38 @@ export class UiPointerSystem extends System {
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
         if (this._claimed) input.claimPointer();
         if (this._statesDirty) this.writeStates();
+        this.updatePointerShape();
+    }
+
+    override onDisable(): void {
+        const host = this.world.resources.tryGet(UiHost);
+        if (host !== undefined && host.showsPointerShape) this.showPointerShape(host, DEFAULT_POINTER_SHAPE);
+    }
+
+    private updatePointerShape(): void {
+        const host = this.world.resources.tryGet(UiHost);
+        const dragCaptured = this._dragTarget !== NULL_ENTITY;
+        if (host === undefined || !host.showsPointerShape || dragCaptured) return;
+        this.showPointerShape(host, this.hoveredPointerShape());
+    }
+
+    private showPointerShape(host: UiHost, shape: UiPointerShape): void {
+        if (host !== this._shapeHost) {
+            this._shapeHost = host;
+            this._shownShape = DEFAULT_POINTER_SHAPE;
+        }
+        if (shape === this._shownShape) return;
+        this._shownShape = shape;
+        host.pointerShape(shape);
+    }
+
+    private hoveredPointerShape(): UiPointerShape {
+        const tree = this._tree;
+        if (tree === undefined || this._hoverOnScrollbar) return DEFAULT_POINTER_SHAPE;
+        const nodes = this._pointerNodes;
+        const node = nodes.acceptor(tree, this._hoverNode, POINTER_NODE_DECLARES_CLICK);
+        if (node === NO_HIT) return DEFAULT_POINTER_SHAPE;
+        return (nodes.flags[node] & POINTER_NODE_TEXT_FIELD) !== NO_POINTER_FLAGS ? TEXT_POINTER_SHAPE : CLICKABLE_POINTER_SHAPE;
     }
 
     private hoverClaims(): boolean {
@@ -191,7 +237,7 @@ export class UiPointerSystem extends System {
                     break;
                 case "pointerDown":
                     this.moveTo(event.x, event.y);
-                    this.press(event.button);
+                    this.press(event.button, event);
                     break;
                 case "pointerUp":
                     this.moveTo(event.x, event.y);
@@ -253,7 +299,7 @@ export class UiPointerSystem extends System {
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
             scale = tree.rootScales[nodes.hitRoot];
-            claiming = (flags[tree.roots[nodes.hitRoot]] & POINTER_NODE_BLOCKS_GAME_INPUT) !== NO_POINTER_FLAGS;
+            claiming = tree.rootBlocksGameInput[nodes.hitRoot];
             for (let node = hit; node !== NO_PARENT_INDEX; node = parentIndex[node]) {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
                 next.push(tree.entities[node]);
@@ -315,11 +361,12 @@ export class UiPointerSystem extends System {
         event.dy = dy;
     }
 
-    private press(button: PointerButton): void {
+    private press(button: PointerButton, modifiers: Modifiers): void {
         const bit = buttonBit(button);
         if ((this._buttons & bit) !== NO_BUTTONS) return;
         if (this._buttons === NO_BUTTONS) this.beginGesture();
         this._buttons |= bit;
+        this._pointerDowns!.record(this._owner === "ui" ? this._hoverOrigin : NULL_ENTITY);
         if (this._owner !== "ui") return;
         this._claimed = true;
         const pressTarget = this.acceptorOfHover(POINTER_NODE_ACCEPTS_PRESS);
@@ -331,7 +378,9 @@ export class UiPointerSystem extends System {
         this._pressScales[button] = this._hoverScale;
         if (this._dragTarget === NULL_ENTITY) this.captureDrag(button);
         const event = this.emit("press", pressTarget, this._hoverScale);
-        if (event !== undefined) event.button = button;
+        if (event === undefined) return;
+        event.button = button;
+        event.setModifiers(modifiers);
     }
 
     private captureDrag(button: PointerButton): void {
