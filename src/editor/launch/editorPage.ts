@@ -1,5 +1,6 @@
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {installDomInput, keyOf} from "../../hosts/web/domInput";
+import {installGamepadInput} from "../../hosts/web/gamepadInput";
 import {webGpuUsable} from "../../hosts/web/renderBackendBootstrap";
 import {askForText} from "../page/dialogs";
 import {createEditorShell} from "../page/editorShell";
@@ -341,6 +342,11 @@ class EditorStart {
             onStopped: () => setPageState("stopped"),
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
+        installGamepadInput(shell.viewport, {
+            sink: runner.input,
+            windowOf: () => shell.viewport.ownerDocument.defaultView ?? window,
+            focused: shell.viewport.contains(shell.viewport.ownerDocument.activeElement),
+        });
         shell.watchSceneViews(runner.sceneViews);
         window.addEventListener("pagehide", () => runner.exit());
         let desiredTarget = initialTarget;
