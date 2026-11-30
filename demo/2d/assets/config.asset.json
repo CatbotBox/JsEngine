@@ -15,7 +15,7 @@
     "playerStepXUnits": 1,
     "playerStepYUnits": 1,
     "hud": {
-      "fpsAverageFrames": 10,
+      "fpsWindowMs": 500,
       "fpsFormat": "FPS: {fps}",
       "fpsDecimals": 2,
       "fadingPixelsFormat": "Fading pixels: {fading}",

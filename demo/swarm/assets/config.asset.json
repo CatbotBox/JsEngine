@@ -115,7 +115,6 @@
       "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
-      "fpsAverageFrames": 30,
       "title": {
         "lines": [
           "S W A R M",

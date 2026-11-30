@@ -4,7 +4,7 @@ import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
 import {MeshRenderStats} from "@jsengine/engine/rendering/3d";
-import {RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
+import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo3dHud, ModelGrid} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
@@ -56,7 +56,7 @@ export class Demo3dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo3dHud]);
     private _grids = this.createEntityQuery([ModelGrid]);
     private _rateWindow!: RateWindow;
-    private readonly _frames = new WindowedCount();
+    private readonly _fps = new FrameRate();
     private readonly _ticks = new WindowedCount();
     private readonly _submits = new WindowedCount();
     private readonly _uploadedBytes = new WindowedCount();
@@ -81,9 +81,10 @@ export class Demo3dHudSystem extends System {
         session.placedModels.sync();
         this.refreshPreview(hud?.preview ?? NULL_ENTITY, session, config.hud);
         this.measureRates(config.hud.rateWindowMs);
+        this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.hud.rateWindowMs);
         const pacing = renderPacingOf(config, session);
         this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudLines(config.hud.fpsLines, {
-            fps: this._frames.perSecond.toFixed(config.hud.rateDecimals),
+            fps: this._fps.perSecond.toFixed(config.hud.rateDecimals),
             ticks: this._ticks.perSecond.toFixed(config.hud.rateDecimals),
             pacing: this.pacingLabel(pacing, config.hud),
         }).join(LINE_SEPARATOR));
@@ -159,7 +160,6 @@ export class Demo3dHudSystem extends System {
         const time = this.world.time;
         if (!this._rateWindow.tryClose(time.elapsedTimeMs, minimumWindowMs)) return;
         const windowMs = this._rateWindow.lengthMs;
-        this._frames.closeWindow(time.frameCount, windowMs);
         this._ticks.closeWindow(time.tickCount, windowMs);
         const stats = this.world.resources.tryGet(PresentationStats);
         if (stats === undefined) return;

@@ -2,7 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {Int, PrefabAsset} from "@jsengine/engine/scene";
 
 export class Demo2dHudConfig {
-    public fpsAverageFrames: Int = 0;
+    public fpsWindowMs = 0;
     public fpsFormat = "";
     public fpsDecimals: Int = 0;
     public fadingPixelsFormat = "";
