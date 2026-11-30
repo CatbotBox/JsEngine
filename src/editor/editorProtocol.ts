@@ -272,6 +272,15 @@ export interface DefaultResourceFieldsRequest {
     readonly typeName: string;
 }
 
+export interface StartTweenPreviewRequest {
+    readonly op: "startTweenPreview";
+    readonly entities: readonly Entity[];
+}
+
+export interface StopTweenPreviewRequest {
+    readonly op: "stopTweenPreview";
+}
+
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
@@ -312,7 +321,9 @@ export type EditorRequest =
     | ListSettingsRequest
     | ReloadDataAssetRequest
     | ReloadPrefabRequest
-    | DefaultResourceFieldsRequest;
+    | DefaultResourceFieldsRequest
+    | StartTweenPreviewRequest
+    | StopTweenPreviewRequest;
 
 export type EditorOp = EditorRequest["op"];
 
@@ -622,6 +633,10 @@ export interface EditorServiceState extends EditorPlayState {
     readonly worldStoppedError: string | null;
 }
 
+export interface TweenPreviewState {
+    readonly previewing: boolean;
+}
+
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
@@ -663,6 +678,8 @@ export interface EditorResultByOp {
     readonly reloadDataAsset: ReloadDataAssetResult;
     readonly reloadPrefab: ReloadPrefabResult;
     readonly defaultResourceFields: DefaultResourceFieldsResult;
+    readonly startTweenPreview: TweenPreviewState;
+    readonly stopTweenPreview: TweenPreviewState;
 }
 
 export type EditorResultOf<R extends EditorRequest> = EditorResultByOp[R["op"]];
@@ -694,7 +711,11 @@ export interface EditorGameCameraChangedEvent {
     readonly present: boolean;
 }
 
-export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent;
+export interface EditorTweenPreviewChangedEvent extends TweenPreviewState {
+    readonly kind: "tweenPreviewChanged";
+}
+
+export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent | EditorTweenPreviewChangedEvent;
 
 export interface EditorRequestMessage {
     readonly type: typeof EDITOR_MESSAGE_TYPE;
@@ -822,6 +843,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "describeAssetTypes":
         case "getTickStats":
         case "listSettings":
+        case "stopTweenPreview":
             return true;
         case "getEntity":
         case "destroyEntity":
@@ -849,6 +871,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "duplicateEntities":
         case "serializeEntities":
         case "setSelection":
+        case "startTweenPreview":
             return isEntityList(value.entities);
         case "instantiateEntities":
             return isString(value.documentText)
@@ -909,6 +932,8 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
             return isEditorMode(value.mode) && isWholeNumber(value.gameplayTicks);
         case "gameCameraChanged":
             return isBoolean(value.present);
+        case "tweenPreviewChanged":
+            return isBoolean(value.previewing);
         default:
             return false;
     }

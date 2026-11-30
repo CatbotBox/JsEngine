@@ -42,6 +42,8 @@ describe("project file typing", () => {
         expect(projectFileKind("art/c.ppm")).toBe("image");
         expect(projectFileKind("art/ship.Pattern.JSON")).toBe("pattern");
         expect([isImageKind("pattern"), isAssetKind("pattern"), isImageKind("mesh")]).toEqual([true, true, false]);
+        expect(projectFileKind("curves/hop.Curve.JSON")).toBe("curve");
+        expect([isImageKind("curve"), isAssetKind("curve"), stemOf("curves/hop.curve.json")]).toEqual([false, false, "hop"]);
         expect(projectFileKind("project.ts")).toBe("code");
         expect(projectFileKind("src/Hud.TSX")).toBe("code");
         expect(projectFileKind("src/legacy.js")).toBe("code");

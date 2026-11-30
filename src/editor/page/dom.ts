@@ -41,6 +41,15 @@ export function createButton(document: Document, options: ButtonOptions): HTMLBu
     return created;
 }
 
+export function replaceChildrenInPlace(parent: Node, children: readonly Node[]): void {
+    const kept = new Set(children);
+    for (const child of [...parent.childNodes]) if (!kept.has(child)) parent.removeChild(child);
+    children.forEach((child, index) => {
+        const current = parent.childNodes.item(index);
+        if (current !== child) parent.insertBefore(child, current);
+    });
+}
+
 export function isTextEntryElement(element: Element | null): boolean {
     if (element === null) return false;
     const tag = element.tagName.toLowerCase();
