@@ -1,4 +1,4 @@
-import {DebugWorld, EntityCommandBufferSystem} from "../../engine/core";
+import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
 import type {SystemErrorHandler} from "../../engine/core/debugWorld";
@@ -732,6 +732,7 @@ export class EditorWorldService {
         this.scenes.cancelPendingLoads();
         this.gate.suspend();
         this.discardPendingCommands();
+        this.world.resources.getOrCreate(PlaySessions).end();
         this._mode = "edit";
         this.tickCounter.ticks = 0;
         const snapshot = this.snapshot;

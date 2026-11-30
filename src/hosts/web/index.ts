@@ -1,5 +1,6 @@
 export {startWorldPage} from "./worldPage";
 export type {PageDisplay, PageDisplayFactory} from "./worldPage";
+export type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 export {connectWorldWorker, displayBackendOf, startingStatus, STOPPED_STATUS, surfaceMismatchMessage} from "./worldWorkerPage";
 export type {
     CellWorldDisplay,
@@ -49,6 +50,7 @@ export type {
     FixedFramebufferSize,
     FixedTerminalSize,
     FrameMessage,
+    HostCommandsMessage,
     InitMessage,
     InputEventsMessage,
     PageToWorldMessage,

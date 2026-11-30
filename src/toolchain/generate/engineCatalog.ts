@@ -15,6 +15,7 @@ import * as animation from "../../engine/animation";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
+import * as audio from "../../engine/audio";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
@@ -100,6 +101,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -139,6 +141,7 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/physics", exports: physics},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
 ];
@@ -272,6 +275,15 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {
+        systems: audio.AUDIO_SYSTEMS,
+        broughtBy: [
+            audio.AUDIO_SOURCE_SCHEMA_ENTRY,
+            audio.AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+            audio.AUDIO_LISTENER_SCHEMA_ENTRY,
+            audio.AUDIO_MIXER_SCHEMA_ENTRY,
+        ],
+    },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
@@ -392,7 +404,17 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
 }
 
-export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);
+const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+
+export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
+    const list = catalogSystemList(rule);
+    catalogSystemListsBySystems.set(rule.systems, list);
+    return list;
+});
+
+export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
+    return catalogSystemListsBySystems.get(systems);
+}
 
 const CODE_EXPORT_LABEL = "a code export that brings a schema";
 

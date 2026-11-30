@@ -3,10 +3,11 @@ import type {ResourceCtor} from "../core/resource";
 import {normalizePath} from "../platform/paths";
 import type {FileSource} from "../platform/platform";
 import type {MeshLoadOptions} from "../rendering/3d/mesh";
+import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {parseDataAssetDocument} from "./dataAssetDocument";
 import {isBuiltInAssetPath, PREFAB_ASSET_TYPE_NAME} from "./fieldSchema";
-import type {FieldSchema, FieldType} from "./fieldSchema";
+import type {AssetFieldType, FieldKind, FieldSchema, FieldType} from "./fieldSchema";
 import {PrefabAsset} from "./prefabAsset";
 import {isSceneJsonObject, parseSceneDocument} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues, SceneJsonValue} from "./sceneDocument";
@@ -17,13 +18,24 @@ export type AssetPreload = (paths: readonly string[]) => Promise<void>;
 
 export const LOAD_ON_DEMAND_FIELD_KEY = "loadOnDemand";
 
+type AssetPreloadPolicyName = keyof typeof AssetPreloadPolicy;
+
 const BOOLEAN_FIELD_KIND = "boolean";
+const ENUM_FIELD_KIND = "enum";
 const LOADED_UP_FRONT = false;
+const ALWAYS_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Always";
+const NEVER_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Never";
+const PRELOADED = true;
+const NOT_PRELOADED = false;
+const PRELOAD_FROM_ASSET_TYPE: boolean | undefined = undefined;
+const PRELOADED_BY_DEFAULT = true;
+const NO_SIDECAR_FILES: readonly string[] = [];
 
 export interface SceneAssetReference {
     readonly kind: SceneAssetKind;
     readonly path: string;
     readonly loadOnDemand?: boolean;
+    readonly preload?: boolean;
 }
 
 export interface SceneAssetLoader {
@@ -94,8 +106,28 @@ export function platformSceneAssetLoader(options: MeshLoadOptions, dataAssets?: 
     };
 }
 
+function declaresField(fields: readonly FieldSchema[], key: string, kind: FieldKind): boolean {
+    return fields.some(field => field.key === key && field.kind === kind);
+}
+
 function marksLoadOnDemand(fields: readonly FieldSchema[], values: SceneFieldValues): boolean {
-    return values[LOAD_ON_DEMAND_FIELD_KEY] === true && fields.some(field => field.key === LOAD_ON_DEMAND_FIELD_KEY && field.kind === BOOLEAN_FIELD_KIND);
+    return values[LOAD_ON_DEMAND_FIELD_KEY] === true && declaresField(fields, LOAD_ON_DEMAND_FIELD_KEY, BOOLEAN_FIELD_KIND);
+}
+
+function preloadChosenBy({preloadField}: AssetFieldType, siblingFields: readonly FieldSchema[], siblings: SceneFieldValues): boolean | undefined {
+    if (preloadField === undefined || !declaresField(siblingFields, preloadField, ENUM_FIELD_KIND)) return PRELOAD_FROM_ASSET_TYPE;
+    const policy = siblings[preloadField];
+    if (policy === ALWAYS_PRELOAD_POLICY_NAME) return PRELOADED;
+    return policy === NEVER_PRELOAD_POLICY_NAME ? NOT_PRELOADED : PRELOAD_FROM_ASSET_TYPE;
+}
+
+function mergedPreload(known: boolean | undefined, added: boolean | undefined): boolean | undefined {
+    if (known === PRELOADED || added === PRELOADED) return PRELOADED;
+    return known === PRELOAD_FROM_ASSET_TYPE || added === PRELOAD_FROM_ASSET_TYPE ? PRELOAD_FROM_ASSET_TYPE : NOT_PRELOADED;
+}
+
+function assetReference(kind: SceneAssetKind, path: string, loadOnDemand: boolean, preload: boolean | undefined): SceneAssetReference {
+    return {kind, path, ...(loadOnDemand ? {loadOnDemand} : {}), ...(preload === PRELOAD_FROM_ASSET_TYPE ? {} : {preload})};
 }
 
 class AssetReferenceCollector {
@@ -107,17 +139,17 @@ class AssetReferenceCollector {
 
     public collectFields(fields: readonly FieldSchema[], values: SceneFieldValues, loadOnDemand: boolean = LOADED_UP_FRONT): void {
         const fieldsLoadOnDemand = loadOnDemand || marksLoadOnDemand(fields, values);
-        for (const field of fields) this.collect(field, values[field.key], fieldsLoadOnDemand);
+        for (const field of fields) this.collect(field, values[field.key], fieldsLoadOnDemand, fields, values);
     }
 
-    private collect(type: FieldType, json: SceneJsonValue | undefined, loadOnDemand: boolean): void {
+    private collect(type: FieldType, json: SceneJsonValue | undefined, loadOnDemand: boolean, siblingFields: readonly FieldSchema[], siblings: SceneFieldValues): void {
         if (json === undefined || json === null) return;
         switch (type.kind) {
             case "asset":
-                if (isSceneJsonObject(json) && typeof json.path === "string") this.add(type.assetType, json.path, loadOnDemand);
+                if (isSceneJsonObject(json) && typeof json.path === "string") this.add(type.assetType, json.path, loadOnDemand, preloadChosenBy(type, siblingFields, siblings));
                 return;
             case "list":
-                if (Array.isArray(json)) for (const element of json) this.collect(type.element, element, loadOnDemand);
+                if (Array.isArray(json)) for (const element of json) this.collect(type.element, element, loadOnDemand, siblingFields, siblings);
                 return;
             case "struct":
                 if (isSceneJsonObject(json)) this.collectFields(type.fields, json, loadOnDemand);
@@ -127,12 +159,18 @@ class AssetReferenceCollector {
         }
     }
 
-    private add(kind: SceneAssetKind, path: string, loadOnDemand: boolean): void {
+    private add(kind: SceneAssetKind, path: string, loadOnDemand: boolean, preload: boolean | undefined): void {
         if (isBuiltInAssetPath(path)) return;
         const key = cacheKey(kind, path);
         const known = this.byKey.get(key);
-        if (known !== undefined && (known.loadOnDemand !== true || loadOnDemand)) return;
-        this.byKey.set(key, loadOnDemand ? {kind, path, loadOnDemand} : {kind, path});
+        if (known === undefined) {
+            this.byKey.set(key, assetReference(kind, path, loadOnDemand, preload));
+            return;
+        }
+        const knownOnDemand = known.loadOnDemand === true;
+        const onDemand = knownOnDemand && loadOnDemand, merged = mergedPreload(known.preload, preload);
+        if (onDemand === knownOnDemand && merged === known.preload) return;
+        this.byKey.set(key, assetReference(kind, path, onDemand, merged));
     }
 }
 
@@ -181,6 +219,23 @@ function nestedAssetReferences(reference: SceneAssetReference, registry: Compone
     }
 }
 
+export function assetReferencePreloads(reference: SceneAssetReference, registry: ComponentSchemaRegistry, files: FileSource): boolean {
+    return reference.preload ?? registry.assetType(reference.kind)?.preloadsByDefault?.(reference.path, files) ?? PRELOADED_BY_DEFAULT;
+}
+
+function unfetchedSidecarFiles(references: readonly SceneAssetReference[], registry: ComponentSchemaRegistry, files: FileSource, fetched: Set<string>): string[] {
+    const sidecars: string[] = [];
+    for (const reference of references) {
+        if (reference.preload !== PRELOAD_FROM_ASSET_TYPE) continue;
+        for (const path of registry.assetType(reference.kind)?.sidecarFiles?.(reference.path) ?? NO_SIDECAR_FILES) {
+            if (fetched.has(path) || !files.exists(path)) continue;
+            fetched.add(path);
+            sidecars.push(path);
+        }
+    }
+    return sidecars;
+}
+
 export async function preloadAssetReferences(
     references: readonly SceneAssetReference[],
     registry: ComponentSchemaRegistry,
@@ -191,9 +246,12 @@ export async function preloadAssetReferences(
     const expanded = new Set<string>();
     let pending = references;
     while (pending.length > 0) {
+        const sidecars = unfetchedSidecarFiles(pending, registry, files, preloaded);
+        if (sidecars.length > 0) await preload(sidecars);
         const fresh: string[] = [];
         const expanding: SceneAssetReference[] = [];
         for (const reference of pending) {
+            if (!assetReferencePreloads(reference, registry, files)) continue;
             if (!preloaded.has(reference.path)) {
                 preloaded.add(reference.path);
                 fresh.push(reference.path);

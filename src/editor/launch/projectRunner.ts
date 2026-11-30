@@ -222,6 +222,7 @@ export class ProjectRunner {
         const session = await ProjectWorkerSession.start({
             workerUrl,
             viewports,
+            gameContainer: this.options.gameContainer,
             scenesShown: this.scenesShown(),
             files: this.options.files,
             name: this.options.project.name,
@@ -236,7 +237,7 @@ export class ProjectRunner {
     }
 
     private editorSession(session: ProjectWorkerSession): EditorSession {
-        return {client: session.client, events: session.events, files: this.options.files, project: this.options.project, stackMapper: this.stackMapper, sceneFrames: session.sceneFrames};
+        return {client: session.client, events: session.events, files: this.options.files, project: this.options.project, stackMapper: this.stackMapper, sceneFrames: session.sceneFrames, audio: session.audio};
     }
 
     private notice(level: EditorNoticeLevel, text: string, stack?: string): void {

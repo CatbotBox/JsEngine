@@ -130,6 +130,7 @@ const MISSING_ADDED_REMOVED: readonly boolean[] = [false, true, false];
 const VISIBLE_SESSION: SessionVisibility = {visible: true};
 const HIDDEN_SESSION: SessionVisibility = {visible: false};
 const NO_QUERY = "";
+const UNTOUCHED_GAME_CONTAINER = {} as HTMLElement;
 
 interface ViewFrames {
     readonly game: number;
@@ -855,7 +856,7 @@ function removeCamerasFromStarterScene(folder: string): void {
 }
 
 function startEditorSession(project: BuiltProject, viewports: EditorViewports, visibility: SessionVisibility, name: string): Promise<ProjectWorkerSession> {
-    return ProjectWorkerSession.start({workerUrl: project.bundlePath, viewports, scenesShown: new Map(), files: project.files, name, search: NO_QUERY, visibility, onQuit: () => undefined});
+    return ProjectWorkerSession.start({workerUrl: project.bundlePath, viewports, gameContainer: UNTOUCHED_GAME_CONTAINER, scenesShown: new Map(), files: project.files, name, search: NO_QUERY, visibility, onQuit: () => undefined});
 }
 
 async function sessionWithin(starting: Promise<ProjectWorkerSession>, timeoutMs: number): Promise<ProjectWorkerSession | undefined> {

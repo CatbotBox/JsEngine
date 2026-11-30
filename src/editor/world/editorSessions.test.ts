@@ -346,9 +346,10 @@ describe("editor snapshots", () => {
     test("describeSchemas lists registered resources", async () => {
         const harnessed = editorWorld(() => undefined, {register: registerScoreboard});
         const resources = (await ask(harnessed, {op: "describeSchemas"})).resources;
-        expect(resources.map(resource => resource.typeName)).toEqual(["PhysicsSettings", "ActiveScene", "InputMap", "Scoreboard"]);
+        expect(resources.map(resource => resource.typeName)).toEqual(["PhysicsSettings", "ActiveScene", "InputMap", "AudioMixer", "Scoreboard"]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
-        expect(resources.filter(resource => resource.typeName !== "InputMap")).toEqual([
+        expect(resources.find(resource => resource.typeName === "AudioMixer")?.fields.map(field => [field.key, field.kind])).toEqual([["volume", "number"], ["muted", "boolean"], ["buses", "list"]]);
+        expect(resources.filter(resource => resource.typeName !== "InputMap" && resource.typeName !== "AudioMixer")).toEqual([
             {typeName: "PhysicsSettings", category: "Physics", fields: [
                 {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverSubsteps", kind: "integer", options: {min: 1}},
                 {key: "contactHertz", kind: "number", options: {min: 0}}, {key: "contactDampingRatio", kind: "number", options: {min: 0}},

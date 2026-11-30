@@ -1,3 +1,4 @@
+import type {AudioClip} from "@jsengine/engine/audio";
 import {Resource} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
@@ -122,6 +123,14 @@ export class SettingsMenuConfig {
     public resetConfirmPrefab: PrefabAsset | undefined = undefined;
 }
 
+export class SoundConfig {
+    public shoot: AudioClip | undefined = undefined;
+    public hit: AudioClip | undefined = undefined;
+    public bomb: AudioClip | undefined = undefined;
+    public waveStart: AudioClip | undefined = undefined;
+    public gameOver: AudioClip | undefined = undefined;
+}
+
 export class SwarmConfig extends Resource {
     public pilotName = "";
     public uiScale = 1;
@@ -137,4 +146,5 @@ export class SwarmConfig extends Resource {
     public waves = new WaveConfig();
     public hud = new SwarmHudConfig();
     public menu = new SettingsMenuConfig();
+    public sounds = new SoundConfig();
 }

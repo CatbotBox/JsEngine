@@ -7,6 +7,7 @@ const ALWAYS_EDITABLE = (): boolean => false;
 export function workspaceFieldServices(workspace: EditorWorkspace, rotations: RotationEulerCache, isReadOnly: () => boolean = ALWAYS_EDITABLE): FieldEditorServices {
     return {
         rotations,
+        audioClipPreview: workspace.clipPreview,
         entityChoices: () => workspace.entities,
         endGesture: coalesceKey => workspace.endGesture(coalesceKey),
         reportInvalid: message => workspace.notice("warn", message),
