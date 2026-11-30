@@ -4,13 +4,13 @@ import {Unchanged} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
-import type {SpriteAnimation} from "./spriteAnimation";
-import {clipFrameAt, isClipFinished, wrappedClipTimeMs} from "./spriteAnimationTiming";
+import {advanceFrameAnimator, FRAME_ANIMATION_PRIORITY, missingFrameTargetError, unknownClipError} from "./frameAnimator";
+import {SPRITE_ANIMATION_NOUN} from "./spriteAnimation";
 import {SpriteAnimator} from "./spriteAnimator";
 
-export const SPRITE_ANIMATION_PRIORITY = 200;
-
 const NO_STEP_MS = 0;
+const ANIMATOR_NAME = "SpriteAnimator";
+const FRAME_TARGET_NAME = "Sprite";
 
 interface AnimatedSpriteRow {
     readonly entity: Entity;
@@ -28,7 +28,7 @@ export class SpriteAnimationSystem extends System {
     private updateStepMs = NO_STEP_MS;
 
     override priority(): number {
-        return SPRITE_ANIMATION_PRIORITY;
+        return FRAME_ANIMATION_PRIORITY;
     }
 
     protected onCreate(): void {
@@ -50,16 +50,8 @@ export class SpriteAnimationSystem extends System {
         const animator = row.animator, animation = animator.animation;
         if (animation === undefined) return Unchanged;
         const clip = animation.clipNamed(animator.clip);
-        if (clip === undefined) this.throwUnknownClip(row.entity, animator.clip, animation);
-        const speed = animator.speed;
-        let timeMs = animator.timeMs;
-        if (animator.playing) timeMs += this.updateStepMs * speed;
-        timeMs = wrappedClipTimeMs(clip, timeMs);
-        animator.timeMs = timeMs;
-        if (isClipFinished(clip, timeMs, speed)) animator.playing = false;
-        const frame = clipFrameAt(clip, timeMs);
-        animator.frame = frame;
-        const image = clip.frames[frame];
+        if (clip === undefined) throw unknownClipError(entityLabel(this.world, row.entity), animator.clip, SPRITE_ANIMATION_NOUN, animation);
+        const image = clip.frames[advanceFrameAnimator(animator, clip, this.updateStepMs)];
         const sprite = row.sprite;
         if (sprite.image === image) return Unchanged;
         sprite.image = image;
@@ -67,14 +59,8 @@ export class SpriteAnimationSystem extends System {
     };
 
     private readonly throwMissingSprite = (row: UnspritedAnimatorRow): never => {
-        throw new Error(`${entityLabel(this.world, row.entity)} has SpriteAnimator but no Sprite to show its frames: add a Sprite`);
+        throw missingFrameTargetError(entityLabel(this.world, row.entity), ANIMATOR_NAME, FRAME_TARGET_NAME);
     };
-
-    private throwUnknownClip(entity: Entity, clipName: string, animation: SpriteAnimation): never {
-        const source = animation.sourcePath === undefined ? "an unsaved sprite animation" : `the sprite animation "${animation.sourcePath}"`;
-        const clipNames = animation.clipNames.map(name => `"${name}"`).join(", ");
-        throw new Error(`${entityLabel(this.world, entity)} plays the clip "${clipName}", which ${source} does not have; its clips are ${clipNames}`);
-    }
 }
 
 export const SPRITE_ANIMATION_SYSTEMS: readonly SystemCtor<System>[] = [SpriteAnimationSystem];

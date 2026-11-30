@@ -8,7 +8,8 @@ import {Sprite} from "../rendering/2d/sprite";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {LoopMode} from "./loopMode";
 import {SpriteAnimation, SpriteAnimationClip} from "./spriteAnimation";
-import {SPRITE_ANIMATION_PRIORITY, SPRITE_ANIMATION_SYSTEMS} from "./spriteAnimationSystem";
+import {FRAME_ANIMATION_PRIORITY} from "./frameAnimator";
+import {SPRITE_ANIMATION_SYSTEMS} from "./spriteAnimationSystem";
 import {SpriteAnimator} from "./spriteAnimator";
 
 const FIRST = SpriteImage.solid(1, 1, 0xFF0000);
@@ -73,7 +74,7 @@ describe("SpriteAnimation", () => {
 describe("SpriteAnimationSystem", () => {
     test("runs in the root group after physics and before rendering", () => {
         const world = newWorld();
-        expect(SPRITE_ANIMATION_PRIORITY).toBe(200);
+        expect(FRAME_ANIMATION_PRIORITY).toBe(200);
         expect(world.rootSystemGroup!.systems.includes(world.tryGetSystem(SPRITE_ANIMATION_SYSTEMS[0])!)).toBe(true);
     });
 
