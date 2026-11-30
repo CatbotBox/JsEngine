@@ -1,6 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {Ease} from "../animation/easing";
+import {LoopMode} from "../animation/loopMode";
+import {TweenEnd} from "../animation/tweenEnd";
+import {TweenPosition} from "../animation/tweenPosition";
+import {TweenRotation} from "../animation/tweenRotation";
+import {TweenScale} from "../animation/tweenScale";
 import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
 import type {Entity} from "../core";
 import {Vec, Vec3, Vec4} from "../math/types/vec";
@@ -161,6 +167,23 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
         new LocalPosition(10, -2, 3), rootRotation, new LocalScale(2, 3, 4), new LocalToWorld(), camera, fieldOfView, offset, panCamera, flyCamera,
         new PhysicsBody(), new SphereCollider(1.25), new Sleeping(),
     ]);
+    const tweenPosition = new TweenPosition();
+    Vec.copy(tweenPosition.to, Vec3.alloc(4, 5, 6));
+    tweenPosition.ease = Ease.BackOut;
+    tweenPosition.loop = LoopMode.PingPong;
+    tweenPosition.elapsedMs = 120;
+    const tweenScale = new TweenScale();
+    tweenScale.fromCurrent = false;
+    Vec.copy(tweenScale.from, Vec3.alloc(0.5, 0.5, 0.5));
+    tweenScale.delayMs = 250;
+    tweenScale.speed = 2;
+    tweenScale.onComplete = TweenEnd.Keep;
+    const tweenRotation = new TweenRotation();
+    Vec.copy(tweenRotation.to, Quaternions.eulerToQuat(Vec3.alloc(0, 0, 0.5)));
+    tweenRotation.durationMs = 800;
+    tweenRotation.onComplete = TweenEnd.DestroyEntity;
+    tweenRotation.finished = true;
+    em.addComponents(root, [tweenPosition, tweenScale, tweenRotation]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);
     sprite.opacity = 0.5;

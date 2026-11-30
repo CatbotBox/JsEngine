@@ -11,6 +11,7 @@ import * as pixels2d from "../../backends/pixels/2d";
 import * as pixels3d from "../../backends/pixels/3d";
 import {PIXELS_SCHEMAS} from "../../backends/pixels/pixelsComponentSchemas";
 import {PIXELS_PASS_LISTS} from "../../backends/pixels/pixelsStandardPasses";
+import * as animation from "../../engine/animation";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
@@ -85,6 +86,7 @@ interface SystemListRule {
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
@@ -125,6 +127,7 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 ];
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
@@ -164,6 +167,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
+    },
+    {
+        systems: animation.TWEEN_POSITION_SYSTEMS,
+        broughtBy: [animation.TWEEN_POSITION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SCALE_SYSTEMS,
+        broughtBy: [animation.TWEEN_SCALE_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_ROTATION_SYSTEMS,
+        broughtBy: [animation.TWEEN_ROTATION_SCHEMA_ENTRY],
     },
 ];
 
