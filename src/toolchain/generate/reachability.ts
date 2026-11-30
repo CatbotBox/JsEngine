@@ -40,6 +40,7 @@ interface NamedType {
 type JsonObject = {readonly [key: string]: unknown};
 
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
+const NO_CLASS_NAMES: readonly string[] = [];
 
 function isJsonObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -95,15 +96,18 @@ class ReachabilityAnalysis {
         for (const named of this.dataTypeNames()) this.addDataName(named);
         for (const binding of this.sources.manifest?.resources ?? []) this.names.add(binding.type);
         for (const name of this.sources.manifest?.keep ?? []) this.addKeptName(name);
-        for (const name of this.codeClassNames()) this.addCodeClassName(name);
+        const codeClassNames: ReadonlySet<string> = this.codeClassNames();
+        for (const name of codeClassNames) this.addCodeClassName(name);
         for (const kind of this.summary.assetKinds) this.names.add(kind);
         if (this.summary.hasOwnSchemaClasses) this.addEveryEngineAssetKind();
         this.closeOverAssetKinds();
         const names: ReadonlySet<string> = this.names;
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
+        const isBrought = (list: CatalogSystemList) =>
+            list.broughtBy.some(name => names.has(name)) || (list.broughtByClasses ?? NO_CLASS_NAMES).some(name => codeClassNames.has(name));
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
-            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(list => list.broughtBy.some(name => names.has(name))),
+            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(isBrought),
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
             hostSchemas: kind => BACKEND_CATALOG[kind].hostSchemas.filter(isReachable),

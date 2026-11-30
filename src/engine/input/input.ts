@@ -390,6 +390,10 @@ export class Input extends Resource implements InputEventSink {
             case "paste":
             case "clipboard":
             case "composition":
+            case "gamepadConnected":
+            case "gamepadDisconnected":
+            case "gamepadButton":
+            case "gamepadAxis":
                 this.frameEvents.push(event);
                 break;
         }
