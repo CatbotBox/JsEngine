@@ -211,6 +211,10 @@ describe("reachable engine system lists", () => {
         expect(gamepadListed({[SCENE_FILE]: sceneWithResource("GamepadSettings")})).toBe(true);
     });
 
+    test("a GamepadLayouts data asset brings the gamepad systems", () => {
+        expect(gamepadListed({[DATA_ASSET_FILE]: dataAssetOf("GamepadLayouts")})).toBe(true);
+    });
+
     test("a project naming neither Gamepads nor GamepadSettings gets no gamepad systems", () => {
         const code = `import {Input, Key} from "@jsengine/engine/input";\nexport const KEYS = [Input, Key.Space];\n`;
         expect(gamepadListed({[SCENE_FILE]: sceneNaming("Camera"), [CODE_FILE]: code})).toBe(false);

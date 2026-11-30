@@ -24,8 +24,8 @@ export interface GamepadNavigator {
 
 export interface GamepadWindow {
     readonly navigator: GamepadNavigator;
-    requestAnimationFrame(callback: () => void): number;
-    cancelAnimationFrame(handle: number): void;
+    setTimeout(callback: () => void, delayMs: number): number;
+    clearTimeout(handle: number): void;
 }
 
 export interface GamepadInputEventMap {
@@ -43,6 +43,7 @@ export interface GamepadInputOptions {
     readonly sink: InputEventSink;
     readonly windowOf: () => GamepadWindow;
     readonly focused: boolean;
+    readonly pollIntervalMs?: number;
 }
 
 export interface GamepadPageDocument {
@@ -63,6 +64,9 @@ export interface GamepadPageFeature {
     install(context: GamepadPageContext): () => void;
 }
 
+const HTML_NESTED_TIMER_MINIMUM_DELAY_MS = 4;
+export const DEFAULT_GAMEPAD_POLL_INTERVAL_MS = HTML_NESTED_TIMER_MINIMUM_DELAY_MS;
+
 const CAPTURE: DomListenerOptions = {capture: true};
 const STANDARD_MAPPING = "standard";
 const BUTTON_VALUE_EPSILON_FRACTION = 0.01;
@@ -75,6 +79,11 @@ const CENTERED_AXIS_VALUE = 0;
 const NON_FINITE_VALUE_REPLACEMENT = 0;
 const FLAG_SET = 1;
 const FLAG_CLEAR = 0;
+
+function pollIntervalMsOf(requestedMs: number | undefined): number {
+    if (requestedMs === undefined || !Number.isFinite(requestedMs) || requestedMs < DEFAULT_GAMEPAD_POLL_INTERVAL_MS) return DEFAULT_GAMEPAD_POLL_INTERVAL_MS;
+    return requestedMs;
+}
 
 function clampedValue(value: number, min: number, max: number): number {
     if (!Number.isFinite(value)) return NON_FINITE_VALUE_REPLACEMENT;
@@ -98,58 +107,60 @@ class SentPadState {
 class GamepadInput {
     private readonly sentPads: (SentPadState | undefined)[] = [];
     private focused: boolean;
-    private frameWindow: GamepadWindow | undefined;
-    private frameHandle = 0;
+    private readonly pollIntervalMs: number;
+    private pollWindow: GamepadWindow | undefined;
+    private pollHandle = 0;
 
     public constructor(private readonly target: GamepadInputTarget, private readonly options: GamepadInputOptions) {
         this.focused = options.focused;
+        this.pollIntervalMs = pollIntervalMsOf(options.pollIntervalMs);
     }
 
     public install(): void {
         this.target.addEventListener("focusin", this.onFocusIn, CAPTURE);
         this.target.addEventListener("focusout", this.onFocusOut, CAPTURE);
-        if (this.focused) this.scheduleFrame();
+        if (this.focused) this.schedulePoll();
     }
 
     public uninstall(): void {
         this.target.removeEventListener("focusin", this.onFocusIn, CAPTURE);
         this.target.removeEventListener("focusout", this.onFocusOut, CAPTURE);
-        this.cancelFrame();
+        this.cancelPoll();
     }
 
     private readonly onFocusIn = (event: DomFocusEvent): void => {
         if (this.movesWithinTarget(event) || this.focused) return;
         this.focused = true;
-        this.scheduleFrame();
+        this.schedulePoll();
     };
 
     private readonly onFocusOut = (event: DomFocusEvent): void => {
         if (this.movesWithinTarget(event) || !this.focused) return;
         this.focused = false;
-        this.cancelFrame();
+        this.cancelPoll();
         for (let pad = 0; pad < this.sentPads.length; pad++) this.sentPads[pad]?.markReleased();
     };
 
-    private readonly onFrame = (): void => {
-        const polledWindow = this.frameWindow;
-        this.frameWindow = undefined;
+    private readonly onPollTimer = (): void => {
+        const polledWindow = this.pollWindow;
+        this.pollWindow = undefined;
         if (polledWindow === undefined) return;
-        this.scheduleFrame();
+        this.schedulePoll();
         this.poll(polledWindow);
     };
 
-    private scheduleFrame(): void {
-        if (this.frameWindow !== undefined) return;
+    private schedulePoll(): void {
+        if (this.pollWindow !== undefined) return;
         const schedulingWindow = this.options.windowOf();
-        this.frameWindow = schedulingWindow;
-        this.frameHandle = schedulingWindow.requestAnimationFrame(this.onFrame);
+        this.pollWindow = schedulingWindow;
+        this.pollHandle = schedulingWindow.setTimeout(this.onPollTimer, this.pollIntervalMs);
     }
 
-    private cancelFrame(): void {
-        const schedulingWindow = this.frameWindow;
+    private cancelPoll(): void {
+        const schedulingWindow = this.pollWindow;
         if (schedulingWindow === undefined) return;
-        this.frameWindow = undefined;
-        schedulingWindow.cancelAnimationFrame(this.frameHandle);
+        this.pollWindow = undefined;
+        schedulingWindow.clearTimeout(this.pollHandle);
     }
 
     private poll(polledWindow: GamepadWindow): void {

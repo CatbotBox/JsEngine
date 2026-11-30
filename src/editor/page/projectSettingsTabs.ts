@@ -47,6 +47,8 @@ import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput
 
 export type ProjectSettingsTabName = "manifest" | "inputMap" | "render";
 
+export type UncapturedInputReason = "noEngineName" | "padWithoutStandardLayout";
+
 export interface GamepadInputInstallOptions {
     readonly sink: InputEventSink;
     readonly windowOf: () => Window;
@@ -103,6 +105,11 @@ const LISTEN_TEXT = "Listen…";
 const LISTEN_TITLE = "Press the key, chord or pad button, or push the pad stick, to bind";
 const LISTENING_TEXT = "Press a key or pad button… (click to cancel)";
 const UNNAMED_KEY_TEXT = "That key or pad button has no engine name; pick it from the list instead";
+const PAD_WITHOUT_STANDARD_LAYOUT_TEXT = "That pad has no standard layout, so its buttons and sticks have no engine names here; pick the binding from the list instead";
+const UNCAPTURED_INPUT_TEXT: Readonly<Record<UncapturedInputReason, string>> = {
+    noEngineName: UNNAMED_KEY_TEXT,
+    padWithoutStandardLayout: PAD_WITHOUT_STANDARD_LAYOUT_TEXT,
+};
 const ADD_KEY_TEXT = "Add key…";
 const ADD_BUTTON_TEXT = "Add mouse button…";
 const ADD_PAD_BUTTON_TEXT = "Add pad button…";
@@ -297,8 +304,9 @@ export function buildRenderTab(context: ProjectSettingsTabContext): ProjectSetti
     return {element, showState: () => slots.show(model.manifestCheck()?.problems ?? new Map())};
 }
 
-export function padCaptureSink(captured: (binding: InputBinding) => void, unnamed: () => void): InputEventSink {
+export function padCaptureSink(captured: (binding: InputBinding) => void, uncaptured: (reason: UncapturedInputReason) => void): InputEventSink {
     const unarmedPads = new Set<number>();
+    const padsWithoutStandardLayout = new Set<number>();
     let done = false;
     const finish = (binding: InputBinding): void => {
         done = true;
@@ -307,22 +315,35 @@ export function padCaptureSink(captured: (binding: InputBinding) => void, unname
     return {
         enqueue: (event: InputEvent): void => {
             if (done) return;
+            if (event.type === "gamepadDisconnected") {
+                padsWithoutStandardLayout.delete(event.pad);
+                return;
+            }
             if (event.type === "gamepadConnected") {
+                if (event.standardMapping) padsWithoutStandardLayout.delete(event.pad);
+                else padsWithoutStandardLayout.add(event.pad);
                 unarmedPads.add(event.pad);
                 queueMicrotask(() => unarmedPads.delete(event.pad));
                 return;
             }
             if (event.type !== "gamepadButton" && event.type !== "gamepadAxis") return;
             if (unarmedPads.has(event.pad)) return;
+            const withoutStandardLayout = padsWithoutStandardLayout.has(event.pad);
             if (event.type === "gamepadButton") {
                 if (!event.pressed) return;
+                if (withoutStandardLayout) {
+                    uncaptured("padWithoutStandardLayout");
+                    return;
+                }
                 const binding = bindingOfPadButton(event.button);
-                if (binding === undefined) unnamed();
+                if (binding === undefined) uncaptured("noEngineName");
                 else finish(binding);
                 return;
             }
             const binding = bindingOfPadAxis(event.axis, event.value);
-            if (binding !== undefined) finish(binding);
+            if (binding === undefined) return;
+            if (withoutStandardLayout) uncaptured("padWithoutStandardLayout");
+            else finish(binding);
         },
     };
 }
@@ -335,7 +356,7 @@ export class BindingListener {
         return this.stop !== undefined && this.actionIndex === index;
     }
 
-    public start(index: number, target: HTMLElement, keyOfEvent: (event: KeyboardEvent) => Key | undefined, captured: (binding: InputBinding) => void, unnamed: () => void, installGamepadInput?: GamepadInputInstaller): void {
+    public start(index: number, target: HTMLElement, keyOfEvent: (event: KeyboardEvent) => Key | undefined, captured: (binding: InputBinding) => void, uncaptured: (reason: UncapturedInputReason) => void, installGamepadInput?: GamepadInputInstaller): void {
         this.cancel();
         this.actionIndex = index;
         let heldModifier: Key | undefined;
@@ -346,7 +367,7 @@ export class BindingListener {
         const finish = (key: Key, event: KeyboardEvent, withModifiers: boolean): void => {
             const binding = bindingOfCapturedKey({key, ctrl: withModifiers && event.ctrlKey, alt: withModifiers && event.altKey, shift: withModifiers && event.shiftKey, meta: withModifiers && event.metaKey});
             if (binding === undefined) {
-                unnamed();
+                uncaptured("noEngineName");
                 return;
             }
             capture(binding);
@@ -356,7 +377,7 @@ export class BindingListener {
             event.stopPropagation();
             const key = keyOfEvent(event);
             if (key === undefined) {
-                unnamed();
+                uncaptured("noEngineName");
                 return;
             }
             if (isModifierKey(key)) {
@@ -374,7 +395,7 @@ export class BindingListener {
         target.addEventListener("keydown", onKeyDown, CAPTURE);
         target.addEventListener("keyup", onKeyUp, CAPTURE);
         const uninstallGamepadInput = installGamepadInput?.(target, {
-            sink: padCaptureSink(capture, unnamed),
+            sink: padCaptureSink(capture, uncaptured),
             windowOf: () => target.ownerDocument.defaultView ?? window,
             focused: isFocusWithin(target),
         });
@@ -476,8 +497,8 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
                     return;
                 }
                 listen.textContent = LISTENING_TEXT;
-                keyListener.start(index, element, keyOfEvent, binding => structural(current => withBinding(current, index, binding), index), () => {
-                    listen.textContent = UNNAMED_KEY_TEXT;
+                keyListener.start(index, element, keyOfEvent, binding => structural(current => withBinding(current, index, binding), index), reason => {
+                    listen.textContent = UNCAPTURED_INPUT_TEXT[reason];
                 }, context.installGamepadInput);
             }});
             controls.append(listen);

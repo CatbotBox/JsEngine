@@ -9,9 +9,11 @@ import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadInputSystem} from "./gamepadInputSystem";
 import {ANY_PAD, Gamepads} from "./gamepads";
+import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings} from "./gamepadSettings";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
 import {Input} from "./input";
+import {inputMapOf, resolveInputActions} from "./inputMap";
 import type {
     GamepadAxisEvent,
     GamepadButtonEvent,
@@ -36,6 +38,21 @@ const OUT_OF_RANGE_BUTTON: number = 200;
 const OUT_OF_RANGE_PAD = 99;
 const NEGATIVE_PAD = -7;
 const DIGITS = 5;
+const NOT_STANDARD_MAPPING = false;
+const INVERTED = true;
+const NOT_INVERTED = false;
+const NO_LAYOUTS_RESOURCE = undefined;
+const RAW_PAD_ID = "Generic USB Joystick";
+const OTHER_RAW_PAD_ID = "Acme Arcade Stick";
+const RAW_BUTTON_0 = 0 as GamepadButton;
+const RAW_BUTTON_2 = 2 as GamepadButton;
+const RAW_BUTTON_3 = 3 as GamepadButton;
+const RAW_BUTTON_5 = 5 as GamepadButton;
+const RAW_AXIS_0 = 0 as GamepadAxis;
+const RAW_AXIS_1 = 1 as GamepadAxis;
+const RAW_AXIS_3 = 3 as GamepadAxis;
+const PUSHED = 0.75;
+const HALF_PUSHED = 0.5;
 
 function connected(pad: number, id: string = PAD_ID): GamepadConnectedEvent {
     return {type: "gamepadConnected", pad, id, standardMapping: STANDARD_MAPPING};
@@ -58,7 +75,51 @@ function axis(pad: number, which: GamepadAxis, value: number): GamepadAxisEvent 
 }
 
 function frame(pads: Gamepads, settings: GamepadSettings, ...events: InputEvent[]): void {
-    pads.beginFrame(events, settings);
+    pads.beginFrame(events, settings, NO_LAYOUTS_RESOURCE);
+}
+
+function layoutFrame(pads: Gamepads, layouts: GamepadLayouts, ...events: InputEvent[]): void {
+    pads.beginFrame(events, new GamepadSettings(), layouts);
+}
+
+function rawConnected(pad: number, id: string = RAW_PAD_ID): GamepadConnectedEvent {
+    return {type: "gamepadConnected", pad, id, standardMapping: NOT_STANDARD_MAPPING};
+}
+
+function layoutButton(button: GamepadButton, raw: number): GamepadLayoutButton {
+    const entry = new GamepadLayoutButton();
+    entry.button = button;
+    entry.raw = raw;
+    return entry;
+}
+
+function layoutAxis(which: GamepadAxis, raw: number, inverted: boolean): GamepadLayoutAxis {
+    const entry = new GamepadLayoutAxis();
+    entry.axis = which;
+    entry.raw = raw;
+    entry.inverted = inverted;
+    return entry;
+}
+
+function layoutOf(idContains: string, buttons: GamepadLayoutButton[], axes: GamepadLayoutAxis[] = []): GamepadLayout {
+    const layout = new GamepadLayout();
+    layout.idContains = idContains;
+    layout.buttons = buttons;
+    layout.axes = axes;
+    return layout;
+}
+
+function layoutsOf(...layouts: GamepadLayout[]): GamepadLayouts {
+    const resource = new GamepadLayouts();
+    resource.layouts = layouts;
+    return resource;
+}
+
+function genericUsbLayouts(): GamepadLayouts {
+    return layoutsOf(layoutOf("generic usb", [layoutButton(GamepadButton.South, RAW_BUTTON_2), layoutButton(GamepadButton.East, RAW_BUTTON_5)], [
+        layoutAxis(GamepadAxis.LeftY, RAW_AXIS_1, INVERTED),
+        layoutAxis(GamepadAxis.LeftX, RAW_AXIS_3, NOT_INVERTED),
+    ]));
 }
 
 function transitions(pads: Gamepads, pad: number, button: GamepadButton): boolean[] {
@@ -357,5 +418,103 @@ describe("GamepadInputSystem", () => {
         input.enqueue(press(PAD_0, GamepadButton.LeftTrigger, 0.75));
         root.update();
         expect(world.resources.getOrCreate(Gamepads).buttonValue(PAD_0, GamepadButton.LeftTrigger)).toBe(0.5);
+    });
+});
+
+describe("Gamepads layouts", () => {
+    test("a matching layout remaps a non-standard pad's buttons and axes, negating inverted axes, and keeps its id", () => {
+        const pads = new Gamepads();
+        const layouts = genericUsbLayouts();
+        layoutFrame(pads, layouts, rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2), press(PAD_0, RAW_BUTTON_5, HALF_PUSHED), axis(PAD_0, RAW_AXIS_1, PUSHED), axis(PAD_0, RAW_AXIS_3, -HALF_PUSHED));
+        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([true, true, false]);
+        expect([pads.buttonHeld(PAD_0, GamepadButton.East), pads.buttonHeld(PAD_0, GamepadButton.West), pads.buttonHeld(ANY_PAD, GamepadButton.South)]).toEqual([true, false, true]);
+        expect([pads.buttonValue(PAD_0, GamepadButton.East) > 0, pads.buttonValue(PAD_0, GamepadButton.West)]).toEqual([true, 0]);
+        expect([pads.rawAxis(PAD_0, GamepadAxis.LeftY), pads.rawAxis(PAD_0, GamepadAxis.LeftX), pads.rawAxis(PAD_0, GamepadAxis.RightY)]).toEqual([-PUSHED, -HALF_PUSHED, 0]);
+        expect(pads.idOrUndefined(PAD_0)).toBe(RAW_PAD_ID);
+        layoutFrame(pads, layouts, release(PAD_0, RAW_BUTTON_2));
+        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, true]);
+    });
+
+    test("raw buttons and axes the layout does not list are dropped instead of aliasing standard ones", () => {
+        const pads = new Gamepads();
+        layoutFrame(pads, genericUsbLayouts(), rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_0), press(PAD_0, RAW_BUTTON_3), axis(PAD_0, RAW_AXIS_0, PUSHED));
+        expect([pads.buttonHeld(PAD_0, GamepadButton.South), pads.buttonHeld(PAD_0, GamepadButton.North), pads.buttonValue(PAD_0, GamepadButton.South)]).toEqual([false, false, 0]);
+        expect(pads.rawAxis(PAD_0, GamepadAxis.LeftX)).toBe(0);
+    });
+
+    test("a pad with the standard mapping ignores layouts, even when its id matches", () => {
+        const pads = new Gamepads();
+        layoutFrame(pads, genericUsbLayouts(), connected(PAD_0, RAW_PAD_ID), press(PAD_0, RAW_BUTTON_2), axis(PAD_0, RAW_AXIS_1, PUSHED));
+        expect([pads.buttonHeld(PAD_0, GamepadButton.West), pads.buttonHeld(PAD_0, GamepadButton.South), pads.rawAxis(PAD_0, GamepadAxis.LeftY)]).toEqual([true, false, PUSHED]);
+        expect(pads.hasLayout(PAD_0)).toBe(false);
+    });
+
+    test("a layout whose idContains is empty or not in the pad's id does not apply", () => {
+        const pads = new Gamepads();
+        const layouts = layoutsOf(layoutOf("", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]), layoutOf("Acme", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]));
+        layoutFrame(pads, layouts, rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2));
+        expect([pads.hasLayout(PAD_0), pads.buttonHeld(PAD_0, GamepadButton.West), pads.buttonHeld(PAD_0, GamepadButton.South)]).toEqual([false, true, false]);
+    });
+
+    test("the first layout whose idContains matches wins", () => {
+        const pads = new Gamepads();
+        const layouts = layoutsOf(
+            layoutOf("Acme", [layoutButton(GamepadButton.North, RAW_BUTTON_2)]),
+            layoutOf("GENERIC", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]),
+            layoutOf("USB", [layoutButton(GamepadButton.East, RAW_BUTTON_2), layoutButton(GamepadButton.West, RAW_BUTTON_3)]),
+        );
+        layoutFrame(pads, layouts, rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2), press(PAD_0, RAW_BUTTON_3));
+        expect([GamepadButton.South, GamepadButton.North, GamepadButton.East, GamepadButton.West].map(button => pads.buttonHeld(PAD_0, button))).toEqual([true, false, false, false]);
+    });
+
+    test("hasLayout is true only for a connected pad a layout applies to, and false for ANY_PAD", () => {
+        const pads = new Gamepads();
+        const layouts = genericUsbLayouts();
+        layoutFrame(pads, layouts, rawConnected(PAD_0), rawConnected(PAD_1, OTHER_RAW_PAD_ID), connected(PAD_2));
+        expect([pads.hasLayout(PAD_0), pads.hasLayout(PAD_1), pads.hasLayout(PAD_2), pads.hasLayout(ANY_PAD), pads.hasLayout(UNCONNECTED_PAD)]).toEqual([true, false, false, false, false]);
+        layoutFrame(pads, layouts, disconnected(PAD_0));
+        expect(pads.hasLayout(PAD_0)).toBe(false);
+    });
+
+    test("replacing the layouts array releases and zeroes connected non-standard pads, then applies the new layouts; editing it in place does not", () => {
+        const pads = new Gamepads();
+        const layouts = genericUsbLayouts();
+        layoutFrame(pads, layouts, rawConnected(PAD_0), connected(PAD_1), press(PAD_0, RAW_BUTTON_2), axis(PAD_0, RAW_AXIS_1, PUSHED), press(PAD_1, GamepadButton.South));
+        layouts.layouts.unshift(layoutOf("generic", [layoutButton(GamepadButton.North, RAW_BUTTON_2)]));
+        layoutFrame(pads, layouts);
+        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, true, false]);
+        layouts.layouts = [layoutOf("generic", [layoutButton(GamepadButton.North, RAW_BUTTON_2)])];
+        layoutFrame(pads, layouts);
+        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, true]);
+        expect(transitions(pads, PAD_1, GamepadButton.South)).toEqual([false, true, false]);
+        expect([pads.rawAxis(PAD_0, GamepadAxis.LeftY), pads.connected(PAD_0), pads.hasLayout(PAD_0)]).toEqual([0, true, true]);
+        layoutFrame(pads, layouts, press(PAD_0, RAW_BUTTON_2));
+        expect([pads.buttonHeld(PAD_0, GamepadButton.North), pads.buttonHeld(PAD_0, GamepadButton.South)]).toEqual([true, false]);
+    });
+
+    test("losing the layouts resource re-resolves too: the pad's raw indices pass through again", () => {
+        const pads = new Gamepads();
+        layoutFrame(pads, genericUsbLayouts(), rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2));
+        frame(pads, new GamepadSettings());
+        expect([pads.hasLayout(PAD_0), pads.buttonReleased(PAD_0, GamepadButton.South)]).toEqual([false, true]);
+        frame(pads, new GamepadSettings(), press(PAD_0, RAW_BUTTON_2));
+        expect(pads.buttonHeld(PAD_0, GamepadButton.West)).toBe(true);
+    });
+
+    test("an InputMap action bound to South presses and releases through a layout in a World running GAMEPAD_SYSTEMS", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        world.resources.insert(inputMapOf({jump: {gamepadButtons: [GamepadButton.South]}}));
+        world.resources.insert(genericUsbLayouts());
+        createSystems(world, GAMEPAD_SYSTEMS);
+        const actions = resolveInputActions(world, {jump: "jump"});
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const input = world.resources.get(Input);
+        input.enqueue(rawConnected(PAD_0));
+        input.enqueue(press(PAD_0, RAW_BUTTON_2));
+        root.update();
+        expect([input.actionPressed(actions.jump), input.actionHeld(actions.jump)]).toEqual([true, true]);
+        input.enqueue(release(PAD_0, RAW_BUTTON_2));
+        root.update();
+        expect([input.actionHeld(actions.jump), input.actionReleased(actions.jump)]).toEqual([false, true]);
     });
 });

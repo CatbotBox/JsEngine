@@ -42,9 +42,10 @@ export type {
     TextTypedEvent,
     WheelScrollEvent,
 } from "./inputEvent"
-export {GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY} from "./schemas"
+export {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY} from "./schemas"
 export {ANY_PAD, Gamepads} from "./gamepads"
 export {GamepadSettings} from "./gamepadSettings"
+export {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts"
 export {GamepadButton} from "./gamepadButton"
 export {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis"
 export {GamepadInputSystem} from "./gamepadInputSystem"
