@@ -6,8 +6,10 @@ import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
 import {UiHitTest} from "./uiHitTest";
-import {UiHost} from "./uiHost";
+import {lowestInputRootSlot} from "./uiInputRoots";
+import {UiHost, UiPointerShapeHooks} from "./uiHost";
 import {UiImage} from "./uiImage";
 import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
 import type {UiPointerShape} from "./uiPointerShape";
@@ -98,6 +100,7 @@ export class UiPointerSystem extends System {
     private _pointerDowns: UiPointerDowns | undefined;
     private _tree: UiTreeIndex | undefined;
     private _snapping: UiScaleSnapping | undefined;
+    private _trap: Entity = NULL_ENTITY;
     private _clockMs = 0;
     private _claimed = false;
     private _gameOwnedThisFrame = false;
@@ -162,6 +165,7 @@ export class UiPointerSystem extends System {
     override onEnable(): void {
         this._gatheredVersion = NEVER_GATHERED;
         this._statesDirty = true;
+        this._trap = NULL_ENTITY;
         this._hoverNode = NO_HIT;
         this._hoverOnScrollbar = false;
         this._hoverOrigin = NULL_ENTITY;
@@ -189,7 +193,10 @@ export class UiPointerSystem extends System {
         this._clockMs += this.world.time.deltaTimeMs;
         this._claimed = false;
         this._gameOwnedThisFrame = this._owner === "game";
-        if (this.refreshNodes() && this._pointerKnown) this.rehover();
+        const trap = resources.tryGet(UiFocus)?.trap ?? NULL_ENTITY;
+        const trapMoved = trap !== this._trap;
+        this._trap = trap;
+        if ((this.refreshNodes() || trapMoved) && this._pointerKnown) this.rehover();
         this.applyInput(input);
         if (this._dragOverStale) this.dragTo();
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
@@ -223,6 +230,9 @@ export class UiPointerSystem extends System {
     private hoveredPointerShape(): UiPointerShape {
         const tree = this._tree;
         if (tree === undefined || this._hoverOnScrollbar) return DEFAULT_POINTER_SHAPE;
+        const scale = this._hoverScale;
+        const hooked = this.world.resources.tryGet(UiPointerShapeHooks)?.splitters?.shapeAt(this._hoverOrigin, this._pointerX / scale, this._pointerY / scale);
+        if (hooked !== undefined) return hooked;
         const nodes = this._pointerNodes;
         const node = nodes.acceptor(tree, this._hoverNode, POINTER_NODE_DECLARES_CLICK);
         if (node === NO_HIT) return DEFAULT_POINTER_SHAPE;
@@ -305,13 +315,14 @@ export class UiPointerSystem extends System {
         next.length = 0;
         nextEntered.length = 0;
         nextNodes.length = 0;
-        const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY);
+        const trap = this._trap;
+        const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY, lowestInputRootSlot(tree, trap));
         let scale = this._hoverScale;
-        let claiming = false;
+        let claiming = trap !== NULL_ENTITY;
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
             scale = tree.rootScales[nodes.hitRoot];
-            claiming = tree.rootBlocksGameInput[nodes.hitRoot];
+            if (tree.rootBlocksGameInput[nodes.hitRoot]) claiming = true;
             for (let node = hit; node !== NO_PARENT_INDEX; node = parentIndex[node]) {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
                 next.push(tree.entities[node]);
@@ -323,7 +334,7 @@ export class UiPointerSystem extends System {
         }
         this._hoverNode = hit;
         this._hoverOnScrollbar = hit !== NO_HIT && nodes.hitScrollbar;
-        this._hoverOrigin = hit === NO_HIT ? NULL_ENTITY : tree!.entities[hit];
+        this._hoverOrigin = hit === NO_HIT ? trap : tree!.entities[hit];
         this._overClaimingUi = claiming;
         this.diffHoverPaths(scale);
         this._hoverScale = scale;

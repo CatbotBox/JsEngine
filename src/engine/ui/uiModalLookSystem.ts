@@ -19,7 +19,7 @@ const CENTERED = "center";
 
 function applyBackdrop(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, box: UiBox, layout: UiLayout, sortOrder: UiSortOrder, hitTest: UiHitTest): boolean {
     let changed = false;
-    const backdrop = resolvedColor(modal.backdrop, style.backdrop);
+    const backdrop = modal.backdropFromTheme ? resolvedColor(modal.backdrop, style.backdrop) : modal.backdrop;
     if (box.background !== backdrop) {
         box.background = backdrop;
         changed = true;

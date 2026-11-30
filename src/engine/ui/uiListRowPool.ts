@@ -19,6 +19,7 @@ export class UiListRowPool {
     public first = 0;
     public rowHeight = NO_ROW_HEIGHT;
     public selected: readonly number[] = NO_LIST_ROWS;
+    public checkedSelected: readonly number[] | undefined = undefined;
     public cursor = NO_ROW_INDEX;
     public focused = false;
     public placing = false;
@@ -63,6 +64,12 @@ export class UiListRowPool {
     public add(row: Entity): void {
         this.slotOf.set(row, this.rows.length);
         this.rows.push(row);
+    }
+
+    public truncate(kept: number): void {
+        for (let slot = kept; slot < this.rows.length; slot++) this.slotOf.delete(this.rows[slot]);
+        this.rows.length = kept;
+        this._placedLive = Math.min(this._placedLive, kept);
     }
 
     public clear(): void {

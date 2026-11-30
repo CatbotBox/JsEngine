@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import type {UiPopupPlacement} from "./uiPopup";
-import {placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {isClippedAway, placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {UiRect} from "./uiRect";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 20;
@@ -84,5 +85,22 @@ describe("placePopupRightOf", () => {
         const wide = 20;
         expect(rightOf(anchorAt(14, 4), wide)).toEqual([SCREEN_WIDTH - wide, 4]);
         expect(rightOf(anchorAt(17, 4), wide)).toEqual([0, 4]);
+    });
+});
+
+describe("isClippedAway", () => {
+    function rectIn(x: number, y: number, width: number, height: number): UiRect {
+        return Object.assign(new UiRect(), {x, y, width, height, clipLeft: 0, clipTop: 0, clipRight: SCREEN_WIDTH, clipBottom: SCREEN_HEIGHT});
+    }
+
+    test("a box is clipped away only when no part of it is inside its clip", () => {
+        expect([rectIn(2, 2, ANCHOR_WIDTH, ANCHOR_HEIGHT), rectIn(-4, 2, ANCHOR_WIDTH, ANCHOR_HEIGHT), rectIn(2, SCREEN_HEIGHT - 0.5, ANCHOR_WIDTH, ANCHOR_HEIGHT)].map(isClippedAway))
+            .toEqual([false, false, false]);
+        expect([rectIn(-ANCHOR_WIDTH, 2, ANCHOR_WIDTH, ANCHOR_HEIGHT), rectIn(SCREEN_WIDTH, 2, ANCHOR_WIDTH, ANCHOR_HEIGHT), rectIn(2, -ANCHOR_HEIGHT, ANCHOR_WIDTH, ANCHOR_HEIGHT), rectIn(2, SCREEN_HEIGHT, ANCHOR_WIDTH, ANCHOR_HEIGHT)].map(isClippedAway))
+            .toEqual([true, true, true, true]);
+    });
+
+    test("a box with no area, such as one never laid out, does not count as clipped away", () => {
+        expect([isClippedAway(new UiRect()), isClippedAway(rectIn(SCREEN_WIDTH, 2, 0, ANCHOR_HEIGHT))]).toEqual([false, false]);
     });
 });

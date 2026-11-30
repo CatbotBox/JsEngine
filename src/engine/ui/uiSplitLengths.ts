@@ -6,8 +6,10 @@ const WHOLE = 1;
 const NO_MINIMUM = 0;
 const ORIGIN = 0;
 
-function isPositiveShare(size: number): boolean {
-    return Number.isFinite(size) && size > 0;
+const NO_SHARE = 0;
+
+function isUsableShare(size: number): boolean {
+    return Number.isFinite(size) && size >= NO_SHARE;
 }
 
 function isUsableMinimum(minimum: number | undefined): minimum is number {
@@ -23,7 +25,7 @@ export function sameNumbers(a: readonly number[], b: readonly number[]): boolean
 }
 
 export function splitShares(sizes: readonly number[], count: number): number[] {
-    if (sizes.length === count && sizes.every(isPositiveShare)) return [...sizes];
+    if (sizes.length === count && sizes.every(isUsableShare) && sizes.some(size => size > NO_SHARE)) return [...sizes];
     return new Array<number>(count).fill(WHOLE / count);
 }
 

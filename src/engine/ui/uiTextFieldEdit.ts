@@ -10,6 +10,7 @@ import {measuredContentOf} from "./uiEntityContent";
 import {UiEvents} from "./uiEvents";
 import type {UiEventType} from "./uiEvents";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
 import {pointerColumnsFrom} from "./uiPointerColumns";
 import {UiState} from "./uiState";
 import {UiTextField} from "./uiTextField";
@@ -87,7 +88,7 @@ export class UiTextFieldEdit {
         this._flushedText = text;
         this._field!.text = text;
         state.syncedText = text;
-        this.emit("change");
+        if (!this.changesReportedByWidget()) this.emit("change");
     }
 
     public close(): void {
@@ -140,6 +141,10 @@ export class UiTextFieldEdit {
 
     private focused(): boolean {
         return this._world.entityManager.getComponent<UiState>(this._entity, UiState)?.focused === true;
+    }
+
+    private changesReportedByWidget(): boolean {
+        return this._world.resources.tryGet(UiKeyHandlers)?.reportsChangesOf(this._entity) === true;
     }
 
     private emit(type: UiEventType): void {

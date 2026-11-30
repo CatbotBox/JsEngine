@@ -6,7 +6,9 @@ import {glyphColumnsOf} from "./text/textColumns";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiContentDrawer} from "./uiContentDrawers";
 import type {UiDrawList} from "./uiDrawList";
+import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
+import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {UiToggle} from "./uiToggle";
@@ -18,11 +20,13 @@ import type {UiTreeIndex} from "./uiTreeIndex";
 const INCLUDE_DISABLED = true;
 
 const TOGGLE_COMPONENTS = {toggle: UiToggle, text: UiText};
+const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
 export class UiToggleDrawer implements UiContentDrawer {
     private readonly _query: EntityQuery<[typeof UiRect, typeof UiToggle, typeof UiText]>;
     private readonly _indicators: (string | undefined)[] = [];
     private readonly _colors: TextColor[] = [];
+    private readonly _disabled: boolean[] = [];
     private readonly _drawnTheme = new UiToggleStyle();
     private _drawnThemeSource: Readonly<UiTheme> | undefined;
 
@@ -33,7 +37,7 @@ export class UiToggleDrawer implements UiContentDrawer {
     public changedSince(stamp: number): boolean {
         const theme = this.theme();
         if (theme !== this._drawnThemeSource || !sameToggleStyle(theme.toggle, this._drawnTheme)) return true;
-        return this._query.stream({read: TOGGLE_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
+        return this._query.stream({read: TOGGLE_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
     }
 
     public gather(index: UiTreeIndex): void {
@@ -46,11 +50,14 @@ export class UiToggleDrawer implements UiContentDrawer {
         this._indicators.fill(undefined);
         this._colors.length = count;
         this._colors.fill(TextColor.DEFAULT);
-        this._query.stream({read: TOGGLE_COMPONENTS}, {includeEntity: true}).consume(({entity, toggle, text}) => {
+        this._disabled.length = count;
+        this._disabled.fill(false);
+        this._query.stream({read: TOGGLE_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {includeEntity: true}).consume(({entity, toggle, text, interactable}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             this._indicators[node] = toggleIndicatorText(resolvedToggleLook(toggle, style), toggle.on);
             this._colors[node] = toggleIndicatorColor(toggle, style, text.foreground);
+            this._disabled[node] = interactable?.disabled === true;
         });
     }
 
@@ -58,9 +65,10 @@ export class UiToggleDrawer implements UiContentDrawer {
         return this._indicators[node] !== undefined;
     }
 
-    public emit(list: UiDrawList, node: number, _stateBits: number, content: UiContentBox): void {
+    public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const indicator = this._indicators[node]!;
-        list.beginText(content.left, content.top, this._colors[node]);
+        const disabled = drawsDisabled(this._disabled[node], stateBits);
+        list.beginText(content.left, content.top, disabledLookColor(this._colors[node], this._drawnTheme.disabledColor, disabled));
         for (let i = 0; i < indicator.length;) {
             const codePoint = indicator.codePointAt(i)!;
             list.addGlyph(codePoint, glyphColumnsOf(codePoint));

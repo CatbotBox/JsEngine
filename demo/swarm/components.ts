@@ -48,7 +48,6 @@ export const SwarmSettingKind = {
     Toggle: "toggle",
     Text: "text",
     OptionalInteger: "optionalInteger",
-    Switch: "switch",
     Choice: "choice",
 } as const;
 

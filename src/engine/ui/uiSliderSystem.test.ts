@@ -91,9 +91,11 @@ describe("UiSliderSystem", () => {
         return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
-    function slider(label: string = "", fields: Partial<UiSlider> = {min: 0, max: LAST_POSITION}): Entity {
+    function slider(label: string = "", fields: Partial<UiSlider> = {min: 0, max: LAST_POSITION}, buttonFirst: boolean = false): Entity {
         const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.WHITE});
-        const entity = entityManager.createEntity("volume", [Object.assign(new UiSlider(), fields), button, Object.assign(new UiText(), {text: label})]);
+        const sliderComponent = Object.assign(new UiSlider(), fields);
+        const widget = buttonFirst ? [button, sliderComponent] : [sliderComponent, button];
+        const entity = entityManager.createEntity("volume", [...widget, Object.assign(new UiText(), {text: label})]);
         const layout = new UiLayout();
         layout.align = "start";
         const root = entityManager.createEntity("root", [layout]);
@@ -129,10 +131,16 @@ describe("UiSliderSystem", () => {
         screenSize.y = SCREEN_HEIGHT;
     });
 
-    test("a slider declares the drag interest its track needs", () => {
-        expect(component(entityManager, slider(), UiInteractable).drag).toBe(true);
+    test("a slider declares the drag interest its track needs, and dragging works, whether UiButton is listed before or after UiSlider", () => {
+        for (const buttonFirst of [false, true]) {
+            const volume = slider("", {min: 0, max: LAST_POSITION}, buttonFirst);
+            expect(component(entityManager, volume, UiInteractable).drag).toBe(true);
+            frame(pointer("pointerDown", xOfPosition(2)));
+            expect([frame(pointer("pointerMove", xOfPosition(5))), valueOf(volume)]).toEqual([["change volume"], 5]);
+            frame(pointer("pointerUp", xOfPosition(5)));
+            entityManager.destroyEntity(volume);
+        }
     });
-
     test("pressing the track jumps to that place and dragging moves the value, clamped past the ends, with a change only when it moves", () => {
         const volume = slider();
         expect([frame(pointer("pointerDown", xOfPosition(3))), valueOf(volume)]).toEqual([["change volume"], 3]);
@@ -231,5 +239,20 @@ describe("UiSliderSystem", () => {
     test("an unthemed slider fills in its label's colour", () => {
         slider("", {min: 0, max: LAST_POSITION, value: 4});
         expect(drawn().find(text => text.text === FILLED.repeat(4))?.color).toBe(TextColor.WHITE);
+    });
+
+    test("a disabled slider draws its whole track in the theme's disabled colour, and enabling restores the track colours", () => {
+        const theme = world.resources.insert(new UiTheme());
+        theme.slider.fillColor = TextColor.GREEN;
+        theme.slider.disabledColor = TextColor.BLUE;
+        const volume = slider("", {min: 0, max: LAST_POSITION, value: 4});
+        const trackColors = () => [...new Set(drawn().map(text => text.color))];
+        expect(trackColors()).toEqual([theme.slider.trackColor, TextColor.GREEN, theme.slider.thumbColor]);
+        component(entityManager, volume, UiInteractable).disabled = true;
+        world.step();
+        expect(trackColors()).toEqual([TextColor.BLUE]);
+        component(entityManager, volume, UiInteractable).disabled = false;
+        world.step();
+        expect(trackColors()).toEqual([theme.slider.trackColor, TextColor.GREEN, theme.slider.thumbColor]);
     });
 });

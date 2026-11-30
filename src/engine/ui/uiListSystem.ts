@@ -24,7 +24,7 @@ import {UiListRow} from "./uiListRow";
 import {UiListRowPool} from "./uiListRowPool";
 import {listRowUnder} from "./uiListRowUnder";
 import {UiListSpacer} from "./uiListSpacer";
-import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pooledRowCount} from "./uiListRows";
+import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, viewportRowCapacity} from "./uiListRows";
 import {activateListRow, clickListRow, fitListSelection, listSelectionFits, selectionModifiersFrom} from "./uiListSelecting";
 import {includesRow, UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
@@ -165,6 +165,10 @@ export class UiListSystem extends System {
     onUpdate() {
         this._keys.advanceClock(this.world.time.deltaTimeMs);
         this.applyPointerEvents();
+        this.updateLists();
+    }
+
+    public updateLists(): void {
         this.sweep();
         const focus = this.world.resources.getOrCreate(UiFocus);
         this._focused = focus.focused;
@@ -174,7 +178,10 @@ export class UiListSystem extends System {
         this._lists.stream(LIST_COMPONENTS, LIST_OPTIONS).consume(({entity, list, rect, selection, state, box, layout, interactable, scroll}) => {
             if (interactable !== undefined && !interactable.press) this.entityManager.getComponent<UiInteractable>(entity, UiInteractable)!.press = true;
             const rowCount = listRowCountOf(list), rowHeight = listRowHeightOf(list), overscan = listOverscanRowsOf(list);
-            if (!listSelectionFits(selection, list.selection, rowCount)) fitListSelection(this.entityManager.getComponent<UiListSelection>(entity, UiListSelection)!, list.selection, rowCount);
+            const pool = this.poolOf(entity);
+            const rowsChecked = selection.selected === pool.checkedSelected;
+            if (!listSelectionFits(selection, list.selection, rowCount, rowsChecked)) fitListSelection(this.entityManager.getComponent<UiListSelection>(entity, UiListSelection)!, list.selection, rowCount);
+            pool.checkedSelected = selection.selected;
             let changed = false;
             if (isRowIndex(state.revealRow, rowCount)) {
                 const scrollY = revealedRowScroll(scroll.scrollY, state.revealRow, rowHeight, rowCount, listViewportHeight(rect, box, layout, scroll));
@@ -184,15 +191,16 @@ export class UiListSystem extends System {
                 }
             }
             if (state.revealRow !== NO_ROW_INDEX) this.entityManager.getComponent<UiListState>(entity, UiListState)!.revealRow = NO_ROW_INDEX;
-            const pool = this.poolOf(entity);
             this.fitSpacer(entity, pool, rowCount * rowHeight);
             if ((this._tree?.indexOf(entity) ?? NOT_IN_TREE) === NOT_IN_TREE) return changed ? undefined : Unchanged;
-            const pooled = pooledRowCount(rowCount, rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
+            const capacity = viewportRowCapacity(rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
+            const pooled = Math.min(rowCount, capacity);
             const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
             const focused = holdsFocusWithin(this._tree, entity, this._focused);
             this.showFocusWithin(entity, focused);
             pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, focused);
             if (pool.rows.length < pooled) this.spawnRows(entity, pool);
+            else if (pool.rows.length > capacity) this.shrinkRows(pool, capacity);
             if (pool.placing) this._placingPools.push(pool);
             return changed ? undefined : Unchanged;
         });
@@ -245,6 +253,14 @@ export class UiListSystem extends System {
             }
         }
         pool.clear();
+    }
+
+    private shrinkRows(pool: UiListRowPool, kept: number): void {
+        const buffer = this.commandBuffer();
+        for (let slot = kept; slot < pool.rows.length; slot++) {
+            if (this.entityManager.exists(pool.rows[slot])) destroyUiHierarchy(this.world, buffer, pool.rows[slot]);
+        }
+        pool.truncate(kept);
     }
 
     private spawnRows(list: Entity, pool: UiListRowPool): void {

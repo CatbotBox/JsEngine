@@ -10,6 +10,7 @@ import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {UNPARENT_TARGET} from "./tree/hierarchyDrop";
 import {UiDragDrop} from "./uiDragDrop";
+import {DRAG_AUTO_SCROLL_INTERVAL_MS} from "./uiDragDropSystem";
 import {UI_DRAG_DROP_SYSTEMS} from "./uiDragDropSystems";
 import {UiDraggable} from "./uiDraggable";
 import {UiDropTarget} from "./uiDropTarget";
@@ -21,13 +22,15 @@ import {selectListRows} from "./uiListSelecting";
 import {UI_LIST_SYSTEMS} from "./uiListSystems";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
+import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {draggedTreeKeys, treeDropTargetOf} from "./uiTreeDrop";
-import {setTreeNodeExpanded, treeRowIndexOf} from "./uiTreeNodes";
+import {setTreeNodeExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
 import {UiTreeSources} from "./uiTreeSources";
 import type {UiTreeSource} from "./uiTreeSources";
 import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
+import {TREE_HOVER_EXPAND_MS} from "./uiTreeViewSystem";
 import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
 
 const SCREEN_WIDTH = 40;
@@ -42,6 +45,11 @@ const COLLAPSED = false;
 const PLANET = "planet";
 const NO_KEYS: readonly UiTreeKey[] = [];
 const ENABLED_ONLY = {includeEntity: true as const};
+const HOVER_STEP_MS = 100;
+const SHORT_VIEW_ROWS = 4;
+const SCROLLED_TO_END = 4;
+const BOTTOM_ROW = 3;
+const TOP_ROW = 0;
 
 const PLANETS: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
     ["sun", ["mercury", "earth", "mars"]],
@@ -199,5 +207,54 @@ describe("tree drag and drop", () => {
             {parent: null, before: "sun"},
             UNPARENT_TARGET,
         ]);
+    });
+
+    test("hovering onto a collapsed node with children during a drag expands it after the hover delay; moving away first starts the wait again", () => {
+        setTreeNodeExpanded(world, view, "mars", COLLAPSED);
+        settle();
+        dragFrom("mercury", on("mars"));
+        const expanded = (): boolean => treeRowAt(world, view, rowOf("mars"))!.expanded;
+        for (let waited = 0; waited < TREE_HOVER_EXPAND_MS - HOVER_STEP_MS; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
+        frame({type: "pointerMove", ...on("earth"), ...NO_MODIFIERS});
+        frame({type: "pointerMove", ...on("mars"), ...NO_MODIFIERS});
+        for (let waited = 0; waited < TREE_HOVER_EXPAND_MS - HOVER_STEP_MS; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
+        expect(expanded()).toBe(false);
+        world.step(HOVER_STEP_MS);
+        world.step(HOVER_STEP_MS);
+        expect(expanded()).toBe(true);
+        expect(rowOf("phobos")).toBe(rowOf("mars") + 1);
+        release(on("comet"));
+    });
+
+    test("a node hovered beside rather than onto, or one without children, does not expand", () => {
+        setTreeNodeExpanded(world, view, "mars", COLLAPSED);
+        settle();
+        dragFrom("mercury", on("mars", TOP_EDGE));
+        for (let waited = 0; waited <= TREE_HOVER_EXPAND_MS * 2; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
+        expect(treeRowAt(world, view, rowOf("mars"))!.expanded).toBe(false);
+        release(on("comet"));
+    });
+
+    test("dragging near the bottom or top edge of a scrolling tree scrolls it a row at a time, up to its ends", () => {
+        component(entityManager, view, UiSize).height = SHORT_VIEW_ROWS;
+        settle();
+        const scroll = component(entityManager, view, UiScroll);
+        const rect = component(entityManager, view, UiRect);
+        const bottom = {x: rect.x + LABEL_COLUMN, y: rect.y + BOTTOM_ROW + MIDDLE};
+        dragFrom("sun", bottom);
+        const scrolls: number[] = [];
+        for (let step = 0; step < SCROLLED_TO_END + 2; step++) {
+            world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
+            scrolls.push(scroll.scrollY);
+        }
+        expect(scrolls).toEqual([1, 2, 3, 4, 4, 4]);
+        frame({type: "pointerMove", x: bottom.x, y: rect.y + TOP_ROW + MIDDLE, ...NO_MODIFIERS});
+        world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
+        world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
+        expect(scroll.scrollY).toBeLessThan(SCROLLED_TO_END);
+        release(on("comet"));
+        const settled = scroll.scrollY;
+        world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
+        expect(scroll.scrollY).toBe(settled);
     });
 });

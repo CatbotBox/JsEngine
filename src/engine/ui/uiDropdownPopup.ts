@@ -10,7 +10,9 @@ import {FIRST_DROPDOWN_OPTION, isDropdownOption} from "./uiDropdownSelection";
 import {NO_OPTION_ROWS, UiDropdownState} from "./uiDropdownState";
 import type {UiDropdownStyle} from "./uiDropdownStyle";
 import {UiEvents} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
+import {returnUiFocus} from "./uiHierarchyClose";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiPopup} from "./uiPopup";
@@ -45,22 +47,28 @@ function optionRow(label: string, highlighted: boolean, style: Readonly<UiDropdo
     return [box, text, layout, new UiInteractable(), new Parent(root)];
 }
 
+export function applyDropdownPopupLook(box: UiBox, size: UiSize, scroll: UiScroll, style: Readonly<UiDropdownStyle>, count: number): void {
+    if (box.background !== style.popupBackground) box.background = style.popupBackground;
+    if (box.border !== style.popupBorder) box.border = style.popupBorder;
+    if (box.borderColor !== style.popupBorderColor) box.borderColor = style.popupBorderColor;
+    const visibleRows = visibleOptionRows(style, count);
+    const maxHeight = visibleRows * OPTION_ROW_UNITS + BORDER_SIDES * borderInsetOf(box);
+    const scrollbar = count > visibleRows ? "always" : "never";
+    if (size.maxHeight !== maxHeight) size.maxHeight = maxHeight;
+    if (scroll.scrollbar !== scrollbar) scroll.scrollbar = scrollbar;
+}
+
 function popupRoot(anchor: Entity, anchorWidth: number, highlighted: number, count: number, style: Readonly<UiDropdownStyle>, rows: readonly Entity[]): Component[] {
     const popup = new UiPopup();
     popup.anchor = anchor;
     popup.matchAnchorWidth = true;
     const box = new UiBox();
-    box.background = style.popupBackground;
-    box.border = style.popupBorder;
-    box.borderColor = style.popupBorderColor;
-    const visibleRows = visibleOptionRows(style, count);
     const size = new UiSize();
     size.minWidth = anchorWidth;
-    size.maxHeight = visibleRows * OPTION_ROW_UNITS + BORDER_SIDES * borderInsetOf(box);
     const scroll = new UiScroll();
     scroll.axes = "vertical";
-    scroll.scrollbar = count > visibleRows ? "always" : "never";
-    scroll.scrollY = revealedOptionScroll(TOP_SCROLL, highlighted, visibleRows);
+    applyDropdownPopupLook(box, size, scroll, style, count);
+    scroll.scrollY = revealedOptionScroll(TOP_SCROLL, highlighted, visibleOptionRows(style, count));
     return [popup, box, new UiLayout(), size, scroll, new UiFocusable(), new Children(...rows)];
 }
 
@@ -83,6 +91,8 @@ export function openDropdownPopup(world: World, entity: Entity): void {
     state.optionRows = rows;
     state.opening = true;
     state.highlighted = highlighted;
+    const focus = world.resources.getOrCreate(UiFocus);
+    focus.focus(root, focus.focusVisible);
 }
 
 function cancelQueuedPopup(world: World, popup: Entity, rows: readonly Entity[]): void {
@@ -96,8 +106,13 @@ export function closeDropdownPopup(world: World, entity: Entity, emitsCancel: bo
     if (state === undefined || state.popup === NULL_ENTITY) return;
     const popup = state.popup, rows = state.optionRows;
     forgetDropdownPopup(state);
-    if (world.entityManager.exists(popup)) closeUiPopup(world, popup, emitsCancel);
-    else cancelQueuedPopup(world, popup, rows);
+    if (world.entityManager.exists(popup)) {
+        closeUiPopup(world, popup, emitsCancel);
+        return;
+    }
+    cancelQueuedPopup(world, popup, rows);
+    const focus = world.resources.getOrCreate(UiFocus);
+    if (focus.focused === popup) returnUiFocus(world, focus, entity);
 }
 
 export function forgetDropdownPopup(state: UiDropdownState): void {

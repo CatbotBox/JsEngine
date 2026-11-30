@@ -1,4 +1,6 @@
 export const UI_INPUT_PRIORITY = -1.7976931348623157e308;
+export const UI_MODAL_OPEN_PRIORITY = -1;
+export const UI_VECTOR_FIELD_SYNC_PRIORITY = -0.5;
 export const UI_POINTER_PRIORITY = 0;
 export const UI_SCROLL_PRIORITY = 1;
 export const UI_FOCUS_PRIORITY = 2;
@@ -24,6 +26,8 @@ export const UI_COLOR_FIELD_PRIORITY = 21;
 export const UI_SPLIT_PRIORITY = 22;
 export const UI_TABS_PRIORITY = 23;
 export const UI_DOCK_PRIORITY = 24;
+export const UI_LIST_REVEAL_PRIORITY = 35;
+export const UI_DOCK_BUILD_PRIORITY = 36;
 export const UI_DOCK_ORDER_PRIORITY = 37;
 export const UI_TABS_PAGE_PRIORITY = 38;
 export const UI_VECTOR_FIELD_ORDER_PRIORITY = 39;

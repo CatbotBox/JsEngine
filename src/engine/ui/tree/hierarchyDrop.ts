@@ -100,7 +100,7 @@ export function dropZoneAt(offsetPx: number, heightPx: number): UiDropZone {
     if (!(heightPx > 0)) return UI_DROP_ZONES.onto;
     const fraction = offsetPx / heightPx;
     if (fraction < DROP_EDGE_FRACTION) return UI_DROP_ZONES.before;
-    if (fraction > 1 - DROP_EDGE_FRACTION) return UI_DROP_ZONES.after;
+    if (fraction >= 1 - DROP_EDGE_FRACTION) return UI_DROP_ZONES.after;
     return UI_DROP_ZONES.onto;
 }
 

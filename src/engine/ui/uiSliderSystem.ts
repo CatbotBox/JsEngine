@@ -19,9 +19,11 @@ import {UI_SLIDER_PRIORITY} from "./uiSystemPriorities";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
+const DRAG_INTEREST_COMPONENTS = {read: {slider: UiSlider}, write: {interactable: UiInteractable}};
 
 export class UiSliderSystem extends System {
     private readonly _sliders = this.createEntityQuery([UiSlider, UiInteractable]);
+    private readonly _addedSliders = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _drawer = new UiSliderDrawer(this);
     private readonly _content = new UiContentBox();
     private _keys!: UiSliderKeys;
@@ -66,8 +68,8 @@ export class UiSliderSystem extends System {
     }
 
     private declareDragInterest(): void {
-        const filter = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
-        this._sliders.stream({read: {slider: UiSlider}, write: {interactable: UiInteractable}}, filter).consume(({interactable}) => {
+        this._addedSliders.filterLastUpdated = this.lastUpdateStamp;
+        this._sliders.stream(DRAG_INTEREST_COMPONENTS, this._addedSliders).consume(({interactable}) => {
             if (interactable.drag) return Unchanged;
             interactable.drag = true;
             return undefined;

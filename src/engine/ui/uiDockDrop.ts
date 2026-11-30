@@ -1,7 +1,7 @@
 import type {Entity, EntityManager} from "../core";
 import type {DockDropArea, DockRect, DockStackArea} from "./dock/dockGeometry";
 import {dockStacks} from "./dock/dockLayout";
-import type {DockLayout} from "./dock/dockLayout";
+import type {DockNode} from "./dock/dockLayout";
 import type {UiContentBox} from "./uiContentBox";
 import {measuredContentOf} from "./uiEntityContent";
 import {UiRect} from "./uiRect";
@@ -28,7 +28,7 @@ export function dockContentRect(entityManager: EntityManager, dock: Entity, cont
     return {left: measured.left, top: measured.top, width: measured.width, height: measured.height};
 }
 
-export function dockDropAreaOf(entityManager: EntityManager, dock: Entity, layout: DockLayout, nodes: ReadonlyMap<string, Entity>, content: UiContentBox): DockDropArea {
-    const stacks = dockStacks(layout.root).flatMap(stack => stackArea(entityManager, stack.id, nodes.get(stack.id)));
+export function dockDropAreaOf(entityManager: EntityManager, dock: Entity, shownRoot: DockNode | undefined, nodes: ReadonlyMap<string, Entity>, content: UiContentBox): DockDropArea {
+    const stacks = dockStacks(shownRoot).flatMap(stack => stackArea(entityManager, stack.id, nodes.get(stack.id)));
     return {root: dockContentRect(entityManager, dock, content), stacks};
 }

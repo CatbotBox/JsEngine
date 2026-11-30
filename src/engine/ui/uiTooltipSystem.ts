@@ -8,11 +8,14 @@ import {isBelowTrap} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {closeUiPopup} from "./uiPopupClose";
+import {isClippedAway} from "./uiPopupPlacement";
+import {UiRect} from "./uiRect";
 import {UiState} from "./uiState";
 import {UI_TOOLTIP_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTooltip} from "./uiTooltip";
-import {openTooltipPopup, tooltipStyleOf} from "./uiTooltipPopup";
+import {openTooltipPopup, restyleTooltipPopup, tooltipStyleOf} from "./uiTooltipPopup";
+import {copyTooltipStyle, sameTooltipStyle, UiTooltipStyle} from "./uiTooltipStyle";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 type TooltipTrigger = "none" | "hover" | "focus";
@@ -22,9 +25,12 @@ const HOVER_TRIGGER: TooltipTrigger = "hover";
 const FOCUS_TRIGGER: TooltipTrigger = "focus";
 const MS_PER_SECOND = 1000;
 const NO_DELAY_MS = 0;
+const NO_GRACE_MS = 0;
 const NO_DEPTH = -1;
 const RESTARTED = true;
 const KEPT = false;
+
+export const TOOLTIP_GRACE_MS = 500;
 
 export class UiTooltipSystem extends System {
     private readonly _tooltips = this.createEntityQuery([UiTooltip, UiState]);
@@ -35,9 +41,11 @@ export class UiTooltipSystem extends System {
     private _trigger: TooltipTrigger = NO_TRIGGER;
     private _suppressed = false;
     private _elapsedMs = 0;
+    private _graceLeftMs = NO_GRACE_MS;
     private _popup: Entity = NULL_ENTITY;
     private _popupQueued = false;
     private _shownText = "";
+    private readonly _shownStyle = new UiTooltipStyle();
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -61,16 +69,22 @@ export class UiTooltipSystem extends System {
         this._lastFocused = NULL_ENTITY;
         this._target = NULL_ENTITY;
         this._trigger = NO_TRIGGER;
+        this._graceLeftMs = NO_GRACE_MS;
     }
 
     onUpdate() {
+        const deltaMs = this.world.time.deltaTimeMs;
+        this._graceLeftMs = this._popup === NULL_ENTITY ? Math.max(NO_GRACE_MS, this._graceLeftMs - deltaMs) : TOOLTIP_GRACE_MS;
         if (this._popup === NULL_ENTITY && this._target === NULL_ENTITY && !this._tooltips.hasEntity()) return;
         const resources = this.world.resources;
         const focus = resources.getOrCreate(UiFocus);
         this._tree = resources.tryGet(UiTreeIndex);
         this.forgetLostPopup();
         let restarted = this.followHover(this.hoveredTooltipNode());
-        if (resources.getOrCreate(UiPointerDowns).origins.length > 0 || this.keyPressed(resources.getOrCreate(Input))) this._suppressed = true;
+        if (resources.getOrCreate(UiPointerDowns).origins.length > 0 || this.keyPressed(resources.getOrCreate(Input))) {
+            this._suppressed = true;
+            this._graceLeftMs = NO_GRACE_MS;
+        }
         const focused = focus.focusVisible ? this.tooltipNodeAt(focus.focused) : NULL_ENTITY;
         if (this.followFocus(focused)) restarted = true;
         if (!this.targetShowable(focus.trap)) this.retarget(NULL_ENTITY, NO_TRIGGER);
@@ -78,8 +92,9 @@ export class UiTooltipSystem extends System {
             this.hide();
             return;
         }
-        if (!restarted) this._elapsedMs += this.world.time.deltaTimeMs;
-        if (this._elapsedMs >= this.delayMsOf(this._target)) this.show();
+        if (!restarted) this._elapsedMs += deltaMs;
+        if (this._graceLeftMs > NO_GRACE_MS || this._elapsedMs >= this.delayMsOf(this._target)) this.show();
+        this.followStyle();
     }
 
     private followHover(hovered: Entity): boolean {
@@ -148,6 +163,8 @@ export class UiTooltipSystem extends System {
         if (!entityManager.exists(target) || !entityManager.isEnabled(target)) return false;
         const tooltip = entityManager.getComponent<UiTooltip>(target, UiTooltip);
         if (tooltip === undefined || tooltip.text.length === 0) return false;
+        const rect = entityManager.getComponent<UiRect>(target, UiRect);
+        if (rect !== undefined && isClippedAway(rect)) return false;
         const tree = this._tree;
         const node = tree?.indexOf(target) ?? NOT_IN_TREE;
         return node !== NOT_IN_TREE && !isBelowTrap(tree!, node, trap);
@@ -161,7 +178,9 @@ export class UiTooltipSystem extends System {
     private show(): void {
         const text = this.entityManager.getComponent<UiTooltip>(this._target, UiTooltip)!.text;
         if (this._popup === NULL_ENTITY) {
-            this._popup = openTooltipPopup(this.world, this._target, text, tooltipStyleOf(this.world));
+            const style = tooltipStyleOf(this.world);
+            this._popup = openTooltipPopup(this.world, this._target, text, style);
+            copyTooltipStyle(this._shownStyle, style);
             this._popupQueued = true;
             this._shownText = text;
             return;
@@ -171,6 +190,14 @@ export class UiTooltipSystem extends System {
         if (shown === undefined) return;
         shown.text = text;
         this._shownText = text;
+    }
+
+    private followStyle(): void {
+        if (this._popup === NULL_ENTITY || this._popupQueued) return;
+        const style = tooltipStyleOf(this.world);
+        if (sameTooltipStyle(style, this._shownStyle)) return;
+        restyleTooltipPopup(this.world, this._popup, style);
+        copyTooltipStyle(this._shownStyle, style);
     }
 
     private hide(): void {

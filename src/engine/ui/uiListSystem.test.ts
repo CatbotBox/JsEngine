@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, EntityQuery, System, Unchanged, World} from "../core";
+import {createSystems, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -16,6 +16,7 @@ import {PrefabAsset} from "../scene/prefabAsset";
 import {prefabSpawnerOf} from "../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
+import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
 import {Parent} from "../translation/parent";
 import {UiBox, uiBoxBorderColor} from "./uiBox";
 import {UiEvents} from "./uiEvents";
@@ -23,10 +24,11 @@ import {UiFocus} from "./uiFocus";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiList} from "./uiList";
+import {DEFAULT_LIST_OVERSCAN_ROWS, UiList} from "./uiList";
 import {UiListLabels} from "./uiListLabels";
 import type {UiListLabelProvider} from "./uiListLabels";
 import {UiListRow} from "./uiListRow";
+import {OVERSCANNED_SIDES, PARTLY_SHOWN_ROWS} from "./uiListRows";
 import {scrollToListRow, selectListRow, selectListRows} from "./uiListSelecting";
 import {UiListSelection} from "./uiListSelection";
 import {UiListSpacer} from "./uiListSpacer";
@@ -47,7 +49,8 @@ const LIST_WIDTH = 20;
 const VIEWPORT_ROWS = 5;
 const ROW_COUNT = 100;
 const LAST_ROW = ROW_COUNT - 1;
-const DEFAULT_POOL = VIEWPORT_ROWS + 1 + 2 * 2;
+const OVERSCAN_ROWS = DEFAULT_LIST_OVERSCAN_ROWS;
+const DEFAULT_POOL = VIEWPORT_ROWS + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS;
 const SETTLE_STEPS = 3;
 const GALLERY_ROWS = 10_000;
 const SCROLL_STRIDE_ROWS = 37;
@@ -97,6 +100,17 @@ class RowLabelFillSystem extends System {
             text.text = label;
             return undefined;
         });
+    }
+}
+
+class RowRevealSystem extends System {
+    public list: Entity = NULL_ENTITY;
+    public row = NO_ROW_INDEX;
+
+    onUpdate() {
+        if (this.row === NO_ROW_INDEX) return;
+        scrollToListRow(this.world, this.list, this.row);
+        this.row = NO_ROW_INDEX;
     }
 }
 
@@ -227,7 +241,7 @@ describe("UiListSystem", () => {
             expect(rowRect(LAST_ROW).y).toBe(VIEWPORT_ROWS - 1);
         });
 
-        test("rows past a shrunk row count are parked instead of destroyed and return when it grows, and the selection drops rows past the end", () => {
+        test("rows past a shrunk row count are parked, up to what the viewport can show, and return when it grows, and the selection drops rows past the end", () => {
             const pool = new Set(rowEntities(INCLUDING_DISABLED));
             selectListRows(world, names, [1, 2, 50]);
             listOf().rowCount = 3;
@@ -239,13 +253,33 @@ describe("UiListSystem", () => {
             expect(new Set(rowEntities(INCLUDING_DISABLED))).toEqual(pool);
         });
 
-        test("a taller row height grows the extent and spaces the rows, parking the rows it no longer needs", () => {
+        test("a shorter viewport shrinks the pool to the rows it can show plus overscan, keeping the shown rows", () => {
+            component(entityManager, names, UiSize).height = 1;
+            settle();
+            const shown = rowEntities(ENABLED_ONLY);
+            expect([shownRows(), poolSize()]).toEqual([[0, 1, 2, 3, 4, 5], 1 + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS]);
+            component(entityManager, names, UiSize).height = VIEWPORT_ROWS;
+            settle();
+            expect([shownRows(), poolSize()]).toEqual([[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], DEFAULT_POOL]);
+            expect(shown.every(row => rowEntities(INCLUDING_DISABLED).includes(row))).toBe(true);
+        });
+
+        test("a fit-height list without maxHeight grows to every row, so it never scrolls, and pools only the rows the screen can show", () => {
+            entityManager.destroyEntity(names);
+            names = list({rowCount: ROW_COUNT}, {heightMode: "fit"});
+            settle();
+            const rect = component(entityManager, names, UiRect);
+            expect([rect.height, scrollOf().verticalTrackLength]).toEqual([ROW_COUNT, 0]);
+            expect(poolSize()).toBe(SCREEN_HEIGHT + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS);
+        });
+
+        test("a taller row height grows the extent and spaces the rows, dropping the rows the viewport can no longer show", () => {
             listOf().rowHeight = 2;
             settle();
             expect(scrollOf().contentHeight).toBe(2 * ROW_COUNT);
             expect(shownRows()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
             expect(rowRect(2)).toEqual({x: 0, y: 4, width: LIST_WIDTH - 1, height: 2});
-            expect(poolSize()).toBe(DEFAULT_POOL);
+            expect(poolSize()).toBe(shownRows().length);
         });
 
         test("destroying the list destroys its rows and its spacer", () => {
@@ -433,6 +467,21 @@ describe("UiListSystem", () => {
             settle();
             expect(scrollOf().scrollY).toBe(50 - VIEWPORT_ROWS + 1);
         });
+
+        test("scrollToListRow from a game system that runs after the UI input lands in the same frame, rows placed", () => {
+            const revealer = world.getOrCreateSystem(RowRevealSystem);
+            revealer.list = names;
+            revealer.row = 60;
+            frame();
+            expect([scrollOf().scrollY, shownRows().includes(60), rowRect(60).y]).toEqual([60 - VIEWPORT_ROWS + 1, true, VIEWPORT_ROWS - 1]);
+        });
+
+        test("selected written directly, unsorted and with repeats, is put in order and shows on the rows", () => {
+            selectionOf().selected = [9, 3, 3];
+            settle();
+            const shownSelected = rowEntities(ENABLED_ONLY).map(entity => component(entityManager, entity, UiListRow)).filter(row => row.selected).map(row => row.index).sort((a, b) => a - b);
+            expect([selectionOf().selected, shownSelected]).toEqual([[3, 9], [3, 9]]);
+        });
     });
 
     describe("look", () => {
@@ -526,5 +575,23 @@ describe("UiListSystem", () => {
             const after = rowEntities(INCLUDING_DISABLED);
             expect([after.length, after.some(entity => before.has(entity)), shownRows()]).toEqual([DEFAULT_POOL, false, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]);
         });
+    });
+
+    test("the selection, its anchor and the cursor survive a world snapshot reloaded into a fresh world, as hot reload does", () => {
+        names = list({rowCount: ROW_COUNT, selection: "multi"});
+        settle();
+        selectListRows(world, names, [4, 7, 30]);
+        selectionOf().cursor = 12;
+        settle();
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        const saved = serializeWorld(world, registry);
+        const reloaded = new World({platform: new MemoryPlatform()});
+        createSystems(reloaded, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
+        const loaded = deserializeInto(reloaded, registry, saved.document);
+        const reloadedNames = loaded.entities[saved.entities.indexOf(names)];
+        for (let step = 0; step < SETTLE_STEPS; step++) reloaded.step();
+        const selection = component(reloaded.entityManager, reloadedNames, UiListSelection);
+        expect([selection.selected, selection.anchor, selection.cursor]).toEqual([[4, 7, 30], 30, 12]);
     });
 });

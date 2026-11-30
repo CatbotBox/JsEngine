@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, World} from "../core";
+import {createSystems, NULL_ENTITY, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -12,6 +12,7 @@ import {ScreenSize} from "../rendering/screenSize";
 import {TextColor} from "../rendering/textColor";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
+import {textFieldFitColumns} from "./text/textFieldGeometry";
 import {UiEvents} from "./uiEvents";
 import {KEYBOARD_FOCUS, UiFocus} from "./uiFocus";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -23,6 +24,7 @@ import {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystems";
 import {SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
+import {NO_UI_STATE, UI_STATE_FOCUSED, UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {roundToDecimals} from "./uiNumberValue";
@@ -167,9 +169,37 @@ describe("UiVectorFieldSystem", () => {
         expect(lefts.every((left, axis) => axis === X_AXIS || left > lefts[axis - 1])).toBe(true);
     });
 
+    test("a new vector field's parts are spawned, ordered, show their values and are laid out in the frame the field first updates", () => {
+        const position = entityManager.createEntity("position", [Object.assign(new UiVectorField(), POSITION), fixedWidth(FIELD_WIDTH)]);
+        const root = entityManager.createEntity("root", [new UiLayout()]);
+        entityManager.addComponent(root, new Children(position));
+        entityManager.addComponent(position, new Parent(root));
+        world.step();
+        expect(shownParts(position)).toEqual(["position.xLabel X", "position.x 1.00", "position.yLabel Y", "position.y 2.00", "position.zLabel Z", "position.z 3.00"]);
+        expect(state(position).values.every(value => component(entityManager, value, UiRect).width > 0)).toBe(true);
+    });
+
+    test("disabling a vector field drops focus from its focused axis and the axis's focus look in that same frame", () => {
+        const position = vectorField();
+        focused(axisField(position, X_AXIS));
+        component(entityManager, position, UiInteractable).disabled = true;
+        frame();
+        const focusedBits = component(entityManager, axisField(position, X_AXIS), UiState).bits & UI_STATE_FOCUSED;
+        expect([world.resources.get(UiFocus).focused, focusedBits]).toEqual([NULL_ENTITY, NO_UI_STATE]);
+    });
+
     test("two axes with labels and a unit spawn a unit after each number field", () => {
         const pivot = vectorField({axes: 2, x: 0.5, y: 0.25, labels: ["U", "V"], unit: "%"});
         expect(shownParts(pivot)).toEqual(["position.xLabel U", "position.x 0.50", "position.xUnit %", "position.yLabel V", "position.y 0.25", "position.yUnit %"]);
+    });
+
+    test("with a unit, each number field fits its text and its unit follows right after it, taking the rest of the axis's share", () => {
+        const pivot = vectorField({axes: 2, x: 0.5, y: 0.25, unit: "%"});
+        const rectOf = (entity: Entity): UiRect => component(entityManager, entity, UiRect);
+        const fits = state(pivot).values.map(value => rectOf(value).width === textFieldFitColumns(component(entityManager, value, UiTextField).text, ""));
+        const follows = state(pivot).units.map((unit, axis) => rectOf(unit).x === rectOf(axisField(pivot, axis)).x + rectOf(axisField(pivot, axis)).width);
+        const lastUnit = rectOf(state(pivot).units[Y_AXIS]);
+        expect([fits, follows, lastUnit.x + lastUnit.width]).toEqual([[true, true], [true, true], rectOf(pivot).x + FIELD_WIDTH]);
     });
 
     test("Enter in an axis writes that axis into the vector and emits one change targeting the vector field; keystrokes before it change nothing on the vector", () => {

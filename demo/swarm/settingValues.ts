@@ -5,7 +5,7 @@ import type {UiChangeEvent, UiNumberValue, UiSubmitEvent} from "@jsengine/engine
 import {SwarmSettingKind, SwarmSettingValue} from "./components";
 import type {SwarmSetting} from "./components";
 import {SwarmConfig} from "./config";
-import {readSetting, readSwitchSetting, readTextSetting, writeSetting, writeSwitchSetting, writeTextSetting} from "./settingPath";
+import {readSetting, readTextSetting, writeSetting, writeTextSetting} from "./settingPath";
 import {requireSettingOf} from "./settingRows";
 import {choiceIndexOf, chosenSetting, formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";
 import type {ShownSetting} from "./settingText";
@@ -100,13 +100,11 @@ export class SettingValues {
 
     private read(config: SwarmConfig, setting: Readonly<SwarmSetting>): ShownSetting {
         if (setting.kind === SwarmSettingKind.Text || setting.kind === SwarmSettingKind.Choice) return readTextSetting(config, setting.field, CONFIG_NAME);
-        if (setting.kind === SwarmSettingKind.Switch) return readSwitchSetting(config, setting.field, CONFIG_NAME);
         return readSetting(config, setting.field, CONFIG_NAME);
     }
 
     private write(config: SwarmConfig, setting: Readonly<SwarmSetting>, value: ShownSetting): void {
         if (typeof value === "string") writeTextSetting(config, setting.field, CONFIG_NAME, value);
-        else if (typeof value === "boolean") writeSwitchSetting(config, setting.field, CONFIG_NAME, value);
         else writeSetting(config, setting.field, CONFIG_NAME, value);
     }
 

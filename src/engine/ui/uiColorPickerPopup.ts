@@ -1,6 +1,7 @@
 import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
 import type {Component, Entity, World} from "../core";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
+import {parentEntityOf} from "../scene/sceneHierarchy";
 import type {Rgb} from "../scene/fieldTypeAliases";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
@@ -16,7 +17,9 @@ import {UiColorPicker} from "./uiColorPicker";
 import {UI_COLOR_PICKER_PART_ROLES, UiColorPickerPart} from "./uiColorPickerPart";
 import type {UiColorPickerPartRole} from "./uiColorPickerPart";
 import {hexColorText, hsvOfRgbInto, LOWEST_FRACTION, UiHsvColor} from "./uiColorValue";
+import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
+import {returnUiFocus} from "./uiHierarchyClose";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiPopup} from "./uiPopup";
@@ -50,17 +53,39 @@ function pickerPart(picker: Entity, role: UiColorPickerPartRole): UiColorPickerP
     return part;
 }
 
+function applyGradientPartLook(box: UiBox, size: UiSize, columns: number, rows: number, theme: Readonly<UiColorFieldTheme>): void {
+    if (box.border !== theme.partBorder) box.border = theme.partBorder;
+    if (box.borderColor !== theme.partBorderColor) box.borderColor = theme.partBorderColor;
+    if (box.focusedBorderColor !== theme.focusedPartBorderColor) box.focusedBorderColor = theme.focusedPartBorderColor;
+    const inset = BORDER_SIDES * borderInsetOf(box);
+    const width = wholePickerUnits(columns) + inset, height = wholePickerUnits(rows) + inset;
+    if (size.width !== width) size.width = width;
+    if (size.height !== height) size.height = height;
+}
+
+function applyHexLook(textField: UiTextField, box: UiBox, theme: Readonly<UiColorFieldTheme>): void {
+    if (textField.foreground !== theme.hexForeground) textField.foreground = theme.hexForeground;
+    if (box.background !== theme.hexBackground) box.background = theme.hexBackground;
+    if (box.focusedBackground !== theme.focusedHexBackground) box.focusedBackground = theme.focusedHexBackground;
+}
+
+function applyPickerBox(box: UiBox, theme: Readonly<UiColorFieldTheme>): void {
+    if (box.background !== theme.popupBackground) box.background = theme.popupBackground;
+    if (box.border !== theme.popupBorder) box.border = theme.popupBorder;
+    if (box.borderColor !== theme.popupBorderColor) box.borderColor = theme.popupBorderColor;
+}
+
+function applyRowGap(layout: UiLayout, theme: Readonly<UiColorFieldTheme>): void {
+    const gap = pickerGapColumns(theme);
+    if (layout.gap !== gap) layout.gap = gap;
+}
+
 function gradientPartComponents(picker: Entity, role: UiColorPickerPartRole, columns: number, rows: number, theme: Readonly<UiColorFieldTheme>, row: Entity): Component[] {
     const box = new UiBox();
-    box.border = theme.partBorder;
-    box.borderColor = theme.partBorderColor;
-    box.focusedBorderColor = theme.focusedPartBorderColor;
-    const inset = BORDER_SIDES * borderInsetOf(box);
     const size = new UiSize();
     size.widthMode = "fixed";
-    size.width = wholePickerUnits(columns) + inset;
     size.heightMode = "fixed";
-    size.height = wholePickerUnits(rows) + inset;
+    applyGradientPartLook(box, size, columns, rows, theme);
     const interactable = new UiInteractable();
     interactable.click = false;
     interactable.drag = true;
@@ -71,10 +96,8 @@ function hexPartComponents(picker: Entity, rgb: Rgb, theme: Readonly<UiColorFiel
     const textField = new UiTextField();
     textField.text = hexColorText(rgb);
     textField.maxLength = HEX_COLOR_COLUMNS;
-    textField.foreground = theme.hexForeground;
     const box = new UiBox();
-    box.background = theme.hexBackground;
-    box.focusedBackground = theme.focusedHexBackground;
+    applyHexLook(textField, box, theme);
     const size = new UiSize();
     size.widthMode = "fixed";
     size.width = HEX_COLOR_COLUMNS + CARET_COLUMNS;
@@ -84,7 +107,7 @@ function hexPartComponents(picker: Entity, rgb: Rgb, theme: Readonly<UiColorFiel
 function rowComponents(theme: Readonly<UiColorFieldTheme>, picker: Entity, parts: PickerParts): Component[] {
     const layout = new UiLayout();
     layout.direction = "row";
-    layout.gap = pickerGapColumns(theme);
+    applyRowGap(layout, theme);
     return [layout, new Parent(picker), new Children(parts.square, parts.strip)];
 }
 
@@ -104,9 +127,7 @@ function rootComponents(field: Entity, rgb: Rgb, theme: Readonly<UiColorFieldThe
     picker.openedWith = rgb;
     picker.shown = rgb;
     const box = new UiBox();
-    box.background = theme.popupBackground;
-    box.border = theme.popupBorder;
-    box.borderColor = theme.popupBorderColor;
+    applyPickerBox(box, theme);
     const layout = new UiLayout();
     layout.align = "start";
     const focusable = new UiFocusable();
@@ -136,6 +157,27 @@ export function openColorPicker(world: World, field: Entity): void {
     state.popup = root;
     state.opening = true;
     state.spawned = [root, row, square, strip, hex];
+    const focus = world.resources.getOrCreate(UiFocus);
+    focus.focus(square, focus.focusVisible);
+}
+
+export function restyleColorPicker(world: World, pickerEntity: Entity, theme: Readonly<UiColorFieldTheme>): void {
+    const entityManager = world.entityManager;
+    const picker = entityManager.getComponent<UiColorPicker>(pickerEntity, UiColorPicker);
+    if (picker === undefined) return;
+    const box = entityManager.getComponent<UiBox>(pickerEntity, UiBox);
+    if (box !== undefined) applyPickerBox(box, theme);
+    const restyleGradient = (part: Entity, columns: number) => {
+        const partBox = entityManager.getComponent<UiBox>(part, UiBox), size = entityManager.getComponent<UiSize>(part, UiSize);
+        if (partBox !== undefined && size !== undefined) applyGradientPartLook(partBox, size, columns, theme.squareRows, theme);
+    };
+    restyleGradient(picker.square, theme.squareColumns);
+    restyleGradient(picker.strip, theme.stripColumns);
+    const textField = entityManager.getComponent<UiTextField>(picker.hex, UiTextField), hexBox = entityManager.getComponent<UiBox>(picker.hex, UiBox);
+    if (textField !== undefined && hexBox !== undefined) applyHexLook(textField, hexBox, theme);
+    const row = parentEntityOf(world, picker.square);
+    const rowLayout = row === undefined ? undefined : entityManager.getComponent<UiLayout>(row, UiLayout);
+    if (rowLayout !== undefined) applyRowGap(rowLayout, theme);
 }
 
 export function forgetColorPicker(state: UiColorFieldState): void {
@@ -155,6 +197,8 @@ export function closeColorPicker(world: World, field: Entity, emitsCancel: boole
     }
     const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     for (let i = 0; i < spawned.length; i++) buffer.destroyEntity(spawned[i]);
+    const focus = world.resources.getOrCreate(UiFocus);
+    if (spawned.includes(focus.focused)) returnUiFocus(world, focus, field);
 }
 
 export function colorPickerOf(world: World, field: Entity): UiColorPicker | undefined {

@@ -41,7 +41,6 @@ const EVERY_MENU = {includeEntity: true as const};
 export class UiMenuSystem extends System {
     private readonly _menus = this.createEntityQuery([UiMenu, UiMenuState, UiPopup]);
     private readonly _drawer = new UiMenuRowDrawer(this);
-    private readonly _opened: Entity[] = [];
     private readonly _orphaned: Entity[] = [];
     private readonly _changed: Entity[] = [];
     private _keys!: UiMenuKeys;
@@ -126,13 +125,11 @@ export class UiMenuSystem extends System {
     }
 
     private settleMenus(): void {
-        const opened = this._opened, orphaned = this._orphaned, changed = this._changed;
-        opened.length = 0;
+        const orphaned = this._orphaned, changed = this._changed;
         orphaned.length = 0;
         changed.length = 0;
         const entityManager = this.entityManager;
         this._menus.stream(MENU_COMPONENTS, EVERY_MENU).consume(({entity, menu, popup, state}) => {
-            if (state.opening) opened.push(entity);
             if (menu.items !== state.builtItems && !popup.closing) changed.push(entity);
             const ownerLost = popup.parentPopup === NULL_ENTITY && menu.owner !== NULL_ENTITY && !entityManager.exists(menu.owner);
             if (ownerLost && !popup.closing) orphaned.push(entity);
@@ -148,14 +145,7 @@ export class UiMenuSystem extends System {
             return undefined;
         });
         for (let i = 0; i < changed.length; i++) rebuildMenuRows(this.world, changed[i]);
-        for (let i = 0; i < opened.length; i++) this.finishOpening(opened[i]);
         for (let i = 0; i < orphaned.length; i++) closeUiPopupChain(this.world, orphaned[i], EMITS_CANCEL);
-    }
-
-    private finishOpening(menu: Entity): void {
-        const state = this.entityManager.getComponent<UiMenuState>(menu, UiMenuState)!;
-        state.opening = false;
-        if (state.takesFocus) focusMenu(this.world, menu, this.world.resources.getOrCreate(UiFocus).focusVisible);
     }
 
     private dwell(deltaMs: number): void {

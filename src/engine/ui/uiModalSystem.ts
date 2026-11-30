@@ -4,6 +4,7 @@ import {Input} from "../input/input";
 import {UiEvents} from "./uiEvents";
 import {firstTabStopWithin} from "./uiFirstTabStop";
 import {UiFocus} from "./uiFocus";
+import {UiFocusable} from "./uiFocusable";
 import {EMITS_CANCEL} from "./uiHierarchyClose";
 import {isBelowTrap} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -14,45 +15,39 @@ import {UiModalKeys} from "./uiModalKeys";
 import {FOCUS_PENDING, FOCUS_SETTLED, NOT_STACKED, UiModalStack} from "./uiModalStack";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {isWithinEntity} from "./uiPopupScope";
-import {UI_MODAL_PRIORITY} from "./uiSystemPriorities";
+import {UI_MODAL_OPEN_PRIORITY, UI_MODAL_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const UNKNOWN_CREATION_ORDER = 0;
+const NOT_IN_TAB_ORDER = -1;
+const BACKDROP_PRESS_KEEPS_FOCUS = false;
 
 function compareCreationOrder(a: Entity, b: Entity): number {
     return (getEntityCreationOrder(a) ?? UNKNOWN_CREATION_ORDER) - (getEntityCreationOrder(b) ?? UNKNOWN_CREATION_ORDER);
 }
 
-export class UiModalSystem extends System {
+export class UiModalOpenSystem extends System {
     private readonly _modals = this.createEntityQuery([UiModal]);
     private readonly _appeared: Entity[] = [];
     private _stack!: UiModalStack;
-    private _keys!: UiModalKeys;
 
     override systemGroup() {
         return UiInputSystemGroup;
     }
 
     override priority(): number {
-        return UI_MODAL_PRIORITY;
+        return UI_MODAL_OPEN_PRIORITY;
     }
 
     protected onCreate() {
-        this.world.ensureSystemExists(EntityCommandBufferSystem);
         const resources = this.world.resources;
         resources.getOrCreate(Input);
-        resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        resources.getOrCreate(UiPointerDowns);
         this._stack = resources.getOrCreate(UiModalStack);
-        this._keys = new UiModalKeys(this.world, this._stack);
-        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
     }
 
     protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
-        resources.tryGet(UiFocus)?.trapWithin(NULL_ENTITY);
+        this.world.resources.tryGet(UiFocus)?.trapWithin(NULL_ENTITY);
     }
 
     onUpdate() {
@@ -67,9 +62,6 @@ export class UiModalSystem extends System {
         const input = resources.getOrCreate(Input);
         input.claimKeyboard();
         input.claimPointer();
-        this.closeOnBackdropPress(resources.getOrCreate(UiPointerDowns).origins);
-        const tree = resources.tryGet(UiTreeIndex);
-        if (tree !== undefined) this.keepFocusInside(focus, tree);
     }
 
     private forgetVanishedModals(): void {
@@ -94,6 +86,50 @@ export class UiModalSystem extends System {
         const focused = focus.focused;
         const focusedInside = isWithinEntity(this.world, focused, modal);
         this._stack.push(modal, focusedInside ? NULL_ENTITY : focused, focus.focusVisible, focusedInside ? FOCUS_SETTLED : FOCUS_PENDING);
+        const focusable = this.entityManager.getComponent<UiFocusable>(modal, UiFocusable);
+        if (focusable !== undefined) {
+            if (focusable.tabIndex !== NOT_IN_TAB_ORDER) focusable.tabIndex = NOT_IN_TAB_ORDER;
+            if (focusable.focusOnClick !== BACKDROP_PRESS_KEEPS_FOCUS) focusable.focusOnClick = BACKDROP_PRESS_KEEPS_FOCUS;
+        }
+        if (!focusedInside) focus.focus(modal, focus.focusVisible);
+    }
+}
+
+export class UiModalSystem extends System {
+    private _stack!: UiModalStack;
+    private _keys!: UiModalKeys;
+
+    override systemGroup() {
+        return UiInputSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_MODAL_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+        const resources = this.world.resources;
+        resources.getOrCreate(UiEvents);
+        resources.getOrCreate(UiFocus);
+        resources.getOrCreate(UiPointerDowns);
+        this._stack = resources.getOrCreate(UiModalStack);
+        this._keys = new UiModalKeys(this.world, this._stack);
+        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+    }
+
+    onUpdate() {
+        const stack = this._stack;
+        if (stack.count === 0) return;
+        const resources = this.world.resources;
+        const tree = resources.tryGet(UiTreeIndex);
+        if (tree === undefined || tree.indexOf(stack.topmost) === NOT_IN_TREE) return;
+        this.closeOnBackdropPress(resources.getOrCreate(UiPointerDowns).origins);
+        this.keepFocusInside(resources.getOrCreate(UiFocus), tree);
     }
 
     private closeOnBackdropPress(origins: readonly Entity[]): void {
@@ -110,12 +146,13 @@ export class UiModalSystem extends System {
     private keepFocusInside(focus: UiFocus, tree: UiTreeIndex): void {
         const stack = this._stack, topmost = stack.topmost, index = stack.count - 1;
         if (topmost === NULL_ENTITY || tree.indexOf(topmost) === NOT_IN_TREE) return;
+        const focused = focus.focused;
         if (stack.focusPendingAt(index)) {
             stack.settleFocusAt(index);
-            if (!isWithinEntity(this.world, focus.focused, topmost)) this.focusFirstStop(tree, topmost, focus, stack.openedFocusVisibleAt(index));
+            if (focused === topmost || !isWithinEntity(this.world, focused, topmost)) this.focusFirstStop(tree, topmost, focus, stack.openedFocusVisibleAt(index));
             return;
         }
-        const node = tree.indexOf(focus.focused);
+        const node = tree.indexOf(focused);
         if (node !== NOT_IN_TREE && isBelowTrap(tree, node, topmost)) this.focusFirstStop(tree, topmost, focus, focus.focusVisible);
     }
 

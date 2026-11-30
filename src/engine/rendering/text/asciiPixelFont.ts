@@ -125,6 +125,7 @@ const CHECK_MARK_CODE_POINT = 0x2713;
 const BOX_DRAWINGS_LIGHT_VERTICAL_CODE_POINT = 0x2502;
 const MULTIPLICATION_SIGN_CODE_POINT = 0x00D7;
 const LATIN_SMALL_X_CODE_POINT = 0x78;
+const DEGREE_SIGN_CODE_POINT = 0x00B0;
 const LIGHT_LINE_HALF_THICKNESS_PX = 1;
 
 const LIGHT_SHADE_ROW_BITS: readonly number[] = [0x88, 0x22];
@@ -135,6 +136,7 @@ const RIGHT_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00,
 const DOWN_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x00, 0x7E, 0x7E, 0x3C, 0x3C, 0x18, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00];
 const CHECK_MARK_SOURCE_ROWS: readonly number[] = [0x00, 0x00, 0xC0, 0x60, 0x33, 0x1E, 0x0C, 0x00];
 const LIGHT_VERTICAL_ROW_BITS: readonly number[] = [0x18];
+const DEGREE_SIGN_SOURCE_ROWS: readonly number[] = [0x1C, 0x36, 0x36, 0x1C, 0x00, 0x00, 0x00, 0x00];
 
 function repeatedRows(sourceRows: readonly number[]): number[] {
     return sourceRows.flatMap(row => new Array<number>(SOURCE_ROW_REPEAT).fill(row));
@@ -165,6 +167,7 @@ function asciiPixelFontGlyphs(): PixelFontGlyph[] {
         [CHECK_MARK_CODE_POINT, repeatedRows(CHECK_MARK_SOURCE_ROWS)],
         [BOX_DRAWINGS_LIGHT_VERTICAL_CODE_POINT, alternatingRows(LIGHT_VERTICAL_ROW_BITS)],
         [MULTIPLICATION_SIGN_CODE_POINT, repeatedRows(FONT8X8_BASIC_PUBLIC_DOMAIN_ROWS[LATIN_SMALL_X_CODE_POINT - FONT8X8_BASIC_FIRST_CODE_POINT])],
+        [DEGREE_SIGN_CODE_POINT, repeatedRows(DEGREE_SIGN_SOURCE_ROWS)],
     );
     return glyphs;
 }

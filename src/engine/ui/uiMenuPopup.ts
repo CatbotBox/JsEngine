@@ -62,6 +62,12 @@ export function menuRowForeground(item: UiMenuItem, highlighted: boolean, theme:
     return highlighted ? theme.highlightForeground : theme.foreground;
 }
 
+export function applyMenuBox(box: UiBox, theme: Readonly<UiMenuTheme>): void {
+    if (box.background !== theme.background) box.background = theme.background;
+    if (box.border !== theme.border) box.border = theme.border;
+    if (box.borderColor !== theme.borderColor) box.borderColor = theme.borderColor;
+}
+
 export function disabledReasonOf(item: UiMenuItem): string {
     return item.disabled === true ? item.disabledReason ?? NO_TEXT : NO_TEXT;
 }
@@ -133,11 +139,13 @@ export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuI
     menu.owner = owner;
     menu.items = items;
     const box = new UiBox();
-    box.background = theme.background;
-    box.border = theme.border;
-    box.borderColor = theme.borderColor;
+    applyMenuBox(box, theme);
     const components = [popup, menu, state, box, new UiLayout(), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
     buffer.addComponents(root, [...components, ...scaleCopiedFrom(world, scaleSource)]);
+    if (state.takesFocus) {
+        const focus = world.resources.getOrCreate(UiFocus);
+        focus.focus(isRowIndex(state.highlighted, rows.length) ? rows[state.highlighted] : root, focus.focusVisible);
+    }
     return {root, rows};
 }
 
@@ -160,6 +168,12 @@ export function closeSpawnedMenu(world: World, root: Entity, rows: readonly Enti
     const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     for (let i = 0; i < rows.length; i++) buffer.destroyEntity(rows[i]);
     buffer.destroyEntity(root);
+    const focus = world.resources.getOrCreate(UiFocus);
+    if (focusesSpawnedMenu(focus.focused, root, rows)) focus.blur();
+}
+
+function focusesSpawnedMenu(focused: Entity, root: Entity, rows: readonly Entity[]): boolean {
+    return focused === root || rows.includes(focused);
 }
 
 export function forgetSubmenu(state: UiMenuState): void {
@@ -195,7 +209,7 @@ export function closeSubmenuOf(world: World, menu: Entity, emitsCancel: boolean)
     const submenu = state.submenu, rows = state.submenuRows;
     const focus = world.resources.getOrCreate(UiFocus);
     const visible = focus.focusVisible;
-    const focusInside = holdsMenuFocus(world, submenu, focus.focused);
+    const focusInside = holdsMenuFocus(world, submenu, focus.focused) || focusesSpawnedMenu(focus.focused, submenu, rows);
     forgetSubmenu(state);
     closeSpawnedMenu(world, submenu, rows, emitsCancel);
     if (focusInside) focusMenu(world, menu, visible);

@@ -234,7 +234,7 @@
           "entity": 3
         },
         "UiText": {
-          "text": "Widgets gallery. F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu.",
+          "text": "Widgets gallery. F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu. F4: Inspector.",
           "foreground": {
             "palette": 14
           }

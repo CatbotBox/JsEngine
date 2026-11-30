@@ -161,6 +161,13 @@ describe("UiNumberFieldSystem", () => {
         expect([frame(...key(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [4 + STEP, "4.25"]]);
     });
 
+    test("typing reports no change until the typed number is committed, which reports exactly one", () => {
+        const jitter = numberField();
+        focused(jitter);
+        const whileTyping = [...frame(...key(Key.A, CTRL)), ...frame(...typing("4")), ...frame(...typing(".5")), ...frame(...key(Key.Backspace))];
+        expect([whileTyping, frame(...key(Key.Enter)), shown(jitter)]).toEqual([[], ["change jitter"], [4, "4.00"]]);
+    });
+
     test("Left and Right still move the caret and change nothing", () => {
         const jitter = numberField();
         focused(jitter);

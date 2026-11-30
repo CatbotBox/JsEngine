@@ -7,6 +7,7 @@ export interface UiKeyHandler {
     keyDown(event: KeyDownEvent, focused: Entity): boolean;
     typed?(text: string, focused: Entity): boolean;
     ownerOf?(focused: Entity): Entity;
+    reportsChangesOf?(field: Entity): boolean;
 }
 
 const NOT_HOLDING_FOCUS = -1;
@@ -51,6 +52,10 @@ export class UiKeyHandlers extends Resource {
     public remove(handler: UiKeyHandler): void {
         this._handlers = this._handlers.filter(existing => existing !== handler);
         this._afterTextField = this._afterTextField.filter(existing => existing !== handler);
+    }
+
+    public reportsChangesOf(field: Entity): boolean {
+        return this._handlers.some(handler => handler.reportsChangesOf?.(field) === true);
     }
 
     public keyDown(event: KeyDownEvent, focused: Entity, world: World): boolean {

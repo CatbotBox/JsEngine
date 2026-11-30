@@ -30,6 +30,10 @@ export class UiNumberFieldKeys implements UiKeyHandler {
     public constructor(private readonly _world: World) {
     }
 
+    public reportsChangesOf(field: Entity): boolean {
+        return this._world.entityManager.hasComponent(field, UiNumberField);
+    }
+
     public keyDown(event: KeyDownEvent, focused: Entity): boolean {
         if (event.ctrl || event.alt || event.meta) return NOT_CONSUMED;
         const direction = stepDirectionOf(event.key);

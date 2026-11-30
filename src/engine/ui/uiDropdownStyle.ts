@@ -16,13 +16,14 @@ export class UiDropdownStyle {
     public highlightForeground: TextColor = TextColor.BRIGHT_WHITE;
     public optionPaddingX = DEFAULT_DROPDOWN_OPTION_PADDING_X;
     public maxVisibleRows = DEFAULT_DROPDOWN_VISIBLE_ROWS;
+    public disabledColor: TextColor = TextColor.BRIGHT_BLACK;
 }
 
 export function sameDropdownStyle(a: Readonly<UiDropdownStyle>, b: Readonly<UiDropdownStyle>): boolean {
     return a.indicator === b.indicator && a.indicatorColor === b.indicatorColor && a.popupBackground === b.popupBackground
         && a.popupBorder === b.popupBorder && a.popupBorderColor === b.popupBorderColor && a.optionForeground === b.optionForeground
         && a.highlightBackground === b.highlightBackground && a.highlightForeground === b.highlightForeground
-        && a.optionPaddingX === b.optionPaddingX && a.maxVisibleRows === b.maxVisibleRows;
+        && a.optionPaddingX === b.optionPaddingX && a.maxVisibleRows === b.maxVisibleRows && a.disabledColor === b.disabledColor;
 }
 
 export function copyDropdownStyle(target: UiDropdownStyle, source: Readonly<UiDropdownStyle>): void {
@@ -36,4 +37,5 @@ export function copyDropdownStyle(target: UiDropdownStyle, source: Readonly<UiDr
     target.highlightForeground = source.highlightForeground;
     target.optionPaddingX = source.optionPaddingX;
     target.maxVisibleRows = source.maxVisibleRows;
+    target.disabledColor = source.disabledColor;
 }

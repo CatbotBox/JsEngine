@@ -16,6 +16,8 @@ export class UiDragDrop extends Resource {
     public sourceIndex = NO_ROW_INDEX;
     public startX = 0;
     public startY = 0;
+    public pointerX = 0;
+    public pointerY = 0;
     public target: Entity = NULL_ENTITY;
     public targetIndex = NO_ROW_INDEX;
     public zone: UiDropZone = UI_DROP_ZONES.onto;

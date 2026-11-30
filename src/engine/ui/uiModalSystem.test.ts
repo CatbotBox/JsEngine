@@ -50,6 +50,8 @@ const DIALOG_BUTTON_WIDTH = 4;
 const BACKDROP_X = 1;
 const BACKDROP_Y = 10;
 const LIST_X = 30;
+const SMALL_MODAL_X = 20;
+const SMALL_MODAL_Y = 4;
 const NO_FOCUS = "none";
 const SAVE_CHORD = "ctrl+s";
 const TYPED_NAME = "ab";
@@ -202,6 +204,17 @@ describe("UiModalSystem", () => {
         expect([component(entityManager, opened.modal, UiBox).background, box.background, box.border, layout.paddingLeft, layout.gap]).toEqual([TextColor.BRIGHT_BLACK, TextColor.BLUE, "double", 3, 2]);
     });
 
+    test("a modal that does not take its backdrop from the theme uses its own, so the default colour leaves it see-through", () => {
+        const theme = new UiTheme();
+        theme.modal.backdrop = TextColor.BRIGHT_BLACK;
+        world.resources.insert(theme);
+        const seeThrough = openModal({backdropFromTheme: false});
+        const tinted = openModal({backdropFromTheme: false, backdrop: TextColor.BLUE}, [control("ok", DIALOG_BUTTON_WIDTH)], "tinted");
+        const themed = openModal({}, [control("fine", DIALOG_BUTTON_WIDTH)], "themed");
+        const backdropOf = (modal: Entity) => component(entityManager, modal, UiBox).background;
+        expect([backdropOf(seeThrough.modal), backdropOf(tinted.modal), backdropOf(themed.modal)]).toEqual([TextColor.DEFAULT, TextColor.BLUE, TextColor.BRIGHT_BLACK]);
+    });
+
     test("opening moves focus to the first stop inside, with the ring only if the focus before showed one, and closing returns it", () => {
         focus(save, true);
         const opened = openModal();
@@ -215,12 +228,34 @@ describe("UiModalSystem", () => {
         expect(modalContaining(world, again.stops[1])).toBe(again.modal);
     });
 
-    test("in the frame a modal appears, before it is laid out, keys already skip the focus left below it, and focus moves in once it is laid out", () => {
+    test("in the frame a modal appears, before it is laid out, focus is already on the modal so keys skip what is below, and it moves to the first stop once laid out", () => {
         focus(save, true);
         spawnModal();
-        expect([frame(...tap(Key.S, CTRL), ...tap(Key.Enter)), focused(), input.keyboardClaimed]).toEqual([[], "save", true]);
+        expect([frame(...tap(Key.S, CTRL), ...tap(Key.Enter)), focused(), input.keyboardClaimed]).toEqual([[], "modal", true]);
         world.step();
         expect([focused(), focusVisible()]).toEqual(["yes", true]);
+    });
+
+    test("Tab in the frame a modal appears stays on the modal instead of walking the page", () => {
+        const other = control("other", PAGE_BUTTON_WIDTH);
+        attach(entityManager, page, [save, list, other]);
+        world.step();
+        focus(save, true);
+        spawnModal();
+        frame(...tap(Key.Tab));
+        const focusedThisFrame = world.resources.get(UiEvents).events.filter(event => event.type === "focus").map(event => names.get(event.target));
+        expect([focusedThisFrame, focused(), input.keyboardClaimed]).toEqual([["modal"], "modal", true]);
+        world.step();
+        expect(focused()).toBe("yes");
+    });
+
+    test("a click in the frame a modal appears never reaches the page below it", () => {
+        const [saveX, saveY] = centreOf(save);
+        expect(frame(pointer("pointerMove", saveX, saveY))).toEqual(["pointerEnter save"]);
+        spawnModal();
+        expect(frame(pointer("pointerDown", saveX, saveY), pointer("pointerUp", saveX, saveY))).toEqual([]);
+        world.step();
+        expect([focused(), input.pointerClaimed]).toEqual(["yes", true]);
     });
 
     test("presses, hover and the wheel never reach the roots below, even where the backdrop draws nothing", () => {
@@ -232,7 +267,33 @@ describe("UiModalSystem", () => {
         const [saveX, saveY] = centreOf(save);
         expect(pressAndRelease(saveX, saveY)).toEqual([]);
         expect(frame(pointer("pointerMove", listX, listY), {type: "wheel", delta: 1, x: listX, y: listY, ...NO_MODIFIERS})).toEqual([]);
-        expect([input.pointerClaimed, focused()]).toEqual([true, NO_FOCUS]);
+        expect([input.pointerClaimed, focused()]).toEqual([true, "yes"]);
+    });
+
+    test("a modal sized and placed by its own UiSize and UiOffset still blocks every root below, and a press outside it is a backdrop press", () => {
+        const opened = spawnModal({dismissOnBackdropPress: true});
+        entityManager.addComponent(opened.modal, fixedSize(DIALOG_WIDTH + 2, DIALOG_HEIGHT + 2));
+        entityManager.addComponent(opened.modal, Object.assign(new UiOffset(), {x: SMALL_MODAL_X, y: SMALL_MODAL_Y}));
+        entityManager.addComponent(opened.dialog, Object.assign(new UiOffset(), {x: 1, y: 1}));
+        world.step();
+        world.step();
+        const modalRect = component(entityManager, opened.modal, UiRect);
+        expect([modalRect.x, modalRect.width]).toEqual([SMALL_MODAL_X, DIALOG_WIDTH + 2]);
+        const [saveX, saveY] = centreOf(save), [listX, listY] = centreOf(list);
+        expect(frame(pointer("pointerMove", listX, listY), {type: "wheel", delta: 1, x: listX, y: listY, ...NO_MODIFIERS})).toEqual([]);
+        expect(frame(pointer("pointerMove", saveX, saveY), pointer("pointerDown", saveX, saveY))).toEqual(["cancel modal"]);
+        expect([frame(pointer("pointerUp", saveX, saveY)), entityManager.exists(opened.modal)]).toEqual([["pointerEnter save"], false]);
+    });
+
+    test("a press on the backdrop leaves focus on whatever the modal had focused", () => {
+        const opened = openModal();
+        frame(...tap(Key.Tab));
+        expect(focused()).toBe("no");
+        expect(pressAndRelease(BACKDROP_X, BACKDROP_Y)).toEqual([]);
+        expect(focused()).toBe("no");
+        const dialog = component(entityManager, opened.dialog, UiRect);
+        expect(pressAndRelease(dialog.x + dialog.width - 1, dialog.y + dialog.height - 1)).toEqual([]);
+        expect(focused()).toBe("no");
     });
 
     test("Tab and Shift+Tab cycle inside the modal, and keys reach neither the page's shortcuts nor the game", () => {
@@ -254,7 +315,8 @@ describe("UiModalSystem", () => {
         expect(frame(...tap(Key.Escape))).toEqual(["cancel modal"]);
         expect([entityManager.exists(opened.modal), focused()]).toEqual([false, "save"]);
         const blurred = openModal();
-        expect(pressAndRelease(BACKDROP_X, BACKDROP_Y)).toEqual([]);
+        world.resources.get(UiFocus).blur();
+        world.step();
         expect([focused(), frame(...tap(Key.Escape)), entityManager.exists(blurred.modal)]).toEqual([NO_FOCUS, ["cancel modal"], false]);
         const kept = openModal({dismissOnEscape: false});
         expect([frame(...tap(Key.Escape)), entityManager.exists(kept.modal), input.keyboardClaimed]).toEqual([[], true, true]);

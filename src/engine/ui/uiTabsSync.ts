@@ -33,14 +33,14 @@ function rebuildTitles(world: World, entity: Entity, state: UiTabsState, look: T
     state.revealed = NO_ROW_INDEX;
 }
 
-export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, theme: Readonly<UiTabsTheme>): void {
+export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, theme: Readonly<UiTabsTheme>,
+    buffer: EntityCommandBuffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer()): void {
     const entityManager = world.entityManager;
     const layout = entityManager.getComponent<UiLayout>(entity, UiLayout)!;
     layout.direction = COLUMN_DIRECTION;
     layout.gap = NO_GAP;
     const state = entityManager.getComponent<UiTabsState>(entity, UiTabsState)!;
     const look: TabsTitleLook = {active: tabs.active, closable: tabs.closable, dragKind: tabs.dragKind, theme};
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     if (state.strip === NULL_ENTITY || !entityManager.exists(state.strip)) {
         destroyUiTabsParts(entityManager, buffer, state);
         state.strip = buffer.createEntity(tabsStripName(entityManager, entity), tabsStripComponents(entity, theme));

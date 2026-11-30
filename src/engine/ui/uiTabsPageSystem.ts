@@ -1,5 +1,5 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../core";
-import type {EntityCommandBuffer} from "../core";
+import {NULL_ENTITY, System, Unchanged} from "../core";
+import type {Entity} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
@@ -15,7 +15,8 @@ const TABS_COMPONENTS = {read: {tabs: UiTabs, state: UiTabsState}, write: {child
 export class UiTabsPageSystem extends System {
     private readonly _tabs = this.createEntityQuery([UiTabs, UiTabsState, Children]);
     private readonly _strips = new ComponentLookup(this, Children);
-    private _buffer: EntityCommandBuffer | undefined;
+    private readonly _shown: Entity[] = [];
+    private readonly _hidden: Entity[] = [];
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -27,11 +28,11 @@ export class UiTabsPageSystem extends System {
 
     protected onCreate() {
         this.requireAnyForUpdate(this._tabs);
-        this.world.ensureSystemExists(EntityCommandBufferSystem);
     }
 
     onUpdate() {
-        this._buffer = undefined;
+        this._shown.length = 0;
+        this._hidden.length = 0;
         this._tabs.stream(TABS_COMPONENTS).consume(({tabs, state, children}) => {
             const stripIndex = children.indexOf(state.strip);
             const moved = stripIndex !== NOT_A_CHILD && stripIndex !== STRIP_INDEX;
@@ -40,6 +41,9 @@ export class UiTabsPageSystem extends System {
             this.showActivePage(tabs.active, state, children);
             return moved ? undefined : Unchanged;
         });
+        const entityManager = this.entityManager;
+        for (const page of this._shown) entityManager.setEnabledState(page, true);
+        for (const page of this._hidden) entityManager.setEnabledState(page, false);
     }
 
     private orderTitles(state: Readonly<UiTabsState>): void {
@@ -63,11 +67,7 @@ export class UiTabsPageSystem extends System {
             const child = pages[i];
             if (child === state.strip || !entityManager.exists(child)) continue;
             const shown = page++ === active;
-            if (entityManager.isEnabled(child) !== shown) this.buffer().setEnabledState(child, shown);
+            if (entityManager.isEnabled(child) !== shown) (shown ? this._shown : this._hidden).push(child);
         }
-    }
-
-    private buffer(): EntityCommandBuffer {
-        return this._buffer ??= this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     }
 }

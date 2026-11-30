@@ -176,4 +176,20 @@ describe("UiToggleSystem", () => {
         toggle();
         expect(drawn()[0].color).toBe(TextColor.WHITE);
     });
+
+    test("a disabled toggle draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {
+        const theme = world.resources.insert(new UiTheme());
+        theme.toggle.onColor = TextColor.GREEN;
+        theme.toggle.disabledColor = TextColor.BRIGHT_BLACK;
+        theme.button.disabledForeground = TextColor.BLUE;
+        const sound = toggle(LABEL, {on: true});
+        const colors = () => drawn().map(text => text.color);
+        expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
+        component(entityManager, sound, UiInteractable).disabled = true;
+        world.step();
+        expect(colors()).toEqual([TextColor.BRIGHT_BLACK, TextColor.BLUE]);
+        component(entityManager, sound, UiInteractable).disabled = false;
+        world.step();
+        expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
+    });
 });

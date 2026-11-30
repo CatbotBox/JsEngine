@@ -5,10 +5,12 @@ import {NO_ROW_INDEX} from "./uiRowIndex";
 import {sameNumbers, splitLengths, splitMinimums, splitShares, splitterIndexAt} from "./uiSplitLengths";
 
 describe("split lengths", () => {
-    test("shares are used when there is one positive share per child, else every child gets an even share", () => {
+    test("shares are used when there is one share per child, none negative and one positive, else every child gets an even share", () => {
         expect(splitShares([2, 1], 2)).toEqual([2, 1]);
         expect(splitShares([2, 1], 3)).toEqual([1 / 3, 1 / 3, 1 / 3]);
-        expect(splitShares([1, 0], 2)).toEqual([0.5, 0.5]);
+        expect(splitShares([1, 0], 2)).toEqual([1, 0]);
+        expect(splitShares([0, 0], 2)).toEqual([0.5, 0.5]);
+        expect(splitShares([1, -1], 2)).toEqual([0.5, 0.5]);
         expect(splitShares([], 0)).toEqual([]);
     });
 

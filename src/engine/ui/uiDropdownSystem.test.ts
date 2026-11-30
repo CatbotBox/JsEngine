@@ -24,12 +24,14 @@ import {DEFAULT_DROPDOWN_INDICATOR} from "./uiDropdownStyle";
 import {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
+import {UiFocusable} from "./uiFocusable";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
+import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 import {UiTheme} from "./uiTheme";
 import {UiTreeIndex} from "./uiTreeIndex";
@@ -38,6 +40,10 @@ import {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
 const FRUITS = ["Apple", "Banana", "Blueberry", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Kiwi", "Lemon"];
+const WIDEST_FRUIT_COLUMNS = "Elderberry".length;
+const INDICATOR_COLUMNS = 1;
+const FIXED_WIDTH = 8;
+const HALF_ROW = 0.5;
 const APPLE = 0;
 const BANANA = 1;
 const BLUEBERRY = 2;
@@ -52,6 +58,7 @@ const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 interface DrawnText {
     readonly x: number;
     readonly y: number;
+    readonly color: number;
     readonly text: string;
 }
 
@@ -81,7 +88,7 @@ function textsOf(list: UiDrawList): DrawnText[] {
         const start = list.glyphStarts[command];
         const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
         const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
+        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], color: list.colors[command], text: String.fromCodePoint(...glyphs)});
     }
     return texts;
 }
@@ -182,14 +189,111 @@ describe("UiDropdownSystem", () => {
         world.step();
     });
 
-    test("the closed dropdown shows its selected option, then a gap and the indicator, and fits both", () => {
-        const labelColumns = FRUITS[APPLE].length;
-        const indicatorX = labelColumns + DROPDOWN_INDICATOR_GAP_COLUMNS;
-        const shown = drawn().filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x]);
-        expect(shown).toEqual([[DEFAULT_DROPDOWN_INDICATOR, indicatorX], [FRUITS[APPLE], 0]]);
-        expect(component(entityManager, fruit, UiRect).width).toBe(indicatorX + 1);
+    test("the closed dropdown shows its selected option, then a gap and the indicator, sized to its widest option whatever is selected", () => {
+        const indicatorX = WIDEST_FRUIT_COLUMNS + DROPDOWN_INDICATOR_GAP_COLUMNS;
+        const shown = () => drawn().filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x]);
+        expect(shown()).toEqual([[DEFAULT_DROPDOWN_INDICATOR, indicatorX], [FRUITS[APPLE], 0]]);
+        expect(component(entityManager, fruit, UiRect).width).toBe(indicatorX + INDICATOR_COLUMNS);
         dropdownOf(fruit).selected = CHERRY;
-        expect(drawn().filter(text => text.y === DROPDOWN_ROW_Y).map(text => text.text)).toEqual([DEFAULT_DROPDOWN_INDICATOR, FRUITS[CHERRY]]);
+        expect(shown()).toEqual([[DEFAULT_DROPDOWN_INDICATOR, indicatorX], [FRUITS[CHERRY], 0]]);
+        expect(component(entityManager, fruit, UiRect).width).toBe(indicatorX + INDICATOR_COLUMNS);
+    });
+
+    test("options that change resize the closed dropdown to the new widest, and an app-given width wins over the options", () => {
+        dropdownOf(fruit).options = ["Fig", "Kiwi"];
+        world.step();
+        expect(component(entityManager, fruit, UiRect).width).toBe("Kiwi".length + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS);
+        dropdownOf(fruit).options = [...FRUITS];
+        entityManager.addComponent(fruit, Object.assign(new UiSize(), {widthMode: "fixed", width: FIXED_WIDTH}));
+        world.step();
+        world.step();
+        expect([component(entityManager, fruit, UiRect).width, component(entityManager, fruit, UiText).trailingColumns])
+            .toEqual([FIXED_WIDTH, DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS]);
+    });
+
+    test("a disabled dropdown draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {
+        const theme = world.resources.get(UiTheme);
+        theme.dropdown.indicatorColor = TextColor.GREEN;
+        theme.dropdown.disabledColor = TextColor.BRIGHT_BLACK;
+        theme.button.disabledForeground = TextColor.BLUE;
+        world.step();
+        const colors = () => drawn().filter(text => text.y === DROPDOWN_ROW_Y).map(text => text.color);
+        expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
+        component(entityManager, fruit, UiInteractable).disabled = true;
+        world.step();
+        expect(colors()).toEqual([TextColor.BRIGHT_BLACK, TextColor.BLUE]);
+        component(entityManager, fruit, UiInteractable).disabled = false;
+        world.step();
+        expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
+    });
+
+    test("an open list takes a theme edit on the next frame: its box, border, row colours and visible rows", () => {
+        openByClick();
+        const popup = stateOf(fruit).popup;
+        const theme = world.resources.get(UiTheme);
+        theme.dropdown.popupBackground = TextColor.MAGENTA;
+        theme.dropdown.popupBorder = "none";
+        theme.dropdown.optionForeground = TextColor.YELLOW;
+        theme.dropdown.maxVisibleRows = VISIBLE_ROWS + 1;
+        world.step();
+        const box = component(entityManager, popup, UiBox);
+        expect([box.background, box.border, component(entityManager, popup, UiSize).maxHeight]).toEqual([TextColor.MAGENTA, "none", VISIBLE_ROWS + 1]);
+        expect(component(entityManager, row(CHERRY), UiText).foreground).toBe(TextColor.YELLOW);
+    });
+
+    test("scrolling the dropdown out of its scroll region closes the open list with a cancel and no change", () => {
+        const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
+        entityManager.addComponent(root, Object.assign(new UiScroll(), {axes: "vertical", scrollbar: "never"}));
+        entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 1}));
+        world.step();
+        openByClick();
+        const popup = stateOf(fruit).popup;
+        component(entityManager, root, UiScroll).scrollY = 2;
+        const seen: string[] = [];
+        for (let step = 0; step < 2; step++) {
+            seen.push(...frame());
+            seen.push(...world.resources.get(UiEvents).events.filter(event => event.type === "cancel" && event.target === popup).map(() => "cancel list"));
+        }
+        world.step();
+        expect([seen, listOpen(), stateOf(fruit).popup, entityManager.exists(popup), selected()]).toEqual([["cancel list"], false, NULL_ENTITY, false, APPLE]);
+    });
+
+    test("an open list that is scrolled only partly out of view stays open", () => {
+        const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
+        entityManager.addComponent(root, Object.assign(new UiScroll(), {axes: "vertical", scrollbar: "never"}));
+        entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 2}));
+        world.step();
+        openByClick();
+        component(entityManager, root, UiScroll).scrollY = HALF_ROW;
+        world.step();
+        world.step();
+        expect(listOpen()).toBe(true);
+    });
+
+    test("the list holds focus from the frame it opens, so Tab before it is laid out closes it instead of moving to the next widget", () => {
+        entityManager.addComponent(other, new UiFocusable());
+        world.step();
+        focusFruit();
+        frame(...tap(Key.Enter));
+        const popup = stateOf(fruit).popup;
+        expect([world.resources.get(UiFocus).focused, world.resources.get(UiTreeIndex).entities.includes(popup)]).toEqual([popup, false]);
+        frame(...tap(Key.Tab));
+        expect([listOpen(), stateOf(fruit).popup, world.resources.get(UiFocus).focused, input.keyboardClaimed]).toEqual([false, NULL_ENTITY, fruit, true]);
+    });
+
+    test("arrows and Enter in the frame the list first exists act on the list", () => {
+        focusFruit();
+        frame(...tap(Key.Enter));
+        frame(...tap(Key.Down));
+        expect([highlighted(), listOpen()]).toEqual([BANANA, true]);
+        expect([frame(...tap(Key.Enter)), selected(), world.resources.get(UiFocus).focused]).toEqual([["change fruit"], BANANA, fruit]);
+    });
+
+    test("a list opened and chosen from in one frame hands focus back to the dropdown", () => {
+        focusFruit();
+        frame(...tap(Key.Down, ALT), ...tap(Key.Enter));
+        world.step();
+        expect([listOpen(), world.resources.get(UiFocus).focused]).toEqual([false, fruit]);
     });
 
     test("a click opens a list below the dropdown, at least as wide, with the selected option highlighted and focus in the list", () => {
