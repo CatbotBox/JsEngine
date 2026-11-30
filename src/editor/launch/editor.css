@@ -870,6 +870,27 @@ button.primary {
     font-size: 0.9em;
 }
 
+.tween-bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.tween-bar[hidden] {
+    display: none;
+}
+
+.tween-bar button {
+    padding: 0.05rem 0.45rem;
+    font-size: 0.9em;
+}
+
+.tween-bar button.active {
+    background: #1d4d2c;
+    border-color: #3c9a58;
+}
+
 .prefab-label {
     flex: 1;
     min-width: 0;
@@ -1109,6 +1130,65 @@ button.primary {
 
 .field-editor.kind-asset > .inline-form[hidden] {
     display: none;
+}
+
+.field-editor.kind-asset > .curve-field {
+    flex: 1 0 100%;
+}
+
+.curve-field,
+.curve-file,
+.curve-graph {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.curve-graph[hidden],
+.curve-message[hidden],
+.curve-presets[hidden],
+.curve-action[hidden] {
+    display: none;
+}
+
+.curve-canvas {
+    display: block;
+    width: 100%;
+    height: 9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: var(--background);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.curve-file .curve-canvas {
+    height: 14rem;
+}
+
+.curve-canvas:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+}
+
+.curve-presets,
+.curve-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.curve-preset,
+.curve-action {
+    padding: 0 0.4rem;
+    font-size: 0.85em;
+}
+
+.curve-message {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85em;
 }
 
 .list-header {
@@ -1646,6 +1726,11 @@ button.primary {
 .file-icon.kind-textAnimation {
     background: #5a2d4a;
     color: #ffd6ef;
+}
+
+.file-icon.kind-curve {
+    background: #1f3f6b;
+    color: #d0e6ff;
 }
 
 .file-icon.kind-code {

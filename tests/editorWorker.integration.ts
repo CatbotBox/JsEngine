@@ -607,7 +607,7 @@ async function verify2d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 2D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "FadeToColor", "OriginalColor", "Player"]);
+        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "TweenSpriteTint", "Player"]);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         const player = await page.entityNamed(PLAYER_NAME);

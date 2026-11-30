@@ -90,6 +90,14 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
             {source: {entryPoint: "engine/animation", name: "TEXT_SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["TextSpriteAnimator"]},
             {source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"}, broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_POSITION_SYSTEMS"}, broughtBy: ["TweenPosition"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_SCALE_SYSTEMS"}, broughtBy: ["TweenScale"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_ROTATION_SYSTEMS"}, broughtBy: ["TweenRotation"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_TINT_SYSTEMS"}, broughtBy: ["TweenSpriteTint"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_OPACITY_SYSTEMS"}, broughtBy: ["TweenSpriteOpacity"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_OFFSET_SYSTEMS"}, broughtBy: ["TweenUiOffset"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_IMAGE_OPACITY_SYSTEMS"}, broughtBy: ["TweenUiImageOpacity"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_UI_IMAGE_TINT_SYSTEMS"}, broughtBy: ["TweenUiImageTint"]},
         ]);
     });
 

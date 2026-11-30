@@ -29,6 +29,10 @@ class Velocity extends Component {
 class Tag extends Component {
 }
 
+class NeedsPosition extends Component {
+    static readonly requires = [Position];
+}
+
 let attachLog: string[] = [];
 
 class LoggedA extends Component {
@@ -438,6 +442,36 @@ describe("EntityCommandBuffer batch playback", () => {
         expect(arch).toBe(world.archetypes.getOrCreate([Parent, ParentTransform]));
         expect(arch.getColumn(ComponentType.of(ParentTransform))!.get(arch.getIndexOfEntity(child)!)).toBe(transform);
         expect(em.hasComponent(parent, Children)).toBe(true);
+    });
+
+    test("a required companion keeps a write of its type already pending from an earlier call", () => {
+        const ecb = new EntityCommandBuffer();
+        const spawnedPosition = new Position(5, 6);
+        const spawned = ecb.createEntity(undefined, [spawnedPosition]);
+        ecb.addComponent(spawned, new NeedsPosition());
+        const existing = em.createEntity(undefined, [new Tag()]);
+        const setPosition = new Position(7, 8);
+        ecb.setComponent(existing, setPosition);
+        ecb.addComponents(existing, [new NeedsPosition()]);
+
+        ecb.playback(em);
+
+        for (const [entity, position] of [[spawned, spawnedPosition], [existing, setPosition]] as const) {
+            const arch = ownerOf(entity);
+            expect(arch.getColumn(ComponentType.of(Position))!.get(arch.getIndexOfEntity(entity)!)).toBe(position);
+        }
+    });
+
+    test("a direct add still replaces an add of the same type pending from an earlier call", () => {
+        const ecb = new EntityCommandBuffer();
+        const later = new Position(2);
+        const e = ecb.createEntity(undefined, [new Position(1)]);
+        ecb.addComponent(e, later);
+
+        ecb.playback(em);
+
+        const arch = ownerOf(e);
+        expect(arch.getColumn(ComponentType.of(Position))!.get(arch.getIndexOfEntity(e)!)).toBe(later);
     });
 
     test("addComponents on an existing entity plays back as one move", () => {

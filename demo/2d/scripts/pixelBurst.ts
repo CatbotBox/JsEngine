@@ -1,3 +1,4 @@
+import {TweenSpriteTint} from "@jsengine/engine/animation";
 import {System} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
@@ -7,7 +8,7 @@ import {Vec} from "@jsengine/engine/math";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {randomRgb} from "./color";
-import {FadeToColor, OriginalColor, Player} from "./components";
+import {Player} from "./components";
 import {Demo2dConfig} from "./config";
 import {randomOf} from "./random";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
@@ -66,8 +67,7 @@ export class Demo2dPixelBurstSystem extends System {
             position.x = x + originX;
             position.y = y + originY;
             position.z = z;
-            pixel.rootComponent(FadeToColor).durationMs = fadeDurationMs;
-            pixel.rootComponent(OriginalColor).rgb = rgb;
+            pixel.rootComponent(TweenSpriteTint).durationMs = fadeDurationMs;
             pixel.rootComponent(Sprite).tint = rgb;
         }
     }

@@ -4,6 +4,7 @@ import {dirname, join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
 import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
+import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../engine/animation/easeCurveFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -27,6 +28,8 @@ const TEXT_ANIMATION_PATH = "anim/wave.textanim.json";
 const MISNAMED_TEXT_ANIMATION_PATH = "anim/other.textanim.json";
 const FRAME_SIZE = 8;
 const FRAME_MS = 100;
+const CURVE_PATH = "curves/hop.curve.json";
+const MISNAMED_CURVE_PATH = "curves/other.curve.json";
 
 let root = "";
 
@@ -80,6 +83,8 @@ const TEXT_ANIMATION_TEXT = formatted({
     frames: [["o/"], ["o|"]],
     clips: [{name: "wave", frames: [0, 1], frameMs: FRAME_MS, loop: "Loop"}],
 }, LF, LF);
+
+const CURVE_TEXT = formatted({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: [{time: 0, value: 0, inTangent: 1, outTangent: 1}]}, LF, LF);
 
 describe("jsengine migrate", () => {
     beforeEach(() => {
@@ -143,6 +148,21 @@ describe("jsengine migrate", () => {
         const failure = await failureOf(["--project", root, "--check"]);
         expect(failure.exitCode).toBe(EXIT_FAILURE);
         expect(failure.details).toEqual([`Text animation "${MISNAMED_TEXT_ANIMATION_PATH}": format must be "${TEXT_ANIMATION_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`]);
+    });
+
+    test("ease curve files are checked too: a current one is left alone, one it cannot read fails the run naming the file", async () => {
+        writeProjectFile(CURVE_PATH, CURVE_TEXT);
+        expect(await migrateCommand(["--project", root])).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(CURVE_PATH)).toBe(CURVE_TEXT);
+        expect(await migrateCommand(["--project", root, "--check"])).toBe(EXIT_SUCCESS);
+        writeProjectFile(CURVE_PATH, formatted({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION + 1, keys: []}, LF, LF));
+        writeProjectFile(MISNAMED_CURVE_PATH, formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION}, LF, LF));
+        const failure = await failureOf(["--project", root, "--check"]);
+        expect(failure.exitCode).toBe(EXIT_FAILURE);
+        expect(failure.details).toEqual([
+            `Ease curve "${CURVE_PATH}": version ${EASE_CURVE_FILE_VERSION + 1} is newer than the supported version ${EASE_CURVE_FILE_VERSION}`,
+            `Ease curve "${MISNAMED_CURVE_PATH}": format must be "${EASE_CURVE_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`,
+        ]);
     });
 
     test("a document it cannot migrate fails the run before anything is written", async () => {

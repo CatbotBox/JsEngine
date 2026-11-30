@@ -48,6 +48,10 @@ export interface FieldEditorServices {
 
     isReadOnly(): boolean;
 
+    readProjectText(path: string): Promise<string>;
+
+    openProjectFile(path: string): void;
+
     extractInlineImage?(target: ImageFieldTarget): void;
 
     inlinePatternFile?(target: ImageFieldTarget): void;

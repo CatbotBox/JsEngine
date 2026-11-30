@@ -36,4 +36,11 @@ describe("component visibility", () => {
         expect(groups.map(group => group.category)).toEqual(["Game", ENGINE_COMPONENT_CATEGORIES.prefab]);
         expect(addableComponentGroups([SCENE_INSTANCE], new Set(), "scene")).toEqual([]);
     });
+
+    test("Add Component leaves out tween curve companions, which the tween's ease manages, but not a lone Tween…Curve", () => {
+        const animation = ENGINE_COMPONENT_CATEGORIES.animation;
+        const schemas = [described("TweenPosition", animation), described("TweenPositionCurve", animation), described("TweenOrphanCurve", animation)];
+        const offered = addableComponentGroups(schemas, new Set(), "").flatMap(group => group.components.map(component => component.typeName));
+        expect(offered).toEqual(["TweenOrphanCurve", "TweenPosition"]);
+    });
 });

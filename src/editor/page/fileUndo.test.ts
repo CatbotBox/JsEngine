@@ -2,6 +2,8 @@ import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {
     captureFileTree,
+    FileChangedError,
+    FileContentsCommand,
     FileExistenceCommand,
     FileMoveCommand,
     FileRestoreConflictError,
@@ -215,6 +217,39 @@ describe("file operation undo", () => {
         }
         expect(failure).toBeInstanceOf(FileRestoreConflictError);
         expect(files.text("art/a.png")).toBe("replacement");
+    });
+
+    test("a contents change undoes to the old bytes and redoes to the new ones", async () => {
+        const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+        await files.write("scenes/main.scene.json", "{\"edited\": true}");
+        stack.push(new FileContentsCommand("Edit main", "scenes/main.scene.json", encode("{}"), encode("{\"edited\": true}")));
+        await stack.undo();
+        expect(files.text("scenes/main.scene.json")).toBe("{}");
+        await stack.redo();
+        expect(files.text("scenes/main.scene.json")).toBe("{\"edited\": true}");
+    });
+
+    test("a contents change refuses to undo over a file changed or removed since, and writes nothing", async () => {
+        const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+        const failureOf = async (): Promise<unknown> => {
+            try {
+                await stack.undo();
+            } catch (error) {
+                return error;
+            }
+            return undefined;
+        };
+        await files.write("art/a.png", "A2");
+        stack.push(new FileContentsCommand("Edit a", "art/a.png", encode("A"), encode("A2")));
+        await files.write("art/a.png", "outside");
+        files.log.length = 0;
+        expect(await failureOf()).toBeInstanceOf(FileChangedError);
+        expect(files.log).toEqual([]);
+        expect(files.text("art/a.png")).toBe("outside");
+        stack.push(new FileContentsCommand("Edit b", "art/sub/b.png", encode("B"), encode("B2")));
+        await files.remove("art/sub/b.png");
+        expect(await failureOf()).toBeInstanceOf(MissingFileError);
+        expect(files.text("art/sub/b.png")).toBeUndefined();
     });
 });
 

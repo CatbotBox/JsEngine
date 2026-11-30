@@ -14,13 +14,17 @@ import {
     NO_RECENT_SCENES_REASON,
     PREFAB_START_SCENE_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
+    NO_TWEEN_SELECTED_REASON,
     PANEL_ALREADY_OPEN_REASON,
     PANEL_CLOSED_REASON,
     PANEL_DOCKED_REASON,
     PANEL_HAS_OWN_WINDOW_REASON,
+    PREVIEW_TWEENS_LABEL,
+    PREVIEW_WHILE_PLAYING_REASON,
     registerEditorCommands,
     SHOW_IN_EXPLORER_UNAVAILABLE_REASON,
     STOP_GAME_REASON,
+    STOP_TWEEN_PREVIEW_LABEL,
     UNSAVED_START_SCENE_REASON,
     WAITING_REASON,
 } from "./editorCommands";
@@ -87,6 +91,8 @@ interface FakeWorkspace {
     gameViewOptions: GameViewOptions;
     projectSelection: readonly string[];
     handleModes: HandleModes;
+    tweenPreviewing: boolean;
+    selectionHasTween: boolean;
 }
 
 function fakeEditor(closeProject?: () => void): FakeEditor {
@@ -94,7 +100,7 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -160,6 +166,9 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             createEmpty: (parent: Entity | null) => calls.push(`createEmpty ${parent}`),
             select: (entities: readonly Entity[]) => calls.push(`select ${entities.join(",")}`),
             setMode: (mode: string) => calls.push(`setMode ${mode}`),
+            get tweenPreviewing() { return workspace.tweenPreviewing; },
+            get selectionHasTween() { return workspace.selectionHasTween; },
+            toggleTweenPreview: () => calls.push("toggleTweenPreview"),
             setTool: (tool: string) => calls.push(`setTool ${tool}`),
             setSnapStep: (choice: SnapStepChoice) => workspace.snapSteps = withSnapStep(workspace.snapSteps, choice),
             get snapEnabled() { return workspace.snapEnabled; },
@@ -289,7 +298,7 @@ describe("editor menu bar", () => {
             "New Scene", "Open Scene…", "Open Recent", "-", "Save", "Save As…", "Save All", "-", "Set as Start Scene", "Project Settings…", "Build…", "-", "Close Project",
         ]);
         expect(labels(menuNamed(menus, "Edit"))).toEqual([
-            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "-", "Preferences…",
+            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
         expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Data Asset"]);
@@ -498,6 +507,34 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Undo Rename").title).toBe("Undo is not available while the game runs; stop it first");
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Stop").checked).toBe(true);
     });
+
+    test("Preview Tweens needs a tween in the selection while editing, then turns into a checked Stop Preview", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.id, preview.stateAlone().enabled, preview.stateAlone().reason]).toEqual(["tween.preview", false, NO_TWEEN_SELECTED_REASON]);
+        editor.workspace.selectionHasTween = true;
+        expect(preview.runAlone()).toBe(true);
+        editor.workspace.tweenPreviewing = true;
+        editor.workspace.selectionHasTween = false;
+        expect([preview.stateAlone().label, preview.stateAlone().checked, preview.stateAlone().enabled]).toEqual([STOP_TWEEN_PREVIEW_LABEL, true, true]);
+        expect(action(menuNamed(menuBarItems(editor), "Edit"), STOP_TWEEN_PREVIEW_LABEL).checked).toBe(true);
+        expect(boundCommand(editor, key("p", {ctrlKey: true, altKey: true})).runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["toggleTweenPreview", "toggleTweenPreview"]);
+    });
+
+    test("Preview Tweens is unavailable while the game runs or after the world stopped, and says why", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        editor.workspace.selectionHasTween = true;
+        editor.workspace.mode = "play";
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.stateAlone().reason, preview.explainsWhenDisabled()]).toEqual([PREVIEW_WHILE_PLAYING_REASON, true]);
+        editor.workspace.mode = "edit";
+        editor.workspace.worldStoppedError = "boom";
+        expect(preview.stateAlone().enabled).toBe(false);
+        expect(preview.stateAlone().label).toBe(PREVIEW_TWEENS_LABEL);
+    });
 });
 
 describe("editor shortcuts", () => {
@@ -517,6 +554,7 @@ describe("editor shortcuts", () => {
         expect(bound(key("f"))).toBe("edit.frameSelected");
         expect(["q", "w", "e", "r"].map(letter => bound(key(letter)))).toEqual(["tools.hand", "tools.move", "tools.rotate", "tools.scale"]);
         expect(bound(key("P", {ctrlKey: true, shiftKey: true}))).toBe("help.commandPalette");
+        expect(bound(key("p", {ctrlKey: true, altKey: true}))).toBe("tween.preview");
     });
 
     test("a shortcut acts on the current selection", () => {
