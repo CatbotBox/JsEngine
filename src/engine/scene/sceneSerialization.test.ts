@@ -64,6 +64,10 @@ import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
 import {UiImage} from "../ui/uiImage";
 import {UiTextField} from "../ui/uiTextField";
+import {AudioClip} from "../audio/audioClip";
+import {AudioListener} from "../audio/audioListener";
+import {AudioOneShot} from "../audio/audioOneShot";
+import {AudioSource} from "../audio/audioSource";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -81,6 +85,8 @@ const LAMP_PATTERN_RGB = 0x4FA3F7;
 const MESH_PATH = "models/tri.obj";
 const SPRITE_PATH = "sprites/dot.ppm";
 const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+const SOUND_PATH = "sounds/beep.wav";
+const SOUND_BYTES = new Uint8Array([82, 73, 70, 70]);
 const FILLER_ENTITIES = 5;
 const SETTLE_STEPS = 3;
 const MATRIX_DIGITS = 4;
@@ -119,6 +125,7 @@ function memoryPlatform(): MemoryPlatform {
     return new MemoryPlatform({files: {
         [MESH_PATH]: TRIANGLE_OBJ,
         [SPRITE_PATH]: encodePpm(1, 1, new Uint8Array([10, 20, 30, 255])),
+        [SOUND_PATH]: SOUND_BYTES,
     }});
 }
 
@@ -198,7 +205,13 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4),
         new CapsuleCollider(0.25, 0.75)]);
     const lampSprite = new Sprite(spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]));
-    em.createEntity("lamp", [
+    const beep = new AudioClip(SOUND_PATH, SOUND_BYTES);
+    const hum = Object.assign(new AudioSource(), {
+        clip: beep, volume: 0.5, pitch: 1.5, loop: true, playOnEnable: false, bus: "music", spatial: true, minDistanceUnits: 2, maxDistanceUnits: 40,
+    });
+    const click = Object.assign(new AudioOneShot(), {clip: beep, volume: 0.25, pitch: 0.5, bus: "sfx", spatial: true, minDistanceUnits: 3, maxDistanceUnits: 30});
+    const ears = Object.assign(new AudioListener(), {ignoreZ: true});
+    em.createEntity("lamp", [hum, click, ears,
         new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite, new AABBCollider(1, 2, 3),
         new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), new SphereAreaLight(8, 0.5, 0xFF8040, 1.5), new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
     ]);
@@ -460,7 +473,7 @@ describe("scene serialization", () => {
         expect(inline).toEqual({image: {width: INLINE_SIZE, height: INLINE_SIZE, rgbaBase64: "/wAA/wD/AIAAAP8ACQgH/w=="}, tint: "#123456", opacity: 0.5});
         expect(componentsNamed(saved.document, "moon").Sprite.image).toEqual({path: SPRITE_PATH});
         expect(componentsNamed(saved.document, "meshHolder").RenderMesh).toEqual({mesh: {path: MESH_PATH}, color: "#00ff7f", faceCulling: "None"});
-        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}]);
+        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}, {kind: "audioClip", path: SOUND_PATH}]);
 
         const target = newWorld(platform);
         const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: platformSceneAssetLoader(platform)});
