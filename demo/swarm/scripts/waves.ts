@@ -19,6 +19,7 @@ import {
 } from "./simulation";
 import {MS_PER_SECOND, SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
+import {playWaveStartSound} from "./sounds";
 
 const UNSCALED = 1;
 
@@ -73,6 +74,7 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = waves.enemyCount.valueAt(state.wave - waves.firstWave);
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
+        playWaveStartSound(this.world);
     }
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {

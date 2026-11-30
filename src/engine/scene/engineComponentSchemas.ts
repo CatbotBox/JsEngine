@@ -14,6 +14,12 @@ import {
 } from "../physics/schemas";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
 import {
+    SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
+    SPRITE_ANIMATOR_SCHEMA_ENTRY,
+    TEXT_ANIMATION_ASSET_TYPE_ENTRY,
+    TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY,
+} from "../animation/spriteAnimationSchemas";
+import {
     AMBIENT_LIGHT_SCHEMA_ENTRY,
     DIRECTIONAL_LIGHT_SCHEMA_ENTRY,
     HEMISPHERE_LIGHT_SCHEMA_ENTRY,
@@ -113,6 +119,13 @@ import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
 import type {SchemaEntry} from "./schemaEntries";
 import {ACTIVE_SCENE_SCHEMA_ENTRY, PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY, SCENE_INSTANCE_SCHEMA_ENTRY} from "./schemas";
+import {
+    AUDIO_CLIP_ASSET_TYPE_ENTRY,
+    AUDIO_LISTENER_SCHEMA_ENTRY,
+    AUDIO_MIXER_SCHEMA_ENTRY,
+    AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+    AUDIO_SOURCE_SCHEMA_ENTRY,
+} from "../audio/schemas";
 
 export {ENGINE_COMPONENT_CATEGORIES} from "./componentCategories";
 export {SPRITE_PATTERN_COLOR_TYPE_NAME, spritePatternColorFieldType} from "../rendering/2d/schemas";
@@ -133,6 +146,10 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     PAN_CAMERA_SCHEMA_ENTRY,
     FLY_CAMERA_SCHEMA_ENTRY,
     SPRITE_SCHEMA_ENTRY,
+    SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
+    SPRITE_ANIMATOR_SCHEMA_ENTRY,
+    TEXT_ANIMATION_ASSET_TYPE_ENTRY,
+    TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY,
     RENDER_MESH_SCHEMA_ENTRY,
     TEXT_SPRITE_SCHEMA_ENTRY,
     RENDER_BOUNDS_OFFSET_SCHEMA_ENTRY,
@@ -233,6 +250,11 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     MESH_RENDER_SETTINGS_SCHEMA_ENTRY,
     ACTIVE_SCENE_SCHEMA_ENTRY,
     INPUT_MAP_SCHEMA_ENTRY,
+    AUDIO_CLIP_ASSET_TYPE_ENTRY,
+    AUDIO_SOURCE_SCHEMA_ENTRY,
+    AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+    AUDIO_LISTENER_SCHEMA_ENTRY,
+    AUDIO_MIXER_SCHEMA_ENTRY,
 ];
 
 export function registerEngineComponentSchemas(registry: ComponentSchemaRegistry): void {

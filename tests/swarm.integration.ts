@@ -1,6 +1,11 @@
+import {readFileSync} from "fs";
+import {join} from "path";
 import {App, EntityQuery} from "../src/engine/core";
 import type {DebugWorld} from "../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
+import {MemoryHostCommandPlayer} from "../src/engine/testing/memoryHostCommandPlayer";
+import {HostCommandReader, HostCommands} from "../src/engine/hostCommands";
+import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../src/engine/audio";
 import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../src/engine/input/gamepadSettings";
 import {Velocity} from "../src/engine/motion";
@@ -17,6 +22,7 @@ import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProj
 import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
 import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 import {SwarmConfig} from "../demo/swarm/scripts/config";
+import {MAX_HIT_SOUNDS_PER_FRAME} from "../demo/swarm/scripts/sounds";
 import {PrefabSpawner} from "../src/engine/scene";
 import {Sprite} from "../src/engine/rendering/2d";
 import {seededSwarmFiles} from "./support/demoFrameHashLaunch";
@@ -67,6 +73,22 @@ const STICK_FIRE_FRAMES = 30;
 const HALF_SPEED_TOLERANCE = 0.01;
 const AIM_TOLERANCE_RAD = 0.01;
 const UNIT_DECIMALS = 2;
+const SOUNDS_DIRECTORY = join(__dirname, "..", "demo", "swarm", "sounds");
+const SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
+const UNMATCHED_CLIP = "unmatched";
+const NO_PLAYS = 0;
+const ONE_PLAY = 1;
+const FIRST_WAVE_START_PLAYS = 1;
+const SECOND_WAVE_START_PLAYS = 2;
+
+type SoundFile = typeof SOUND_FILES[number];
+type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
+
+interface PlayedClip {
+    readonly clip: number;
+    readonly voice: number;
+    readonly loop: boolean;
+}
 
 const FIRE_KEYS_BY_OCTANT: readonly (readonly Key[])[] = [
     [Key.Right], [Key.Right, Key.Down], [Key.Down], [Key.Left, Key.Down],
@@ -104,6 +126,72 @@ interface EnemyOffset {
     readonly dy: number;
     readonly distance: number;
     readonly radius: number;
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+}
+
+class SwarmAudioLog {
+    private readonly player = new MemoryHostCommandPlayer();
+    private readonly reader = new HostCommandReader();
+    private readonly fileBytes = new Map<SoundFile, Uint8Array>(SOUND_FILES.map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
+    private readonly clipFiles = new Map<number, ClipFile>();
+    private readonly plays: PlayedClip[] = [];
+    private readonly stoppedVoices = new Set<number>();
+    private readonly mostPlaysInOneFrame = new Map<number, number>();
+
+    public install(world: DebugWorld): void {
+        world.resources.getOrCreate(HostCommands).player = this.player;
+    }
+
+    public drain(): void {
+        for (const batch of this.player.batches) {
+            const playsThisFrame = new Map<number, number>();
+            this.reader.reset(batch);
+            while (this.reader.next()) {
+                if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
+                const command = readAudioCommand(this.reader);
+                if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
+                else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
+                else if (command.kind === "play") {
+                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop});
+                    playsThisFrame.set(command.clip, (playsThisFrame.get(command.clip) ?? NO_PLAYS) + 1);
+                }
+            }
+            for (const [clip, count] of playsThisFrame) this.mostPlaysInOneFrame.set(clip, Math.max(count, this.mostPlaysInOneFrame.get(clip) ?? NO_PLAYS));
+        }
+        this.player.clear();
+    }
+
+    public playCount(): number {
+        return this.plays.length;
+    }
+
+    public playsOf(file: SoundFile): PlayedClip[] {
+        return this.plays.filter(play => this.clipFiles.get(play.clip) === file);
+    }
+
+    public mostPlaysInOneFrameOf(file: SoundFile): number {
+        let most = NO_PLAYS;
+        for (const [clip, count] of this.mostPlaysInOneFrame) if (this.clipFiles.get(clip) === file) most = Math.max(most, count);
+        return most;
+    }
+
+    public isStopped(voice: number): boolean {
+        return this.stoppedVoices.has(voice);
+    }
+
+    public loadedFiles(): ClipFile[] {
+        return [...this.clipFiles.values()];
+    }
+
+    private fileOf(bytes: Uint8Array): ClipFile {
+        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected)) return file;
+        return UNMATCHED_CLIP;
+    }
 }
 
 function swarmQueries(world: DebugWorld) {
@@ -272,9 +360,12 @@ async function runOnCells(): Promise<void> {
     const world = new App({platform}).createDebugWorld();
     const presenter = new AnsiCellPresenter(terminal);
     await startCellsDemo(world, presenter, SWARM_PROJECT);
+    const audio = new SwarmAudioLog();
+    audio.install(world);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
+        audio.drain();
     });
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
@@ -284,6 +375,7 @@ async function runOnCells(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");
     expect(screen.text().includes("press ENTER to start"), "the title screen is drawn as HUD text");
+    expect(audio.playCount() === NO_PLAYS, `the title screen plays no sounds (${audio.playCount()} plays)`);
 
     driver.tap(Key.Enter);
     driver.step();
@@ -293,6 +385,8 @@ async function runOnCells(): Promise<void> {
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         `a new game starts at score 0, wave 1, ${startLives} lives, ${startBombs} bombs`);
     expect(screen.text().includes(`SCORE 0   WAVE 1   LIVES ${startLives}   BOMBS ${startBombs}`), "the HUD shows score, wave, lives and bombs");
+    const musicPlays = audio.playsOf("music.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, `the main scene starts the music once, looping (${musicPlays.length} plays)`);
     driver.step();
     expect(screen.text().includes("W A V E   1"), "the wave banner shows before the first wave");
     driver.tap(Key.Tab);
@@ -321,6 +415,9 @@ async function runOnCells(): Promise<void> {
     });
     expect(bulletsSeen > 0, `holding an arrow fires bullets (up to ${bulletsSeen} in flight)`);
     expect(killed && state.score > scoreBeforeFiring, `firing kills enemies and the score rises (${state.kills} kills, score ${state.score})`);
+    expect(audio.playsOf("shoot.wav").length > NO_PLAYS, `firing plays the shoot sound (${audio.playsOf("shoot.wav").length} plays)`);
+    expect(audio.playsOf("hit.wav").length > NO_PLAYS, `hits play the hit sound (${audio.playsOf("hit.wav").length} plays)`);
+    expect(audio.playsOf("waveStart.wav").length === FIRST_WAVE_START_PLAYS, `wave 1 played its start sound once (${audio.playsOf("waveStart.wav").length})`);
 
     const cleared = driver.runUntil(() => state.wave === SECOND_WAVE, () => driver.aimAtNearest());
     driver.hold(NO_KEYS);
@@ -330,8 +427,15 @@ async function runOnCells(): Promise<void> {
 
     const gathered = driver.runUntil(() => driver.enemiesWithin(bombRadiusUnits) >= MIN_BOMB_TARGETS, () => driver.hold(NO_KEYS));
     const bombsBefore = state.bombs, killsBefore = state.kills, near = driver.enemiesWithin(bombRadiusUnits);
+    const hitPlaysBeforeBomb = audio.playsOf("hit.wav").length;
     driver.tap(Key.Space);
     driver.step();
+    const hitPlaysInBombFrame = audio.playsOf("hit.wav").length - hitPlaysBeforeBomb;
+    expect(audio.playsOf("bomb.wav").length === ONE_PLAY && hitPlaysInBombFrame <= MAX_HIT_SOUNDS_PER_FRAME,
+        `the bomb plays its sound once and no hit per kill (${hitPlaysInBombFrame} hit plays for ${state.kills - killsBefore} kills)`);
+    expect(audio.playsOf("waveStart.wav").length === SECOND_WAVE_START_PLAYS, `wave 2 played its start sound once (${audio.playsOf("waveStart.wav").length} in all)`);
+    expect(audio.mostPlaysInOneFrameOf("hit.wav") <= MAX_HIT_SOUNDS_PER_FRAME,
+        `at most ${MAX_HIT_SOUNDS_PER_FRAME} hit sound plays per frame (${audio.mostPlaysInOneFrameOf("hit.wav")})`);
     expect(gathered, `enemies gathered within the bomb radius (${near})`);
     expect(state.bombs === bombsBefore - 1, `the bomb used a charge (${bombsBefore} -> ${state.bombs})`);
     expect(driver.enemiesWithin(bombRadiusUnits) === 0 && state.kills >= killsBefore + near,
@@ -343,6 +447,7 @@ async function runOnCells(): Promise<void> {
     driver.step();
     expect(over && state.lives === 0, "losing the last life ends the game");
     expect(screen.text().includes("GAME OVER") && screen.text().includes("press R to restart"), "the game over screen is drawn as HUD text");
+    expect(audio.playsOf("gameOver.wav").length === ONE_PLAY, `game over plays its sound once (${audio.playsOf("gameOver.wav").length})`);
 
     driver.tap(Key.R);
     driver.step(RESTART_FRAMES);
@@ -351,6 +456,11 @@ async function runOnCells(): Promise<void> {
         "the restarted game has fresh state");
     expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0,
         "restarting cleared every enemy, bullet and spark");
+    const musicAfterRestart = audio.playsOf("music.wav");
+    expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
+    const loaded = audio.loadedFiles();
+    expect(!loaded.includes(UNMATCHED_CLIP) && SOUND_FILES.every(file => loaded.includes(file)),
+        `every LOAD_CLIP carries the bytes of a swarm sound file, and each file was loaded (${loaded.join(", ")})`);
 
     expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${PERF_WAVE} sends ${perfWaveEnemies} enemies`);
     state.wave = PERF_WAVE;
@@ -364,6 +474,7 @@ async function runOnCells(): Promise<void> {
         stepTimesMs.push(performance.now() - started);
         screen.write(terminal.text());
         terminal.clear();
+        audio.drain();
     }
     const alive = driver.enemyCount();
     const meanMs = stepTimesMs.reduce((sum, value) => sum + value, 0) / stepTimesMs.length;
@@ -449,7 +560,12 @@ async function runOnPixels(): Promise<void> {
     const platform = projectPlatform();
     const world = new App({platform}).createDebugWorld();
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
-    const driver = new SwarmDriver(world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
+    const audio = new SwarmAudioLog();
+    audio.install(world);
+    const driver = new SwarmDriver(world, () => {
+        presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
+        audio.drain();
+    });
     const isPainted = (rgb: number) => rgb !== BACKGROUND_RGB;
     const swarmerRgb = swarmerColorOf(world);
     const isSwarmer = (rgb: number) => rgb === swarmerRgb;
@@ -467,6 +583,8 @@ async function runOnPixels(): Promise<void> {
     expect(swarmersVisible, `swarmers are drawn in their colour (${pixelsMatching(playing, 0, playing.heightPx, isSwarmer)} px)`);
     expect(pixelsMatching(playing, 0, HUD_BAND_PX, isPainted) > 0, "the HUD text paints the top band");
     expect(pixelsMatching(playing, HUD_BAND_PX, playing.heightPx, isPainted) > 0, "the playfield paints non-background pixels");
+    const musicPlays = audio.playsOf("music.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the music plays, looping, on pixels too");
 
     driver.tap(Key.Escape);
     driver.step();

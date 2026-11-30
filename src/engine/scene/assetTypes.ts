@@ -4,7 +4,8 @@ import {SHADER_ASSET_TYPE} from "../rendering/shaderAssetType";
 import type {StructFieldType} from "./fieldSchema";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {PREFAB_ASSET_TYPE} from "./prefabAssetType";
-import type {SceneAssetLoader} from "./sceneAssets";
+import type {FileSource} from "../platform/platform";
+import type {SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
 import type {SceneJsonObject} from "./sceneDocument";
 
 export {MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, PREFAB_FILE_SUFFIX, SHADER_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME} from "./fieldSchema";
@@ -29,11 +30,17 @@ export interface AssetType<A = unknown> {
     readonly builtInPaths?: readonly string[];
     readonly inline?: InlineAssetCodec<A>;
 
+    preloadsByDefault?(path: string, files: FileSource): boolean;
+
+    sidecarFiles?(path: string): readonly string[];
+
     isAsset(value: unknown): value is A;
 
     load(path: string, loader: SceneAssetLoader): A;
 
     pathOf(value: A): string | undefined;
+
+    referencedAssets?(path: string, files: FileSource): readonly SceneAssetReference[];
 }
 
 export const ENGINE_ASSET_TYPES: readonly AssetType[] = [

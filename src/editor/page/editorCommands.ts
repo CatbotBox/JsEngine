@@ -1,7 +1,8 @@
 import type {Entity} from "../../engine/core";
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorComponentDetails} from "../editorProtocol";
+import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
+import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "./editorTools";
@@ -167,6 +168,7 @@ export interface AssetCommands {
     readonly rename: Command<string>;
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
+    readonly importAseprite: Command<string | undefined>;
 }
 
 export interface EntityCommands {
@@ -317,6 +319,11 @@ function sessionProblem(views: EditorCommandViews | undefined): string | undefin
 function worldStoppedReason(workspace: EditorWorkspace): string | undefined {
     const error = workspace.worldStoppedError;
     return error === null ? undefined : `World stopped: ${error}. Load a scene to reset it.`;
+}
+
+function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
+    if (mode === "play") workspace.session.audio?.unlock();
+    void workspace.setMode(mode);
 }
 
 function selectionProblem(entities: readonly Entity[]): string | undefined {
@@ -634,6 +641,17 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
             run: paths => void mounted().project.remove(paths),
         }),
+        importAseprite: registry.addTargeted<string | undefined>({
+            id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
+            target: () => {
+                const selected = selectedPaths();
+                return selected[selected.length - 1];
+            },
+            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
+            run: path => {
+                if (path !== undefined) void mounted().project.importAsepriteAnimation(path);
+            },
+        }),
     };
 
     const template = (id: string, kind: EntityTemplate): Command<void> => action(id, ENTITY_CATEGORY, `Create ${ENTITY_TEMPLATE_NAMES[kind]}`, ({workspace}) => void workspace.createFromTemplate(kind), {
@@ -658,13 +676,13 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const play: PlayCommands = {
-        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => void workspace.setMode(workspace.mode === "edit" ? "play" : "edit"), {
+        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, workspace.mode === "edit" ? "play" : "edit"), {
             labelFor: () => (host.views()?.workspace.mode ?? "edit") === "edit" ? PLAY_LABEL : STOP_LABEL,
             shortcuts: ["Ctrl+P"],
             checked: () => (host.views()?.workspace.mode ?? "edit") !== "edit",
             disabledReason: whenOpen(({workspace}) => workspace.mode === "edit" ? worldStoppedReason(workspace) : undefined),
         }),
-        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => void workspace.setMode(workspace.mode === "paused" ? "play" : "paused"), {
+        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => setModeFromGesture(workspace, workspace.mode === "paused" ? "play" : "paused"), {
             checked: () => host.views()?.workspace.mode === "paused",
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
         }),

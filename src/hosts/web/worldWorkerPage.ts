@@ -5,7 +5,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {UiScreenRect} from "../../engine/ui/uiHost";
 import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
-import type {CellSurfaceSize, PageToWorldMessage, PixelSurfaceSize} from "./worldWorkerProtocol";
+import type {CellSurfaceSize, HostCommandsMessage, PageToWorldMessage, PixelSurfaceSize} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 
 interface WorldDisplaySurface {
@@ -60,6 +60,8 @@ export interface WorldWorkerPage {
     readonly input: InputEventSink;
     exit(): void;
     reloadDataAssets(paths: readonly string[]): boolean;
+    onHostCommands(listener: (message: HostCommandsMessage) => void): () => void;
+    onClose(listener: () => void): () => void;
 
     close(): void;
 }
@@ -88,6 +90,8 @@ export function displayBackendOf(display: WorldDisplay): RenderBackendKind {
 export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, options: WorldWorkerPageOptions): WorldWorkerPage {
     let stopWatchingResize: (() => void) | undefined;
     let closed = false;
+    const hostCommandListeners = new Set<(message: HostCommandsMessage) => void>();
+    const closeListeners = new Set<() => void>();
     const post = (message: PageToWorldMessage, transfer: PageTransferable[] = []): void => {
         if (!closed) worker.postMessage(message, transfer);
     };
@@ -103,6 +107,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         },
     };
     const close = (): void => {
+        if (closed) return;
         closed = true;
         pendingInput.length = 0;
         stopWatchingResize?.();
@@ -111,6 +116,17 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         options.uiHost?.setTextInput(null);
         options.uiHost?.setCopyText(NO_COPY_TEXT);
         options.uiHost?.setPointerShape(DEFAULT_POINTER_SHAPE);
+        hostCommandListeners.clear();
+        const listeners = [...closeListeners];
+        closeListeners.clear();
+        for (const listener of listeners) listener();
+    };
+    const subscribe = <Listener>(listeners: Set<Listener>, listener: Listener): () => void => {
+        if (closed) return () => {};
+        listeners.add(listener);
+        return () => {
+            listeners.delete(listener);
+        };
     };
     const acknowledge = (): void => post({type: "presented"});
     const acknowledgeReturningBufferOf = (frame: PixelFrame) => (): void => {
@@ -150,6 +166,9 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             case "pointerShape":
                 options.uiHost?.setPointerShape(message.shape);
                 break;
+            case "hostCommands":
+                for (const listener of hostCommandListeners) listener(message);
+                break;
             case "ready":
                 display.hideStatus();
                 options.onReady?.();
@@ -185,6 +204,11 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         reloadDataAssets: paths => {
             if (paths.length > 0) post({type: "reloadDataAssets", paths: [...paths]});
             return !closed;
+        },
+        onHostCommands: listener => subscribe(hostCommandListeners, listener),
+        onClose: listener => {
+            if (closed) listener();
+            return subscribe(closeListeners, listener);
         },
         close,
     };

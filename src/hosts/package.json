@@ -11,12 +11,14 @@
     "./terminal": "./terminal/index.ts",
     "./terminalInput": "./terminalInput/index.ts",
     "./web": "./web/index.ts",
+    "./web/audio": "./web/audio/index.ts",
     "./web/bootstrap": "./web/bootstrap/index.ts",
     "./web/cells": "./web/cells/index.ts",
     "./web/gpu": "./web/gpu/index.ts",
     "./web/pixels": "./web/pixels/index.ts",
     "./web/worker": "./web/worker/index.ts",
-    "./web/worker/gpu": "./web/worker/gpu/index.ts"
+    "./web/worker/gpu": "./web/worker/gpu/index.ts",
+    "./web/worker/hostCommands": "./web/worker/hostCommands/index.ts"
   },
   "dependencies": {
     "@jsengine/backends": "workspace:*",

@@ -13,6 +13,7 @@ import type {EditorMenuId} from "../project/editorUiHooks";
 import {MENU_SEPARATOR} from "./popupMenu";
 import {extractableImageFieldKeys, patternFileFieldKeys} from "./imageExtraction";
 import {isAssetKind} from "./projectFiles";
+import {isAsepriteImportCandidate} from "./asepriteImport";
 import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "./snapSteps";
 import type {SnapKind, SnapStepChoice} from "./snapSteps";
 
@@ -217,6 +218,7 @@ export function projectItemMenu(commands: EditorCommands, item: ProjectItem, sel
     const entries: MenuEntry[] = [commandEntryFor(assets.open, item)];
     if (item.kind === "scene") entries.push(commandEntryFor(assets.openSceneAdditive, item.path), commandEntryFor(commands.file.setStartScene, item.path));
     if (isAssetKind(item.kind)) entries.push(commandEntryFor(assets.addToScene, item.path));
+    if (isAsepriteImportCandidate(item.path)) entries.push(commandEntryFor(assets.importAseprite, item.path));
     entries.push(
         MENU_SEPARATOR,
         commandEntryFor(assets.showInExplorer, item.path),

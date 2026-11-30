@@ -188,6 +188,22 @@
           "banner": 7
         }
       }
+    },
+    {
+      "id": 9,
+      "name": "music",
+      "enabled": true,
+      "components": {
+        "AudioSource": {
+          "clip": {
+            "path": "sounds/music.wav"
+          },
+          "loop": true,
+          "playOnEnable": true,
+          "bus": "music",
+          "spatial": false
+        }
+      }
     }
   ]
 }
