@@ -7,8 +7,8 @@ import {NetworkStats} from "../../engine/network/networkStats";
 import {NETWORK_SYSTEMS} from "../../engine/network/networkSystems";
 import {MemoryNetwork} from "../../engine/testing/memoryNetwork";
 import {EditorNetworkServer} from "./editorNetworkServer";
-import {ask, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./editorServiceTestHarness";
-import type {Harnessed} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./service/editorServiceTestHarness";
+import type {Harnessed} from "./service/editorServiceTestHarness";
 
 const NETWORK_SEED = 20261201;
 

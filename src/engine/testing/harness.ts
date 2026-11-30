@@ -20,7 +20,7 @@ export interface Matchers<T> {
 
 export interface Harness {
     describe(name: string, body: () => void): void;
-    test(name: string, body: TestBody): void;
+    test(name: string, body: TestBody, timeoutMs?: number): void;
     it(name: string, body: TestBody): void;
     expect<T>(actual: T): Matchers<T>;
     beforeEach(body: TestBody): void;
@@ -126,7 +126,7 @@ function nodeHarness(): Harness {
 
     return {
         describe: nodeTest.describe,
-        test: nodeTest.test,
+        test: (name: string, body: TestBody, timeoutMs?: number) => nodeTest.test(name, {timeout: timeoutMs}, body),
         it: nodeTest.it,
         expect: <T>(actual: T): Matchers<T> => new NodeMatchers(actual),
         beforeEach: nodeTest.beforeEach,
