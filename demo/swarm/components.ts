@@ -15,7 +15,6 @@ export class Enemy extends Component {
     public static readonly category = SWARM_CATEGORY;
 
     public hitPoints: Int = 0;
-    public radiusUnits = 0;
     public speedUnitsPerSecond = 0;
     public points: Int = 0;
     public woundedTint: Rgb = WHITE_RGB;
@@ -27,7 +26,6 @@ export class Bullet extends Component {
     public static readonly category = SWARM_CATEGORY;
 
     public remainingDamage: Int = 0;
-    public radiusUnits = 0;
 }
 
 export class Spark extends Component {

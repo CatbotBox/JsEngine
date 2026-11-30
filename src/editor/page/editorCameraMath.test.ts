@@ -2,6 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {
     AXIS_X,
     AXIS_Y,
+    AXIS_Z,
+    crossVectors,
     DEFAULT_PIVOT_DISTANCE,
     dollyCamera,
     flyCamera,
@@ -41,6 +43,15 @@ describe("editor camera rotation conventions", () => {
 
     test("rotating a vector matches the axis-angle rotation", () => {
         expectVector(rotateVector(quaternionFromAxisAngle(AXIS_Y, Math.PI / 2), AXIS_X), [0, 0, -1]);
+    });
+});
+
+describe("vector math", () => {
+    test("the cross product follows the right-hand rule and is perpendicular to both inputs", () => {
+        expect(crossVectors(AXIS_X, AXIS_Y)).toEqual(AXIS_Z);
+        expect(crossVectors(AXIS_Y, AXIS_X)).toEqual([0, 0, -1]);
+        expect(crossVectors([1, 2, 3], [4, 5, 6])).toEqual([-3, 6, -3]);
+        expect(crossVectors([2, 0, 0], [4, 0, 0])).toEqual([0, 0, 0]);
     });
 });
 

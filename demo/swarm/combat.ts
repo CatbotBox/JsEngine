@@ -1,33 +1,23 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import {LocalPosition} from "@jsengine/engine/translation";
+import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {Bullet, Enemy, Spark} from "./components";
-import {EnemyGrid} from "./enemyGrid";
-import {BOMB_PRIORITY, BROADPHASE_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
+import {Bullet, Enemy, Ship, Spark} from "./components";
+import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {
-    commandBufferOf,
-    fullExtentOf,
-    HIDDEN_OPACITY,
-    POSITION_STRIDE,
-    POSITION_X,
-    POSITION_Y,
-    randomOf,
-    requirePrefab,
-    SwarmArena,
-    WIDTH_UNITS_PER_SCREEN_UNIT_Y,
-} from "./simulation";
+import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab} from "./simulation";
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const DEFEATED_HIT_POINTS = 0;
+const SHIP_PLANE_Z = 0;
 
 function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkConfig, x: number, y: number, count: number, reachUnits: number): void {
     const random = randomOf(world), spawner = world.resources.get(PrefabSpawner);
@@ -40,7 +30,7 @@ function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkCon
         const spark = spawner.spawn(buffer, prefab);
         const velocity = spark.rootComponent(Velocity);
         velocity.xUnitsPerSecond = Math.cos(angle) * speed;
-        velocity.yUnitsPerSecond = Math.sin(angle) * speed / WIDTH_UNITS_PER_SCREEN_UNIT_Y;
+        velocity.yUnitsPerSecond = Math.sin(angle) * speed;
         const lifetime = spark.rootComponent(Lifetime);
         lifetime.durationMs = lifetimeMs;
         lifetime.remainingMs = lifetimeMs;
@@ -51,15 +41,25 @@ function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkCon
     }
 }
 
-// Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
-function removeEnemyAt(buffer: EntityCommandBuffer, grid: EnemyGrid, index: number): void {
-    grid.enemies[index].hitPoints = DEFEATED_HIT_POINTS;
-    grid.sprites[index].opacity = HIDDEN_OPACITY;
-    buffer.destroyEntity(grid.entities[index] as Entity);
+function liveEnemyOf(world: World, entity: Entity): Enemy | undefined {
+    const enemy = world.entityManager.getComponent<Enemy>(entity, Enemy);
+    return enemy !== undefined && enemy.hitPoints > 0 ? enemy : undefined;
 }
 
-function scoreEnemyAt(state: SwarmState, grid: EnemyGrid, index: number): void {
-    state.score += grid.enemies[index].points;
+function spriteOf(world: World, entity: Entity): Sprite | undefined {
+    return world.entityManager.getComponent<Sprite>(entity, Sprite);
+}
+
+// Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
+function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
+    enemy.hitPoints = DEFEATED_HIT_POINTS;
+    const sprite = spriteOf(world, entity);
+    if (sprite !== undefined) sprite.opacity = HIDDEN_OPACITY;
+    buffer.destroyEntity(entity);
+}
+
+function scoreEnemy(state: SwarmState, enemy: Enemy): void {
+    state.score += enemy.points;
     state.kills++;
 }
 
@@ -81,40 +81,8 @@ export class SparkFadeSystem extends System {
     }
 }
 
-// Never gated: a frame with no enemies must still reset the grid, or consumers would see last frame's enemies.
-export class EnemyBroadphaseSystem extends System {
-    private _enemies = this.createEntityQuery([Enemy, LocalPosition, Sprite]);
-
-    override priority(): number {
-        return BROADPHASE_PRIORITY;
-    }
-
-    protected onCreate(): void {
-        this.world.resources.getOrCreate(EnemyGrid);
-        this.requireResourceForUpdate(SwarmArena);
-        this.requireResourceForUpdate(SwarmConfig);
-    }
-
-    onUpdate(): void {
-        const arena = this.world.resources.get(SwarmArena);
-        const arenaConfig = this.world.resources.get(SwarmConfig).arena;
-        const grid = this.world.resources.get(EnemyGrid);
-        const halfWidth = arena.halfWidthUnits + arenaConfig.broadphaseMarginUnits;
-        const halfHeight = arena.halfHeightUnits * WIDTH_UNITS_PER_SCREEN_UNIT_Y + arenaConfig.broadphaseMarginUnits;
-        grid.begin(-halfWidth, -halfHeight, fullExtentOf(halfWidth), fullExtentOf(halfHeight), arenaConfig.broadphaseCellSizeUnits, this._enemies.enabledEntityCount());
-        this._enemies.stream({read: {enemy: Enemy, position: LocalPosition, sprite: Sprite}}).consumeSpans(({start, end, cols, stores, entities}) => {
-            const positions = cols.position!, enemies = stores.enemy!, sprites = stores.sprite!;
-            for (let i = start; i < end; i++) {
-                const p = i * POSITION_STRIDE;
-                grid.add(positions[p + POSITION_X], positions[p + POSITION_Y] * WIDTH_UNITS_PER_SCREEN_UNIT_Y, entities[i], enemies.get(i) as Enemy, sprites.get(i) as Sprite);
-            }
-        });
-        grid.finish();
-    }
-}
-
 export class BulletHitSystem extends System {
-    private _bullets = this.createEntityQuery([Bullet, LocalPosition]);
+    private _bullets = this.createEntityQuery([Bullet, SphereCollider, LocalToWorld]);
 
     override priority(): number {
         return BULLET_HIT_PRIORITY;
@@ -123,39 +91,45 @@ export class BulletHitSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this.requireResourceForUpdate(EnemyGrid);
+        this.requireResourceForUpdate(PhysicsWorld);
         this.requireAnyForUpdate(this._bullets);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
-        const grid = this.world.resources.get(EnemyGrid);
-        if (state.phase !== SwarmPhase.Playing || grid.count === 0) return;
+        if (state.phase !== SwarmPhase.Playing) return;
+        const physics = this.world.resources.get(PhysicsWorld);
         const buffer = commandBufferOf(this.world);
-        this._bullets.stream({read: {position: LocalPosition}, write: {bullet: Bullet}}).consumeSpans(({start, end, cols, stores, entities}) => {
-            const positions = cols.position!, bullets = stores.bullet!;
+        this._bullets.stream({read: {collider: SphereCollider, localToWorld: LocalToWorld}, write: {bullet: Bullet}}).consumeSpans(({start, end, cols, stores, entities}) => {
+            const radii = cols.collider!, matrices = cols.localToWorld!, bullets = stores.bullet!;
             for (let i = start; i < end; i++) {
                 const bullet = bullets.get(i) as Bullet;
                 if (bullet.remainingDamage <= 0) continue;
-                const p = i * POSITION_STRIDE;
-                const x = positions[p + POSITION_X], y = positions[p + POSITION_Y] * WIDTH_UNITS_PER_SCREEN_UNIT_Y;
-                const touching = grid.gatherTouching(x, y, bullet.radiusUnits);
-                for (let k = 0; k < touching && bullet.remainingDamage > 0; k++) {
-                    const index = grid.candidates[k];
-                    const enemy = grid.enemies[index];
-                    const dealt = Math.min(bullet.remainingDamage, enemy.hitPoints);
-                    enemy.hitPoints -= dealt;
-                    bullet.remainingDamage -= dealt;
-                    if (enemy.hitPoints > 0) {
-                        grid.sprites[index].tint = enemy.woundedTint;
-                        continue;
-                    }
-                    scoreEnemyAt(state, grid, index);
-                    removeEnemyAt(buffer, grid, index);
-                }
+                const m = i << MAT4_FLOATS_SHIFT;
+                const touching = physics.overlapSphere(matrices[m + MAT4_TRANSLATION_X], matrices[m + MAT4_TRANSLATION_Y], matrices[m + MAT4_TRANSLATION_Z], radii[i]);
+                this.damageTouching(state, buffer, physics, bullet, touching);
                 if (bullet.remainingDamage <= 0) buffer.destroyEntity(entities[i]);
             }
         });
+    }
+
+    private damageTouching(state: SwarmState, buffer: EntityCommandBuffer, physics: PhysicsWorld, bullet: Bullet, touching: number): void {
+        const hits = physics.hits;
+        for (let k = 0; k < touching && bullet.remainingDamage > 0; k++) {
+            const entity = physics.entityOf(hits[k]);
+            const enemy = liveEnemyOf(this.world, entity);
+            if (enemy === undefined) continue;
+            const dealt = Math.min(bullet.remainingDamage, enemy.hitPoints);
+            enemy.hitPoints -= dealt;
+            bullet.remainingDamage -= dealt;
+            if (enemy.hitPoints > 0) {
+                const sprite = spriteOf(this.world, entity);
+                if (sprite !== undefined) sprite.tint = enemy.woundedTint;
+                continue;
+            }
+            scoreEnemy(state, enemy);
+            removeEnemy(buffer, this.world, entity, enemy);
+        }
     }
 }
 
@@ -169,7 +143,7 @@ export class BombSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this.requireResourceForUpdate(EnemyGrid);
+        this.requireResourceForUpdate(PhysicsWorld);
         this._actions = swarmActionsOf(this.world);
     }
 
@@ -180,19 +154,24 @@ export class BombSystem extends System {
         state.bombs--;
         const config = this.world.resources.get(SwarmConfig);
         const radius = config.bomb.radiusUnits;
-        const grid = this.world.resources.get(EnemyGrid);
+        const physics = this.world.resources.get(PhysicsWorld);
         const buffer = commandBufferOf(this.world);
-        const touching = grid.gatherTouching(state.shipX, state.shipY * WIDTH_UNITS_PER_SCREEN_UNIT_Y, radius);
+        const touching = physics.overlapSphere(state.shipX, state.shipY, SHIP_PLANE_Z, radius);
+        const hits = physics.hits;
         for (let k = 0; k < touching; k++) {
-            const index = grid.candidates[k];
-            scoreEnemyAt(state, grid, index);
-            removeEnemyAt(buffer, grid, index);
+            const entity = physics.entityOf(hits[k]);
+            const enemy = liveEnemyOf(this.world, entity);
+            if (enemy === undefined) continue;
+            scoreEnemy(state, enemy);
+            removeEnemy(buffer, this.world, entity, enemy);
         }
         spawnSparks(buffer, this.world, config.sparks, state.shipX, state.shipY, config.bomb.sparkCount, radius);
     }
 }
 
 export class ShipContactSystem extends System {
+    private _ship = this.createEntityQuery([Ship, SphereCollider]);
+
     override priority(): number {
         return SHIP_CONTACT_PRIORITY;
     }
@@ -200,21 +179,30 @@ export class ShipContactSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this.requireResourceForUpdate(EnemyGrid);
+        this.requireResourceForUpdate(PhysicsWorld);
+        this.requireAnyForUpdate(this._ship);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
-        const grid = this.world.resources.get(EnemyGrid);
-        if (state.phase !== SwarmPhase.Playing || state.invulnerableRemainingMs > 0 || grid.count === 0) return;
-        const config = this.world.resources.get(SwarmConfig);
-        const touching = grid.gatherTouching(state.shipX, state.shipY * WIDTH_UNITS_PER_SCREEN_UNIT_Y, config.ship.radiusUnits);
-        if (touching > 0) this.loseLife(state, config, grid, grid.candidates[0]);
+        if (state.phase !== SwarmPhase.Playing || state.invulnerableRemainingMs > 0) return;
+        const ship = this._ship.tryGetSingleton({collider: SphereCollider});
+        if (ship === undefined) return;
+        const physics = this.world.resources.get(PhysicsWorld);
+        const touching = physics.overlapSphere(state.shipX, state.shipY, SHIP_PLANE_Z, ship.collider.radiusUnits);
+        const hits = physics.hits;
+        for (let k = 0; k < touching; k++) {
+            const entity = physics.entityOf(hits[k]);
+            const enemy = liveEnemyOf(this.world, entity);
+            if (enemy === undefined) continue;
+            this.loseLife(state, this.world.resources.get(SwarmConfig), entity, enemy);
+            return;
+        }
     }
 
-    private loseLife(state: SwarmState, config: SwarmConfig, grid: EnemyGrid, index: number): void {
+    private loseLife(state: SwarmState, config: SwarmConfig, entity: Entity, enemy: Enemy): void {
         const buffer = commandBufferOf(this.world), sparks = config.sparks;
-        removeEnemyAt(buffer, grid, index);
+        removeEnemy(buffer, this.world, entity, enemy);
         state.lives--;
         if (state.lives > 0) {
             state.invulnerableRemainingMs = config.ship.invulnerabilityMs;

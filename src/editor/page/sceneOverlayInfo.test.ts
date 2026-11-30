@@ -15,6 +15,7 @@ function infoOfFrame(presentedFrames: number): EditorViewInfo {
         screenHeight: 1,
         camera: {position: [0, 0, 0], rotation: [0, 0, 0, 1]},
         bounds: [],
+        colliders: [],
         sceneViews: ["scene"],
         presentedFrames,
     };

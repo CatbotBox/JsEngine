@@ -7,12 +7,15 @@ import {RootSystemGroup} from "./rootSystemGroup";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {GcSystem} from "./gcSystem";
 import {InputSystem} from "../input/inputSystem";
+import type {RerunSystem} from "./rerunSystem";
 
 const PERF_STAT_WINDOW_FRAMES = 60;
 const PARTIAL_WINDOW_AVERAGE = false;
 const RUNNING_MARK = "";
 const DISABLED_MARK = "⏸";
 const IDLE_MARK = "idle";
+const RERUN_MARK = "↻";
+const NO_RERUN_DEPTH = 0;
 
 export interface SystemErrorHandler {
     systemFailed(system: System, error: unknown): void;
@@ -36,10 +39,19 @@ function runStateMark(system: System, parentMark: string): string {
     return RUNNING_MARK;
 }
 
+function isRerunSystem(system: System): system is RerunSystem {
+    return "rerunOf" in system;
+}
+
+export function updateOrderLabel(system: System): string {
+    return isRerunSystem(system) ? `${RERUN_MARK} ${system.rerunOf().name}` : system.constructor.name;
+}
+
 export class DebugWorld extends World {
 
     public systemErrorHandler: SystemErrorHandler | undefined;
     private _systemPerfStat?: Map<System, AverageStat>;
+    private _rerunDepth = NO_RERUN_DEPTH;
 
     constructor(options: WorldOptions) {
         super(options);
@@ -63,19 +75,24 @@ export class DebugWorld extends World {
         if (!this._systemPerfStat) this._systemPerfStat = new Map<System, AverageStat>()
         const world = this;
         const onUpdate = systemInstance.onUpdate;
+        const reruns = isRerunSystem(systemInstance);
         let failing = false;
         systemInstance.onUpdate = function (): void {
             const startMs = performance.now();
+            const timed = world._rerunDepth === NO_RERUN_DEPTH;
+            if (reruns) world._rerunDepth++;
             try {
                 onUpdate.call(systemInstance);
             } catch (error) {
-                statTracker.add(performance.now() - startMs);
+                if (timed) statTracker.add(performance.now() - startMs);
                 if (world.tryGetSystem(QuitSystemGroup)?.updating === true) throw error;
                 failing = true;
                 world.handleSystemError(systemInstance, error);
                 return;
+            } finally {
+                if (reruns) world._rerunDepth--;
             }
-            statTracker.add(performance.now() - startMs);
+            if (timed) statTracker.add(performance.now() - startMs);
             if (!failing) return;
             failing = false;
             world.systemErrorHandler?.systemRecovered(systemInstance);
@@ -127,7 +144,7 @@ export class DebugWorld extends World {
             } else {
                 const timing = this._systemPerfStat.get(system)?.getAvg(PARTIAL_WINDOW_AVERAGE);
                 const timingString = timing === undefined ? "[-]" : `[${timing.toFixed(2)}ms]`;
-                console.log("System", system.constructor.name, runStateMark(system, groupMark), timingString);
+                console.log("System", updateOrderLabel(system), runStateMark(system, groupMark), timingString);
             }
         }
         console.groupEnd();

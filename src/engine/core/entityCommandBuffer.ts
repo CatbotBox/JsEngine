@@ -116,6 +116,13 @@ export class EntityCommandBuffer implements EntityWriteOptions {
         pending.remove.add(token);
     }
 
+    public hasPendingWrite(entity: Entity, key: TokenOrCtor): boolean {
+        const pending = this.perEntity.get(entity);
+        if (pending === undefined) return false;
+        const token = this.toToken(key);
+        return pending.add.has(token) || pending.set.has(token);
+    }
+
     public playback(em: EntityManager): void {
         for (const entity of this.createOps) {
             if (!this.perEntity.has(entity) && !this.destroyOps.has(entity)) em.attachEntity(entity);

@@ -131,7 +131,48 @@ describe("reachable render passes", () => {
 });
 
 describe("reachable engine system lists", () => {
+    const physicsListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...PHYSICS_SYSTEMS");
     const uiInputListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...UI_INPUT_SYSTEMS");
+
+    test("a collider in a prefab brings the physics systems", () => {
+        expect(physicsListed({[PREFAB_FILE]: sceneNaming("LocalPosition", "SphereCollider")})).toBe(true);
+    });
+
+    test("a collider class the project's code names brings the physics systems", () => {
+        expect(physicsListed({[CODE_FILE]: `import {BoxCollider} from "@jsengine/engine/physics";\nexport const WALL = new BoxCollider();\n`})).toBe(true);
+    });
+
+    test("a capsule in a scene brings the physics systems and, after them, the capsule collider systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "CapsuleCollider")}).systems, GENERATED_SYSTEMS_FILE).split("\r\n");
+        const physics = shared.indexOf("    ...PHYSICS_SYSTEMS,"), capsules = shared.indexOf("    ...CAPSULE_COLLIDER_SYSTEMS,");
+        expect([physics >= 0, capsules > physics, shared.some(line => line.includes("RIGID_BODY_SYSTEMS"))]).toEqual([true, true, false]);
+    });
+
+    test("other colliders and bodies bring no capsule collider systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "SphereCollider", "BoxCollider", "PhysicsBody")}).systems, GENERATED_SYSTEMS_FILE);
+        expect(shared.includes("CAPSULE_COLLIDER_SYSTEMS")).toBe(false);
+    });
+
+    test("a project naming no physics component gets no physics systems", () => {
+        expect(physicsListed({[SCENE_FILE]: sceneNaming("Camera", "Sprite"), [CODE_FILE]: `import {LocalPosition} from "@jsengine/engine/translation";\nexport const ORIGIN = new LocalPosition();\n`})).toBe(false);
+    });
+
+    test("a PhysicsBody brings the rigid body systems, listed after the physics systems", () => {
+        const shared = sourceOf(generate({[PREFAB_FILE]: sceneNaming("LocalPosition", "PhysicsBody", "Velocity")}).systems, GENERATED_SYSTEMS_FILE).split("\r\n");
+        const physics = shared.indexOf("    ...PHYSICS_SYSTEMS,"), rigidBodies = shared.indexOf("    ...RIGID_BODY_SYSTEMS,");
+        expect(physics >= 0 && rigidBodies > physics).toBe(true);
+    });
+
+    test("colliders without a PhysicsBody bring the physics systems but not the rigid body systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "SphereCollider")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(shared, "...PHYSICS_SYSTEMS"), shared.includes("RIGID_BODY_SYSTEMS")]).toEqual([true, false]);
+    });
+
+    test("AngularVelocity brings the angular motion systems, and nothing else does", () => {
+        const angularListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...ANGULAR_MOTION_SYSTEMS");
+        expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "AngularVelocity")})).toBe(true);
+        expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "Velocity", "PhysicsBody")})).toBe(false);
+    });
 
     test("an interactable in a prefab brings the UI input systems", () => {
         expect(uiInputListed({[PREFAB_FILE]: sceneNaming("UiBox", "UiInteractable")})).toBe(true);

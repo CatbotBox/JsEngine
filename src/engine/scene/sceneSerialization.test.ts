@@ -37,7 +37,15 @@ import {TubeAreaLight} from "../rendering/3d/lighting/tubeAreaLight";
 import {RectAreaLight} from "../rendering/3d/lighting/rectAreaLight";
 import {HemisphereLight} from "../rendering/3d/lighting/hemisphereLight";
 import {Lifetime} from "../motion/lifetime";
+import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
+import {AABBCollider} from "../physics/aabbCollider";
+import {BoxCollider} from "../physics/boxCollider";
+import {CapsuleCollider} from "../physics/capsuleCollider";
+import {PhysicsBody} from "../physics/physicsBody";
+import {Sleeping} from "../physics/sleeping";
+import {SphereCollider} from "../physics/sphereCollider";
+import {Trigger} from "../physics/trigger";
 import {PanCamera} from "../cameraControllers/2d/panCamera";
 import {FlyCamera} from "../cameraControllers/3d/flyCamera";
 import {UiBlocksGameInput} from "../ui/uiBlocksGameInput";
@@ -174,6 +182,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     flyCamera.minFovDegrees = 20;
     const root = em.createEntity("root", [
         new LocalPosition(10, -2, 3), rootRotation, new LocalScale(2, 3, 4), new LocalToWorld(), camera, fieldOfView, offset, panCamera, flyCamera,
+        new PhysicsBody(), new SphereCollider(1.25), new Sleeping(),
     ]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);
@@ -182,7 +191,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
 
     const renderMesh = new RenderMesh(Mesh.fromFile(MESH_PATH, platform), 0x00FF7F);
     renderMesh.faceCulling = FaceCulling.None;
-    const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld(), new InterpolatedTransform(INTERPOLATION_OFF)]);
+    const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld(), new InterpolatedTransform(INTERPOLATION_OFF), new BoxCollider(0.5, 1, 1.5), new Trigger()]);
     const velocity = new Velocity();
     velocity.xUnitsPerSecond = 1.5;
     velocity.yUnitsPerSecond = -2;
@@ -190,8 +199,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const lifetime = new Lifetime();
     lifetime.durationMs = 900;
     lifetime.remainingMs = 400;
+    const spin = new AngularVelocity();
+    spin.xRadiansPerSecond = 0.5;
+    spin.yRadiansPerSecond = -1;
+    spin.zRadiansPerSecond = 2;
     const moon = em.createEntity("moon", [
-        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime,
+        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin,
     ]);
 
     const text = new TextSprite();
@@ -205,10 +218,11 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
     const sunAngles = new EulerAngles();
     sunAngles.radians = Vec3.alloc(0.7, -0.6, 0);
-    const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4)]);
+    const sun = em.createEntity("sun", [new DirectionalLight(0xFFF4E0, 0.9), new LocalPosition(), sunRotation, new LocalToWorld(), sunAngles, new HemisphereLight(0x9EC8FF, 0x5A4030, 0.4),
+        new CapsuleCollider(0.25, 0.75)]);
     const lampSprite = new Sprite(spritePatternImage(LAMP_PATTERN_ROWS, [new SpritePatternColor("#", LAMP_PATTERN_RGB)]));
     em.createEntity("lamp", [
-        new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite,
+        new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite, new AABBCollider(1, 2, 3),
         new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), new SphereAreaLight(8, 0.5, 0xFF8040, 1.5), new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
     ]);
     const frameLoop = new FrameLoopSettings();

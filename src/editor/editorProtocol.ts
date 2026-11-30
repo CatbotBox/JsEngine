@@ -557,6 +557,11 @@ export interface EditorEntityBounds {
     readonly rotation: EditorQuaternion;
 }
 
+export type EditorColliderShape =
+    | {readonly kind: "sphere", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly radius: number}
+    | {readonly kind: "box", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axes: readonly [EditorVec3, EditorVec3, EditorVec3], readonly halfExtents: EditorVec3}
+    | {readonly kind: "capsule", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axis: EditorVec3, readonly halfHeight: number, readonly radius: number};
+
 export interface EditorViewInfo {
     readonly view: EditorView;
     readonly projection: EditorProjection;
@@ -565,6 +570,7 @@ export interface EditorViewInfo {
     readonly screenHeight: number;
     readonly camera: EditorCameraPose;
     readonly bounds: readonly EditorEntityBounds[];
+    readonly colliders: readonly EditorColliderShape[];
     readonly sceneViews: readonly SceneViewId[];
     readonly presentedFrames?: number;
 }

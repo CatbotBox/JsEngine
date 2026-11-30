@@ -6,11 +6,13 @@ import {Vec} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {Lifetime} from "./lifetime";
 import {LifetimeSystem} from "./lifetimeSystem";
+import {MotionStep} from "./motionStep";
 import {MotionSystem} from "./motionSystem";
 import {Velocity} from "./velocity";
 
 const HALF_SECOND_MS = 500;
 const CLAMPED_STEP_MS = 100;
+const MS_PER_SECOND = 1000;
 const LIFETIME_MS = 1200;
 const STEPS_BEFORE_EXPIRY = 2;
 
@@ -67,6 +69,16 @@ describe("MotionSystem", () => {
         const mover = world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(10, 0, 0)]);
         world.step(HALF_SECOND_MS);
         expect(positionOf(world, mover)).toEqual([1, 0, 0]);
+    });
+
+    test("publishes the step it applied, in seconds, and the tick it applied it on", () => {
+        const world = newWorld();
+        world.getOrCreateSystem(ClampedMotionSystem);
+        expect(world.resources.tryGet(MotionStep)).toBeDefined();
+        world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(1, 0, 0)]);
+        world.step(HALF_SECOND_MS);
+        const step = world.resources.get(MotionStep);
+        expect([step.stepSeconds, step.tick]).toEqual([CLAMPED_STEP_MS / MS_PER_SECOND, world.time.tickCount]);
     });
 });
 
