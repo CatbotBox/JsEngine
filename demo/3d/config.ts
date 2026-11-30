@@ -1,8 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import {Vec3} from "@jsengine/engine/math";
 import type {ShaderSource} from "@jsengine/engine/rendering";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
-import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset, TextLines} from "@jsengine/engine/scene";
 
 const UNSCALED = 1;
 
@@ -34,12 +33,6 @@ export class SurfaceShaderChoice {
     public params: number[] = [];
     public instancePhaseParam: Int | undefined = undefined;
     public instancePhaseStepSeconds = 0;
-}
-
-export class GroundPlaneConfig {
-    public halfSizeUnits = 0;
-    public heightUnits = 0;
-    public color: Rgb = WHITE_RGB;
 }
 
 export class DroppedBoxConfig {
@@ -77,7 +70,6 @@ export class Demo3dConfig extends Resource {
     public renderPacing: RenderPacingPreset[] = [];
     public supersample: SupersamplePreset[] = [];
     public surfaceShaders: SurfaceShaderChoice[] = [];
-    public groundPlane = new GroundPlaneConfig();
     public showcaseLights: PrefabAsset[] = [];
     public randomSeed: Int | undefined = undefined;
     public droppedBoxes = new DroppedBoxConfig();
