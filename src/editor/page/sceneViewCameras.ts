@@ -3,7 +3,7 @@ import type {CameraPose, OrbitCamera, Quaternion, Vector3} from "./editorCameraM
 import {isSceneViewId} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 
-export const SCENE_VIEW_CAMERAS_STORAGE_KEY = "jsengine.editor.sceneViewCameras";
+export const SCENE_VIEW_CAMERAS_STORAGE_KEY = "jsengine.editor.sceneViewCameras.squareUnits";
 export const MAX_CAMERA_PROJECTS = 20;
 export const CAMERA_TEXT_DIGITS = 2;
 
