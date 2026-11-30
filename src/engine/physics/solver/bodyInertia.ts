@@ -18,6 +18,8 @@ export const INERTIA_STRIDE = 9;
 export const INERTIA_XX = 0, INERTIA_XY = 1, INERTIA_XZ = 2;
 export const INERTIA_YX = 3, INERTIA_YY = 4, INERTIA_YZ = 5;
 export const INERTIA_ZX = 6, INERTIA_ZY = 7, INERTIA_ZZ = 8;
+export const CENTRE_OFFSET_FLOATS = 3;
+export const CENTRE_OFFSET_X = 0, CENTRE_OFFSET_Y = 1, CENTRE_OFFSET_Z = 2;
 
 const SPHERE_VOLUME_PER_PI_CUBED_RADIUS = 4 / 3;
 const BOX_VOLUME_PER_HALF_EXTENT_PRODUCT = 8;
@@ -27,6 +29,7 @@ const SOLID_BOX_MOMENT_PER_MASS_HALF_EXTENT_SQUARED = 1 / 3;
 const SINGULAR_DETERMINANT_PER_CUBED_TRACE = 1e-12;
 const SINGULAR_MOMENT_PER_TRACE = 1e-12;
 const NO_ROTATION = 0;
+const NO_OFFSET = 0;
 
 let sum: Float64Array;
 let sumAllocated = false;
@@ -81,9 +84,15 @@ function addSphereMoments(radius: number, mass: number): void {
     sum[INERTIA_SUM_ZZ] += moment;
 }
 
-function addPartInertia(parts: ColliderParts, part: number, mass: number, originX: number, originY: number, originZ: number): void {
+function partMassOf(parts: ColliderParts, part: number, mass: number, totalWeight: number, count: number, ignoreZ: boolean): number {
+    return totalWeight > 0 ? mass * partWeight(parts, part, ignoreZ) / totalWeight : mass / count;
+}
+
+function addPartInertia(parts: ColliderParts, part: number, mass: number, originX: number, originY: number, originZ: number,
+                        centreOffsetX: number, centreOffsetY: number, centreOffsetZ: number): void {
     const boxes = parts.boxes, offset = part * BOX_STRIDE;
-    addShiftedPointMass(mass, boxes[offset + BOX_CENTRE_X] - originX, boxes[offset + BOX_CENTRE_Y] - originY, boxes[offset + BOX_CENTRE_Z] - originZ);
+    addShiftedPointMass(mass, boxes[offset + BOX_CENTRE_X] - originX - centreOffsetX, boxes[offset + BOX_CENTRE_Y] - originY - centreOffsetY,
+        boxes[offset + BOX_CENTRE_Z] - originZ - centreOffsetZ);
     const kind = parts.kind[part];
     if (kind === SHAPE_SPHERE) addSphereMoments(parts.radius[part], mass);
     else if (kind >= FIRST_EXTENSION_SHAPE) shapeExtensionOf(kind).addInertia(parts, part, mass, sum);
@@ -122,22 +131,35 @@ function writeSpaceInverse(out: Float64Array, offset: number): void {
     out[offset + INERTIA_ZZ] = coZZ * inverse;
 }
 
-export function writeInverseInertiaAboutOrigin(parts: ColliderParts, slots: OwnerSlots, slot: number,
-                                               originX: number, originY: number, originZ: number, mass: number, ignoreZ: boolean,
-                                               out: Float64Array, offset: number): void {
+export function writeCentreOffsetAndInverseInertia(parts: ColliderParts, slots: OwnerSlots, slot: number,
+                                                   originX: number, originY: number, originZ: number, mass: number, ignoreZ: boolean,
+                                                   centreOffsetOut: Float64Array, inertiaOut: Float64Array, inertiaOffset: number): void {
     if (!sumAllocated) {
         sum = new Float64Array(INERTIA_SUM_COMPONENTS);
         sumAllocated = true;
     }
-    const byOwner = parts.byOwner, first = slots.firstPart[slot], count = slots.partCount[slot], end = first + count;
+    const byOwner = parts.byOwner, boxes = parts.boxes, first = slots.firstPart[slot], count = slots.partCount[slot], end = first + count;
     let totalWeight = 0;
     for (let k = first; k < end; k++) totalWeight += partWeight(parts, byOwner[k], ignoreZ);
+    let massSum = 0, weightedX = 0, weightedY = 0, weightedZ = 0;
+    for (let k = first; k < end; k++) {
+        const part = byOwner[k], offset = part * BOX_STRIDE, partMass = partMassOf(parts, part, mass, totalWeight, count, ignoreZ);
+        massSum += partMass;
+        weightedX += partMass * (boxes[offset + BOX_CENTRE_X] - originX);
+        weightedY += partMass * (boxes[offset + BOX_CENTRE_Y] - originY);
+        if (!ignoreZ) weightedZ += partMass * (boxes[offset + BOX_CENTRE_Z] - originZ);
+    }
+    const centreOffsetX = massSum > 0 ? weightedX / massSum : NO_OFFSET;
+    const centreOffsetY = massSum > 0 ? weightedY / massSum : NO_OFFSET;
+    const centreOffsetZ = massSum > 0 ? weightedZ / massSum : NO_OFFSET;
+    centreOffsetOut[CENTRE_OFFSET_X] = centreOffsetX;
+    centreOffsetOut[CENTRE_OFFSET_Y] = centreOffsetY;
+    centreOffsetOut[CENTRE_OFFSET_Z] = centreOffsetZ;
     sum.fill(0);
     for (let k = first; k < end; k++) {
         const part = byOwner[k];
-        const partMass = totalWeight > 0 ? mass * partWeight(parts, part, ignoreZ) / totalWeight : mass / count;
-        addPartInertia(parts, part, partMass, originX, originY, originZ);
+        addPartInertia(parts, part, partMassOf(parts, part, mass, totalWeight, count, ignoreZ), originX, originY, originZ, centreOffsetX, centreOffsetY, centreOffsetZ);
     }
-    if (ignoreZ) writePlanarInverse(out, offset);
-    else writeSpaceInverse(out, offset);
+    if (ignoreZ) writePlanarInverse(inertiaOut, inertiaOffset);
+    else writeSpaceInverse(inertiaOut, inertiaOffset);
 }

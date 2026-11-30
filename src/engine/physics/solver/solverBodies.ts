@@ -1,7 +1,14 @@
 import type {ColliderParts} from "../colliderParts";
 import type {OwnerSlots} from "../ownerSlots";
 import {DEFAULT_FRICTION, NO_BOUNCE} from "../physicsBody";
-import {INERTIA_STRIDE, writeInverseInertiaAboutOrigin} from "./bodyInertia";
+import {
+    CENTRE_OFFSET_FLOATS,
+    CENTRE_OFFSET_X,
+    CENTRE_OFFSET_Y,
+    CENTRE_OFFSET_Z,
+    INERTIA_STRIDE,
+    writeCentreOffsetAndInverseInertia,
+} from "./bodyInertia";
 
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
@@ -12,6 +19,8 @@ const IMMOVABLE = 0;
 const NO_GRAVITY = 0;
 const NO_DAMPING = 0;
 const NO_DEFERRED_MASS = 0;
+const NO_ARM = 0;
+const NO_OFFSET = 0;
 const FIRST_SLOT = 0;
 
 export class SolverBodies {
@@ -26,9 +35,12 @@ export class SolverBodies {
     public angularX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public angularY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public angularZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
-    public originX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
-    public originY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
-    public originZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public centreX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public centreY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public centreZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public originArmX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public originArmY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    public originArmZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public friction: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public restitution: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public gravityFactor: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
@@ -36,6 +48,7 @@ export class SolverBodies {
     public angularDampingPerSecond: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private deferredInertiaMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private flags: Uint16Array = new Uint16Array(INITIAL_SLOT_CAPACITY);
+    private readonly centreOffset = new Float64Array(CENTRE_OFFSET_FLOATS);
 
     public get capacity(): number {
         return this.flags.length;
@@ -52,9 +65,12 @@ export class SolverBodies {
         this.angularX.fill(STILL, FIRST_SLOT, slotEnd);
         this.angularY.fill(STILL, FIRST_SLOT, slotEnd);
         this.angularZ.fill(STILL, FIRST_SLOT, slotEnd);
-        this.originX.fill(STILL, FIRST_SLOT, slotEnd);
-        this.originY.fill(STILL, FIRST_SLOT, slotEnd);
-        this.originZ.fill(STILL, FIRST_SLOT, slotEnd);
+        this.centreX.fill(STILL, FIRST_SLOT, slotEnd);
+        this.centreY.fill(STILL, FIRST_SLOT, slotEnd);
+        this.centreZ.fill(STILL, FIRST_SLOT, slotEnd);
+        this.originArmX.fill(NO_ARM, FIRST_SLOT, slotEnd);
+        this.originArmY.fill(NO_ARM, FIRST_SLOT, slotEnd);
+        this.originArmZ.fill(NO_ARM, FIRST_SLOT, slotEnd);
         this.friction.fill(DEFAULT_FRICTION, FIRST_SLOT, slotEnd);
         this.restitution.fill(NO_BOUNCE, FIRST_SLOT, slotEnd);
         this.gravityFactor.fill(NO_GRAVITY, FIRST_SLOT, slotEnd);
@@ -78,9 +94,9 @@ export class SolverBodies {
     }
 
     public setOrigin(slot: number, x: number, y: number, z: number): void {
-        this.originX[slot] = x;
-        this.originY[slot] = y;
-        this.originZ[slot] = z;
+        this.centreX[slot] = x;
+        this.centreY[slot] = y;
+        this.centreZ[slot] = z;
     }
 
     public setVelocity(slot: number, x: number, y: number, z: number): void {
@@ -95,20 +111,29 @@ export class SolverBodies {
         this.angularZ[slot] = z;
     }
 
-    public writeInverseInertiaOfParts(parts: ColliderParts, slots: OwnerSlots, slot: number, mass: number, ignoreZ: boolean): void {
-        writeInverseInertiaAboutOrigin(parts, slots, slot, this.originX[slot], this.originY[slot], this.originZ[slot], mass, ignoreZ,
-            this.inverseInertia, slot * INERTIA_STRIDE);
+    public writeCentreAndInverseInertiaOfParts(parts: ColliderParts, slots: OwnerSlots, slot: number, mass: number, ignoreZ: boolean): void {
+        const offset = this.centreOffset;
+        writeCentreOffsetAndInverseInertia(parts, slots, slot, this.centreX[slot], this.centreY[slot], this.centreZ[slot], mass, ignoreZ,
+            offset, this.inverseInertia, slot * INERTIA_STRIDE);
+        const x = offset[CENTRE_OFFSET_X], y = offset[CENTRE_OFFSET_Y], z = offset[CENTRE_OFFSET_Z];
+        if (x === NO_OFFSET && y === NO_OFFSET && z === NO_OFFSET) return;
+        this.centreX[slot] += x;
+        this.centreY[slot] += y;
+        this.centreZ[slot] += z;
+        this.originArmX[slot] = -x;
+        this.originArmY[slot] = -y;
+        this.originArmZ[slot] = -z;
     }
 
-    public deferInverseInertia(slot: number, mass: number): void {
+    public deferCentreAndInverseInertia(slot: number, mass: number): void {
         this.deferredInertiaMass[slot] = mass;
     }
 
-    public writeDeferredInverseInertia(parts: ColliderParts, slots: OwnerSlots, slot: number, ignoreZ: boolean): void {
+    public writeDeferredCentreAndInverseInertia(parts: ColliderParts, slots: OwnerSlots, slot: number, ignoreZ: boolean): void {
         const mass = this.deferredInertiaMass[slot];
         if (mass === NO_DEFERRED_MASS) return;
         this.deferredInertiaMass[slot] = NO_DEFERRED_MASS;
-        this.writeInverseInertiaOfParts(parts, slots, slot, mass, ignoreZ);
+        this.writeCentreAndInverseInertiaOfParts(parts, slots, slot, mass, ignoreZ);
     }
 
     public makeDynamic(slot: number, inverseMass: number): void {
@@ -239,9 +264,12 @@ export class SolverBodies {
         this.angularX = new Float64Array(capacity);
         this.angularY = new Float64Array(capacity);
         this.angularZ = new Float64Array(capacity);
-        this.originX = new Float64Array(capacity);
-        this.originY = new Float64Array(capacity);
-        this.originZ = new Float64Array(capacity);
+        this.centreX = new Float64Array(capacity);
+        this.centreY = new Float64Array(capacity);
+        this.centreZ = new Float64Array(capacity);
+        this.originArmX = new Float64Array(capacity);
+        this.originArmY = new Float64Array(capacity);
+        this.originArmZ = new Float64Array(capacity);
         this.friction = new Float64Array(capacity);
         this.restitution = new Float64Array(capacity);
         this.gravityFactor = new Float64Array(capacity);

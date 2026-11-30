@@ -4,7 +4,7 @@ import {ColliderParts} from "../colliderParts";
 import {OwnerSlots} from "../ownerSlots";
 import {BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_STRIDE, writeAlignedBox, writeAxis} from "../shapes/box";
 import {SHAPE_BOX} from "../shapeRecords";
-import {INERTIA_STRIDE, INERTIA_ZZ, writeInverseInertiaAboutOrigin} from "./bodyInertia";
+import {CENTRE_OFFSET_FLOATS, INERTIA_STRIDE, INERTIA_ZZ, writeCentreOffsetAndInverseInertia} from "./bodyInertia";
 
 type Part = (parts: ColliderParts, part: number) => void;
 
@@ -32,7 +32,7 @@ function turnedBox(columns: number[][], halfX: number, halfY: number, halfZ: num
     };
 }
 
-function inverseInertia(shapes: Part[], mass: number, ignoreZ: boolean, origin: number[] = [0, 0, 0]): number[] {
+function centreOffsetAndInverseInertia(shapes: Part[], mass: number, ignoreZ: boolean, origin: number[] = [0, 0, 0]): {offset: number[], inverse: number[]} {
     const slots = new OwnerSlots(), parts = new ColliderParts();
     slots.acquire(makeEntityHandle(OWNER_INDEX - 1, GENERATION));
     const slot = slots.acquire(makeEntityHandle(OWNER_INDEX, GENERATION));
@@ -42,10 +42,14 @@ function inverseInertia(shapes: Part[], mass: number, ignoreZ: boolean, origin: 
         slots.include(slot, parts.bounds, part);
     }
     parts.groupByOwner(slots);
-    const out = new Float64Array(OUT_OFFSET + INERTIA_STRIDE).fill(Number.NaN);
-    writeInverseInertiaAboutOrigin(parts, slots, slot, origin[0], origin[1], origin[2], mass, ignoreZ, out, OUT_OFFSET);
+    const out = new Float64Array(OUT_OFFSET + INERTIA_STRIDE).fill(Number.NaN), offset = new Float64Array(CENTRE_OFFSET_FLOATS).fill(Number.NaN);
+    writeCentreOffsetAndInverseInertia(parts, slots, slot, origin[0], origin[1], origin[2], mass, ignoreZ, offset, out, OUT_OFFSET);
     expect(Number.isNaN(out[OUT_OFFSET - 1])).toBe(true);
-    return Array.from(out.subarray(OUT_OFFSET));
+    return {offset: Array.from(offset), inverse: Array.from(out.subarray(OUT_OFFSET))};
+}
+
+function inverseInertia(shapes: Part[], mass: number, ignoreZ: boolean, origin: number[] = [0, 0, 0]): number[] {
+    return centreOffsetAndInverseInertia(shapes, mass, ignoreZ, origin).inverse;
 }
 
 function diagonal(xx: number, yy: number, zz: number): number[] {
@@ -67,7 +71,29 @@ function rotationColumns(axisX: number, axisY: number, axisZ: number, radians: n
     ];
 }
 
-describe("writeInverseInertiaAboutOrigin", () => {
+describe("writeCentreOffsetAndInverseInertia", () => {
+    test("an unequal dumbbell off the origin is centred at its mass-weighted centre and turns about it", () => {
+        const origin = [0.5, -1, 2], big = sphere(origin[0] + 1, origin[1] + 1, origin[2], 1), small = sphere(origin[0] - 2, origin[1] + 1, origin[2], 0.5);
+        const {offset, inverse} = centreOffsetAndInverseInertia([big, small], 9, KEEP_Z, origin);
+        const own = 2 / 5 * 8 * 1 + 2 / 5 * 1 * 0.25, across = own + 8 * (1 / 3) ** 2 + 1 * (8 / 3) ** 2;
+        expectClose(offset, [2 / 3, 1, 0]);
+        expectClose(inverse, diagonal(1 / own, 1 / across, 1 / across));
+    });
+
+    test("a single part centred on the origin has a centre offset of exactly zero", () => {
+        const origin = [1.25, -2.5, 0.75];
+        const {offset} = centreOffsetAndInverseInertia([cuboid(origin[0], origin[1], origin[2], 0.5, 1, 1.5)], 3, KEEP_Z, origin);
+        expect(offset.every(value => value === 0)).toBe(true);
+    });
+
+    test("ignoring z the centre is weighted by covered area and its z offset stays zero", () => {
+        const {offset, inverse} = centreOffsetAndInverseInertia([cuboid(3, 0, 5, 1, 1, 0.1), cuboid(-1, 0, -5, 2, 1, 1)], 3, IGNORE_Z);
+        const zz = 1 / 3 * 2 + 2 / 3 * 5 + 1 * (8 / 3) ** 2 + 2 * (4 / 3) ** 2;
+        expectClose(offset, [1 / 3, 0, 0]);
+        expect(offset[2]).toBe(0);
+        expect(inverse[INERTIA_ZZ]).toBeCloseTo(1 / zz, CLOSE_DIGITS);
+    });
+
     test("a unit cube of mass 1 has inertia one sixth, so its inverse is six", () => {
         expectClose(inverseInertia([cuboid(0, 0, 0, 0.5, 0.5, 0.5)], 1, KEEP_Z), diagonal(6, 6, 6));
     });

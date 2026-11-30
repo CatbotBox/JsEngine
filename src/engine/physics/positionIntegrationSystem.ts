@@ -92,7 +92,8 @@ export class PositionIntegrationSystem extends System {
         for (let i = span.start; i < span.end; i++) {
             const p = i * POSITION_FLOATS, slot = this.steppedSlotOf(span.entities[i]);
             if (slot !== NO_SLOT) {
-                if (this.solverOrUndefined!.deltas.moveAt(slot, positions, p)) moved = true;
+                const solver = this.solverOrUndefined!, table = solver.bodies;
+                if (solver.deltas.moveAt(slot, table.originArmX[slot], table.originArmY[slot], table.originArmZ[slot], positions, p)) moved = true;
                 continue;
             }
             const velocity = velocities.get(i) as Velocity;

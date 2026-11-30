@@ -255,7 +255,7 @@ function solveTick(snapshot: OwnerSnapshot, solver: ContactSolver, bodies: reado
         solver.bodies.setOrigin(slot, body.x, body.y, snapshot.ignoreZ ? 0 : body.z);
         solver.bodies.setVelocity(slot, body.vx, body.vy, body.vz);
         solver.bodies.makeDynamic(slot, 1 / UNIT_MASS);
-        solver.bodies.writeInverseInertiaOfParts(snapshot.parts, snapshot.slots, slot, UNIT_MASS, snapshot.ignoreZ);
+        solver.bodies.writeCentreAndInverseInertiaOfParts(snapshot.parts, snapshot.slots, slot, UNIT_MASS, snapshot.ignoreZ);
     }
     solver.findContacts();
     solver.solve(settings, STEP_SECONDS);

@@ -71,8 +71,8 @@ export function prepareContacts(contacts: SolverContacts, bodies: SolverBodies, 
         const t2x = manifoldRows[mo + SECOND_TANGENT_X], t2y = manifoldRows[mo + SECOND_TANGENT_Y], t2z = manifoldRows[mo + SECOND_TANGENT_Z];
         const inverseMassSum = bodies.inverseMass[a] + bodies.inverseMass[b];
         const ia = a * INERTIA_STRIDE, ib = b * INERTIA_STRIDE;
-        const originAX = bodies.originX[a], originAY = bodies.originY[a], originAZ = bodies.originZ[a];
-        const originBX = bodies.originX[b], originBY = bodies.originY[b], originBZ = bodies.originZ[b];
+        const centreAX = bodies.centreX[a], centreAY = bodies.centreY[a], centreAZ = bodies.centreZ[a];
+        const centreBX = bodies.centreX[b], centreBY = bodies.centreY[b], centreBZ = bodies.centreZ[b];
         const relativeX = bodies.velocityX[b] - bodies.velocityX[a], relativeY = bodies.velocityY[b] - bodies.velocityY[a];
         const relativeZ = bodies.velocityZ[b] - bodies.velocityZ[a];
         const angularAX = bodies.angularX[a], angularAY = bodies.angularY[a], angularAZ = bodies.angularZ[a];
@@ -80,8 +80,8 @@ export function prepareContacts(contacts: SolverContacts, bodies: SolverBodies, 
         const first = manifolds.firstPoint[m], end = first + manifolds.pointCount[m];
         for (let p = first; p < end; p++) {
             const o = p * POINT_FLOATS, px = manifolds.pointX[p], py = manifolds.pointY[p], pz = manifolds.pointZ[p];
-            const rAx = px - originAX, rAy = py - originAY, rAz = pz - originAZ;
-            const rBx = px - originBX, rBy = py - originBY, rBz = pz - originBZ;
+            const rAx = px - centreAX, rAy = py - centreAY, rAz = pz - centreAZ;
+            const rBx = px - centreBX, rBy = py - centreBY, rBz = pz - centreBZ;
             rows[o + ANCHOR_A + X] = rAx;
             rows[o + ANCHOR_A + Y] = rAy;
             rows[o + ANCHOR_A + Z] = rAz;

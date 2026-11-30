@@ -111,8 +111,8 @@ export class ContactSolverSystem extends System {
             table.makeDynamic(slot, 1 / body.mass);
             table.setMotion(slot, body.gravityFactor, body.linearDampingPerSecond, body.angularDampingPerSecond);
             if (angulars === undefined) continue;
-            if (tagged) table.deferInverseInertia(slot, body.mass);
-            else table.writeInverseInertiaOfParts(snapshot.parts, slots, slot, body.mass, ignoreZ);
+            if (tagged) table.deferCentreAndInverseInertia(slot, body.mass);
+            else table.writeCentreAndInverseInertiaOfParts(snapshot.parts, slots, slot, body.mass, ignoreZ);
         }
     };
 
