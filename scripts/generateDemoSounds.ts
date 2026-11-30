@@ -1,8 +1,6 @@
 import type * as FileSystem from "fs";
-import {encodeWav16} from "./wavFile";
-
-const SAMPLE_RATE_HZ = 22050;
-const TWO_PI = 2 * Math.PI;
+import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./soundSynth";
+import {writeSwarmSounds} from "./swarmSounds";
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
 const BEEP_SECONDS = 0.15;
@@ -15,10 +13,6 @@ const HUM_SECONDS = 2;
 const HUM_LOW_FREQUENCY_HZ = 110;
 const HUM_HIGH_FREQUENCY_HZ = 110.5;
 const HUM_AMPLITUDE_PER_TONE = 0.25;
-
-function sampleCountOf(seconds: number): number {
-    return Math.round(seconds * SAMPLE_RATE_HZ);
-}
 
 function beepSamples(): Float32Array {
     const samples = new Float32Array(sampleCountOf(BEEP_SECONDS));
@@ -41,7 +35,8 @@ function humSamples(): Float32Array {
 }
 
 const fs = require("fs") as typeof FileSystem;
-fs.mkdirSync("demo/audio/sounds", {recursive: true});
-fs.writeFileSync(BEEP_FILE, encodeWav16(SAMPLE_RATE_HZ, beepSamples()));
-fs.writeFileSync(HUM_FILE, encodeWav16(SAMPLE_RATE_HZ, humSamples()));
+writeSound(fs, BEEP_FILE, beepSamples());
+writeSound(fs, HUM_FILE, humSamples());
 console.log(`wrote ${BEEP_FILE} (${BEEP_SECONDS} s) and ${HUM_FILE} (${HUM_SECONDS} s loop), 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
+const swarmFiles = writeSwarmSounds(fs);
+console.log(`wrote ${swarmFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
