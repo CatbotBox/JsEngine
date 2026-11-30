@@ -5,6 +5,7 @@ import type {ReadonlyVec3} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {startVectorTween, Tween} from "./tween";
 import type {TweenStartOptions} from "./tween";
+import {TweenPositionCurve} from "./tweenPositionCurve";
 
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec3> = {};
 
@@ -15,6 +16,6 @@ export class TweenPosition extends Tween {
     public readonly to: Vec3 = Vec3.alloc();
 
     public static start(writer: EntityWriteOptions, entity: Entity, to: ReadonlyVec3, durationMs: number, options: TweenStartOptions<ReadonlyVec3> = NO_START_OPTIONS): TweenPosition {
-        return startVectorTween(writer, entity, new TweenPosition(), to, durationMs, options);
+        return startVectorTween(writer, entity, new TweenPosition(), TweenPositionCurve, to, durationMs, options);
     }
 }

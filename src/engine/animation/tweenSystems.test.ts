@@ -9,10 +9,12 @@ import {Vec, Vec3} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {LocalScale} from "../translation/localScale";
+import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {LoopMode} from "./loopMode";
 import {TweenEnd} from "./tweenEnd";
 import {TweenPosition} from "./tweenPosition";
+import {TweenPositionCurve} from "./tweenPositionCurve";
 import {TWEEN_POSITION_SYSTEMS} from "./tweenPositionSystem";
 import {TweenRotation} from "./tweenRotation";
 import {TWEEN_ROTATION_SYSTEMS} from "./tweenRotationSystem";
@@ -32,6 +34,8 @@ const Z_AXIS = Vec3.alloc(0, 0, 1);
 const QUARTER_TURN_RADIANS = Math.PI / 2;
 const EIGHTH_TURN_RADIANS = Math.PI / 4;
 const PING_PONG_STEPS = 9;
+const HOP_CURVE = new EaseCurve([{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 0.5, value: 1, inTangent: 0, outTangent: 0}, {time: 1, value: 0, inTangent: -2, outTangent: 0}]);
+const HOP_STEPS = 4;
 
 function newWorld(): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -48,6 +52,10 @@ function positionOf(world: World, entity: Entity): number[] {
 
 function tweenPositionOf(world: World, entity: Entity): TweenPosition | undefined {
     return world.entityManager.getComponent<TweenPosition>(entity, TweenPosition);
+}
+
+function positionCurveOf(world: World, entity: Entity): TweenPositionCurve | undefined {
+    return world.entityManager.getComponent<TweenPositionCurve>(entity, TweenPositionCurve);
 }
 
 function expectCloseTo(actual: readonly number[], expected: readonly number[], digits: number): void {
@@ -212,5 +220,61 @@ describe("tween systems", () => {
         expect([em.hasComponent(positioned, LocalPosition), em.hasComponent(scaled, LocalScale), em.hasComponent(rotated, LocalRotation)]).toEqual([true, true, true]);
         world.step(HALF_MS);
         expect(positionOf(world, positioned)).toEqual([TARGET_X / 2, 0, 0]);
+    });
+
+    test("a TweenPosition with a curve follows the curve out and back, then both components go", () => {
+        const world = newWorld(), entity = movingEntity(world);
+        TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS, {curve: HOP_CURVE});
+        const xs: number[] = [];
+        for (let step = 1; step <= HOP_STEPS; step++) {
+            world.step(QUARTER_MS);
+            xs.push(positionOf(world, entity)[0]);
+            if (step < HOP_STEPS) expect(positionCurveOf(world, entity)!.curve).toBe(HOP_CURVE);
+        }
+        expectCloseTo(xs, [0.25, 0.5, 0.75, 1].map(t => HOP_CURVE.evaluate(t) * TARGET_X), F32_DIGITS);
+        expect([xs[1], xs[3]]).toEqual([TARGET_X, 0]);
+        expect([tweenPositionOf(world, entity), positionCurveOf(world, entity)]).toEqual([undefined, undefined]);
+    });
+
+    test("start with a curve sets Ease.Curve and adds the companion; a later start without one removes it", () => {
+        const world = newWorld(), entity = movingEntity(world);
+        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const curved = TweenPosition.start(buffer, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS, {ease: Ease.QuadIn, curve: HOP_CURVE});
+        buffer.playback(world.entityManager);
+        expect([curved.ease, positionCurveOf(world, entity)!.curve]).toEqual([Ease.Curve, HOP_CURVE]);
+        TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS, {curve: HOP_CURVE});
+        expect(positionCurveOf(world, entity)!.curve).toBe(HOP_CURVE);
+        const plain = TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
+        expect([plain.ease, positionCurveOf(world, entity)]).toEqual([Ease.Linear, undefined]);
+        TweenPosition.start(buffer, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS, {curve: HOP_CURVE});
+        buffer.playback(world.entityManager);
+        TweenPosition.start(buffer, entity, ORIGIN, DURATION_MS, {ease: Ease.SineIn});
+        buffer.playback(world.entityManager);
+        expect([tweenPositionOf(world, entity)!.ease, positionCurveOf(world, entity)]).toEqual([Ease.SineIn, undefined]);
+    });
+
+    test("start with Ease.Curve but no curve throws at the call and queues nothing", () => {
+        const world = newWorld(), entity = movingEntity(world);
+        expect(() => TweenPosition.start(world.entityManager, entity, ORIGIN, DURATION_MS, {ease: Ease.Curve})).toThrow("ease is Ease.Curve but no curve was given");
+        expect(tweenPositionOf(world, entity)).toBeUndefined();
+    });
+
+    test("a tween with Ease.Curve and no curve throws naming the entity, the tween and the companion it needs", () => {
+        const world = newWorld();
+        const tween = new TweenPosition();
+        tween.ease = Ease.Curve;
+        const entity = world.entityManager.createEntity("hopper", [new LocalPosition(), tween]);
+        const expected = `"hopper" (entity ${entity}) has a TweenPosition with ease Curve but no TweenPositionCurve holding a curve`;
+        expect(() => world.step(QUARTER_MS)).toThrow(expected);
+        world.entityManager.addComponent(entity, new TweenPositionCurve());
+        expect(() => world.step(QUARTER_MS)).toThrow(expected);
+    });
+
+    test("a curve companion is ignored unless the tween's ease is Curve", () => {
+        const world = newWorld(), entity = movingEntity(world);
+        TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
+        world.entityManager.addComponent(entity, new TweenPositionCurve(HOP_CURVE));
+        world.step(QUARTER_MS);
+        expect(positionOf(world, entity)).toEqual([TARGET_X / 4, 0, 0]);
     });
 });

@@ -1,5 +1,6 @@
 import {readFileSync, writeFileSync} from "fs";
 import {join} from "path";
+import {easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "../engine/animation/easeCurveFile";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
 import {
     dataAssetDocumentText,
@@ -42,6 +43,12 @@ const DATA_ASSET_FILES: VersionedFileKind = {
     text: dataAssetDocumentText,
 };
 
+const EASE_CURVE_FILES: VersionedFileKind = {
+    migrate: migrateEaseCurveJson,
+    validate: (migrated, path) => void parseEaseCurveFile(migrated, path),
+    text: easeCurveFileText,
+};
+
 const SPRITE_PATTERN_FILES: VersionedFileKind = {
     migrate: migrateSpritePatternJson,
     validate: (migrated, path) => void parseSpritePatternFile(migrated, path),
@@ -68,6 +75,7 @@ function parsedJson(path: string, text: string): unknown {
 }
 
 function fileKindOf(path: string): VersionedFileKind {
+    if (isEaseCurveFile(path)) return EASE_CURVE_FILES;
     if (isSceneOrPrefab(path)) return SCENE_FILES;
     return isSpritePatternFile(path) ? SPRITE_PATTERN_FILES : DATA_ASSET_FILES;
 }

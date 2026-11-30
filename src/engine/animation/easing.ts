@@ -24,6 +24,7 @@ export enum Ease {
     BounceIn,
     BounceOut,
     BounceInOut,
+    Curve,
 }
 
 export const EASE_SCHEMA_MEMBERS: Readonly<Record<string, Ease>> = {
@@ -52,6 +53,7 @@ export const EASE_SCHEMA_MEMBERS: Readonly<Record<string, Ease>> = {
     BounceIn: Ease.BounceIn,
     BounceOut: Ease.BounceOut,
     BounceInOut: Ease.BounceInOut,
+    Curve: Ease.Curve,
 };
 
 const START = 0;
@@ -246,6 +248,7 @@ const EASE_FUNCTIONS: readonly ((t: number) => number)[] = [
 ];
 
 export function ease(kind: Ease, t: number): number {
+    if (kind === Ease.Curve) throw new Error("ease: Ease.Curve has no built-in function; a tween with Ease.Curve follows the EaseCurve on its companion curve component");
     if (t <= START) return START;
     if (t >= END) return END;
     return EASE_FUNCTIONS[kind](t);

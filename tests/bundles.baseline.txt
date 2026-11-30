@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 256 modules, 298630 bytes minified
+demo/2d terminal cells main: 259 modules, 300101 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -33,11 +33,13 @@ demo/2d terminal cells main: 256 modules, 298630 bytes minified
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintCurve.ts
   src/engine/animation/tweenSpriteTintSystem.ts
   src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
@@ -60,6 +62,7 @@ demo/2d terminal cells main: 256 modules, 298630 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -289,7 +292,7 @@ demo/2d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 252 modules, 289454 bytes minified
+demo/2d web cells worker: 255 modules, 290925 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -324,11 +327,13 @@ demo/2d web cells worker: 252 modules, 289454 bytes minified
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintCurve.ts
   src/engine/animation/tweenSpriteTintSystem.ts
   src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
@@ -351,6 +356,7 @@ demo/2d web cells worker: 252 modules, 289454 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -562,7 +568,7 @@ demo/2d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 254 modules, 289175 bytes minified
+demo/2d web pixels worker: 257 modules, 290646 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -598,11 +604,13 @@ demo/2d web pixels worker: 254 modules, 289175 bytes minified
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintCurve.ts
   src/engine/animation/tweenSpriteTintSystem.ts
   src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
@@ -625,6 +633,7 @@ demo/2d web pixels worker: 254 modules, 289175 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -837,7 +846,7 @@ demo/2d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 283 modules, 340091 bytes minified
+demo/2d web gpu worker: 286 modules, 341562 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -899,11 +908,13 @@ demo/2d web gpu worker: 283 modules, 340091 bytes minified
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintCurve.ts
   src/engine/animation/tweenSpriteTintSystem.ts
   src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
@@ -926,6 +937,7 @@ demo/2d web gpu worker: 283 modules, 340091 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -1121,7 +1133,7 @@ demo/2d web gpu worker: 283 modules, 340091 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 371 modules, 485916 bytes minified
+demo/3d terminal cells main: 371 modules, 486290 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1526,7 +1538,7 @@ demo/3d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 367 modules, 476517 bytes minified
+demo/3d web cells worker: 367 modules, 476891 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1914,7 +1926,7 @@ demo/3d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 369 modules, 475823 bytes minified
+demo/3d web pixels worker: 369 modules, 476197 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -2304,7 +2316,7 @@ demo/3d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 404 modules, 553309 bytes minified
+demo/3d web gpu worker: 404 modules, 553683 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2709,7 +2721,7 @@ demo/3d web gpu worker: 404 modules, 553309 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 412 modules, 463899 bytes minified
+demo/swarm terminal cells main: 412 modules, 464273 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3155,7 +3167,7 @@ demo/swarm web cells page: 21 modules, 31653 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 408 modules, 454678 bytes minified
+demo/swarm web cells worker: 408 modules, 455052 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3584,7 +3596,7 @@ demo/swarm web pixels page: 19 modules, 23774 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 411 modules, 454954 bytes minified
+demo/swarm web pixels worker: 411 modules, 455328 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -4016,7 +4028,7 @@ demo/swarm web gpu page: 19 modules, 23287 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 441 modules, 506183 bytes minified
+demo/swarm web gpu worker: 441 modules, 506557 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -4458,7 +4470,7 @@ demo/swarm web gpu worker: 441 modules, 506183 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 442 modules, 526856 bytes minified
+demo/widgets terminal cells main: 442 modules, 527230 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/galleryConsole.ts
@@ -4934,7 +4946,7 @@ demo/widgets web cells page: 21 modules, 31665 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 438 modules, 517683 bytes minified
+demo/widgets web cells worker: 438 modules, 518057 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/galleryConsole.ts
@@ -5393,7 +5405,7 @@ demo/widgets web pixels page: 19 modules, 23786 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 441 modules, 517858 bytes minified
+demo/widgets web pixels worker: 441 modules, 518232 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/galleryConsole.ts
@@ -5855,7 +5867,7 @@ demo/widgets web gpu page: 19 modules, 23299 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 471 modules, 569068 bytes minified
+demo/widgets web gpu worker: 471 modules, 569442 bytes minified
   demo/widgets/components.ts
   demo/widgets/gallery.ts
   demo/widgets/galleryConsole.ts

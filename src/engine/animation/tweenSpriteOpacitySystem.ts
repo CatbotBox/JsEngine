@@ -7,9 +7,12 @@ import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
+import type {TweenKind} from "./tweenClock";
 import {SPRITE_TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpOpacity} from "./tweenOpacity";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
+import type {ReadonlyTweenCurve} from "./tweenCurve";
+import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
 
 const NO_STEP_MS = 0;
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
@@ -18,10 +21,12 @@ interface SpriteOpacityTweenRow {
     readonly entity: Entity;
     readonly tween: TweenSpriteOpacity;
     readonly sprite: Sprite;
+    readonly curve: ReadonlyTweenCurve | undefined;
 }
 
 export class TweenSpriteOpacitySystem extends System {
     private readonly tweens = this.createEntityQuery([TweenSpriteOpacity, Sprite]);
+    private readonly kind: TweenKind<TweenSpriteOpacity> = {tweenType: TweenSpriteOpacity, tweenName: "TweenSpriteOpacity", curveType: TweenSpriteOpacityCurve, curveName: "TweenSpriteOpacityCurve"};
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
 
@@ -40,17 +45,17 @@ export class TweenSpriteOpacitySystem extends System {
     onUpdate(): void {
         this.updateStepMs = this.stepMs();
         this.bufferOrUndefined = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        this.tweens.stream({write: {tween: TweenSpriteOpacity, sprite: Sprite}}, WITH_ENTITY).consume(this.advance);
+        this.tweens.stream({write: {tween: TweenSpriteOpacity, sprite: Sprite}, optional: {curve: TweenSpriteOpacityCurve}}, WITH_ENTITY).consume(this.advance);
     }
 
-    private readonly advance = ({entity, tween, sprite}: SpriteOpacityTweenRow): typeof Unchanged | undefined => {
+    private readonly advance = ({entity, tween, sprite, curve}: SpriteOpacityTweenRow): typeof Unchanged | undefined => {
         if (!advanceTween(tween, this.updateStepMs)) return Unchanged;
         if (tween.fromCurrent) {
             tween.from = sprite.opacity;
             tween.fromCurrent = false;
         }
-        sprite.opacity = lerpOpacity(tween.from, tween.to, easedTweenProgress(tween));
-        endTweenIfComplete(tween, entity, TweenSpriteOpacity, this.bufferOrUndefined!);
+        sprite.opacity = lerpOpacity(tween.from, tween.to, easedTweenProgress(tween, curve, this.kind, this.world, entity));
+        endTweenIfComplete(tween, curve, entity, this.kind, this.bufferOrUndefined!);
         return undefined;
     };
 }
