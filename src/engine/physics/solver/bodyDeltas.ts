@@ -8,6 +8,13 @@ const IDENTITY_W = 1;
 const FIRST_SLOT = 0;
 const X = 0, Y = 1, Z = 2, W = 3;
 
+export function offsetAlong(positionX: number, positionY: number, positionZ: number, qx: number, qy: number, qz: number, qw: number,
+                            armX: number, armY: number, armZ: number, nx: number, ny: number, nz: number): number {
+    const tx = TWICE * (qy * armZ - qz * armY), ty = TWICE * (qz * armX - qx * armZ), tz = TWICE * (qx * armY - qy * armX);
+    const turnX = qw * tx + qy * tz - qz * ty, turnY = qw * ty + qz * tx - qx * tz, turnZ = qw * tz + qx * ty - qy * tx;
+    return (positionX + turnX) * nx + (positionY + turnY) * ny + (positionZ + turnZ) * nz;
+}
+
 export class BodyDeltas {
     public positionX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public positionY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
@@ -46,13 +53,6 @@ export class BodyDeltas {
         this.rotationY[slot] = y / length;
         this.rotationZ[slot] = z / length;
         this.rotationW[slot] = w / length;
-    }
-
-    public offsetAlong(slot: number, armX: number, armY: number, armZ: number, nx: number, ny: number, nz: number): number {
-        const qx = this.rotationX[slot], qy = this.rotationY[slot], qz = this.rotationZ[slot], qw = this.rotationW[slot];
-        const tx = TWICE * (qy * armZ - qz * armY), ty = TWICE * (qz * armX - qx * armZ), tz = TWICE * (qx * armY - qy * armX);
-        const turnX = qw * tx + qy * tz - qz * ty, turnY = qw * ty + qz * tx - qx * tz, turnZ = qw * tz + qx * ty - qy * tx;
-        return (this.positionX[slot] + turnX) * nx + (this.positionY[slot] + turnY) * ny + (this.positionZ[slot] + turnZ) * nz;
     }
 
     public moveAt(slot: number, positions: Float32Array, offset: number): boolean {

@@ -31,12 +31,17 @@ export function writeArmsAndMass(rows: Float64Array, o: number, dx: number, dy: 
     rows[o + MASS] = stiffness > NO_MASS ? 1 / stiffness : NO_MASS;
 }
 
-export function velocityAlong(bodies: SolverBodies, rows: Float64Array, o: number, a: number, b: number, dx: number, dy: number, dz: number): number {
-    const linear = (bodies.velocityX[b] - bodies.velocityX[a]) * dx + (bodies.velocityY[b] - bodies.velocityY[a]) * dy
-        + (bodies.velocityZ[b] - bodies.velocityZ[a]) * dz;
-    const turnB = bodies.angularX[b] * rows[o + ARM_B + X] + bodies.angularY[b] * rows[o + ARM_B + Y] + bodies.angularZ[b] * rows[o + ARM_B + Z];
-    const turnA = bodies.angularX[a] * rows[o + ARM_A + X] + bodies.angularY[a] * rows[o + ARM_A + Y] + bodies.angularZ[a] * rows[o + ARM_A + Z];
+export function speedAlong(rows: Float64Array, o: number, dx: number, dy: number, dz: number, relativeX: number, relativeY: number, relativeZ: number,
+                           angularAX: number, angularAY: number, angularAZ: number, angularBX: number, angularBY: number, angularBZ: number): number {
+    const linear = relativeX * dx + relativeY * dy + relativeZ * dz;
+    const turnB = angularBX * rows[o + ARM_B + X] + angularBY * rows[o + ARM_B + Y] + angularBZ * rows[o + ARM_B + Z];
+    const turnA = angularAX * rows[o + ARM_A + X] + angularAY * rows[o + ARM_A + Y] + angularAZ * rows[o + ARM_A + Z];
     return linear + turnB - turnA;
+}
+
+export function velocityAlong(bodies: SolverBodies, rows: Float64Array, o: number, a: number, b: number, dx: number, dy: number, dz: number): number {
+    return speedAlong(rows, o, dx, dy, dz, bodies.velocityX[b] - bodies.velocityX[a], bodies.velocityY[b] - bodies.velocityY[a], bodies.velocityZ[b] - bodies.velocityZ[a],
+        bodies.angularX[a], bodies.angularY[a], bodies.angularZ[a], bodies.angularX[b], bodies.angularY[b], bodies.angularZ[b]);
 }
 
 export function pushAlong(bodies: SolverBodies, rows: Float64Array, o: number, a: number, b: number, bodyBMoves: boolean,
