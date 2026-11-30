@@ -2,7 +2,7 @@ import {existsSync} from "fs";
 import {join} from "path";
 import {registerBuiltinImageDecoders} from "../../engine/assets/image/builtinDecoders";
 import type {AssetLoadOptions, FileSource, FileStat} from "../../engine/platform";
-import {joinPath, normalizePath} from "../../engine/platform";
+import {directoryFileSource, joinPath, normalizePath} from "../../engine/platform";
 import {Mesh} from "../../engine/rendering/3d";
 import {
     assetReferencesOfFields,
@@ -156,7 +156,7 @@ class ProjectAssetRecorder {
         const path = this.sitePath(reference.path);
         if (isWebProjectDataFile(path) || this.meshFiles.has(path) || this.otherFiles.has(path)) return;
         if (reference.kind === MESH_ASSET_TYPE_NAME) {
-            this.meshFiles.set(path, this.recordMesh(path));
+            this.meshFiles.set(path, this.recordMesh(reference.path));
             return;
         }
         const recorder = new RecordingFileSource(this.root, this.base.files);
@@ -164,13 +164,13 @@ class ProjectAssetRecorder {
         this.otherFiles.set(path, recorder);
     }
 
-    private recordMesh(path: string): RecordedFiles {
+    private recordMesh(projectPath: string): RecordedFiles {
         const recorder = new RecordingFileSource(this.root, this.base.files);
         try {
-            Mesh.fromFile(path, {files: this.writable, inflate: this.base.inflate});
-            Mesh.fromFile(path, {files: recorder, inflate: this.base.inflate});
+            Mesh.fromFile(projectPath, {files: directoryFileSource(this.writable, this.projectDirectory), inflate: this.base.inflate});
+            Mesh.fromFile(projectPath, {files: directoryFileSource(recorder, this.projectDirectory), inflate: this.base.inflate});
         } catch (error) {
-            throw new Error(`could not load the mesh ${path} that a scene, prefab or data asset names: ${describeError(error)}`);
+            throw new Error(`could not load the mesh ${this.sitePath(projectPath)} that a scene, prefab or data asset names: ${describeError(error)}`);
         }
         return recorder;
     }

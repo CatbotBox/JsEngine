@@ -2,7 +2,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {inflate} from "../../engine/rendering/3d";
+import {inflate, meshCachePathFor} from "../../engine/rendering/3d";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {SceneDocument} from "../../engine/scene";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
@@ -11,6 +11,8 @@ import type {AssetManifestPrefab, ProjectAssetManifest} from "../../hosts/web/we
 import {buildProjectAssetManifest} from "./projectAssets";
 
 const PROJECT_DIRECTORY = "games/demo";
+const BIG_CACHE = `${PROJECT_DIRECTORY}/${meshCachePathFor("big.obj")}`;
+const SMALL_CACHE = `${PROJECT_DIRECTORY}/${meshCachePathFor("small.obj")}`;
 const SMALL_STRIP_TRIANGLES = 1;
 const BIG_STRIP_TRIANGLES = 400;
 const ROOT_ENTITY_ID = 1;
@@ -93,7 +95,7 @@ describe("buildProjectAssetManifest", () => {
                 ["small", prefabPathOf(SMALL), [`${PROJECT_DIRECTORY}/small.obj`]],
             ]);
             const [big, small] = manifest.prefabs;
-            expect(big.files).toEqual([`${PROJECT_DIRECTORY}/big.obj`, `${PROJECT_DIRECTORY}/big.obj.meshcache`, `${PROJECT_DIRECTORY}/shared.mtl`]);
+            expect(big.files).toEqual([BIG_CACHE, `${PROJECT_DIRECTORY}/big.obj`, `${PROJECT_DIRECTORY}/shared.mtl`].sort());
             expect(fetchedBytes(manifest, big)).toBeGreaterThan(fetchedBytes(manifest, small));
             expect(Object.values(flagsOf(manifest)).includes("lazy")).toBe(false);
         });
@@ -103,10 +105,10 @@ describe("buildProjectAssetManifest", () => {
         withModels(root => {
             expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES))).toEqual({
                 [`${PROJECT_DIRECTORY}/big.obj`]: "stat-only",
-                [`${PROJECT_DIRECTORY}/big.obj.meshcache`]: "lazy",
+                [BIG_CACHE]: "lazy",
                 [`${PROJECT_DIRECTORY}/shared.mtl`]: "up front",
                 [`${PROJECT_DIRECTORY}/small.obj`]: "stat-only",
-                [`${PROJECT_DIRECTORY}/small.obj.meshcache`]: "up front",
+                [SMALL_CACHE]: "up front",
             });
         });
     });
@@ -114,7 +116,7 @@ describe("buildProjectAssetManifest", () => {
     test("a mesh a scene names directly is fetched up front even when it is large", () => {
         withModels(root => {
             writeProjectFile(root, "scenes/main.scene.json", JSON.stringify(modelPrefab(BIG)));
-            expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES))[`${PROJECT_DIRECTORY}/big.obj.meshcache`]).toBe("up front");
+            expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry(), ON_DEMAND_BYTES))[BIG_CACHE]).toBe("up front");
         });
     });
 
