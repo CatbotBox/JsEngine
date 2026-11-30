@@ -31,7 +31,8 @@ import type {ModuleExport, ModuleImport} from "./generatedModule";
 import {HOST_FEATURE_MAINS, reachableHostFeatureMains} from "./hostFeatureMains";
 import type {HostFeatureMain} from "./hostFeatureMains";
 import type {ProjectSources} from "./projectSources";
-import {projectReachabilityOf} from "./schemas";
+import {backendTypeNames} from "./reachability";
+import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
 export const MAINS_GENERATOR_VERSION = 7;
@@ -50,11 +51,13 @@ interface BackendMain {
 
 const TERMINAL_BACKEND: RenderBackendKind = "cells";
 const PROJECT_DIRECTORY_CONSTANT = "PROJECT_DIRECTORY";
+const SERVER_HOST_SCHEMAS_CONSTANT = "SERVER_HOST_SCHEMAS";
 const TERMINAL_PROJECT_DIRECTORY = "`${__dirname}/..`";
 const PRESENTER_FROM_PAGE = "presenter";
 const WEB_TARGET: ProjectTarget = "web";
 const PAGE_DEFAULT_BACKEND_FUNCTION = "pageDefaultRenderBackend";
 const ENGINE_CORE_ENTRY_POINT = "engine/core";
+const ENGINE_SCENE_ENTRY_POINT = "engine/scene";
 const TERMINAL_HOST_ENTRY_POINT = "hosts/terminal";
 const SERVER_HOST_ENTRY_POINT = "hosts/server";
 const SERVER_ROLES_EXPRESSION = "NetworkRoles.Server";
@@ -196,13 +199,16 @@ class MainsWriter {
     private serverMain(settings: ServerTargetSettings): GeneratedSource {
         return this.source(SERVER_MAIN_FILE, [
             {names: ["NetworkRoles"], module: this.sources.entryPointModule(ENGINE_CORE_ENTRY_POINT)},
+            {names: ["SchemaEntry"], module: this.sources.entryPointModule(ENGINE_SCENE_ENTRY_POINT), typeOnly: true},
             {names: ["runGameServer"], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)},
             {names: ["nodePlatform"], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
             this.startProjectImport(),
         ], [
             `const ${PROJECT_DIRECTORY_CONSTANT} = ${TERMINAL_PROJECT_DIRECTORY};`,
+            `const ${SERVER_HOST_SCHEMAS_CONSTANT}: readonly SchemaEntry[] = [${otherBackendTypesEntryText(backendTypeNames())}];`,
             "",
-            `void runGameServer(nodePlatform(), ${JSON.stringify(this.gameName)}, {defaultPort: ${serverPortOf(settings)}}, world => ${START_PROJECT_EXPORT}(world, {directory: ${PROJECT_DIRECTORY_CONSTANT}, networkRoles: ${SERVER_ROLES_EXPRESSION}}));`,
+            `void runGameServer(nodePlatform(), ${JSON.stringify(this.gameName)}, {defaultPort: ${serverPortOf(settings)}}, world => ${START_PROJECT_EXPORT}(world, `
+                + `{directory: ${PROJECT_DIRECTORY_CONSTANT}, networkRoles: ${SERVER_ROLES_EXPRESSION}, hostSchemas: ${SERVER_HOST_SCHEMAS_CONSTANT}}));`,
         ]);
     }
 

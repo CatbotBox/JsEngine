@@ -79,6 +79,10 @@ function uniqueSorted(names: Iterable<string>): string[] {
     return [...new Set(names)].sort(compareText);
 }
 
+export function backendTypeNames(): string[] {
+    return uniqueSorted(BACKEND_SCHEMA_CATALOG.filter(schema => TYPE_ROLES.has(schema.role)).map(schema => schema.name));
+}
+
 const CODE_NAME_FLAGS = ts.SymbolFlags.Class | ts.SymbolFlags.Function;
 
 function engineCodeNamesIn(sources: ProjectSources, file: string): readonly string[] {

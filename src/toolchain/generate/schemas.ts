@@ -730,10 +730,14 @@ function renderProjectSchemas(sources: ProjectSources, analysis: ProjectSchemaAn
     return schemaListText(sources, GENERATED_SCHEMAS_FILE, GENERATED_SCHEMAS_EXPORT, imports, entries);
 }
 
+export function otherBackendTypesEntryText(names: readonly string[]): string {
+    const list = `[${names.map(name => JSON.stringify(name)).join(", ")}]`;
+    return renderObject([["kind", JSON.stringify(OTHER_BACKEND_TYPES_KIND)], ["names", list]]);
+}
+
 function renderOtherBackendTypes(names: readonly string[]): string[] {
     if (names.length === 0) return [];
-    const list = `[${names.map(name => JSON.stringify(name)).join(", ")}]`;
-    return [`${INDENT}${renderObject([["kind", JSON.stringify(OTHER_BACKEND_TYPES_KIND)], ["names", list]])},`];
+    return [`${INDENT}${otherBackendTypesEntryText(names)},`];
 }
 
 function renderBackendSchemas(sources: ProjectSources, reachability: ProjectReachability, kind: RenderBackendKind): GeneratedSource {

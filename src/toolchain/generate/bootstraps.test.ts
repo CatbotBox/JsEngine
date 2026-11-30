@@ -15,6 +15,7 @@ import type {HostFeatureMain} from "./hostFeatureMains";
 import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {PHYSICS_SYSTEMS} from "../../engine/physics";
 import {isInside, ProjectSources} from "./projectSources";
+import {backendTypeNames} from "./reachability";
 import {linkEnginePackages} from "../enginePackageLinks";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
@@ -120,19 +121,26 @@ describe("mains generator", () => {
             MAINS_GENERATED_HEADER,
             `import {startProject} from "./game";`,
             `import {NetworkRoles} from "@jsengine/engine/core";`,
+            `import type {SchemaEntry} from "@jsengine/engine/scene";`,
             `import {runGameServer} from "@jsengine/hosts/server";`,
             `import {nodePlatform} from "@jsengine/hosts/terminal";`,
             "",
             "const PROJECT_DIRECTORY = `${__dirname}/..`;",
+            `const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: [${backendTypeNames().map(name => JSON.stringify(name)).join(", ")}]}];`,
             "",
-            `void runGameServer(nodePlatform(), "Arena", {defaultPort: 9000}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server}));`,
+            `void runGameServer(nodePlatform(), "Arena", {defaultPort: 9000}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));`,
             "",
         ]);
     });
 
+    test("the server main skips every render backend's types, so scenes with render settings load on a server", () => {
+        const names = backendTypeNames();
+        expect(names.includes("SpriteCellPassSettings") && names.includes("SpritePixelPassSettings") && names.includes("GpuMeshPassSettings")).toBe(true);
+    });
+
     test("the server main listens on the default game server port when the server target names none", () => {
         const lines = linesOf(generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {server: {}}}).output, SERVER_MAIN_FILE);
-        expectLine(lines, `void runGameServer(nodePlatform(), "Arena", {defaultPort: ${DEFAULT_GAME_SERVER_PORT}}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server}));`);
+        expectLine(lines, `void runGameServer(nodePlatform(), "Arena", {defaultPort: ${DEFAULT_GAME_SERVER_PORT}}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));`);
     });
 
     test("the terminal main installs the cells backend and starts the generated game from the project folder", () => {
