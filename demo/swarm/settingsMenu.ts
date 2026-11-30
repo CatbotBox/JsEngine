@@ -3,44 +3,29 @@ import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiTreeIndex} from "@jsengine/engine/ui";
+import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiModal, UiTreeIndex, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {SwarmSettingAction, SwarmSettingButton, SwarmSettingKind, SwarmSettingsMenu} from "./components";
-import type {SwarmSetting} from "./components";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, requirePrefab} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import {readSetting, readSwitchSetting, steppedSetting, writeSetting, writeSwitchSetting} from "./settingPath";
-import type {SettingValue} from "./settingPath";
-import {requireSettingOf, settingOf} from "./settingRows";
-import {CONFIG_NAME, SettingValues} from "./settingValues";
+import {settingOf} from "./settingRows";
+import {SettingValues} from "./settingValues";
 
 const SETTINGS_PREFAB_FIELD = "menu.settingsPrefab";
+const RESET_CONFIRM_PREFAB_FIELD = "menu.resetConfirmPrefab";
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_CHILDREN: readonly Entity[] = [];
-
-function changedSetting(setting: Readonly<SwarmSetting>, action: SwarmSettingAction, value: SettingValue): SettingValue {
-    const current = value ?? setting.min;
-    switch (action) {
-        case SwarmSettingAction.Decrease:
-            return steppedSetting(current, -setting.step, setting.min, setting.max, setting.decimals);
-        case SwarmSettingAction.Increase:
-            return steppedSetting(current, setting.step, setting.min, setting.max, setting.decimals);
-        case SwarmSettingAction.Toggle:
-            return value === undefined ? setting.toggledOnValue : undefined;
-        default:
-            return value;
-    }
-}
 
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
     private _actions!: SwarmActions;
     private _values!: SettingValues;
     private _focusPending = false;
+    private _resetConfirm: Entity = NULL_ENTITY;
 
     override priority(): number {
         return SETTINGS_MENU_PRIORITY;
@@ -60,11 +45,12 @@ export class SwarmSettingsMenuSystem extends System {
             return;
         }
         this._values.applySubmits();
+        this._values.applyChanges();
         if (input.actionPressed(this._actions.OpenSettings) || input.actionPressed(this._actions.CloseSettings) || this.applyClicks()) {
             this.closeMenu();
             return;
         }
-        if (this._focusPending) this.focusFirstRowButton();
+        if (this._focusPending) this.focusFirstRowControl();
         this._values.refresh();
     }
 
@@ -83,12 +69,12 @@ export class SwarmSettingsMenuSystem extends System {
         this._focusPending = true;
     }
 
-    private focusFirstRowButton(): void {
+    private focusFirstRowControl(): void {
         const tree = this.world.resources.tryGet(UiTreeIndex);
         const menuNode = tree?.indexOf(this.menuEntity()) ?? NOT_IN_TREE;
         if (tree === undefined || menuNode === NOT_IN_TREE) return;
         for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
-            if (!this.isRowButton(tree.entities[node])) continue;
+            if (!this.isRowControl(tree.entities[node])) continue;
             this.world.resources.getOrCreate(UiFocus).focus(tree.entities[node]);
             this._focusPending = false;
             return;
@@ -103,13 +89,14 @@ export class SwarmSettingsMenuSystem extends System {
         return menu;
     }
 
-    private isRowButton(entity: Entity): boolean {
+    private isRowControl(entity: Entity): boolean {
         const entityManager = this.world.entityManager;
-        const focusableButton = entityManager.hasComponent(entity, SwarmSettingButton) && entityManager.hasComponent(entity, UiFocusable);
-        return focusableButton && settingOf(entityManager, entity) !== undefined;
+        return entityManager.hasComponent(entity, UiFocusable) && settingOf(entityManager, entity) !== undefined;
     }
 
     private closeMenu(): void {
+        if (this.resetConfirmOpen()) closeUiModal(this.world, this._resetConfirm, WITHOUT_CANCEL);
+        this._resetConfirm = NULL_ENTITY;
         const buffer = commandBufferOf(this.world);
         this._menus.stream({read: {menu: SwarmSettingsMenu}}, {includeEntity: true}).consume(({entity}) => this.destroyHierarchy(buffer, entity));
         this._values.forget();
@@ -135,10 +122,31 @@ export class SwarmSettingsMenuSystem extends System {
         for (let i = 0; i < clicks.length; i++) {
             const action = this.buttonActionOf(clicks[i]);
             if (action === SwarmSettingAction.Close) return true;
-            if (action === SwarmSettingAction.Reset) this.resetConfig();
-            else if (action !== undefined && action !== SwarmSettingAction.Open) this.changeSetting(clicks[i].target, action);
+            if (action === SwarmSettingAction.Reset) this.openResetConfirm();
+            else if (action === SwarmSettingAction.ConfirmReset) this.confirmReset(clicks[i].target);
+            else if (action === SwarmSettingAction.CancelReset) closeUiModal(this.world, modalContaining(this.world, clicks[i].target), EMITS_CANCEL);
         }
         return false;
+    }
+
+    private resetConfirmOpen(): boolean {
+        const entityManager = this.world.entityManager;
+        return entityManager.exists(this._resetConfirm) && entityManager.hasComponent(this._resetConfirm, UiModal);
+    }
+
+    private openResetConfirm(): void {
+        if (this.resetConfirmOpen()) return;
+        const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD);
+        const spawner = this.world.resources.get(PrefabSpawner);
+        if (spawner.templateOf(prefab).rootComponentDefaults(UiModal) === undefined) {
+            throw new Error(`Prefab "${prefab.sourcePath}" (SwarmConfig.${RESET_CONFIRM_PREFAB_FIELD}) needs a UiModal on its root entity`);
+        }
+        this._resetConfirm = spawner.spawn(commandBufferOf(this.world), prefab).root;
+    }
+
+    private confirmReset(button: Entity): void {
+        this.resetConfig();
+        closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
     }
 
     private clicks(): readonly UiClickEvent[] {
@@ -155,15 +163,5 @@ export class SwarmSettingsMenuSystem extends System {
         if (path === undefined || this.world.resources.get(DataAssets).reload(path) === undefined) {
             throw new Error(`SwarmConfig has no asset values to reset to: load it from ${SWARM_CONFIG_FILE} through "resources" in jsengine.project.json`);
         }
-    }
-
-    private changeSetting(button: Entity, action: SwarmSettingAction): void {
-        const setting = requireSettingOf(this.world.entityManager, button);
-        const config = this.world.resources.get(SwarmConfig);
-        if (setting.kind === SwarmSettingKind.Switch) {
-            if (action === SwarmSettingAction.Toggle) writeSwitchSetting(config, setting.field, CONFIG_NAME, !readSwitchSetting(config, setting.field, CONFIG_NAME));
-            return;
-        }
-        writeSetting(config, setting.field, CONFIG_NAME, changedSetting(setting, action, readSetting(config, setting.field, CONFIG_NAME)));
     }
 }

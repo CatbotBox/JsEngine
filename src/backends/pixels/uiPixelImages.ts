@@ -1,10 +1,10 @@
 import type {UiDrawList} from "../../engine/ui/uiDrawList";
-import {UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/uiDrawList";
+import {UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/uiDrawList";
 import {snappedUiEdge} from "../../engine/ui/uiSnapping";
 import type {SnappedUiRect} from "../../engine/ui/uiSnapping";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
-import {SpritePixelRasterizer, spriteHeightPx, spriteWidthPx} from "./2d/spritePixelRasterizer";
+import {SpritePixelRasterizer} from "./2d/spritePixelRasterizer";
 
 const UI_DEPTH = -Infinity;
 
@@ -27,7 +27,7 @@ export class UiPixelImages {
         const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
         const xPx = snappedUiEdge(geometry[base + UI_DRAW_X], unitWidthPx);
         const yPx = snappedUiEdge(geometry[base + UI_DRAW_Y], unitHeightPx);
-        const widthPx = spriteWidthPx(image.sizeX, unitWidthPx), heightPx = spriteHeightPx(image.sizeY, unitHeightPx);
+        const widthPx = snappedUiEdge(geometry[base + UI_DRAW_WIDTH], unitWidthPx), heightPx = snappedUiEdge(geometry[base + UI_DRAW_HEIGHT], unitHeightPx);
         this._rasterizer.blitSprite(image, xPx, yPx, widthPx, heightPx, UI_DEPTH, list.tints[command], list.opacities[command], clip);
     }
 }

@@ -1,4 +1,5 @@
 import {System} from "../../engine/core";
+import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
@@ -49,6 +50,9 @@ const DOUBLE_LINE_SECOND_OFFSET_FACTOR = 3;
 const HALF = 0.5;
 const NO_COVERAGE = 0;
 const CARET_WIDTH_PX = 1;
+const SQUARE_CORNER_RADIUS_PX = 0;
+const NO_INSET_PX = 0;
+const ROW_HEIGHT_PX = 1;
 
 function lineThicknessPx(unitWidthPx: number): number {
     return Math.max(MIN_LINE_PX, Math.round(unitWidthPx / UNIT_WIDTH_PX_PER_LINE_PX));
@@ -56,6 +60,18 @@ function lineThicknessPx(unitWidthPx: number): number {
 
 function centredOffsetPx(unitPx: number, spanPx: number): number {
     return Math.max(0, Math.floor((unitPx - spanPx) * HALF));
+}
+
+function clampedCornerRadiusPx(radiusPx: number, left: number, top: number, right: number, bottom: number): number {
+    return Math.max(SQUARE_CORNER_RADIUS_PX, Math.min(radiusPx, (right - left) * HALF, (bottom - top) * HALF));
+}
+
+function roundedRowInsetPx(y: number, top: number, bottom: number, radiusPx: number): number {
+    const rowCentre = y + HALF;
+    const fromNearestEdge = Math.min(rowCentre - top, bottom - rowCentre);
+    if (fromNearestEdge >= radiusPx) return NO_INSET_PX;
+    const fromArcCentre = radiusPx - fromNearestEdge;
+    return Math.max(NO_INSET_PX, Math.ceil(radiusPx - Math.sqrt(radiusPx * radiusPx - fromArcCentre * fromArcCentre) - HALF));
 }
 
 export class UiPixelPassSystem extends System {
@@ -89,7 +105,7 @@ export class UiPixelPassSystem extends System {
     onUpdate() {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (framebuffer === undefined || list === undefined) return;
+        if (framebuffer === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
         this._images.beginFrame();
@@ -116,9 +132,9 @@ export class UiPixelPassSystem extends System {
             if (kind === UI_DRAW_CARET) {
                 this.fill(framebuffer, rect.left, rect.top, rect.left + CARET_WIDTH_PX, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
             } else if (kind === UI_DRAW_FILL) {
-                this.fill(framebuffer, rect.left, rect.top, rect.right, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB));
+                this.fillRounded(framebuffer, rect.left, rect.top, rect.right, rect.bottom, list.cornerRadii[command] * unitWidthPx, resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB));
             } else if (kind === UI_DRAW_BORDER) {
-                this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+                this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, list.cornerRadii[command] * unitWidthPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
             }
         }
     }
@@ -133,30 +149,62 @@ export class UiPixelPassSystem extends System {
         return this.world.resources.tryGet(HostGlyphSource)?.source ?? this._pixelFontGlyphs;
     }
 
-    private drawBorder(framebuffer: PixelFramebuffer, border: number, unitWidthPx: number, unitHeightPx: number, rgb: number): void {
+    private drawBorder(framebuffer: PixelFramebuffer, border: number, unitWidthPx: number, unitHeightPx: number, cornerRadiusPx: number, rgb: number): void {
         if (border === UI_BORDER_NONE || this._rect.isEmpty) return;
         const line = lineThicknessPx(unitWidthPx);
         if (border === UI_BORDER_DOUBLE) {
             const firstX = centredOffsetPx(unitWidthPx, DOUBLE_LINE_SPAN_FACTOR * line);
             const firstY = centredOffsetPx(unitHeightPx, DOUBLE_LINE_SPAN_FACTOR * line);
             const step = DOUBLE_LINE_SECOND_OFFSET_FACTOR * line;
-            this.drawOutline(framebuffer, firstX, firstY, line, rgb);
-            this.drawOutline(framebuffer, firstX + step, firstY + step, line, rgb);
+            this.drawOutline(framebuffer, firstX, firstY, line, cornerRadiusPx, rgb);
+            this.drawOutline(framebuffer, firstX + step, firstY + step, line, cornerRadiusPx, rgb);
             return;
         }
         const thickness = border === UI_BORDER_THICK ? THICK_LINE_FACTOR * line : line;
-        this.drawOutline(framebuffer, centredOffsetPx(unitWidthPx, thickness), centredOffsetPx(unitHeightPx, thickness), thickness, rgb);
+        this.drawOutline(framebuffer, centredOffsetPx(unitWidthPx, thickness), centredOffsetPx(unitHeightPx, thickness), thickness, cornerRadiusPx, rgb);
     }
 
-    private drawOutline(framebuffer: PixelFramebuffer, insetX: number, insetY: number, thickness: number, rgb: number): void {
+    private drawOutline(framebuffer: PixelFramebuffer, insetX: number, insetY: number, thickness: number, cornerRadiusPx: number, rgb: number): void {
         const rect = this._rect;
         const left = rect.left + insetX, right = rect.right - insetX;
         const top = rect.top + insetY, bottom = rect.bottom - insetY;
         if (left >= right || top >= bottom) return;
+        const outerRadiusPx = clampedCornerRadiusPx(cornerRadiusPx - insetX, left, top, right, bottom);
+        if (outerRadiusPx > SQUARE_CORNER_RADIUS_PX) {
+            this.drawRoundedOutline(framebuffer, left, top, right, bottom, thickness, outerRadiusPx, rgb);
+            return;
+        }
         this.fill(framebuffer, left, top, right, Math.min(bottom, top + thickness), rgb);
         this.fill(framebuffer, left, Math.max(top, bottom - thickness), right, bottom, rgb);
         this.fill(framebuffer, left, top, Math.min(right, left + thickness), bottom, rgb);
         this.fill(framebuffer, Math.max(left, right - thickness), top, right, bottom, rgb);
+    }
+
+    private drawRoundedOutline(framebuffer: PixelFramebuffer, left: number, top: number, right: number, bottom: number, thickness: number, outerRadiusPx: number, rgb: number): void {
+        const innerLeft = left + thickness, innerTop = top + thickness, innerRight = right - thickness, innerBottom = bottom - thickness;
+        const innerRadiusPx = clampedCornerRadiusPx(outerRadiusPx - thickness, innerLeft, innerTop, innerRight, innerBottom);
+        for (let y = top; y < bottom; y++) {
+            const outerInset = roundedRowInsetPx(y, top, bottom, outerRadiusPx);
+            if (y < innerTop || y >= innerBottom || innerLeft >= innerRight) {
+                this.fill(framebuffer, left + outerInset, y, right - outerInset, y + ROW_HEIGHT_PX, rgb);
+                continue;
+            }
+            const innerInset = roundedRowInsetPx(y, innerTop, innerBottom, innerRadiusPx);
+            this.fill(framebuffer, left + outerInset, y, innerLeft + innerInset, y + ROW_HEIGHT_PX, rgb);
+            this.fill(framebuffer, innerRight - innerInset, y, right - outerInset, y + ROW_HEIGHT_PX, rgb);
+        }
+    }
+
+    private fillRounded(framebuffer: PixelFramebuffer, left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: number): void {
+        const radiusPx = clampedCornerRadiusPx(cornerRadiusPx, left, top, right, bottom);
+        if (radiusPx <= SQUARE_CORNER_RADIUS_PX) {
+            this.fill(framebuffer, left, top, right, bottom, rgb);
+            return;
+        }
+        for (let y = top; y < bottom; y++) {
+            const inset = roundedRowInsetPx(y, top, bottom, radiusPx);
+            this.fill(framebuffer, left + inset, y, right - inset, y + ROW_HEIGHT_PX, rgb);
+        }
     }
 
     private fill(framebuffer: PixelFramebuffer, left: number, top: number, right: number, bottom: number, rgb: number): void {

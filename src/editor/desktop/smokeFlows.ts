@@ -1,13 +1,13 @@
 import {SmokeUi} from "./smokeUi";
 import type {SmokeClock, SmokePage} from "./smokeUi";
-import type {ScreenBounds} from "../project/dockWindows";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 
 export interface SmokeWindowPage extends SmokePage {
     readonly id: number;
 
-    bounds(): ScreenBounds;
+    bounds(): DockBounds;
 
-    setBounds(bounds: ScreenBounds): void;
+    setBounds(bounds: DockBounds): void;
 
     minimize(): void;
 

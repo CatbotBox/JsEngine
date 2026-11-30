@@ -1,7 +1,7 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
-import type {Int, Rgb} from "@jsengine/engine/scene";
+import type {Int, Rgb, TextLines} from "@jsengine/engine/scene";
 
 const SWARM_CATEGORY = "Swarm";
 const NO_STEER_COS = 1;
@@ -46,7 +46,7 @@ export const SwarmSettingKind = {
     Toggle: "toggle",
     Text: "text",
     OptionalInteger: "optionalInteger",
-    Switch: "switch",
+    Choice: "choice",
 } as const;
 
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];
@@ -55,9 +55,8 @@ export const SwarmSettingAction = {
     Open: "open",
     Close: "close",
     Reset: "reset",
-    Decrease: "decrease",
-    Increase: "increase",
-    Toggle: "toggle",
+    ConfirmReset: "confirmReset",
+    CancelReset: "cancelReset",
 } as const;
 
 export type SwarmSettingAction = typeof SwarmSettingAction[keyof typeof SwarmSettingAction];
@@ -76,6 +75,7 @@ export class SwarmSetting extends Component {
     public max = 0;
     public decimals: Int = 0;
     public toggledOnValue: Int = 0;
+    public choices: TextLines = [];
 }
 
 export class SwarmSettingValue extends Component {

@@ -3,6 +3,8 @@ import type {Entity} from "../core";
 import type {Modifiers} from "../input/inputEvent";
 import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
+import type {UiDropZone} from "./tree/hierarchyDrop";
+import {NO_ROW_INDEX} from "./uiRowIndex";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -13,6 +15,7 @@ export type UiEventType =
     | "release"
     | "click"
     | "doubleClick"
+    | "contextMenu"
     | "drag"
     | "wheel"
     | "focus"
@@ -21,7 +24,15 @@ export type UiEventType =
     | "shortcut"
     | "change"
     | "submit"
-    | "cancel";
+    | "cancel"
+    | "activate"
+    | "choose"
+    | "dragStart"
+    | "dragOver"
+    | "drop"
+    | "dragCancel"
+    | "move"
+    | "close";
 
 export interface UiEventFields {
     readonly target: Entity;
@@ -48,6 +59,10 @@ export interface UiPressEvent extends UiButtonEvent<"press">, Modifiers {
 export type UiReleaseEvent = UiButtonEvent<"release">;
 export type UiClickEvent = UiButtonEvent<"click">;
 export type UiDoubleClickEvent = UiButtonEvent<"doubleClick">;
+
+export interface UiContextMenuEvent extends UiEventFields {
+    readonly type: "contextMenu";
+}
 
 export interface UiDragEvent extends UiButtonEvent<"drag"> {
     readonly dx: number;
@@ -84,10 +99,54 @@ export interface UiChangeEvent extends UiEventFields {
 
 export interface UiSubmitEvent extends UiEventFields {
     readonly type: "submit";
+    readonly index: number;
 }
 
 export interface UiCancelEvent extends UiEventFields {
     readonly type: "cancel";
+    readonly index: number;
+}
+
+export interface UiActivateEvent extends UiEventFields {
+    readonly type: "activate";
+    readonly index: number;
+}
+
+export interface UiChooseEvent extends UiEventFields {
+    readonly type: "choose";
+    readonly id: string;
+}
+
+export interface UiDragStartEvent extends UiEventFields {
+    readonly type: "dragStart";
+    readonly index: number;
+}
+
+export interface UiDragOverEvent extends UiEventFields {
+    readonly type: "dragOver";
+    readonly index: number;
+    readonly zone: UiDropZone;
+}
+
+export interface UiDropEvent extends UiEventFields {
+    readonly type: "drop";
+    readonly index: number;
+    readonly zone: UiDropZone;
+}
+
+export interface UiDragCancelEvent extends UiEventFields {
+    readonly type: "dragCancel";
+}
+
+export interface UiMoveEvent extends UiEventFields {
+    readonly type: "move";
+    readonly index: number;
+    readonly zone: UiDropZone;
+}
+
+export interface UiCloseEvent extends UiEventFields {
+    readonly type: "close";
+    readonly index: number;
 }
 
 export type UiEvent =
@@ -97,6 +156,7 @@ export type UiEvent =
     | UiReleaseEvent
     | UiClickEvent
     | UiDoubleClickEvent
+    | UiContextMenuEvent
     | UiDragEvent
     | UiWheelEvent
     | UiFocusEvent
@@ -105,13 +165,23 @@ export type UiEvent =
     | UiShortcutEvent
     | UiChangeEvent
     | UiSubmitEvent
-    | UiCancelEvent;
+    | UiCancelEvent
+    | UiActivateEvent
+    | UiChooseEvent
+    | UiDragStartEvent
+    | UiDragOverEvent
+    | UiDropEvent
+    | UiDragCancelEvent
+    | UiMoveEvent
+    | UiCloseEvent;
 
 export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly type: Type}>;
 
 const NO_EVENTS: readonly UiEvent[] = [];
 const NO_DELTA = 0;
 const NO_NAME = "";
+const NO_ID = "";
+const UNZONED: UiDropZone = "onto";
 
 export class UiEventRecord {
     public type: UiEventType = "press";
@@ -130,6 +200,9 @@ export class UiEventRecord {
     public shift = false;
     public meta = false;
     public name = NO_NAME;
+    public id = NO_ID;
+    public index = NO_ROW_INDEX;
+    public zone: UiDropZone = UNZONED;
 
     public setModifiers(modifiers: Modifiers): void {
         this.ctrl = modifiers.ctrl;
@@ -149,6 +222,7 @@ export class UiEvents extends Resource {
         release: [],
         click: [],
         doubleClick: [],
+        contextMenu: [],
         drag: [],
         wheel: [],
         focus: [],
@@ -158,6 +232,14 @@ export class UiEvents extends Resource {
         change: [],
         submit: [],
         cancel: [],
+        activate: [],
+        choose: [],
+        dragStart: [],
+        dragOver: [],
+        drop: [],
+        dragCancel: [],
+        move: [],
+        close: [],
     };
     private readonly _typeLists: readonly UiEventRecord[][] = Object.values(this._byType);
     private _tree: UiTreeIndex | undefined;
@@ -198,6 +280,9 @@ export class UiEvents extends Resource {
         record.shift = false;
         record.meta = false;
         record.name = NO_NAME;
+        record.id = NO_ID;
+        record.index = NO_ROW_INDEX;
+        record.zone = UNZONED;
         this._events.push(record);
         this._byType[type].push(record);
         return record;
@@ -221,6 +306,10 @@ export class UiEvents extends Resource {
 
     public submitted(entity: Entity): boolean {
         return this.targets(this._byType.submit, entity);
+    }
+
+    public activated(entity: Entity): boolean {
+        return this.targets(this._byType.activate, entity);
     }
 
     public within(entity: Entity): readonly UiEvent[] {

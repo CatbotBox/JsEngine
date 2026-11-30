@@ -1,10 +1,10 @@
 import type {Entity} from "../../engine/core";
 import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import {planRestore} from "../../engine/ui/tree/hierarchyDrop";
+import type {MovePlan, ReadonlySiblingLists, SiblingKey, SiblingLists} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorFieldEdit, EditorFieldTypeDescription, EditorRequest, EditorResultOf, EditorSceneRef, InstantiateEntitiesRequest} from "../editorProtocol";
 import type {ProjectFileOperations} from "./fileUndo";
-import {planRestore} from "./hierarchyDrop";
-import type {MovePlan, ReadonlySiblingLists, SiblingKey, SiblingLists} from "./hierarchyDrop";
 
 export interface EditorRequester {
     request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>>;
@@ -371,17 +371,17 @@ export interface StoredSiblingList {
     readonly children: readonly EntityRef[];
 }
 
-function storedSiblingLists(refs: EntityRefs, lists: ReadonlySiblingLists): StoredSiblingList[] {
+function storedSiblingLists(refs: EntityRefs, lists: ReadonlySiblingLists<Entity>): StoredSiblingList[] {
     return [...lists].map(([parent, children]) => ({
         parent: parent === null ? null : refs.refOf(parent),
         children: children.map(child => refs.refOf(child)),
     }));
 }
 
-function resolvedSiblingLists(lists: readonly StoredSiblingList[]): SiblingLists {
-    const resolved: SiblingLists = new Map();
+function resolvedSiblingLists(lists: readonly StoredSiblingList[]): SiblingLists<Entity> {
+    const resolved: SiblingLists<Entity> = new Map();
     for (const list of lists) {
-        const key: SiblingKey = list.parent === null ? null : handleOf(list.parent);
+        const key: SiblingKey<Entity> = list.parent === null ? null : handleOf(list.parent);
         resolved.set(key, list.children.filter(child => child.alive).map(handleOf));
     }
     return resolved;
@@ -391,7 +391,7 @@ export class SiblingOrderCommand implements UndoCommand {
     public constructor(public readonly label: string, private readonly before: readonly StoredSiblingList[], private readonly after: readonly StoredSiblingList[]) {
     }
 
-    public static record(refs: EntityRefs, label: string, plan: MovePlan): SiblingOrderCommand {
+    public static record(refs: EntityRefs, label: string, plan: MovePlan<Entity>): SiblingOrderCommand {
         return new SiblingOrderCommand(label, storedSiblingLists(refs, plan.before), storedSiblingLists(refs, plan.after));
     }
 

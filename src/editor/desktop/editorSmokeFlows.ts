@@ -52,14 +52,14 @@ import {
     START_ACTION_HOOK,
     START_MESSAGE_ACTION_HOOK,
     SUBMENU_HOOK,
-    MAIN_DOCK_WINDOW,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
 import type {EditorMenuId, ModalKind, SceneInfoSource} from "../project/editorUiHooks";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {DockPanelId, SceneViewId} from "../project/dockPanelIds";
 import {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
+import {MAIN_DOCK_WINDOW} from "../../engine/ui/dock/dockLayout";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {SmokeFlow, SmokeHost, SmokeViewport, SmokeWindowPage} from "./smokeFlows";
 import type {SmokeModifier} from "./smokeInput";
@@ -216,7 +216,7 @@ const SCRIPT_EXTENSION = ".ts";
 const ENABLED_NUMBER_FIELD = `${hookSelector(FIELD_INPUT_HOOK, "number")}:not(:disabled)`;
 const MAIN_DOCK = hookSelector(DOCK_WINDOW_HOOK, MAIN_DOCK_WINDOW);
 const FLOATING_DOCK = `${hookSelector(DOCK_WINDOW_HOOK)}:not(${MAIN_DOCK})`;
-const MOVED_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 460, height: 340};
+const MOVED_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 460, height: 340};
 const CONSOLE_WARNINGS = `${hookSelector(DOCK_PANEL_HOOK, "console")} ${hookSelector(CONSOLE_ENTRY_HOOK, "warn")}`;
 const POPUP_BLOCKED_TEXT = "could not open";
 const BLOCKED_OPEN_PROPERTY = "__smokeUnblockedOpen";
@@ -276,14 +276,14 @@ function viewportFitScript(id: string): string {
 })()`;
 }
 
-const LANDSCAPE_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 1280, height: 720};
+const LANDSCAPE_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 1280, height: 720};
 const MIN_CANVAS_FILL = 0.9;
 const CANVAS_FIT_TOLERANCE_PX = 1;
 const PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE, {command: "entity.createMesh", name: "Mesh"}];
 const ORTHOGRAPHIC_PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE];
 const ORTHOGRAPHIC_CAMERA_PREFIX = "2d ";
 const SETTLE_SCRIPT = pauseScript(SCENE_CAMERA_SETTLE_MS);
-const OFFSCREEN_FLOATING_BOUNDS: ScreenBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
+const OFFSCREEN_FLOATING_BOUNDS: DockBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
 const FLOATING_SCENE_FRAMES_SCRIPT = `(() => {
     const frames = document.querySelector(${JSON.stringify(FLOATING_SCENE_OVERLAY)})?.getAttribute(${JSON.stringify(SCENE_FRAMES_HOOK)});
     return frames === null || frames === undefined ? null : Number(frames);
@@ -495,11 +495,11 @@ const dockingFlow: SmokeFlow = {
     },
 };
 
-function sameBounds(a: ScreenBounds | null, b: ScreenBounds): boolean {
+function sameBounds(a: DockBounds | null, b: DockBounds): boolean {
     return a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-function boundsText(bounds: ScreenBounds | null): string {
+function boundsText(bounds: DockBounds | null): string {
     return bounds === null ? "none" : `${bounds.x},${bounds.y} ${bounds.width}x${bounds.height}`;
 }
 
@@ -552,8 +552,8 @@ async function floatingWindowFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text
     await floatingUi.waitForNone(PALETTE, "the floating window's command palette after Escape");
     floating.setBounds(MOVED_FLOATING_BOUNDS);
     const moved = floating.bounds();
-    let saved: ScreenBounds | null = null;
-    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<ScreenBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
+    let saved: DockBounds | null = null;
+    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<DockBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
         .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; saved ${boundsText(saved)}`));
     await host.reloadPage();
     await waitForPageState(ui, READY_STATE, PROJECT_OPEN_TIMEOUT_MS);
@@ -639,8 +639,13 @@ async function waitForViewportDrawing(page: SmokeUi, host: SmokeHost, id: string
     return seen!;
 }
 
+async function viewDraws(page: SmokeUi, host: SmokeHost, id: string, floating: boolean): Promise<boolean> {
+    const place = floating ? "its floating window" : "the main window";
+    return await waitForViewportDrawing(page, host, id, floating, `the ${id} view draws in ${place}`, BASELINE_DRAW_TIMEOUT_MS).then(() => true, () => false);
+}
+
 async function drawsInMainWindow(ui: SmokeUi, host: SmokeHost, id: string): Promise<boolean> {
-    return await waitForViewportDrawing(ui, host, id, false, `the ${id} view draws in the main window`, BASELINE_DRAW_TIMEOUT_MS).then(() => true, () => false);
+    return await viewDraws(ui, host, id, false);
 }
 
 function drawnText(viewport: SmokeViewport | undefined): string {
@@ -731,6 +736,11 @@ async function waitForSceneFrames(page: SmokeUi, after: number, description: str
     return seen.frames ?? after;
 }
 
+async function waitForScenePresenting(floatingUi: SmokeUi, description: string): Promise<number> {
+    const first = await waitForSceneFrames(floatingUi, NO_FRAMES, `${description} to report presented frames`);
+    return await waitForSceneFrames(floatingUi, first + RESUMED_FRAMES, `${description} to keep presenting frames`);
+}
+
 async function waitForVisibility(page: SmokeUi, state: DocumentVisibilityState, description: string): Promise<void> {
     await page.waitFor(description, async () => await page.read<string>(VISIBILITY_STATE_SCRIPT) === state);
 }
@@ -777,7 +787,7 @@ async function floatingViewportsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (t
     ui.expect(host.floatingWindows().length === 0, "a floating window was already open");
     const sceneDraws = await drawsInMainWindow(ui, host, SCENE_VIEW_ID);
     const gameDraws = await drawsInMainWindow(ui, host, GAME_VIEW_ID);
-    if (!sceneDraws) note("the open scene draws nothing in the Scene view, so where the Scene view draws was not checked");
+    if (!sceneDraws) note("the Scene view draws nothing of the open scene (Scene views draw no UI), so where the Scene view draws was not checked");
     if (!gameDraws) note("the Game view draws nothing outside play, so where it draws was checked only while playing");
     await floatFromTabMenu(ui, "game");
     const floating = await onlyFloatingWindow(ui, host, "the Game view's window");
@@ -920,7 +930,7 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
         ui.expect(first !== undefined && first.drawnPixels > 0 && first.pixelHash !== panned.pixelHash, "the two Scene views drew the same image");
         note(`Scene ${first?.drawnPixels ?? 0} and Scene (2) ${panned.drawnPixels} drawn pixels after panning Scene (2), and their images differ`);
     } else {
-        note("the open scene draws nothing in the Scene view, so the two views' images were not compared");
+        note("the Scene view draws nothing of the open scene (Scene views draw no UI), so the two views' images were not compared");
     }
     const created = await createPickedEntity(ui, host, {page: ui, overlay: sceneOverlay(SECOND_SCENE_VIEW), view: SECOND_SCENE_VIEW});
     await waitForSceneCamera(ui, FIRST_SCENE_VIEW, firstCamera, "Frame Selected in the second Scene view to leave the first view's camera alone");
@@ -935,7 +945,9 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
     const floating = await onlyFloatingWindow(ui, host, "the second Scene view's window");
     const floatingUi = ui.onPage(floating);
     await floatingUi.waitForVisible(`${FLOATING_DOCK} ${dockPanel(SECOND_SCENE_VIEW)}`, "the second Scene view in its floating window");
-    if (sceneDraws) await waitForViewportDrawing(floatingUi, host, SECOND_SCENE_VIEW, true, "the second Scene view to draw in its floating window");
+    await waitForCanvasFill(ui, GAME_VIEW_ID, "the Game canvas to refit the space the second Scene view left");
+    await waitForScenePresenting(floatingUi, "the floated second Scene view");
+    const floatingDraws = sceneDraws && await viewDraws(floatingUi, host, SECOND_SCENE_VIEW, true);
     await waitForSceneCamera(floatingUi, SECOND_SCENE_VIEW, secondCamera, "the floated second Scene view to keep its camera");
     await ui.read<boolean>(pauseScript(CAMERA_STORE_SETTLE_MS));
     await host.reloadPage();
@@ -945,8 +957,10 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
     await restoredUi.waitForVisible(`${FLOATING_DOCK} ${dockPanel(SECOND_SCENE_VIEW)}`, "the second Scene view in the reopened floating window");
     await waitForSceneCamera(restoredUi, SECOND_SCENE_VIEW, secondCamera, "the second Scene view to come back with its camera after a reload");
     await waitForSceneCamera(ui, FIRST_SCENE_VIEW, firstCamera, "the first Scene view to come back with its camera after a reload");
-    if (sceneDraws) await waitForViewportDrawing(restoredUi, host, SECOND_SCENE_VIEW, true, "the restored second Scene view to draw");
-    note(`after a reload window ${restored.id} shows Scene (2) at ${secondCamera} and the main window's Scene at ${firstCamera}`);
+    const restoredFrames = await waitForScenePresenting(restoredUi, "the restored second Scene view");
+    if (floatingDraws) await waitForViewportDrawing(restoredUi, host, SECOND_SCENE_VIEW, true, "the restored second Scene view to draw");
+    const restoredDrawing = floatingDraws ? "" : ` (it presented ${restoredFrames} frames; its camera sees nothing of the open scene in that window, so its pixels were not checked)`;
+    note(`after a reload window ${restored.id} shows Scene (2) at ${secondCamera} and the main window's Scene at ${firstCamera}${restoredDrawing}`);
     await restoredUi.click(`${dockTab(SECOND_SCENE_VIEW)} ${hookSelector(DOCK_TAB_CLOSE_HOOK)}`, "the second Scene view's close button");
     await noFloatingWindows(ui, host, "the floating window to close with its only Scene view");
     await ui.waitForNone(dockTab(SECOND_SCENE_VIEW), "the second Scene view's tab after closing it");

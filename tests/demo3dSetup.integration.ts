@@ -144,7 +144,7 @@ async function main(): Promise<void> {
     await startCellsDemo(world, presenter, DEMO_3D_PROJECT, {preload: projectFilePreload(preloaded, DEMO_3D_PROJECT.directory)});
     log(`models loaded in ${(performance.now() - loadStart).toFixed(0)} ms`);
 
-    expect(gameTerminal.started && gameTerminal.text().includes("\x1b[?1003h\x1b[?1006h\x1b[?25l"), "the launch wiring started terminal input with the mouse on and the cursor hidden");
+    expect(gameTerminal.started && gameTerminal.text().includes("\x1b[?1003h\x1b[?1006h\x1b[?1016$p\x1b[16t\x1b[?25l"), "the launch wiring started terminal input with the mouse on and the cursor hidden");
     expect(platform.workers === undefined, "the platform offers no workers, as in the browser");
 
     const stats = world.resources.tryGet(MeshRenderStats);
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
     expect(altScreenExits === 1, `stopping the world restored the presenter's screen once (${altScreenExits})`);
 
     terminalInput.stop();
-    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?25h"), "stopping terminal input restored the mouse mode and the cursor");
+    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?1016l\x1b[?25h"), "stopping terminal input restored the mouse mode and the cursor");
     consoleOverride.removeConsoleEventListener(errorRecorder);
     (globalThis as {SharedArrayBuffer: unknown}).SharedArrayBuffer = RealSharedArrayBuffer;
 

@@ -1,6 +1,8 @@
 import {TextColor} from "../rendering/textColor";
 import {uiBoxDrawsInAnyState} from "./uiBox";
 import type {UiBox} from "./uiBox";
+import {UI_HIT_TEST_MODES} from "./uiHitTest";
+import type {UiHitTest} from "./uiHitTest";
 import type {UiImage} from "./uiImage";
 import type {UiInteractable} from "./uiInteractable";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y} from "./uiRect";
@@ -26,6 +28,7 @@ export const POINTER_NODE_DECLARES_PRESS = 32;
 export const POINTER_NODE_DECLARES_CLICK = 64;
 export const POINTER_NODE_DECLARES_DRAG = 128;
 export const POINTER_NODE_DECLARES_WHEEL = 256;
+export const POINTER_NODE_IGNORES_HITS = 512;
 export const POINTER_NODE_HAS_SCROLLBAR = 1024;
 export const POINTER_NODE_TEXT_FIELD = 2048;
 export const POINTER_NODE_ACCEPTS_PRESS = 160;
@@ -43,6 +46,7 @@ export interface PointerNodeComponents {
     readonly text: Readonly<UiText> | undefined;
     readonly image: Readonly<UiImage> | undefined;
     readonly textField: Readonly<UiTextField> | undefined;
+    readonly hitTest: Readonly<UiHitTest> | undefined;
 }
 
 function flagIf(condition: boolean, flag: number): number {
@@ -53,11 +57,14 @@ function textDraws(text: Readonly<UiText> | undefined): boolean {
     return text !== undefined && (text.text.length > 0 || !TextColor.isDefault(text.background));
 }
 
-export function pointerFlagsOf({interactable, scroll, box, text, image, textField}: PointerNodeComponents): number {
+export function pointerFlagsOf({interactable, scroll, box, text, image, textField, hitTest}: PointerNodeComponents): number {
     const isField = textField !== undefined;
     const interactive = interactable !== undefined || scroll !== undefined || isField;
     const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || textDraws(text) || image?.image !== undefined;
-    let flags = POINTER_NODE_PRESENT | flagIf(interactive || draws, POINTER_NODE_HITTABLE) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
+    const hitMode = hitTest?.mode ?? UI_HIT_TEST_MODES.auto;
+    const ignoresHits = hitMode === UI_HIT_TEST_MODES.never;
+    const hittable = hitMode === UI_HIT_TEST_MODES.always || (!ignoresHits && (interactive || draws));
+    let flags = POINTER_NODE_PRESENT | flagIf(hittable, POINTER_NODE_HITTABLE) | flagIf(ignoresHits, POINTER_NODE_IGNORES_HITS) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
     flags |= flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
     flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST | POINTER_NODE_TEXT_FIELD);
     if (interactable === undefined) return flags | flagIf(isField, POINTER_NODE_HOVERABLE);
@@ -114,10 +121,19 @@ export class UiPointerNodes {
         this._scrollbars.set(node, scroll);
     }
 
-    public hitTest(tree: UiTreeIndex, snapping: UiScaleSnapping, screenX: number, screenY: number): number {
+    public ignoreHitsWithinIgnoringNodes(tree: UiTreeIndex): void {
+        const flags = this._flags, parentIndex = tree.parentIndex;
+        for (let node = 0; node < this._count; node++) {
+            const parent = parentIndex[node];
+            if (parent !== NO_PARENT_INDEX && (flags[parent] & POINTER_NODE_IGNORES_HITS) !== NO_POINTER_FLAGS) flags[node] |= POINTER_NODE_IGNORES_HITS;
+            if ((flags[node] & POINTER_NODE_IGNORES_HITS) !== NO_POINTER_FLAGS) flags[node] &= ~POINTER_NODE_HITTABLE;
+        }
+    }
+
+    public hitTest(tree: UiTreeIndex, snapping: UiScaleSnapping, screenX: number, screenY: number, lowestSlot: number): number {
         const roots = tree.roots, scales = tree.rootScales, subtreeEnd = tree.subtreeEnd, flags = this._flags;
         const lastNode = this._count - 1;
-        for (let slot = roots.length - 1; slot >= 0; slot--) {
+        for (let slot = roots.length - 1; slot >= lowestSlot; slot--) {
             const root = roots[slot], scale = scales[slot];
             const unitX = snapping.deviceUnitsPerUiUnitX(scale), unitY = snapping.deviceUnitsPerUiUnitY(scale);
             const deviceX = devicePosition(screenX / scale, unitX), deviceY = devicePosition(screenY / scale, unitY);
