@@ -1,4 +1,4 @@
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, relative, resolve} from "path";
 import {PROJECT_MANIFEST_FILE} from "../src/engine/project/projectManifest";
 import {runCli} from "../src/toolchain/cli";
@@ -15,6 +15,7 @@ import {
     GENERATED_SCHEMAS_FILE,
     GENERATED_SYSTEMS_FILE,
     generatedBackendSystemsFile,
+    SERVER_MAIN_FILE,
     TERMINAL_MAIN_FILE,
     webWorkerMainFile,
 } from "../src/toolchain/projectLayout";
@@ -33,6 +34,7 @@ const CELLS_SYSTEM_FILE = `backend/${CELLS_BACKEND}/cellsHealthSystem.ts`;
 const START_SCENE = "scenes/start.scene.json";
 const RESOURCE_BINDING = {type: "InputMap", path: "assets/input.asset.json"};
 const OWN_ENTRY = "src/ownGame.ts";
+const SERVER_PORT = 9000;
 const OWN_ENTRY_SOURCE = `export {startProject} from "../generated/game";\r\n`;
 
 function log(message: string): void {
@@ -172,10 +174,40 @@ async function checkBootstraps(): Promise<void> {
     }
 }
 
+function writeManifestWithTargets(folder: string, targets: object): void {
+    writeFileSync(join(folder, PROJECT_MANIFEST_FILE), JSON.stringify({name: "Generated files fixture", startScene: START_SCENE, targets}));
+}
+
+async function checkServerMain(): Promise<void> {
+    mkdirSync(FIXTURE_PARENT, {recursive: true});
+    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
+    const serverMain = join(folder, SERVER_MAIN_FILE);
+    try {
+        writeFixture(folder);
+        expect(await runCli(["generate", "--project", folder]) === EXIT_SUCCESS && !existsSync(serverMain), `without the server target generate writes no ${SERVER_MAIN_FILE}`);
+        expect(stateOf(folder, SERVER_MAIN_FILE) === undefined, `without the server target ${SERVER_MAIN_FILE} is not reported`);
+
+        writeManifestWithTargets(folder, {terminal: {}, server: {port: SERVER_PORT}});
+        expect(stateOf(folder, SERVER_MAIN_FILE) === "missing", `declaring the server target reports ${SERVER_MAIN_FILE} as missing`);
+        expect(await runCli(["generate", "--project", folder]) === EXIT_SUCCESS && existsSync(serverMain), `generate writes ${SERVER_MAIN_FILE} for the server target`);
+        expect(readFileSync(serverMain, "utf8").includes(`{defaultPort: ${SERVER_PORT}}`), `${SERVER_MAIN_FILE} listens on the manifest's port by default`);
+        expect(await runCli(["generate", "--check", "--project", folder]) === EXIT_SUCCESS, `--check passes on the written ${SERVER_MAIN_FILE}`);
+
+        writeManifestWithTargets(folder, {terminal: {}});
+        expect(stateOf(folder, SERVER_MAIN_FILE) === "unused", `dropping the server target reports the left-over ${SERVER_MAIN_FILE} as unused`);
+        expect(await runCli(["generate", "--check", "--project", folder]) === EXIT_FAILURE, `--check fails while the unused ${SERVER_MAIN_FILE} is still there`);
+        expect(await runCli(["generate", "--project", folder]) === EXIT_SUCCESS && !existsSync(serverMain), `generate removes the unused ${SERVER_MAIN_FILE}`);
+        expect(await runCli(["generate", "--check", "--project", folder]) === EXIT_SUCCESS, `--check passes once ${SERVER_MAIN_FILE} is gone`);
+    } finally {
+        rmSync(folder, {recursive: true, force: true});
+    }
+}
+
 async function main(): Promise<void> {
     await checkDetectsOutdatedFiles();
     await checkSystemLists();
     await checkBootstraps();
+    await checkServerMain();
     if (failures > 0) {
         log(`${failures} check(s) failed`);
         process.exitCode = 1;

@@ -1,0 +1,172 @@
+import {Resource} from "../core/resource";
+import {NULL_ENTITY} from "../core/entity";
+import type {Entity} from "../core/entity";
+import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import type {SceneLoader} from "../scene/sceneLoader";
+import {NetworkCloseReason} from "./networkCloseReason";
+import {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
+import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
+import type {NetworkMessage, NetworkRejectReason} from "./networkMessages";
+import {decodedOrClosed} from "./networkMessageReceiving";
+import type {NetworkSettings} from "./networkSettings";
+import type {NetworkClientTransport} from "./networkTransport";
+
+export const NetworkClientState = {
+    Disconnected: "disconnected",
+    Connecting: "connecting",
+    Handshaking: "handshaking",
+    Connected: "connected",
+} as const;
+
+export type NetworkClientState = typeof NetworkClientState[keyof typeof NetworkClientState];
+
+const NO_SCENE_PATH = "";
+const NO_DETAIL = "";
+const DISCONNECTED_BEFORE_CONNECTING_DETAIL = "disconnected before the connection was made";
+const CLIENT_CONNECTION_ENTITY_NAME = "NetworkConnection";
+
+function describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+export class NetworkClient extends Resource {
+    private _state: NetworkClientState = NetworkClientState.Disconnected;
+    private _connectionId = NO_NETWORK_CONNECTION_ID;
+    private _closeReason: NetworkCloseReason | undefined;
+    private _rejectReason: NetworkRejectReason | undefined;
+    private _closeDetail = NO_DETAIL;
+    private requestedUrl: string | undefined;
+    private disconnectRequested = false;
+    private link: NetworkLink | undefined;
+    private entity: Entity = NULL_ENTITY;
+    private readonly codec = new NetworkMessageCodec();
+
+    public constructor(private readonly transport: NetworkClientTransport, private readonly nowMs: () => number) {
+        super();
+    }
+
+    public get state(): NetworkClientState {
+        return this._state;
+    }
+
+    public get connectionId(): number {
+        return this._connectionId;
+    }
+
+    public get closeReason(): NetworkCloseReason | undefined {
+        return this._closeReason;
+    }
+
+    public get rejectReason(): NetworkRejectReason | undefined {
+        return this._rejectReason;
+    }
+
+    public get closeDetail(): string {
+        return this._closeDetail;
+    }
+
+    public connect(url: string): void {
+        if (this._state !== NetworkClientState.Disconnected) throw new Error(`NetworkClient.connect(${url}): the client is ${this._state}; disconnect first`);
+        this._state = NetworkClientState.Connecting;
+        this._closeReason = undefined;
+        this._rejectReason = undefined;
+        this._closeDetail = NO_DETAIL;
+        this.requestedUrl = url;
+        this.disconnectRequested = false;
+    }
+
+    public disconnect(): void {
+        if (this._state === NetworkClientState.Disconnected) return;
+        this.disconnectRequested = true;
+    }
+
+    public update(commands: EntityCommandBuffer, settings: NetworkSettings | undefined, scenes: SceneLoader | undefined): void {
+        if (this.disconnectRequested) {
+            this.disconnectRequested = false;
+            this.closeLocally(commands);
+            return;
+        }
+        const url = this.requestedUrl;
+        if (url !== undefined) {
+            this.requestedUrl = undefined;
+            this.link = new NetworkLink(this.nowMs, settings?.linkSettings() ?? DEFAULT_NETWORK_LINK_SETTINGS);
+            this.link.connect(this.transport, url);
+        }
+        const link = this.link;
+        if (link === undefined) return;
+        link.update();
+        if (this._state === NetworkClientState.Connecting && link.state === NetworkLinkState.Open) {
+            link.send(this.codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION}));
+            this._state = NetworkClientState.Handshaking;
+        }
+        this.receive(link, commands, scenes);
+        if (this.link === link && link.state === NetworkLinkState.Closed) this.finish(commands, link.closeReason!, link.closeDetail);
+    }
+
+    private closeLocally(commands: EntityCommandBuffer): void {
+        this.requestedUrl = undefined;
+        const link = this.link;
+        if (link === undefined) {
+            this.finish(commands, NetworkCloseReason.ClosedLocally, DISCONNECTED_BEFORE_CONNECTING_DETAIL);
+            return;
+        }
+        link.close();
+        this.finish(commands, link.closeReason!, link.closeDetail);
+    }
+
+    private receive(link: NetworkLink, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): void {
+        for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
+            const message = decodedOrClosed(this.codec, link, payload);
+            if (message === undefined || !this.handle(link, message, commands, scenes)) return;
+        }
+    }
+
+    private handle(link: NetworkLink, message: NetworkMessage, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): boolean {
+        switch (message.kind) {
+            case NetworkMessageKind.Welcome:
+                if (this._state !== NetworkClientState.Handshaking) return this.closeMalformed(link, `received Welcome while ${this._state}`);
+                this._state = NetworkClientState.Connected;
+                this._connectionId = message.connectionId;
+                this.entity = commands.createEntity(CLIENT_CONNECTION_ENTITY_NAME, [new NetworkConnection(message.connectionId)]);
+                this.loadScene(scenes, message.scenePath);
+                return true;
+            case NetworkMessageKind.LoadScene:
+                if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received LoadScene while ${this._state}`);
+                this.loadScene(scenes, message.scenePath);
+                return true;
+            case NetworkMessageKind.Reject:
+                link.close();
+                this.finish(commands, link.closeReason!, message.detail);
+                this._rejectReason = message.reason;
+                return false;
+            case NetworkMessageKind.Hello:
+                return this.closeMalformed(link, "received Hello, which only clients send");
+        }
+    }
+
+    private closeMalformed(link: NetworkLink, detail: string): boolean {
+        link.closeWith(NetworkCloseReason.MalformedMessage, detail);
+        return false;
+    }
+
+    private loadScene(scenes: SceneLoader | undefined, path: string): void {
+        if (path === NO_SCENE_PATH) return;
+        if (scenes === undefined) {
+            console.error(`NetworkClient: the server asked for the scene ${path}, but this world has no SceneLoader`);
+            return;
+        }
+        if (scenes.active()?.path === path) return;
+        scenes.load(path).catch(error => console.error(`NetworkClient: could not load the scene ${path} the server asked for: ${describeError(error)}`));
+    }
+
+    private finish(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {
+        if (this.entity !== NULL_ENTITY) commands.destroyEntity(this.entity);
+        this.entity = NULL_ENTITY;
+        this.link = undefined;
+        this._state = NetworkClientState.Disconnected;
+        this._connectionId = NO_NETWORK_CONNECTION_ID;
+        this._closeReason = reason;
+        this._closeDetail = detail;
+    }
+}

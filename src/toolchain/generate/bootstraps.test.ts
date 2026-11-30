@@ -3,7 +3,8 @@ import {tmpdir} from "os";
 import {basename, dirname, join, resolve} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {editorWorkerMainFile, GENERATED_GAME_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
+import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
+import {editorWorkerMainFile, GENERATED_GAME_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {MAINS_GENERATED_HEADER, MAINS_GENERATOR} from "./mains";
@@ -100,10 +101,32 @@ describe("game bootstrap generator", () => {
 });
 
 describe("mains generator", () => {
-    test("writes one main per target and backend, each with the mains header", () => {
+    test("writes one main per render target and backend, each with the mains header, and no server main without the server target", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Game"});
-        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files.filter(file => file !== SERVER_MAIN_FILE));
         expect(output.sources.every(source => source.source.startsWith(MAINS_GENERATED_HEADER + LINE_BREAK))).toBe(true);
+    });
+
+    test("a manifest with the server target also gets a server main that starts the game in the server role on its port", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {web: {}, server: {port: 9000}}});
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        expect(sourceOf(output, SERVER_MAIN_FILE).split(LINE_BREAK)).toEqual([
+            MAINS_GENERATED_HEADER,
+            `import {startProject} from "./game";`,
+            `import {NetworkRoles} from "@jsengine/engine/core";`,
+            `import {runGameServer} from "@jsengine/hosts/server";`,
+            `import {nodePlatform} from "@jsengine/hosts/terminal";`,
+            "",
+            "const PROJECT_DIRECTORY = `${__dirname}/..`;",
+            "",
+            `void runGameServer(nodePlatform(), "Arena", {defaultPort: 9000}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server}));`,
+            "",
+        ]);
+    });
+
+    test("the server main listens on the default game server port when the server target names none", () => {
+        const lines = linesOf(generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {server: {}}}).output, SERVER_MAIN_FILE);
+        expectLine(lines, `void runGameServer(nodePlatform(), "Arena", {defaultPort: ${DEFAULT_GAME_SERVER_PORT}}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server}));`);
     });
 
     test("the terminal main installs the cells backend and starts the generated game from the project folder", () => {

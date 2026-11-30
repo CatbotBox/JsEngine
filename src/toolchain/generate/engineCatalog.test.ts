@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), then the UI lists from engine/ui: UI input brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component", () => {
+    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), then the UI lists from engine/ui: UI input brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, each widget's systems by its own component, then networking (NetworkConnection or NetworkSettings)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"}, broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "CapsuleCollider", "PhysicsBody"]},
             {source: {entryPoint: "engine/physics", name: "CAPSULE_COLLIDER_SYSTEMS"}, broughtBy: ["CapsuleCollider"]},
@@ -87,6 +87,7 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_DOCK_SYSTEMS"},
                 broughtBy: ["UiDock"],
             },
+            {source: {entryPoint: "engine/network", name: "NETWORK_SYSTEMS"}, broughtBy: ["NetworkConnection", "NetworkSettings"]},
         ]);
     });
 
@@ -94,8 +95,8 @@ describe("engine system lists", () => {
         expect(ENGINE_CODE_EXPORTS).toEqual([{source: {entryPoint: "engine/ui", name: "openUiContextMenu"}, brings: "UiMenu"}]);
     });
 
-    test("every name that brings a system list is an engine component the project's code can name", () => {
-        const components = new Set(ENGINE_CATALOG.filter(schema => schema.role === "component" && schema.namedByCode).map(schema => schema.name));
-        expect(ENGINE_SYSTEM_LISTS.flatMap(list => list.broughtBy).filter(name => !components.has(name))).toEqual([]);
+    test("every name that brings a system list is an engine component or resource the project's code can name", () => {
+        const types = new Set(ENGINE_CATALOG.filter(schema => schema.role !== "assetType" && schema.namedByCode).map(schema => schema.name));
+        expect(ENGINE_SYSTEM_LISTS.flatMap(list => list.broughtBy).filter(name => !types.has(name))).toEqual([]);
     });
 });

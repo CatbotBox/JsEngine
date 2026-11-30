@@ -122,8 +122,13 @@ export class NetworkLink implements NetworkTransportHandlers {
     }
 
     public close(): void {
-        if (this._state === NetworkLinkState.Closed) return;
         this.closeWith(NetworkCloseReason.ClosedLocally, LOCAL_CLOSE_DETAIL);
+    }
+
+    public closeWith(reason: NetworkCloseReason, detail: string): void {
+        if (this._state === NetworkLinkState.Closed) return;
+        this.markClosed(reason, detail);
+        this.connection?.close();
     }
 
     public opened(): void {
@@ -180,11 +185,6 @@ export class NetworkLink implements NetworkTransportHandlers {
         this.timestampView.setFloat64(SCRATCH_TIMESTAMP_OFFSET, timestampMs, LITTLE_ENDIAN);
         frame.set(this.timestampBytes, FRAME_BODY_OFFSET);
         return frame;
-    }
-
-    private closeWith(reason: NetworkCloseReason, detail: string): void {
-        this.markClosed(reason, detail);
-        this.connection?.close();
     }
 
     private markClosed(reason: NetworkCloseReason, detail: string): void {

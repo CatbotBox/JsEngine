@@ -1,0 +1,185 @@
+import {describe, expect, test} from "../testing/harness";
+import {connectionIdsIn, NetworkSessions} from "../testing/networkSessions";
+import {NetworkCloseReason} from "./networkCloseReason";
+import {NetworkClientState} from "./networkClient";
+import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
+import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
+import type {NetworkLinkSettings} from "./networkLink";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import type {NetworkMessage} from "./networkMessages";
+import {NetworkServer} from "./networkServer";
+
+const HANDSHAKE_MS = 100;
+const OTHER_PROTOCOL_VERSION = NETWORK_PROTOCOL_VERSION + 1;
+const UNKNOWN_MESSAGE_KIND = 9;
+const PING_INTERVAL_MS = 50;
+const TIMEOUT_MS = 500;
+const PAST_TIMEOUT_MS = 800;
+const ANY_FREE_PORT = 0;
+const FIRST_PORT = 1;
+const FIRST_ID = 1;
+const SECOND_ID = 2;
+const ONE_CONNECTION = 1;
+const TWO_CONNECTIONS = 2;
+const NO_CONNECTIONS = 0;
+const QUICK_TIMEOUT: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: PING_INTERVAL_MS, timeoutMs: TIMEOUT_MS};
+
+function openRawLink(sessions: NetworkSessions, url: string): NetworkLink {
+    const link = new NetworkLink(sessions.network.now);
+    link.connect(sessions.network.clientTransport, url);
+    sessions.run(HANDSHAKE_MS);
+    expect(link.state).toBe(NetworkLinkState.Open);
+    return link;
+}
+
+function received(link: NetworkLink): NetworkMessage[] {
+    const codec = new NetworkMessageCodec();
+    const messages: NetworkMessage[] = [];
+    for (let payload = link.receive(); payload !== undefined; payload = link.receive()) messages.push(codec.decode(payload));
+    return messages;
+}
+
+describe("NetworkServer", () => {
+    test("two clients join with distinct ids, and both sides hold one connection entity per joined connection", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const first = sessions.clientWorld();
+        const second = sessions.clientWorld();
+        first.client.connect(server.url);
+        second.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        expect(first.client.state).toBe(NetworkClientState.Connected);
+        expect(second.client.state).toBe(NetworkClientState.Connected);
+        const ids = [first.client.connectionId, second.client.connectionId].sort((a, b) => a - b);
+        expect(ids).toEqual([FIRST_ID, SECOND_ID]);
+        expect(server.server.connectionCount).toBe(TWO_CONNECTIONS);
+        expect(connectionIdsIn(server.world)).toEqual(ids);
+        expect(connectionIdsIn(first.world)).toEqual([first.client.connectionId]);
+        expect(connectionIdsIn(second.world)).toEqual([second.client.connectionId]);
+    });
+
+    test("ids are never reused within a server's life", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const player = sessions.clientWorld();
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        player.client.disconnect();
+        sessions.run(HANDSHAKE_MS);
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        expect(player.client.connectionId).toBe(SECOND_ID);
+        expect(connectionIdsIn(server.world)).toEqual([SECOND_ID]);
+    });
+
+    test("a Hello with another protocol version gets Reject{ProtocolMismatch} and a closed link, and no entity", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const link = openRawLink(sessions, server.url);
+        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: OTHER_PROTOCOL_VERSION}));
+        sessions.run(HANDSHAKE_MS);
+        link.update();
+        expect(received(link)).toEqual([{
+            kind: NetworkMessageKind.Reject,
+            reason: NetworkRejectReason.ProtocolMismatch,
+            detail: `the client speaks network protocol version ${OTHER_PROTOCOL_VERSION}, this server speaks version ${NETWORK_PROTOCOL_VERSION}`,
+        }]);
+        expect(link.state).toBe(NetworkLinkState.Closed);
+        expect(link.closeReason).toBe(NetworkCloseReason.ClosedByPeer);
+        expect(server.server.connectionCount).toBe(NO_CONNECTIONS);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a message other than Hello before the handshake, or a malformed one, closes the link with MalformedMessage", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const early = openRawLink(sessions, server.url);
+        const garbled = openRawLink(sessions, server.url);
+        early.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.LoadScene, scenePath: ""}));
+        garbled.send(new Uint8Array([UNKNOWN_MESSAGE_KIND]));
+        sessions.run(HANDSHAKE_MS);
+        expect(early.state).toBe(NetworkLinkState.Closed);
+        expect(garbled.state).toBe(NetworkLinkState.Closed);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a joined peer that sends a malformed message is closed and its entity destroyed", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const link = openRawLink(sessions, server.url);
+        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION}));
+        sessions.run(HANDSHAKE_MS);
+        expect(connectionIdsIn(server.world)).toEqual([FIRST_ID]);
+        const joined = server.server.connections[0].link;
+        link.send(new Uint8Array([UNKNOWN_MESSAGE_KIND]));
+        sessions.run(HANDSHAKE_MS);
+        expect(joined.closeReason).toBe(NetworkCloseReason.MalformedMessage);
+        expect(joined.closeDetail).toBe(`received a message of unknown kind ${UNKNOWN_MESSAGE_KIND}`);
+        expect(link.state).toBe(NetworkLinkState.Closed);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a client's disconnect destroys its entity on both sides", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const leaving = sessions.clientWorld();
+        const staying = sessions.clientWorld();
+        leaving.client.connect(server.url);
+        staying.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        const stayingId = staying.client.connectionId;
+        leaving.client.disconnect();
+        sessions.run(HANDSHAKE_MS);
+        expect(leaving.client.state).toBe(NetworkClientState.Disconnected);
+        expect(leaving.client.closeReason).toBe(NetworkCloseReason.ClosedLocally);
+        expect(leaving.client.connectionId).toBe(NO_NETWORK_CONNECTION_ID);
+        expect(connectionIdsIn(leaving.world)).toEqual([]);
+        expect(connectionIdsIn(server.world)).toEqual([stayingId]);
+        expect(server.server.connectionCount).toBe(ONE_CONNECTION);
+    });
+
+    test("a silent network times both sides out and drops their entities", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld(QUICK_TIMEOUT);
+        const player = sessions.clientWorld(QUICK_TIMEOUT);
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        expect(connectionIdsIn(server.world)).toEqual([FIRST_ID]);
+        sessions.run(PAST_TIMEOUT_MS);
+        expect(player.client.state).toBe(NetworkClientState.Connected);
+        sessions.network.disconnectSilently();
+        sessions.run(PAST_TIMEOUT_MS);
+        expect(player.client.state).toBe(NetworkClientState.Disconnected);
+        expect(player.client.closeReason).toBe(NetworkCloseReason.TimedOut);
+        expect(connectionIdsIn(player.world)).toEqual([]);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a pending link that never says Hello times out and is dropped", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld(QUICK_TIMEOUT);
+        openRawLink(sessions, server.url);
+        expect(server.server.pendingCount).toBe(ONE_CONNECTION);
+        sessions.network.disconnectSilently();
+        sessions.run(PAST_TIMEOUT_MS);
+        expect(server.server.pendingCount).toBe(NO_CONNECTIONS);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("listening twice throws, and close closes every link and the listener", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const player = sessions.clientWorld();
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        expect(() => server.server.listen(sessions.network.serverTransport, ANY_FREE_PORT, DEFAULT_NETWORK_LINK_SETTINGS, sessions.network.now))
+            .toThrow(`this NetworkServer already listens on port ${FIRST_PORT}`);
+        server.server.close();
+        expect(server.server.isListening).toBe(false);
+        sessions.run(HANDSHAKE_MS);
+        expect(player.client.state).toBe(NetworkClientState.Disconnected);
+        expect(player.client.closeReason).toBe(NetworkCloseReason.ClosedByPeer);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+        expect(server.world.resources.get(NetworkServer).connectionCount).toBe(NO_CONNECTIONS);
+    });
+});

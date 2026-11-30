@@ -2,6 +2,7 @@ import {FLY_CAMERA_SCHEMA_ENTRY, PAN_CAMERA_SCHEMA_ENTRY} from "../cameraControl
 import {FRAME_LOOP_SETTINGS_SCHEMA_ENTRY} from "../core/schemas";
 import {INPUT_MAP_SCHEMA_ENTRY} from "../input/schemas";
 import {ANGULAR_VELOCITY_SCHEMA_ENTRY, EXTERNALLY_MOVED_SCHEMA_ENTRY, LIFETIME_SCHEMA_ENTRY, VELOCITY_SCHEMA_ENTRY} from "../motion/schemas";
+import {NETWORK_CONNECTION_SCHEMA_ENTRY, NETWORK_SETTINGS_SCHEMA_ENTRY} from "../network/schemas";
 import {
     AABB_COLLIDER_SCHEMA_ENTRY,
     BOX_COLLIDER_SCHEMA_ENTRY,
@@ -231,6 +232,8 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     MESH_RENDER_SETTINGS_SCHEMA_ENTRY,
     ACTIVE_SCENE_SCHEMA_ENTRY,
     INPUT_MAP_SCHEMA_ENTRY,
+    NETWORK_CONNECTION_SCHEMA_ENTRY,
+    NETWORK_SETTINGS_SCHEMA_ENTRY,
 ];
 
 export function registerEngineComponentSchemas(registry: ComponentSchemaRegistry): void {

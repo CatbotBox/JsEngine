@@ -1,0 +1,157 @@
+import {Resource} from "../core/resource";
+import type {Entity} from "../core/entity";
+import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import {NetworkCloseReason} from "./networkCloseReason";
+import {NetworkConnection} from "./networkConnection";
+import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
+import type {NetworkLinkSettings} from "./networkLink";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import {decodedOrClosed} from "./networkMessageReceiving";
+import type {NetworkListener, NetworkServerTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
+
+export interface NetworkServerConnection {
+    readonly id: number;
+    readonly link: NetworkLink;
+    readonly entity: Entity;
+}
+
+const FIRST_CONNECTION_ID = 1;
+const NO_SCENE_PATH = "";
+const UNSET_CLOCK_MS = 0;
+
+function unsetClock(): number {
+    return UNSET_CLOCK_MS;
+}
+
+function connectionEntityName(id: number): string {
+    return `NetworkConnection ${id}`;
+}
+
+export class NetworkServer extends Resource {
+    private listener: NetworkListener | undefined;
+    private settings: NetworkLinkSettings = DEFAULT_NETWORK_LINK_SETTINGS;
+    private nowMs: () => number = unsetClock;
+    private readonly pending: NetworkLink[] = [];
+    private readonly joined: NetworkServerConnection[] = [];
+    private nextConnectionId = FIRST_CONNECTION_ID;
+    private announcedScenePath = NO_SCENE_PATH;
+    private readonly codec = new NetworkMessageCodec();
+
+    public get connectionCount(): number {
+        return this.joined.length;
+    }
+
+    public get pendingCount(): number {
+        return this.pending.length;
+    }
+
+    public get connections(): readonly NetworkServerConnection[] {
+        return this.joined;
+    }
+
+    public get isListening(): boolean {
+        return this.listener !== undefined;
+    }
+
+    public listen(transport: NetworkServerTransport, port: number, settings: NetworkLinkSettings, nowMs: () => number): NetworkListener {
+        if (this.listener !== undefined) throw new Error(`this NetworkServer already listens on port ${this.listener.port}; close it before listening again`);
+        this.settings = settings;
+        this.nowMs = nowMs;
+        const listener = transport.listen(port, connection => this.accept(connection));
+        this.listener = listener;
+        return listener;
+    }
+
+    public close(): void {
+        for (const link of this.pending) link.close();
+        for (const connection of this.joined) connection.link.close();
+        const listener = this.listener;
+        this.listener = undefined;
+        listener?.close();
+    }
+
+    public update(commands: EntityCommandBuffer, activeScenePath: string): void {
+        this.announceScene(activeScenePath);
+        this.updatePending(commands, activeScenePath);
+        this.updateJoined(commands);
+    }
+
+    private accept(connection: NetworkTransportConnection): NetworkTransportHandlers {
+        const link = new NetworkLink(this.nowMs, this.settings);
+        link.accept(connection);
+        this.pending.push(link);
+        return link;
+    }
+
+    private announceScene(activeScenePath: string): void {
+        if (activeScenePath === this.announcedScenePath) return;
+        this.announcedScenePath = activeScenePath;
+        if (activeScenePath === NO_SCENE_PATH) return;
+        const message = this.codec.encode({kind: NetworkMessageKind.LoadScene, scenePath: activeScenePath});
+        for (const connection of this.joined) {
+            if (connection.link.state === NetworkLinkState.Open) connection.link.send(message);
+        }
+    }
+
+    private updatePending(commands: EntityCommandBuffer, activeScenePath: string): void {
+        const pending = this.pending;
+        let kept = 0;
+        for (let i = 0; i < pending.length; i++) {
+            const link = pending[i];
+            link.update();
+            const joined = this.handshake(link, commands, activeScenePath);
+            if (!joined && link.state !== NetworkLinkState.Closed) pending[kept++] = link;
+        }
+        pending.length = kept;
+    }
+
+    private handshake(link: NetworkLink, commands: EntityCommandBuffer, activeScenePath: string): boolean {
+        for (let payload = link.receive(); payload !== undefined && link.state === NetworkLinkState.Open; payload = link.receive()) {
+            const message = decodedOrClosed(this.codec, link, payload);
+            if (message === undefined) return false;
+            if (message.kind !== NetworkMessageKind.Hello) {
+                link.closeWith(NetworkCloseReason.MalformedMessage, `received a message of kind ${message.kind} before Hello`);
+                return false;
+            }
+            if (message.protocolVersion !== NETWORK_PROTOCOL_VERSION) {
+                link.send(this.codec.encode({
+                    kind: NetworkMessageKind.Reject,
+                    reason: NetworkRejectReason.ProtocolMismatch,
+                    detail: `the client speaks network protocol version ${message.protocolVersion}, this server speaks version ${NETWORK_PROTOCOL_VERSION}`,
+                }));
+                link.close();
+                return false;
+            }
+            this.join(link, commands, activeScenePath);
+            return true;
+        }
+        return false;
+    }
+
+    private join(link: NetworkLink, commands: EntityCommandBuffer, activeScenePath: string): void {
+        const id = this.nextConnectionId++;
+        link.send(this.codec.encode({kind: NetworkMessageKind.Welcome, connectionId: id, scenePath: activeScenePath}));
+        const entity = commands.createEntity(connectionEntityName(id), [new NetworkConnection(id)]);
+        this.joined.push({id, link, entity});
+    }
+
+    private updateJoined(commands: EntityCommandBuffer): void {
+        const joined = this.joined;
+        let kept = 0;
+        for (let i = 0; i < joined.length; i++) {
+            const connection = joined[i];
+            const link = connection.link;
+            link.update();
+            this.receiveFromJoined(link);
+            if (link.state === NetworkLinkState.Closed) commands.destroyEntity(connection.entity);
+            else joined[kept++] = connection;
+        }
+        joined.length = kept;
+    }
+
+    private receiveFromJoined(link: NetworkLink): void {
+        for (let payload = link.receive(); payload !== undefined && link.state === NetworkLinkState.Open; payload = link.receive()) {
+            if (decodedOrClosed(this.codec, link, payload) === undefined) return;
+        }
+    }
+}

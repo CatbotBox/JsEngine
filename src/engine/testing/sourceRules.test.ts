@@ -47,8 +47,8 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "demo backend pixels": ["engine", "backends/pixels", "demo", "demo backend pixels"],
     "demo backend gpu": ["engine", "backends/pixels", "backends/gpu", "demo", "demo backend gpu"],
     "demo launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "demo", ...DEMO_BACKENDS, "demo launch"],
-    "demo generated": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "editor launch", "demo", ...DEMO_BACKENDS, "demo generated"],
-    "toolchain": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "hosts/desktop", "editor project", "editor", "editor desktop", "toolchain"],
+    "demo generated": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "editor launch", "demo", ...DEMO_BACKENDS, "demo generated", "hosts/server"],
+    "toolchain": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "hosts/desktop", "editor project", "editor", "editor desktop", "toolchain", "hosts/server"],
 };
 
 const UNSCHEDULED = "unscheduled";

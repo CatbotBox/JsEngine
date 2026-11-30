@@ -13,12 +13,16 @@ export {
     SCHEMAS_MANIFEST_KEY,
     validateProjectManifest,
 } from "./projectManifest";
-export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, TargetRenderDefaults} from "./projectTargets";
+export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, TargetRenderDefaults} from "./projectTargets";
 export {
     declaredTargets,
+    DEFAULT_GAME_SERVER_PORT,
     isProjectTarget,
     PIXEL_SCALE_LIMITS,
     PROJECT_TARGETS,
+    SERVER_TARGET,
+    serverPortOf,
+    serverTargetOf,
     TARGET_DEFAULT_BACKENDS,
     TARGET_RENDER_BACKENDS,
     targetDrawsPixels,
