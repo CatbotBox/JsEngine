@@ -2,16 +2,24 @@ import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
 import type {ColumnSpan, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Quaternions, Random, Vec} from "@jsengine/engine/math";
 import type {PrefabAsset, PrefabSpawner} from "@jsengine/engine/scene";
+import {Input, resolveInputActions} from "@jsengine/engine/input";
+import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
 import {DroppedBox} from "./components";
 import {Demo3dConfig} from "./config";
 import type {DroppedBoxConfig} from "./config";
 import {DEMO_3D_CONFIG_FILE} from "./modelCatalog";
+import {commandBufferOf, requirePrefabSpawner} from "./worldAccess";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const NO_TURN_RAD = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_Y = 1;
+const DROP_BOX_PRIORITY = -10;
+
+const DropBoxAction = {
+    DropBox: "dropBox",
+} as const;
 
 type FallenSpan = ColumnSpan<"position">;
 
@@ -35,6 +43,23 @@ export function dropBox(world: World, buffer: EntityCommandBuffer, spawner: Pref
     position.z = Vec.z(spawnAt) + random.between(-jitter, jitter);
     const turn = Vec.alloc3(random.between(NO_TURN_RAD, FULL_TURN_RAD), random.between(NO_TURN_RAD, FULL_TURN_RAD), random.between(NO_TURN_RAD, FULL_TURN_RAD));
     spawned.rootComponent(LocalRotation).xyzw = Quaternions.eulerToQuat(turn);
+}
+
+export class Demo3dDropBoxSystem extends System {
+    private _actions!: ResolvedInputActions<typeof DropBoxAction>;
+
+    override priority(): number {
+        return DROP_BOX_PRIORITY;
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(Demo3dConfig);
+        this._actions = resolveInputActions(this.world, DropBoxAction);
+    }
+
+    onUpdate(): void {
+        if (this.world.resources.get(Input).actionPressed(this._actions.DropBox)) dropBox(this.world, commandBufferOf(this.world), requirePrefabSpawner(this.world));
+    }
 }
 
 export class Demo3dDroppedBoxDespawnSystem extends System {

@@ -6,7 +6,7 @@ import {PresentationStats} from "@jsengine/engine/rendering";
 import {AverageStat, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo2dHud} from "./components";
-import {ColorFadeSystem} from "./game";
+import {ColorFadeSystem} from "./colorFade";
 import {Demo2dConfig} from "./config";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
 

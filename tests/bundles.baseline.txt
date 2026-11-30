@@ -1,18 +1,24 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 245 modules, 294954 bytes minified
+demo/2d terminal cells main: 251 modules, 295141 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
-  demo/2d/color.ts
-  demo/2d/components.ts
-  demo/2d/config.ts
-  demo/2d/game.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.terminal.ts
   demo/2d/generated/schemas.cells.ts
   demo/2d/generated/schemas.ts
   demo/2d/generated/systems.cells.ts
   demo/2d/generated/systems.ts
-  demo/2d/hud.ts
-  demo/2d/worldAccess.ts
+  demo/2d/scripts/camera.ts
+  demo/2d/scripts/color.ts
+  demo/2d/scripts/colorFade.ts
+  demo/2d/scripts/components.ts
+  demo/2d/scripts/config.ts
+  demo/2d/scripts/hud.ts
+  demo/2d/scripts/pixelBurst.ts
+  demo/2d/scripts/player.ts
+  demo/2d/scripts/random.ts
+  demo/2d/scripts/shortcuts.ts
+  demo/2d/scripts/tint.ts
+  demo/2d/scripts/worldAccess.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -278,20 +284,26 @@ demo/2d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 241 modules, 285766 bytes minified
+demo/2d web cells worker: 247 modules, 285965 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
-  demo/2d/color.ts
-  demo/2d/components.ts
-  demo/2d/config.ts
-  demo/2d/game.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-cells.worker.ts
   demo/2d/generated/schemas.cells.ts
   demo/2d/generated/schemas.ts
   demo/2d/generated/systems.cells.ts
   demo/2d/generated/systems.ts
-  demo/2d/hud.ts
-  demo/2d/worldAccess.ts
+  demo/2d/scripts/camera.ts
+  demo/2d/scripts/color.ts
+  demo/2d/scripts/colorFade.ts
+  demo/2d/scripts/components.ts
+  demo/2d/scripts/config.ts
+  demo/2d/scripts/hud.ts
+  demo/2d/scripts/pixelBurst.ts
+  demo/2d/scripts/player.ts
+  demo/2d/scripts/random.ts
+  demo/2d/scripts/shortcuts.ts
+  demo/2d/scripts/tint.ts
+  demo/2d/scripts/worldAccess.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -540,19 +552,25 @@ demo/2d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 243 modules, 285487 bytes minified
-  demo/2d/color.ts
-  demo/2d/components.ts
-  demo/2d/config.ts
-  demo/2d/game.ts
+demo/2d web pixels worker: 249 modules, 285686 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-pixels.worker.ts
   demo/2d/generated/schemas.pixels.ts
   demo/2d/generated/schemas.ts
   demo/2d/generated/systems.pixels.ts
   demo/2d/generated/systems.ts
-  demo/2d/hud.ts
-  demo/2d/worldAccess.ts
+  demo/2d/scripts/camera.ts
+  demo/2d/scripts/color.ts
+  demo/2d/scripts/colorFade.ts
+  demo/2d/scripts/components.ts
+  demo/2d/scripts/config.ts
+  demo/2d/scripts/hud.ts
+  demo/2d/scripts/pixelBurst.ts
+  demo/2d/scripts/player.ts
+  demo/2d/scripts/random.ts
+  demo/2d/scripts/shortcuts.ts
+  demo/2d/scripts/tint.ts
+  demo/2d/scripts/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
@@ -804,19 +822,25 @@ demo/2d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 272 modules, 336403 bytes minified
-  demo/2d/color.ts
-  demo/2d/components.ts
-  demo/2d/config.ts
-  demo/2d/game.ts
+demo/2d web gpu worker: 278 modules, 336602 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-gpu.worker.ts
   demo/2d/generated/schemas.gpu.ts
   demo/2d/generated/schemas.ts
   demo/2d/generated/systems.gpu.ts
   demo/2d/generated/systems.ts
-  demo/2d/hud.ts
-  demo/2d/worldAccess.ts
+  demo/2d/scripts/camera.ts
+  demo/2d/scripts/color.ts
+  demo/2d/scripts/colorFade.ts
+  demo/2d/scripts/components.ts
+  demo/2d/scripts/config.ts
+  demo/2d/scripts/hud.ts
+  demo/2d/scripts/pixelBurst.ts
+  demo/2d/scripts/player.ts
+  demo/2d/scripts/random.ts
+  demo/2d/scripts/shortcuts.ts
+  demo/2d/scripts/tint.ts
+  demo/2d/scripts/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -1077,25 +1101,29 @@ demo/2d web gpu worker: 272 modules, 336403 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 371 modules, 485906 bytes minified
+demo/3d terminal cells main: 375 modules, 486129 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
-  demo/3d/components.ts
-  demo/3d/config.ts
-  demo/3d/droppedBoxes.ts
-  demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.terminal.ts
   demo/3d/generated/schemas.cells.ts
   demo/3d/generated/schemas.ts
   demo/3d/generated/systems.cells.ts
   demo/3d/generated/systems.ts
-  demo/3d/ground.ts
-  demo/3d/hud.ts
-  demo/3d/modelCatalog.ts
-  demo/3d/placedModels.ts
-  demo/3d/session.ts
-  demo/3d/supersamplePresetKeys.ts
-  demo/3d/worldAccess.ts
+  demo/3d/scripts/camera.ts
+  demo/3d/scripts/components.ts
+  demo/3d/scripts/config.ts
+  demo/3d/scripts/droppedBoxes.ts
+  demo/3d/scripts/hud.ts
+  demo/3d/scripts/lighting.ts
+  demo/3d/scripts/modelCatalog.ts
+  demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/motion.ts
+  demo/3d/scripts/placedModels.ts
+  demo/3d/scripts/renderControls.ts
+  demo/3d/scripts/session.ts
+  demo/3d/scripts/shortcuts.ts
+  demo/3d/scripts/supersamplePresetKeys.ts
+  demo/3d/scripts/worldAccess.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
@@ -1482,25 +1510,29 @@ demo/3d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 367 modules, 476492 bytes minified
+demo/3d web cells worker: 371 modules, 476730 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
-  demo/3d/components.ts
-  demo/3d/config.ts
-  demo/3d/droppedBoxes.ts
-  demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-cells.worker.ts
   demo/3d/generated/schemas.cells.ts
   demo/3d/generated/schemas.ts
   demo/3d/generated/systems.cells.ts
   demo/3d/generated/systems.ts
-  demo/3d/ground.ts
-  demo/3d/hud.ts
-  demo/3d/modelCatalog.ts
-  demo/3d/placedModels.ts
-  demo/3d/session.ts
-  demo/3d/supersamplePresetKeys.ts
-  demo/3d/worldAccess.ts
+  demo/3d/scripts/camera.ts
+  demo/3d/scripts/components.ts
+  demo/3d/scripts/config.ts
+  demo/3d/scripts/droppedBoxes.ts
+  demo/3d/scripts/hud.ts
+  demo/3d/scripts/lighting.ts
+  demo/3d/scripts/modelCatalog.ts
+  demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/motion.ts
+  demo/3d/scripts/placedModels.ts
+  demo/3d/scripts/renderControls.ts
+  demo/3d/scripts/session.ts
+  demo/3d/scripts/shortcuts.ts
+  demo/3d/scripts/supersamplePresetKeys.ts
+  demo/3d/scripts/worldAccess.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
@@ -1870,25 +1902,29 @@ demo/3d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 369 modules, 475801 bytes minified
+demo/3d web pixels worker: 373 modules, 476036 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
-  demo/3d/components.ts
-  demo/3d/config.ts
-  demo/3d/droppedBoxes.ts
-  demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-pixels.worker.ts
   demo/3d/generated/schemas.pixels.ts
   demo/3d/generated/schemas.ts
   demo/3d/generated/systems.pixels.ts
   demo/3d/generated/systems.ts
-  demo/3d/ground.ts
-  demo/3d/hud.ts
-  demo/3d/modelCatalog.ts
-  demo/3d/placedModels.ts
-  demo/3d/session.ts
-  demo/3d/supersamplePresetKeys.ts
-  demo/3d/worldAccess.ts
+  demo/3d/scripts/camera.ts
+  demo/3d/scripts/components.ts
+  demo/3d/scripts/config.ts
+  demo/3d/scripts/droppedBoxes.ts
+  demo/3d/scripts/hud.ts
+  demo/3d/scripts/lighting.ts
+  demo/3d/scripts/modelCatalog.ts
+  demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/motion.ts
+  demo/3d/scripts/placedModels.ts
+  demo/3d/scripts/renderControls.ts
+  demo/3d/scripts/session.ts
+  demo/3d/scripts/shortcuts.ts
+  demo/3d/scripts/supersamplePresetKeys.ts
+  demo/3d/scripts/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -2260,27 +2296,30 @@ demo/3d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 404 modules, 553287 bytes minified
+demo/3d web gpu worker: 407 modules, 552708 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
-  demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
-  demo/3d/components.ts
-  demo/3d/config.ts
-  demo/3d/droppedBoxes.ts
-  demo/3d/game.ts
   demo/3d/generated/game.ts
   demo/3d/generated/main.web-gpu.worker.ts
   demo/3d/generated/schemas.gpu.ts
   demo/3d/generated/schemas.ts
   demo/3d/generated/systems.gpu.ts
   demo/3d/generated/systems.ts
-  demo/3d/ground.ts
-  demo/3d/hud.ts
-  demo/3d/modelCatalog.ts
-  demo/3d/placedModels.ts
-  demo/3d/session.ts
-  demo/3d/supersamplePresetKeys.ts
-  demo/3d/worldAccess.ts
+  demo/3d/scripts/camera.ts
+  demo/3d/scripts/components.ts
+  demo/3d/scripts/config.ts
+  demo/3d/scripts/droppedBoxes.ts
+  demo/3d/scripts/hud.ts
+  demo/3d/scripts/lighting.ts
+  demo/3d/scripts/modelCatalog.ts
+  demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/motion.ts
+  demo/3d/scripts/placedModels.ts
+  demo/3d/scripts/renderControls.ts
+  demo/3d/scripts/session.ts
+  demo/3d/scripts/shortcuts.ts
+  demo/3d/scripts/supersamplePresetKeys.ts
+  demo/3d/scripts/worldAccess.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -2665,30 +2704,32 @@ demo/3d web gpu worker: 404 modules, 553287 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 412 modules, 463889 bytes minified
-  demo/swarm/actions.ts
-  demo/swarm/combat.ts
-  demo/swarm/components.ts
-  demo/swarm/config.ts
-  demo/swarm/frameOrder.ts
-  demo/swarm/game.ts
+demo/swarm terminal cells main: 414 modules, 463881 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.terminal.ts
   demo/swarm/generated/schemas.cells.ts
   demo/swarm/generated/schemas.ts
   demo/swarm/generated/systems.cells.ts
   demo/swarm/generated/systems.ts
-  demo/swarm/hud.ts
-  demo/swarm/resources.ts
-  demo/swarm/settingPath.ts
-  demo/swarm/settingRows.ts
-  demo/swarm/settingText.ts
-  demo/swarm/settingValues.ts
-  demo/swarm/settingsMenu.ts
-  demo/swarm/ship.ts
-  demo/swarm/simulation.ts
-  demo/swarm/uiDisplay.ts
-  demo/swarm/waves.ts
+  demo/swarm/scripts/actions.ts
+  demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/combat.ts
+  demo/swarm/scripts/components.ts
+  demo/swarm/scripts/config.ts
+  demo/swarm/scripts/frameOrder.ts
+  demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/resources.ts
+  demo/swarm/scripts/settingPath.ts
+  demo/swarm/scripts/settingRows.ts
+  demo/swarm/scripts/settingText.ts
+  demo/swarm/scripts/settingValues.ts
+  demo/swarm/scripts/settingsMenu.ts
+  demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -3111,30 +3152,32 @@ demo/swarm web cells page: 21 modules, 31653 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 408 modules, 454656 bytes minified
-  demo/swarm/actions.ts
-  demo/swarm/combat.ts
-  demo/swarm/components.ts
-  demo/swarm/config.ts
-  demo/swarm/frameOrder.ts
-  demo/swarm/game.ts
+demo/swarm web cells worker: 410 modules, 454660 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-cells.worker.ts
   demo/swarm/generated/schemas.cells.ts
   demo/swarm/generated/schemas.ts
   demo/swarm/generated/systems.cells.ts
   demo/swarm/generated/systems.ts
-  demo/swarm/hud.ts
-  demo/swarm/resources.ts
-  demo/swarm/settingPath.ts
-  demo/swarm/settingRows.ts
-  demo/swarm/settingText.ts
-  demo/swarm/settingValues.ts
-  demo/swarm/settingsMenu.ts
-  demo/swarm/ship.ts
-  demo/swarm/simulation.ts
-  demo/swarm/uiDisplay.ts
-  demo/swarm/waves.ts
+  demo/swarm/scripts/actions.ts
+  demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/combat.ts
+  demo/swarm/scripts/components.ts
+  demo/swarm/scripts/config.ts
+  demo/swarm/scripts/frameOrder.ts
+  demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/resources.ts
+  demo/swarm/scripts/settingPath.ts
+  demo/swarm/scripts/settingRows.ts
+  demo/swarm/scripts/settingText.ts
+  demo/swarm/scripts/settingValues.ts
+  demo/swarm/scripts/settingsMenu.ts
+  demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -3540,30 +3583,32 @@ demo/swarm web pixels page: 19 modules, 23774 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 411 modules, 454932 bytes minified
-  demo/swarm/actions.ts
-  demo/swarm/combat.ts
-  demo/swarm/components.ts
-  demo/swarm/config.ts
-  demo/swarm/frameOrder.ts
-  demo/swarm/game.ts
+demo/swarm web pixels worker: 413 modules, 454936 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-pixels.worker.ts
   demo/swarm/generated/schemas.pixels.ts
   demo/swarm/generated/schemas.ts
   demo/swarm/generated/systems.pixels.ts
   demo/swarm/generated/systems.ts
-  demo/swarm/hud.ts
-  demo/swarm/resources.ts
-  demo/swarm/settingPath.ts
-  demo/swarm/settingRows.ts
-  demo/swarm/settingText.ts
-  demo/swarm/settingValues.ts
-  demo/swarm/settingsMenu.ts
-  demo/swarm/ship.ts
-  demo/swarm/simulation.ts
-  demo/swarm/uiDisplay.ts
-  demo/swarm/waves.ts
+  demo/swarm/scripts/actions.ts
+  demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/combat.ts
+  demo/swarm/scripts/components.ts
+  demo/swarm/scripts/config.ts
+  demo/swarm/scripts/frameOrder.ts
+  demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/resources.ts
+  demo/swarm/scripts/settingPath.ts
+  demo/swarm/scripts/settingRows.ts
+  demo/swarm/scripts/settingText.ts
+  demo/swarm/scripts/settingValues.ts
+  demo/swarm/scripts/settingsMenu.ts
+  demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
@@ -3972,30 +4017,32 @@ demo/swarm web gpu page: 19 modules, 23287 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 441 modules, 506161 bytes minified
-  demo/swarm/actions.ts
-  demo/swarm/combat.ts
-  demo/swarm/components.ts
-  demo/swarm/config.ts
-  demo/swarm/frameOrder.ts
-  demo/swarm/game.ts
+demo/swarm web gpu worker: 443 modules, 506165 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-gpu.worker.ts
   demo/swarm/generated/schemas.gpu.ts
   demo/swarm/generated/schemas.ts
   demo/swarm/generated/systems.gpu.ts
   demo/swarm/generated/systems.ts
-  demo/swarm/hud.ts
-  demo/swarm/resources.ts
-  demo/swarm/settingPath.ts
-  demo/swarm/settingRows.ts
-  demo/swarm/settingText.ts
-  demo/swarm/settingValues.ts
-  demo/swarm/settingsMenu.ts
-  demo/swarm/ship.ts
-  demo/swarm/simulation.ts
-  demo/swarm/uiDisplay.ts
-  demo/swarm/waves.ts
+  demo/swarm/scripts/actions.ts
+  demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/combat.ts
+  demo/swarm/scripts/components.ts
+  demo/swarm/scripts/config.ts
+  demo/swarm/scripts/frameOrder.ts
+  demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/motion.ts
+  demo/swarm/scripts/resources.ts
+  demo/swarm/scripts/settingPath.ts
+  demo/swarm/scripts/settingRows.ts
+  demo/swarm/scripts/settingText.ts
+  demo/swarm/scripts/settingValues.ts
+  demo/swarm/scripts/settingsMenu.ts
+  demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -4414,20 +4461,20 @@ demo/swarm web gpu worker: 441 modules, 506161 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 442 modules, 526846 bytes minified
-  demo/widgets/components.ts
-  demo/widgets/gallery.ts
-  demo/widgets/galleryConsole.ts
-  demo/widgets/galleryDock.ts
-  demo/widgets/galleryInspector.ts
-  demo/widgets/galleryMenus.ts
-  demo/widgets/galleryTree.ts
+demo/widgets terminal cells main: 442 modules, 526834 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.terminal.ts
   demo/widgets/generated/schemas.cells.ts
   demo/widgets/generated/schemas.ts
   demo/widgets/generated/systems.cells.ts
   demo/widgets/generated/systems.ts
+  demo/widgets/scripts/components.ts
+  demo/widgets/scripts/gallery.ts
+  demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryTree.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -4891,19 +4938,19 @@ demo/widgets web cells page: 21 modules, 31665 bytes minified
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
 demo/widgets web cells worker: 438 modules, 517661 bytes minified
-  demo/widgets/components.ts
-  demo/widgets/gallery.ts
-  demo/widgets/galleryConsole.ts
-  demo/widgets/galleryDock.ts
-  demo/widgets/galleryInspector.ts
-  demo/widgets/galleryMenus.ts
-  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-cells.worker.ts
   demo/widgets/generated/schemas.cells.ts
   demo/widgets/generated/schemas.ts
   demo/widgets/generated/systems.cells.ts
   demo/widgets/generated/systems.ts
+  demo/widgets/scripts/components.ts
+  demo/widgets/scripts/gallery.ts
+  demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryTree.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -5350,19 +5397,19 @@ demo/widgets web pixels page: 19 modules, 23786 bytes minified
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
 demo/widgets web pixels worker: 441 modules, 517836 bytes minified
-  demo/widgets/components.ts
-  demo/widgets/gallery.ts
-  demo/widgets/galleryConsole.ts
-  demo/widgets/galleryDock.ts
-  demo/widgets/galleryInspector.ts
-  demo/widgets/galleryMenus.ts
-  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-pixels.worker.ts
   demo/widgets/generated/schemas.pixels.ts
   demo/widgets/generated/schemas.ts
   demo/widgets/generated/systems.pixels.ts
   demo/widgets/generated/systems.ts
+  demo/widgets/scripts/components.ts
+  demo/widgets/scripts/gallery.ts
+  demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryTree.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -5812,19 +5859,19 @@ demo/widgets web gpu page: 19 modules, 23299 bytes minified
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
 demo/widgets web gpu worker: 471 modules, 569046 bytes minified
-  demo/widgets/components.ts
-  demo/widgets/gallery.ts
-  demo/widgets/galleryConsole.ts
-  demo/widgets/galleryDock.ts
-  demo/widgets/galleryInspector.ts
-  demo/widgets/galleryMenus.ts
-  demo/widgets/galleryTree.ts
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-gpu.worker.ts
   demo/widgets/generated/schemas.gpu.ts
   demo/widgets/generated/schemas.ts
   demo/widgets/generated/systems.gpu.ts
   demo/widgets/generated/systems.ts
+  demo/widgets/scripts/components.ts
+  demo/widgets/scripts/gallery.ts
+  demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryTree.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
