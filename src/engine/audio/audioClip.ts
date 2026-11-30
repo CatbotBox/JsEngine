@@ -4,7 +4,7 @@ import {audioClipPreloadsByDefault, audioClipSidecarPathOf} from "./audioClipSid
 
 export const AUDIO_CLIP_ASSET_TYPE_NAME = "audioClip";
 
-const AUDIO_CLIP_FILE_SUFFIXES: readonly string[] = [".wav", ".mp3", ".ogg", ".opus"];
+export const AUDIO_CLIP_FILE_SUFFIXES: readonly string[] = [".wav", ".mp3", ".ogg", ".opus"];
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);

@@ -1,5 +1,6 @@
-export {AudioClip, AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME} from "./audioClip";
+export {AudioClip, AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME, AUDIO_CLIP_FILE_SUFFIXES} from "./audioClip";
 export {
+    AUDIO_CLIP_PRELOADS_WITHOUT_SIDECAR,
     AUDIO_CLIP_SIDECAR_FORMAT,
     AUDIO_CLIP_SIDECAR_MIGRATIONS,
     AUDIO_CLIP_SIDECAR_SUFFIX,
@@ -9,6 +10,7 @@ export {
     isAudioClipSidecarFile,
     migrateAudioClipSidecarJson,
     parseAudioClipSidecar,
+    serializeAudioClipSidecar,
 } from "./audioClipSidecar";
 export type {AudioClipSidecar} from "./audioClipSidecar";
 export {DEFAULT_MAX_DISTANCE_UNITS, DEFAULT_MIN_DISTANCE_UNITS, MASTER_BUS_INDEX, MASTER_BUS_NAME, NO_AUDIO_VOICE} from "./audioDefaults";

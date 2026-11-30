@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorComponentDetails} from "../editorProtocol";
+import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
@@ -317,6 +317,11 @@ function sessionProblem(views: EditorCommandViews | undefined): string | undefin
 function worldStoppedReason(workspace: EditorWorkspace): string | undefined {
     const error = workspace.worldStoppedError;
     return error === null ? undefined : `World stopped: ${error}. Load a scene to reset it.`;
+}
+
+function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
+    if (mode === "play") workspace.session.audio?.unlock();
+    void workspace.setMode(mode);
 }
 
 function selectionProblem(entities: readonly Entity[]): string | undefined {
@@ -658,13 +663,13 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const play: PlayCommands = {
-        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => void workspace.setMode(workspace.mode === "edit" ? "play" : "edit"), {
+        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, workspace.mode === "edit" ? "play" : "edit"), {
             labelFor: () => (host.views()?.workspace.mode ?? "edit") === "edit" ? PLAY_LABEL : STOP_LABEL,
             shortcuts: ["Ctrl+P"],
             checked: () => (host.views()?.workspace.mode ?? "edit") !== "edit",
             disabledReason: whenOpen(({workspace}) => workspace.mode === "edit" ? worldStoppedReason(workspace) : undefined),
         }),
-        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => void workspace.setMode(workspace.mode === "paused" ? "play" : "paused"), {
+        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => setModeFromGesture(workspace, workspace.mode === "paused" ? "play" : "paused"), {
             checked: () => host.views()?.workspace.mode === "paused",
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
         }),

@@ -3,7 +3,7 @@ import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES} from "../../engine/audio/audioCommand
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext} from "./pageHostFeature";
-import {audioRecord, capturedConsole, FakeAudioContext} from "./webAudioFakes";
+import {audioRecord, capturedConsole, FakeAudioContext} from "../../engine/testing/webAudioFakes";
 import {createWebAudioPageFeature} from "./webAudioPageFeature";
 import {connectWorldWorker} from "./worldWorkerPage";
 import type {CellWorldDisplay, PageTransferable, WorldWorker, WorldWorkerPage} from "./worldWorkerPage";
@@ -183,17 +183,35 @@ describe("the Web Audio page feature", () => {
         expect(context.suspends).toBe(0);
     });
 
-    test("install without unlock creates the context lazily and leaves it suspended", () => {
+    test("install creates no context; the first audio record creates it suspended and plays into it", () => {
         const contexts: FakeAudioContext[] = [];
         const feature = createWebAudioPageFeature(() => {
             const context = new FakeAudioContext();
             contexts.push(context);
             return context;
         });
-        const {page} = connectedPage();
-        feature.install(contextOf(page));
+        const {worker, page} = connectedPage();
+        const uninstall = feature.install(contextOf(page));
+        expect([contexts.length, feature.player]).toEqual([0, undefined]);
+        worker.emit(message([AUDIO_CHANNEL_NAME], [audioRecord(AUDIO_OPCODES.suspend)]));
         expect(contexts.length).toBe(1);
-        expect(contexts[0].resumes).toBe(0);
+        expect([contexts[0].resumes, contexts[0].suspends, feature.player !== undefined]).toEqual([0, 1, true]);
+        worker.emit(message([AUDIO_CHANNEL_NAME], [audioRecord(AUDIO_OPCODES.resume)]));
+        expect([contexts.length, contexts[0].resumes]).toEqual([1, 1]);
+        uninstall();
+        expect([contexts[0].closes, feature.player]).toEqual([1, undefined]);
+    });
+
+    test("a page that never gets an audio record never creates a context, also when uninstalled", () => {
+        let created = 0;
+        const feature = createWebAudioPageFeature(() => {
+            created++;
+            return new FakeAudioContext();
+        });
+        const {worker, page} = connectedPage();
+        feature.install(contextOf(page))();
+        worker.emit(message([AUDIO_CHANNEL_NAME], [audioRecord(AUDIO_OPCODES.stopAll)]));
+        expect(created).toBe(0);
     });
 
     test("without Web Audio it warns once and stays silent", async () => {

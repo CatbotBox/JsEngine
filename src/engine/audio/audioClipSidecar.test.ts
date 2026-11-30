@@ -9,6 +9,7 @@ import {
     isAudioClipSidecarFile,
     migrateAudioClipSidecarJson,
     parseAudioClipSidecar,
+    serializeAudioClipSidecar,
 } from "./audioClipSidecar";
 
 const CLIP_PATH = "sounds/hum.wav";
@@ -47,6 +48,12 @@ describe("audio clip sidecars", () => {
     test("the current version migrates to itself and writes back as indented JSON", () => {
         const migrated = migrateAudioClipSidecarJson(sidecarJson({preload: false}), SIDECAR_PATH);
         expect(audioClipSidecarText(migrated)).toBe(`${JSON.stringify(migrated, null, 2)}\n`);
+    });
+
+    test("a serialized sidecar is the whole indented document and parses back to the same settings", () => {
+        expect(serializeAudioClipSidecar({preload: false})).toBe(`${JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: AUDIO_CLIP_SIDECAR_VERSION, preload: false}, null, 2)}
+`);
+        for (const preload of [true, false]) expect(parseAudioClipSidecar(serializeAudioClipSidecar({preload}), SIDECAR_PATH)).toEqual({preload});
     });
 
     test("a clip preloads by default unless its sidecar says otherwise", () => {

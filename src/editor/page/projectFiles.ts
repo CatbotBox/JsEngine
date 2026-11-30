@@ -1,9 +1,10 @@
+import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
 
-export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "code" | "other";
+export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "audio" | "code" | "other";
 
 export interface ProjectFolder {
     readonly path: string;
@@ -23,6 +24,7 @@ export const PROJECT_FILE_KIND_TITLES: Readonly<Record<ProjectFileKind, string>>
     mesh: "Mesh",
     image: "Image",
     pattern: "Sprite Pattern",
+    audio: "Audio Clip",
     code: "Code",
     other: "File",
 };
@@ -52,6 +54,7 @@ export function projectFileKind(path: string): ProjectFileKind {
     if (lower.endsWith(SPRITE_PATTERN_FILE_SUFFIX)) return "pattern";
     if (MESH_EXTENSIONS.some(extension => lower.endsWith(extension))) return "mesh";
     if (IMAGE_EXTENSIONS.some(extension => lower.endsWith(extension))) return "image";
+    if (AUDIO_CLIP_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return "audio";
     if (PROJECT_ENTRY_EXTENSIONS.some(extension => lower.endsWith(extension))) return "code";
     return "other";
 }

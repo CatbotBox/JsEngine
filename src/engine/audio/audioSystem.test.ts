@@ -4,6 +4,7 @@ import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import type {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
+import {PlaySessions} from "../core/playSessions";
 import {System} from "../core/system";
 import {World} from "../core/world";
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
@@ -34,6 +35,9 @@ interface AudioWorld {
     readonly world: World;
     readonly player: MemoryHostCommandPlayer;
 }
+
+const GAMEPLAY_RUNS = true;
+const GAMEPLAY_GATED = false;
 
 function newAudioWorld(): AudioWorld {
     const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
@@ -93,6 +97,11 @@ function play(voice: number, clip: number, overrides: object = {}): object {
 
 function update(voice: number, overrides: object = {}): object {
     return {kind: "update", voice, bus: MASTER, gain: FULL, pan: 0, rate: 1, loop: false, ...overrides};
+}
+
+function setGameplayRunning(world: World, running: boolean): void {
+    world.getOrCreateSystem(AudioSystem).enabled = running;
+    world.getOrCreateSystem(HostCommandPlaybackGroup).enabled = running;
 }
 
 function spatialSource(clip: AudioClip): AudioSource {
@@ -355,5 +364,64 @@ describe("AudioSystem lifecycle", () => {
     test("AUDIO_SYSTEMS brings the host command playback group", () => {
         const audio = newAudioWorld();
         expect(audio.world.tryGetSystem(HostCommandPlaybackGroup)).toBeDefined();
+    });
+});
+
+describe("AudioSystem play sessions", () => {
+    test("pausing suspends at once, and resuming continues the same voices", () => {
+        const audio = newAudioWorld();
+        const entity = spawn(audio.world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
+        step(audio);
+        setGameplayRunning(audio.world, GAMEPLAY_GATED);
+        expect(played(audio.player)).toEqual([{kind: "suspend"}]);
+        setGameplayRunning(audio.world, GAMEPLAY_RUNS);
+        expect(step(audio)).toEqual([{kind: "resume"}]);
+        sourceOf(audio.world, entity).volume = 0.5;
+        expect(step(audio)).toEqual([update(1, {gain: 0.5, loop: true})]);
+    });
+
+    test("a play session that ended while paused stops the old voices and replays playOnEnable sources with new voices, keeping loaded clips", () => {
+        const audio = newAudioWorld(), clip = clipOf("song.ogg", 9);
+        spawn(audio.world, "music", source({clip, loop: true}));
+        const jingle = spawn(audio.world, "jingle", source({clip, playOnEnable: false}));
+        step(audio);
+        sourceOf(audio.world, jingle).play();
+        expect(step(audio)).toEqual([play(2, 1)]);
+        setGameplayRunning(audio.world, GAMEPLAY_GATED);
+        played(audio.player);
+        audio.world.resources.getOrCreate(PlaySessions).end();
+        setGameplayRunning(audio.world, GAMEPLAY_RUNS);
+        expect(step(audio)).toEqual([{kind: "stopAll"}, {kind: "resume"}, play(3, 1, {loop: true})]);
+        expect(step(audio)).toEqual([]);
+    });
+
+    test("a play session that ends while AudioSystem runs restarts on the next update", () => {
+        const audio = newAudioWorld();
+        spawn(audio.world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
+        step(audio);
+        audio.world.resources.getOrCreate(PlaySessions).end();
+        expect(step(audio)).toEqual([{kind: "stopAll"}, {kind: "resume"}, play(2, 1, {loop: true})]);
+    });
+
+    test("sessions that ended before AudioSystem was created do not restart it", () => {
+        const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
+        world.resources.getOrCreate(PlaySessions).end();
+        createSystems(world, AUDIO_SYSTEMS);
+        world.resources.getOrCreate(HostCommands).player = player;
+        spawn(world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
+        expect(step({world, player})).toEqual([MASTER_GAIN, {kind: "loadClip", clip: 1, bytes: [9]}, play(1, 1, {loop: true})]);
+    });
+
+    test("a step taken while paused plays back its commands when gameplay is gated again", () => {
+        const audio = newAudioWorld();
+        const entity = spawn(audio.world, "jingle", source({clip: clipOf("a.wav", 1), playOnEnable: false}));
+        step(audio);
+        setGameplayRunning(audio.world, GAMEPLAY_GATED);
+        played(audio.player);
+        sourceOf(audio.world, entity).play();
+        setGameplayRunning(audio.world, GAMEPLAY_RUNS);
+        audio.world.step();
+        setGameplayRunning(audio.world, GAMEPLAY_GATED);
+        expect(played(audio.player)).toEqual([{kind: "resume"}, {kind: "loadClip", clip: 1, bytes: [1]}, play(1, 1), {kind: "suspend"}]);
     });
 });

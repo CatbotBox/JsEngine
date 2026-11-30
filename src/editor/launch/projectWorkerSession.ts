@@ -1,6 +1,7 @@
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
 import {requestedRasterWorkersFromQuery} from "../../hosts/web/worldWorkerProtocol";
+import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import {isEditorEventMessage} from "../editorProtocol";
 import type {EditorEvent, EditorViewInfo} from "../editorProtocol";
 import {EditorClient} from "../page/editorClient";
@@ -13,6 +14,7 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {EditorSessionDisplay, EditorViewport, SceneSessionDisplay, SceneViewport, SessionDisplayEvents} from "./editorViewport";
 import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
+import {SessionAudio} from "./sessionAudio";
 import {terminalInputMessage} from "./terminalInputChannel";
 
 export const EDITOR_REQUEST_TIMEOUT_MS = 60_000;
@@ -34,6 +36,7 @@ export interface EditorViewports {
 export interface ProjectWorkerSessionOptions {
     readonly workerUrl: string;
     readonly viewports: EditorViewports;
+    readonly gameContainer: HTMLElement;
     readonly scenesShown: ReadonlyMap<SceneViewId, boolean>;
     readonly files: ProjectFileSystem;
     readonly name: string;
@@ -124,6 +127,7 @@ export class ProjectWorkerSession {
         public readonly page: WorldWorkerPage,
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
+        public readonly audio: SessionAudio,
         viewport: EditorViewport,
     ) {
         this.input = viewport.sessionInput({events: page.input, terminalBytes: data => this.sendTerminalBytes(data)});
@@ -138,6 +142,7 @@ export class ProjectWorkerSession {
         const events = new WorkerEditorEvents(worker);
         const opening: SceneViewOpening = {worker, name: options.name, frames: new SceneFrameListeners()};
         const fileServing = serveProjectFiles(worker, options.files);
+        const audio = new SessionAudio(createWebAudioPageFeature(createBrowserAudioContext));
         return new Promise<ProjectWorkerSession>((resolve, reject) => {
             let settled = false;
             let session: ProjectWorkerSession | undefined;
@@ -145,6 +150,7 @@ export class ProjectWorkerSession {
                 if (settled) return;
                 settled = true;
                 fileServing.dispose();
+                audio.close();
                 for (const sceneView of sceneViews.values()) sceneView.connection.close();
                 worker.terminate();
                 if (!options.visibility.visible) {
@@ -170,7 +176,7 @@ export class ProjectWorkerSession {
                 onReady: () => {
                     if (settled) return;
                     settled = true;
-                    session = new ProjectWorkerSession(opening, options.visibility.visible, display, sceneViews, fileServing, page, new EditorClient(worker, {timeoutMs: EDITOR_REQUEST_TIMEOUT_MS}), events, options.viewports.game);
+                    session = new ProjectWorkerSession(opening, options.visibility.visible, display, sceneViews, fileServing, page, new EditorClient(worker, {timeoutMs: EDITOR_REQUEST_TIMEOUT_MS}), events, audio, options.viewports.game);
                     resolve(session);
                 },
                 onQuit: () => {
@@ -178,6 +184,8 @@ export class ProjectWorkerSession {
                     options.onQuit();
                 },
             });
+            audio.install({container: options.gameContainer, page}, worker);
+            page.onClose(() => audio.close());
         });
     }
 

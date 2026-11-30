@@ -5,6 +5,7 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {NO_ENDED_PLAY_SESSIONS, PlaySessions} from "../core/playSessions";
 import {System} from "../core/system";
 import {MAT4_ELEMENT} from "../math/mat4Layout";
 import type {ReadonlyVec16} from "../math/types/vec";
@@ -73,6 +74,8 @@ export class AudioSystem extends System {
     private slotCount = FIRST_SLOT;
     private listenerEntity: Entity = NULL_ENTITY;
     private suspended = false;
+    private seenEndedSessions = NO_ENDED_PLAY_SESSIONS;
+    private sourcesForgotten = false;
     private _playback: AudioPlayback | undefined;
     private _commandBuffer: EntityCommandBuffer | undefined;
 
@@ -85,13 +88,16 @@ export class AudioSystem extends System {
         this._commandBuffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
         this._playback = resources.getOrCreate(AudioPlayback);
         this._playback.refresh(resources);
+        this.seenEndedSessions = this.endedSessions();
     }
 
     override onEnable(): void {
-        if (!this.suspended) return;
+        const sessionEnded = this.endedSessions() !== this.seenEndedSessions;
+        if (!this.suspended && !sessionEnded) return;
         this.suspended = false;
         this.playback.refresh(this.world.resources);
-        this.playback.recordResume();
+        if (sessionEnded) this.startNewSession();
+        else this.playback.recordResume();
     }
 
     override onDisable(): void {
@@ -110,23 +116,43 @@ export class AudioSystem extends System {
         playback.close();
         this.world.resources.remove(AudioPlayback);
         this._playback = undefined;
-        this.slotOf.clear();
-        this.freeSlots.length = 0;
-        this.slotEntities.length = 0;
-        this.slotClips.length = 0;
-        this.slotCount = FIRST_SLOT;
+        this.forgetSources();
         this.listenerEntity = NULL_ENTITY;
     }
 
     onUpdate(): void {
-        const playback = this.playback, mark = this.lastUpdateStamp;
+        const playback = this.playback;
         playback.refresh(this.world.resources);
+        if (this.endedSessions() !== this.seenEndedSessions) this.startNewSession();
+        const mark = this.sourcesForgotten ? UNSET_MARK : this.lastUpdateStamp;
+        this.sourcesForgotten = false;
         playback.syncBusGains();
         const everySource = this.refreshListener(mark);
         this.changedSources.filterLastUpdated = mark;
         this.sources.stream(SOURCE_COLUMNS, everySource ? ENTITY_ROWS : this.changedSources).consume(this.visitSource);
         if (this.sourcesRestructuredSince(mark)) this.sweepLostSources();
         if (this.oneShots.hasEntity()) this.oneShots.stream(ONE_SHOT_COLUMNS, ENTITY_ROWS).consume(this.playOneShotEntity);
+    }
+
+    private endedSessions(): number {
+        return this.world.resources.tryGet(PlaySessions)?.endedCount ?? NO_ENDED_PLAY_SESSIONS;
+    }
+
+    private startNewSession(): void {
+        this.seenEndedSessions = this.endedSessions();
+        const playback = this.playback;
+        playback.recordStopAll();
+        playback.recordResume();
+        this.forgetSources();
+        this.sourcesForgotten = true;
+    }
+
+    private forgetSources(): void {
+        this.slotOf.clear();
+        this.freeSlots.length = 0;
+        this.slotEntities.length = 0;
+        this.slotClips.length = 0;
+        this.slotCount = FIRST_SLOT;
     }
 
     private get commandBuffer(): EntityCommandBuffer {

@@ -1,8 +1,8 @@
-import {AUDIO_CHANNEL_NAME} from "../../engine/audio/audioCommands";
-import {consoleOverride} from "../../engine/debugging/consoleOverride";
-import {originalConsole} from "../../engine/debugging/originalConsole";
-import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
-import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "./webAudioPlayer";
+import {AUDIO_CHANNEL_NAME} from "../audio/audioCommands";
+import {consoleOverride} from "../debugging/consoleOverride";
+import {originalConsole} from "../debugging/originalConsole";
+import type {HostCommandBatch} from "../hostCommands/hostCommands";
+import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../audio/webAudioContext";
 
 export const TEST_CURRENT_TIME_SECONDS = 5;
 
