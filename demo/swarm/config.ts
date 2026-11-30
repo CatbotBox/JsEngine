@@ -106,7 +106,6 @@ export class SwarmHudConfig {
     public statsFormat = "";
     public statsRefreshMs = 0;
     public fpsAverageFrames: Int = 0;
-    public panelPaddingColumns: Int = 0;
     public title = new TitleBanner();
     public wave = new WaveBanner();
     public gameOver = new GameOverBanner();
@@ -117,6 +116,9 @@ export class SettingsMenuConfig {
 }
 
 export class SwarmConfig extends Resource {
+    public pilotName = "";
+    public uiScale = 1;
+    public smoothText = true;
     public randomSeed: Int | undefined = undefined;
     public maxSimulationStepMs = 0;
     public arena = new ArenaConfig();

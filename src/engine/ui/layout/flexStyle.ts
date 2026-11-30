@@ -47,6 +47,20 @@ export interface FlexTextContent {
     readonly wrap: UiTextWrap;
 }
 
+export interface FlexFieldContent {
+    readonly text: string;
+    readonly placeholder: string;
+}
+
+export interface FlexImageSize {
+    readonly sizeX: number;
+    readonly sizeY: number;
+}
+
+export interface FlexImageContent {
+    readonly image: FlexImageSize | undefined;
+}
+
 export interface FlexBoxStyle {
     readonly border: UiBorderStyle;
 }

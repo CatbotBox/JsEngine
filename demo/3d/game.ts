@@ -12,7 +12,7 @@ import {FlyCameraSystem} from "@jsengine/engine/cameraControllers/3d";
 import {MotionSystem} from "@jsengine/engine/motion";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
-import {ModelGrid} from "./components";
+import {Demo3dHud, ModelGrid} from "./components";
 import {dropBox} from "./droppedBoxes";
 import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
@@ -101,6 +101,7 @@ export class Demo3dControlsSystem extends System {
     private _ambientLights = this.createEntityQuery([AmbientLight]);
     private _pointLights = this.createEntityQuery([PointLight]);
     private _grids = this.createEntityQuery([ModelGrid]);
+    private _huds = this.createEntityQuery([Demo3dHud]);
     private _frameLoops = this.createEntityQuery([FrameLoopSettings]);
     private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: Demo3dActions;
@@ -140,7 +141,7 @@ export class Demo3dControlsSystem extends System {
         ];
         this._commands = [
             {action: actions.ToggleMeshPass, run: () => this.togglePass("meshes")},
-            {action: actions.ToggleHud, run: () => this.togglePass("hudText")},
+            {action: actions.ToggleHud, run: () => this.toggleHud()},
             {action: actions.LogSystemOrder, run: () => requireDebugWorld(this.world, DEMO_NAME).logSystemUpdateOrder()},
             {action: actions.ToggleTextures, run: () => this.changeMeshSettings(settings => settings.textures = !settings.textures)},
             {action: actions.ToggleLod, run: () => this.changeMeshSettings(settings => settings.lod = !settings.lod)},
@@ -178,6 +179,11 @@ export class Demo3dControlsSystem extends System {
 
     private togglePass(kind: RenderPassKind): void {
         this.world.resources.tryGet(RenderPasses)?.toggle(kind);
+    }
+
+    private toggleHud(): void {
+        const hud = this._huds.tryGetSingleton({hud: Demo3dHud}, INCLUDING_DISABLED)?.hud.hud ?? NULL_ENTITY;
+        if (hud !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(hud, !this.world.entityManager.isEnabled(hud));
     }
 
     private changeMeshSettings(change: (settings: MeshRenderSettings) => void): void {

@@ -5,11 +5,14 @@ import {SwarmArenaSystem, SwarmControlSystem, SwarmLifetimeSystem, SwarmMotionSy
 import {SwarmHudSystem} from "../hud";
 import {SwarmSettingsMenuSystem} from "../settingsMenu";
 import {ShipSystem, ShipWeaponSystem} from "../ship";
+import {SwarmUiDisplaySystem} from "../uiDisplay";
 import {EnemySeekSystem, WaveSystem} from "../waves";
 import {PHYSICS_SYSTEMS} from "@jsengine/engine/physics";
+import {UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";
 
 export const generatedSystems: readonly SystemCtor<System>[] = [
     ...PHYSICS_SYSTEMS,
+    ...UI_INPUT_SYSTEMS,
     BombSystem,
     BulletHitSystem,
     ShipContactSystem,
@@ -22,6 +25,7 @@ export const generatedSystems: readonly SystemCtor<System>[] = [
     SwarmSettingsMenuSystem,
     ShipSystem,
     ShipWeaponSystem,
+    SwarmUiDisplaySystem,
     EnemySeekSystem,
     WaveSystem,
 ];

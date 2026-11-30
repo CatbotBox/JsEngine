@@ -7,6 +7,8 @@ import {pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {UiHost} from "../../engine/ui/uiHost";
+import type {UiScreenRect} from "../../engine/ui/uiHost";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, SurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {isPageToWorldMessage} from "./worldWorkerProtocol";
 import {browserWorkersIfIsolated} from "./browserWorkers";
@@ -28,6 +30,11 @@ const MAX_FRAMES_IN_FLIGHT = 2;
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
+const PAGE_SENDS_CLIPBOARD_EVENTS = true;
+
+function copiedScreenRect(rect: UiScreenRect): UiScreenRect {
+    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+}
 
 function surfaceMismatch(surface: SurfaceSize, wanted: RenderBackendKind): Error {
     return new Error(`The page shows a ${surface.kind} surface, so this world cannot present ${wanted}: `
@@ -137,6 +144,19 @@ export class PageConnection {
         this.shownScreenUnitX = pixelsPerScreenUnitX;
         this.shownScreenUnitY = pixelsPerScreenUnitY;
         this.scope.postMessage({type: "screenUnit", pixelsPerScreenUnitX, pixelsPerScreenUnitY});
+    }
+
+    public uiHost(): UiHost {
+        return new UiHost({
+            clipboard: {
+                nativeEvents: PAGE_SENDS_CLIPBOARD_EVENTS,
+                setCopyText: text => this.scope.postMessage({type: "clipboardText", text}),
+            },
+            textInput: {
+                setActive: state => this.scope.postMessage({type: "textInputState", caretRect: state === null ? null : copiedScreenRect(state.caretRect)}),
+            },
+            pointerShape: shape => this.scope.postMessage({type: "pointerShape", shape}),
+        });
     }
 
     public connectInput(sink: InputEventSink): () => void {

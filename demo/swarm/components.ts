@@ -35,6 +35,7 @@ export class Spark extends Component {
 export class SwarmHud extends Component {
     public static readonly category = SWARM_CATEGORY;
 
+    public hud: Entity = NULL_ENTITY;
     public status: Entity = NULL_ENTITY;
     public stats: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
@@ -43,6 +44,9 @@ export class SwarmHud extends Component {
 export const SwarmSettingKind = {
     Number: "number",
     Toggle: "toggle",
+    Text: "text",
+    OptionalInteger: "optionalInteger",
+    Switch: "switch",
 } as const;
 
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];

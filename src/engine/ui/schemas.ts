@@ -3,22 +3,41 @@ import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLL_AXES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
+import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiBox} from "./uiBox";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "./uiDisplaySettings";
+import {UiFocusable} from "./uiFocusable";
+import {UiFocusScope} from "./uiFocusScope";
+import {UiImage} from "./uiImage";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
+import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
+import {UiShortcut} from "./uiShortcut";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UiState} from "./uiState";
 import {UiText} from "./uiText";
+import {UiTextField} from "./uiTextField";
+import {UiTextFieldState} from "./uiTextFieldState";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 
-export const UI_ROOT_SCHEMA_ENTRY: SchemaEntry = {
+export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiRoot, "UiRoot").number("scale").integer("sortOrder").boolean("blocksGameInput").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiScale, "UiScale").number("scale").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SORT_ORDER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiSortOrder, "UiSortOrder").integer("order").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiBlocksGameInput, "UiBlocksGameInput").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_LAYOUT_SCHEMA_ENTRY: SchemaEntry = {
@@ -42,8 +61,13 @@ export const UI_OFFSET_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TEXT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiText, "UiText").string("text").textColor("foreground").enum("wrap", UI_TEXT_WRAPS)
+    build: () => componentSchema(UiText, "UiText").string("text").textColor("foreground").textColor("background").enum("wrap", UI_TEXT_WRAPS)
         .enum("overflow", UI_TEXT_OVERFLOWS).enum("alignX", UI_TEXT_ALIGNS).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiImage, "UiImage").spriteImage("image").rgb("tint").number("opacity").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
@@ -61,17 +85,49 @@ export const UI_RECT_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_BOX_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiBox, "UiBox").textColor("background").textColor("hoveredBackground").textColor("pressedBackground")
-        .textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor").textColor("hoveredBorderColor")
-        .textColor("pressedBorderColor").textColor("disabledBorderColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor").textColor("hoveredBorderColor")
+        .textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_INTERACTABLE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiInteractable, "UiInteractable").boolean("click").boolean("press").boolean("wheel").boolean("drag")
-        .boolean("disabled").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .boolean("keys").boolean("disabled").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiState, "UiState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOCUSABLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFocusable, "UiFocusable").integer("tabIndex").boolean("focusOnClick").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOCUS_SCOPE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFocusScope, "UiFocusScope").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SHORTCUT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiShortcut, "UiShortcut").string("chord").string("name").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TEXT_FIELD_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTextField, "UiTextField").string("text").string("placeholder").integer("maxLength").boolean("selectOnFocus")
+        .textColor("foreground").textColor("placeholderColor").textColor("selectionBackground").textColor("caretColor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiTextFieldState, "UiTextFieldState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_DISPLAY_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiDisplaySettings, "UiDisplaySettings").number("scale").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

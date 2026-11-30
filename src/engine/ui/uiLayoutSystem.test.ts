@@ -3,15 +3,18 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Camera} from "../rendering/camera";
+import {ComponentType} from "../core/componentType";
 import {ScreenSize} from "../rendering/screenSize";
+import {untrackedComponentOf} from "../scene/sceneHierarchy";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
-import {UiRoot} from "./uiRoot";
+import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
+import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 import {UiTreeIndex} from "./uiTreeIndex";
 
@@ -31,6 +34,18 @@ interface RectValues {
 function text(value: string): UiText {
     const component = new UiText();
     component.text = value;
+    return component;
+}
+
+function scaled(scale: number): UiScale {
+    const component = new UiScale();
+    component.scale = scale;
+    return component;
+}
+
+function sortedAt(order: number): UiSortOrder {
+    const component = new UiSortOrder();
+    component.order = order;
     return component;
 }
 
@@ -79,7 +94,7 @@ describe("UiLayoutSystem", () => {
         const screenSize = component(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
-        root = entityManager.createEntity("root", [new UiRoot(), new UiLayout()]);
+        root = entityManager.createEntity("root", [new UiLayout()]);
         title = entityManager.createEntity("title", [text("Settings")]);
         group = entityManager.createEntity("group", [row(1)]);
         left = entityManager.createEntity("left", [text("abc")]);
@@ -148,8 +163,15 @@ describe("UiLayoutSystem", () => {
         expect(rectOf(entityManager, footer).width).toBe(SCREEN_WIDTH * 2);
     });
 
+    test("a screen size written without change tracking, as the backends' camera sizing does, lays the tree out again", () => {
+        world.step();
+        untrackedComponentOf<ScreenSize>(world, camera, ComponentType.of(ScreenSize))!.y = SCREEN_HEIGHT * 2;
+        world.step();
+        expect(rectOf(entityManager, root).height).toBe(SCREEN_HEIGHT * 2);
+    });
+
     test("a root's scale divides the screen into UI units", () => {
-        component(entityManager, root, UiRoot).scale = 2;
+        entityManager.addComponent(root, scaled(2));
         world.step();
         expect(rectOf(entityManager, root)).toEqual({x: 0, y: 0, width: SCREEN_WIDTH / 2, height: SCREEN_HEIGHT / 2});
     });
@@ -173,13 +195,15 @@ describe("UiLayoutSystem", () => {
         expect(rectOf(entityManager, footer).y).toBe(2);
     });
 
-    test("children without UiRect are ignored with their subtree", () => {
+    test("a child without UiRect takes no space and a UI node under it starts a root of its own", () => {
         const plain = entityManager.createEntity("plain");
-        const hidden = entityManager.createEntity("hidden", [text("hidden")]);
+        const detached = entityManager.createEntity("detached", [text("detached")]);
         attach(entityManager, root, [title, plain, group, footer]);
-        attach(entityManager, plain, [hidden]);
+        attach(entityManager, plain, [detached]);
         world.step();
-        expect(world.resources.get(UiTreeIndex).indexOf(hidden)).toBe(-1);
+        const index = world.resources.get(UiTreeIndex);
+        expect(index.roots.map(rootIndex => index.entities[rootIndex])).toEqual([root, detached]);
+        expect(rectOf(entityManager, detached)).toEqual({x: 0, y: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
         expect(rectOf(entityManager, footer).y).toBe(3);
     });
 
@@ -191,7 +215,7 @@ describe("UiLayoutSystem", () => {
         world.step();
         expect(rectOf(entityManager, root).width).toBe(SCREEN_WIDTH);
         const second = entityManager.createEntity("second camera", [new Camera()]);
-        component(entityManager, root, UiRoot).scale = 2;
+        entityManager.addComponent(root, scaled(2));
         world.step();
         expect(rectOf(entityManager, root).width).toBe(SCREEN_WIDTH);
         entityManager.destroyEntity(second);
@@ -200,8 +224,7 @@ describe("UiLayoutSystem", () => {
     });
 
     test("roots lay out in sort order and each covers the screen", () => {
-        const overlay = entityManager.createEntity("overlay", [new UiRoot()]);
-        component(entityManager, overlay, UiRoot).sortOrder = -1;
+        const overlay = entityManager.createEntity("overlay", [new UiLayout(), sortedAt(-1)]);
         world.step();
         const index = world.resources.get(UiTreeIndex);
         expect(index.roots.map(rootIndex => index.entities[rootIndex])).toEqual([overlay, root]);

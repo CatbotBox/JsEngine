@@ -39,6 +39,14 @@ export class CellCanvasDisplay implements CellWorldDisplay {
         this.shell.dispose();
     }
 
+    public focus(): void {
+        this.shell.focus();
+    }
+
+    public setCursor(cursor: string): void {
+        this.shell.setCursor(cursor);
+    }
+
     public surfaceSize(): CellSurfaceSize {
         const {columns, rows} = this.presenter.size();
         return {kind: "cells", columns, rows};

@@ -23,6 +23,26 @@ export interface DomKeyboardEvent extends DomModifierState, DomConsumable {
     readonly key: string;
     readonly code: string;
     readonly repeat: boolean;
+    readonly isComposing?: boolean;
+    readonly keyCode?: number;
+}
+
+export interface DomDataTransfer {
+    getData(format: string): string;
+    setData(format: string, data: string): void;
+}
+
+export interface DomClipboardEvent extends DomConsumable {
+    readonly clipboardData: DomDataTransfer | null;
+}
+
+export interface DomCompositionEvent {
+    readonly data: string;
+    stopPropagation(): void;
+}
+
+export interface DomFocusEvent {
+    readonly relatedTarget?: unknown;
 }
 
 export interface DomPointerEvent extends DomModifierState, DomConsumable {
@@ -47,14 +67,22 @@ export interface DomInputEventMap {
     pointermove: DomPointerEvent;
     pointercancel: DomPointerEvent;
     wheel: DomWheelEvent;
-    focusin: unknown;
-    focusout: unknown;
+    focusin: DomFocusEvent;
+    focusout: DomFocusEvent;
+    beforecopy: DomConsumable;
+    beforecut: DomConsumable;
+    copy: DomClipboardEvent;
+    cut: DomClipboardEvent;
+    paste: DomClipboardEvent;
+    compositionupdate: DomCompositionEvent;
+    compositionend: DomCompositionEvent;
 }
 
 export interface DomInputTarget {
     addEventListener<K extends keyof DomInputEventMap>(type: K, listener: (event: DomInputEventMap[K]) => void, options?: DomListenerOptions): void;
     removeEventListener<K extends keyof DomInputEventMap>(type: K, listener: (event: DomInputEventMap[K]) => void, options?: DomListenerOptions): void;
     setPointerCapture?(pointerId: number): void;
+    contains?(other: unknown): boolean;
 }
 
 export interface CellArea {
@@ -69,6 +97,7 @@ export interface CellArea {
 export interface DomInputOptions {
     readonly sink: InputEventSink;
     readonly cellArea: () => CellArea;
+    readonly copyText?: () => string;
 }
 
 const CAPTURE: DomListenerOptions = {capture: true};
@@ -103,6 +132,22 @@ const WHEEL_PAGES_PER_NOTCH = 1;
 
 const FIRST_PRINTABLE_CODE_POINT = 0x20;
 const DELETE_CODE_POINT = 0x7f;
+
+const IME_PROCESS_KEY = "Process";
+const IME_PROCESS_KEY_CODE = 229;
+const PLAIN_TEXT_FORMAT = "text/plain";
+const NO_TEXT = "";
+const NO_COMPOSITION_CARET = 0;
+
+function isImeKey(event: DomKeyboardEvent): boolean {
+    return event.isComposing === true || event.key === IME_PROCESS_KEY || event.keyCode === IME_PROCESS_KEY_CODE;
+}
+
+function codePointCount(text: string): number {
+    let count = 0;
+    for (const _codePoint of text) count++;
+    return count;
+}
 
 function keyOfCode(code: string): Key | undefined {
     const match = LETTER_OR_DIGIT_CODE.exec(code);
@@ -162,6 +207,13 @@ class DomInput {
         target.addEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
         target.addEventListener("focusin", this.onFocusIn, CAPTURE);
         target.addEventListener("focusout", this.onFocusOut, CAPTURE);
+        target.addEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
+        target.addEventListener("beforecut", this.onBeforeCopyOrCut, CAPTURE);
+        target.addEventListener("copy", this.onCopy, CAPTURE);
+        target.addEventListener("cut", this.onCut, CAPTURE);
+        target.addEventListener("paste", this.onPaste, CAPTURE);
+        target.addEventListener("compositionupdate", this.onCompositionUpdate, CAPTURE);
+        target.addEventListener("compositionend", this.onCompositionEnd, CAPTURE);
     }
 
     public uninstall(): void {
@@ -175,9 +227,17 @@ class DomInput {
         target.removeEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
         target.removeEventListener("focusin", this.onFocusIn, CAPTURE);
         target.removeEventListener("focusout", this.onFocusOut, CAPTURE);
+        target.removeEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
+        target.removeEventListener("beforecut", this.onBeforeCopyOrCut, CAPTURE);
+        target.removeEventListener("copy", this.onCopy, CAPTURE);
+        target.removeEventListener("cut", this.onCut, CAPTURE);
+        target.removeEventListener("paste", this.onPaste, CAPTURE);
+        target.removeEventListener("compositionupdate", this.onCompositionUpdate, CAPTURE);
+        target.removeEventListener("compositionend", this.onCompositionEnd, CAPTURE);
     }
 
     private readonly onKeyDown = (event: DomKeyboardEvent): void => {
+        if (isImeKey(event)) return;
         const key = keyOf(event);
         const text = typedText(event);
         if (key === undefined && text === undefined) return;
@@ -186,7 +246,10 @@ class DomInput {
             this.options.sink.enqueue({type: "keyDown", key, repeat: event.repeat, ...modifiersOf(event)});
             if (consumesKey(key, event)) event.preventDefault();
         }
-        if (text !== undefined) this.options.sink.enqueue({type: "text", text});
+        if (text !== undefined) {
+            this.options.sink.enqueue({type: "text", text});
+            event.preventDefault();
+        }
         event.stopPropagation();
     };
 
@@ -251,15 +314,66 @@ class DomInput {
         event.stopPropagation();
     };
 
-    private readonly onFocusIn = (): void => {
+    private readonly onFocusIn = (event: DomFocusEvent): void => {
+        if (this.movesWithinTarget(event)) return;
         this.options.sink.enqueue({type: "focus", focused: true});
     };
 
-    private readonly onFocusOut = (): void => {
+    private readonly onFocusOut = (event: DomFocusEvent): void => {
+        if (this.movesWithinTarget(event)) return;
         this.keysByCode.clear();
         this.buttonsHeld.clear();
         this.options.sink.enqueue({type: "focus", focused: false});
     };
+
+    private readonly onBeforeCopyOrCut = (event: DomConsumable): void => {
+        if (this.copyText().length > 0) event.preventDefault();
+    };
+
+    private readonly onCopy = (event: DomClipboardEvent): void => {
+        this.answerCopy(event);
+    };
+
+    private readonly onCut = (event: DomClipboardEvent): void => {
+        if (this.answerCopy(event)) this.options.sink.enqueue({type: "clipboard", command: "cut"});
+    };
+
+    private readonly onPaste = (event: DomClipboardEvent): void => {
+        const text = event.clipboardData?.getData(PLAIN_TEXT_FORMAT) ?? NO_TEXT;
+        if (text.length > 0) this.options.sink.enqueue({type: "paste", text});
+        event.preventDefault();
+        event.stopPropagation();
+    };
+
+    private readonly onCompositionUpdate = (event: DomCompositionEvent): void => {
+        this.options.sink.enqueue({type: "composition", text: event.data, caret: codePointCount(event.data)});
+        event.stopPropagation();
+    };
+
+    private readonly onCompositionEnd = (event: DomCompositionEvent): void => {
+        this.options.sink.enqueue({type: "composition", text: NO_TEXT, caret: NO_COMPOSITION_CARET});
+        if (event.data.length > 0) this.options.sink.enqueue({type: "text", text: event.data});
+        event.stopPropagation();
+    };
+
+    private copyText(): string {
+        return this.options.copyText?.() ?? NO_TEXT;
+    }
+
+    private answerCopy(event: DomClipboardEvent): boolean {
+        const text = this.copyText();
+        const clipboardData = event.clipboardData;
+        if (text.length === 0 || clipboardData === null) return false;
+        clipboardData.setData(PLAIN_TEXT_FORMAT, text);
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+    }
+
+    private movesWithinTarget(event: DomFocusEvent): boolean {
+        const other = event.relatedTarget;
+        return other !== undefined && other !== null && this.target.contains?.(other) === true;
+    }
 
     private cellPosition(event: {readonly clientX: number, readonly clientY: number}): PointerPosition {
         const area = this.options.cellArea();

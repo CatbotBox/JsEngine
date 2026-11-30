@@ -40,6 +40,10 @@ export class GpuCanvasDisplay implements GpuWorldDisplay {
         this.shell.focus();
     }
 
+    public setCursor(cursor: string): void {
+        this.shell.setCursor(cursor);
+    }
+
     public dispose(): void {
         this.resizeListeners.clear();
         this.shell.dispose();

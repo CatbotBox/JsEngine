@@ -3,6 +3,7 @@ import {extname} from "path";
 import * as ts from "typescript";
 import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
 import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
@@ -56,8 +57,8 @@ function typeNamesInDocument(document: unknown): string[] {
     return [...components, ...keysOf(document.resources)];
 }
 
-function containsAll(names: ReadonlySet<string>, required: readonly string[]): boolean {
-    return required.every(name => names.has(name));
+function satisfiesAll(names: ReadonlySet<string>, required: readonly RequiredTypeAlternatives[]): boolean {
+    return required.every(alternatives => alternatives.some(name => names.has(name)));
 }
 
 function uniqueSorted(names: Iterable<string>): string[] {
@@ -109,7 +110,7 @@ class ReachabilityAnalysis {
             otherBackendTypeNames: kind => uniqueSorted(BACKEND_SCHEMA_CATALOG
                 .filter(schema => TYPE_ROLES.has(schema.role) && !BACKEND_CATALOG[kind].hostSchemas.includes(schema))
                 .map(schema => schema.name)),
-            passLists: kind => BACKEND_CATALOG[kind].passLists.filter(list => containsAll(names, list.requiredTypes)),
+            passLists: kind => BACKEND_CATALOG[kind].passLists.filter(list => satisfiesAll(names, list.requiredTypes)),
         };
     }
 

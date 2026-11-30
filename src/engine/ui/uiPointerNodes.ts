@@ -1,14 +1,16 @@
+import {TextColor} from "../rendering/textColor";
 import {uiBoxDrawsInAnyState} from "./uiBox";
 import type {UiBox} from "./uiBox";
+import type {UiImage} from "./uiImage";
 import type {UiInteractable} from "./uiInteractable";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y} from "./uiRect";
 import type {UiRect} from "./uiRect";
-import type {UiRoot} from "./uiRoot";
 import {showsScrollbar, UiPointerScrollbars} from "./uiPointerScrollbars";
 import type {UiScaleSnapping} from "./uiScaleSnapping";
 import type {UiScroll} from "./uiScroll";
 import {snappedUiEdge} from "./uiSnapping";
 import type {UiText} from "./uiText";
+import type {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -24,10 +26,11 @@ export const POINTER_NODE_DECLARES_PRESS = 32;
 export const POINTER_NODE_DECLARES_CLICK = 64;
 export const POINTER_NODE_DECLARES_DRAG = 128;
 export const POINTER_NODE_DECLARES_WHEEL = 256;
-export const POINTER_NODE_BLOCKS_GAME_INPUT = 512;
 export const POINTER_NODE_HAS_SCROLLBAR = 1024;
+export const POINTER_NODE_TEXT_FIELD = 2048;
 export const POINTER_NODE_ACCEPTS_PRESS = 160;
 export const POINTER_SCROLLBAR_ACCEPTS = 416;
+export const POINTER_TEXT_FIELD_INTEREST = 224;
 
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
@@ -38,26 +41,32 @@ export interface PointerNodeComponents {
     readonly scroll: Readonly<UiScroll> | undefined;
     readonly box: Readonly<UiBox> | undefined;
     readonly text: Readonly<UiText> | undefined;
-    readonly root: Readonly<UiRoot> | undefined;
+    readonly image: Readonly<UiImage> | undefined;
+    readonly textField: Readonly<UiTextField> | undefined;
 }
 
 function flagIf(condition: boolean, flag: number): number {
     return condition ? flag : NO_POINTER_FLAGS;
 }
 
-export function pointerFlagsOf({interactable, scroll, box, text, root}: PointerNodeComponents): number {
-    const interactive = interactable !== undefined || scroll !== undefined;
-    const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || (text !== undefined && text.text.length > 0);
+function textDraws(text: Readonly<UiText> | undefined): boolean {
+    return text !== undefined && (text.text.length > 0 || !TextColor.isDefault(text.background));
+}
+
+export function pointerFlagsOf({interactable, scroll, box, text, image, textField}: PointerNodeComponents): number {
+    const isField = textField !== undefined;
+    const interactive = interactable !== undefined || scroll !== undefined || isField;
+    const draws = (box !== undefined && uiBoxDrawsInAnyState(box)) || textDraws(text) || image?.image !== undefined;
     let flags = POINTER_NODE_PRESENT | flagIf(interactive || draws, POINTER_NODE_HITTABLE) | flagIf(interactive, POINTER_NODE_INTERACTIVE);
-    flags |= flagIf(root?.blocksGameInput === true, POINTER_NODE_BLOCKS_GAME_INPUT) | flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
-    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR);
-    if (interactable === undefined) return flags;
+    flags |= flagIf(scroll !== undefined, POINTER_NODE_DECLARES_WHEEL);
+    flags |= flagIf(showsScrollbar(scroll), POINTER_NODE_HAS_SCROLLBAR) | flagIf(isField, POINTER_TEXT_FIELD_INTEREST | POINTER_NODE_TEXT_FIELD);
+    if (interactable === undefined) return flags | flagIf(isField, POINTER_NODE_HOVERABLE);
     flags |= flagIf(interactable.press, POINTER_NODE_DECLARES_PRESS) | flagIf(interactable.click, POINTER_NODE_DECLARES_CLICK);
     flags |= flagIf(interactable.drag, POINTER_NODE_DECLARES_DRAG) | flagIf(interactable.wheel, POINTER_NODE_DECLARES_WHEEL);
     return flags | (interactable.disabled ? POINTER_NODE_DISABLED : POINTER_NODE_HOVERABLE);
 }
 
-function devicePosition(uiUnits: number, deviceUnitsPerUiUnit: number): number {
+export function devicePosition(uiUnits: number, deviceUnitsPerUiUnit: number): number {
     return Math.floor(uiUnits * deviceUnitsPerUiUnit + DEVICE_POSITION_EPSILON);
 }
 

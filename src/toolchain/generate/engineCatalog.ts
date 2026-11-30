@@ -29,6 +29,7 @@ import * as rendering3d from "../../engine/rendering/3d";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {RENDER_PASS_REQUIRED_TYPES} from "../../engine/rendering/renderPassTypes";
+import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import * as scene from "../../engine/scene";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
@@ -54,7 +55,7 @@ export interface CatalogSchema {
 
 export interface CatalogPassList {
     readonly source: SourceExport;
-    readonly requiredTypes: readonly string[];
+    readonly requiredTypes: readonly RequiredTypeAlternatives[];
 }
 
 export interface CatalogBackend {
@@ -126,6 +127,7 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/ui", exports: ui},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -150,6 +152,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: motion.ANGULAR_MOTION_SYSTEMS,
         broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_INPUT_SYSTEMS,
+        broughtBy: [
+            ui.UI_INTERACTABLE_SCHEMA_ENTRY,
+            ui.UI_SCROLL_SCHEMA_ENTRY,
+            ui.UI_FOCUSABLE_SCHEMA_ENTRY,
+            ui.UI_FOCUS_SCOPE_SCHEMA_ENTRY,
+            ui.UI_SHORTCUT_SCHEMA_ENTRY,
+            ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
+            ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
+        ],
     },
 ];
 

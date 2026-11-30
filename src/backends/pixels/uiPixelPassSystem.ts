@@ -2,15 +2,19 @@ import {System} from "../../engine/core";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
 import {
     UI_BORDER_DOUBLE,
     UI_BORDER_NONE,
     UI_BORDER_THICK,
     UI_DRAW_BORDER,
+    UI_DRAW_CARET,
     UI_DRAW_CLIP_BOTTOM,
     UI_DRAW_CLIP_LEFT,
     UI_DRAW_CLIP_RIGHT,
@@ -18,6 +22,7 @@ import {
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
+    UI_DRAW_IMAGE,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -26,10 +31,12 @@ import {
 } from "../../engine/ui/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
-import {UiRoot} from "../../engine/ui/uiRoot";
+import {UiRect} from "../../engine/ui/uiRect";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
+import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
+import {UiPixelImages} from "./uiPixelImages";
 import {uiUnitWidthPx, UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
 
 const PRIORITY_AFTER_HUD_TEXT = 101;
@@ -41,6 +48,7 @@ const DOUBLE_LINE_SPAN_FACTOR = 4;
 const DOUBLE_LINE_SECOND_OFFSET_FACTOR = 3;
 const HALF = 0.5;
 const NO_COVERAGE = 0;
+const CARET_WIDTH_PX = 1;
 
 function lineThicknessPx(unitWidthPx: number): number {
     return Math.max(MIN_LINE_PX, Math.round(unitWidthPx / UNIT_WIDTH_PX_PER_LINE_PX));
@@ -53,8 +61,12 @@ function centredOffsetPx(unitPx: number, spanPx: number): number {
 export class UiPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
-    private readonly _roots = this.createEntityQuery([UiRoot]);
-    private readonly _glyphs = new PixelFontGlyphSource();
+    private readonly _nodes = this.createEntityQuery([UiRect]);
+    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
+    private readonly _spriteSettings = this.createEntityQuery([SpritePixelPassSettings]);
+    private readonly _images = new UiPixelImages();
+    private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
+    private _glyphs: GlyphSource = this._pixelFontGlyphs;
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _area = new SnappedUiRect();
@@ -68,7 +80,7 @@ export class UiPixelPassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAnyForUpdate(this._roots);
+        this.requireAnyForUpdate(this._nodes);
         this.world.ensureSystemExists(UiPixelScaleSnappingSystem);
         this.world.ensureSystemExists(UiLayoutSystem);
         this.world.ensureSystemExists(UiDrawListSystem);
@@ -78,7 +90,9 @@ export class UiPixelPassSystem extends System {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         const list = this.world.resources.tryGet(UiDrawList);
         if (framebuffer === undefined || list === undefined) return;
+        this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
+        this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
             const unitWidthPx = uiUnitWidthPx(scales[roots[command]], framebuffer.pixelsPerScreenUnitX);
@@ -94,13 +108,29 @@ export class UiPixelPassSystem extends System {
                 this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
                 continue;
             }
+            if (kind === UI_DRAW_IMAGE) {
+                this._images.draw(framebuffer, this.spriteSettings(), list, command, unitWidthPx, unitHeightPx, clip);
+                continue;
+            }
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unitWidthPx, unitHeightPx);
-            if (kind === UI_DRAW_FILL) {
+            if (kind === UI_DRAW_CARET) {
+                this.fill(framebuffer, rect.left, rect.top, rect.left + CARET_WIDTH_PX, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+            } else if (kind === UI_DRAW_FILL) {
                 this.fill(framebuffer, rect.left, rect.top, rect.right, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB));
             } else if (kind === UI_DRAW_BORDER) {
                 this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
             }
         }
+    }
+
+    private spriteSettings(): SpritePixelPassSettings | undefined {
+        return this._spriteSettings.tryGetSingleton({settings: SpritePixelPassSettings})?.settings;
+    }
+
+    private selectedGlyphSource(): GlyphSource {
+        const settings = this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings;
+        if (settings?.glyphSource !== UI_GLYPH_SOURCES.host) return this._pixelFontGlyphs;
+        return this.world.resources.tryGet(HostGlyphSource)?.source ?? this._pixelFontGlyphs;
     }
 
     private drawBorder(framebuffer: PixelFramebuffer, border: number, unitWidthPx: number, unitHeightPx: number, rgb: number): void {

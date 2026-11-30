@@ -15,6 +15,9 @@
         },
         "SpritePixelPassSettings": {
           "maxDepthFade": "Infinity"
+        },
+        "UiDisplaySettings": {
+          "glyphSource": "host"
         }
       }
     },
@@ -85,14 +88,20 @@
     },
     {
       "id": 4,
+      "name": "hud",
+      "enabled": true,
+      "components": {}
+    },
+    {
+      "id": 5,
       "name": "swarmStatus",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 10
           },
@@ -100,23 +109,24 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "name": "swarmStats",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 2
           },
@@ -124,46 +134,58 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
-      }
-    },
-    {
-      "id": 6,
-      "name": "swarmBanner",
-      "enabled": true,
-      "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          }
-        },
-        "ScreenAnchor": {
-          "anchorPosition": "middle-center"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        }
       }
     },
     {
       "id": 7,
+      "name": "swarmBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
       "name": "swarmHud",
       "enabled": true,
       "components": {
         "SwarmHud": {
-          "status": 4,
-          "stats": 5,
-          "banner": 6
+          "hud": 4,
+          "status": 5,
+          "stats": 6,
+          "banner": 7
         }
       }
     }
