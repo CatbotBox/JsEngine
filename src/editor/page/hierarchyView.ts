@@ -1,13 +1,13 @@
 import type {Entity} from "../../engine/core";
+import {clickedSelection, selectionModifiersOf} from "../../engine/ui/selection/listSelection";
+import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
+import type {DropTarget, UiDropZone} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntitySummary} from "../editorProtocol";
 import {createElement, hasCommandModifier, isDomElement, isDomNode} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {buildEntityTree, ENTITY_TREE_ROW_LIMIT, entitySummaryLabel} from "./entityTree";
 import type {EntityTreeNode, EntityTreeRow} from "./entityTree";
-import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "./hierarchyDrop";
-import type {DropTarget, DropZone} from "./hierarchyDrop";
 import {parseHierarchySearch} from "./hierarchySearch";
-import {clickedSelection, selectionModifiersOf} from "./listSelection";
 import {isAssetKind} from "./projectFiles";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";
@@ -24,7 +24,7 @@ const MAX_INDENTED_DEPTH = 24;
 const SCENE_ROW_DEPTH = 1;
 const SEARCH_PLACEHOLDER = "Search (t:Type filters components)";
 const DRAG_TEXT_TYPE = "text/plain";
-const DROP_CLASSES: Readonly<Record<DropZone, string>> = {before: "drop-before", onto: "drop-onto", after: "drop-after"};
+const DROP_CLASSES: Readonly<Record<UiDropZone, string>> = {before: "drop-before", onto: "drop-onto", after: "drop-after"};
 const EMPTY_DROP_CLASS = "drop-root";
 const SCENE_DROP_CLASS = "drop-onto";
 const SELECTED_CLASS = "selected";
@@ -42,7 +42,7 @@ interface RenderedRow {
 }
 
 interface FoundTarget {
-    readonly target: DropTarget;
+    readonly target: DropTarget<Entity>;
     readonly sceneId: number | undefined;
     readonly indicator: HTMLElement;
     readonly className: string;

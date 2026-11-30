@@ -13,11 +13,11 @@ import {
     SINGLE_SAMPLE_COUNT,
 } from "@jsengine/backends/gpu";
 import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../config";
-import type {SupersamplePreset} from "../../config";
-import {SupersamplePresetKeys} from "../../supersamplePresetKeys";
+import {Demo3dConfig} from "../../scripts/config";
+import type {SupersamplePreset} from "../../scripts/config";
+import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
-import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../worldAccess";
+import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../scripts/worldAccess";
 
 const GPU_CONTROLS_PRIORITY = -20;
 const SINGLE_SAMPLE_PER_PIXEL = 1;

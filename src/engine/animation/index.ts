@@ -1,0 +1,58 @@
+export {LoopMode} from "./loopMode";
+export {loopModeSchemaMembers} from "./loopModeSchema";
+export {FIRST_CLIP_NAME, FrameAnimation} from "./frameAnimation";
+export type {FrameClipLookup, FrameClipTiming, NamedFrameClip} from "./frameAnimation";
+export {advanceFrameAnimator, FRAME_ANIMATION_PRIORITY, FrameAnimator} from "./frameAnimator";
+export type {FrameAnimatorPlayOptions} from "./frameAnimator";
+export type {FrameClipSource} from "./frameClipFile";
+export {resolveSpriteAnimation, SpriteAnimation, SpriteAnimationClip} from "./spriteAnimation";
+export {
+    isSpriteAnimationFile,
+    migrateSpriteAnimationJson,
+    parseSpriteAnimationFile,
+    SPRITE_ANIMATION_FILE_FORMAT,
+    SPRITE_ANIMATION_FILE_MIGRATIONS,
+    SPRITE_ANIMATION_FILE_SUFFIX,
+    SPRITE_ANIMATION_FILE_VERSION,
+    spriteAnimationFileText,
+    spriteAnimationImagePaths,
+} from "./spriteAnimationFile";
+export type {
+    SpriteAnimationClipSource,
+    SpriteAnimationFramesSource,
+    SpriteAnimationSource,
+    SpriteImageListSource,
+    SpriteSheetRegion,
+    SpriteSheetRegionsSource,
+    SpriteSheetSource,
+} from "./spriteAnimationFile";
+export {clipCycleMs, clipFrameAt, isClipFinished, wrappedClipTimeMs} from "./spriteAnimationTiming";
+export {SpriteAnimator} from "./spriteAnimator";
+export {importAsepriteSpriteAnimation, isAsepriteSheetJson} from "./asepriteSpriteAnimation";
+export type {AsepriteSpriteAnimationImport} from "./asepriteSpriteAnimation";
+export type {SpriteAnimatorPlayOptions} from "./spriteAnimator";
+export {SPRITE_ANIMATION_SYSTEMS, SpriteAnimationSystem} from "./spriteAnimationSystem";
+export {SPRITE_ANIMATION_ASSET_TYPE, SPRITE_ANIMATION_ASSET_TYPE_NAME} from "./spriteAnimationAssetType";
+export {
+    ANIMATION_CLIP_TYPE_NAME,
+    SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
+    SPRITE_ANIMATOR_SCHEMA_ENTRY,
+    TEXT_ANIMATION_ASSET_TYPE_ENTRY,
+    TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY,
+} from "./spriteAnimationSchemas";
+export {resolveTextAnimation, TextAnimation, TextAnimationClip} from "./textAnimation";
+export type {TextAnimationFrame} from "./textAnimation";
+export {
+    isTextAnimationFile,
+    migrateTextAnimationJson,
+    parseTextAnimationFile,
+    TEXT_ANIMATION_FILE_FORMAT,
+    TEXT_ANIMATION_FILE_MIGRATIONS,
+    TEXT_ANIMATION_FILE_SUFFIX,
+    TEXT_ANIMATION_FILE_VERSION,
+    textAnimationFileText,
+} from "./textAnimationFile";
+export type {TextAnimationClipSource, TextAnimationFrameSource, TextAnimationSource} from "./textAnimationFile";
+export {TEXT_ANIMATION_ASSET_TYPE, TEXT_ANIMATION_ASSET_TYPE_NAME} from "./textAnimationAssetType";
+export {TextSpriteAnimator} from "./textSpriteAnimator";
+export {TEXT_SPRITE_ANIMATION_SYSTEMS, TextSpriteAnimationSystem} from "./textSpriteAnimationSystem";

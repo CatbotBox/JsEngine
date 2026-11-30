@@ -4,6 +4,8 @@ import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, subtreeInListOrder, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
+import type {DropTarget, HierarchyLink} from "../../engine/ui/tree/hierarchyDrop";
 import type {
     EditorAssetTypeDescription,
     EditorComponentDescription,
@@ -50,8 +52,6 @@ import {
     patternFilePathOf,
     patternInlining,
 } from "./imageExtraction";
-import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, subtreeInListOrder, topmostEntities} from "./hierarchyDrop";
-import type {DropTarget, HierarchyLink} from "./hierarchyDrop";
 import {
     documentRootCount,
     prefabInstanceRootOf,
@@ -106,7 +106,7 @@ export type DragPayload =
     | {readonly kind: "asset", readonly path: string, readonly fileKind: ProjectFileKind, readonly movedPaths: readonly string[]};
 
 export interface AssetPlacement {
-    readonly target: DropTarget;
+    readonly target: DropTarget<Entity>;
     readonly position?: Vector3;
 }
 
@@ -280,7 +280,7 @@ export class EditorWorkspace implements UndoContext {
         return this.selectionDetails.details.find(details => details.entity === entity);
     }
 
-    public links(): HierarchyLink[] {
+    public links(): HierarchyLink<Entity>[] {
         return this.entities.map(summary => ({entity: summary.entity, parent: summary.parent, siblingIndex: summary.siblingIndex}));
     }
 
@@ -656,7 +656,7 @@ export class EditorWorkspace implements UndoContext {
         if (entities.length === 0) return;
         await this.run(async () => {
             const links = await this.freshLinks();
-            const roots = topmostEntities(entities, parentLookupOf(links));
+            const roots = topmostKeys(entities, parentLookupOf(links));
             const subtrees = this.recording ? await this.captureSubtrees(roots, links) : [];
             const destroyed = new Set<Entity>();
             for (const root of roots) for (const entity of (await this.request({op: "destroyEntity", entity: root})).destroyed) destroyed.add(entity);
@@ -680,7 +680,7 @@ export class EditorWorkspace implements UndoContext {
     public async copy(entities: readonly Entity[]): Promise<boolean> {
         if (entities.length === 0) return false;
         const copied = await this.run(async () => {
-            const roots = topmostEntities(entities, parentLookupOf(this.links()));
+            const roots = topmostKeys(entities, parentLookupOf(this.links()));
             this.entityClipboard = (await this.request({op: "serializeEntities", entities: roots})).documentText;
             this.notice("info", `Copied ${roots.length === 1 ? "1 entity" : `${roots.length} entities`}`);
             return true;
@@ -728,12 +728,12 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
-    public async reparent(entities: readonly Entity[], target: DropTarget): Promise<void> {
+    public async reparent(entities: readonly Entity[], target: DropTarget<Entity>): Promise<void> {
         await this.run(async () => {
             const links = await this.freshLinks();
             const parentOf = parentLookupOf(links);
             const order = new Map(links.map((link, index) => [link.entity, index]));
-            const dragged = topmostEntities(entities, parentOf).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+            const dragged = topmostKeys(entities, parentOf).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
             const plan = planMoves(siblingListsOf(links), dragged, target);
             for (const move of plan.moves) await this.request({op: "setParent", entity: move.entity, parent: move.parent, siblingIndex: move.siblingIndex});
             if (plan.moves.length > 0) this.record(SiblingOrderCommand.record(this.refs, dragged.length === 1 ? "Reparent" : `Reparent ${dragged.length} entities`, plan));
@@ -1012,12 +1012,12 @@ export class EditorWorkspace implements UndoContext {
         return storedValuesOf(this.refs, values, component === undefined ? new Map() : this.entityValueShapes(component.typeName));
     }
 
-    private async freshLinks(): Promise<HierarchyLink[]> {
+    private async freshLinks(): Promise<HierarchyLink<Entity>[]> {
         this.showListing(await this.request({op: "listEntities"}));
         return this.links();
     }
 
-    private async captureSubtrees(roots: readonly Entity[], links: readonly HierarchyLink[]): Promise<RecordedSubtree[]> {
+    private async captureSubtrees(roots: readonly Entity[], links: readonly HierarchyLink<Entity>[]): Promise<RecordedSubtree[]> {
         const lists = siblingListsOf(links);
         const linkOf = new Map(links.map(link => [link.entity, link]));
         const subtrees: RecordedSubtree[] = [];

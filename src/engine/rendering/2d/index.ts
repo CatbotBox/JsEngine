@@ -1,5 +1,6 @@
 export {Sprite} from "./sprite";
 export {SpriteImage} from "./spriteImage";
+export {mirroredSpriteImageX, spriteImageRegion} from "./spriteImageTransforms";
 export {SpriteBoundsSystem} from "./spriteBoundsSystem";
 export {DEFAULT_SPRITE_PATTERN_CHAR, SpritePatternColor, spritePatternImage} from "./spritePattern";
 export type {SpritePatternSource} from "./spritePattern";

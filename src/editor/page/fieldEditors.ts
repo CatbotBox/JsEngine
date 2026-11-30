@@ -1,11 +1,13 @@
+import {ANIMATION_CLIP_TYPE_NAME} from "../../engine/animation";
 import type {NumberFieldOptions, SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue, NumberFieldDescription} from "../editorProtocol";
 import {FIELD_INPUT_HOOK} from "../project/editorUiHooks";
 import type {FieldInputKind} from "../project/editorUiHooks";
+import {createAnimationClipFieldEditor} from "./animationClipFieldEditor";
 import {ListFieldEditor, StructFieldEditor} from "./compoundFieldEditors";
 import {createElement} from "./dom";
-import {fieldDrawers} from "./fieldDrawers";
-import type {FieldDrawerRegistry} from "./fieldDrawers";
+import {fieldDrawers, fieldTypeNameOf} from "./fieldDrawers";
+import type {FieldDrawerFactory, FieldDrawerRegistry} from "./fieldDrawers";
 import {
     DECIMAL_INPUT_MODE,
     FieldEditorBase,
@@ -86,6 +88,7 @@ const NULL_VALUE: SceneJsonValue = null;
 const UNREADABLE_ROTATION: EulerDegrees = [Number.NaN, Number.NaN, Number.NaN];
 const FALLBACK_NUMBER = 0;
 const TEXT_LINES_FIELD_INPUT: FieldInputKind = "textLines";
+const BUILT_IN_FIELD_DRAWERS: ReadonlyMap<string, FieldDrawerFactory> = new Map([[ANIMATION_CLIP_TYPE_NAME, createAnimationClipFieldEditor]]);
 
 function vectorComponents(value: EditorFieldValue, length: number): SceneJsonValue[] {
     if (!Array.isArray(value) || value.length !== length) throw new InvalidFieldText(`${JSON.stringify(value)} is not ${length} numbers`);
@@ -572,8 +575,13 @@ function builtInFieldEditor(document: Document, context: FieldEditorContext, nes
     }
 }
 
+function builtInFieldDrawerFor(field: FieldEditorContext["field"]): FieldDrawerFactory | undefined {
+    const typeName = fieldTypeNameOf(field);
+    return typeName === undefined ? undefined : BUILT_IN_FIELD_DRAWERS.get(typeName);
+}
+
 export function createFieldEditor(document: Document, context: FieldEditorContext, drawers: FieldDrawerRegistry = fieldDrawers): FieldEditor {
-    const drawer = drawers.drawerFor(context.field);
+    const drawer = drawers.drawerFor(context.field) ?? builtInFieldDrawerFor(context.field);
     if (drawer !== undefined) return drawer(document, context);
     return builtInFieldEditor(document, context, (nestedDocument, nestedContext) => createFieldEditor(nestedDocument, nestedContext, drawers));
 }

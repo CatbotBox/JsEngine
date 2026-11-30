@@ -99,6 +99,7 @@ class ProjectAssetRecorder {
     private readonly defaultPreloads = new Map<string, boolean>();
     private readonly meshFiles = new Map<string, RecordedFiles>();
     private readonly otherFiles = new Map<string, RecordedFiles>();
+    private readonly nestedFiles = new Map<string, readonly string[]>();
 
     public constructor(
         private readonly root: string,
@@ -125,11 +126,17 @@ class ProjectAssetRecorder {
     }
 
     private filesOf(document: ProjectDocument): string[] {
-        return document.references.filter(reference => this.preloads(reference)).flatMap(reference => {
-            const path = this.sitePath(reference.path);
+        const visited = new Set<string>();
+        const files: string[] = [];
+        const visit = (path: string): void => {
+            if (visited.has(path)) return;
+            visited.add(path);
             const recorded = this.meshFiles.get(path) ?? this.otherFiles.get(path);
-            return recorded === undefined ? [] : [...recorded.read, ...recorded.statted];
-        });
+            if (recorded !== undefined) files.push(...recorded.read, ...recorded.statted);
+            for (const nested of this.nestedFiles.get(path) ?? []) visit(nested);
+        };
+        for (const reference of document.references.filter(reference => this.preloads(reference))) visit(this.sitePath(reference.path));
+        return files;
     }
 
     private fetchedBytes(document: ProjectDocument, sizes: ReadonlyMap<string, number>): number {
@@ -194,8 +201,23 @@ class ProjectAssetRecorder {
             return;
         }
         const recorder = new RecordingFileSource(this.root, this.base.files);
-        if (recorder.exists(path)) recorder.readBytes(path);
+        const exists = recorder.exists(path);
+        if (exists) recorder.readBytes(path);
         this.otherFiles.set(path, recorder);
+        if (exists) this.recordReferencedAssets(reference, path);
+    }
+
+    private recordReferencedAssets(reference: SceneAssetReference, path: string): void {
+        const assetType = this.registry.assetType(reference.kind);
+        if (assetType?.referencedAssets === undefined) return;
+        let nested: readonly SceneAssetReference[];
+        try {
+            nested = assetType.referencedAssets(reference.path, new RecordingFileSource(joinPath(this.root, this.projectDirectory), this.base.files));
+        } catch (error) {
+            throw new Error(`could not read the files that ${path} names: ${describeError(error)}`);
+        }
+        this.nestedFiles.set(path, nested.map(nestedReference => this.sitePath(nestedReference.path)));
+        for (const nestedReference of nested) this.record(nestedReference);
     }
 
     private recordMesh(path: string): RecordedFiles {

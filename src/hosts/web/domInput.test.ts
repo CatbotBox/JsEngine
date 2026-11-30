@@ -165,7 +165,7 @@ describe("installDomInput wiring", () => {
     test("listens in the capture phase, keeps wheel cancelable, and uninstalls every listener", () => {
         const {element, uninstall} = installed();
         expect(element.registrations.map(registration => registration.type).sort()).toEqual([
-            "beforecopy", "beforecut", "compositionend", "compositionupdate", "copy", "cut", "focusin", "focusout", "keydown", "keyup", "paste",
+            "beforecopy", "beforecut", "compositionend", "compositionupdate", "contextmenu", "copy", "cut", "focusin", "focusout", "keydown", "keyup", "paste",
             "pointercancel", "pointerdown", "pointermove", "pointerup", "wheel",
         ]);
         expect(element.registrations.every(registration => registration.options?.capture === true)).toBe(true);
@@ -291,6 +291,14 @@ describe("installDomInput keys", () => {
         expect(events.filter(event => event.type === "keyUp")).toEqual([{type: "keyUp", key: Key.Shift, ...NO_MODIFIERS}]);
     });
 
+    test("the context menu key is a key of its own, kept from the browser", () => {
+        const {element, events} = installed();
+        const menu = element.dispatch("keydown", new FakeKeyboardEvent("ContextMenu", "ContextMenu"));
+        element.dispatch("keydown", new FakeKeyboardEvent("F10", "F10", {shiftKey: true}));
+        expect(events).toEqual([keyDown(Key.ContextMenu), keyDown(Key.F10, {shift: true})]);
+        expect([menu.prevented, menu.stopped]).toEqual([true, true]);
+    });
+
     test("a key-up without its key-down maps from its own key; an unknown one is ignored", () => {
         const {element, events} = installed();
         element.dispatch("keyup", new FakeKeyboardEvent("w", "KeyW"));
@@ -313,6 +321,12 @@ describe("installDomInput pointer", () => {
         ]);
         expect([down.prevented, down.stopped]).toEqual([true, true]);
         expect(element.captures).toEqual([POINTER_ID]);
+    });
+
+    test("the browser's own context menu never opens over the game, whether a right click or a key asked for it", () => {
+        const {element, events} = installed();
+        const menu = element.dispatch("contextmenu", new FakeDomEvent());
+        expect([menu.prevented, menu.stopped, events]).toEqual([true, true, []]);
     });
 
     test("buttons other than left, middle and right are left alone", () => {

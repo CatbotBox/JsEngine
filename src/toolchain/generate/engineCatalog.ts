@@ -11,6 +11,7 @@ import * as pixels2d from "../../backends/pixels/2d";
 import * as pixels3d from "../../backends/pixels/3d";
 import {PIXELS_SCHEMAS} from "../../backends/pixels/pixelsComponentSchemas";
 import {PIXELS_PASS_LISTS} from "../../backends/pixels/pixelsStandardPasses";
+import * as animation from "../../engine/animation";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
@@ -75,6 +76,11 @@ export interface CatalogSystemList {
     readonly broughtBy: readonly string[];
 }
 
+export interface CatalogCodeExport {
+    readonly source: SourceExport;
+    readonly brings: string;
+}
+
 interface SourceModule {
     readonly entryPoint: string;
     readonly exports: object;
@@ -85,7 +91,13 @@ interface SystemListRule {
     readonly broughtBy: readonly SchemaEntry[];
 }
 
+interface CodeExportRule {
+    readonly exports: readonly unknown[];
+    readonly brings: SchemaEntry;
+}
+
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
@@ -127,6 +139,7 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
 ];
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
@@ -160,14 +173,108 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_INPUT_SYSTEMS,
         broughtBy: [
             ui.UI_INTERACTABLE_SCHEMA_ENTRY,
+            ui.UI_BUTTON_SCHEMA_ENTRY,
+            ui.UI_TOGGLE_SCHEMA_ENTRY,
+            ui.UI_SLIDER_SCHEMA_ENTRY,
             ui.UI_SCROLL_SCHEMA_ENTRY,
             ui.UI_FOCUSABLE_SCHEMA_ENTRY,
             ui.UI_FOCUS_SCOPE_SCHEMA_ENTRY,
             ui.UI_SHORTCUT_SCHEMA_ENTRY,
             ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
+            ui.UI_NUMBER_FIELD_SCHEMA_ENTRY,
+            ui.UI_VECTOR_FIELD_SCHEMA_ENTRY,
+            ui.UI_COLOR_FIELD_SCHEMA_ENTRY,
+            ui.UI_DROPDOWN_SCHEMA_ENTRY,
+            ui.UI_POPUP_SCHEMA_ENTRY,
+            ui.UI_MODAL_SCHEMA_ENTRY,
+            ui.UI_TOOLTIP_SCHEMA_ENTRY,
+            ui.UI_HIT_TEST_SCHEMA_ENTRY,
+            ui.UI_LIST_SCHEMA_ENTRY,
+            ui.UI_TREE_VIEW_SCHEMA_ENTRY,
+            ui.UI_DRAGGABLE_SCHEMA_ENTRY,
+            ui.UI_DROP_TARGET_SCHEMA_ENTRY,
+            ui.UI_MENU_SCHEMA_ENTRY,
+            ui.UI_MENU_BAR_SCHEMA_ENTRY,
+            ui.UI_SPLIT_SCHEMA_ENTRY,
+            ui.UI_TABS_SCHEMA_ENTRY,
+            ui.UI_DOCK_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
+    {
+        systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
+        broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_BUTTON_SYSTEMS,
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOGGLE_SYSTEMS,
+        broughtBy: [ui.UI_TOGGLE_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_SLIDER_SYSTEMS,
+        broughtBy: [ui.UI_SLIDER_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_NUMBER_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_NUMBER_FIELD_SCHEMA_ENTRY, ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_VECTOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_POPUP_SYSTEMS,
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_COLOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DROPDOWN_SYSTEMS,
+        broughtBy: [ui.UI_DROPDOWN_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_MODAL_SYSTEMS,
+        broughtBy: [ui.UI_MODAL_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOOLTIP_SYSTEMS,
+        broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_LIST_SYSTEMS,
+        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TREE_VIEW_SYSTEMS,
+        broughtBy: [ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DRAG_DROP_SYSTEMS,
+        broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_MENU_SYSTEMS,
+        broughtBy: [ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_SPLIT_SYSTEMS,
+        broughtBy: [ui.UI_SPLIT_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TABS_SYSTEMS,
+        broughtBy: [ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DOCK_SYSTEMS,
+        broughtBy: [ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,
         broughtBy: [
@@ -177,6 +284,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             audio.AUDIO_MIXER_SCHEMA_ENTRY,
         ],
     },
+];
+
+const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
+    {exports: [ui.openUiContextMenu], brings: ui.UI_MENU_SCHEMA_ENTRY},
 ];
 
 const NAMED_BY_CODE = true;
@@ -272,6 +383,14 @@ function catalogImageDecoder(decoder: ImageDecoderEntry): CatalogImageDecoder {
 export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     ...ENGINE_SCHEMAS.map(entry => catalogSchemaOnce(ENGINE_SCHEMA_MODULES, entry, NAMED_BY_CODE)),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TREE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MENU_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_COLOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_SPLIT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TABS_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DOCK_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
@@ -296,6 +415,15 @@ export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RUL
 export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
     return catalogSystemListsBySystems.get(systems);
 }
+
+const CODE_EXPORT_LABEL = "a code export that brings a schema";
+
+function catalogCodeExports(rule: CodeExportRule): CatalogCodeExport[] {
+    const brings = engineSchemaNameOf(rule.brings, CODE_EXPORT_LABEL);
+    return rule.exports.map(value => ({source: sourceExportOf(ENGINE_SCHEMA_MODULES, value, CODE_EXPORT_LABEL), brings}));
+}
+
+export const ENGINE_CODE_EXPORTS: readonly CatalogCodeExport[] = CODE_EXPORT_RULES.flatMap(catalogCodeExports);
 
 export const BACKEND_SCHEMA_CATALOG: readonly CatalogSchema[] = EVERY_BACKEND_SCHEMA.map(entry => catalogSchemaOnce(BACKEND_SCHEMA_MODULES, entry, NAMED_BY_CODE));
 

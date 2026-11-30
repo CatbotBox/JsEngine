@@ -5,7 +5,7 @@ import type {StructFieldType} from "./fieldSchema";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {PREFAB_ASSET_TYPE} from "./prefabAssetType";
 import type {FileSource} from "../platform/platform";
-import type {SceneAssetLoader} from "./sceneAssets";
+import type {SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
 import type {SceneJsonObject} from "./sceneDocument";
 
 export {MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, PREFAB_FILE_SUFFIX, SHADER_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME} from "./fieldSchema";
@@ -39,6 +39,8 @@ export interface AssetType<A = unknown> {
     load(path: string, loader: SceneAssetLoader): A;
 
     pathOf(value: A): string | undefined;
+
+    referencedAssets?(path: string, files: FileSource): readonly SceneAssetReference[];
 }
 
 export const ENGINE_ASSET_TYPES: readonly AssetType[] = [

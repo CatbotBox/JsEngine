@@ -14,7 +14,7 @@ import type {SmokeInputEvent} from "./smokeInput";
 import type {SmokeClock, SmokePage} from "./smokeUi";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
 import {boundsOfDockWindowFeatures, clampedScreenBounds, DOCK_WINDOW_BACKGROUND, DOCK_WINDOW_URL, isDockWindowName} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {EDITOR_VIEWPORT_HOOK, hookSelector} from "../project/editorUiHooks";
 import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnPixelsIn, pixelHashIn, scaledRect} from "./capturedViews";
 import type {CapturedRect} from "./capturedViews";
@@ -456,7 +456,7 @@ function handleZoomShortcuts(window: BrowserWindow): void {
     });
 }
 
-function visibleDockWindowBounds(features: string): Partial<ScreenBounds> {
+function visibleDockWindowBounds(features: string): Partial<DockBounds> {
     const requested = boundsOfDockWindowFeatures(features);
     return requested === undefined ? {} : clampedScreenBounds(requested, screen.getDisplayMatching(requested).workArea);
 }

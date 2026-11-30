@@ -1,4 +1,5 @@
 import {System} from "../../engine/core";
+import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
@@ -39,6 +40,7 @@ const PRIORITY_AFTER_HUD_TEXT = 101;
 const UI_DEPTH = -Infinity;
 const CELLS_PER_UI_UNIT = 1;
 const SPACE_CODE_POINT = 0x20;
+const SQUARE_CORNER_RADIUS = 0;
 
 export const CELL_UI_SCALE_RULE: UiScaleRule = {
     effectiveScale: () => CELLS_PER_UI_UNIT,
@@ -57,12 +59,13 @@ interface BoxGlyphs {
 
 const SINGLE_BOX_GLYPHS: BoxGlyphs = {horizontal: 0x2500, vertical: 0x2502, topLeft: 0x250C, topRight: 0x2510, bottomLeft: 0x2514, bottomRight: 0x2518};
 const DOUBLE_BOX_GLYPHS: BoxGlyphs = {horizontal: 0x2550, vertical: 0x2551, topLeft: 0x2554, topRight: 0x2557, bottomLeft: 0x255A, bottomRight: 0x255D};
+const ROUNDED_BOX_GLYPHS: BoxGlyphs = {horizontal: 0x2500, vertical: 0x2502, topLeft: 0x256D, topRight: 0x256E, bottomLeft: 0x2570, bottomRight: 0x256F};
 const THICK_BOX_GLYPHS: BoxGlyphs = {horizontal: 0x2501, vertical: 0x2503, topLeft: 0x250F, topRight: 0x2513, bottomLeft: 0x2517, bottomRight: 0x251B};
 
-function boxGlyphsOf(border: number): BoxGlyphs | undefined {
+function boxGlyphsOf(border: number, cornerRadius: number): BoxGlyphs | undefined {
     switch (border) {
         case UI_BORDER_SINGLE:
-            return SINGLE_BOX_GLYPHS;
+            return cornerRadius > SQUARE_CORNER_RADIUS ? ROUNDED_BOX_GLYPHS : SINGLE_BOX_GLYPHS;
         case UI_BORDER_DOUBLE:
             return DOUBLE_BOX_GLYPHS;
         case UI_BORDER_THICK:
@@ -99,7 +102,7 @@ export class UiCellPassSystem extends System {
     onUpdate() {
         const grid = this.world.resources.tryGet(CellGrid);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (grid === undefined || list === undefined) return;
+        if (grid === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         const screen = grid.screenBuffer;
         const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
         this._images.beginFrame();
@@ -124,7 +127,7 @@ export class UiCellPassSystem extends System {
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unit, unit);
             if (kind === UI_DRAW_CARET) this.drawCaret(screen, rect.left, rect.top, color);
             else if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
-            else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command]), color);
+            else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command], list.cornerRadii[command]), color);
         }
     }
 

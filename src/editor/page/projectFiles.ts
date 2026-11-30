@@ -1,10 +1,12 @@
+import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimationFile";
+import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFile";
 import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
 
-export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "audio" | "code" | "other";
+export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "spriteAnimation" | "textAnimation" | "audio" | "code" | "other";
 
 export interface ProjectFolder {
     readonly path: string;
@@ -24,6 +26,8 @@ export const PROJECT_FILE_KIND_TITLES: Readonly<Record<ProjectFileKind, string>>
     mesh: "Mesh",
     image: "Image",
     pattern: "Sprite Pattern",
+    spriteAnimation: "Sprite Animation",
+    textAnimation: "Text Animation",
     audio: "Audio Clip",
     code: "Code",
     other: "File",
@@ -40,7 +44,14 @@ const FIRST_DUPLICATE_SUFFIX = 1;
 const DUPLICATE_SEPARATOR = " ";
 const MESH_EXTENSIONS: readonly string[] = [".obj"];
 const IMAGE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".ppm"];
-const COMPOUND_EXTENSIONS: readonly string[] = [SCENE_EXTENSION, PREFAB_EXTENSION, DATA_ASSET_FILE_SUFFIX, SPRITE_PATTERN_FILE_SUFFIX];
+const COMPOUND_EXTENSIONS: readonly string[] = [
+    SCENE_EXTENSION,
+    PREFAB_EXTENSION,
+    DATA_ASSET_FILE_SUFFIX,
+    SPRITE_PATTERN_FILE_SUFFIX,
+    SPRITE_ANIMATION_FILE_SUFFIX,
+    TEXT_ANIMATION_FILE_SUFFIX,
+];
 
 export function normalizeProjectPath(path: string): string {
     return path.replace(BACKSLASH, PATH_SEPARATOR).replace(LEADING_DOT_SLASH, "").replace(REPEATED_SLASHES, PATH_SEPARATOR).replace(EDGE_SLASHES, "");
@@ -52,6 +63,8 @@ export function projectFileKind(path: string): ProjectFileKind {
     if (lower.endsWith(PREFAB_EXTENSION)) return "prefab";
     if (lower.endsWith(DATA_ASSET_FILE_SUFFIX)) return "dataAsset";
     if (lower.endsWith(SPRITE_PATTERN_FILE_SUFFIX)) return "pattern";
+    if (lower.endsWith(SPRITE_ANIMATION_FILE_SUFFIX)) return "spriteAnimation";
+    if (lower.endsWith(TEXT_ANIMATION_FILE_SUFFIX)) return "textAnimation";
     if (MESH_EXTENSIONS.some(extension => lower.endsWith(extension))) return "mesh";
     if (IMAGE_EXTENSIONS.some(extension => lower.endsWith(extension))) return "image";
     if (AUDIO_CLIP_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return "audio";

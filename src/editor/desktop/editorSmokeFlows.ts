@@ -1,5 +1,9 @@
 import {join} from "path";
 import {
+    ANIMATION_CLIP_CHOICE_HOOK,
+    ANIMATION_CLIP_HOOK,
+    ANIMATION_PLAYBACK_HOOK,
+    ANIMATION_PREVIEW_HOOK,
     AUDIO_CLIP_PANE_HOOK,
     AUDIO_COUNTS_HOOK,
     AUDIO_PRELOAD_HOOK,
@@ -56,15 +60,19 @@ import {
     START_ACTION_HOOK,
     START_MESSAGE_ACTION_HOOK,
     SUBMENU_HOOK,
-    MAIN_DOCK_WINDOW,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
 import type {AudioCounts, AudioPreviewState, EditorMenuId, ModalKind, SceneInfoSource} from "../project/editorUiHooks";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {DockPanelId, SceneViewId} from "../project/dockPanelIds";
 import {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
+import {MAIN_DOCK_WINDOW} from "../../engine/ui/dock/dockLayout";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
+import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
+import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import type {SmokeFlow, SmokeHost, SmokeViewport, SmokeWindowPage} from "./smokeFlows";
 import type {SmokeModifier} from "./smokeInput";
 import {SmokeFailure} from "./smokeUi";
@@ -193,6 +201,7 @@ const COMMANDS = {
     createDataAsset: "assets.createDataAsset",
     createScript: "assets.createScript",
     openAsset: "assets.open",
+    importAseprite: "assets.importAseprite",
 } as const;
 const PATH_SEPARATORS = /[\\/]+/g;
 const NORMALIZED_SEPARATOR = "/";
@@ -234,7 +243,7 @@ const SCRIPT_EXTENSION = ".ts";
 const ENABLED_NUMBER_FIELD = `${hookSelector(FIELD_INPUT_HOOK, "number")}:not(:disabled)`;
 const MAIN_DOCK = hookSelector(DOCK_WINDOW_HOOK, MAIN_DOCK_WINDOW);
 const FLOATING_DOCK = `${hookSelector(DOCK_WINDOW_HOOK)}:not(${MAIN_DOCK})`;
-const MOVED_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 460, height: 340};
+const MOVED_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 460, height: 340};
 const CONSOLE_WARNINGS = `${hookSelector(DOCK_PANEL_HOOK, "console")} ${hookSelector(CONSOLE_ENTRY_HOOK, "warn")}`;
 const POPUP_BLOCKED_TEXT = "could not open";
 const BLOCKED_OPEN_PROPERTY = "__smokeUnblockedOpen";
@@ -295,14 +304,14 @@ function viewportFitScript(id: string): string {
 })()`;
 }
 
-const LANDSCAPE_FLOATING_BOUNDS: ScreenBounds = {x: 40, y: 40, width: 1280, height: 720};
+const LANDSCAPE_FLOATING_BOUNDS: DockBounds = {x: 40, y: 40, width: 1280, height: 720};
 const MIN_CANVAS_FILL = 0.9;
 const CANVAS_FIT_TOLERANCE_PX = 1;
 const PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE, {command: "entity.createMesh", name: "Mesh"}];
 const ORTHOGRAPHIC_PICKABLE_TEMPLATES: readonly TemplateCommand[] = [SPRITE_TEMPLATE];
 const ORTHOGRAPHIC_CAMERA_PREFIX = "2d ";
 const SETTLE_SCRIPT = pauseScript(SCENE_CAMERA_SETTLE_MS);
-const OFFSCREEN_FLOATING_BOUNDS: ScreenBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
+const OFFSCREEN_FLOATING_BOUNDS: DockBounds = {x: -20_000, y: -20_000, width: 640, height: 400};
 const FLOATING_SCENE_FRAMES_SCRIPT = `(() => {
     const frames = document.querySelector(${JSON.stringify(FLOATING_SCENE_OVERLAY)})?.getAttribute(${JSON.stringify(SCENE_FRAMES_HOOK)});
     return frames === null || frames === undefined ? null : Number(frames);
@@ -320,6 +329,100 @@ const RESUMED_FRAMES = 3;
 const SECOND_SCENE_VIEW: SceneViewId = "scene:2";
 const PAN_DRAG_END: SmokeElementPoint = {x: 0.7, y: 0.65};
 const CAMERA_STORE_SETTLE_MS = 600;
+const ANIMATION_SHEET_FILE = "SmokeSheet.pattern.json";
+const SPRITE_ANIMATION_FILE = "SmokeSprite.spriteanim.json";
+const TEXT_ANIMATION_FILE = "SmokeText.textanim.json";
+const ANIMATED_SCENE_FILE = "SmokeAnimated.scene.json";
+const ANIMATED_ENTITY_NAME = "SmokeAnimated";
+const ANIMATED_ENTITY_ID = 1;
+const ANIMATION_FRAME_SIZE_PX = 2;
+const LOOPING_CLIP = "walk";
+const ONCE_CLIP = "hit";
+const ADDED_CLIP = "jump";
+const FIRST_TEXT_CLIP = "idle";
+const SECOND_TEXT_CLIP = "wave";
+const FIRST_CLIP_VALUE = "";
+const LOOPING_FRAME_MS = 100;
+const LONG_ONCE_FRAME_MS = 600_000;
+const TEXT_FRAME_MS = 200;
+const TEXT_ROW_SEPARATOR = "\n";
+const RELOADING_GAME_CODE_TEXT = "Reloading the game code";
+const RELOADED_GAME_CODE_TEXT = "Reloaded the game code";
+const GAME_RELOAD_TIMEOUT_MS = 120_000;
+const RELOAD_QUIET_MS = 3_000;
+const NOT_FOUND = -1;
+const ANIMATION_SHEET_TEXT = JSON.stringify({
+    format: SPRITE_PATTERN_FILE_FORMAT,
+    version: SPRITE_PATTERN_FILE_VERSION,
+    rows: ["rrgg", "rrgg"],
+    palette: [{char: "r", rgb: "#ff0000"}, {char: "g", rgb: "#00ff00"}],
+});
+const SPRITE_ANIMATION_CLIPS: readonly object[] = [
+    {name: LOOPING_CLIP, frames: [0, 1], frameMs: LOOPING_FRAME_MS, loop: "Loop"},
+    {name: ONCE_CLIP, frames: [1, 0], frameDurationsMs: [LONG_ONCE_FRAME_MS, LONG_ONCE_FRAME_MS], loop: "Once", flipX: true},
+];
+const ADDED_SPRITE_ANIMATION_CLIP = {name: ADDED_CLIP, frames: [0], frameMs: LOOPING_FRAME_MS, loop: "Once"};
+const TEXT_ANIMATION_FRAMES: readonly (readonly string[])[] = [["(o)", "/|)"], ["(o/", " | "]];
+const TEXT_ANIMATION_TEXT = JSON.stringify({
+    format: TEXT_ANIMATION_FILE_FORMAT,
+    version: TEXT_ANIMATION_FILE_VERSION,
+    frames: TEXT_ANIMATION_FRAMES,
+    clips: [
+        {name: FIRST_TEXT_CLIP, frames: [0], frameMs: TEXT_FRAME_MS, loop: "Loop"},
+        {name: SECOND_TEXT_CLIP, frames: [0, 1], frameMs: TEXT_FRAME_MS, loop: "PingPong"},
+    ],
+});
+const ANIMATED_SCENE_TEXT = JSON.stringify({
+    format: SCENE_DOCUMENT_FORMAT,
+    version: SCENE_DOCUMENT_VERSION,
+    entities: [{
+        id: ANIMATED_ENTITY_ID,
+        name: ANIMATED_ENTITY_NAME,
+        enabled: true,
+        components: {
+            LocalPosition: {xyz: [0, 0, 0]},
+            Sprite: {image: null, tint: "#ffffff", opacity: 1},
+            SpriteAnimator: {animation: {path: SPRITE_ANIMATION_FILE}, clip: FIRST_CLIP_VALUE, speed: 1, playing: true, timeMs: 0},
+        },
+    }],
+});
+const ASEPRITE_JSON_FILE = "SmokeAseprite.json";
+const ASEPRITE_SHEET_FILE = "SmokeAsepriteSheet.pattern.json";
+const ASEPRITE_ANIMATION_FILE = "SmokeAseprite.spriteanim.json";
+const ASEPRITE_CLIP = "blink";
+const ASEPRITE_FRAME_COUNT = 2;
+const ASEPRITE_FRAME_MS = 150;
+const ASEPRITE_JSON_TEXT = JSON.stringify({
+    frames: Array.from({length: ASEPRITE_FRAME_COUNT}, (_, index) => ({
+        frame: {x: index * ANIMATION_FRAME_SIZE_PX, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        rotated: false,
+        trimmed: false,
+        spriteSourceSize: {x: 0, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        sourceSize: {w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        duration: ASEPRITE_FRAME_MS,
+    })),
+    meta: {
+        app: "https://www.aseprite.org/",
+        image: ASEPRITE_SHEET_FILE,
+        size: {w: ASEPRITE_FRAME_COUNT * ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        frameTags: [{name: ASEPRITE_CLIP, from: 0, to: ASEPRITE_FRAME_COUNT - 1, direction: "pingpong"}],
+    },
+});
+const INSPECTOR_PANEL = hookSelector(DOCK_PANEL_HOOK, "inspector");
+const INSPECTOR_SPRITE_STAGE = `${INSPECTOR_PANEL} canvas${hookSelector(ANIMATION_PREVIEW_HOOK, "sprite")}`;
+const INSPECTOR_TEXT_STAGE = `${INSPECTOR_PANEL} pre${hookSelector(ANIMATION_PREVIEW_HOOK, "text")}`;
+const INSPECTOR_PLAYBACK = `${INSPECTOR_PANEL} ${hookSelector(ANIMATION_PLAYBACK_HOOK)}`;
+const SPRITE_ANIMATOR_CLIP_CHOICE = `${INSPECTOR_PANEL} select${hookSelector(ANIMATION_CLIP_CHOICE_HOOK, "SpriteAnimator")}`;
+const PLAYING_STATE = "playing";
+const PAUSED_STATE = "paused";
+const DISCARD_CHANGES_TITLE = "Don't save";
+const DISCARD_CHANGES_BUTTON = `${hookSelector(MODAL_HOOK, "choice")} button[title=${JSON.stringify(DISCARD_CHANGES_TITLE)}]`;
+const SPRITE_STAGE_SIZE_SCRIPT = `(() => {
+    const canvas = document.querySelector(${JSON.stringify(INSPECTOR_SPRITE_STAGE)});
+    return canvas === null ? null : {width: canvas.width, height: canvas.height};
+})()`;
+const CLIP_CHOICE_VALUES_SCRIPT = `[...(document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)})?.options ?? [])].map(option => option.value)`;
+const CLIP_CHOICE_VALUE_SCRIPT = `document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)})?.value ?? null`;
 
 function pauseScript(ms: number): string {
     return `new Promise(resolve => setTimeout(() => resolve(true), ${ms}))`;
@@ -406,6 +509,14 @@ async function menuCommandEnabled(ui: SmokeUi, menu: EditorMenuId, command: stri
     await openMenu(ui, menu);
     await ui.waitForVisible(popupCommand(command), command);
     return await ui.attribute(popupCommand(command), DISABLED_ATTRIBUTE) === null;
+}
+
+async function waitForMenuCommandEnabled(ui: SmokeUi, menu: EditorMenuId, command: string, description: string): Promise<void> {
+    await ui.waitFor(`${description} to be enabled`, async () => {
+        const enabled = await menuCommandEnabled(ui, menu, command);
+        await closeMenus(ui);
+        return enabled;
+    });
 }
 
 async function showDockTab(ui: SmokeUi, panel: DockPanelId): Promise<void> {
@@ -514,11 +625,11 @@ const dockingFlow: SmokeFlow = {
     },
 };
 
-function sameBounds(a: ScreenBounds | null, b: ScreenBounds): boolean {
+function sameBounds(a: DockBounds | null, b: DockBounds): boolean {
     return a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
-function boundsText(bounds: ScreenBounds | null): string {
+function boundsText(bounds: DockBounds | null): string {
     return bounds === null ? "none" : `${bounds.x},${bounds.y} ${bounds.width}x${bounds.height}`;
 }
 
@@ -571,8 +682,8 @@ async function floatingWindowFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text
     await floatingUi.waitForNone(PALETTE, "the floating window's command palette after Escape");
     floating.setBounds(MOVED_FLOATING_BOUNDS);
     const moved = floating.bounds();
-    let saved: ScreenBounds | null = null;
-    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<ScreenBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
+    let saved: DockBounds | null = null;
+    await ui.waitFor(`the layout to save the moved window at ${boundsText(moved)}`, async () => sameBounds(saved = await ui.read<DockBounds | null>(SAVED_FLOATING_BOUNDS_SCRIPT), moved))
         .catch(error => ui.fail(`${error instanceof Error ? error.message : String(error)}; saved ${boundsText(saved)}`));
     await host.reloadPage();
     await waitForPageState(ui, READY_STATE, PROJECT_OPEN_TIMEOUT_MS);
@@ -658,8 +769,13 @@ async function waitForViewportDrawing(page: SmokeUi, host: SmokeHost, id: string
     return seen!;
 }
 
+async function viewDraws(page: SmokeUi, host: SmokeHost, id: string, floating: boolean): Promise<boolean> {
+    const place = floating ? "its floating window" : "the main window";
+    return await waitForViewportDrawing(page, host, id, floating, `the ${id} view draws in ${place}`, BASELINE_DRAW_TIMEOUT_MS).then(() => true, () => false);
+}
+
 async function drawsInMainWindow(ui: SmokeUi, host: SmokeHost, id: string): Promise<boolean> {
-    return await waitForViewportDrawing(ui, host, id, false, `the ${id} view draws in the main window`, BASELINE_DRAW_TIMEOUT_MS).then(() => true, () => false);
+    return await viewDraws(ui, host, id, false);
 }
 
 function drawnText(viewport: SmokeViewport | undefined): string {
@@ -872,6 +988,11 @@ async function waitForSceneFrames(page: SmokeUi, after: number, description: str
     return seen.frames ?? after;
 }
 
+async function waitForScenePresenting(floatingUi: SmokeUi, description: string): Promise<number> {
+    const first = await waitForSceneFrames(floatingUi, NO_FRAMES, `${description} to report presented frames`);
+    return await waitForSceneFrames(floatingUi, first + RESUMED_FRAMES, `${description} to keep presenting frames`);
+}
+
 async function waitForVisibility(page: SmokeUi, state: DocumentVisibilityState, description: string): Promise<void> {
     await page.waitFor(description, async () => await page.read<string>(VISIBILITY_STATE_SCRIPT) === state);
 }
@@ -918,7 +1039,7 @@ async function floatingViewportsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (t
     ui.expect(host.floatingWindows().length === 0, "a floating window was already open");
     const sceneDraws = await drawsInMainWindow(ui, host, SCENE_VIEW_ID);
     const gameDraws = await drawsInMainWindow(ui, host, GAME_VIEW_ID);
-    if (!sceneDraws) note("the open scene draws nothing in the Scene view, so where the Scene view draws was not checked");
+    if (!sceneDraws) note("the Scene view draws nothing of the open scene (Scene views draw no UI), so where the Scene view draws was not checked");
     if (!gameDraws) note("the Game view draws nothing outside play, so where it draws was checked only while playing");
     await floatFromTabMenu(ui, "game");
     const floating = await onlyFloatingWindow(ui, host, "the Game view's window");
@@ -1061,7 +1182,7 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
         ui.expect(first !== undefined && first.drawnPixels > 0 && first.pixelHash !== panned.pixelHash, "the two Scene views drew the same image");
         note(`Scene ${first?.drawnPixels ?? 0} and Scene (2) ${panned.drawnPixels} drawn pixels after panning Scene (2), and their images differ`);
     } else {
-        note("the open scene draws nothing in the Scene view, so the two views' images were not compared");
+        note("the Scene view draws nothing of the open scene (Scene views draw no UI), so the two views' images were not compared");
     }
     const created = await createPickedEntity(ui, host, {page: ui, overlay: sceneOverlay(SECOND_SCENE_VIEW), view: SECOND_SCENE_VIEW});
     await waitForSceneCamera(ui, FIRST_SCENE_VIEW, firstCamera, "Frame Selected in the second Scene view to leave the first view's camera alone");
@@ -1076,7 +1197,9 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
     const floating = await onlyFloatingWindow(ui, host, "the second Scene view's window");
     const floatingUi = ui.onPage(floating);
     await floatingUi.waitForVisible(`${FLOATING_DOCK} ${dockPanel(SECOND_SCENE_VIEW)}`, "the second Scene view in its floating window");
-    if (sceneDraws) await waitForViewportDrawing(floatingUi, host, SECOND_SCENE_VIEW, true, "the second Scene view to draw in its floating window");
+    await waitForCanvasFill(ui, GAME_VIEW_ID, "the Game canvas to refit the space the second Scene view left");
+    await waitForScenePresenting(floatingUi, "the floated second Scene view");
+    const floatingDraws = sceneDraws && await viewDraws(floatingUi, host, SECOND_SCENE_VIEW, true);
     await waitForSceneCamera(floatingUi, SECOND_SCENE_VIEW, secondCamera, "the floated second Scene view to keep its camera");
     await ui.read<boolean>(pauseScript(CAMERA_STORE_SETTLE_MS));
     await host.reloadPage();
@@ -1086,8 +1209,10 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
     await restoredUi.waitForVisible(`${FLOATING_DOCK} ${dockPanel(SECOND_SCENE_VIEW)}`, "the second Scene view in the reopened floating window");
     await waitForSceneCamera(restoredUi, SECOND_SCENE_VIEW, secondCamera, "the second Scene view to come back with its camera after a reload");
     await waitForSceneCamera(ui, FIRST_SCENE_VIEW, firstCamera, "the first Scene view to come back with its camera after a reload");
-    if (sceneDraws) await waitForViewportDrawing(restoredUi, host, SECOND_SCENE_VIEW, true, "the restored second Scene view to draw");
-    note(`after a reload window ${restored.id} shows Scene (2) at ${secondCamera} and the main window's Scene at ${firstCamera}`);
+    const restoredFrames = await waitForScenePresenting(restoredUi, "the restored second Scene view");
+    if (floatingDraws) await waitForViewportDrawing(restoredUi, host, SECOND_SCENE_VIEW, true, "the restored second Scene view to draw");
+    const restoredDrawing = floatingDraws ? "" : ` (it presented ${restoredFrames} frames; its camera sees nothing of the open scene in that window, so its pixels were not checked)`;
+    note(`after a reload window ${restored.id} shows Scene (2) at ${secondCamera} and the main window's Scene at ${firstCamera}${restoredDrawing}`);
     await restoredUi.click(`${dockTab(SECOND_SCENE_VIEW)} ${hookSelector(DOCK_TAB_CLOSE_HOOK)}`, "the second Scene view's close button");
     await noFloatingWindows(ui, host, "the floating window to close with its only Scene view");
     await ui.waitForNone(dockTab(SECOND_SCENE_VIEW), "the second Scene view's tab after closing it");
@@ -1507,6 +1632,136 @@ const buildWindowFlow: SmokeFlow = {
     },
 };
 
+function spriteAnimationText(clips: readonly object[]): string {
+    return JSON.stringify({
+        format: SPRITE_ANIMATION_FILE_FORMAT,
+        version: SPRITE_ANIMATION_FILE_VERSION,
+        source: {sheet: ANIMATION_SHEET_FILE, frameWidth: ANIMATION_FRAME_SIZE_PX, frameHeight: ANIMATION_FRAME_SIZE_PX},
+        clips,
+    });
+}
+
+function lastIndexMatching(texts: readonly string[], text: string): number {
+    return texts.findLastIndex(entry => entry.includes(text));
+}
+
+async function waitForSettledReload(ui: SmokeUi, consoleEntries: string): Promise<void> {
+    let lastStart = NOT_FOUND;
+    let quietSinceMs = 0;
+    await ui.waitFor("the game code to reload with the animation systems the new scene brings, and no further reload to start", async () => {
+        const texts = await ui.texts(consoleEntries);
+        const start = lastIndexMatching(texts, RELOADING_GAME_CODE_TEXT);
+        const nowMs = await ui.read<number>(PAGE_CLOCK_SCRIPT);
+        if (start === NOT_FOUND || lastIndexMatching(texts, RELOADED_GAME_CODE_TEXT) < start) return false;
+        if (start !== lastStart) {
+            lastStart = start;
+            quietSinceMs = nowMs;
+            return false;
+        }
+        return nowMs - quietSinceMs >= RELOAD_QUIET_MS;
+    }, GAME_RELOAD_TIMEOUT_MS);
+}
+
+function inspectorClipRow(name: string): string {
+    return `${INSPECTOR_PANEL} ${hookSelector(ANIMATION_CLIP_HOOK, name)}`;
+}
+
+function chooseClipScript(name: string): string {
+    return `(() => {
+        const select = document.querySelector(${JSON.stringify(SPRITE_ANIMATOR_CLIP_CHOICE)});
+        if (select === null) return false;
+        select.value = ${JSON.stringify(name)};
+        select.dispatchEvent(new Event("change", {bubbles: true}));
+        return true;
+    })()`;
+}
+
+function sameValues(seen: readonly string[], expected: readonly string[]): boolean {
+    return seen.length === expected.length && seen.every((value, index) => value === expected[index]);
+}
+
+async function waitForClipChoices(ui: SmokeUi, expected: readonly string[], description: string): Promise<void> {
+    let seen: string[] = [];
+    await ui.waitFor(`${description} to list ${JSON.stringify(expected)}`, async () => sameValues(seen = await ui.read<string[]>(CLIP_CHOICE_VALUES_SCRIPT), expected)).catch(error => {
+        throw new SmokeFailure(`${error instanceof Error ? error.message : String(error)}; saw ${JSON.stringify(seen)}`);
+    });
+}
+
+async function waitForClipChoice(ui: SmokeUi, expected: string, description: string): Promise<void> {
+    let seen: string | null = null;
+    await ui.waitFor(`${description} to show ${JSON.stringify(expected)}`, async () => (seen = await ui.read<string | null>(CLIP_CHOICE_VALUE_SCRIPT)) === expected).catch(error => {
+        throw new SmokeFailure(`${error instanceof Error ? error.message : String(error)}; saw ${JSON.stringify(seen)}`);
+    });
+}
+
+async function togglePlayback(ui: SmokeUi): Promise<void> {
+    const before = await ui.attribute(INSPECTOR_PLAYBACK, ANIMATION_PLAYBACK_HOOK);
+    ui.expect(before === PLAYING_STATE || before === PAUSED_STATE, `the playback button says ${String(before)}`);
+    const after = before === PLAYING_STATE ? PAUSED_STATE : PLAYING_STATE;
+    await ui.click(INSPECTOR_PLAYBACK, "the animation preview's playback button");
+    await ui.waitForAttribute(INSPECTOR_PLAYBACK, ANIMATION_PLAYBACK_HOOK, after, "the animation preview's playback button");
+}
+
+async function previewAnimationFiles(ui: SmokeUi): Promise<void> {
+    await showDockTab(ui, "project");
+    await ui.click(projectItem(SPRITE_ANIMATION_FILE), SPRITE_ANIMATION_FILE);
+    await ui.waitForVisible(INSPECTOR_SPRITE_STAGE, "the sprite animation preview in the inspector");
+    await ui.waitForVisible(inspectorClipRow(LOOPING_CLIP), `the ${LOOPING_CLIP} clip row`);
+    await ui.waitForVisible(inspectorClipRow(ONCE_CLIP), `the ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(LOOPING_CLIP), ARIA_SELECTED, TRUE_TEXT, `the first clip row, ${LOOPING_CLIP},`);
+    const size = await ui.read<{width: number, height: number} | null>(SPRITE_STAGE_SIZE_SCRIPT);
+    ui.expect(size !== null && size.width === ANIMATION_FRAME_SIZE_PX && size.height === ANIMATION_FRAME_SIZE_PX, `the sprite preview canvas is ${JSON.stringify(size)}, not one ${ANIMATION_FRAME_SIZE_PX}x${ANIMATION_FRAME_SIZE_PX} frame`);
+    await ui.click(inspectorClipRow(ONCE_CLIP), `the ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(ONCE_CLIP), ARIA_SELECTED, TRUE_TEXT, `the clicked ${ONCE_CLIP} clip row`);
+    await ui.waitForAttribute(inspectorClipRow(LOOPING_CLIP), ARIA_SELECTED, FALSE_TEXT, `the ${LOOPING_CLIP} clip row after choosing ${ONCE_CLIP}`);
+    await togglePlayback(ui);
+    await togglePlayback(ui);
+    await ui.click(projectItem(TEXT_ANIMATION_FILE), TEXT_ANIMATION_FILE);
+    await ui.waitForVisible(INSPECTOR_TEXT_STAGE, "the text animation preview in the inspector");
+    await ui.waitForVisible(inspectorClipRow(FIRST_TEXT_CLIP), `the ${FIRST_TEXT_CLIP} clip row`);
+    await ui.waitForVisible(inspectorClipRow(SECOND_TEXT_CLIP), `the ${SECOND_TEXT_CLIP} clip row`);
+    const firstFrame = TEXT_ANIMATION_FRAMES[0].join(TEXT_ROW_SEPARATOR).trim();
+    await ui.waitFor(`the text preview to show the first frame ${JSON.stringify(firstFrame)}`, async () => await ui.text(INSPECTOR_TEXT_STAGE) === firstFrame);
+}
+
+async function closeSceneTabDiscarding(ui: SmokeUi, key: string, tabsAfter: number): Promise<void> {
+    await ui.click(`${sceneTab(key)} ${hookSelector(SCENE_TAB_CLOSE_HOOK)}`, `the ${key} tab's close button`);
+    await ui.waitFor(`the ${key} tab to close or ask to save`, async () => await ui.visibleCount(SCENE_TABS) === tabsAfter || await ui.isVisible(DISCARD_CHANGES_BUTTON));
+    if (await ui.isVisible(DISCARD_CHANGES_BUTTON)) await ui.click(DISCARD_CHANGES_BUTTON, DISCARD_CHANGES_TITLE);
+    await ui.waitForCount(SCENE_TABS, tabsAfter, "scene tabs after closing the animated scene");
+}
+
+async function chooseAnimatorClip(ui: SmokeUi, host: SmokeHost, folder: string): Promise<void> {
+    const tabsBefore = await ui.visibleCount(SCENE_TABS);
+    const firstKey = await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK);
+    await showDockTab(ui, "project");
+    await ui.rightClick(projectItem(ANIMATED_SCENE_FILE), ANIMATED_SCENE_FILE);
+    await ui.click(popupCommand(COMMANDS.openAsset), "Open in the scene's context menu");
+    await ui.waitForCount(SCENE_TABS, tabsBefore + 1, "scene tabs after opening the animated scene");
+    await ui.waitFor("the animated scene's tab to be active", async () => await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK) !== firstKey);
+    const sceneKey = await ui.attribute(ACTIVE_SCENE_TAB, SCENE_TAB_HOOK);
+    if (sceneKey === null) ui.fail("no scene tab is active after opening the animated scene");
+    await ui.waitForCount(ENTITY_ROWS, 1, "entity rows of the animated scene");
+    await ui.click(ENTITY_ROWS, ANIMATED_ENTITY_NAME);
+    await ui.waitFor(`${ANIMATED_ENTITY_NAME} to be selected`, async () => (await ui.texts(SELECTED_ENTITY_ROWS)).includes(ANIMATED_ENTITY_NAME));
+    await ui.waitForVisible(SPRITE_ANIMATOR_CLIP_CHOICE, "the SpriteAnimator clip dropdown");
+    await waitForClipChoices(ui, [FIRST_CLIP_VALUE, LOOPING_CLIP, ONCE_CLIP], "the SpriteAnimator clip dropdown");
+    await waitForClipChoice(ui, FIRST_CLIP_VALUE, "the SpriteAnimator clip dropdown");
+    ui.expect(await ui.read<boolean>(chooseClipScript(ONCE_CLIP)), "the SpriteAnimator clip dropdown went away before a clip was chosen");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after choosing a clip");
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.undo, "Undo after choosing a clip");
+    await runFromMenu(ui, "edit", COMMANDS.undo);
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.redo, "Redo after undoing the clip choice");
+    await waitForClipChoice(ui, FIRST_CLIP_VALUE, "the SpriteAnimator clip dropdown after Undo");
+    await runFromMenu(ui, "edit", COMMANDS.redo);
+    await waitForMenuCommandEnabled(ui, "edit", COMMANDS.undo, "Undo after redoing the clip choice");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after Redo");
+    await host.writeFile(join(folder, SPRITE_ANIMATION_FILE), spriteAnimationText([...SPRITE_ANIMATION_CLIPS, ADDED_SPRITE_ANIMATION_CLIP]));
+    await waitForClipChoices(ui, [FIRST_CLIP_VALUE, LOOPING_CLIP, ONCE_CLIP, ADDED_CLIP], "the SpriteAnimator clip dropdown after the file gained a clip");
+    await waitForClipChoice(ui, ONCE_CLIP, "the SpriteAnimator clip dropdown after the file gained a clip");
+    await closeSceneTabDiscarding(ui, sceneKey, tabsBefore);
+}
+
 function projectFlows(): SmokeFlow[] {
     let project: SmokeProject | undefined;
     const created = (): SmokeProject => {
@@ -1603,6 +1858,46 @@ function projectFlows(): SmokeFlow[] {
             await ui.waitForNone(stack, "the collapsed stack trace");
         },
     };
+    const animationAssets: SmokeFlow = {
+        name: "animationAssets",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            const entries = `${dockPanel("console")} ${hookSelector(CONSOLE_ENTRY_HOOK)}`;
+            await showDockTab(ui, "console");
+            await ui.click(`${dockPanel("console")} ${hookSelector(CONSOLE_ACTION_HOOK, "clear")}`, "the console's Clear button");
+            await ui.waitForCount(entries, 0, "console entries after Clear");
+            await host.writeFile(join(folder, ANIMATION_SHEET_FILE), ANIMATION_SHEET_TEXT);
+            await host.writeFile(join(folder, SPRITE_ANIMATION_FILE), spriteAnimationText(SPRITE_ANIMATION_CLIPS));
+            await host.writeFile(join(folder, TEXT_ANIMATION_FILE), TEXT_ANIMATION_TEXT);
+            await host.writeFile(join(folder, ANIMATED_SCENE_FILE), ANIMATED_SCENE_TEXT);
+            await waitForSettledReload(ui, entries);
+            await showDockTab(ui, "project");
+            for (const file of [SPRITE_ANIMATION_FILE, TEXT_ANIMATION_FILE, ANIMATED_SCENE_FILE]) await ui.waitForVisible(projectItem(file), `${file} in the Project panel`);
+            await previewAnimationFiles(ui);
+            await chooseAnimatorClip(ui, host, folder);
+        },
+    };
+    const asepriteImport: SmokeFlow = {
+        name: "asepriteImport",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            await host.writeFile(join(folder, ASEPRITE_SHEET_FILE), ANIMATION_SHEET_TEXT);
+            await host.writeFile(join(folder, ASEPRITE_JSON_FILE), ASEPRITE_JSON_TEXT);
+            await showDockTab(ui, "project");
+            await ui.waitForVisible(projectItem(ASEPRITE_JSON_FILE), `${ASEPRITE_JSON_FILE} in the Project panel`);
+            await ui.rightClick(projectItem(ASEPRITE_JSON_FILE), ASEPRITE_JSON_FILE);
+            await ui.click(popupCommand(COMMANDS.importAseprite), "Import Aseprite Animation in the JSON's context menu");
+            await ui.waitForNone(POPUP, "the popup menu");
+            await ui.waitForAttribute(projectItem(ASEPRITE_ANIMATION_FILE), ARIA_SELECTED, TRUE_TEXT, `the imported ${ASEPRITE_ANIMATION_FILE} in the Project panel`);
+            ui.expect(await host.fileExists(join(folder, ASEPRITE_ANIMATION_FILE)), `${ASEPRITE_ANIMATION_FILE} was not written to ${folder}`);
+            await ui.waitForVisible(INSPECTOR_SPRITE_STAGE, "the imported animation's preview in the inspector");
+            await ui.waitForVisible(inspectorClipRow(ASEPRITE_CLIP), `the imported ${ASEPRITE_CLIP} clip row`);
+        },
+    };
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -1621,7 +1916,7 @@ function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, openProject];
 }
 
 export function editorSmokeFlows(): SmokeFlow[] {

@@ -302,6 +302,7 @@ export class ComponentSchemaRegistry implements FieldTypeResolver {
         if (!isLoader) throw new Error(`${label} needs isAsset, load and pathOf functions`);
         const editableStruct = type.inline?.editableStruct;
         if (editableStruct !== undefined && typeof editableStruct !== "function") throw new Error(`${label} has an inline editableStruct that is not a function`);
+        if (type.referencedAssets !== undefined && typeof type.referencedAssets !== "function") throw new Error(`${label} has a referencedAssets that is not a function`);
         if (this._assetTypes.has(name)) throw new Error(`${label} is already registered`);
         this._assetTypes.set(name, type as AssetType);
     }

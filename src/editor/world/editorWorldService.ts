@@ -1,10 +1,11 @@
-import {EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
+import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
+import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {Entity, RequestedQuitHandling, Resource, System, SystemCtor, World, WorldStoppedEvent} from "../../engine/core";
 import {timerFrameScheduler} from "../../engine/platform";
 import type {FrameCallback, FrameScheduler} from "../../engine/platform";
-import {errorFramesOf} from "../../engine/debugging/errorStack";
+import {adoptStackFrames, errorFramesOf} from "../../engine/debugging/errorStack";
 import {
     applySceneInPlace,
     DataAssets,
@@ -87,6 +88,7 @@ import type {SceneViewPresenter} from "./editorViews";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
+import {EditorErrorReporter, errorText} from "./editorErrorReporter";
 import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} from "./editorSnapshots";
 import {
     assignResourceField,
@@ -126,6 +128,7 @@ const NO_GAMEPLAY_SYSTEMS: readonly SystemCtor<System>[] = [];
 const QUIT_HANDLED_BY_EDITOR: RequestedQuitHandling = "handled";
 const QUIT_LEFT_TO_APP: RequestedQuitHandling = "proceed";
 const GAME_CAMERA_ASSUMED_PRESENT = true;
+const WORLD_STOPS_ON_SYSTEM_ERRORS: SystemErrorHandler | undefined = undefined;
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -133,10 +136,6 @@ export function editorSceneManager(world: World, registry: ComponentSchemaRegist
 
 function warnDataAssetSchemaChanges(report: DataAssetSchemaChanges): void {
     for (const change of report.changes) console.warn(`Data asset ${report.path}: ${describeSchemaChange(change)}`);
-}
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function failureMessage(requestId: number, text: string, cause: unknown): EditorFailureMessage {
@@ -175,6 +174,7 @@ export class EditorWorldService {
     private readonly views: EditorViews;
     private readonly prefabs: PrefabLibrary;
     private readonly consoleForwarder: ConsoleForwarder;
+    private readonly errorReporter = new EditorErrorReporter();
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
 
@@ -231,6 +231,7 @@ export class EditorWorldService {
         this.world.pause();
         this.gate.suspend();
         this.world.onStopped.add(this.onWorldStopped);
+        this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
         this.reportDataAssetSchemaChanges();
         this.views.apply();
@@ -242,11 +243,16 @@ export class EditorWorldService {
         this.attached = false;
         this.stopLoop();
         this.world.onStopped.remove(this.onWorldStopped);
+        this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
         this.views.dispose();
         this.world.pause();
         this.gate.resume();
+    }
+
+    private setSystemErrorHandler(handlerOrUndefined: SystemErrorHandler | undefined): void {
+        if (this.world instanceof DebugWorld) this.world.systemErrorHandler = handlerOrUndefined;
     }
 
     public handleRequestedQuit(): RequestedQuitHandling {
@@ -745,8 +751,7 @@ export class EditorWorldService {
         try {
             this.world.step();
         } catch (error) {
-            this.worldStopped(error);
-            throw new Error(`The step failed and the world stopped: ${errorText(error)}`);
+            throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), errorFramesOf(error));
         } finally {
             this.stepping = false;
             this.gate.suspend();
@@ -813,9 +818,10 @@ export class EditorWorldService {
     private runFrame(onFrame: FrameCallback, frameTimeMs: number): void {
         try {
             onFrame(frameTimeMs);
+            this.errorReporter.frameCompleted();
         } catch (error) {
-            console.error(`Editor: a ${this._mode} frame failed, so the editor stopped running the world: ${errorText(error)}`);
-            this.worldStopped(error);
+            this.errorReporter.frameFailed(this._mode, error);
+            if (this.attached && this.stoppedError === undefined) this.startLoop();
         }
         this.reportFirstFrame();
     }

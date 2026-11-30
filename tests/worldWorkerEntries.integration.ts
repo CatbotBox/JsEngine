@@ -20,7 +20,7 @@ import {projectAssetManifestPath} from "../src/hosts/web/webProjectAssets";
 import type {AssetManifestFile, ProjectAssetManifest} from "../src/hosts/web/webProjectAssets";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../src/toolchain/build/projectAssets";
 import {projectSlug, WEB_PROJECT_DIRECTORY, webBundleFile, webWorkerBundle, webWorkerMainFile} from "../src/toolchain/projectLayout";
-import {DEMO_3D_CONFIG_FILE} from "../demo/3d/modelCatalog";
+import {DEMO_3D_CONFIG_FILE} from "../demo/3d/scripts/modelCatalog";
 
 const ROOT = resolve(__dirname, "..");
 const SHIM = join(ROOT, "tests", "worldWorkerShim.ts");

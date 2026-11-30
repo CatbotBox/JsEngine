@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./index.ts",
+    "./animation": "./animation/index.ts",
     "./assets": "./assets/index.ts",
     "./audio": "./audio/index.ts",
     "./cameraControllers/2d": "./cameraControllers/2d/index.ts",

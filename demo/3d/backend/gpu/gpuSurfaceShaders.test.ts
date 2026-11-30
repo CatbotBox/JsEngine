@@ -8,7 +8,7 @@ import {MemoryPixelPresenter, PixelPresenterResource} from "@jsengine/backends/p
 import {GpuCanvasPixelPresenter, GpuDeviceResource, GpuFrame, GpuMeshPassSystem, SURFACE_FUNCTION_SIGNATURE} from "@jsengine/backends/gpu";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "@jsengine/backends/gpu/testing";
 import type {FakeRenderPass} from "@jsengine/backends/gpu/testing";
-import {Demo3dConfig, SurfaceShaderChoice} from "../../config";
+import {Demo3dConfig, SurfaceShaderChoice} from "../../scripts/config";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";

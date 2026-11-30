@@ -106,3 +106,5 @@ bench/*.out.txt
 release
 
 .jsengine/
+
+demo/*/generated/

@@ -1,0 +1,10 @@
+{
+  "name": "Widgets gallery",
+  "startScene": "scenes/gallery.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    }
+  ]
+}

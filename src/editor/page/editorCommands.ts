@@ -1,6 +1,8 @@
 import type {Entity} from "../../engine/core";
+import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
+import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "./editorTools";
@@ -14,7 +16,6 @@ import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "./gameViewOptions";
 import type {GameViewOption} from "./gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
 import type {ImageFieldTarget} from "./imageExtraction";
-import {UNPARENT_TARGET} from "./hierarchyDrop";
 import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
 import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
@@ -167,6 +168,7 @@ export interface AssetCommands {
     readonly rename: Command<string>;
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
+    readonly importAseprite: Command<string | undefined>;
 }
 
 export interface EntityCommands {
@@ -638,6 +640,17 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             labelFor: paths => paths.length > 1 ? `Delete ${paths.length} items` : "Delete",
             disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
             run: paths => void mounted().project.remove(paths),
+        }),
+        importAseprite: registry.addTargeted<string | undefined>({
+            id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
+            target: () => {
+                const selected = selectedPaths();
+                return selected[selected.length - 1];
+            },
+            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
+            run: path => {
+                if (path !== undefined) void mounted().project.importAsepriteAnimation(path);
+            },
         }),
     };
 
