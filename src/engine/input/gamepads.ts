@@ -3,6 +3,7 @@ import {asFloat32Array} from "../math/types/vec";
 import type {Vec2} from "../math/types/vec";
 import type {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import type {GamepadButton} from "./gamepadButton";
+import type {GamepadLayout, GamepadLayouts} from "./gamepadLayouts";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
 import {DEFAULT_STICK_DEADZONE_FRACTION, DEFAULT_TRIGGER_DEADZONE_FRACTION} from "./gamepadSettings";
 import type {GamepadSettings} from "./gamepadSettings";
@@ -26,11 +27,19 @@ const NO_HOLDERS = 0;
 const FULL_DEFLECTION = 1;
 const NEUTRAL = 0;
 const BELOW_ANY_MAGNITUDE = -1;
+const UNMAPPED_INDEX = -1;
+const NOT_INVERTED_SIGN = 1;
+const INVERTED_SIGN = -1;
+const NO_LAYOUTS: readonly GamepadLayout[] = [];
 
 class PadState {
     public connected = false;
     public id = "";
     public standardMapping = false;
+    public layoutApplied = false;
+    public readonly standardButtonOfRaw = new Int16Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT).fill(UNMAPPED_INDEX);
+    public readonly standardAxisOfRaw = new Int16Array(CHROMIUM_GAMEPAD_AXIS_LIMIT).fill(UNMAPPED_INDEX);
+    public readonly axisSignOfRaw = new Int8Array(CHROMIUM_GAMEPAD_AXIS_LIMIT).fill(NOT_INVERTED_SIGN);
     public readonly values = new Float32Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
     public readonly axes = new Float32Array(CHROMIUM_GAMEPAD_AXIS_LIMIT);
     public readonly held = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
@@ -40,6 +49,15 @@ class PadState {
 
 function isIndexBelow(index: number, limit: number): boolean {
     return Number.isInteger(index) && index >= 0 && index < limit;
+}
+
+function layoutMatchingOrUndefined(layouts: readonly GamepadLayout[], id: string): GamepadLayout | undefined {
+    const lowerCaseId = id.toLowerCase();
+    for (let i = 0; i < layouts.length; i++) {
+        const layout = layouts[i];
+        if (layout.idContains.length > 0 && lowerCaseId.includes(layout.idContains.toLowerCase())) return layout;
+    }
+    return undefined;
 }
 
 function deadzonedMagnitude(magnitude: number, deadzone: number): number {
@@ -63,11 +81,13 @@ export class Gamepads extends Resource {
     private transitionsToClear = false;
     private stickDeadzone = DEFAULT_STICK_DEADZONE_FRACTION;
     private triggerDeadzone = DEFAULT_TRIGGER_DEADZONE_FRACTION;
+    private layouts: readonly GamepadLayout[] = NO_LAYOUTS;
 
-    public beginFrame(events: readonly InputEvent[], settings: GamepadSettings): void {
+    public beginFrame(events: readonly InputEvent[], settings: GamepadSettings, layoutsOrUndefined: GamepadLayouts | undefined): void {
         this.clearTransitions();
         this.stickDeadzone = settings.stickDeadzone;
         this.triggerDeadzone = settings.triggerDeadzone;
+        this.useLayouts(layoutsOrUndefined?.layouts ?? NO_LAYOUTS);
         for (let i = 0; i < events.length; i++) this.apply(events[i]);
     }
 
@@ -83,6 +103,10 @@ export class Gamepads extends Resource {
 
     public hasStandardMapping(pad: number): boolean {
         return this.connectedPadOrUndefined(pad)?.standardMapping === true;
+    }
+
+    public hasLayout(pad: number): boolean {
+        return this.connectedPadOrUndefined(pad)?.layoutApplied === true;
     }
 
     public buttonHeld(pad: number, button: GamepadButton): boolean {
@@ -232,6 +256,41 @@ export class Gamepads extends Resource {
         state.connected = true;
         state.id = event.id;
         state.standardMapping = event.standardMapping;
+        this.resolveLayout(state);
+    }
+
+    private useLayouts(layouts: readonly GamepadLayout[]): void {
+        if (layouts === this.layouts) return;
+        this.layouts = layouts;
+        for (let i = 0; i < this.pads.length; i++) {
+            const state = this.pads[i];
+            if (state === undefined || !state.connected || state.standardMapping) continue;
+            this.releaseAndZero(state);
+            this.resolveLayout(state);
+        }
+    }
+
+    private resolveLayout(state: PadState): void {
+        state.layoutApplied = false;
+        state.standardButtonOfRaw.fill(UNMAPPED_INDEX);
+        state.standardAxisOfRaw.fill(UNMAPPED_INDEX);
+        state.axisSignOfRaw.fill(NOT_INVERTED_SIGN);
+        if (state.standardMapping) return;
+        const layout = layoutMatchingOrUndefined(this.layouts, state.id);
+        if (layout === undefined) return;
+        state.layoutApplied = true;
+        for (let i = 0; i < layout.buttons.length; i++) {
+            const {button, raw} = layout.buttons[i];
+            if (!isIndexBelow(raw, CHROMIUM_GAMEPAD_BUTTON_LIMIT) || !isIndexBelow(button, CHROMIUM_GAMEPAD_BUTTON_LIMIT)) continue;
+            if (state.standardButtonOfRaw[raw] === UNMAPPED_INDEX) state.standardButtonOfRaw[raw] = button;
+        }
+        for (let i = 0; i < layout.axes.length; i++) {
+            const {axis, raw, inverted} = layout.axes[i];
+            if (!isIndexBelow(raw, CHROMIUM_GAMEPAD_AXIS_LIMIT) || !isIndexBelow(axis, CHROMIUM_GAMEPAD_AXIS_LIMIT)) continue;
+            if (state.standardAxisOfRaw[raw] !== UNMAPPED_INDEX) continue;
+            state.standardAxisOfRaw[raw] = axis;
+            state.axisSignOfRaw[raw] = inverted ? INVERTED_SIGN : NOT_INVERTED_SIGN;
+        }
     }
 
     private createPad(pad: number): PadState {
@@ -248,12 +307,14 @@ export class Gamepads extends Resource {
         state.connected = false;
         state.id = "";
         state.standardMapping = false;
+        state.layoutApplied = false;
     }
 
     private applyButton(event: GamepadButtonEvent): void {
         const state = this.connectedPadOrUndefined(event.pad);
-        const button = event.button;
-        if (state === undefined || !isIndexBelow(button, CHROMIUM_GAMEPAD_BUTTON_LIMIT)) return;
+        if (state === undefined || !isIndexBelow(event.button, CHROMIUM_GAMEPAD_BUTTON_LIMIT)) return;
+        const button = state.layoutApplied ? state.standardButtonOfRaw[event.button] : event.button;
+        if (button === UNMAPPED_INDEX) return;
         state.values[button] = event.value;
         const wasHeld = state.held[button] === FLAG_SET;
         if (event.pressed === wasHeld) return;
@@ -264,7 +325,12 @@ export class Gamepads extends Resource {
     private applyAxis(event: GamepadAxisEvent): void {
         const state = this.connectedPadOrUndefined(event.pad);
         if (state === undefined || !isIndexBelow(event.axis, CHROMIUM_GAMEPAD_AXIS_LIMIT)) return;
-        state.axes[event.axis] = event.value;
+        if (!state.layoutApplied) {
+            state.axes[event.axis] = event.value;
+            return;
+        }
+        const axis = state.standardAxisOfRaw[event.axis];
+        if (axis !== UNMAPPED_INDEX) state.axes[axis] = event.value * state.axisSignOfRaw[event.axis];
     }
 
     private pressButton(state: PadState, button: number): void {

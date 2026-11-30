@@ -178,7 +178,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.GAMEPAD_SYSTEMS,
-        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY],
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
         broughtByClasses: [input.Gamepads],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },

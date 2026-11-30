@@ -1,11 +1,22 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
-import {resourceSchema} from "../scene/componentSchemaBuilder";
-import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
-import {INPUT_MAP_SCHEMA} from "../scene/inputMapSchema";
+import {resourceSchema, structFields} from "../scene/componentSchemaBuilder";
+import type {IntegerFieldBuildOptions, NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
+import type {ResourceSchema, StructFieldType} from "../scene/fieldSchema";
+import {GAMEPAD_AXIS_FIELD_TYPE, GAMEPAD_BUTTON_FIELD_TYPE, INPUT_MAP_SCHEMA} from "../scene/inputMapSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
+import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings} from "./gamepadSettings";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 
 const FRACTION: NumberFieldBuildOptions = {min: 0, max: 1};
+const FIRST_RAW_INDEX = 0;
+
+const GAMEPAD_LAYOUTS_RESOURCE_NAME = "GamepadLayouts";
+const GAMEPAD_LAYOUT_TYPE_NAME = "GamepadLayout";
+const GAMEPAD_LAYOUT_BUTTON_TYPE_NAME = "GamepadLayoutButton";
+const GAMEPAD_LAYOUT_AXIS_TYPE_NAME = "GamepadLayoutAxis";
+const GAMEPAD_LAYOUT_BUTTON_KEY: keyof GamepadLayoutButton & string = "button";
+const GAMEPAD_LAYOUT_AXIS_KEY: keyof GamepadLayoutAxis & string = "axis";
 
 export const INPUT_MAP_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", build: () => INPUT_MAP_SCHEMA};
 
@@ -14,3 +25,29 @@ export const GAMEPAD_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(GamepadSettings, "GamepadSettings").number("stickDeadzone", FRACTION).number("triggerDeadzone", FRACTION)
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build(),
 };
+
+function gamepadLayoutsSchema(): ResourceSchema<GamepadLayouts> {
+    const rawButtonIndex: IntegerFieldBuildOptions = {min: FIRST_RAW_INDEX, max: CHROMIUM_GAMEPAD_BUTTON_LIMIT - 1};
+    const rawAxisIndex: IntegerFieldBuildOptions = {min: FIRST_RAW_INDEX, max: CHROMIUM_GAMEPAD_AXIS_LIMIT - 1};
+    const button: StructFieldType = {
+        kind: "struct",
+        typeName: GAMEPAD_LAYOUT_BUTTON_TYPE_NAME,
+        fields: [{key: GAMEPAD_LAYOUT_BUTTON_KEY, ...GAMEPAD_BUTTON_FIELD_TYPE}, ...structFields<GamepadLayoutButton>().integer("raw", rawButtonIndex).build()],
+        create: () => new GamepadLayoutButton(),
+    };
+    const axis: StructFieldType = {
+        kind: "struct",
+        typeName: GAMEPAD_LAYOUT_AXIS_TYPE_NAME,
+        fields: [{key: GAMEPAD_LAYOUT_AXIS_KEY, ...GAMEPAD_AXIS_FIELD_TYPE}, ...structFields<GamepadLayoutAxis>().integer("raw", rawAxisIndex).boolean("inverted").build()],
+        create: () => new GamepadLayoutAxis(),
+    };
+    const layout: StructFieldType = {
+        kind: "struct",
+        typeName: GAMEPAD_LAYOUT_TYPE_NAME,
+        fields: structFields<GamepadLayout>().string("idContains").list("buttons", button).list("axes", axis).build(),
+        create: () => new GamepadLayout(),
+    };
+    return resourceSchema(GamepadLayouts, GAMEPAD_LAYOUTS_RESOURCE_NAME).list("layouts", layout).category(ENGINE_COMPONENT_CATEGORIES.settings).build();
+}
+
+export const GAMEPAD_LAYOUTS_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", build: gamepadLayoutsSchema};

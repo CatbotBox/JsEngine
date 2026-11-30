@@ -4,7 +4,7 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {DomListenerOptions} from "./domInput";
-import {GAMEPAD_PAGE_FEATURE, installGamepadInput} from "./gamepadInput";
+import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GAMEPAD_PAGE_FEATURE, installGamepadInput} from "./gamepadInput";
 import type {GamepadInputTarget, GamepadPageDocument, GamepadSource, GamepadWindow} from "./gamepadInput";
 
 const STANDARD_BUTTON_COUNT = 17;
@@ -20,6 +20,8 @@ const FOCUSED = true;
 const UNFOCUSED = false;
 const PAST_EPSILON = 0.05;
 const WITHIN_EPSILON = 0.005;
+const HTML_NESTED_TIMER_MINIMUM_DELAY_MS = 4;
+const CUSTOM_POLL_INTERVAL_MS = 16;
 
 interface FakeButton {
     pressed: boolean;
@@ -61,27 +63,29 @@ class FakeWindow implements GamepadWindow {
             return this.gamepads;
         },
     };
-    private readonly frames = new Map<number, () => void>();
+    public readonly delaysMs: number[] = [];
+    private readonly timers = new Map<number, () => void>();
     private nextHandle = 1;
 
-    public requestAnimationFrame(callback: () => void): number {
+    public setTimeout(callback: () => void, delayMs: number): number {
         const handle = this.nextHandle++;
-        this.frames.set(handle, callback);
+        this.delaysMs.push(delayMs);
+        this.timers.set(handle, callback);
         return handle;
     }
 
-    public cancelAnimationFrame(handle: number): void {
+    public clearTimeout(handle: number): void {
         this.cancelled.push(handle);
-        this.frames.delete(handle);
+        this.timers.delete(handle);
     }
 
-    public pendingFrames(): number[] {
-        return [...this.frames.keys()];
+    public pendingTimers(): number[] {
+        return [...this.timers.keys()];
     }
 
-    public flushFrame(): void {
-        const callbacks = [...this.frames.values()];
-        this.frames.clear();
+    public runTimers(): void {
+        const callbacks = [...this.timers.values()];
+        this.timers.clear();
         for (const callback of callbacks) callback();
     }
 }
@@ -137,7 +141,7 @@ function installed(focused = FOCUSED): {target: FakeTarget, gamepadWindow: FakeW
 function connectedAndPolled(pad: FakePad = fakePad()): {target: FakeTarget, gamepadWindow: FakeWindow, events: InputEvent[], pad: FakePad} {
     const setup = installed();
     setup.gamepadWindow.gamepads = [pad];
-    setup.gamepadWindow.flushFrame();
+    setup.gamepadWindow.runTimers();
     setup.events.length = 0;
     return {...setup, pad};
 }
@@ -146,48 +150,87 @@ describe("installGamepadInput polling", () => {
     test("nothing is scheduled or polled until the target is focused", () => {
         const {target, gamepadWindow, events} = installed(UNFOCUSED);
         gamepadWindow.gamepads = [fakePad()];
-        expect(gamepadWindow.pendingFrames()).toEqual([]);
-        gamepadWindow.flushFrame();
+        expect(gamepadWindow.pendingTimers()).toEqual([]);
+        gamepadWindow.runTimers();
         expect(gamepadWindow.polls).toBe(0);
         target.dispatch("focusin", {});
-        expect(gamepadWindow.pendingFrames().length).toBe(1);
-        gamepadWindow.flushFrame();
+        expect(gamepadWindow.pendingTimers().length).toBe(1);
+        gamepadWindow.runTimers();
         expect(gamepadWindow.polls).toBe(1);
         expect(events.map(event => event.type)).toEqual(["gamepadConnected"]);
     });
 
-    test("a focused install polls once every animation frame", () => {
+    test("a focused install polls once per timer", () => {
         const {gamepadWindow} = installed();
-        gamepadWindow.flushFrame();
-        gamepadWindow.flushFrame();
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
         expect(gamepadWindow.polls).toBe(3);
-        expect(gamepadWindow.pendingFrames().length).toBe(1);
+        expect(gamepadWindow.pendingTimers().length).toBe(1);
     });
 
-    test("a quiet poll sends nothing and schedules the next frame", () => {
+    test("a quiet poll sends nothing and schedules the next poll", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
         pad.axes[GamepadAxis.LeftX] = 0.5;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([]);
-        expect(gamepadWindow.pendingFrames().length).toBe(1);
+        expect(gamepadWindow.pendingTimers().length).toBe(1);
     });
 
-    test("frames are scheduled on the window windowOf names at scheduling time", () => {
+    test("polls are scheduled on the window windowOf names at scheduling time", () => {
         const target = new FakeTarget();
         const first = new FakeWindow();
         const second = new FakeWindow();
         let current = first;
         installGamepadInput(target, {sink: validatingSink([]), windowOf: () => current, focused: FOCUSED});
         current = second;
-        first.flushFrame();
+        first.runTimers();
         expect(first.polls).toBe(1);
-        expect(second.pendingFrames().length).toBe(1);
-        second.flushFrame();
+        expect(second.pendingTimers().length).toBe(1);
+        second.runTimers();
         expect(second.polls).toBe(1);
+    });
+});
+
+describe("installGamepadInput poll interval", () => {
+    function delaysWith(pollIntervalMs: number | undefined): number[] {
+        const gamepadWindow = new FakeWindow();
+        installGamepadInput(new FakeTarget(), {sink: validatingSink([]), windowOf: () => gamepadWindow, focused: FOCUSED, pollIntervalMs});
+        gamepadWindow.runTimers();
+        return gamepadWindow.delaysMs;
+    }
+
+    test("every poll is scheduled with the default interval, HTML's 4 ms nested timer minimum, when the option is missing", () => {
+        const gamepadWindow = new FakeWindow();
+        installGamepadInput(new FakeTarget(), {sink: validatingSink([]), windowOf: () => gamepadWindow, focused: FOCUSED});
+        gamepadWindow.runTimers();
+        expect(DEFAULT_GAMEPAD_POLL_INTERVAL_MS).toBe(HTML_NESTED_TIMER_MINIMUM_DELAY_MS);
+        expect(gamepadWindow.delaysMs).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
+    });
+
+    test("a custom interval at or above the default applies", () => {
+        expect(delaysWith(CUSTOM_POLL_INTERVAL_MS)).toEqual([CUSTOM_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS]);
+        expect(delaysWith(DEFAULT_GAMEPAD_POLL_INTERVAL_MS)).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
+    });
+
+    test("a non-finite interval or one below the default falls back to the default", () => {
+        const invalid = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1, DEFAULT_GAMEPAD_POLL_INTERVAL_MS - 1];
+        expect(invalid.map(delaysWith)).toEqual(invalid.map(() => [DEFAULT_GAMEPAD_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]));
+    });
+
+    test("a press and a release seen by two consecutive polls both reach the sink", () => {
+        const {gamepadWindow, events, pad} = connectedAndPolled();
+        press(pad, GamepadButton.South);
+        gamepadWindow.runTimers();
+        release(pad, GamepadButton.South);
+        gamepadWindow.runTimers();
+        expect(events).toEqual([
+            {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
+            {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: false, value: 0},
+        ]);
     });
 });
 
@@ -199,7 +242,7 @@ describe("installGamepadInput connection", () => {
         press(pad, GamepadButton.RightTrigger, 0.25);
         pad.axes[GamepadAxis.LeftY] = -0.75;
         gamepadWindow.gamepads = [null, pad];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadConnected", pad: SECOND_PAD, id: PAD_ID, standardMapping: true},
             {type: "gamepadButton", pad: SECOND_PAD, button: GamepadButton.East, pressed: true, value: 1},
@@ -211,19 +254,19 @@ describe("installGamepadInput connection", () => {
     test("standardMapping is true only for the standard mapping", () => {
         const {gamepadWindow, events} = installed();
         gamepadWindow.gamepads = [fakePad(RAW_PAD_ID, NO_MAPPING)];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadConnected", pad: FIRST_PAD, id: RAW_PAD_ID, standardMapping: false}]);
     });
 
     test("an id change in the same slot is a reconnect that re-sends what the new pad holds", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         const other = fakePad(OTHER_PAD_ID);
         press(other, GamepadButton.South);
         gamepadWindow.gamepads = [other];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadConnected", pad: FIRST_PAD, id: OTHER_PAD_ID, standardMapping: true},
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
@@ -233,11 +276,11 @@ describe("installGamepadInput connection", () => {
     test("a null slot sends gamepadDisconnected once, without button releases", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         gamepadWindow.gamepads = [null];
-        gamepadWindow.flushFrame();
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadDisconnected", pad: FIRST_PAD}]);
     });
 
@@ -246,24 +289,24 @@ describe("installGamepadInput connection", () => {
         const first = fakePad();
         const second = fakePad(OTHER_PAD_ID);
         gamepadWindow.gamepads = [first, second];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         first.connected = false;
         gamepadWindow.gamepads = [first];
-        gamepadWindow.flushFrame();
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadDisconnected", pad: FIRST_PAD}, {type: "gamepadDisconnected", pad: SECOND_PAD}]);
     });
 
     test("a pad that comes back after disconnecting is connected again from released state", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         gamepadWindow.gamepads = [];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         gamepadWindow.gamepads = [pad];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true},
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
@@ -275,9 +318,9 @@ describe("installGamepadInput buttons", () => {
     test("press and release send the pressed state and value", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.North);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         release(pad, GamepadButton.North);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.North, pressed: true, value: 1},
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.North, pressed: false, value: 0},
@@ -287,11 +330,11 @@ describe("installGamepadInput buttons", () => {
     test("an analog value change past the epsilon sends; one within it does not", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         pad.buttons[GamepadButton.LeftTrigger].value = 0.3;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         pad.buttons[GamepadButton.LeftTrigger].value = 0.3 + WITHIN_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         pad.buttons[GamepadButton.LeftTrigger].value = 0.3 + PAST_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.LeftTrigger, pressed: false, value: 0.3},
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.LeftTrigger, pressed: false, value: 0.3 + PAST_EPSILON},
@@ -301,11 +344,11 @@ describe("installGamepadInput buttons", () => {
     test("a pressed change always sends, even when the value barely moved", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         pad.buttons[GamepadButton.RightTrigger].value = 0.5;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         pad.buttons[GamepadButton.RightTrigger].pressed = true;
         pad.buttons[GamepadButton.RightTrigger].value = 0.5 + WITHIN_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.RightTrigger, pressed: true, value: 0.5 + WITHIN_EPSILON},
         ]);
@@ -316,25 +359,25 @@ describe("installGamepadInput axes", () => {
     test("noise within the epsilon sends nothing; a move past it sends", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         pad.axes[GamepadAxis.RightX] = WITHIN_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         pad.axes[GamepadAxis.RightX] = -WITHIN_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([]);
         pad.axes[GamepadAxis.RightX] = PAST_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadAxis", pad: FIRST_PAD, axis: GamepadAxis.RightX, value: PAST_EPSILON}]);
     });
 
     test("a return to exactly 0 sends 0 even within the epsilon", () => {
         const {gamepadWindow, events, pad} = connectedAndPolled();
         pad.axes[GamepadAxis.LeftX] = 0.5;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         pad.axes[GamepadAxis.LeftX] = WITHIN_EPSILON;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         pad.axes[GamepadAxis.LeftX] = 0;
-        gamepadWindow.flushFrame();
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadAxis", pad: FIRST_PAD, axis: GamepadAxis.LeftX, value: 0}]);
     });
 });
@@ -352,7 +395,7 @@ describe("installGamepadInput ranges and limits", () => {
         pad.axes[GamepadAxis.RightX] = Number.NaN;
         pad.axes[GamepadAxis.RightY] = Number.POSITIVE_INFINITY;
         gamepadWindow.gamepads = [pad];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true},
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
@@ -375,7 +418,7 @@ describe("installGamepadInput ranges and limits", () => {
         slots.push(fakePad(OTHER_PAD_ID));
         slots[GAMEPAD_SLOT_LIMIT - 1] = pad;
         gamepadWindow.gamepads = slots;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         const lastPad = GAMEPAD_SLOT_LIMIT - 1;
         expect(events).toEqual([
             {type: "gamepadConnected", pad: lastPad, id: PAD_ID, standardMapping: false},
@@ -389,7 +432,7 @@ describe("installGamepadInput ranges and limits", () => {
         const pad = fakePad();
         pad.index = 3;
         gamepadWindow.gamepads = [null, null, pad];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadConnected", pad: 2, id: PAD_ID, standardMapping: true}]);
     });
 });
@@ -398,15 +441,15 @@ describe("installGamepadInput focus", () => {
     test("focus loss stops polling and sends nothing", () => {
         const {target, gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
-        const pending = gamepadWindow.pendingFrames();
+        const pending = gamepadWindow.pendingTimers();
         const polls = gamepadWindow.polls;
         target.dispatch("focusout", {});
         expect(gamepadWindow.cancelled).toEqual(pending);
-        expect(gamepadWindow.pendingFrames()).toEqual([]);
+        expect(gamepadWindow.pendingTimers()).toEqual([]);
         release(pad, GamepadButton.South);
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(gamepadWindow.polls).toBe(polls);
         expect(events).toEqual([]);
     });
@@ -415,11 +458,11 @@ describe("installGamepadInput focus", () => {
         const {target, gamepadWindow, events, pad} = connectedAndPolled();
         press(pad, GamepadButton.South);
         pad.axes[GamepadAxis.LeftX] = -0.5;
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         events.length = 0;
         target.dispatch("focusout", {});
         target.dispatch("focusin", {});
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([
             {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
             {type: "gamepadAxis", pad: FIRST_PAD, axis: GamepadAxis.LeftX, value: -0.5},
@@ -430,34 +473,34 @@ describe("installGamepadInput focus", () => {
         const {target, gamepadWindow} = connectedAndPolled();
         const child = {};
         target.descendants.add(child);
-        const pending = gamepadWindow.pendingFrames();
+        const pending = gamepadWindow.pendingTimers();
         target.dispatch("focusout", {relatedTarget: child});
         target.dispatch("focusin", {relatedTarget: target});
         expect(gamepadWindow.cancelled).toEqual([]);
-        expect(gamepadWindow.pendingFrames()).toEqual(pending);
+        expect(gamepadWindow.pendingTimers()).toEqual(pending);
     });
 
-    test("a repeated focusin schedules no second frame", () => {
+    test("a repeated focusin schedules no second poll", () => {
         const {target, gamepadWindow} = installed();
         target.dispatch("focusin", {});
-        expect(gamepadWindow.pendingFrames().length).toBe(1);
+        expect(gamepadWindow.pendingTimers().length).toBe(1);
     });
 });
 
 describe("installGamepadInput uninstall", () => {
-    test("uninstall cancels the pending frame on the window that scheduled it and removes the listeners", () => {
+    test("uninstall cancels the pending poll on the window that scheduled it and removes the listeners", () => {
         const target = new FakeTarget();
         const first = new FakeWindow();
         const second = new FakeWindow();
         let current = first;
         const uninstall = installGamepadInput(target, {sink: validatingSink([]), windowOf: () => current, focused: FOCUSED});
         expect(target.registrations.map(registration => registration.type).sort()).toEqual(["focusin", "focusout"]);
-        const pending = first.pendingFrames();
+        const pending = first.pendingTimers();
         current = second;
         uninstall();
         expect(first.cancelled).toEqual(pending);
         expect(second.cancelled).toEqual([]);
-        expect(first.pendingFrames()).toEqual([]);
+        expect(first.pendingTimers()).toEqual([]);
         expect(target.registrations).toEqual([]);
     });
 });
@@ -478,9 +521,9 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
         const events: InputEvent[] = [];
         const uninstall = GAMEPAD_PAGE_FEATURE.install({container, page: {input: validatingSink(events)}});
         gamepadWindow.gamepads = [fakePad()];
-        gamepadWindow.flushFrame();
+        gamepadWindow.runTimers();
         expect(events).toEqual([{type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true}]);
-        const pending = gamepadWindow.pendingFrames();
+        const pending = gamepadWindow.pendingTimers();
         uninstall();
         expect(gamepadWindow.cancelled).toEqual(pending);
         expect(container.registrations).toEqual([]);
@@ -490,8 +533,8 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
         const gamepadWindow = new FakeWindow();
         const container = new FakeContainer({defaultView: gamepadWindow, activeElement: {}});
         GAMEPAD_PAGE_FEATURE.install({container, page: {input: validatingSink([])}});
-        expect(gamepadWindow.pendingFrames()).toEqual([]);
+        expect(gamepadWindow.pendingTimers()).toEqual([]);
         container.dispatch("focusin", {});
-        expect(gamepadWindow.pendingFrames().length).toBe(1);
+        expect(gamepadWindow.pendingTimers().length).toBe(1);
     });
 });

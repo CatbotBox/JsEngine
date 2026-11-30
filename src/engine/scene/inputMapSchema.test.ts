@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {GamepadAxis, GamepadAxisDirection} from "../input/gamepadAxis";
 import {GamepadButton} from "../input/gamepadButton";
+import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "../input/gamepadLayouts";
 import {Input} from "../input/input";
 import {GamepadAxisBinding, InputMap, InputMapAction, KeyChord, resolveInputActions} from "../input/inputMap";
 import {Key} from "../input/key";
@@ -16,6 +17,9 @@ import {GAMEPAD_AXIS_DIRECTION_FIELD_TYPE, GAMEPAD_AXIS_FIELD_TYPE, GAMEPAD_BUTT
 import type {SceneFieldValues} from "./sceneDocument";
 
 const INPUT_PATH = "assets/input.asset.json";
+const LAYOUTS_PATH = "assets/gamepadLayouts.asset.json";
+const RAW_SOUTH = 2;
+const RAW_LEFT_Y = 1;
 const QUIT_ACTIONS = {quit: "quit", look: "look"} as const;
 const HALF_DEFLECTION = 0.5;
 
@@ -36,6 +40,10 @@ const FIELDS_SAVED_BEFORE_PAD_BINDINGS: SceneFieldValues = {
     actions: [
         {name: "quit", keys: ["Escape"], chords: [{key: "C", ctrl: true, alt: false, shift: false, meta: false}], buttons: ["Left"]},
     ],
+};
+
+const LAYOUTS_FIELDS: SceneFieldValues = {
+    layouts: [{idContains: "Generic USB", buttons: [{button: "South", raw: RAW_SOUTH}], axes: [{axis: "LeftY", raw: RAW_LEFT_Y, inverted: true}]}],
 };
 
 function engineRegistry(): ComponentSchemaRegistry {
@@ -125,5 +133,21 @@ describe("InputMap data asset", () => {
         input.enqueue({type: "keyDown", key: Key.C, repeat: false, ...NO_MODIFIERS, ctrl: true});
         world.step();
         expect(input.actionPressed(actions.quit)).toBe(true);
+    });
+});
+
+describe("GamepadLayouts data asset", () => {
+    test("loads the saved shape into typed layouts and saves back to the same text", () => {
+        const registry = engineRegistry();
+        const text = dataAssetDocumentText(newDataAssetDocument("GamepadLayouts", LAYOUTS_FIELDS));
+        const world = new World({platform: new MemoryPlatform({files: {[LAYOUTS_PATH]: text}})});
+        const loaded = dataAssetsOf(world, registry).load(LAYOUTS_PATH, GamepadLayouts);
+        const [layout] = loaded.layouts;
+        const [button] = layout.buttons;
+        const [axis] = layout.axes;
+        expect([layout instanceof GamepadLayout, button instanceof GamepadLayoutButton, axis instanceof GamepadLayoutAxis]).toEqual([true, true, true]);
+        expect([layout.idContains, button.button, button.raw, axis.axis, axis.raw, axis.inverted])
+            .toEqual(["Generic USB", GamepadButton.South, RAW_SOUTH, GamepadAxis.LeftY, RAW_LEFT_Y, true]);
+        expect(serializeDataAsset(registry, loaded)).toBe(text);
     });
 });

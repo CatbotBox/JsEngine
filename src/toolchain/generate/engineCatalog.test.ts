@@ -3,7 +3,7 @@ import {inputMapFieldsBindGamepad} from "../../engine/input/inputMapFieldsBindGa
 import {ENGINE_CATALOG, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), UI input (any interactive UI component), gamepads (GamepadSettings, code naming Gamepads, or an InputMap binding a pad)", () => {
+    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), UI input (any interactive UI component), gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"}, broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "CapsuleCollider", "PhysicsBody"]},
             {source: {entryPoint: "engine/physics", name: "CAPSULE_COLLIDER_SYSTEMS"}, broughtBy: ["CapsuleCollider"]},
@@ -15,7 +15,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/input", name: "GAMEPAD_SYSTEMS"},
-                broughtBy: ["GamepadSettings"],
+                broughtBy: ["GamepadSettings", "GamepadLayouts"],
                 broughtByClasses: ["Gamepads"],
                 broughtByData: [{typeName: "InputMap", matches: inputMapFieldsBindGamepad}],
             },
