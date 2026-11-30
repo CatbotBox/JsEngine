@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 264 modules, 300296 bytes minified
+demo/2d terminal cells main: 264 modules, 300290 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.terminal.ts
@@ -297,7 +297,7 @@ demo/2d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 260 modules, 291120 bytes minified
+demo/2d web cells worker: 260 modules, 291114 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-cells.worker.ts
@@ -578,7 +578,7 @@ demo/2d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 262 modules, 290841 bytes minified
+demo/2d web pixels worker: 262 modules, 290835 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-pixels.worker.ts
   demo/2d/generated/schemas.pixels.ts
@@ -4513,7 +4513,7 @@ demo/swarm web gpu worker: 443 modules, 506561 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 442 modules, 527230 bytes minified
+demo/widgets terminal cells main: 471 modules, 544097 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.terminal.ts
   demo/widgets/generated/schemas.cells.ts
@@ -4540,6 +4540,29 @@ demo/widgets terminal cells main: 442 modules, 527230 bytes minified
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/engine/animation/easeCurve.ts
+  src/engine/animation/easeCurveAssetType.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenOpacity.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenTiming.ts
+  src/engine/animation/tweenUiImageOpacity.ts
+  src/engine/animation/tweenUiImageOpacityCurve.ts
+  src/engine/animation/tweenUiImageOpacitySystem.ts
+  src/engine/animation/tweenUiImageTint.ts
+  src/engine/animation/tweenUiImageTintCurve.ts
+  src/engine/animation/tweenUiImageTintSystem.ts
+  src/engine/animation/tweenUiOffset.ts
+  src/engine/animation/tweenUiOffsetCurve.ts
+  src/engine/animation/tweenUiOffsetSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -4556,6 +4579,7 @@ demo/widgets terminal cells main: 442 modules, 527230 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -4605,7 +4629,11 @@ demo/widgets terminal cells main: 442 modules, 527230 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -4634,6 +4662,7 @@ demo/widgets terminal cells main: 442 modules, 527230 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -4989,7 +5018,7 @@ demo/widgets web cells page: 21 modules, 31665 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 438 modules, 518057 bytes minified
+demo/widgets web cells worker: 467 modules, 534922 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-cells.worker.ts
   demo/widgets/generated/schemas.cells.ts
@@ -5017,6 +5046,29 @@ demo/widgets web cells worker: 438 modules, 518057 bytes minified
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/animation/easeCurve.ts
+  src/engine/animation/easeCurveAssetType.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenOpacity.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenTiming.ts
+  src/engine/animation/tweenUiImageOpacity.ts
+  src/engine/animation/tweenUiImageOpacityCurve.ts
+  src/engine/animation/tweenUiImageOpacitySystem.ts
+  src/engine/animation/tweenUiImageTint.ts
+  src/engine/animation/tweenUiImageTintCurve.ts
+  src/engine/animation/tweenUiImageTintSystem.ts
+  src/engine/animation/tweenUiOffset.ts
+  src/engine/animation/tweenUiOffsetCurve.ts
+  src/engine/animation/tweenUiOffsetSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -5033,6 +5085,7 @@ demo/widgets web cells worker: 438 modules, 518057 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -5079,7 +5132,11 @@ demo/widgets web cells worker: 438 modules, 518057 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -5110,6 +5167,7 @@ demo/widgets web cells worker: 438 modules, 518057 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -5448,7 +5506,7 @@ demo/widgets web pixels page: 19 modules, 23786 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 441 modules, 518232 bytes minified
+demo/widgets web pixels worker: 470 modules, 535097 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-pixels.worker.ts
   demo/widgets/generated/schemas.pixels.ts
@@ -5478,6 +5536,29 @@ demo/widgets web pixels worker: 441 modules, 518232 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easeCurve.ts
+  src/engine/animation/easeCurveAssetType.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenOpacity.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenTiming.ts
+  src/engine/animation/tweenUiImageOpacity.ts
+  src/engine/animation/tweenUiImageOpacityCurve.ts
+  src/engine/animation/tweenUiImageOpacitySystem.ts
+  src/engine/animation/tweenUiImageTint.ts
+  src/engine/animation/tweenUiImageTintCurve.ts
+  src/engine/animation/tweenUiImageTintSystem.ts
+  src/engine/animation/tweenUiOffset.ts
+  src/engine/animation/tweenUiOffsetCurve.ts
+  src/engine/animation/tweenUiOffsetSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -5494,6 +5575,7 @@ demo/widgets web pixels worker: 441 modules, 518232 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -5540,7 +5622,11 @@ demo/widgets web pixels worker: 441 modules, 518232 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -5572,6 +5658,7 @@ demo/widgets web pixels worker: 441 modules, 518232 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -5910,7 +5997,7 @@ demo/widgets web gpu page: 19 modules, 23299 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 471 modules, 569442 bytes minified
+demo/widgets web gpu worker: 500 modules, 586333 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/main.web-gpu.worker.ts
   demo/widgets/generated/schemas.gpu.ts
@@ -5966,6 +6053,29 @@ demo/widgets web gpu worker: 471 modules, 569442 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easeCurve.ts
+  src/engine/animation/easeCurveAssetType.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenOpacity.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenTiming.ts
+  src/engine/animation/tweenUiImageOpacity.ts
+  src/engine/animation/tweenUiImageOpacityCurve.ts
+  src/engine/animation/tweenUiImageOpacitySystem.ts
+  src/engine/animation/tweenUiImageTint.ts
+  src/engine/animation/tweenUiImageTintCurve.ts
+  src/engine/animation/tweenUiImageTintSystem.ts
+  src/engine/animation/tweenUiOffset.ts
+  src/engine/animation/tweenUiOffsetCurve.ts
+  src/engine/animation/tweenUiOffsetSystem.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -5982,6 +6092,7 @@ demo/widgets web gpu worker: 471 modules, 569442 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -6028,7 +6139,11 @@ demo/widgets web gpu worker: 471 modules, 569442 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -6063,6 +6178,7 @@ demo/widgets web gpu worker: 471 modules, 569442 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts

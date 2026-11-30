@@ -683,6 +683,147 @@
           "minimumHeight": 3
         }
       }
+    },
+    {
+      "id": 36,
+      "name": "galleryTweens",
+      "enabled": true,
+      "components": {
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "x": -1,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "galleryTweensLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "Tweens",
+          "foreground": {
+            "palette": 8
+          }
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "galleryTweensImage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiImage": {
+          "image": {
+            "rows": [
+              " ## ",
+              "####",
+              "####",
+              " ## "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#ffb347",
+          "opacity": 1
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "TweenUiOffset": {
+          "from": [
+            0,
+            0
+          ],
+          "to": [
+            -3,
+            0
+          ],
+          "fromCurrent": false,
+          "durationMs": 1200,
+          "delayMs": 0,
+          "ease": "SineInOut",
+          "loop": "PingPong",
+          "speed": 1,
+          "onComplete": "RemoveComponent",
+          "elapsedMs": 0,
+          "finished": false
+        },
+        "TweenUiImageOpacity": {
+          "from": 1,
+          "to": 0.35,
+          "fromCurrent": false,
+          "durationMs": 900,
+          "delayMs": 0,
+          "ease": "SineInOut",
+          "loop": "PingPong",
+          "speed": 1,
+          "onComplete": "RemoveComponent",
+          "elapsedMs": 0,
+          "finished": false
+        },
+        "TweenUiImageTint": {
+          "from": "#ffb347",
+          "to": "#47c8ff",
+          "fromCurrent": false,
+          "durationMs": 2000,
+          "delayMs": 0,
+          "ease": "Curve",
+          "loop": "Loop",
+          "speed": 1,
+          "onComplete": "RemoveComponent",
+          "elapsedMs": 0,
+          "finished": false
+        },
+        "TweenUiImageTintCurve": {
+          "curve": {
+            "keys": [
+              {
+                "time": 0,
+                "value": 0,
+                "inTangent": 0,
+                "outTangent": 0
+              },
+              {
+                "time": 0.5,
+                "value": 1,
+                "inTangent": 0,
+                "outTangent": 0
+              },
+              {
+                "time": 1,
+                "value": 0,
+                "inTangent": 0,
+                "outTangent": 0
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }
