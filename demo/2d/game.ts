@@ -1,5 +1,6 @@
 import {getEntityCreationOrder, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, EntityQuery, World} from "@jsengine/engine/core";
+import {TweenSpriteTint} from "@jsengine/engine/animation";
 import {PanCameraSystem} from "@jsengine/engine/cameraControllers/2d";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {InputAction, ResolvedInputActions} from "@jsengine/engine/input";
@@ -10,8 +11,8 @@ import {Random, Vec} from "@jsengine/engine/math";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
-import {interpolateRgb, randomRgb} from "./color";
-import {FadeToColor, OriginalColor, Player, RandomizeTint} from "./components";
+import {randomRgb} from "./color";
+import {Player, RandomizeTint} from "./components";
 import {Demo2dConfig} from "./config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "./worldAccess";
 
@@ -22,7 +23,6 @@ const NO_STEP = 0;
 const NO_OFFSET = 0;
 const RANDOMIZE_TINT_PRIORITY = -30;
 const CONTROLS_PRIORITY = -10;
-const COLOR_FADE_PRIORITY = 20;
 
 const Demo2dAction = {
     MovePlayerUp: "movePlayerUp",
@@ -161,47 +161,11 @@ export class Demo2dControlsSystem extends System {
             position.x = x + originX;
             position.y = y + originY;
             position.z = z;
-            pixel.rootComponent(FadeToColor).durationMs = fadeDurationMs;
-            pixel.rootComponent(OriginalColor).rgb = rgb;
+            pixel.rootComponent(TweenSpriteTint).durationMs = fadeDurationMs;
             pixel.rootComponent(Sprite).tint = rgb;
         }
     }
 }
 
 export class Demo2dPanCameraSystem extends PanCameraSystem {
-}
-
-export class ColorFadeSystem extends System {
-    private _fading = this.createEntityQuery([OriginalColor, FadeToColor, Sprite]);
-
-    override priority(): number {
-        return COLOR_FADE_PRIORITY;
-    }
-
-    protected onCreate(): void {
-        this.requireAllForUpdate(this._fading);
-    }
-
-    public fadingCount(): number {
-        return this._fading.enabledEntityCount();
-    }
-
-    onUpdate(): void {
-        const deltaTimeMs = this.world.time.deltaTimeMs;
-        const buffer = commandBufferOf(this.world);
-        this._fading.stream({
-            read: {originalColor: OriginalColor},
-            write: {fadeToColor: FadeToColor, sprite: Sprite},
-        }, {
-            includeEntity: true,
-        }).consume(({entity, sprite, fadeToColor, originalColor}) => {
-            fadeToColor.elapsedMs += deltaTimeMs;
-            const progress = fadeToColor.elapsedMs / fadeToColor.durationMs;
-            sprite.tint = interpolateRgb(originalColor.rgb, fadeToColor.targetRgb, progress);
-            if (fadeToColor.elapsedMs >= fadeToColor.durationMs) {
-                buffer.removeComponent(entity, FadeToColor);
-                buffer.removeComponent(entity, OriginalColor);
-            }
-        });
-    }
 }

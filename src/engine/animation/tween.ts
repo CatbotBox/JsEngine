@@ -58,14 +58,36 @@ export function addOrReplaceComponent<T extends Component>(writer: EntityWriteOp
     writer.setComponent(entity, component);
 }
 
-export function startVectorTween<N extends number, T extends VectorTween<N>>(writer: EntityWriteOptions, entity: Entity, tween: T, to: ReadonlyVec<N>, durationMs: number, options: TweenStartOptions<ReadonlyVec<N>>): T {
-    Vec.copy(tween.to, to);
+export interface ScalarTween extends Tween {
+    from: number;
+    to: number;
+}
+
+export function startTween<T extends Tween, V>(writer: EntityWriteOptions, entity: Entity, tween: T, durationMs: number, options: TweenStartOptions<V>, assignFrom: (tween: T, from: V) => void): T {
     tween.durationMs = durationMs;
     applyTweenOptions(tween, options);
     if (options.from !== undefined) {
         tween.fromCurrent = false;
-        Vec.copy(tween.from, options.from);
+        assignFrom(tween, options.from);
     }
     addOrReplaceComponent(writer, entity, tween);
     return tween;
+}
+
+function copyVectorFrom<N extends number>(tween: VectorTween<N>, from: ReadonlyVec<N>): void {
+    Vec.copy(tween.from, from);
+}
+
+function assignScalarFrom(tween: ScalarTween, from: number): void {
+    tween.from = from;
+}
+
+export function startVectorTween<N extends number, T extends VectorTween<N>>(writer: EntityWriteOptions, entity: Entity, tween: T, to: ReadonlyVec<N>, durationMs: number, options: TweenStartOptions<ReadonlyVec<N>>): T {
+    Vec.copy(tween.to, to);
+    return startTween<T, ReadonlyVec<N>>(writer, entity, tween, durationMs, options, copyVectorFrom);
+}
+
+export function startScalarTween<T extends ScalarTween>(writer: EntityWriteOptions, entity: Entity, tween: T, to: number, durationMs: number, options: TweenStartOptions<number>): T {
+    tween.to = to;
+    return startTween<T, number>(writer, entity, tween, durationMs, options, assignScalarFrom);
 }

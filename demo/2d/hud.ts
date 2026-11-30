@@ -1,12 +1,13 @@
+import {TweenSpriteTint, TweenSpriteTintSystem} from "@jsengine/engine/animation";
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {PresentationStats} from "@jsengine/engine/rendering";
 import {AverageStat, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
+import {Sprite} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo2dHud} from "./components";
-import {ColorFadeSystem} from "./game";
 import {Demo2dConfig} from "./config";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
 
@@ -22,6 +23,7 @@ const Demo2dHudAction = {
 
 export class Demo2dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo2dHud]);
+    private _fading = this.createEntityQuery([TweenSpriteTint, Sprite]);
     private readonly _fps = new AverageStat(NO_FPS_SAMPLES);
     private _presentationWindow!: RateWindow;
     private readonly _submits = new WindowedCount();
@@ -51,10 +53,9 @@ export class Demo2dHudSystem extends System {
         const frameDeltaMs = this.world.time.frameDeltaTimeMs;
         if (frameDeltaMs > 0) this._fps.add(MS_PER_SECOND / frameDeltaMs);
         this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.getAvg().toFixed(config.fpsDecimals)}));
-        const fadeSystem = this.world.tryGetSystem(ColorFadeSystem);
-        const lines = [fadeSystem === undefined
+        const lines = [this.world.tryGetSystem(TweenSpriteTintSystem) === undefined
             ? config.fadeSystemInactiveText
-            : formatHudText(config.fadingPixelsFormat, {fading: fadeSystem.fadingCount()})];
+            : formatHudText(config.fadingPixelsFormat, {fading: this._fading.enabledEntityCount()})];
         const presentation = this.world.resources.tryGet(PresentationStats);
         if (presentation !== undefined) {
             this.measurePresentation(presentation, config.presentationWindowMs);

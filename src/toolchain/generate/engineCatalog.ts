@@ -180,6 +180,14 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: animation.TWEEN_ROTATION_SYSTEMS,
         broughtBy: [animation.TWEEN_ROTATION_SCHEMA_ENTRY],
     },
+    {
+        systems: animation.TWEEN_SPRITE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY],
+    },
 ];
 
 const NAMED_BY_CODE = true;

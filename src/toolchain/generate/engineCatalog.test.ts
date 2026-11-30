@@ -15,6 +15,8 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/animation", name: "TWEEN_POSITION_SYSTEMS"}, broughtBy: ["TweenPosition"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_SCALE_SYSTEMS"}, broughtBy: ["TweenScale"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_ROTATION_SYSTEMS"}, broughtBy: ["TweenRotation"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_TINT_SYSTEMS"}, broughtBy: ["TweenSpriteTint"]},
+            {source: {entryPoint: "engine/animation", name: "TWEEN_SPRITE_OPACITY_SYSTEMS"}, broughtBy: ["TweenSpriteOpacity"]},
         ]);
     });
 

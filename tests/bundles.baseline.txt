@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 244 modules, 289118 bytes minified
+demo/2d terminal cells main: 255 modules, 292817 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -29,6 +29,17 @@ demo/2d terminal cells main: 244 modules, 289118 bytes minified
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintSystem.ts
+  src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -277,7 +288,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 240 modules, 282628 bytes minified
+demo/2d web cells worker: 251 modules, 286327 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -308,6 +319,17 @@ demo/2d web cells worker: 240 modules, 282628 bytes minified
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintSystem.ts
+  src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -538,7 +560,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 242 modules, 281704 bytes minified
+demo/2d web pixels worker: 253 modules, 285407 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -570,6 +592,17 @@ demo/2d web pixels worker: 242 modules, 281704 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintSystem.ts
+  src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -801,7 +834,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 271 modules, 332666 bytes minified
+demo/2d web gpu worker: 282 modules, 336362 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -859,6 +892,17 @@ demo/2d web gpu worker: 271 modules, 332666 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPriority.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenSpriteTint.ts
+  src/engine/animation/tweenSpriteTintSystem.ts
+  src/engine/animation/tweenTiming.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
