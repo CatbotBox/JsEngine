@@ -1,16 +1,25 @@
+import type {ComponentCtor} from "../core/componentType";
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {FieldListBuilder, NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
+import type {ComponentSchema} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
+import {EASE_CURVE_ASSET_TYPE_NAME} from "./easeCurveAssetType";
 import {EASE_SCHEMA_MEMBERS} from "./easing";
 import {loopModeSchemaMembers} from "./loopModeSchema";
 import type {Tween} from "./tween";
+import type {TweenCurve} from "./tweenCurve";
 import {TWEEN_END_SCHEMA_MEMBERS} from "./tweenEnd";
 import {TweenPosition} from "./tweenPosition";
+import {TweenPositionCurve} from "./tweenPositionCurve";
 import {TweenRotation} from "./tweenRotation";
+import {TweenRotationCurve} from "./tweenRotationCurve";
 import {TweenScale} from "./tweenScale";
+import {TweenScaleCurve} from "./tweenScaleCurve";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
+import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
 import {TweenSpriteTint} from "./tweenSpriteTint";
+import {TweenSpriteTintCurve} from "./tweenSpriteTintCurve";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 const UNIT_INTERVAL: NumberFieldBuildOptions = {min: 0, max: 1};
@@ -20,6 +29,10 @@ function withTweenTimingFields<B extends FieldListBuilder<Tween>>(builder: B): B
         .enum("ease", EASE_SCHEMA_MEMBERS).enum("loop", loopModeSchemaMembers()).number("speed").enum("onComplete", TWEEN_END_SCHEMA_MEMBERS)
         .number("elapsedMs", NON_NEGATIVE).boolean("finished");
     return builder;
+}
+
+function tweenCurveSchema(ctor: ComponentCtor<TweenCurve>, name: string): ComponentSchema<TweenCurve> {
+    return componentSchema(ctor, name).asset("curve", EASE_CURVE_ASSET_TYPE_NAME).category(ENGINE_COMPONENT_CATEGORIES.animation).build();
 }
 
 export const TWEEN_POSITION_SCHEMA_ENTRY: SchemaEntry = {
@@ -50,4 +63,29 @@ export const TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => withTweenTimingFields(componentSchema(TweenSpriteOpacity, "TweenSpriteOpacity").number("from", UNIT_INTERVAL).number("to", UNIT_INTERVAL))
         .category(ENGINE_COMPONENT_CATEGORIES.animation).build(),
+};
+
+export const TWEEN_POSITION_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenPositionCurve, "TweenPositionCurve"),
+};
+
+export const TWEEN_SCALE_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenScaleCurve, "TweenScaleCurve"),
+};
+
+export const TWEEN_ROTATION_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenRotationCurve, "TweenRotationCurve"),
+};
+
+export const TWEEN_SPRITE_TINT_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenSpriteTintCurve, "TweenSpriteTintCurve"),
+};
+
+export const TWEEN_SPRITE_OPACITY_CURVE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => tweenCurveSchema(TweenSpriteOpacityCurve, "TweenSpriteOpacityCurve"),
 };

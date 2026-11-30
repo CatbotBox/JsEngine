@@ -6,12 +6,14 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {System} from "../core/system";
 import {World} from "../core/world";
 import {Sprite} from "../rendering/2d/sprite";
+import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {TweenEnd} from "./tweenEnd";
 import {lerpOpacity} from "./tweenOpacity";
 import {SPRITE_TWEEN_PRIORITY, TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpPackedRgb} from "./tweenRgb";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
+import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
 import {TWEEN_SPRITE_OPACITY_SYSTEMS, TweenSpriteOpacitySystem} from "./tweenSpriteOpacitySystem";
 import {TweenSpriteTint} from "./tweenSpriteTint";
 import {TWEEN_SPRITE_TINT_SYSTEMS, TweenSpriteTintSystem} from "./tweenSpriteTintSystem";
@@ -32,6 +34,9 @@ const GAME_LOGIC_PRIORITY = 0;
 const OVERSHOOT_STEPS = 4;
 const MID_GREY_TO_MAGENTA_AT_UNDERSHOOT = 0x41c041;
 const QUARTER = 0.25;
+const BLINK_CURVE = new EaseCurve([{time: 0, value: 0, inTangent: 0, outTangent: 0}, {time: 0.5, value: 1, inTangent: 0, outTangent: 0}, {time: 1, value: 0, inTangent: 0, outTangent: 0}]);
+const SMOOTHSTEP_AT_HALF_SEGMENT = 0.5;
+const BLINK_STEPS = 4;
 
 const REFERENCE_RED_SHIFT = 16;
 const REFERENCE_GREEN_SHIFT = 8;
@@ -170,5 +175,18 @@ describe("sprite tween systems", () => {
         world.step(HALF_MS);
         world.step(HALF_MS);
         expect(spriteOf(world, entity).tint).toBe(GAME_TINT);
+    });
+
+    test("a TweenSpriteOpacity with a curve blinks out and back, then both components go", () => {
+        const world = newWorld(), entity = spriteEntity(world, WHITE);
+        TweenSpriteOpacity.start(world.entityManager, entity, 0, DURATION_MS, {curve: BLINK_CURVE});
+        const opacities: number[] = [];
+        for (let step = 0; step < BLINK_STEPS; step++) {
+            world.step(QUARTER_MS);
+            opacities.push(spriteOf(world, entity).opacity);
+        }
+        expect(opacities).toEqual([1 - SMOOTHSTEP_AT_HALF_SEGMENT, 0, 1 - SMOOTHSTEP_AT_HALF_SEGMENT, 1]);
+        expect(world.entityManager.getComponent<TweenSpriteOpacity>(entity, TweenSpriteOpacity)).toBeUndefined();
+        expect(world.entityManager.getComponent<TweenSpriteOpacityCurve>(entity, TweenSpriteOpacityCurve)).toBeUndefined();
     });
 });

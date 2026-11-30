@@ -1,14 +1,21 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {EaseCurve} from "../animation/easeCurve";
+import {easeCurveFileJson, easeCurveFileText} from "../animation/easeCurveFile";
 import {Ease} from "../animation/easing";
 import {LoopMode} from "../animation/loopMode";
 import {TweenEnd} from "../animation/tweenEnd";
 import {TweenPosition} from "../animation/tweenPosition";
+import {TweenPositionCurve} from "../animation/tweenPositionCurve";
 import {TweenRotation} from "../animation/tweenRotation";
+import {TweenRotationCurve} from "../animation/tweenRotationCurve";
 import {TweenScale} from "../animation/tweenScale";
+import {TweenScaleCurve} from "../animation/tweenScaleCurve";
 import {TweenSpriteOpacity} from "../animation/tweenSpriteOpacity";
+import {TweenSpriteOpacityCurve} from "../animation/tweenSpriteOpacityCurve";
 import {TweenSpriteTint} from "../animation/tweenSpriteTint";
+import {TweenSpriteTintCurve} from "../animation/tweenSpriteTintCurve";
 import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
 import type {Entity} from "../core";
 import {Vec, Vec3, Vec4} from "../math/types/vec";
@@ -111,6 +118,9 @@ const LAMP_PATTERN_ROWS = ["#.", ".#"];
 const LAMP_PATTERN_RGB = 0x4FA3F7;
 const MESH_PATH = "models/tri.obj";
 const SPRITE_PATH = "sprites/dot.ppm";
+const CURVE_PATH = "curves/hop.curve.json";
+const HOP_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 0.5, value: 1, inTangent: 0, outTangent: 0}, {time: 1, value: 0, inTangent: -2, outTangent: 0}];
+const SETTLE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 1.5}, {time: 0.7, value: 1.1, inTangent: 0.25, outTangent: -0.5}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
 const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 const FILLER_ENTITIES = 5;
 const SETTLE_STEPS = 3;
@@ -150,6 +160,7 @@ function memoryPlatform(): MemoryPlatform {
     return new MemoryPlatform({files: {
         [MESH_PATH]: TRIANGLE_OBJ,
         [SPRITE_PATH]: encodePpm(1, 1, new Uint8Array([10, 20, 30, 255])),
+        [CURVE_PATH]: easeCurveFileText(easeCurveFileJson(new EaseCurve(HOP_CURVE_KEYS))),
     }});
 }
 
@@ -203,6 +214,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     tweenScale.delayMs = 250;
     tweenScale.speed = 2;
     tweenScale.onComplete = TweenEnd.Keep;
+    tweenScale.ease = Ease.Curve;
     const tweenRotation = new TweenRotation();
     Vec.copy(tweenRotation.to, Quaternions.eulerToQuat(Vec3.alloc(0, 0, 0.5)));
     tweenRotation.durationMs = 800;
@@ -219,7 +231,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     tweenSpriteOpacity.loop = LoopMode.Loop;
     tweenSpriteOpacity.durationMs = 600;
     tweenSpriteOpacity.onComplete = TweenEnd.Keep;
-    em.addComponents(root, [tweenPosition, tweenScale, tweenRotation, tweenSpriteTint, tweenSpriteOpacity]);
+    const settle = new EaseCurve(SETTLE_CURVE_KEYS);
+    em.addComponents(root, [
+        tweenPosition, tweenScale, tweenRotation, tweenSpriteTint, tweenSpriteOpacity,
+        new TweenPositionCurve(new EaseCurve(HOP_CURVE_KEYS, CURVE_PATH)), new TweenScaleCurve(settle), new TweenRotationCurve(settle),
+        new TweenSpriteTintCurve(new EaseCurve([{time: 0.25, value: 0.5, inTangent: 0, outTangent: 0}])), new TweenSpriteOpacityCurve(),
+    ]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);
     sprite.opacity = 0.5;
@@ -603,7 +620,9 @@ describe("scene serialization", () => {
         expect(inline).toEqual({image: {width: INLINE_SIZE, height: INLINE_SIZE, rgbaBase64: "/wAA/wD/AIAAAP8ACQgH/w=="}, tint: "#123456", opacity: 0.5});
         expect(componentsNamed(saved.document, "moon").Sprite.image).toEqual({path: SPRITE_PATH});
         expect(componentsNamed(saved.document, "meshHolder").RenderMesh).toEqual({mesh: {path: MESH_PATH}, color: "#00ff7f", faceCulling: "None"});
-        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}]);
+        expect(componentsNamed(saved.document, "root").TweenPositionCurve).toEqual({curve: {path: CURVE_PATH}});
+        expect(componentsNamed(saved.document, "root").TweenScaleCurve).toEqual({curve: {keys: SETTLE_CURVE_KEYS}});
+        expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "easeCurve", path: CURVE_PATH}, {kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}]);
 
         const target = newWorld(platform);
         const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: platformSceneAssetLoader(platform)});
@@ -615,6 +634,10 @@ describe("scene serialization", () => {
         expect(mesh.sourcePath).toBe(MESH_PATH);
         expect(mesh.triangleCount).toBe(1);
         expect(em.getComponent<Sprite>(loaded.entities[recordIndexNamed(saved.document, "moon")], Sprite)!.image!.sourcePath).toBe(SPRITE_PATH);
+        const rootEntity = loaded.entities[recordIndexNamed(saved.document, "root")];
+        const fileCurve = em.getComponent<TweenPositionCurve>(rootEntity, TweenPositionCurve)!.curve!;
+        expect([fileCurve.sourcePath, fileCurve.keys]).toEqual([CURVE_PATH, HOP_CURVE_KEYS]);
+        expect(em.getComponent<TweenScaleCurve>(rootEntity, TweenScaleCurve)!.curve!.sourcePath).toBeUndefined();
     });
 
     test("a mesh without a source path is reported unsaved", () => {

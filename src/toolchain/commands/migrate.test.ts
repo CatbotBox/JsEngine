@@ -2,6 +2,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../engine/animation/easeCurveFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -19,6 +20,8 @@ const ASSET_PATH = "assets/tuning.asset.json";
 const GENERATED_SCENE_PATH = "generated/copy.scene.json";
 const PATTERN_PATH = "sprites/ship.pattern.json";
 const MISNAMED_PATTERN_PATH = "sprites/other.pattern.json";
+const CURVE_PATH = "curves/hop.curve.json";
+const MISNAMED_CURVE_PATH = "curves/other.curve.json";
 
 let root = "";
 
@@ -61,6 +64,8 @@ const ASSET_TEXT = formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VER
 const GENERATED_SCENE_TEXT = formatted(sceneJson(OLD_SCENE_VERSION, "evictUnusedMeshAfterFrames"), LF, "");
 const PATTERN_TEXT = formatted({format: SPRITE_PATTERN_FILE_FORMAT, version: SPRITE_PATTERN_FILE_VERSION, rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]}, LF, LF);
 
+const CURVE_TEXT = formatted({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: [{time: 0, value: 0, inTangent: 1, outTangent: 1}]}, LF, LF);
+
 describe("jsengine migrate", () => {
     beforeEach(() => {
         root = mkdtempSync(join(tmpdir(), "jsengine-migrate-"));
@@ -102,6 +107,21 @@ describe("jsengine migrate", () => {
         expect(failure.details).toEqual([
             `Sprite pattern "${MISNAMED_PATTERN_PATH}": format must be "${SPRITE_PATTERN_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`,
             `Sprite pattern "${PATTERN_PATH}": version ${SPRITE_PATTERN_FILE_VERSION + 1} is newer than the supported version ${SPRITE_PATTERN_FILE_VERSION}`,
+        ]);
+    });
+
+    test("ease curve files are checked too: a current one is left alone, one it cannot read fails the run naming the file", async () => {
+        writeProjectFile(CURVE_PATH, CURVE_TEXT);
+        expect(await migrateCommand(["--project", root])).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(CURVE_PATH)).toBe(CURVE_TEXT);
+        expect(await migrateCommand(["--project", root, "--check"])).toBe(EXIT_SUCCESS);
+        writeProjectFile(CURVE_PATH, formatted({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION + 1, keys: []}, LF, LF));
+        writeProjectFile(MISNAMED_CURVE_PATH, formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION}, LF, LF));
+        const failure = await failureOf(["--project", root, "--check"]);
+        expect(failure.exitCode).toBe(EXIT_FAILURE);
+        expect(failure.details).toEqual([
+            `Ease curve "${CURVE_PATH}": version ${EASE_CURVE_FILE_VERSION + 1} is newer than the supported version ${EASE_CURVE_FILE_VERSION}`,
+            `Ease curve "${MISNAMED_CURVE_PATH}": format must be "${EASE_CURVE_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`,
         ]);
     });
 
