@@ -113,20 +113,29 @@ function exportedBarrels(): ReadonlyMap<string, string> {
 
 const EXPORTED_BARRELS = exportedBarrels();
 
-function typeScriptFilesUnder(directory: string): string[] {
-    return fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+function memoized<Result>(compute: (key: string) => Result): (key: string) => Result {
+    const results = new Map<string, Result>();
+    return key => {
+        if (!results.has(key)) results.set(key, compute(key));
+        return results.get(key)!;
+    };
+}
+
+const sourceText = memoized(file => fs.readFileSync(file, "utf8"));
+const isFile = memoized(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+const typeScriptFilesUnder: (directory: string) => string[] = memoized(directory =>
+    fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
         const full = path.join(directory, entry.name);
         if (entry.isDirectory()) return BUILD_OUTPUT_DIRECTORIES.has(entry.name) ? [] : typeScriptFilesUnder(full);
         return entry.name.endsWith(TYPESCRIPT_EXTENSION) ? [full] : [];
-    });
-}
+    }));
 
 function fromRoot(file: string): string {
     return path.relative(ROOT, file).replace(/\\/g, "/");
 }
 
 function linesMatching(files: readonly string[], pattern: RegExp): string[] {
-    return files.flatMap(file => fs.readFileSync(file, "utf8").split(/\r?\n/).flatMap((line, index) =>
+    return files.flatMap(file => sourceText(file).split(/\r?\n/).flatMap((line, index) =>
         pattern.test(line) ? [`${fromRoot(file)}:${index + 1}: ${line.trim()}`] : []));
 }
 
@@ -148,28 +157,35 @@ function layerOf(file: string): string | undefined {
 function resolvedImport(importer: string, specifier: string): string | undefined {
     if (specifier.startsWith(PACKAGE_SCOPE)) return EXPORTED_BARRELS.get(specifier);
     const base = path.resolve(path.dirname(importer), specifier);
-    return RESOLVE_SUFFIXES.map(suffix => base + suffix).find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+    return RESOLVE_SUFFIXES.map(suffix => base + suffix).find(isFile);
 }
 
 function layerOfTarget(file: string): string {
     return layerOf(file) ?? fromRoot(file);
 }
 
-function wrongDirectionImports(): string[] {
+let wrongDirectionImportsFound: readonly string[] | undefined;
+
+function wrongDirectionImports(): readonly string[] {
+    wrongDirectionImportsFound ??= findWrongDirectionImports();
+    return wrongDirectionImportsFound;
+}
+
+function findWrongDirectionImports(): string[] {
     const importers = [...typeScriptFilesUnder(SRC), ...typeScriptFilesUnder(DEMO)];
-    return importers.flatMap(importer => {
+    const found = importers.flatMap(importer => {
         const allowed = ALLOWED_LAYERS[layerOf(importer)!];
-        const text = fs.readFileSync(importer, "utf8");
-        return [...text.matchAll(SOURCE_IMPORT)].flatMap(match => {
+        return [...sourceText(importer).matchAll(SOURCE_IMPORT)].flatMap(match => {
             const target = resolvedImport(importer, match[1]);
             if (target === undefined || allowed.includes(layerOfTarget(target))) return [];
             return [`${fromRoot(importer)} -> ${fromRoot(target)}`];
         });
-    }).filter((entry, index, all) => all.indexOf(entry) === index);
+    });
+    return [...new Set(found)];
 }
 
 function specifiersOf(file: string): string[] {
-    return [...fs.readFileSync(file, "utf8").matchAll(SOURCE_IMPORT)].map(match => match[1]);
+    return [...sourceText(file).matchAll(SOURCE_IMPORT)].map(match => match[1]);
 }
 
 function importsOf(file: string): string[] {
@@ -203,7 +219,7 @@ function statementsOtherThanDeclarations(file: string, source: TypeScript.Source
 }
 
 function topLevelStatementsOtherThanDeclarations(file: string): string[] {
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+    const source = ts.createSourceFile(file, sourceText(file), ts.ScriptTarget.Latest, true);
     return statementsOtherThanDeclarations(file, source, source.statements);
 }
 
