@@ -4,7 +4,7 @@ import {Vec} from "../math/types/vec";
 import type {ReadonlyVec3, ReadonlyVec4} from "../math/types/vec";
 import {LocalToWorld} from "../translation/localToWorld";
 import {writeAabb} from "./shapes/aabb";
-import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE, boxBounds, writeAlignedBox} from "./shapes/box";
+import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE, writeAlignedBox, writeBoxBounds} from "./shapes/box";
 import {writeBoxFromMatrix} from "./shapes/boxFromMatrix";
 import {COLUMN_X, COLUMN_Y, COLUMN_Z, columnLength, longestColumnLength} from "./shapes/matrixColumns";
 
@@ -98,7 +98,8 @@ export class ShapeRecords {
     public setBoxFromMatrix(index: number, matrix: Float32Array, offset: number, halfX: number, halfY: number, halfZ: number): void {
         this.kind[index] = SHAPE_BOX;
         this.radius[index] = NO_RADIUS;
-        writeBoxFromMatrix(matrix, offset, halfX, halfY, halfZ, this.boxes, index * BOX_STRIDE);
-        boxBounds(matrix, offset, halfX, halfY, halfZ, this.bounds, index * AABB_STRIDE);
+        const boxOffset = index * BOX_STRIDE;
+        writeBoxFromMatrix(matrix, offset, halfX, halfY, halfZ, this.boxes, boxOffset);
+        writeBoxBounds(this.boxes, boxOffset, this.bounds, index * AABB_STRIDE);
     }
 }
