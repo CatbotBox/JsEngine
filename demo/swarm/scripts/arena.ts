@@ -24,8 +24,8 @@ export class SwarmArenaSystem extends System {
         const arena = this.world.resources.get(SwarmArena);
         const fallback = this.world.resources.get(SwarmConfig).arena;
         const camera = this._cameraQuery.tryGetSingleton({screenSize: ScreenSize, localToWorld: LocalToWorld});
-        const screenWidth = camera !== undefined && camera.screenSize.x > 0 ? camera.screenSize.x : fallback.fallbackWidthUnits;
-        const screenHeight = camera !== undefined && camera.screenSize.y > 0 ? camera.screenSize.y : fallback.fallbackHeightUnits;
+        const screenWidth = camera !== undefined && camera.screenSize.x > 0 ? camera.screenSize.x : fallback.fallbackScreenColumns;
+        const screenHeight = camera !== undefined && camera.screenSize.y > 0 ? camera.screenSize.y : fallback.fallbackScreenRows;
         const position = camera?.localToWorld.position;
         const cameraX = position === undefined ? ORIGIN : Vec.x(position);
         const cameraY = position === undefined ? ORIGIN : Vec.y(position);

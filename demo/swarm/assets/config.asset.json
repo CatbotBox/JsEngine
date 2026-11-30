@@ -9,8 +9,8 @@
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
-      "fallbackWidthUnits": 80,
-      "fallbackHeightUnits": 24
+      "fallbackScreenColumns": 80,
+      "fallbackScreenRows": 24
     },
     "ship": {
       "startLives": 3,
