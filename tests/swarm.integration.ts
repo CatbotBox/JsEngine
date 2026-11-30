@@ -1,7 +1,9 @@
 import {App, EntityQuery} from "../src/engine/core";
 import type {DebugWorld} from "../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
-import {Input, Key, NO_MODIFIERS} from "../src/engine/input";
+import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
+import {DEFAULT_STICK_DEADZONE_FRACTION} from "../src/engine/input/gamepadSettings";
+import {Velocity} from "../src/engine/motion";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {GREEN_SHIFT, RED_SHIFT} from "../src/engine/rendering";
@@ -48,6 +50,23 @@ const HUD_BAND_PX = 16;
 const KEEP_LAST_FRAME = 1;
 const NO_KEYS: readonly Key[] = [];
 const SWARMER_PREFAB_SUFFIX = "swarmer.prefab.json";
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const PRESSED = true;
+const NOT_PRESSED = false;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
+const STICK_AT_REST = 0;
+const FULL_STICK = 1;
+const HALF_DEFLECTED_STICK = DEFAULT_STICK_DEADZONE_FRACTION + HALF * (FULL_STICK - DEFAULT_STICK_DEADZONE_FRACTION);
+const STICK_BELOW_FIRE_THRESHOLD = 0.4;
+const STICK_AIM_RAD = -Math.PI / 3;
+const STICK_MEASURED_FRAMES = 10;
+const STICK_FIRE_FRAMES = 30;
+const HALF_SPEED_TOLERANCE = 0.01;
+const AIM_TOLERANCE_RAD = 0.01;
+const UNIT_DECIMALS = 2;
 
 const FIRE_KEYS_BY_OCTANT: readonly (readonly Key[])[] = [
     [Key.Right], [Key.Right, Key.Down], [Key.Down], [Key.Left, Key.Down],
@@ -92,6 +111,7 @@ function swarmQueries(world: DebugWorld) {
         enemies: new EntityQuery(world, [Enemy, LocalPosition, SphereCollider]),
         ship: new EntityQuery(world, [Ship, SphereCollider]),
         bullets: new EntityQuery(world, [Bullet]),
+        bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
         sparks: new EntityQuery(world, [Spark]),
     };
 }
@@ -135,6 +155,36 @@ class SwarmDriver {
         for (const key of this.held) if (!next.has(key)) this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
         for (const key of next) if (!this.held.has(key)) this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
         this.held = next;
+    }
+
+    public connectPad(): void {
+        this.input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    }
+
+    public tapPad(button: GamepadButton): void {
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
+    }
+
+    public tiltStick(axis: GamepadAxis, value: number): void {
+        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
+    }
+
+    public stickTravelX(value: number, frames: number): number {
+        const startX = this.state.shipX;
+        this.tiltStick(GamepadAxis.LeftX, value);
+        this.step(frames);
+        this.tiltStick(GamepadAxis.LeftX, STICK_AT_REST);
+        this.step();
+        return Math.abs(this.state.shipX - startX);
+    }
+
+    public bulletHeadings(): number[] {
+        const headings: number[] = [];
+        this.queries.bulletVelocities.stream({read: {velocity: Velocity}}).forEach(({velocity}) => {
+            headings.push(Math.atan2(velocity.yUnitsPerSecond, velocity.xUnitsPerSecond));
+        });
+        return headings;
     }
 
     public enemyCount(): number {
@@ -330,6 +380,58 @@ async function runOnCells(): Promise<void> {
     expect(platform.quitCount === 1, "Esc stops the world and quits the platform");
 }
 
+async function runWithPad(): Promise<void> {
+    log("--- Swarm with a gamepad");
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    const driver = new SwarmDriver(world, () => terminal.clear());
+    const state = driver.state;
+    const config = world.resources.get(SwarmConfig);
+    const startLives = config.ship.startLives, startBombs = config.bomb.startBombs;
+
+    driver.step(SETTLE_FRAMES);
+    driver.connectPad();
+    driver.tapPad(GamepadButton.Start);
+    driver.step();
+    await pendingWorkSettled();
+    driver.step();
+    expect(state.phase === SwarmPhase.Playing, `Start on the title screen starts a game (${state.phase})`);
+    state.lives = SAFE_LIVES;
+
+    const halfTravel = driver.stickTravelX(HALF_DEFLECTED_STICK, STICK_MEASURED_FRAMES);
+    const fullTravel = driver.stickTravelX(-FULL_STICK, STICK_MEASURED_FRAMES);
+    expect(fullTravel > 0 && Math.abs(halfTravel / fullTravel - HALF) < HALF_SPEED_TOLERANCE,
+        `a half-deflected left stick moves the ship half as far as a full one (${halfTravel.toFixed(UNIT_DECIMALS)} vs ${fullTravel.toFixed(UNIT_DECIMALS)} units)`);
+
+    driver.tiltStick(GamepadAxis.RightX, STICK_BELOW_FIRE_THRESHOLD);
+    driver.step(STICK_FIRE_FRAMES);
+    expect(driver.bulletCount() === 0, `the right stick below its threshold fires nothing (${driver.bulletCount()} bullets)`);
+
+    driver.tiltStick(GamepadAxis.RightX, Math.cos(STICK_AIM_RAD));
+    driver.tiltStick(GamepadAxis.RightY, Math.sin(STICK_AIM_RAD));
+    driver.step(STICK_FIRE_FRAMES);
+    const headings = driver.bulletHeadings();
+    expect(headings.length > 0 && headings.every(heading => Math.abs(heading - STICK_AIM_RAD) < AIM_TOLERANCE_RAD),
+        `the right stick past its threshold fires bullets along the stick (${headings.length} bullets)`);
+    driver.tiltStick(GamepadAxis.RightX, STICK_AT_REST);
+    driver.tiltStick(GamepadAxis.RightY, STICK_AT_REST);
+
+    const bombsBefore = state.bombs;
+    driver.tapPad(GamepadButton.South);
+    driver.step();
+    expect(state.bombs === bombsBefore - 1, `South drops a bomb (${bombsBefore} -> ${state.bombs})`);
+
+    state.lives = LAST_LIFE;
+    const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
+    expect(over, "losing the last life ends the padded game");
+    driver.tapPad(GamepadButton.Start);
+    driver.step(RESTART_FRAMES);
+    expect(state.phase === SwarmPhase.Playing, `Start after game over restarts (${state.phase})`);
+    expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
+        "the pad-restarted game has fresh state");
+}
+
 function rgbAt(frame: PixelFrame, index: number): number {
     const i = index * RGBA_BYTES_PER_PIXEL;
     return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
@@ -373,6 +475,7 @@ async function runOnPixels(): Promise<void> {
 
 async function main(): Promise<void> {
     await runOnCells();
+    await runWithPad();
     await runOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);

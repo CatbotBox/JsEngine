@@ -1,7 +1,7 @@
 import {System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityQuery} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import type {InputAction, ResolvedInputActions} from "@jsengine/engine/input";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Player} from "./components";
 import {Demo2dConfig} from "./config";
@@ -22,6 +22,12 @@ function translate<IncSpec extends readonly ComponentCtor<Component>[]>(query: E
         if (dx !== NO_STEP) position.x += dx;
         if (dy !== NO_STEP) position.y += dy;
     });
+}
+
+function pressedWithoutKeyDown(input: Input, action: InputAction): boolean {
+    if (!input.actionPressed(action)) return false;
+    for (const event of input.events) if (event.type === "keyDown" && input.isActionEvent(event, action)) return false;
+    return true;
 }
 
 export class Demo2dPlayerMovementSystem extends System {
@@ -48,5 +54,9 @@ export class Demo2dPlayerMovementSystem extends System {
             if (input.isActionEvent(event, actions.MovePlayerLeft)) translate(this._players, -config.playerStepXUnits, NO_STEP);
             if (input.isActionEvent(event, actions.MovePlayerRight)) translate(this._players, config.playerStepXUnits, NO_STEP);
         }
+        if (pressedWithoutKeyDown(input, actions.MovePlayerUp)) translate(this._players, NO_STEP, -config.playerStepYUnits);
+        if (pressedWithoutKeyDown(input, actions.MovePlayerDown)) translate(this._players, NO_STEP, config.playerStepYUnits);
+        if (pressedWithoutKeyDown(input, actions.MovePlayerLeft)) translate(this._players, -config.playerStepXUnits, NO_STEP);
+        if (pressedWithoutKeyDown(input, actions.MovePlayerRight)) translate(this._players, config.playerStepXUnits, NO_STEP);
     }
 }
