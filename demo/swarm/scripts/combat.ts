@@ -16,6 +16,7 @@ import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab} from "./simula
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
+import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const DEFEATED_HIT_POINTS = 0;
@@ -170,6 +171,7 @@ export class BombSystem extends System {
         if (!this.world.resources.get(Input).actionPressed(this._actions.Bomb)) return;
         state.bombs--;
         playBombSound(this.world);
+        rumbleOnBomb(this.world);
         const config = this.world.resources.get(SwarmConfig);
         const radius = config.bomb.radiusUnits;
         const physics = this.world.resources.get(PhysicsWorld);
@@ -222,6 +224,7 @@ export class ShipContactSystem extends System {
         const buffer = commandBufferOf(this.world), sparks = config.sparks;
         removeEnemy(buffer, this.world, entity, enemy);
         state.lives--;
+        rumbleOnShipHit(this.world);
         if (state.lives > 0) {
             state.invulnerableRemainingMs = config.ship.invulnerabilityMs;
             spawnSparks(buffer, this.world, sparks, state.shipX, state.shipY, sparks.lifeLostCount, sparks.lifeLostReachUnits);

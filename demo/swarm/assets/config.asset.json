@@ -207,6 +207,16 @@
       "gameOver": {
         "path": "sounds/gameOver.wav"
       }
+    },
+    "bombRumble": {
+      "durationMs": 350,
+      "strongMagnitude": 1,
+      "weakMagnitude": 0.5
+    },
+    "shipHitRumble": {
+      "durationMs": 200,
+      "strongMagnitude": 0.6,
+      "weakMagnitude": 1
     }
   }
 }

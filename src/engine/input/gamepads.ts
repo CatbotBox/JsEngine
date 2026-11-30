@@ -1,10 +1,12 @@
 import {Resource} from "../core/resource";
+import type {HostCommands} from "../hostCommands/hostCommands";
 import {asFloat32Array} from "../math/types/vec";
 import type {Vec2} from "../math/types/vec";
 import type {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import type {GamepadButton} from "./gamepadButton";
+import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "./gamepadCommands";
 import type {GamepadLayout, GamepadLayouts} from "./gamepadLayouts";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
+import {ANY_PAD, CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
 import {DEFAULT_STICK_DEADZONE_FRACTION, DEFAULT_TRIGGER_DEADZONE_FRACTION} from "./gamepadSettings";
 import type {GamepadSettings} from "./gamepadSettings";
 import type {
@@ -14,7 +16,7 @@ import type {
     InputEvent,
 } from "./inputEvent";
 
-export const ANY_PAD = -1;
+export {ANY_PAD} from "./inputEvent";
 
 const STICK_COUNT = 2;
 const AXES_PER_STICK = 2;
@@ -31,6 +33,10 @@ const UNMAPPED_INDEX = -1;
 const NOT_INVERTED_SIGN = 1;
 const INVERTED_SIGN = -1;
 const NO_LAYOUTS: readonly GamepadLayout[] = [];
+const NO_CHANNEL = -1;
+const MIN_RUMBLE_MAGNITUDE = 0;
+const MAX_RUMBLE_MAGNITUDE = 1;
+const STOP_RUMBLE_DURATION_MS = 0;
 
 class PadState {
     public connected = false;
@@ -60,6 +66,15 @@ function layoutMatchingOrUndefined(layouts: readonly GamepadLayout[], id: string
     return undefined;
 }
 
+function rumbleMagnitude(magnitude: number): number {
+    if (Number.isNaN(magnitude) || magnitude < MIN_RUMBLE_MAGNITUDE) return MIN_RUMBLE_MAGNITUDE;
+    return magnitude > MAX_RUMBLE_MAGNITUDE ? MAX_RUMBLE_MAGNITUDE : magnitude;
+}
+
+function rumbleDurationMs(durationMs: number): number {
+    return Number.isNaN(durationMs) || durationMs < STOP_RUMBLE_DURATION_MS ? STOP_RUMBLE_DURATION_MS : durationMs;
+}
+
 function deadzonedMagnitude(magnitude: number, deadzone: number): number {
     if (magnitude <= deadzone) return NEUTRAL;
     return Math.min(FULL_DEFLECTION, (magnitude - deadzone) / (FULL_DEFLECTION - deadzone));
@@ -82,6 +97,25 @@ export class Gamepads extends Resource {
     private stickDeadzone = DEFAULT_STICK_DEADZONE_FRACTION;
     private triggerDeadzone = DEFAULT_TRIGGER_DEADZONE_FRACTION;
     private layouts: readonly GamepadLayout[] = NO_LAYOUTS;
+    private commands: HostCommands | undefined = undefined;
+    private channel = NO_CHANNEL;
+
+    public useHostCommands(commands: HostCommands): void {
+        if (commands === this.commands) return;
+        this.commands = commands;
+        this.channel = commands.channel(GAMEPAD_CHANNEL_NAME);
+    }
+
+    public rumble(pad: number, durationMs: number, strongMagnitude: number, weakMagnitude: number): void {
+        const commands = this.commands;
+        if (commands === undefined) throw new Error("Gamepads.rumble needs GAMEPAD_SYSTEMS: bind a pad in the InputMap or use Gamepads so the generator adds them, or call createSystems(world, GAMEPAD_SYSTEMS)");
+        if (!this.connected(pad)) return;
+        commands.beginRecord(this.channel, GAMEPAD_OPCODES.rumble);
+        commands.pushField(pad);
+        commands.pushField(rumbleDurationMs(durationMs));
+        commands.pushField(rumbleMagnitude(strongMagnitude));
+        commands.pushField(rumbleMagnitude(weakMagnitude));
+    }
 
     public beginFrame(events: readonly InputEvent[], settings: GamepadSettings, layoutsOrUndefined: GamepadLayouts | undefined): void {
         this.clearTransitions();

@@ -194,6 +194,9 @@ describe("mains generator host features", () => {
     const GAMEPAD_ENTRY_POINT = "@jsengine/hosts/web/gamepad";
     const GAMEPAD_IMPORT = `import {${GAMEPAD_FEATURE_NAME}} from "${GAMEPAD_ENTRY_POINT}";`;
     const START_WORLD_PAGE_CALL = "startWorldPage(";
+    const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
+    const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
+    const HOST_COMMANDS_INSTALL = `    ${HOST_COMMANDS_INSTALLER}(world, page);`;
     const TERMINAL_TABLE: readonly HostFeatureMain[] = [
         {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
         {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
@@ -251,6 +254,29 @@ describe("mains generator host features", () => {
         expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
         expectLine(page, GAMEPAD_IMPORT);
         expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Padded", pixelCanvasDisplayFromQuery, [webAudioPageFeature, GAMEPAD_PAGE_FEATURE]);`);
+    });
+
+    test("a project whose InputMap binds a pad installs page host commands in both kinds of worker and not in the terminal main", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        for (const kind of RENDER_BACKEND_KINDS) {
+            for (const file of [webWorkerMainFile(kind), editorWorkerMainFile(kind)]) {
+                const lines = linesOf(output, file);
+                expectLine(lines, HOST_COMMANDS_IMPORT);
+                expectLine(lines, HOST_COMMANDS_INSTALL);
+            }
+        }
+        expect(sourceOf(output, TERMINAL_MAIN_FILE).includes(HOST_COMMANDS_INSTALLER)).toBe(false);
+    });
+
+    test("a project that reaches audio and pads imports and calls installPageHostCommands once in each worker main", () => {
+        const manifest = {...PAD_MANIFEST, resources: [...AUDIO_MANIFEST.resources, ...PAD_MANIFEST.resources]};
+        const {output} = generateFixture(MAINS_GENERATOR, manifest, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        for (const kind of RENDER_BACKEND_KINDS) {
+            for (const file of [webWorkerMainFile(kind), editorWorkerMainFile(kind)]) {
+                const lines = linesOf(output, file);
+                expect(lines.filter(line => line.includes(HOST_COMMANDS_INSTALLER))).toEqual([HOST_COMMANDS_IMPORT, HOST_COMMANDS_INSTALL]);
+            }
+        }
     });
 
     test("a project without host features generates the same mains as with no table, so only the header moved from v6", () => {

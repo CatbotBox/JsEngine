@@ -1,1 +1,1 @@
-export {GAMEPAD_PAGE_FEATURE} from "../gamepadInput";
+export {GAMEPAD_PAGE_FEATURE} from "../gamepadPageFeature";
