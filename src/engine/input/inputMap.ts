@@ -1,11 +1,15 @@
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
+import {GamepadAxis, GamepadAxisDirection} from "./gamepadAxis";
+import type {GamepadButton} from "./gamepadButton";
 import {Input} from "./input";
 import type {InputAction} from "./input";
 import {Key} from "./key";
 import type {PointerButton} from "./pointerButton";
 
 export const INPUT_MAP_RESOURCE_NAME = "InputMap";
+
+export const DEFAULT_GAMEPAD_AXIS_THRESHOLD = 0.5;
 
 export class KeyChord {
     public key: Key = Key.A;
@@ -15,11 +19,19 @@ export class KeyChord {
     public meta = false;
 }
 
+export class GamepadAxisBinding {
+    public axis: GamepadAxis = GamepadAxis.LeftX;
+    public direction: GamepadAxisDirection = GamepadAxisDirection.Positive;
+    public threshold = DEFAULT_GAMEPAD_AXIS_THRESHOLD;
+}
+
 export class InputMapAction {
     public name = "";
     public keys: Key[] = [];
     public chords: KeyChord[] = [];
     public buttons: PointerButton[] = [];
+    public gamepadButtons: GamepadButton[] = [];
+    public gamepadAxes: GamepadAxisBinding[] = [];
 }
 
 export class InputMap extends Resource {
@@ -34,10 +46,18 @@ export interface KeyChordDefinition {
     readonly meta?: boolean;
 }
 
+export interface GamepadAxisBindingDefinition {
+    readonly axis: GamepadAxis;
+    readonly direction?: GamepadAxisDirection;
+    readonly threshold?: number;
+}
+
 export interface InputActionDefinition {
     readonly keys?: readonly Key[];
     readonly chords?: readonly KeyChordDefinition[];
     readonly buttons?: readonly PointerButton[];
+    readonly gamepadButtons?: readonly GamepadButton[];
+    readonly gamepadAxes?: readonly GamepadAxisBindingDefinition[];
 }
 
 export type InputActionNames = Readonly<Record<string, string>>;
@@ -47,6 +67,8 @@ export type ResolvedInputActions<T extends InputActionNames> = {readonly [K in k
 const NO_KEYS: readonly Key[] = [];
 const NO_CHORDS: readonly KeyChordDefinition[] = [];
 const NO_BUTTONS: readonly PointerButton[] = [];
+const NO_GAMEPAD_BUTTONS: readonly GamepadButton[] = [];
+const NO_GAMEPAD_AXES: readonly GamepadAxisBindingDefinition[] = [];
 
 function keyChordOf(definition: KeyChordDefinition): KeyChord {
     const chord = new KeyChord();
@@ -58,6 +80,14 @@ function keyChordOf(definition: KeyChordDefinition): KeyChord {
     return chord;
 }
 
+function gamepadAxisBindingOf(definition: GamepadAxisBindingDefinition): GamepadAxisBinding {
+    const binding = new GamepadAxisBinding();
+    binding.axis = definition.axis;
+    if (definition.direction !== undefined) binding.direction = definition.direction;
+    if (definition.threshold !== undefined) binding.threshold = definition.threshold;
+    return binding;
+}
+
 export function inputMapOf(definitions: Readonly<Record<string, InputActionDefinition>>): InputMap {
     const map = new InputMap();
     map.actions = Object.keys(definitions).map(name => {
@@ -67,6 +97,8 @@ export function inputMapOf(definitions: Readonly<Record<string, InputActionDefin
         action.keys = [...(definition.keys ?? NO_KEYS)];
         action.chords = (definition.chords ?? NO_CHORDS).map(keyChordOf);
         action.buttons = [...(definition.buttons ?? NO_BUTTONS)];
+        action.gamepadButtons = [...(definition.gamepadButtons ?? NO_GAMEPAD_BUTTONS)];
+        action.gamepadAxes = (definition.gamepadAxes ?? NO_GAMEPAD_AXES).map(gamepadAxisBindingOf);
         return action;
     });
     return map;

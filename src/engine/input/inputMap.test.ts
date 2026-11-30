@@ -2,7 +2,11 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {Input} from "./input";
-import {InputMap, inputMapOf, resolveInputActions} from "./inputMap";
+import {DEFAULT_GAMEPAD_AXIS_THRESHOLD, GamepadAxisBinding, InputMap, inputMapOf, resolveInputActions} from "./inputMap";
+import type {GamepadAxisBindingDefinition} from "./inputMap";
+import {inputMapFieldsBindGamepad} from "./inputMapFieldsBindGamepad";
+import {GamepadAxis, GamepadAxisDirection} from "./gamepadAxis";
+import {GamepadButton} from "./gamepadButton";
 import {Key} from "./key";
 import {PointerButton} from "./pointerButton";
 import {NO_MODIFIERS} from "./inputEvent";
@@ -10,6 +14,7 @@ import type {InputEvent, KeyDownEvent, KeyUpEvent, Modifiers, PointerDownEvent, 
 
 const NOT_REPEATED = false;
 const REPEATED = true;
+const CUSTOM_THRESHOLD = 0.25;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const POINTER_X = 3;
@@ -44,6 +49,48 @@ function worldWithMap(map?: InputMap): World {
     if (map !== undefined) world.resources.insert(map);
     return world;
 }
+
+describe("inputMapOf", () => {
+    test("copies pad buttons and axis bindings, filling a left-out direction and threshold with the defaults", () => {
+        const buttons = [GamepadButton.South, GamepadButton.RightTrigger];
+        const axes: GamepadAxisBindingDefinition[] = [{axis: GamepadAxis.LeftY}, {axis: GamepadAxis.RightX, direction: GamepadAxisDirection.Negative, threshold: CUSTOM_THRESHOLD}];
+        const [jump] = inputMapOf({jump: {gamepadButtons: buttons, gamepadAxes: axes}}).actions;
+        expect(jump.gamepadButtons).toEqual(buttons);
+        expect(jump.gamepadButtons).not.toBe(buttons);
+        expect(jump.gamepadAxes.every(binding => binding instanceof GamepadAxisBinding)).toBe(true);
+        expect(jump.gamepadAxes.map(binding => [binding.axis, binding.direction, binding.threshold])).toEqual([
+            [GamepadAxis.LeftY, GamepadAxisDirection.Positive, DEFAULT_GAMEPAD_AXIS_THRESHOLD],
+            [GamepadAxis.RightX, GamepadAxisDirection.Negative, CUSTOM_THRESHOLD],
+        ]);
+    });
+
+    test("an action without pad bindings gets empty pad lists", () => {
+        const [quit] = inputMapOf({quit: {keys: [Key.Escape]}}).actions;
+        expect([quit.gamepadButtons, quit.gamepadAxes]).toEqual([[], []]);
+    });
+});
+
+describe("inputMapFieldsBindGamepad", () => {
+    test("is true when some action has a pad button or a pad axis binding", () => {
+        expect(inputMapFieldsBindGamepad({actions: [{name: "quit", keys: ["Escape"]}, {name: "jump", gamepadButtons: ["South"]}]})).toBe(true);
+        expect(inputMapFieldsBindGamepad({actions: [{name: "steer", gamepadButtons: [], gamepadAxes: [{axis: "LeftX"}]}]})).toBe(true);
+    });
+
+    test("is false for key-only maps, empty pad lists and any other shape, without throwing", () => {
+        const notBinding: readonly unknown[] = [
+            {actions: [{name: "quit", keys: ["Escape"], chords: [], buttons: ["Left"], gamepadButtons: [], gamepadAxes: []}]},
+            {actions: []},
+            {actions: "South"},
+            {actions: [null, 7, "jump", [["South"]], {gamepadButtons: "South"}, {gamepadAxes: {axis: "LeftX"}}]},
+            {},
+            null,
+            undefined,
+            "InputMap",
+            [{gamepadButtons: ["South"]}],
+        ];
+        expect(notBinding.map(fields => inputMapFieldsBindGamepad(fields))).toEqual(notBinding.map(() => false));
+    });
+});
 
 describe("resolveInputActions", () => {
     test("a world without an InputMap throws, naming the actions and the manifest entry that loads one", () => {
