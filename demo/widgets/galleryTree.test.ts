@@ -22,10 +22,13 @@ import {
     UiListSelection,
     UiSize,
     UiText,
+    UiTreeSources,
     UiTreeView,
 } from "@jsengine/engine/ui";
 import type {UiTreeKey} from "@jsengine/engine/ui";
-import {GalleryTreeView} from "./components";
+import {ComponentSchemaRegistry, deserializeInto, registerEngineComponentSchemas, serializeWorld} from "@jsengine/engine/scene";
+import type {FieldSchema} from "@jsengine/engine/scene";
+import {GalleryTreeEdits, GalleryTreeLabel, GalleryTreeSiblings, GalleryTreeView, ROOT_SIBLINGS_PARENT} from "./components";
 import {GALLERY_TREE_NODES, GalleryTreeSystem} from "./galleryTree";
 
 const SCREEN_WIDTH = 60;
@@ -40,6 +43,16 @@ const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const LAST_MOVE_FIELD = /last move (.+?) {2}\|/;
 const ADDED_NODE = GALLERY_TREE_NODES;
+const RENAMED_LABEL = "renamed root";
+const EDITED_ROWS = 2;
+const SIBLINGS_FIELDS: readonly FieldSchema[] = [{key: "parent", kind: "number"}, {key: "children", kind: "list", element: {kind: "number"}}];
+const LABEL_FIELDS: readonly FieldSchema[] = [{key: "key", kind: "number"}, {key: "label", kind: "string", nullable: false}];
+const TREE_EDITS_FIELDS: readonly FieldSchema[] = [
+    {key: "siblings", kind: "list", element: {kind: "struct", typeName: "GalleryTreeSiblings", create: () => new GalleryTreeSiblings(), fields: SIBLINGS_FIELDS}},
+    {key: "labels", kind: "list", element: {kind: "struct", typeName: "GalleryTreeLabel", create: () => new GalleryTreeLabel(), fields: LABEL_FIELDS}},
+];
+const TREE_VIEW_FIELDS: readonly FieldSchema[] = [{key: "status", kind: "entity", nullable: true}];
+const GALLERY_TREE_TEST_SYSTEMS =[...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_MENU_SYSTEMS, GalleryTreeSystem];
 
 function tap(key: Key, modifiers: Modifiers): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
@@ -79,7 +92,7 @@ describe("GalleryTreeSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_MENU_SYSTEMS, GalleryTreeSystem]);
+        createSystems(world, GALLERY_TREE_TEST_SYSTEMS);
         const entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
         const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
@@ -136,5 +149,47 @@ describe("GalleryTreeSystem", () => {
     test("Rename from the cursor node's menu starts the inline rename, with focus back on the tree first", () => {
         expect(chooseFromNodeMenu(Key.Down, Key.Enter)).toEqual(["tree.rename"]);
         expect(treeRenameFieldOf(world, view) === NULL_ENTITY).toBe(false);
+    });
+
+    function shownRows(shownIn: World, shownView: Entity): string[] {
+        const source = shownIn.resources.get(UiTreeSources).sourceFor(shownView)!;
+        const rows: string[] = [];
+        for (let index = 0; index < VIEW_ROWS && treeRowAt(shownIn, shownView, index) !== undefined; index++) {
+            const row = treeRowAt(shownIn, shownView, index)!;
+            rows.push(`${row.depth}:${source.labelOf(shownView, row.key)}`);
+        }
+        return rows;
+    }
+
+    test("the round trip below registers every field of the gallery tree components and their saved parts", () => {
+        const keysOf = (fields: readonly FieldSchema[]): string[] => fields.map(field => field.key).sort();
+        const instanceKeys = (instance: object): string[] => Object.keys(instance).sort();
+        expect([keysOf(TREE_VIEW_FIELDS), keysOf(TREE_EDITS_FIELDS), keysOf(SIBLINGS_FIELDS), keysOf(LABEL_FIELDS)])
+            .toEqual([instanceKeys(new GalleryTreeView()), instanceKeys(new GalleryTreeEdits()), instanceKeys(new GalleryTreeSiblings()), instanceKeys(new GalleryTreeLabel())]);
+    });
+
+    test("a move, a rename and an added node survive a world snapshot reloaded into a fresh world, which saves only the edits", () => {
+        frame(...tap(Key.Down, ALT));
+        settle();
+        expect(chooseFromNodeMenu(Key.Down, Key.Enter)).toEqual(["tree.rename"]);
+        frame({type: "text", text: RENAMED_LABEL});
+        settle();
+        frame(...tap(Key.Enter, NO_MODIFIERS));
+        settle();
+        expect(chooseFromNodeMenu(Key.End, Key.Right, Key.Enter)).toEqual(["tree.add.child"]);
+        const edited = shownRows(world, view);
+        expect(edited.slice(0, EDITED_ROWS)).toEqual(["0:world 0001", `0:${RENAMED_LABEL}`]);
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        registry.registerGeneratedComponent(GalleryTreeView, "GalleryTreeView", TREE_VIEW_FIELDS);
+        registry.registerGeneratedComponent(GalleryTreeEdits, "GalleryTreeEdits", TREE_EDITS_FIELDS);
+        const saved = serializeWorld(world, registry);
+        const reloaded = new World({platform: new MemoryPlatform()});
+        createSystems(reloaded, GALLERY_TREE_TEST_SYSTEMS);
+        const reloadedView = deserializeInto(reloaded, registry, saved.document).entities[saved.entities.indexOf(view)];
+        for (let step = 0; step < SETTLE_STEPS; step++) reloaded.step();
+        const edits = reloaded.entityManager.getComponent<GalleryTreeEdits>(reloadedView, GalleryTreeEdits)!;
+        expect([edits.siblings.map(siblings => siblings.parent), edits.labels.map(label => label.key)]).toEqual([[ROOT_SIBLINGS_PARENT, FIRST_ROOT], [FIRST_ROOT, ADDED_NODE]]);
+        expect(shownRows(reloaded, reloadedView)).toEqual(edited);
     });
 });

@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import {DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, FlexLayout} from "./flexLayout";
 import type {FlexLayoutTree} from "./flexLayout";
+import {FlexScrollCaps} from "./flexScrollCaps";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiBorderStyle, UiTextWrap} from "./flexStyle";
 
 const SCREEN_WIDTH = 80;
@@ -98,9 +99,18 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
     return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, fields, images, scrolls, boxes}, indexOf};
 }
 
-function layOut(root: NodeSpec, width: number = SCREEN_WIDTH, height: number = SCREEN_HEIGHT): LaidOutTree {
-    const {tree, indexOf} = treeOf(root);
+function cappedLayout(): FlexLayout {
     const layout = new FlexLayout();
+    layout.installCaps(new FlexScrollCaps());
+    return layout;
+}
+
+function layOut(root: NodeSpec, width: number = SCREEN_WIDTH, height: number = SCREEN_HEIGHT): LaidOutTree {
+    return layOutWith(cappedLayout(), root, width, height);
+}
+
+function layOutWith(layout: FlexLayout, root: NodeSpec, width: number, height: number): LaidOutTree {
+    const {tree, indexOf} = treeOf(root);
     layout.layout(tree, 0, width, height);
     const nodeOf = (name: string): number => {
         const index = indexOf.get(name);
@@ -786,6 +796,44 @@ describe("flex layout", () => {
         expect(floored.rect("list").height).toBe(12);
         const ceiling = layOut({name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS, {}, {maxHeight: 4})]}, 20, 10);
         expect(ceiling.rect("list").height).toBe(4);
+    });
+
+    test("a capped node never shrinks below its border, padding and always-shown scrollbar, nor below its min when that is larger", () => {
+        const framed: Partial<NodeSpec> = {border: "single", container: {paddingTop: 1}, scroll: {horizontalScrollEnabled: true, scrollbar: "always"}};
+        const frame = (size?: Partial<FlexSizeStyle>): LaidOutTree => layOut({
+            name: "root",
+            children: [box("tall", 5, 10), {name: "list", ...framed, size, children: [box("list.content", 1, MANY_ROWS)]}],
+        }, 20, 10);
+        const borderRows = 2, paddingRows = 1, barRows = 1;
+        expect(frame().rect("list").height).toBe(borderRows + paddingRows + barRows);
+        expect(frame({minHeight: 6}).rect("list").height).toBe(6);
+    });
+
+    test("with both axes and auto scrollbars, a capped width counts the horizontal bar in the fit height and a capped height counts the vertical bar in the fit width", () => {
+        const auto: Partial<FlexScrollStyle> = {...BOTH_AXES, scrollbar: "auto", scrollX: MANY_ROWS, scrollY: MANY_ROWS};
+        for (const direction of ["column", "row"] as const) {
+            const wide = layOut({name: "root", container: {direction, align: "start"}, children: [scrollRegion("grid", 50, 5, auto)]}, 20, 10);
+            expect(wide.rect("grid")).toEqual({x: 0, y: 0, width: 20, height: 5 + 1});
+            expect([wide.scroll("grid").x, wide.scroll("grid").y]).toEqual([50 - 20, 0]);
+            expect([wide.horizontalScrollbar("grid").length, wide.verticalScrollbar("grid")]).toEqual([20, HIDDEN_SCROLLBAR]);
+            const tall = layOut({name: "root", container: {direction, align: "start"}, children: [scrollRegion("grid", 10, 50, auto)]}, 20, 10);
+            expect(tall.rect("grid")).toEqual({x: 0, y: 0, width: 10 + 1, height: 10});
+            expect([tall.scroll("grid").x, tall.scroll("grid").y]).toEqual([0, 50 - 10]);
+            expect([tall.verticalScrollbar("grid").length, tall.horizontalScrollbar("grid")]).toEqual([10, HIDDEN_SCROLLBAR]);
+        }
+    });
+
+    test("without scroll caps installed a fit scroll node grows to all its content, as before scroll caps existed", () => {
+        const laidOut = layOutWith(new FlexLayout(), {name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS)]}, 20, 10);
+        expect(laidOut.rect("list").height).toBe(MANY_ROWS);
+    });
+
+    test("scroll caps installed into a layout that has already laid out a tree cap its next layout", () => {
+        const layout = new FlexLayout();
+        const root: NodeSpec = {name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS)]};
+        expect(layOutWith(layout, root, 20, 10).rect("list").height).toBe(MANY_ROWS);
+        layout.installCaps(new FlexScrollCaps());
+        expect(layOutWith(layout, root, 20, 10).rect("list").height).toBe(10 - 2);
     });
 
     test("capped siblings share the space equally, one whose content fits keeps its size, and fill siblings keep their min", () => {

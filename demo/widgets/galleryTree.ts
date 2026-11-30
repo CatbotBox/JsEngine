@@ -41,7 +41,7 @@ import type {
     UiTreeKey,
     UiTreeSource,
 } from "@jsengine/engine/ui";
-import {GalleryTreeView} from "./components";
+import {GalleryTreeEdits, GalleryTreeLabel, GalleryTreeSiblings, GalleryTreeView, ROOT_SIBLINGS_PARENT} from "./components";
 
 export const GALLERY_TREE_NODES = 10_000;
 export const GALLERY_TREE_ROOTS = 20;
@@ -66,6 +66,8 @@ const TREE_END_TEXT = "the end";
 const RENAME_ARROW = " -> ";
 const STATUS_COMPONENTS = {read: {gallery: GalleryTreeView, list: UiList, selection: UiListSelection}};
 const EVERY_VIEW = {includeEntity: true as const};
+const EDITS_COMPONENTS = {read: {edits: GalleryTreeEdits}};
+const SAVED_EDITS_COMPONENTS = {write: {edits: GalleryTreeEdits}};
 const NO_NODE_DETAILS: UiMenuItemDetails = {disabled: true, disabledReason: "Open the menu on a node to rename, delete or add next to it"};
 const ANY_NODE_DETAILS: UiMenuItemDetails = {};
 
@@ -104,12 +106,41 @@ function galleryTargetOf(target: DropTarget<UiTreeKey>): DropTarget<number> | un
     return isGallerySibling(parent) && isGallerySibling(before) ? {parent, before} : undefined;
 }
 
+function siblingsParentOf(parent: number | null): number {
+    return parent === ROOT_PARENT ? ROOT_SIBLINGS_PARENT : parent;
+}
+
+function treeParentOf(siblingsParent: number): number | null {
+    return siblingsParent === ROOT_SIBLINGS_PARENT ? ROOT_PARENT : siblingsParent;
+}
+
+interface SavedSiblings {
+    readonly parent: number;
+    readonly children: readonly number[];
+}
+
+interface SavedLabel {
+    readonly key: number;
+    readonly label: string;
+}
+
+interface SavedTreeEdits {
+    readonly siblings: readonly SavedSiblings[];
+    readonly labels: readonly SavedLabel[];
+}
+
+function hasEdits(edits: SavedTreeEdits): boolean {
+    return edits.siblings.length > 0 || edits.labels.length > 0;
+}
+
 export class GalleryTree implements UiTreeSource {
     public readonly lists: SiblingLists<number> = new Map();
     public readonly parents: (number | null)[] = [];
     public readonly depths: number[] = [];
     public readonly labels: string[] = [];
     public version = 0;
+    private readonly _changedParents = new Set<number | null>();
+    private readonly _labeledKeys = new Set<number>();
 
     public constructor(private readonly _world: World) {
         const roots: number[] = [];
@@ -160,6 +191,7 @@ export class GalleryTree implements UiTreeSource {
         for (const [parent, children] of plan.after) {
             this.lists.set(parent, children);
             for (const child of children) this.parents[child] = parent;
+            this._changedParents.add(parent);
         }
         this.version++;
         return moved;
@@ -168,6 +200,7 @@ export class GalleryTree implements UiTreeSource {
     public rename(key: number, label: string): boolean {
         if (label.trim().length === 0 || label === this.labels[key]) return false;
         this.labels[key] = label;
+        this._labeledKeys.add(key);
         this.version++;
         return true;
     }
@@ -177,6 +210,8 @@ export class GalleryTree implements UiTreeSource {
         const siblings = [...this.lists.get(parent) ?? NO_CHILDREN];
         this.place(key, parent, siblings);
         this.lists.set(parent, siblings);
+        this._changedParents.add(parent);
+        this._labeledKeys.add(key);
         this.version++;
         return key;
     }
@@ -184,6 +219,32 @@ export class GalleryTree implements UiTreeSource {
     public remove(key: number): void {
         const parent = this.parents[key];
         this.lists.set(parent, (this.lists.get(parent) ?? NO_CHILDREN).filter(sibling => sibling !== key));
+        this._changedParents.add(parent);
+        this.version++;
+    }
+
+    public writeEdits(edits: GalleryTreeEdits): void {
+        edits.siblings = [...this._changedParents].map(parent => Object.assign(new GalleryTreeSiblings(), {
+            parent: siblingsParentOf(parent),
+            children: [...this.lists.get(parent) ?? NO_CHILDREN],
+        }));
+        edits.labels = [...this._labeledKeys].map(key => Object.assign(new GalleryTreeLabel(), {key, label: this.labels[key]}));
+    }
+
+    public replayEdits(edits: SavedTreeEdits): void {
+        for (const {key, label} of edits.labels) {
+            this.labels[key] = label;
+            this._labeledKeys.add(key);
+        }
+        for (const siblings of edits.siblings) {
+            const parent = treeParentOf(siblings.parent);
+            this.lists.set(parent, [...siblings.children]);
+            this._changedParents.add(parent);
+            for (const child of siblings.children) {
+                this.parents[child] = parent;
+                if (this.depths[child] === undefined) this.depths[child] = parent === ROOT_PARENT ? ROOT_DEPTH : (this.depths[parent] ?? ROOT_DEPTH) + 1;
+            }
+        }
         this.version++;
     }
 
@@ -203,6 +264,10 @@ export class GalleryTreeSystem extends System {
     private readonly _views = this.createEntityQuery([GalleryTreeView, UiList, UiListSelection]);
     private readonly _changedViews = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _contextRow = new UiListContextRow();
+    private readonly _editViews = this.createEntityQuery([GalleryTreeView, GalleryTreeEdits]);
+    private readonly _addedEdits = {filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _adoptedEdits = new WeakSet<SavedTreeEdits>();
+    private readonly _loadedEdits: SavedTreeEdits[] = [];
     private _tree!: GalleryTree;
     private _lastMove = NO_NODE_TEXT;
     private _lastRename = NO_NODE_TEXT;
@@ -219,6 +284,7 @@ export class GalleryTreeSystem extends System {
     }
 
     onUpdate(): void {
+        this.adoptLoadedEdits();
         const events = this.world.resources.getOrCreate(UiEvents);
         const drops = events.of("drop");
         let changed = false;
@@ -239,6 +305,7 @@ export class GalleryTreeSystem extends System {
         }
         const menuRequests = events.of("contextMenu");
         for (let i = 0; i < menuRequests.length; i++) this.openNodeMenu(menuRequests[i]);
+        if (changed) this.saveEdits();
         this._changedViews.filterLastUpdated = this.lastUpdateStamp;
         this._views.stream(STATUS_COMPONENTS, changed ? EVERY_VIEW : this._changedViews).consume(({entity, gallery, list, selection}) => {
             const status = this.entityManager.getComponent<UiText>(gallery.status, UiText);
@@ -246,6 +313,30 @@ export class GalleryTreeSystem extends System {
             const line = this.statusLine(entity, list.rowCount, selection);
             if (status.text !== line) status.text = line;
         });
+    }
+
+    private adoptLoadedEdits(): void {
+        const loaded = this._loadedEdits, adopted = this._adoptedEdits;
+        loaded.length = 0;
+        this._addedEdits.filterLastUpdated = this.lastUpdateStamp;
+        this._editViews.stream(EDITS_COMPONENTS, this._addedEdits).consume(({edits}) => {
+            if (adopted.has(edits)) return;
+            adopted.add(edits);
+            if (hasEdits(edits)) loaded.push(edits);
+        });
+        if (loaded.length > 0) this.rebuildTree(loaded[0]);
+    }
+
+    private rebuildTree(edits: SavedTreeEdits): void {
+        const sources = this.world.resources.getOrCreate(UiTreeSources);
+        sources.remove(this._tree);
+        this._tree = new GalleryTree(this.world);
+        this._tree.replayEdits(edits);
+        sources.add(this._tree);
+    }
+
+    private saveEdits(): void {
+        this._editViews.stream(SAVED_EDITS_COMPONENTS, EVERY_VIEW).consume(({edits}) => this._tree.writeEdits(edits));
     }
 
     private openNodeMenu(request: UiContextMenuEvent): void {

@@ -5,12 +5,12 @@ import {UiEvents} from "./uiEvents";
 import {firstTabStopWithin} from "./uiFirstTabStop";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
-import {destroyUiHierarchy, EMITS_CANCEL} from "./uiHierarchyClose";
+import {EMITS_CANCEL} from "./uiHierarchyClose";
 import {isBelowTrap} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiModal} from "./uiModal";
-import {closeUiModal, forgetUiModal} from "./uiModalClose";
+import {closeUiModal, destroyModalsClosedBeforeSpawn, forgetUiModal} from "./uiModalClose";
 import {UiModalKeys} from "./uiModalKeys";
 import {FOCUS_PENDING, FOCUS_SETTLED, NOT_STACKED, UiModalStack} from "./uiModalStack";
 import {UiPendingModalCloses} from "./uiPendingModalCloses";
@@ -57,7 +57,7 @@ export class UiModalOpenSystem extends System {
     onUpdate() {
         const stack = this._stack;
         const pendingCloses = this._pendingCloses.modals;
-        if (pendingCloses.length > 0) this.destroyClosedOnceSpawned(pendingCloses);
+        if (pendingCloses.length > 0) destroyModalsClosedBeforeSpawn(this.world, pendingCloses, this._buffer);
         if (stack.count === 0 && !this._modals.hasEntity()) return;
         const resources = this.world.resources;
         const focus = resources.getOrCreate(UiFocus);
@@ -68,26 +68,6 @@ export class UiModalOpenSystem extends System {
         const input = resources.getOrCreate(Input);
         input.claimKeyboard();
         input.claimPointer();
-    }
-
-    private destroyClosedOnceSpawned(pending: Entity[]): void {
-        const entityManager = this.entityManager;
-        for (let i = pending.length - 1; i >= 0; i--) {
-            const entity = pending[i];
-            const spawned = entityManager.exists(entity);
-            if (!spawned && getEntityCreationOrder(entity) !== undefined) continue;
-            pending[i] = pending[pending.length - 1];
-            pending.length--;
-            if (spawned) this.destroyClosed(entity);
-        }
-        if (!this._buffer.isEmpty) this._buffer.playback(entityManager);
-    }
-
-    private destroyClosed(entity: Entity): void {
-        const modal = this.entityManager.getComponent<UiModal>(entity, UiModal);
-        if (modal === undefined || modal.closing) return;
-        modal.closing = true;
-        destroyUiHierarchy(this.world, this._buffer, entity);
     }
 
     private forgetVanishedModals(): void {

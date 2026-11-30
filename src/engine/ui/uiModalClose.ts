@@ -1,5 +1,5 @@
 import {EntityCommandBufferSystem, getEntityCreationOrder, NULL_ENTITY} from "../core";
-import type {Entity, World} from "../core";
+import type {Entity, EntityCommandBuffer, World} from "../core";
 import {parentEntityOf} from "../scene/sceneHierarchy";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
@@ -46,6 +46,26 @@ function closeUiModalOnceSpawned(world: World, entity: Entity, emitsCancel: bool
     if (pending.includes(entity)) return;
     pending.push(entity);
     if (emitsCancel) emitModalCancel(world, entity);
+}
+
+function destroyClosedModal(world: World, buffer: EntityCommandBuffer, entity: Entity): void {
+    const modal = world.entityManager.getComponent<UiModal>(entity, UiModal);
+    if (modal === undefined || modal.closing) return;
+    modal.closing = true;
+    destroyUiHierarchy(world, buffer, entity);
+}
+
+export function destroyModalsClosedBeforeSpawn(world: World, pending: Entity[], buffer: EntityCommandBuffer): void {
+    const entityManager = world.entityManager;
+    for (let i = pending.length - 1; i >= 0; i--) {
+        const entity = pending[i];
+        const spawned = entityManager.exists(entity);
+        if (!spawned && getEntityCreationOrder(entity) !== undefined) continue;
+        pending[i] = pending[pending.length - 1];
+        pending.length--;
+        if (spawned) destroyClosedModal(world, buffer, entity);
+    }
+    if (!buffer.isEmpty) buffer.playback(entityManager);
 }
 
 export function closeUiModal(world: World, entity: Entity, emitsCancel: boolean): void {

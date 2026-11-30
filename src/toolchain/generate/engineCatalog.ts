@@ -170,6 +170,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         ],
     },
     {
+        systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
+        broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
         systems: ui.UI_BUTTON_SYSTEMS,
         broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
     },

@@ -11,8 +11,28 @@ export class GalleryList extends Component {
     public status: Entity = NULL_ENTITY;
 }
 
+export const ROOT_SIBLINGS_PARENT = -1;
+
+export class GalleryTreeSiblings {
+    public parent = ROOT_SIBLINGS_PARENT;
+    public children: number[] = [];
+}
+
+export class GalleryTreeLabel {
+    public key = 0;
+    public label = "";
+}
+
+export class GalleryTreeEdits extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public siblings: GalleryTreeSiblings[] = [];
+    public labels: GalleryTreeLabel[] = [];
+}
+
 export class GalleryTreeView extends Component {
     public static readonly category = GALLERY_CATEGORY;
+    public static readonly requires = [GalleryTreeEdits];
 
     public status: Entity = NULL_ENTITY;
 }

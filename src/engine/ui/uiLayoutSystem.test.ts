@@ -13,6 +13,7 @@ import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScroll} from "./uiScroll";
+import {UiScrollLayoutSystem} from "./uiScrollLayoutSystem";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
@@ -249,6 +250,7 @@ describe("UiLayoutSystem", () => {
     });
 
     test("a UiScroll with neither axis enabled stops the layout with an error naming the entity, under a scrolling parent too", () => {
+        world.getOrCreateSystem(UiScrollLayoutSystem);
         const neither = {horizontalScrollEnabled: false, verticalScrollEnabled: false};
         const items = entityManager.createEntity("items", [Object.assign(new UiScroll(), neither)]);
         attach(entityManager, root, [title, group, footer, items]);
@@ -258,6 +260,21 @@ describe("UiLayoutSystem", () => {
         const unnamed = entityManager.createEntity(undefined, [Object.assign(new UiScroll(), neither)]);
         attach(entityManager, items, [unnamed]);
         expect(() => world.step()).toThrow(`UiScroll on entity ${unnamed} has neither horizontalScrollEnabled nor verticalScrollEnabled`);
+    });
+
+    test("a fit scroll list grows to its content until the scroll layout system installs the cap, and is laid out again under it at once", () => {
+        const list = entityManager.createEntity("list", [new UiScroll(), new UiLayout()]);
+        const items = [text("one"), text("two"), text("three"), text("four"), text("five"), text("six"), text("seven"), text("eight"), text("nine")]
+            .map(item => entityManager.createEntity("item", [item]));
+        attach(entityManager, root, [title, group, footer, list]);
+        attach(entityManager, list, items);
+        world.step();
+        const rowsAboveList = 4;
+        expect(rectOf(entityManager, list).height).toBe(items.length);
+        world.getOrCreateSystem(UiScrollLayoutSystem);
+        world.step();
+        expect(rectOf(entityManager, list).height).toBe(SCREEN_HEIGHT - rowsAboveList);
+        expect(component(entityManager, list, UiScroll).contentHeight).toBe(items.length);
     });
 
     test("a screen that grows shrinks the overflow, pulls the scroll offset back and writes it to UiScroll", () => {
