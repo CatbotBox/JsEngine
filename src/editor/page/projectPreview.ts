@@ -2,7 +2,9 @@ import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {groupOutline, outlineCode} from "./codeOutline";
 import type {OutlineGroup, OutlineSymbol} from "./codeOutline";
-import {createElement, errorText} from "./dom";
+import {curveFileKeys} from "./curveEditing";
+import {CurveFileEditor} from "./curveFileEditor";
+import {createElement, errorText, replaceChildrenInPlace} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {MeshOrbitPreview, meshFacts, paintImage} from "./meshPreview";
 import {documentRootCount} from "./prefabInstancePaths";
@@ -27,6 +29,7 @@ const SIZE_DECIMALS = 1;
 const MAX_IMAGE_PREVIEW_BYTES = 16 * BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const MAX_OUTLINE_BYTES = 2 * BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const MAX_TEXT_EXCERPT_BYTES = 64 * BYTES_PER_KILOBYTE;
+const MAX_CURVE_FILE_BYTES = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const TEXT_EXCERPT_LINES = 12;
 const UNKNOWN_MTIME_MS = 0;
 const NUL_CHARACTER = "\u0000";
@@ -60,6 +63,7 @@ export class ProjectFilePreview {
     private shown: ProjectEntry | undefined;
     private displayedPath: string | undefined;
     private generation = 0;
+    private curveEditor: CurveFileEditor | undefined;
 
     public constructor(document: Document, private readonly workspace: EditorWorkspace) {
         this.element = createElement(document, "aside", "project-preview");
@@ -105,7 +109,7 @@ export class ProjectFilePreview {
         const document = this.element.ownerDocument;
         let content: PreviewContent;
         try {
-            content = await this.contentOf(document, entry, kind);
+            content = await this.contentOf(document, entry, kind, generation);
         } catch (error) {
             content = {facts: [], body: [createElement(document, "p", "project-preview-error", errorText(error))]};
         }
@@ -116,7 +120,15 @@ export class ProjectFilePreview {
         const parts: Node[] = [this.header(document, entry, kind), this.factList(document, facts), ...content.body];
         const hint = this.hintOf(kind);
         if (hint !== undefined) parts.push(createElement(document, "p", "project-preview-hint", hint));
-        this.element.replaceChildren(...parts);
+        replaceChildrenInPlace(this.element, parts);
+    }
+
+    private curveEditorFor(document: Document, path: string): CurveFileEditor {
+        const existing = this.curveEditor;
+        if (existing !== undefined && existing.path === path) return existing;
+        const created = new CurveFileEditor(document, path, this.workspace);
+        this.curveEditor = created;
+        return created;
     }
 
     private header(document: Document, entry: ProjectEntry, kind: ProjectFileKind): HTMLElement {
@@ -138,7 +150,7 @@ export class ProjectFilePreview {
         return this.workspace.session.files.openExternally === undefined ? EXTERNAL_EDITOR_UNAVAILABLE_TEXT : OPEN_EXTERNALLY_HINT;
     }
 
-    private async contentOf(document: Document, entry: ProjectEntry, kind: ProjectFileKind): Promise<PreviewContent> {
+    private async contentOf(document: Document, entry: ProjectEntry, kind: ProjectFileKind, generation: number): Promise<PreviewContent> {
         const files = this.workspace.session.files;
         switch (kind) {
             case "image":
@@ -161,6 +173,13 @@ export class ProjectFilePreview {
                 if (entry.size > MAX_OUTLINE_BYTES) return {facts: [], body: [createElement(document, "p", "project-preview-empty", tooLargeText(MAX_OUTLINE_BYTES))]};
                 const groups = groupOutline(outlineCode(await files.readText(entry.path)));
                 return {facts: [], body: groups.length === 0 ? [createElement(document, "p", "project-preview-empty", NO_OUTLINE_TEXT)] : groups.map(group => this.outlineGroup(document, group))};
+            }
+            case "curve": {
+                if (entry.size > MAX_CURVE_FILE_BYTES) return {facts: [], body: [createElement(document, "p", "project-preview-empty", tooLargeText(MAX_CURVE_FILE_BYTES))]};
+                const keys = curveFileKeys(await files.readText(entry.path), entry.path);
+                const editor = this.curveEditorFor(document, entry.path);
+                if (generation === this.generation) editor.show(keys);
+                return {facts: [["Keys", String(keys.length)]], body: [editor.element]};
             }
             case "scene":
             case "prefab": {

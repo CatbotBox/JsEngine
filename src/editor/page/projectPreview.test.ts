@@ -18,6 +18,12 @@ const CUBE_OBJ = [
     "f 1 2 3 4", "f 5 8 7 6", "f 1 5 6 2", "f 2 6 7 3", "f 3 7 8 4", "f 5 1 4 8",
 ].join("\n");
 const POINTS_ONLY_OBJ = "v 0 0 0\nv 1 0 0";
+const CURVE_PATH = "curves/hop.curve.json";
+const CURVE_FILE_CLASS_NAME = "curve-file";
+const ERROR_CLASS_NAME = "project-preview-error";
+const LATER_MTIME_MS = 2;
+const CURVE_FILE_TEXT = JSON.stringify({format: "jsengine-ease-curve", version: 1, keys: [{time: 0, value: 0, inTangent: 1, outTangent: 1}, {time: 1, value: 1, inTangent: 1, outTangent: 1}]});
+const BROKEN_CURVE_FILE_TEXT = JSON.stringify({format: "jsengine-ease-curve", version: 1, keys: [{time: 0.5, value: 0, inTangent: 1, outTangent: 1}, {time: 0.2, value: 1, inTangent: 1, outTangent: 1}]});
 
 interface FakeElement {
     readonly tagName: string;
@@ -53,11 +59,28 @@ function fakeDocument(): Document {
                 addEventListener: () => undefined,
                 append: (...children: FakeElement[]) => void element.children.push(...children),
                 replaceChildren: (...children: FakeElement[]) => void element.children.splice(0, element.children.length, ...children),
+                removeChild: (child: FakeElement) => {
+                    element.children.splice(element.children.indexOf(child), 1);
+                    return child;
+                },
+                insertBefore: (child: FakeElement, reference: FakeElement | null) => {
+                    const at = element.children.indexOf(child);
+                    if (at >= 0) element.children.splice(at, 1);
+                    const before = reference === null ? -1 : element.children.indexOf(reference);
+                    element.children.splice(before < 0 ? element.children.length : before, 0, child);
+                    return child;
+                },
                 getContext: () => ({
                     createImageData: (width: number, height: number) => ({data: new Uint8ClampedArray(width * height * 4)}),
                     putImageData: () => void element.paints++,
                 }),
             };
+            Object.defineProperty(element, "childNodes", {
+                get: () => ({
+                    item: (index: number) => element.children[index] ?? null,
+                    [Symbol.iterator]: () => element.children[Symbol.iterator](),
+                }),
+            });
             return element;
         },
     };
@@ -144,6 +167,28 @@ describe("project file preview", () => {
         expect(element.children.some(child => child.tagName === "pre")).toBe(false);
         const meshFacts = facts(element);
         expect([meshFacts.get("Triangles"), meshFacts.get("Bounds")]).toEqual(["12", "2 × 2 × 2"]);
+    });
+
+    test("a curve file shows an editable curve with its key count, and a refresh of the same file keeps that editor in place", async () => {
+        const bytes = new TextEncoder().encode(CURVE_FILE_TEXT);
+        const {preview, element} = previewOf(new Map([[CURVE_PATH, bytes]]));
+        preview.show(fileEntry(CURVE_PATH, bytes.length));
+        await settled(element);
+        const editor = element.children.find(child => child.className === CURVE_FILE_CLASS_NAME);
+        expect(editor).toBeDefined();
+        expect([facts(element).get("Kind"), facts(element).get("Keys")]).toEqual(["Ease Curve", "2"]);
+        const firstFacts = element.children.find(child => child.className === FACTS_CLASS_NAME);
+        preview.show({path: CURVE_PATH, kind: "file", size: bytes.length, mtimeMs: LATER_MTIME_MS});
+        for (let turn = 0; turn < MAX_SETTLE_TURNS && element.children.includes(firstFacts!); turn++) await new Promise(resolve => setTimeout(resolve, 0));
+        expect(element.children.includes(firstFacts!)).toBe(false);
+        expect(element.children.find(child => child.className === CURVE_FILE_CLASS_NAME)).toBe(editor);
+    });
+
+    test("a curve file that does not parse shows why instead of an editor", async () => {
+        const {element} = await shown("curves/broken.curve.json", new TextEncoder().encode(BROKEN_CURVE_FILE_TEXT));
+        const error = element.children.find(child => child.className === ERROR_CLASS_NAME);
+        expect(error?.textContent?.includes("keys[1].time")).toBe(true);
+        expect(element.children.some(child => child.className === CURVE_FILE_CLASS_NAME)).toBe(false);
     });
 
     test("a mesh with no triangles says so, and one past the size limit is not read", async () => {

@@ -84,6 +84,9 @@ describe("editor protocol guards", () => {
             {op: "reloadPrefab", path: "prefabs/enemy.prefab.json"},
             {op: "defaultResourceFields", typeName: "SwarmTuning"},
             {op: "getField", entity: ENTITY, typeName: "Sprite", key: "image"},
+            {op: "startTweenPreview", entities: [ENTITY]},
+            {op: "startTweenPreview", entities: []},
+            {op: "stopTweenPreview"},
         ];
         expect(requests.filter(request => !isEditorRequest(request))).toEqual([]);
         expect(requests.every(request => isEditorRequestMessage(message(request)))).toBe(true);
@@ -163,6 +166,9 @@ describe("editor protocol guards", () => {
             {op: "defaultResourceFields"},
             {op: "getField", entity: ENTITY, typeName: "Sprite"},
             {op: "getField", entity: ENTITY, key: "image"},
+            {op: "startTweenPreview"},
+            {op: "startTweenPreview", entities: ENTITY},
+            {op: "startTweenPreview", entities: [ENTITY, -1]},
         ];
         expect(requests.filter(request => isEditorRequest(request))).toEqual([]);
     });
@@ -199,6 +205,8 @@ describe("editor protocol guards", () => {
             {kind: "modeChanged", mode: "play", gameplayTicks: 3},
             {kind: "gameCameraChanged", present: false},
             {kind: "gameCameraChanged", present: true},
+            {kind: "tweenPreviewChanged", previewing: true},
+            {kind: "tweenPreviewChanged", previewing: false},
         ];
         for (const event of events) {
             const eventMessage = {type: EDITOR_MESSAGE_TYPE, event};
@@ -218,6 +226,8 @@ describe("editor protocol guards", () => {
             {kind: "gameCameraChanged"},
             {kind: "gameCameraChanged", present: 0},
             {kind: "gameCameraChanged", present: "false"},
+            {kind: "tweenPreviewChanged"},
+            {kind: "tweenPreviewChanged", previewing: "yes"},
             {kind: "explode"},
         ];
         expect(malformed.filter(event => isEditorEventMessage({type: EDITOR_MESSAGE_TYPE, event}))).toEqual([]);
