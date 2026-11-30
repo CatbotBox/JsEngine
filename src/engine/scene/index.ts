@@ -51,6 +51,7 @@ export type {
     ListKey,
     NullableStructKey,
     NumberFieldBuildOptions,
+    StringFieldBuildOptions,
     StructFieldBuildOptions,
     StructKey,
     WritableKeys,

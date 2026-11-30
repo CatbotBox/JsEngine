@@ -30,6 +30,7 @@ export type {SpriteAnimatorPlayOptions} from "./spriteAnimator";
 export {SPRITE_ANIMATION_SYSTEMS, SpriteAnimationSystem} from "./spriteAnimationSystem";
 export {SPRITE_ANIMATION_ASSET_TYPE, SPRITE_ANIMATION_ASSET_TYPE_NAME} from "./spriteAnimationAssetType";
 export {
+    ANIMATION_CLIP_TYPE_NAME,
     SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
     SPRITE_ANIMATOR_SCHEMA_ENTRY,
     TEXT_ANIMATION_ASSET_TYPE_ENTRY,

@@ -17,6 +17,7 @@ import type {
     NumberFieldType,
     PlainFieldKind,
     ResourceSchema,
+    StringFieldType,
     StructFieldType,
 } from "./fieldSchema";
 import type {PrefabAsset} from "./prefabAsset";
@@ -61,6 +62,10 @@ export interface IntegerFieldBuildOptions extends NumberFieldOptions {
     readonly typeName?: string;
 }
 
+export interface StringFieldBuildOptions {
+    readonly typeName?: string;
+}
+
 export interface StructFieldBuildOptions {
     readonly typeName?: string;
     readonly create?: () => object;
@@ -69,6 +74,7 @@ export interface StructFieldBuildOptions {
 const NULLABLE_ENTITY_FIELD: EntityFieldOptions = {nullable: true};
 const NO_NUMBER_OPTIONS: NumberFieldBuildOptions = {};
 const NO_INTEGER_OPTIONS: IntegerFieldBuildOptions = {};
+const NO_STRING_OPTIONS: StringFieldBuildOptions = {};
 const NO_STRUCT_OPTIONS: StructFieldBuildOptions = {};
 const NULLABLE = true;
 const NOT_NULLABLE = false;
@@ -94,6 +100,10 @@ function integerFieldType(nullable: boolean, {typeName, ...options}: IntegerFiel
         ...(typeName === undefined ? {} : {typeName}),
         ...(hasNumberOptions(options) ? {options} : {}),
     };
+}
+
+function stringFieldType(nullable: boolean, {typeName}: StringFieldBuildOptions): StringFieldType {
+    return {kind: "string", nullable, ...(typeName === undefined ? {} : {typeName})};
 }
 
 function structFieldType(nullable: boolean, fields: readonly FieldSchema[], {typeName, create}: StructFieldBuildOptions): StructFieldType {
@@ -135,8 +145,8 @@ export abstract class FieldListBuilder<T extends object> {
         return this.plain(key, "boolean");
     }
 
-    public string(key: FieldKey<T, string>): this {
-        return this.field(key, {kind: "string", nullable: NOT_NULLABLE});
+    public string(key: FieldKey<T, string>, options: StringFieldBuildOptions = NO_STRING_OPTIONS): this {
+        return this.field(key, stringFieldType(NOT_NULLABLE, options));
     }
 
     public nullableString(key: FieldKey<T, string | undefined>): this {

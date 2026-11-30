@@ -50,6 +50,12 @@ describe("project file typing", () => {
         expect(projectFileKind("models/cube.mtl")).toBe("other");
     });
 
+    test("sprite and text animation files have their own kinds, and their stems drop the whole suffix", () => {
+        expect(projectFileKind("anim/Hero.SpriteAnim.json")).toBe("spriteAnimation");
+        expect(projectFileKind("anim/blink.textanim.JSON")).toBe("textAnimation");
+        expect([stemOf("anim/hero.spriteanim.json"), stemOf("anim/blink.textanim.json")]).toEqual(["hero", "blink"]);
+    });
+
     test("stems drop compound scene, prefab, data asset and sprite pattern extensions", () => {
         expect(stemOf("scenes/Main.scene.json")).toBe("Main");
         expect(stemOf("prefabs/Ship.prefab.json")).toBe("Ship");
