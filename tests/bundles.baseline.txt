@@ -2704,7 +2704,7 @@ demo/3d web gpu worker: 407 modules, 554128 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 426 modules, 476513 bytes minified
+demo/swarm terminal cells main: 445 modules, 495143 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.terminal.ts
   demo/swarm/generated/schemas.cells.ts
@@ -2728,6 +2728,7 @@ demo/swarm terminal cells main: 426 modules, 476513 bytes minified
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -2761,6 +2762,20 @@ demo/swarm terminal cells main: 426 modules, 476513 bytes minified
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/changeStampCounter.ts
@@ -2782,6 +2797,7 @@ demo/swarm terminal cells main: 426 modules, 476513 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -2803,6 +2819,8 @@ demo/swarm terminal cells main: 426 modules, 476513 bytes minified
   src/engine/debugging/consoleOverride.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -2908,6 +2926,7 @@ demo/swarm terminal cells main: 426 modules, 476513 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -3142,13 +3161,17 @@ demo/swarm web all bootstrap: 10 modules, 4875 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells page: 21 modules, 32197 bytes minified
+demo/swarm web cells page: 28 modules, 42002 bytes minified
   demo/swarm/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -3161,10 +3184,13 @@ demo/swarm web cells page: 21 modules, 32197 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 422 modules, 467468 bytes minified
+demo/swarm web cells worker: 442 modules, 486208 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-cells.worker.ts
   demo/swarm/generated/schemas.cells.ts
@@ -3188,6 +3214,7 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -3222,6 +3249,20 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/changeStampCounter.ts
@@ -3243,6 +3284,7 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -3261,6 +3303,8 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3368,6 +3412,7 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -3579,6 +3624,7 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -3587,11 +3633,15 @@ demo/swarm web cells worker: 422 modules, 467468 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels page: 19 modules, 24317 bytes minified
+demo/swarm web pixels page: 26 modules, 34112 bytes minified
   demo/swarm/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -3603,11 +3653,14 @@ demo/swarm web pixels page: 19 modules, 24317 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 425 modules, 467745 bytes minified
+demo/swarm web pixels worker: 445 modules, 486502 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-pixels.worker.ts
   demo/swarm/generated/schemas.pixels.ts
@@ -3631,6 +3684,7 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
@@ -3667,6 +3721,20 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/changeStampCounter.ts
@@ -3688,6 +3756,7 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -3706,6 +3775,8 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3814,6 +3885,7 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -4025,6 +4097,7 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -4033,10 +4106,14 @@ demo/swarm web pixels worker: 425 modules, 467745 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu page: 19 modules, 23830 bytes minified
+demo/swarm web gpu page: 26 modules, 33626 bytes minified
   demo/swarm/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -4049,11 +4126,14 @@ demo/swarm web gpu page: 19 modules, 23830 bytes minified
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
   src/hosts/web/gpuCanvasDisplay.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 455 modules, 518968 bytes minified
+demo/swarm web gpu worker: 475 modules, 537685 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/main.web-gpu.worker.ts
   demo/swarm/generated/schemas.gpu.ts
@@ -4077,6 +4157,7 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/simulation.ts
+  demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
@@ -4139,6 +4220,20 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/changeStampCounter.ts
@@ -4160,6 +4255,7 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -4178,6 +4274,8 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -4289,6 +4387,7 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -4501,6 +4600,7 @@ demo/swarm web gpu worker: 455 modules, 518968 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
