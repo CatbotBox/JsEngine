@@ -1,0 +1,23 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/explosion.pattern.json",
+    "frameWidth": 5,
+    "frameHeight": 5,
+    "spacing": 1
+  },
+  "clips": [
+    {
+      "name": "burst",
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameMs": 60,
+      "loop": "Once"
+    }
+  ]
+}

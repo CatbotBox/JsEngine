@@ -87,6 +87,8 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_DOCK_SYSTEMS"},
                 broughtBy: ["UiDock"],
             },
+            {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
+            {source: {entryPoint: "engine/animation", name: "TEXT_SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["TextSpriteAnimator"]},
         ]);
     });
 

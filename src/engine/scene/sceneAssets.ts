@@ -158,10 +158,18 @@ export function sceneAssetPaths(document: SceneDocument, registry: ComponentSche
     return collector.references;
 }
 
+function referencedAssetsOf(reference: SceneAssetReference, registry: ComponentSchemaRegistry, files: FileSource): SceneAssetReference[] {
+    try {
+        return [...registry.assetType(reference.kind)?.referencedAssets?.(reference.path, files) ?? []];
+    } catch {
+        return [];
+    }
+}
+
 function nestedAssetReferences(reference: SceneAssetReference, registry: ComponentSchemaRegistry, files: FileSource): SceneAssetReference[] {
     const isPrefab = reference.kind === PREFAB_ASSET_TYPE_NAME;
     const isDataAsset = registry.resourceByName(reference.kind) !== undefined;
-    if (!isPrefab && !isDataAsset) return [];
+    if (!isPrefab && !isDataAsset) return referencedAssetsOf(reference, registry, files);
     try {
         const text = files.readText(reference.path);
         if (isPrefab) return sceneAssetPaths(parseSceneDocument(text, reference.path), registry);
