@@ -27,17 +27,13 @@ export type {
     DomPointerEvent,
     DomWheelEvent,
 } from "./domInput";
-export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GAMEPAD_PAGE_FEATURE, installGamepadInput} from "./gamepadInput";
+export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, installGamepadInput} from "./gamepadInput";
 export type {
     GamepadButtonSource,
     GamepadInputEventMap,
     GamepadInputOptions,
     GamepadInputTarget,
     GamepadNavigator,
-    GamepadPageContainer,
-    GamepadPageContext,
-    GamepadPageDocument,
-    GamepadPageFeature,
     GamepadSource,
     GamepadWindow,
 } from "./gamepadInput";

@@ -3,6 +3,7 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {GamepadAxis} from "../../engine/input/gamepadAxis";
 import type {GamepadButton} from "../../engine/input/gamepadButton";
 import type {DomFocusEvent, DomListenerOptions} from "./domInput";
+import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 
 export interface GamepadButtonSource {
     readonly pressed: boolean;
@@ -53,15 +54,6 @@ export interface GamepadPageDocument {
 
 export interface GamepadPageContainer extends GamepadInputTarget {
     readonly ownerDocument: GamepadPageDocument | null;
-}
-
-export interface GamepadPageContext {
-    readonly container: GamepadPageContainer;
-    readonly page: {readonly input: InputEventSink};
-}
-
-export interface GamepadPageFeature {
-    install(context: GamepadPageContext): () => void;
 }
 
 const HTML_NESTED_TIMER_MINIMUM_DELAY_MS = 4;
@@ -244,7 +236,7 @@ function containsActiveElement(container: GamepadPageContainer): boolean {
     return active !== undefined && active !== null && container.contains?.(active) === true;
 }
 
-function installGamepadPageFeature(context: GamepadPageContext): () => void {
+function installGamepadPageFeature(context: PageHostContext): () => void {
     const container = context.container;
     return installGamepadInput(container, {
         sink: context.page.input,
@@ -253,4 +245,4 @@ function installGamepadPageFeature(context: GamepadPageContext): () => void {
     });
 }
 
-export const GAMEPAD_PAGE_FEATURE: GamepadPageFeature = {install: installGamepadPageFeature};
+export const GAMEPAD_PAGE_FEATURE: PageHostFeature = {install: installGamepadPageFeature};
