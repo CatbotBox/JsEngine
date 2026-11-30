@@ -319,8 +319,8 @@ export class InspectorView {
             this.schemasStale = false;
             this.views = new Map();
             this.componentList.replaceChildren();
-            this.container.replaceChildren(this.root);
         }
+        if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
         this.showHeader(details, overrides?.sourcePath);
         this.showComponents(this.inspected);
         this.showTweenPreviewButton();

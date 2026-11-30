@@ -144,3 +144,13 @@ describe("tween ease and curve companion editing", () => {
         expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
     });
 });
+
+describe("schema loading", () => {
+    test("loading unchanged schemas again does not announce them", async () => {
+        const page = await curvePage();
+        let announced = 0;
+        page.workspace.on("schemas", () => announced++);
+        await page.workspace.loadSchemas();
+        expect(announced).toBe(0);
+    });
+});
