@@ -37,6 +37,7 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "hosts/terminal": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal"],
     "hosts/web": ["engine", ...BACKENDS, "hosts/web"],
     "hosts/desktop": ["engine", "hosts/desktop"],
+    "hosts/server": ["engine", "hosts/server"],
     "editor project": ["engine", "editor project"],
     "editor": ["engine", ...BACKENDS, "editor project", "editor"],
     "editor launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/web", "editor project", "editor", "editor launch"],

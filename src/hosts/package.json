@@ -8,6 +8,7 @@
   },
   "exports": {
     "./desktop": "./desktop/index.ts",
+    "./server": "./server/index.ts",
     "./terminal": "./terminal/index.ts",
     "./terminalInput": "./terminalInput/index.ts",
     "./web": "./web/index.ts",

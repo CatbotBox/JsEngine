@@ -17,6 +17,7 @@
     "./input": "./input/index.ts",
     "./math": "./math/index.ts",
     "./motion": "./motion/index.ts",
+    "./network": "./network/index.ts",
     "./physics": "./physics/index.ts",
     "./platform": "./platform/index.ts",
     "./project": "./project/index.ts",

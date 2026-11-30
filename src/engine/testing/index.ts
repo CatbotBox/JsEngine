@@ -8,3 +8,5 @@ export {deflateStored} from "./storedDeflate";
 export {ManualFrameScheduler} from "./manualFrameScheduler";
 export {MemoryUiHost} from "./memoryUiHost";
 export type {MemoryUiHostOptions} from "./memoryUiHost";
+export {MemoryNetwork, memoryNetworkUrl, PERFECT_MEMORY_NETWORK_CONDITIONS} from "./memoryNetwork";
+export type {MemoryNetworkConditions, MemoryNetworkOptions} from "./memoryNetwork";
