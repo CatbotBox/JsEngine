@@ -91,7 +91,8 @@ export function isPixelScale(value: unknown): value is number {
 }
 
 export function declaredTargets(targets: ProjectTargets | undefined): ProjectTarget[] {
-    return PROJECT_TARGETS.filter(target => targets === undefined || targets[target] !== undefined);
+    const namesRenderTargets = targets !== undefined && PROJECT_TARGETS.some(target => targets[target] !== undefined);
+    return PROJECT_TARGETS.filter(target => !namesRenderTargets || targets[target] !== undefined);
 }
 
 export function targetSettingsOf(targets: ProjectTargets | undefined, target: ProjectTarget): ProjectTargetSettings {

@@ -87,11 +87,11 @@ describe("the server target", () => {
         expect(DEFAULT_GAME_SERVER_PORT).toBe(7777);
     });
 
-    test("a server-only manifest declares no render target and keeps its port, 0 meaning any free port", () => {
+    test("a server-only manifest declares every render target, like a manifest without targets, and keeps its port, 0 meaning any free port", () => {
         const validation = validateProjectManifest(manifestWithTargets({server: {port: 0}}));
         expect(validation.ok).toBe(true);
         if (!validation.ok) return;
-        expect(declaredTargets(validation.manifest.targets)).toEqual([]);
+        expect(declaredTargets(validation.manifest.targets)).toEqual([...PROJECT_TARGETS]);
         const server = serverTargetOf(validation.manifest.targets);
         expect(server).toEqual({port: 0});
         expect(serverPortOf(server ?? {})).toBe(0);
