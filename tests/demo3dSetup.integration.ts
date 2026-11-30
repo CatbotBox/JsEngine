@@ -1,5 +1,5 @@
 import {readFileSync} from "fs";
-import {join, resolve} from "path";
+import {join, posix, resolve} from "path";
 import {App, EntityQuery} from "../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
 import {PreloadedFileSource, projectFilePreload} from "../src/hosts/web/worker";
@@ -15,7 +15,7 @@ import {Vec} from "../src/engine/math/types/vec";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
 import {inflate, meshCachePathFor} from "../src/engine/rendering/3d";
-import {normalizePath} from "../src/engine/platform";
+import {joinPath, normalizePath} from "../src/engine/platform";
 import {TerminalScreen} from "./support/terminalScreen";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../src/toolchain/build/projectAssets";
 import {nodePlatform} from "../src/hosts/terminal";
@@ -67,6 +67,10 @@ async function fetchFromDisk(url: string): Promise<FetchedFile> {
         return {ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0)};
     }
     return {ok: true, status: 200, arrayBuffer: async () => bytes.slice().buffer};
+}
+
+function siteMeshCachePathFor(siteObjPath: string): string {
+    return joinPath(DEMO_3D_PROJECT.directory, meshCachePathFor(posix.relative(DEMO_3D_PROJECT.directory, siteObjPath)));
 }
 
 class WatchedFiles implements FileSource {
@@ -124,7 +128,7 @@ async function main(): Promise<void> {
     });
 
     const statOnly = manifest.files.filter(file => file.statOnly === true).map(file => file.path);
-    const cached = manifest.prefabs.filter(model => model.meshes.some(mesh => manifest.files.some(file => file.path === meshCachePathFor(mesh))));
+    const cached = manifest.prefabs.filter(model => model.meshes.some(mesh => manifest.files.some(file => file.path === siteMeshCachePathFor(mesh))));
     const fetchedBytes = manifest.files.reduce((sum, file) => sum + (file.statOnly === true ? 0 : file.size), 0);
     const lazy = manifest.files.filter(file => file.lazy === true).map(file => file.path);
     log(`manifest: ${manifest.prefabs.length} models, ${manifest.files.length} files, ${(fetchedBytes / BYTES_PER_MB).toFixed(1)} MB preloaded, stat-only: ${statOnly.join(", ")}, lazy: ${lazy.join(", ") || "none"}`);
@@ -181,7 +185,7 @@ async function main(): Promise<void> {
     expect(cached.length > 0, `models with a mesh cache: ${cached.map(model => model.name).join(", ")}`);
     for (const model of cached) {
         const objPaths = model.meshes.map(normalizePath);
-        const hit = objPaths.every(objPath => files.read.has(meshCachePathFor(objPath)) && !files.read.has(objPath));
+        const hit = objPaths.every(objPath => files.read.has(siteMeshCachePathFor(objPath)) && !files.read.has(objPath));
         expect(hit, `${model.name} loaded from its mesh cache, its obj never read`);
     }
     const pngs = manifest.files.filter(file => file.path.toLowerCase().endsWith(".png"));

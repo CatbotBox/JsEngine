@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {Mesh} from "../rendering/3d/mesh";
-import {meshCachePathFor, readMeshCache} from "./meshCache";
+import {MESH_CACHE_FOLDER, meshCachePathFor, readMeshCache} from "./meshCache";
 import {packRgb} from "../rendering/3d/material";
 import {inflate} from "./image/inflate";
 import {fsFileSource} from "../testing/fsFileSource";
@@ -48,6 +48,7 @@ function withFreshModel(run: (model: ModelFiles) => void): void {
         run({objPath, mtlPath, cachePath: meshCachePathFor(objPath)});
     } finally {
         fs.rmSync(directory, {recursive: true, force: true});
+        fs.rmSync(path.dirname(meshCachePathFor(path.join(directory, "model.obj"))), {recursive: true, force: true});
     }
 }
 
@@ -61,6 +62,19 @@ function describeMesh(mesh: Mesh) {
 }
 
 describe("mesh cache", () => {
+    test("meshCachePathFor keeps every obj's cache inside the cache folder without collisions", () => {
+        const cacheOf = (objPath: string) => meshCachePathFor(objPath).slice(MESH_CACHE_FOLDER.length + 1);
+        expect(meshCachePathFor("models/cube/cube.obj")).toBe(`${MESH_CACHE_FOLDER}/models/cube/cube.obj.meshcache`);
+        expect(cacheOf("./models//cube/./cube.obj")).toBe("models/cube/cube.obj.meshcache");
+        expect(cacheOf("models\\cube\\cube.obj")).toBe("models/cube/cube.obj.meshcache");
+        expect(cacheOf("../../shared/rock.obj")).toBe("@up-2/shared/rock.obj.meshcache");
+        expect(cacheOf("/srv/models/rock.obj")).toBe("@root/srv/models/rock.obj.meshcache");
+        expect(cacheOf("C:\\models\\rock.obj")).toBe("@drive-C-root/models/rock.obj.meshcache");
+        expect(cacheOf("C:rock.obj")).toBe("@drive-C/rock.obj.meshcache");
+        expect(cacheOf("@up-2/shared/rock.obj")).toBe("@@up-2/shared/rock.obj.meshcache");
+        expect(cacheOf("@@up-2/shared/rock.obj")).toBe("@@@up-2/shared/rock.obj.meshcache");
+    });
+
     test("the first load writes the cache and the second load reproduces the mesh from it", () => withFreshModel(model => {
         const parsed = Mesh.fromFile(model.objPath, disk);
         expect(fs.existsSync(model.cachePath)).toBe(true);
