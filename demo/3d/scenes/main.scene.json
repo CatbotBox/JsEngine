@@ -352,6 +352,34 @@
           "anchorY": 0
         }
       }
+    },
+    {
+      "id": 13,
+      "name": "ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -5,
+            0
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ground/ground.obj"
+          },
+          "color": "#8c8678",
+          "faceCulling": "BackFaces"
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 40
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
     }
   ]
 }

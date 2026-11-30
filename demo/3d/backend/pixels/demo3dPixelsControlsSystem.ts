@@ -1,9 +1,9 @@
 import {System} from "@jsengine/engine/core";
 import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
-import {SupersamplePresetKeys} from "../../supersamplePresetKeys";
-import {Demo3dConfig} from "../../config";
-import {INCLUDING_DISABLED} from "../../worldAccess";
+import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
+import {Demo3dConfig} from "../../scripts/config";
+import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 
 const PIXELS_CONTROLS_PRIORITY = -20;
 
