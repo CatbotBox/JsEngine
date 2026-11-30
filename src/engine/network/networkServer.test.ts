@@ -1,4 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
+import {Component} from "../core/component";
+import type {World} from "../core";
+import {componentSchema} from "../scene/componentSchemaBuilder";
+import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
+import type {Int} from "../scene/fieldTypeAliases";
+import {prefabSpawnerOf} from "../scene/prefabSpawner";
+import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {connectionIdsIn, NetworkSessions} from "../testing/networkSessions";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
@@ -7,7 +15,8 @@ import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./ne
 import type {NetworkLinkSettings} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import type {NetworkMessage} from "./networkMessages";
-import {NetworkServer} from "./networkServer";
+import {NetworkServer, replicationHashText} from "./networkServer";
+import {replicationLayoutOf} from "./replicationLayout";
 
 const HANDSHAKE_MS = 100;
 const OTHER_PROTOCOL_VERSION = NETWORK_PROTOCOL_VERSION + 1;
@@ -23,6 +32,33 @@ const ONE_CONNECTION = 1;
 const TWO_CONNECTIONS = 2;
 const NO_CONNECTIONS = 0;
 const QUICK_TIMEOUT: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: PING_INTERVAL_MS, timeoutMs: TIMEOUT_MS};
+const FIRST_PROTOCOL_VERSION = 1;
+const OTHER_REPLICATION_HASH = 0x12345678;
+const STARTING_HIT_POINTS = 3;
+
+class Health extends Component {
+    public hitPoints: Int = STARTING_HIT_POINTS;
+}
+
+function emptyLayoutHash(): number {
+    return replicationLayoutOf(undefined).hash;
+}
+
+function engineRegistry(): ComponentSchemaRegistry {
+    const registry = new ComponentSchemaRegistry();
+    registerEngineComponentSchemas(registry);
+    return registry;
+}
+
+function registryWithHealth(): ComponentSchemaRegistry {
+    const registry = engineRegistry();
+    registry.register(componentSchema(Health, "Health").integer("hitPoints").replicated().build());
+    return registry;
+}
+
+function useRegistry(world: World, registry: ComponentSchemaRegistry): void {
+    prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
+}
 
 function openRawLink(sessions: NetworkSessions, url: string): NetworkLink {
     const link = new NetworkLink(sessions.network.now);
@@ -76,7 +112,7 @@ describe("NetworkServer", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld();
         const link = openRawLink(sessions, server.url);
-        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: OTHER_PROTOCOL_VERSION}));
+        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: OTHER_PROTOCOL_VERSION, replicationHash: emptyLayoutHash()}));
         sessions.run(HANDSHAKE_MS);
         link.update();
         expect(received(link)).toEqual([{
@@ -88,6 +124,59 @@ describe("NetworkServer", () => {
         expect(link.closeReason).toBe(NetworkCloseReason.ClosedByPeer);
         expect(server.server.connectionCount).toBe(NO_CONNECTIONS);
         expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a first-version Hello, without a replication hash, still gets Reject{ProtocolMismatch}", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const link = openRawLink(sessions, server.url);
+        link.send(new Uint8Array([NetworkMessageKind.Hello, FIRST_PROTOCOL_VERSION, 0]));
+        sessions.run(HANDSHAKE_MS);
+        link.update();
+        expect(received(link)).toEqual([{
+            kind: NetworkMessageKind.Reject,
+            reason: NetworkRejectReason.ProtocolMismatch,
+            detail: `the client speaks network protocol version ${FIRST_PROTOCOL_VERSION}, this server speaks version ${NETWORK_PROTOCOL_VERSION}`,
+        }]);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("a Hello whose replication hash differs from the server's layout gets Reject{ReplicationMismatch} naming both hashes", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const link = openRawLink(sessions, server.url);
+        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: OTHER_REPLICATION_HASH}));
+        sessions.run(HANDSHAKE_MS);
+        link.update();
+        expect(received(link)).toEqual([{
+            kind: NetworkMessageKind.Reject,
+            reason: NetworkRejectReason.ReplicationMismatch,
+            detail: `the client's replicated schemas hash to ${replicationHashText(OTHER_REPLICATION_HASH)}, this server's to ${replicationHashText(emptyLayoutHash())}; both sides must register the same replicated components and fields`,
+        }]);
+        expect(link.state).toBe(NetworkLinkState.Closed);
+        expect(connectionIdsIn(server.world)).toEqual([]);
+    });
+
+    test("worlds whose registries replicate the same schemas join, and a client replicating another component is rejected", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        useRegistry(server.world, engineRegistry());
+        const matching = sessions.clientWorld();
+        useRegistry(matching.world, engineRegistry());
+        const mismatched = sessions.clientWorld();
+        useRegistry(mismatched.world, registryWithHealth());
+        matching.client.connect(server.url);
+        mismatched.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        const serverHash = server.server.replicationLayout.hash;
+        expect(serverHash).toBe(replicationLayoutOf(engineRegistry()).hash);
+        expect(serverHash === emptyLayoutHash()).toBe(false);
+        expect(matching.client.replicationLayout.hash).toBe(serverHash);
+        expect(matching.client.state).toBe(NetworkClientState.Connected);
+        expect(mismatched.client.state).toBe(NetworkClientState.Disconnected);
+        expect(mismatched.client.rejectReason).toBe(NetworkRejectReason.ReplicationMismatch);
+        expect(mismatched.client.closeDetail.startsWith(`the client's replicated schemas hash to ${replicationHashText(mismatched.client.replicationLayout.hash)}`)).toBe(true);
+        expect(connectionIdsIn(server.world)).toEqual([matching.client.connectionId]);
     });
 
     test("a message other than Hello before the handshake, or a malformed one, closes the link with MalformedMessage", () => {
@@ -107,7 +196,7 @@ describe("NetworkServer", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld();
         const link = openRawLink(sessions, server.url);
-        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION}));
+        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: emptyLayoutHash()}));
         sessions.run(HANDSHAKE_MS);
         expect(connectionIdsIn(server.world)).toEqual([FIRST_ID]);
         const joined = server.server.connections[0].link;

@@ -1,13 +1,21 @@
 import {describe, expect, test} from "../testing/harness";
-import {MalformedNetworkMessageError, NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import {
+    MalformedNetworkMessageError,
+    NETWORK_PROTOCOL_VERSION,
+    NetworkMessageCodec,
+    NetworkMessageKind,
+    NetworkRejectReason,
+    UNKNOWN_REPLICATION_HASH,
+} from "./networkMessages";
 import type {NetworkMessage} from "./networkMessages";
 
 const SCENE_PATH = "scenes/arène.scene.json";
 const CONNECTION_ID = 0xfffffffe;
+const REPLICATION_HASH = 0xfedcba98;
 const UNKNOWN_KIND = 9;
 const UNKNOWN_REJECT_REASON = 200;
 const KIND_BYTES = 1;
-const HELLO_BYTES = 3;
+const HELLO_BYTES = 7;
 const WELCOME_SCENE_PATH_LENGTH_OFFSET = 5;
 const LITTLE_ENDIAN = true;
 const LONGER_THAN_SENT = 100;
@@ -15,12 +23,16 @@ const INVALID_UTF8_BYTE = 0xff;
 const LENGTH_PREFIXED_ONE_BYTE = [1, 0, 0, 0, INVALID_UTF8_BYTE];
 const TRAILING_BYTE = 7;
 const TOO_LARGE_VERSION = 0x10000;
+const TOO_LARGE_HASH = 0x100000000;
+const FIRST_PROTOCOL_VERSION = 1;
+const SNAPSHOT_BODY = [9, 8, 7];
 
 const MESSAGES: readonly NetworkMessage[] = [
-    {kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION},
+    {kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: REPLICATION_HASH},
     {kind: NetworkMessageKind.Welcome, connectionId: CONNECTION_ID, scenePath: SCENE_PATH},
     {kind: NetworkMessageKind.Welcome, connectionId: 1, scenePath: ""},
     {kind: NetworkMessageKind.Reject, reason: NetworkRejectReason.ProtocolMismatch, detail: "server speaks 1"},
+    {kind: NetworkMessageKind.Reject, reason: NetworkRejectReason.ReplicationMismatch, detail: "other schemas"},
     {kind: NetworkMessageKind.LoadScene, scenePath: SCENE_PATH},
 ];
 
@@ -42,9 +54,29 @@ describe("network messages", () => {
 
     test("byte 0 is the kind and numbers are little-endian", () => {
         const codec = new NetworkMessageCodec();
-        expect(Array.from(codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: 0x0201}))).toEqual([NetworkMessageKind.Hello, 0x01, 0x02]);
+        const hello = codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: 0x04030201});
+        expect(Array.from(hello)).toEqual([NetworkMessageKind.Hello, NETWORK_PROTOCOL_VERSION, 0, 1, 2, 3, 4]);
         const welcome = codec.encode({kind: NetworkMessageKind.Welcome, connectionId: 0x04030201, scenePath: "ab"});
         expect(Array.from(welcome)).toEqual([NetworkMessageKind.Welcome, 1, 2, 3, 4, 2, 0, 0, 0, 97, 98]);
+    });
+
+    test("a Hello of another protocol version decodes its version and skips the rest, so the server can reject it", () => {
+        const codec = new NetworkMessageCodec();
+        expect(codec.decode(new Uint8Array([NetworkMessageKind.Hello, FIRST_PROTOCOL_VERSION, 0])))
+            .toEqual({kind: NetworkMessageKind.Hello, protocolVersion: FIRST_PROTOCOL_VERSION, replicationHash: UNKNOWN_REPLICATION_HASH});
+    });
+
+    test("a Snapshot frames its payload after the kind byte and decodes as a view without a copy", () => {
+        const codec = new NetworkMessageCodec();
+        const encoded = codec.encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(SNAPSHOT_BODY)});
+        expect(Array.from(encoded)).toEqual([NetworkMessageKind.Snapshot, ...SNAPSHOT_BODY]);
+        const decoded = codec.decode(encoded);
+        if (decoded.kind !== NetworkMessageKind.Snapshot) throw new Error(`decoded kind ${decoded.kind}`);
+        expect(Array.from(decoded.payload)).toEqual(SNAPSHOT_BODY);
+        expect(decoded.payload.buffer).toBe(encoded.buffer);
+        expect(decoded.payload.byteOffset).toBe(encoded.byteOffset + KIND_BYTES);
+        const empty = codec.decode(codec.encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(0)}));
+        expect(empty.kind === NetworkMessageKind.Snapshot && empty.payload.length === 0).toBe(true);
     });
 
     test("decodes a message that sits inside a larger buffer", () => {
@@ -60,7 +92,8 @@ describe("network messages", () => {
         expect(failureOf(() => codec.decode(new Uint8Array(0)))).toBe("received an empty message");
         const hello = codec.encode(MESSAGES[0]);
         expect(hello.length).toBe(HELLO_BYTES);
-        expect(failureOf(() => codec.decode(hello.subarray(0, HELLO_BYTES - 1)))).toBe("a 2-byte Hello message is truncated in protocolVersion");
+        expect(failureOf(() => codec.decode(hello.subarray(0, HELLO_BYTES - 1)))).toBe("a 6-byte Hello message is truncated in replicationHash");
+        expect(failureOf(() => codec.decode(hello.subarray(0, KIND_BYTES + 1)))).toBe("a 2-byte Hello message is truncated in protocolVersion");
         const welcome = codec.encode(MESSAGES[1]).slice();
         new DataView(welcome.buffer).setUint32(WELCOME_SCENE_PATH_LENGTH_OFFSET, LONGER_THAN_SENT, LITTLE_ENDIAN);
         expect(failureOf(() => codec.decode(welcome))).toBe(`a ${welcome.length}-byte Welcome message is truncated in scenePath`);
@@ -79,6 +112,9 @@ describe("network messages", () => {
 
     test("encoding a number outside its field's range throws", () => {
         const codec = new NetworkMessageCodec();
-        expect(() => codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: TOO_LARGE_VERSION})).toThrow("Hello.protocolVersion must be an integer from 0 to 65535");
+        expect(() => codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: TOO_LARGE_VERSION, replicationHash: REPLICATION_HASH}))
+            .toThrow("Hello.protocolVersion must be an integer from 0 to 65535");
+        expect(() => codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: TOO_LARGE_HASH}))
+            .toThrow("Hello.replicationHash must be an integer from 0 to 4294967295");
     });
 });

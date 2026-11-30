@@ -1,13 +1,17 @@
 import {Resource} from "../core/resource";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkConnection} from "./networkConnection";
 import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import type {HelloMessage} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
 import type {NetworkListener, NetworkServerTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
+import {ReplicationLayoutCache} from "./replicationLayout";
+import type {ReplicationLayout} from "./replicationLayout";
 
 export interface NetworkServerConnection {
     readonly id: number;
@@ -18,6 +22,9 @@ export interface NetworkServerConnection {
 const FIRST_CONNECTION_ID = 1;
 const NO_SCENE_PATH = "";
 const UNSET_CLOCK_MS = 0;
+const HASH_RADIX = 16;
+const HASH_DIGITS = 8;
+const NO_REGISTRY = undefined;
 
 function unsetClock(): number {
     return UNSET_CLOCK_MS;
@@ -25,6 +32,10 @@ function unsetClock(): number {
 
 function connectionEntityName(id: number): string {
     return `NetworkConnection ${id}`;
+}
+
+export function replicationHashText(hash: number): string {
+    return `0x${hash.toString(HASH_RADIX).padStart(HASH_DIGITS, "0")}`;
 }
 
 export class NetworkServer extends Resource {
@@ -36,6 +47,12 @@ export class NetworkServer extends Resource {
     private nextConnectionId = FIRST_CONNECTION_ID;
     private announcedScenePath = NO_SCENE_PATH;
     private readonly codec = new NetworkMessageCodec();
+    private readonly layouts = new ReplicationLayoutCache();
+    private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
+
+    public get replicationLayout(): ReplicationLayout {
+        return this.layout;
+    }
 
     public get connectionCount(): number {
         return this.joined.length;
@@ -70,7 +87,8 @@ export class NetworkServer extends Resource {
         listener?.close();
     }
 
-    public update(commands: EntityCommandBuffer, activeScenePath: string): void {
+    public update(commands: EntityCommandBuffer, activeScenePath: string, registry: ComponentSchemaRegistry | undefined): void {
+        this.layout = this.layouts.layoutFor(registry);
         this.announceScene(activeScenePath);
         this.updatePending(commands, activeScenePath);
         this.updateJoined(commands);
@@ -113,19 +131,29 @@ export class NetworkServer extends Resource {
                 link.closeWith(NetworkCloseReason.MalformedMessage, `received a message of kind ${message.kind} before Hello`);
                 return false;
             }
-            if (message.protocolVersion !== NETWORK_PROTOCOL_VERSION) {
-                link.send(this.codec.encode({
-                    kind: NetworkMessageKind.Reject,
-                    reason: NetworkRejectReason.ProtocolMismatch,
-                    detail: `the client speaks network protocol version ${message.protocolVersion}, this server speaks version ${NETWORK_PROTOCOL_VERSION}`,
-                }));
-                link.close();
-                return false;
-            }
+            if (this.rejectedHello(link, message)) return false;
             this.join(link, commands, activeScenePath);
             return true;
         }
         return false;
+    }
+
+    private rejectedHello(link: NetworkLink, message: HelloMessage): boolean {
+        if (message.protocolVersion !== NETWORK_PROTOCOL_VERSION) {
+            this.reject(link, NetworkRejectReason.ProtocolMismatch,
+                `the client speaks network protocol version ${message.protocolVersion}, this server speaks version ${NETWORK_PROTOCOL_VERSION}`);
+            return true;
+        }
+        const hash = this.layout.hash;
+        if (message.replicationHash === hash) return false;
+        this.reject(link, NetworkRejectReason.ReplicationMismatch,
+            `the client's replicated schemas hash to ${replicationHashText(message.replicationHash)}, this server's to ${replicationHashText(hash)}; both sides must register the same replicated components and fields`);
+        return true;
+    }
+
+    private reject(link: NetworkLink, reason: NetworkRejectReason, detail: string): void {
+        link.send(this.codec.encode({kind: NetworkMessageKind.Reject, reason, detail}));
+        link.close();
     }
 
     private join(link: NetworkLink, commands: EntityCommandBuffer, activeScenePath: string): void {

@@ -2,6 +2,7 @@ import {Resource} from "../core/resource";
 import {NULL_ENTITY} from "../core/entity";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {SceneLoader} from "../scene/sceneLoader";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
@@ -11,6 +12,8 @@ import type {NetworkMessage, NetworkRejectReason} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
 import type {NetworkSettings} from "./networkSettings";
 import type {NetworkClientTransport} from "./networkTransport";
+import {ReplicationLayoutCache} from "./replicationLayout";
+import type {ReplicationLayout} from "./replicationLayout";
 
 export const NetworkClientState = {
     Disconnected: "disconnected",
@@ -25,6 +28,7 @@ const NO_SCENE_PATH = "";
 const NO_DETAIL = "";
 const DISCONNECTED_BEFORE_CONNECTING_DETAIL = "disconnected before the connection was made";
 const CLIENT_CONNECTION_ENTITY_NAME = "NetworkConnection";
+const NO_REGISTRY = undefined;
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -41,6 +45,9 @@ export class NetworkClient extends Resource {
     private link: NetworkLink | undefined;
     private entity: Entity = NULL_ENTITY;
     private readonly codec = new NetworkMessageCodec();
+    private readonly layouts = new ReplicationLayoutCache();
+    private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
+    private readonly snapshots: Uint8Array[] = [];
 
     public constructor(private readonly transport: NetworkClientTransport, private readonly nowMs: () => number) {
         super();
@@ -66,6 +73,14 @@ export class NetworkClient extends Resource {
         return this._closeDetail;
     }
 
+    public get replicationLayout(): ReplicationLayout {
+        return this.layout;
+    }
+
+    public get receivedSnapshots(): readonly Uint8Array[] {
+        return this.snapshots;
+    }
+
     public connect(url: string): void {
         if (this._state !== NetworkClientState.Disconnected) throw new Error(`NetworkClient.connect(${url}): the client is ${this._state}; disconnect first`);
         this._state = NetworkClientState.Connecting;
@@ -81,7 +96,13 @@ export class NetworkClient extends Resource {
         this.disconnectRequested = true;
     }
 
-    public update(commands: EntityCommandBuffer, settings: NetworkSettings | undefined, scenes: SceneLoader | undefined): void {
+    public closeWithMalformedMessage(detail: string): void {
+        this.link?.closeWith(NetworkCloseReason.MalformedMessage, detail);
+    }
+
+    public update(commands: EntityCommandBuffer, settings: NetworkSettings | undefined, scenes: SceneLoader | undefined, registry: ComponentSchemaRegistry | undefined): void {
+        this.snapshots.length = 0;
+        this.layout = this.layouts.layoutFor(registry);
         if (this.disconnectRequested) {
             this.disconnectRequested = false;
             this.closeLocally(commands);
@@ -97,7 +118,7 @@ export class NetworkClient extends Resource {
         if (link === undefined) return;
         link.update();
         if (this._state === NetworkClientState.Connecting && link.state === NetworkLinkState.Open) {
-            link.send(this.codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION}));
+            link.send(this.codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.layout.hash}));
             this._state = NetworkClientState.Handshaking;
         }
         this.receive(link, commands, scenes);
@@ -140,6 +161,10 @@ export class NetworkClient extends Resource {
                 this.finish(commands, link.closeReason!, message.detail);
                 this._rejectReason = message.reason;
                 return false;
+            case NetworkMessageKind.Snapshot:
+                if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received Snapshot while ${this._state}`);
+                this.snapshots.push(message.payload);
+                return true;
             case NetworkMessageKind.Hello:
                 return this.closeMalformed(link, "received Hello, which only clients send");
         }
@@ -164,6 +189,7 @@ export class NetworkClient extends Resource {
         if (this.entity !== NULL_ENTITY) commands.destroyEntity(this.entity);
         this.entity = NULL_ENTITY;
         this.link = undefined;
+        this.snapshots.length = 0;
         this._state = NetworkClientState.Disconnected;
         this._connectionId = NO_NETWORK_CONNECTION_ID;
         this._closeReason = reason;

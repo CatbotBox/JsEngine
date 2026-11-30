@@ -431,7 +431,8 @@ export class ComponentSchemaRegistry implements FieldTypeResolver {
             const type = this.resolveType(field, label, prefix + field.key);
             if (type === field) return field;
             changed = true;
-            return {key: field.key, ...type} as FieldSchema;
+            const replicated = field.replicated === undefined ? {} : {replicated: field.replicated};
+            return {key: field.key, ...type, ...replicated} as FieldSchema;
         });
         return changed ? Object.freeze(resolved) : fields;
     }

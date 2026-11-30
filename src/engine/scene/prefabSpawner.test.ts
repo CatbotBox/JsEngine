@@ -1,21 +1,24 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import type {MemoryFileSource} from "../testing/memoryPlatform";
-import {EntityCommandBufferSystem, World} from "../core";
+import {Component, EntityCommandBufferSystem, World} from "../core";
 import type {Entity} from "../core";
 import {asFloat32Array} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {Parent} from "../translation/parent";
 import {Sprite} from "../rendering/2d/sprite";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../rendering/2d/spritePatternFile";
+import {componentSchema} from "./componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabAsset} from "./prefabAsset";
 import {PrefabSpawner, prefabSpawnerOf} from "./prefabSpawner";
+import type {PrefabSourcePathReceiver} from "./prefabSpawner";
 import {platformSceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneEntityRecord, SceneFieldValues} from "./sceneDocument";
+import {deserializeInto} from "./sceneSerialization";
 
 const PREFAB_PATH = "prefabs/thing.prefab.json";
 const PATTERN_PATH = "sprites/thing.pattern.json";
@@ -226,5 +229,67 @@ describe("prefab reloads", () => {
         files.set(PREFAB_PATH, JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION}));
         expect(() => loader.reloadPrefab(PREFAB_PATH)).toThrow(`Scene document "${PREFAB_PATH}": entities must be an array`);
         expect(prefab.document).toBe(document);
+    });
+});
+
+const NO_SOURCE_PATH = "";
+const AUTHORED_LEVEL = 4;
+
+class SourceTagged extends Component implements PrefabSourcePathReceiver {
+    public static readonly receivesPrefabSourcePath = true;
+
+    public level = 1;
+    public prefabSourcePath = NO_SOURCE_PATH;
+}
+
+class Untagged extends Component {
+    public prefabSourcePath = NO_SOURCE_PATH;
+}
+
+function taggedSetup(): Setup & {readonly registry: ComponentSchemaRegistry} {
+    const world = new World({platform: new MemoryPlatform()});
+    const registry = new ComponentSchemaRegistry();
+    registerEngineComponentSchemas(registry);
+    registry.register(componentSchema(SourceTagged, "SourceTagged").integer("level").build());
+    registry.register(componentSchema(Untagged, "Untagged").build());
+    return {world, registry, spawner: prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}))};
+}
+
+function taggedPrefab(): PrefabAsset {
+    return prefabOf(
+        record(FIRST_SCENE_ENTITY_ID, "root", {SourceTagged: {level: AUTHORED_LEVEL}, Untagged: {}}),
+        record(SECOND_ID, "child", {SourceTagged: {}, Parent: {entity: FIRST_SCENE_ENTITY_ID}}),
+    );
+}
+
+describe("prefab source paths", () => {
+    test("a root component that receives the prefab source path carries it on every spawned copy, next to its authored fields", () => {
+        const {world, spawner} = taggedSetup();
+        const prefab = taggedPrefab();
+        const first = spawner.spawn(world.entityManager, prefab);
+        const second = spawner.spawn(bufferOf(world), prefab);
+        playback(world);
+        for (const spawned of [first, second]) {
+            const tagged = world.entityManager.getComponent<SourceTagged>(spawned.root, SourceTagged)!;
+            expect(tagged.prefabSourcePath).toBe(PREFAB_PATH);
+            expect(tagged.level).toBe(AUTHORED_LEVEL);
+        }
+        expect(spawner.templateOf(prefab).rootComponentDefaults(SourceTagged)?.prefabSourcePath).toBe(PREFAB_PATH);
+    });
+
+    test("non-root copies and components without the static flag keep their own value", () => {
+        const {world, spawner} = taggedSetup();
+        const spawned = spawner.spawn(world.entityManager, taggedPrefab());
+        expect(world.entityManager.getComponent<SourceTagged>(spawned.entities[1], SourceTagged)!.prefabSourcePath).toBe(NO_SOURCE_PATH);
+        expect(spawned.rootComponent(Untagged).prefabSourcePath).toBe(NO_SOURCE_PATH);
+    });
+
+    test("a scene-placed copy has an empty source path", () => {
+        const {world, registry} = taggedSetup();
+        const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+            record(FIRST_SCENE_ENTITY_ID, "placed", {SourceTagged: {level: AUTHORED_LEVEL}}),
+        ]});
+        const loaded = deserializeInto(world, registry, document);
+        expect(world.entityManager.getComponent<SourceTagged>(loaded.entities[0], SourceTagged)!.prefabSourcePath).toBe(NO_SOURCE_PATH);
     });
 });

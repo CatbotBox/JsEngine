@@ -73,6 +73,10 @@ export class NetworkLink implements NetworkTransportHandlers {
         return this._roundTripMs;
     }
 
+    public get maxPayloadBytes(): number {
+        return this.settings.maxMessageBytes - FRAME_KIND_BYTES;
+    }
+
     public connect(transport: NetworkClientTransport, url: string): void {
         this.start();
         const connection = transport.connect(url, this);

@@ -10,6 +10,7 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {Ghost} from "../network/ghost";
 import {Children} from "../translation/children";
 import {EulerAngles} from "../translation/eulerAngles";
 import {InterpolatedTransform} from "../translation/interpolatedTransform";
@@ -387,7 +388,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiTabs = Object.assign(new UiTabs(), {titles: ["Hierarchy", "Inspector"], active: 1, closable: true});
     em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
-    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
+    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost()]);
     em.setEnabledState(asleep, DISABLED);
     return {root, child, meshHolder, moon, label, sun, asleep};
 }

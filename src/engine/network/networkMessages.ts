@@ -1,16 +1,19 @@
-export const NETWORK_PROTOCOL_VERSION = 1;
+export const NETWORK_PROTOCOL_VERSION = 2;
+export const UNKNOWN_REPLICATION_HASH = 0;
 
 export const NetworkMessageKind = {
     Hello: 1,
     Welcome: 2,
     Reject: 3,
     LoadScene: 4,
+    Snapshot: 5,
 } as const;
 
 export type NetworkMessageKind = typeof NetworkMessageKind[keyof typeof NetworkMessageKind];
 
 export const NetworkRejectReason = {
     ProtocolMismatch: 1,
+    ReplicationMismatch: 2,
 } as const;
 
 export type NetworkRejectReason = typeof NetworkRejectReason[keyof typeof NetworkRejectReason];
@@ -18,6 +21,7 @@ export type NetworkRejectReason = typeof NetworkRejectReason[keyof typeof Networ
 export interface HelloMessage {
     readonly kind: typeof NetworkMessageKind.Hello;
     readonly protocolVersion: number;
+    readonly replicationHash: number;
 }
 
 export interface WelcomeMessage {
@@ -37,7 +41,12 @@ export interface LoadSceneMessage {
     readonly scenePath: string;
 }
 
-export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage;
+export interface SnapshotMessage {
+    readonly kind: typeof NetworkMessageKind.Snapshot;
+    readonly payload: Uint8Array;
+}
+
+export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage;
 
 export class MalformedNetworkMessageError extends Error {
     public override readonly name = "MalformedNetworkMessageError";
@@ -64,6 +73,8 @@ function kindName(kind: number): string {
             return "Reject";
         case NetworkMessageKind.LoadScene:
             return "LoadScene";
+        case NetworkMessageKind.Snapshot:
+            return "Snapshot";
         default:
             return `kind ${kind}`;
     }
@@ -72,6 +83,7 @@ function kindName(kind: number): string {
 function isRejectReason(value: number): value is NetworkRejectReason {
     switch (value) {
         case NetworkRejectReason.ProtocolMismatch:
+        case NetworkRejectReason.ReplicationMismatch:
             return true;
         default:
             return false;
@@ -119,8 +131,12 @@ class PayloadWriter {
 
     public string(utf8: Uint8Array): this {
         this.u32(utf8.length);
-        this.payload.set(utf8, this.offset);
-        this.offset += utf8.length;
+        return this.bytes(utf8);
+    }
+
+    public bytes(bytes: Uint8Array): this {
+        this.payload.set(bytes, this.offset);
+        this.offset += bytes.length;
         return this;
     }
 }
@@ -170,6 +186,12 @@ class PayloadReader {
         }
     }
 
+    public rest(): Uint8Array {
+        const rest = this.payload.subarray(this.offset);
+        this.offset = this.payload.length;
+        return rest;
+    }
+
     public finish(): void {
         const trailing = this.payload.length - this.offset;
         if (trailing > 0) throw new MalformedNetworkMessageError(`a ${this.kind} message has ${trailing} trailing bytes`);
@@ -188,8 +210,9 @@ export class NetworkMessageCodec {
     public encode(message: NetworkMessage): Uint8Array {
         switch (message.kind) {
             case NetworkMessageKind.Hello:
-                return new PayloadWriter(message.kind, U16_BYTES)
-                    .u16(requireUnsigned(message.protocolVersion, MAX_U16, "Hello.protocolVersion")).payload;
+                return new PayloadWriter(message.kind, U16_BYTES + U32_BYTES)
+                    .u16(requireUnsigned(message.protocolVersion, MAX_U16, "Hello.protocolVersion"))
+                    .u32(requireUnsigned(message.replicationHash, MAX_U32, "Hello.replicationHash")).payload;
             case NetworkMessageKind.Welcome: {
                 const scenePath = this.encoder.encode(message.scenePath);
                 return new PayloadWriter(message.kind, U32_BYTES + stringBytes(scenePath))
@@ -203,6 +226,8 @@ export class NetworkMessageCodec {
                 const scenePath = this.encoder.encode(message.scenePath);
                 return new PayloadWriter(message.kind, stringBytes(scenePath)).string(scenePath).payload;
             }
+            case NetworkMessageKind.Snapshot:
+                return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
         }
     }
 
@@ -215,16 +240,28 @@ export class NetworkMessageCodec {
         return message;
     }
 
+    private decodeHello(reader: PayloadReader): HelloMessage {
+        const kind = NetworkMessageKind.Hello;
+        const protocolVersion = reader.u16("protocolVersion");
+        if (protocolVersion !== NETWORK_PROTOCOL_VERSION) {
+            reader.rest();
+            return {kind, protocolVersion, replicationHash: UNKNOWN_REPLICATION_HASH};
+        }
+        return {kind, protocolVersion, replicationHash: reader.u32("replicationHash")};
+    }
+
     private decodeBody(kind: number, reader: PayloadReader): NetworkMessage {
         switch (kind) {
             case NetworkMessageKind.Hello:
-                return {kind, protocolVersion: reader.u16("protocolVersion")};
+                return this.decodeHello(reader);
             case NetworkMessageKind.Welcome:
                 return {kind, connectionId: reader.u32("connectionId"), scenePath: reader.string("scenePath")};
             case NetworkMessageKind.Reject:
                 return {kind, reason: rejectReasonOf(reader.u8("reason")), detail: reader.string("detail")};
             case NetworkMessageKind.LoadScene:
                 return {kind, scenePath: reader.string("scenePath")};
+            case NetworkMessageKind.Snapshot:
+                return {kind, payload: reader.rest()};
             default:
                 throw new MalformedNetworkMessageError(`received a message of unknown kind ${kind}`);
         }

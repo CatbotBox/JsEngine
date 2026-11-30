@@ -115,8 +115,14 @@ export type FieldType =
 
 export type FieldKind = FieldType["kind"];
 
+export interface ReplicatedFieldOptions {
+    readonly quantizeStep?: number;
+    readonly interpolate?: boolean;
+}
+
 export interface FieldKeyed {
     readonly key: string;
+    readonly replicated?: ReplicatedFieldOptions;
 }
 
 export type FieldSchema = FieldType & FieldKeyed;

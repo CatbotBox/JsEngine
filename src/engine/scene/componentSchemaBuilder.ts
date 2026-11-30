@@ -16,6 +16,7 @@ import type {
     NumberFieldOptions,
     NumberFieldType,
     PlainFieldKind,
+    ReplicatedFieldOptions,
     ResourceSchema,
     StructFieldType,
 } from "./fieldSchema";
@@ -70,6 +71,7 @@ const NULLABLE_ENTITY_FIELD: EntityFieldOptions = {nullable: true};
 const NO_NUMBER_OPTIONS: NumberFieldBuildOptions = {};
 const NO_INTEGER_OPTIONS: IntegerFieldBuildOptions = {};
 const NO_STRUCT_OPTIONS: StructFieldBuildOptions = {};
+const NO_REPLICATION_OPTIONS: ReplicatedFieldOptions = {};
 const NULLABLE = true;
 const NOT_NULLABLE = false;
 
@@ -251,6 +253,13 @@ export class ComponentSchemaBuilder<T extends Component> extends FieldListBuilde
 
     public create(factory: () => T): this {
         this._create = factory;
+        return this;
+    }
+
+    public replicated(options: ReplicatedFieldOptions = NO_REPLICATION_OPTIONS): this {
+        const index = this._fields.length - 1;
+        if (index < 0) throw new Error(`${this._name}: replicated() needs a field before it`);
+        this._fields[index] = {...this._fields[index], replicated: options};
         return this;
     }
 

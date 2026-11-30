@@ -7,13 +7,16 @@ import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
 import {SceneManager} from "../scene/sceneManager";
 import {memoryNetworkUrl} from "../testing/memoryNetwork";
-import {connectionIdsIn, NetworkSessions} from "../testing/networkSessions";
+import {connectionIdsIn, NETWORK_SESSION_STEP_MS, NetworkSessions} from "../testing/networkSessions";
+import type {ClientSession} from "../testing/networkSessions";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {NetworkLink} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import type {NetworkMessage} from "./networkMessages";
+import {replicationLayoutOf} from "./replicationLayout";
+import {SnapshotWriter} from "./snapshotCodec";
 
 const LOBBY_PATH = "scenes/lobby.scene.json";
 const ARENA_PATH = "scenes/arena.scene.json";
@@ -25,6 +28,18 @@ const UNKNOWN_MESSAGE_KIND = 9;
 const MISMATCH_DETAIL = "this server speaks version 7";
 const FIRST_ID = 1;
 const SECOND_ID = 2;
+const SNAPSHOT_SERVER_TICK = 0x01020304;
+const SNAPSHOT_WAIT_STEPS = 20;
+
+function emptySnapshotBody(serverTick: number): number[] {
+    const writer = new SnapshotWriter();
+    writer.begin(serverTick);
+    writer.prefabDefinitions(0);
+    writer.despawnedGhosts(0);
+    writer.spawnedGhosts(0);
+    writer.ghostStates(0);
+    return Array.from(writer.finish());
+}
 
 function sceneText(entityName: string): string {
     return JSON.stringify({
@@ -78,6 +93,11 @@ async function consoleErrorsDuring(action: () => Promise<void>): Promise<string[
     return errors;
 }
 
+function stepUntilSnapshot(sessions: NetworkSessions, player: ClientSession): number[][] {
+    for (let step = 0; step < SNAPSHOT_WAIT_STEPS && player.client.receivedSnapshots.length === 0; step++) sessions.run(NETWORK_SESSION_STEP_MS);
+    return player.client.receivedSnapshots.map(payload => Array.from(payload));
+}
+
 function received(link: NetworkLink): NetworkMessage[] {
     const codec = new NetworkMessageCodec();
     const messages: NetworkMessage[] = [];
@@ -97,12 +117,44 @@ describe("NetworkClient", () => {
         sessions.run(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Handshaking);
         const serverLink = server.links[0];
-        expect(received(serverLink)).toEqual([{kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION}]);
+        expect(received(serverLink)).toEqual([{kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: replicationLayoutOf(undefined).hash}]);
         serverLink.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Welcome, connectionId: SECOND_ID, scenePath: ""}));
         sessions.run(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Connected);
         expect(player.client.connectionId).toBe(SECOND_ID);
         expect(connectionIdsIn(player.world)).toEqual([SECOND_ID]);
+    });
+
+    test("a Snapshot received while Connected is queued for that update only", () => {
+        const sessions = new NetworkSessions();
+        const server = handDrivenServer(sessions);
+        const player = sessions.clientWorld();
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        const codec = new NetworkMessageCodec();
+        const serverLink = server.links[0];
+        serverLink.send(codec.encode({kind: NetworkMessageKind.Welcome, connectionId: FIRST_ID, scenePath: ""}));
+        sessions.run(HANDSHAKE_MS);
+        expect(player.client.receivedSnapshots.length).toBe(0);
+        serverLink.send(codec.encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(emptySnapshotBody(SNAPSHOT_SERVER_TICK))}));
+        expect(stepUntilSnapshot(sessions, player)).toEqual([emptySnapshotBody(SNAPSHOT_SERVER_TICK)]);
+        sessions.run(NETWORK_SESSION_STEP_MS);
+        expect(player.client.receivedSnapshots.length).toBe(0);
+        expect(player.client.state).toBe(NetworkClientState.Connected);
+    });
+
+    test("a Snapshot before Welcome closes the link with MalformedMessage", () => {
+        const sessions = new NetworkSessions();
+        const server = handDrivenServer(sessions);
+        const player = sessions.clientWorld();
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        server.links[0].send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(emptySnapshotBody(SNAPSHOT_SERVER_TICK))}));
+        sessions.run(HANDSHAKE_MS);
+        expect(player.client.state).toBe(NetworkClientState.Disconnected);
+        expect(player.client.closeReason).toBe(NetworkCloseReason.MalformedMessage);
+        expect(player.client.closeDetail).toBe("received Snapshot while handshaking");
+        expect(player.client.receivedSnapshots.length).toBe(0);
     });
 
     test("a Reject ends Disconnected with the reason and the server's detail", () => {
