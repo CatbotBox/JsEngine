@@ -1,7 +1,6 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
 import {MeshRenderStats} from "@jsengine/engine/rendering/3d";
 import {RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
@@ -12,6 +11,8 @@ import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
 import type {Demo3dHudConfig, RenderPacingPreset} from "./config";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const HUD_PRIORITY = 20;
 const FIRST_MODEL = 0;
@@ -27,10 +28,6 @@ const COMPACT_UNITS: readonly (readonly [value: number, suffix: string])[] = [
     [1e6, "M"],
     [1e3, "k"],
 ];
-
-const HudAction = {
-    ToggleHud: "toggleHud",
-} as const;
 
 function formatCompact(num: number): string {
     const abs = Math.abs(num);
@@ -60,7 +57,7 @@ export class Demo3dHudSystem extends System {
     private readonly _ticks = new WindowedCount();
     private readonly _submits = new WindowedCount();
     private readonly _uploadedBytes = new WindowedCount();
-    private _actions!: ResolvedInputActions<typeof HudAction>;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return HUD_PRIORITY;
@@ -69,7 +66,7 @@ export class Demo3dHudSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
         this.requireResourceForUpdate(Demo3dSession);
-        this._actions = resolveInputActions(this.world, HudAction);
+        this._actions = projectInputActionsOf(this.world);
         this._rateWindow = new RateWindow(this.world.time.elapsedTimeMs);
     }
 
@@ -77,7 +74,7 @@ export class Demo3dHudSystem extends System {
         const session = sessionOf(this.world);
         const config = this.world.resources.get(Demo3dConfig);
         const hud = this._hud.tryGetSingleton({hud: Demo3dHud}, INCLUDING_DISABLED)?.hud;
-        if (this.world.resources.get(Input).actionPressed(this._actions.ToggleHud)) this.toggleHud(hud?.hud ?? NULL_ENTITY);
+        if (this.world.resources.get(Input).actionPressed(this._actions.toggleHud)) this.toggleHud(hud?.hud ?? NULL_ENTITY);
         session.placedModels.sync();
         this.refreshPreview(hud?.preview ?? NULL_ENTITY, session, config.hud);
         this.measureRates(config.hud.rateWindowMs);

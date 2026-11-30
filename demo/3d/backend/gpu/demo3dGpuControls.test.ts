@@ -5,6 +5,7 @@ import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings, REINHARD_TONE_MAPPING} from "@jsengine/backends/gpu";
 import {Demo3dConfig} from "../../scripts/config";
 import {Demo3dGpuControlsSystem} from "./demo3dGpuControlsSystem";
+import {projectInputActionNames} from "../../generated/inputActions";
 
 const TUNED_STRENGTH = 0.4;
 const TUNED_EXPOSURE = 1.6;
@@ -16,6 +17,7 @@ function demoWorld(): World {
     world.resources.insert(new GpuRenderBackend());
     world.resources.insert(new Demo3dConfig());
     world.resources.insert(inputMapOf({
+        ...Object.fromEntries(Object.values(projectInputActionNames).map(name => [name, {}])),
         toggleTextureFiltering: {keys: [Key.M]},
         cycleSurfaceShader: {keys: [Key.O]},
         toggleShadows: {keys: [Key.U]},

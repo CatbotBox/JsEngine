@@ -2,24 +2,21 @@ import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
 import type {ColumnSpan, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Quaternions, Random, Vec} from "@jsengine/engine/math";
 import type {PrefabAsset, PrefabSpawner} from "@jsengine/engine/scene";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
 import {DroppedBox} from "./components";
 import {Demo3dConfig} from "./config";
 import type {DroppedBoxConfig} from "./config";
 import {DEMO_3D_CONFIG_FILE} from "./modelCatalog";
 import {commandBufferOf, requirePrefabSpawner} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const NO_TURN_RAD = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_Y = 1;
 const DROP_BOX_PRIORITY = -10;
-
-const DropBoxAction = {
-    DropBox: "dropBox",
-} as const;
 
 type FallenSpan = ColumnSpan<"position">;
 
@@ -46,7 +43,7 @@ export function dropBox(world: World, buffer: EntityCommandBuffer, spawner: Pref
 }
 
 export class Demo3dDropBoxSystem extends System {
-    private _actions!: ResolvedInputActions<typeof DropBoxAction>;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return DROP_BOX_PRIORITY;
@@ -54,11 +51,11 @@ export class Demo3dDropBoxSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
-        this._actions = resolveInputActions(this.world, DropBoxAction);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(Input).actionPressed(this._actions.DropBox)) dropBox(this.world, commandBufferOf(this.world), requirePrefabSpawner(this.world));
+        if (this.world.resources.get(Input).actionPressed(this._actions.dropBox)) dropBox(this.world, commandBufferOf(this.world), requirePrefabSpawner(this.world));
     }
 }
 

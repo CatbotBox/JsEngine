@@ -1,7 +1,6 @@
 import {TweenSpriteTint} from "@jsengine/engine/animation";
 import {System} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import {Vec} from "@jsengine/engine/math";
@@ -12,15 +11,13 @@ import {Player} from "./components";
 import {Demo2dConfig} from "./config";
 import {randomOf} from "./random";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const CONFIG_FILE = "assets/config.asset.json";
 const PIXEL_BURST_PRIORITY = -10;
 const HALF = 0.5;
 const NO_OFFSET = 0;
-
-const PixelBurstAction = {
-    SpawnPixels: "spawnPixels",
-} as const;
 
 function requirePixelPrefab(config: Demo2dConfig): PrefabAsset {
     if (config.pixelPrefab === undefined) throw new Error(`Demo2dConfig.pixelPrefab names no prefab: set it in ${CONFIG_FILE}`);
@@ -29,7 +26,7 @@ function requirePixelPrefab(config: Demo2dConfig): PrefabAsset {
 
 export class Demo2dPixelBurstSystem extends System {
     private _playerTransforms = this.createEntityQuery([Player, LocalToWorld]);
-    private _actions!: ResolvedInputActions<typeof PixelBurstAction>;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return PIXEL_BURST_PRIORITY;
@@ -37,14 +34,15 @@ export class Demo2dPixelBurstSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo2dConfig);
-        this._actions = resolveInputActions(this.world, PixelBurstAction);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
         for (const event of input.events) {
-            if (event.type === "keyDown" && input.isActionEvent(event, this._actions.SpawnPixels)) this.spawnFadingPixels();
+            if (event.type === "keyDown" && input.isActionEvent(event, this._actions.spawnPixels)) this.spawnFadingPixels();
         }
+        if (actionStepWithoutKeyDown(this.world, this._actions.spawnPixels)) this.spawnFadingPixels();
     }
 
     private spawnFadingPixels(): void {

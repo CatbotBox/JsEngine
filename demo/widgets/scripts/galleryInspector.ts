@@ -1,11 +1,12 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
 import type {UiVectorFieldView} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
 import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDock";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const VALUE_SEPARATOR = ", ";
 const OPEN_VALUES = "(";
@@ -14,10 +15,6 @@ const INCLUDE_DISABLED = true;
 const EVERY_INSPECTOR = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const INSPECTOR_COMPONENTS = {read: {inspector: GalleryInspector}};
 const DOCK_COMPONENTS = {read: {gallery: GalleryDock}, write: {dock: UiDock}};
-
-const GalleryInspectorAction = {
-    Toggle: "inspector",
-} as const;
 
 export function galleryVectorText(field: UiVectorFieldView): string {
     return OPEN_VALUES + vectorValues(field).map(value => formattedNumber(value, field.decimals) + field.unit).join(VALUE_SEPARATOR) + CLOSE_VALUES;
@@ -34,14 +31,14 @@ export function galleryColorStatus(label: string, field: Readonly<UiColorField>)
 export class GalleryInspectorSystem extends System {
     private readonly _inspectors = this.createEntityQuery([GalleryInspector]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
-    private _actions!: ResolvedInputActions<typeof GalleryInspectorAction>;
+    private _actions!: ProjectInputActions;
 
     protected onCreate(): void {
-        this._actions = resolveInputActions(this.world, GalleryInspectorAction);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
-        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.Toggle)) this.toggleInspectorPanel();
+        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.inspector)) this.toggleInspectorPanel();
         const changes = this.world.resources.getOrCreate(UiEvents).of("change");
         for (let i = 0; i < changes.length; i++) this.report(changes[i].target);
     }

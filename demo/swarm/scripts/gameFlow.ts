@@ -2,8 +2,8 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
-import {swarmActionsOf} from "./actions";
-import type {SwarmActions} from "./actions";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
@@ -34,7 +34,7 @@ export class SwarmGameFlowSystem extends System {
     private _shockwaves = this.createEntityQuery([BombShockwave]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _gameplaySceneLoading = false;
 
     override priority(): number {
@@ -44,30 +44,30 @@ export class SwarmGameFlowSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
         const state = this.world.resources.get(SwarmState);
         const settingsOpen = this._settingsMenus.hasEntity();
-        const settingsClosing = settingsOpen && input.actionPressed(this._actions.CloseSettings);
-        if (!settingsClosing && input.actionPressed(this._actions.Quit)) {
+        const settingsClosing = settingsOpen && input.actionPressed(this._actions.closeSettings);
+        if (!settingsClosing && input.actionPressed(this._actions.quit)) {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.ToggleHud)) this.toggleHud();
+        if (input.actionPressed(this._actions.toggleHud)) this.toggleHud();
         // Starting lasts until the gameplay scene is active and at least one frame: the ECB destroyed the old entities at the end of the frame that queued it, so reset only then.
         if (state.phase === SwarmPhase.Starting) {
             if (this.gameplaySceneReady()) startNewGame(this.world, state);
             return;
         }
-        if (state.phase === SwarmPhase.Title && !settingsOpen && input.actionPressed(this._actions.Start)) {
+        if (state.phase === SwarmPhase.Title && !settingsOpen && input.actionPressed(this._actions.start)) {
             this.clearField(state);
             this.loadGameplayScene();
             return;
         }
-        if (state.phase === SwarmPhase.GameOver && input.actionPressed(this._actions.Restart)) this.clearField(state);
+        if (state.phase === SwarmPhase.GameOver && input.actionPressed(this._actions.restart)) this.clearField(state);
     }
 
     private toggleHud(): void {

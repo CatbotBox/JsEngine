@@ -7,8 +7,8 @@ import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {asFloat32Array} from "@jsengine/engine/math";
-import {swarmActionsOf} from "./actions";
-import type {SwarmActions} from "./actions";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, Enemy, Ship, Spark} from "./components";
 import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
@@ -159,7 +159,7 @@ export class BulletHitSystem extends System {
 }
 
 export class BombSystem extends System {
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return BOMB_PRIORITY;
@@ -169,13 +169,13 @@ export class BombSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this.requireResourceForUpdate(PhysicsWorld);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
         if (state.phase !== SwarmPhase.Playing || state.bombs <= 0) return;
-        if (!this.world.resources.get(Input).actionPressed(this._actions.Bomb)) return;
+        if (!this.world.resources.get(Input).actionPressed(this._actions.bomb)) return;
         state.bombs--;
         playBombSound(this.world);
         rumbleOnBomb(this.world);
