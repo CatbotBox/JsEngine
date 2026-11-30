@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 244 modules, 289131 bytes minified
+demo/2d terminal cells main: 244 modules, 290030 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -277,7 +277,7 @@ demo/2d web cells page: 21 modules, 31898 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 240 modules, 282812 bytes minified
+demo/2d web cells worker: 240 modules, 283711 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -538,7 +538,7 @@ demo/2d web pixels page: 19 modules, 24018 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 242 modules, 281903 bytes minified
+demo/2d web pixels worker: 242 modules, 282802 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -801,7 +801,7 @@ demo/2d web gpu page: 19 modules, 23531 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 271 modules, 332850 bytes minified
+demo/2d web gpu worker: 271 modules, 333749 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -1073,7 +1073,7 @@ demo/2d web gpu worker: 271 modules, 332850 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 370 modules, 480187 bytes minified
+demo/3d terminal cells main: 370 modules, 481086 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1477,7 +1477,7 @@ demo/3d web cells page: 21 modules, 31898 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 366 modules, 473648 bytes minified
+demo/3d web cells worker: 366 modules, 474547 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1864,7 +1864,7 @@ demo/3d web pixels page: 19 modules, 24018 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 368 modules, 472395 bytes minified
+demo/3d web pixels worker: 368 modules, 473294 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -2253,7 +2253,7 @@ demo/3d web gpu page: 19 modules, 23531 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 403 modules, 549934 bytes minified
+demo/3d web gpu worker: 403 modules, 550833 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2657,7 +2657,7 @@ demo/3d web gpu worker: 403 modules, 549934 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 330 modules, 394717 bytes minified
+demo/swarm terminal cells main: 330 modules, 395616 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3021,7 +3021,7 @@ demo/swarm web cells page: 21 modules, 31890 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 326 modules, 388399 bytes minified
+demo/swarm web cells worker: 326 modules, 389298 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3368,7 +3368,7 @@ demo/swarm web pixels page: 19 modules, 24010 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 329 modules, 388003 bytes minified
+demo/swarm web pixels worker: 329 modules, 388902 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3718,7 +3718,7 @@ demo/swarm web gpu page: 19 modules, 23523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 359 modules, 439201 bytes minified
+demo/swarm web gpu worker: 359 modules, 440100 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -4078,7 +4078,7 @@ demo/swarm web gpu worker: 359 modules, 439201 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 242 modules, 294103 bytes minified
+demo/audio terminal cells main: 245 modules, 298589 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4108,6 +4108,7 @@ demo/audio terminal cells main: 242 modules, 294103 bytes minified
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
   src/engine/audio/audioListener.ts
@@ -4117,6 +4118,7 @@ demo/audio terminal cells main: 242 modules, 294103 bytes minified
   src/engine/audio/audioSource.ts
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -4217,6 +4219,7 @@ demo/audio terminal cells main: 242 modules, 294103 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -4332,7 +4335,7 @@ demo/audio web all bootstrap: 10 modules, 4847 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells page: 28 modules, 40795 bytes minified
+demo/audio web cells page: 28 modules, 41734 bytes minified
   demo/audio/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -4361,7 +4364,7 @@ demo/audio web cells page: 28 modules, 40795 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 239 modules, 287886 bytes minified
+demo/audio web cells worker: 242 modules, 292372 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4392,6 +4395,7 @@ demo/audio web cells worker: 239 modules, 287886 bytes minified
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
   src/engine/audio/audioListener.ts
@@ -4401,6 +4405,7 @@ demo/audio web cells worker: 239 modules, 287886 bytes minified
   src/engine/audio/audioSource.ts
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -4500,6 +4505,7 @@ demo/audio web cells worker: 239 modules, 287886 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -4601,7 +4607,7 @@ demo/audio web cells worker: 239 modules, 287886 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels page: 26 modules, 32905 bytes minified
+demo/audio web pixels page: 26 modules, 33844 bytes minified
   demo/audio/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -4628,7 +4634,7 @@ demo/audio web pixels page: 26 modules, 32905 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 242 modules, 287507 bytes minified
+demo/audio web pixels worker: 245 modules, 291993 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4661,6 +4667,7 @@ demo/audio web pixels worker: 242 modules, 287507 bytes minified
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
   src/engine/audio/audioListener.ts
@@ -4670,6 +4677,7 @@ demo/audio web pixels worker: 242 modules, 287507 bytes minified
   src/engine/audio/audioSource.ts
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -4770,6 +4778,7 @@ demo/audio web pixels worker: 242 modules, 287507 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -4871,7 +4880,7 @@ demo/audio web pixels worker: 242 modules, 287507 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu page: 26 modules, 32419 bytes minified
+demo/audio web gpu page: 26 modules, 33358 bytes minified
   demo/audio/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -4898,7 +4907,7 @@ demo/audio web gpu page: 26 modules, 32419 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 272 modules, 338686 bytes minified
+demo/audio web gpu worker: 275 modules, 343172 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4957,6 +4966,7 @@ demo/audio web gpu worker: 272 modules, 338686 bytes minified
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
   src/engine/audio/audioListener.ts
@@ -4966,6 +4976,7 @@ demo/audio web gpu worker: 272 modules, 338686 bytes minified
   src/engine/audio/audioSource.ts
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -5069,6 +5080,7 @@ demo/audio web gpu worker: 272 modules, 338686 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts

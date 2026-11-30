@@ -61,6 +61,14 @@ function busGain(bus: number, gain: number): number[] {
     return audioRecord(AUDIO_OPCODES.setBusGain, bus, gain);
 }
 
+function voiceGain(voice: number, gain: number): number[] {
+    return audioRecord(AUDIO_OPCODES.setVoiceGain, voice, gain);
+}
+
+function voiceRate(voice: number, rate: number): number[] {
+    return audioRecord(AUDIO_OPCODES.setVoiceRate, voice, rate);
+}
+
 async function decodeAll(context: FakeAudioContext): Promise<void> {
     for (const decode of context.decodes.splice(0)) decode.resolve(BUFFER);
     await settled();
@@ -235,7 +243,6 @@ describe("WebAudioPlayer", () => {
                 playVoice(VOICE, CLIP, MASTER, FULL, Number.NaN),
                 playVoice(VOICE, CLIP, MASTER, FULL, 0, 0),
                 playVoice(VOICE, CLIP, MASTER, FULL, 0, NORMAL_RATE, HALF),
-                playVoice(VOICE, OTHER_CLIP),
                 audioRecord(AUDIO_OPCODES.loadClip, OTHER_CLIP, DOUBLE_RATE),
                 busGain(HALF, FULL),
                 busGain(MUSIC, -1),
@@ -245,7 +252,61 @@ describe("WebAudioPlayer", () => {
         expect(context.sources.length).toBe(0);
         expect(context.decodes.length).toBe(0);
         expect(context.gains.length).toBe(1);
-        expect(warnings.length).toBe(11);
+        expect(warnings.length).toBe(10);
+    });
+
+    test("a voice played before its clip is loaded waits without a warning and starts once the clip arrives and decodes", async () => {
+        const page = newPage(), {context} = page;
+        const {warnings} = await capturedConsole(async () => {
+            page.play(playVoice(VOICE, OTHER_CLIP, MASTER, HALF));
+            await settled();
+        });
+        expect([warnings, context.decodes.length, context.sources.length, page.player.voiceCount]).toEqual([[], 0, 0, 1]);
+        page.play(loadClip(OTHER_CLIP), loadClip(OTHER_CLIP));
+        expect(context.decodes.length).toBe(1);
+        await decodeAll(context);
+        expect([onlySource(context).starts, context.gains[1].gain.value]).toEqual([1, HALF]);
+    });
+
+    test("voice gain and rate move a playing voice smoothly from the current time and ignore unknown voices", async () => {
+        const page = newPage(), {context} = page;
+        page.play(loadClip());
+        await decodeAll(context);
+        page.play(playVoice(VOICE), voiceGain(VOICE, QUARTER), voiceRate(VOICE, DOUBLE_RATE), voiceGain(OTHER_VOICE, HALF), voiceRate(OTHER_VOICE, HALF));
+        const source = onlySource(context), smoothed = (value: number) => [{value, startTimeSeconds: TEST_CURRENT_TIME_SECONDS, timeConstantSeconds: PARAM_SMOOTHING_SECONDS}];
+        expect([context.gains[1].gain.targets, source.playbackRate.targets]).toEqual([smoothed(QUARTER), smoothed(DOUBLE_RATE)]);
+        expect([context.gains[1].gain.value, source.playbackRate.value, context.panners[0].pan.targets]).toEqual([FULL, NORMAL_RATE, []]);
+        expect([context.gains.length, page.player.voiceCount]).toEqual([2, 1]);
+    });
+
+    test("voice gain and rate of a voice waiting on its clip are what it starts with", async () => {
+        const page = newPage(), {context} = page;
+        page.play(playVoice(VOICE, OTHER_CLIP), voiceGain(VOICE, QUARTER), voiceRate(VOICE, DOUBLE_RATE), loadClip(OTHER_CLIP));
+        await decodeAll(context);
+        const source = onlySource(context);
+        expect([context.gains[1].gain.value, source.playbackRate.value, context.gains[1].gain.targets, source.playbackRate.targets]).toEqual([QUARTER, DOUBLE_RATE, [], []]);
+    });
+
+    test("invalid voice gain and rate records are ignored with a warning", async () => {
+        const page = newPage(), {context} = page;
+        page.play(loadClip());
+        await decodeAll(context);
+        page.play(playVoice(VOICE));
+        const {warnings} = await capturedConsole(() => {
+            page.play(voiceGain(0, HALF), voiceGain(VOICE, -1), voiceGain(VOICE, Number.POSITIVE_INFINITY), voiceRate(VOICE, 0), voiceRate(VOICE, Number.NaN),
+                audioRecord(AUDIO_OPCODES.setVoiceRate, VOICE), audioRecord(AUDIO_OPCODES.setVoiceGain, VOICE, HALF, HALF));
+        });
+        expect(warnings.length).toBe(4);
+        expect([context.gains[1].gain.targets, context.sources[0].playbackRate.targets]).toEqual([[], []]);
+    });
+
+    test("a voice stopped while its clip has not arrived never starts, and a later voice of that clip does", async () => {
+        const page = newPage(), {context} = page;
+        page.play(playVoice(VOICE, OTHER_CLIP), stopVoice(VOICE));
+        expect(page.player.voiceCount).toBe(0);
+        page.play(playVoice(OTHER_VOICE, OTHER_CLIP), loadClip(OTHER_CLIP));
+        await decodeAll(context);
+        expect([onlySource(context).starts, page.player.voiceCount]).toEqual([1, 1]);
     });
 
     test("close stops every voice and closes the context; later records do nothing", async () => {

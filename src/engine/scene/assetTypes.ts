@@ -4,6 +4,7 @@ import {SHADER_ASSET_TYPE} from "../rendering/shaderAssetType";
 import type {StructFieldType} from "./fieldSchema";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {PREFAB_ASSET_TYPE} from "./prefabAssetType";
+import type {FileSource} from "../platform/platform";
 import type {SceneAssetLoader} from "./sceneAssets";
 import type {SceneJsonObject} from "./sceneDocument";
 
@@ -28,6 +29,10 @@ export interface AssetType<A = unknown> {
     readonly fileSuffixes: readonly string[];
     readonly builtInPaths?: readonly string[];
     readonly inline?: InlineAssetCodec<A>;
+
+    preloadsByDefault?(path: string, files: FileSource): boolean;
+
+    sidecarFiles?(path: string): readonly string[];
 
     isAsset(value: unknown): value is A;
 

@@ -1,4 +1,15 @@
-import {AUDIO_OPCODES, LOAD_CLIP_FIELDS, LOOPING, NOT_LOOPING, PLAY_FIELDS, SET_BUS_GAIN_FIELDS, STOP_FIELDS, UPDATE_FIELDS} from "../../engine/audio/audioCommands";
+import {
+    AUDIO_OPCODES,
+    LOAD_CLIP_FIELDS,
+    LOOPING,
+    NOT_LOOPING,
+    PLAY_FIELDS,
+    SET_BUS_GAIN_FIELDS,
+    SET_VOICE_GAIN_FIELDS,
+    SET_VOICE_RATE_FIELDS,
+    STOP_FIELDS,
+    UPDATE_FIELDS,
+} from "../../engine/audio/audioCommands";
 import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 
@@ -58,6 +69,8 @@ const PLAY_FIELD_COUNT = 7;
 const UPDATE_FIELD_COUNT = 6;
 const STOP_FIELD_COUNT = 1;
 const SET_BUS_GAIN_FIELD_COUNT = 2;
+const SET_VOICE_GAIN_FIELD_COUNT = 2;
+const SET_VOICE_RATE_FIELD_COUNT = 2;
 const NO_FIELDS = 0;
 const UNKNOWN_FIELD_COUNT = -1;
 
@@ -71,7 +84,7 @@ const INVALID_PAN = "a pan outside [-1, 1]";
 const INVALID_RATE = "a rate that is not a finite number > 0";
 const INVALID_LOOP = "a loop flag that is neither 0 nor 1";
 const INVALID_PAYLOAD = "a payload that is not an ArrayBuffer of the batch";
-const UNLOADED_CLIP = "a clip that was never loaded";
+const NOT_WAITING = -1;
 
 function isId(value: number): boolean {
     return Number.isInteger(value) && value >= FIRST_ID;
@@ -109,6 +122,10 @@ function fieldCountOf(opcode: number): number {
             return STOP_FIELD_COUNT;
         case AUDIO_OPCODES.setBusGain:
             return SET_BUS_GAIN_FIELD_COUNT;
+        case AUDIO_OPCODES.setVoiceGain:
+            return SET_VOICE_GAIN_FIELD_COUNT;
+        case AUDIO_OPCODES.setVoiceRate:
+            return SET_VOICE_RATE_FIELD_COUNT;
         case AUDIO_OPCODES.suspend:
         case AUDIO_OPCODES.resume:
         case AUDIO_OPCODES.stopAll:
@@ -120,6 +137,7 @@ function fieldCountOf(opcode: number): number {
 
 class ClipState {
     public buffer: WebAudioBuffer | undefined = undefined;
+    public loading = false;
     public failed = false;
     public readonly waitingVoices: number[] = [];
 }
@@ -179,6 +197,10 @@ export class WebAudioPlayer {
                 return this.stopVoice(reader);
             case AUDIO_OPCODES.setBusGain:
                 return this.setBusGain(reader);
+            case AUDIO_OPCODES.setVoiceGain:
+                return this.setVoiceGain(reader);
+            case AUDIO_OPCODES.setVoiceRate:
+                return this.setVoiceRate(reader);
             case AUDIO_OPCODES.suspend:
                 return this.suspend();
             case AUDIO_OPCODES.resume:
@@ -206,9 +228,9 @@ export class WebAudioPlayer {
         if (!isId(id)) return this.ignore(INVALID_CLIP);
         const bytes = this.payloadOf(reader, LOAD_CLIP_FIELDS.payload);
         if (bytes === undefined) return this.ignore(INVALID_PAYLOAD);
-        if (this.clips.has(id)) return;
-        const clip = new ClipState();
-        this.clips.set(id, clip);
+        const clip = this.clipState(id);
+        if (clip.loading) return;
+        clip.loading = true;
         this.context.decodeAudioData(bytes).then(
             buffer => this.clipDecoded(clip, buffer),
             (error: unknown) => this.clipFailed(id, clip, error),
@@ -248,8 +270,7 @@ export class WebAudioPlayer {
         if (!isId(clipId)) return this.ignore(INVALID_CLIP);
         const problem = this.voiceStateProblem(bus, gain, pan, rate, loop);
         if (problem !== undefined) return this.ignore(problem);
-        const clip = this.clips.get(clipId);
-        if (clip === undefined) return this.ignore(UNLOADED_CLIP);
+        const clip = this.clipState(clipId);
         if (clip.failed) return;
         const previous = this.voices.get(id);
         if (previous !== undefined) this.release(previous);
@@ -293,7 +314,43 @@ export class WebAudioPlayer {
         const voice = this.voices.get(id);
         if (voice === undefined) return;
         this.voices.delete(id);
-        this.release(voice);
+        if (voice.source === undefined) this.stopWaiting(voice);
+        else this.release(voice);
+    }
+
+    private setVoiceGain(reader: HostCommandReader): void {
+        const id = reader.field(SET_VOICE_GAIN_FIELDS.voice), gain = reader.field(SET_VOICE_GAIN_FIELDS.gain);
+        if (!isId(id)) return this.ignore(INVALID_VOICE);
+        if (!isGain(gain)) return this.ignore(INVALID_GAIN);
+        const voice = this.voices.get(id);
+        if (voice === undefined) return;
+        voice.gain = gain;
+        voice.gainNode?.gain.setTargetAtTime(gain, this.context.currentTime, PARAM_SMOOTHING_SECONDS);
+    }
+
+    private setVoiceRate(reader: HostCommandReader): void {
+        const id = reader.field(SET_VOICE_RATE_FIELDS.voice), rate = reader.field(SET_VOICE_RATE_FIELDS.rate);
+        if (!isId(id)) return this.ignore(INVALID_VOICE);
+        if (!isRate(rate)) return this.ignore(INVALID_RATE);
+        const voice = this.voices.get(id);
+        if (voice === undefined) return;
+        voice.rate = rate;
+        voice.source?.playbackRate.setTargetAtTime(rate, this.context.currentTime, PARAM_SMOOTHING_SECONDS);
+    }
+
+    private clipState(id: number): ClipState {
+        const known = this.clips.get(id);
+        if (known !== undefined) return known;
+        const clip = new ClipState();
+        this.clips.set(id, clip);
+        return clip;
+    }
+
+    private stopWaiting(voice: VoiceState): void {
+        const waiting = this.clips.get(voice.clip)?.waitingVoices;
+        if (waiting === undefined) return;
+        const index = waiting.indexOf(voice.id);
+        if (index !== NOT_WAITING) waiting.splice(index, 1);
     }
 
     private setBusGain(reader: HostCommandReader): void {

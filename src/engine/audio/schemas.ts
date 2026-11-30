@@ -1,3 +1,4 @@
+import {assetPreloadPolicySchemaMembers} from "../scene/assetPreloadPolicySchema";
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
@@ -8,6 +9,7 @@ import {AudioListener} from "./audioListener";
 import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioOneShot} from "./audioOneShot";
 import {AudioSource} from "./audioSource";
+import {audioWhenNotLoadedSchemaMembers} from "./audioWhenNotLoaded";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 
@@ -26,7 +28,8 @@ export const AUDIO_CLIP_ASSET_TYPE_ENTRY: SchemaEntry = {kind: "assetType", type
 
 export const AUDIO_SOURCE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(AudioSource, "AudioSource").asset("clip", AUDIO_CLIP_ASSET_TYPE_NAME)
+    build: () => componentSchema(AudioSource, "AudioSource").asset("clip", AUDIO_CLIP_ASSET_TYPE_NAME, {preloadField: "preload"})
+        .enum("preload", assetPreloadPolicySchemaMembers()).enum("whenNotLoaded", audioWhenNotLoadedSchemaMembers())
         .number("volume", NON_NEGATIVE).number("pitch", NON_NEGATIVE).boolean("loop").boolean("playOnEnable").string("bus")
         .boolean("spatial").number("minDistanceUnits", NON_NEGATIVE).number("maxDistanceUnits", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.audio).build(),
@@ -34,7 +37,8 @@ export const AUDIO_SOURCE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const AUDIO_ONE_SHOT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(AudioOneShot, "AudioOneShot").asset("clip", AUDIO_CLIP_ASSET_TYPE_NAME)
+    build: () => componentSchema(AudioOneShot, "AudioOneShot").asset("clip", AUDIO_CLIP_ASSET_TYPE_NAME, {preloadField: "preload"})
+        .enum("preload", assetPreloadPolicySchemaMembers()).enum("whenNotLoaded", audioWhenNotLoadedSchemaMembers())
         .number("volume", NON_NEGATIVE).number("pitch", NON_NEGATIVE).string("bus")
         .boolean("spatial").number("minDistanceUnits", NON_NEGATIVE).number("maxDistanceUnits", NON_NEGATIVE)
         .category(ENGINE_COMPONENT_CATEGORIES.audio).build(),

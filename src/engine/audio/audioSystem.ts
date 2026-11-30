@@ -13,13 +13,13 @@ import {LocalToWorld} from "../translation/localToWorld";
 import type {RWRow} from "../util/tokenUtils";
 import type {AudioClip} from "./audioClip";
 import {AudioListener} from "./audioListener";
-import {AudioOneShot, unknownBusError} from "./audioOneShot";
-import {AudioPlayback, UNKNOWN_BUS} from "./audioPlayback";
+import {NO_AUDIO_VOICE} from "./audioDefaults";
+import {AudioOneShot} from "./audioOneShot";
+import {AudioPlayback, UNKNOWN_BUS, unknownBusError} from "./audioPlayback";
 import {AudioSource, NO_AUDIO_REQUEST, PLAY_AUDIO_REQUEST, STOP_AUDIO_REQUEST} from "./audioSource";
 
 export const AUDIO_SYSTEM_PRIORITY = 998;
 
-const NO_VOICE = 0;
 const NO_BUS = -1;
 const UNSET_MARK = 0;
 const FIRST_SLOT = 0;
@@ -177,7 +177,7 @@ export class AudioSystem extends System {
             this.startVoice(slot, entity, source, clip, transform?.matrix);
         } else if (firstSeen) {
             if (source.playOnEnable && clip !== undefined) this.startVoice(slot, entity, source, clip, transform?.matrix);
-        } else if (this.voices[slot] !== NO_VOICE) {
+        } else if (this.voices[slot] !== NO_AUDIO_VOICE) {
             if (clip !== this.slotClips[slot]) this.stopVoice(slot);
             else this.updateVoice(slot, entity, source, transform?.matrix);
         }
@@ -189,8 +189,7 @@ export class AudioSystem extends System {
         if (clip !== undefined) {
             const playback = this.playback;
             const bus = this.prepareVoice(entity, oneShot, transform?.matrix, AUDIO_ONE_SHOT_LABEL);
-            const clipId = playback.clipIdOf(clip);
-            playback.recordPlay(playback.newVoiceId(), clipId, bus, playback.voiceGain, playback.voicePan, oneShot.pitch, ONE_SHOT_LOOPS);
+            playback.playVoice(clip, oneShot.whenNotLoaded, bus, playback.voiceGain, playback.voicePan, oneShot.pitch, ONE_SHOT_LOOPS);
         }
         this.commandBuffer.removeComponent(entity, AudioOneShot);
         return Unchanged;
@@ -213,9 +212,8 @@ export class AudioSystem extends System {
     private startVoice(slot: number, entity: Entity, source: AudioSource, clip: AudioClip, matrixOrUndefined: ReadonlyVec16 | undefined): void {
         const playback = this.playback;
         const bus = this.prepareVoice(entity, source, matrixOrUndefined, AUDIO_SOURCE_LABEL);
-        const clipId = playback.clipIdOf(clip);
-        const voice = playback.newVoiceId();
-        playback.recordPlay(voice, clipId, bus, playback.voiceGain, playback.voicePan, source.pitch, source.loop);
+        const voice = playback.playVoice(clip, source.whenNotLoaded, bus, playback.voiceGain, playback.voicePan, source.pitch, source.loop);
+        if (voice === NO_AUDIO_VOICE) return;
         this.voices[slot] = voice;
         this.slotClips[slot] = clip;
         this.rememberSent(slot, bus, playback.voiceGain, playback.voicePan, source.pitch, source.loop);
@@ -241,9 +239,9 @@ export class AudioSystem extends System {
 
     private stopVoice(slot: number): void {
         const voice = this.voices[slot];
-        if (voice === NO_VOICE) return;
+        if (voice === NO_AUDIO_VOICE) return;
         this.playback.recordStop(voice);
-        this.voices[slot] = NO_VOICE;
+        this.voices[slot] = NO_AUDIO_VOICE;
         this.slotClips[slot] = undefined;
     }
 
@@ -272,7 +270,7 @@ export class AudioSystem extends System {
         this.slotOf.set(entity, slot);
         this.slotEntities[slot] = entity;
         this.slotClips[slot] = undefined;
-        this.voices[slot] = NO_VOICE;
+        this.voices[slot] = NO_AUDIO_VOICE;
         this.sentBuses[slot] = NO_BUS;
         return slot;
     }
