@@ -1,5 +1,6 @@
 import {readFileSync, writeFileSync} from "fs";
 import {join} from "path";
+import {isSpriteAnimationFile, migrateSpriteAnimationJson, parseSpriteAnimationFile, spriteAnimationFileText} from "../engine/animation/spriteAnimationFile";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
 import {
     dataAssetDocumentText,
@@ -48,6 +49,12 @@ const SPRITE_PATTERN_FILES: VersionedFileKind = {
     text: spritePatternFileText,
 };
 
+const SPRITE_ANIMATION_FILES: VersionedFileKind = {
+    migrate: migrateSpriteAnimationJson,
+    validate: (migrated, path) => void parseSpriteAnimationFile(migrated, path),
+    text: spriteAnimationFileText,
+};
+
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -69,6 +76,7 @@ function parsedJson(path: string, text: string): unknown {
 
 function fileKindOf(path: string): VersionedFileKind {
     if (isSceneOrPrefab(path)) return SCENE_FILES;
+    if (isSpriteAnimationFile(path)) return SPRITE_ANIMATION_FILES;
     return isSpritePatternFile(path) ? SPRITE_PATTERN_FILES : DATA_ASSET_FILES;
 }
 
