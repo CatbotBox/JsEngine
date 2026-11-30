@@ -130,10 +130,10 @@ export class UiPointerNodes {
         }
     }
 
-    public hitTest(tree: UiTreeIndex, snapping: UiScaleSnapping, screenX: number, screenY: number): number {
+    public hitTest(tree: UiTreeIndex, snapping: UiScaleSnapping, screenX: number, screenY: number, lowestSlot: number): number {
         const roots = tree.roots, scales = tree.rootScales, subtreeEnd = tree.subtreeEnd, flags = this._flags;
         const lastNode = this._count - 1;
-        for (let slot = roots.length - 1; slot >= 0; slot--) {
+        for (let slot = roots.length - 1; slot >= lowestSlot; slot--) {
             const root = roots[slot], scale = scales[slot];
             const unitX = snapping.deviceUnitsPerUiUnitX(scale), unitY = snapping.deviceUnitsPerUiUnitY(scale);
             const deviceX = devicePosition(screenX / scale, unitX), deviceY = devicePosition(screenY / scale, unitY);

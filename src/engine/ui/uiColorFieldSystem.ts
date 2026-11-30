@@ -14,7 +14,7 @@ import {UiColorPickerDrawer} from "./uiColorPickerDrawer";
 import {UiColorPickerEscapeKeys, UiColorPickerKeys} from "./uiColorPickerKeys";
 import {UI_COLOR_PICKER_PART_ROLES} from "./uiColorPickerPart";
 import type {UiColorPickerPart} from "./uiColorPickerPart";
-import {closeColorPicker, colorPickerOf, forgetColorPicker, openColorPicker} from "./uiColorPickerPopup";
+import {closeColorPicker, colorPickerOf, forgetColorPicker, openColorPicker, restyleColorPicker} from "./uiColorPickerPopup";
 import {colorGradientPartOf, colorPickerPartOf} from "./uiColorPickerTarget";
 import {adoptPickerRgb, setPickerHsv, showPickerHex} from "./uiColorPickerValue";
 import {HIGHEST_FRACTION, parsedHexColor} from "./uiColorValue";
@@ -27,7 +27,7 @@ import {UiFocus} from "./uiFocus";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiKeyHandlers} from "./uiKeyHandlers";
-import {EMITS_CANCEL} from "./uiPopupClose";
+import {EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
 import {isWithinEntity} from "./uiPopupScope";
 import {UI_COLOR_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
@@ -121,6 +121,15 @@ export class UiColorFieldSystem extends System {
             text.leadingColumns = leadingColumns;
             return undefined;
         });
+        if (themeChanged) this.restyleOpenPickers();
+    }
+
+    private restyleOpenPickers(): void {
+        const theme = colorFieldThemeOf(this.world);
+        const entityManager = this.entityManager;
+        this._fields.stream(FIELD_STATE_COMPONENTS).consume(({state}) => {
+            if (state.popup !== NULL_ENTITY && entityManager.exists(state.popup)) restyleColorPicker(this.world, state.popup, theme);
+        });
     }
 
     private toggle(target: Entity): void {
@@ -165,6 +174,8 @@ export class UiColorFieldSystem extends System {
         const rgb = textField === undefined ? undefined : parsedHexColor(textField.text);
         if (rgb === undefined) showPickerHex(this.world, picker);
         else adoptPickerRgb(this.world, picker, rgb, target, NO_POSITION, NO_POSITION);
+        const submittedWithEnter = this.world.resources.getOrCreate(UiFocus).focused === target;
+        if (submittedWithEnter) closeColorPicker(this.world, picker.field, WITHOUT_CANCEL);
     }
 
     private settleOpenPickers(): void {
@@ -191,18 +202,9 @@ export class UiColorFieldSystem extends System {
             else shown.push(entity);
         });
         for (let i = 0; i < lost.length; i++) forgetColorPicker(this.stateOf(lost[i]));
-        for (let i = 0; i < opened.length; i++) this.finishOpening(opened[i]);
+        for (let i = 0; i < opened.length; i++) this.stateOf(opened[i]).opening = false;
         for (let i = 0; i < closing.length; i++) closeColorPicker(this.world, closing[i], EMITS_CANCEL);
         for (let i = 0; i < shown.length; i++) this.followFieldValue(shown[i]);
-    }
-
-    private finishOpening(field: Entity): void {
-        const state = this.stateOf(field);
-        state.opening = false;
-        const picker = colorPickerOf(this.world, field);
-        if (picker === undefined) return;
-        const focus = this.world.resources.getOrCreate(UiFocus);
-        focus.focus(picker.square, focus.focusVisible);
     }
 
     private followFieldValue(field: Entity): void {

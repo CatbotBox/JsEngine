@@ -6,10 +6,12 @@ import {glyphColumnsOf} from "./text/textColumns";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiContentDrawer} from "./uiContentDrawers";
 import type {UiDrawList} from "./uiDrawList";
+import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
 import {UiSlider} from "./uiSlider";
 import {copySliderStyle, sameSliderStyle, UiSliderStyle} from "./uiSliderStyle";
 import {sliderFillColor, sliderThumbColor, sliderThumbColumn, sliderTrackColor, sliderTrackColumns, UI_SLIDER_GLYPHS} from "./uiSliderTrack";
+import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {NOT_IN_TREE} from "./uiTreeIndex";
@@ -19,6 +21,7 @@ const INCLUDE_DISABLED = true;
 const SINGLE_GLYPH = 1;
 
 const SLIDER_COMPONENTS = {slider: UiSlider, text: UiText};
+const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
 function emitGlyphRun(list: UiDrawList, left: number, top: number, color: TextColor, glyph: string, count: number): number {
     if (count <= 0) return left;
@@ -42,6 +45,7 @@ export class UiSliderDrawer implements UiContentDrawer {
     private readonly _fillColors: TextColor[] = [];
     private readonly _trackColors: TextColor[] = [];
     private readonly _thumbColors: TextColor[] = [];
+    private readonly _disabled: boolean[] = [];
     private readonly _drawnTheme = new UiSliderStyle();
     private _drawnThemeSource: Readonly<UiTheme> | undefined;
     private _trackColumns = 0;
@@ -53,7 +57,7 @@ export class UiSliderDrawer implements UiContentDrawer {
     public changedSince(stamp: number): boolean {
         const theme = this.theme();
         if (theme !== this._drawnThemeSource || !sameSliderStyle(theme.slider, this._drawnTheme)) return true;
-        return this._query.stream({read: SLIDER_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
+        return this._query.stream({read: SLIDER_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
     }
 
     public gather(index: UiTreeIndex): void {
@@ -70,13 +74,16 @@ export class UiSliderDrawer implements UiContentDrawer {
             colors.length = count;
             colors.fill(TextColor.DEFAULT);
         }
-        this._query.stream({read: SLIDER_COMPONENTS}, {includeEntity: true}).consume(({entity, slider, text}) => {
+        this._disabled.length = count;
+        this._disabled.fill(false);
+        this._query.stream({read: SLIDER_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {includeEntity: true}).consume(({entity, slider, text, interactable}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             this._thumbs[node] = sliderThumbColumn(slider, trackColumns);
             this._fillColors[node] = sliderFillColor(slider, style, text.foreground);
             this._trackColors[node] = sliderTrackColor(slider, style, text.foreground);
             this._thumbColors[node] = sliderThumbColor(slider, style, text.foreground);
+            this._disabled[node] = interactable?.disabled === true;
         });
     }
 
@@ -84,12 +91,15 @@ export class UiSliderDrawer implements UiContentDrawer {
         return this._thumbs[node] !== undefined;
     }
 
-    public emit(list: UiDrawList, node: number, _stateBits: number, content: UiContentBox): void {
+    public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const thumb = this._thumbs[node]!, top = content.top;
-        const trackColor = this._trackColors[node];
+        const disabled = drawsDisabled(this._disabled[node], stateBits), disabledColor = this._drawnTheme.disabledColor;
+        const trackColor = disabledLookColor(this._trackColors[node], disabledColor, disabled);
+        const fillColor = disabledLookColor(this._fillColors[node], disabledColor, disabled);
+        const thumbColor = disabledLookColor(this._thumbColors[node], disabledColor, disabled);
         let x = emitGlyphRun(list, content.left, top, trackColor, UI_SLIDER_GLYPHS.start, SINGLE_GLYPH);
-        x = emitGlyphRun(list, x, top, this._fillColors[node], UI_SLIDER_GLYPHS.filled, thumb);
-        x = emitGlyphRun(list, x, top, this._thumbColors[node], UI_SLIDER_GLYPHS.thumb, SINGLE_GLYPH);
+        x = emitGlyphRun(list, x, top, fillColor, UI_SLIDER_GLYPHS.filled, thumb);
+        x = emitGlyphRun(list, x, top, thumbColor, UI_SLIDER_GLYPHS.thumb, SINGLE_GLYPH);
         x = emitGlyphRun(list, x, top, trackColor, UI_SLIDER_GLYPHS.empty, this._trackColumns - thumb - SINGLE_GLYPH);
         emitGlyphRun(list, x, top, trackColor, UI_SLIDER_GLYPHS.end, SINGLE_GLYPH);
     }

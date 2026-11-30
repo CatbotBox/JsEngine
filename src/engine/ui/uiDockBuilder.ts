@@ -1,5 +1,5 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
-import type {Entity, EntityCommandBuffer} from "../core";
+import {EntityCommandBuffer, NULL_ENTITY} from "../core";
+import type {Entity} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
 import type {WorldSource} from "../core/worldSource";
 import {Parent} from "../translation/parent";
@@ -10,12 +10,15 @@ import type {DockLayout, DockNode, DockSplit, DockStack} from "./dock/dockLayout
 import {UiDockPart} from "./uiDockPart";
 import type {UiDockPanelSource} from "./uiDockPanels";
 import {dockPageComponents, dockPartName, dockPreviewComponents, dockPreviewName, dockSplitComponents, dockStackComponents, filledUiSize, fillsBothAxes} from "./uiDockParts";
+import {NO_MAXIMIZED_STACK} from "./uiDockState";
 import type {UiDockState} from "./uiDockState";
 import type {UiDockTheme} from "./uiDockTheme";
 import {moveUiNode} from "./uiNodeParenting";
 import {UiSize} from "./uiSize";
 import {UiSplit} from "./uiSplit";
+import {destroyUiSplitHandles} from "./uiSplitHandles";
 import {sameNumbers} from "./uiSplitLengths";
+import {UiSplitState} from "./uiSplitState";
 import {UiTabs} from "./uiTabs";
 import {destroyUiTabsParts} from "./uiTabsParts";
 import {UiTabsState} from "./uiTabsState";
@@ -32,6 +35,7 @@ export interface DockBuildContext {
     readonly theme: Readonly<UiDockTheme>;
     readonly thickness: number;
     readonly dragKind: string;
+    readonly maximized: string;
 }
 
 const READ_ONLY = true;
@@ -52,11 +56,11 @@ export class UiDockBuilder {
     private readonly _sizes: ComponentLookup<UiSize>;
     private readonly _tabs: ComponentLookup<UiTabs>;
     private readonly _tabsStates: ComponentLookup<UiTabsState>;
+    private readonly _buffer = new EntityCommandBuffer();
     private readonly _live = new Set<string>();
     private readonly _open = new Set<string>();
     private readonly _created = new Set<Entity>();
     private _context!: DockBuildContext;
-    private _buffer!: EntityCommandBuffer;
     private _staged = false;
 
     public constructor(private readonly _source: WorldSource) {
@@ -75,6 +79,13 @@ export class UiDockBuilder {
         if (this._staged) return;
         this.apply(context);
         context.state.built = context.layout;
+        context.state.builtMaximized = context.maximized;
+    }
+
+    public flush(): boolean {
+        if (this._buffer.isEmpty) return false;
+        this._buffer.playback(this._source.world.entityManager);
+        return true;
     }
 
     public refresh(context: DockBuildContext): void {
@@ -90,7 +101,6 @@ export class UiDockBuilder {
     private begin(context: DockBuildContext): void {
         this._context = context;
         this._created.clear();
-        this._buffer = this._source.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     }
 
     private collect(root: DockNode | undefined): void {
@@ -185,6 +195,16 @@ export class UiDockBuilder {
             this.destroyNode(entity);
             state.nodes.delete(id);
         }
+        if (layout.root !== undefined && context.maximized !== NO_MAXIMIZED_STACK && context.maximized !== layout.root.id) this.applyMaximized(context, layout.root.id);
+    }
+
+    private applyMaximized(context: DockBuildContext, rootId: string): void {
+        const {dock, state} = context;
+        const maximized = state.nodes.get(context.maximized), root = state.nodes.get(rootId);
+        if (maximized === undefined || root === undefined) return;
+        moveUiNode(this._source.world, this._buffer, maximized, dock);
+        this.fillDock(maximized);
+        this.hide(root);
     }
 
     private applyNode(node: DockNode, parent: Entity): void {
@@ -218,7 +238,7 @@ export class UiDockBuilder {
         tabs.active = active;
         tabs.closable = true;
         tabs.dragKind = this._context.dragKind;
-        if (retitled || restyled) syncUiTabsParts(world, entity, tabs, tabsThemeOf(world));
+        if (retitled || restyled || !this.hasStrip(entity)) syncUiTabsParts(world, entity, tabs, tabsThemeOf(world), this._buffer);
     }
 
     private refreshTitles(entity: Entity, node: DockStack): boolean {
@@ -240,9 +260,17 @@ export class UiDockBuilder {
         moveUiNode(this._source.world, this._buffer, content, page);
     }
 
+    private hasStrip(entity: Entity): boolean {
+        const strip = this._tabsStates.tryGetComponent(entity, READ_ONLY)?.strip ?? NULL_ENTITY;
+        return this.exists(strip);
+    }
+
     private destroyNode(entity: Entity): void {
+        const entityManager = this._source.world.entityManager;
         const tabsState = this._tabsStates.tryGetComponent(entity, READ_ONLY);
-        if (tabsState !== undefined) destroyUiTabsParts(this._source.world.entityManager, this._buffer, tabsState);
+        if (tabsState !== undefined) destroyUiTabsParts(entityManager, this._buffer, tabsState);
+        const splitState = entityManager.getComponent<UiSplitState>(entity, UiSplitState);
+        if (splitState !== undefined) destroyUiSplitHandles(entityManager, this._buffer, splitState);
         this._buffer.destroyEntity(entity);
     }
 

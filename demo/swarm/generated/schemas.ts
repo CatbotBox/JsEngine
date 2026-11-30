@@ -70,7 +70,7 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     ], category: "Swarm"},
     {kind: "component", ctor: SwarmSetting, name: "SwarmSetting", fields: [
         {key: "field", kind: "string", nullable: false},
-        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}, {name: "Text", value: "text"}, {name: "OptionalInteger", value: "optionalInteger"}, {name: "Switch", value: "switch"}, {name: "Choice", value: "choice"}]},
+        {key: "kind", kind: "enum", typeName: "SwarmSettingKind", members: [{name: "Number", value: "number"}, {name: "Toggle", value: "toggle"}, {name: "Text", value: "text"}, {name: "OptionalInteger", value: "optionalInteger"}, {name: "Choice", value: "choice"}]},
         {key: "step", kind: "number"},
         {key: "min", kind: "number"},
         {key: "max", kind: "number"},

@@ -94,12 +94,22 @@ function selectedRowsFit(selection: Readonly<UiListSelection>, mode: UiListSelec
     return !pastEnd && !exceedsMode(mode, selected.length);
 }
 
-export function listSelectionFits(selection: Readonly<UiListSelection>, mode: UiListSelectionMode, count: number): boolean {
-    return selection.cursor < count && selectedRowsFit(selection, mode, count);
+function rowsAscendingWithin(rows: readonly number[], count: number): boolean {
+    let previous = NO_ROW_INDEX;
+    for (let i = 0; i < rows.length; i++) {
+        const index = rows[i];
+        if (index <= previous || !isRowIndex(index, count)) return false;
+        previous = index;
+    }
+    return true;
+}
+
+export function listSelectionFits(selection: Readonly<UiListSelection>, mode: UiListSelectionMode, count: number, rowsChecked: boolean): boolean {
+    return selection.cursor < count && selectedRowsFit(selection, mode, count) && (rowsChecked || rowsAscendingWithin(selection.selected, count));
 }
 
 export function fitListSelection(selection: UiListSelection, mode: UiListSelectionMode, count: number): void {
-    if (!selectedRowsFit(selection, mode, count)) {
+    if (!selectedRowsFit(selection, mode, count) || !rowsAscendingWithin(selection.selected, count)) {
         const retained = retainedSelection(listSelectionOf(selection), index => isRowIndex(index, count));
         storeSelection(selection, fittedToMode(mode, selection, retained));
     }

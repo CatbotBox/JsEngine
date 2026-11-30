@@ -1,6 +1,7 @@
 import {NULL_ENTITY, System} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
+import {clampScrollOffset, maxScrollOffset} from "./layout/scrollbarGeometry";
 import {PLAIN_CLICK} from "./selection/listSelection";
 import {dropZoneAt, UI_DROP_ZONES} from "./tree/hierarchyDrop";
 import type {UiDropZone} from "./tree/hierarchyDrop";
@@ -25,6 +26,7 @@ import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
 import {listRowUnder} from "./uiListRowUnder";
 import {listRowCountOf, listRowHeightOf} from "./uiListRows";
+import {listViewportHeightOf} from "./uiListViewport";
 import {clickListRow} from "./uiListSelecting";
 import {UiListState} from "./uiListState";
 import {UiRect} from "./uiRect";
@@ -34,6 +36,8 @@ import {UI_DRAG_DROP_PRIORITY} from "./uiSystemPriorities";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 export const UI_DRAG_START_DISTANCE_UNITS = 0.5;
+export const DRAG_AUTO_SCROLL_EDGE_ROWS = 1;
+export const DRAG_AUTO_SCROLL_INTERVAL_MS = 50;
 
 const DRAGGABLE_COMPONENTS = {read: {interactable: UiInteractable}};
 const DRAGGABLE_OPTIONS = {includeEntity: true as const};
@@ -41,6 +45,10 @@ const NO_POSITION = 0;
 const NO_SCROLL = 0;
 const HALF = 0.5;
 const NEVER_SWEPT = -1;
+const NO_WAIT_MS = 0;
+const SCROLL_UP = -1;
+const SCROLL_DOWN = 1;
+const NO_SCROLL_DIRECTION = 0;
 
 function beyondDragStart(dx: number, dy: number): boolean {
     return Math.abs(dx) > UI_DRAG_START_DISTANCE_UNITS || Math.abs(dy) > UI_DRAG_START_DISTANCE_UNITS;
@@ -71,6 +79,7 @@ export class UiDragDropSystem extends System {
     private _overTarget: Entity = NULL_ENTITY;
     private _overIndex = NO_ROW_INDEX;
     private _overZone: UiDropZone = UI_DROP_ZONES.onto;
+    private _autoScrollWaitMs = NO_WAIT_MS;
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -109,6 +118,37 @@ export class UiDragDropSystem extends System {
             else if (event.type === "drag") this.drag(session, event);
             else if (event.type === "release") this.release(session, event);
         }
+        this.autoScroll(session);
+    }
+
+    private autoScroll(session: UiDragDrop): void {
+        const direction = session.phase === UI_DRAG_PHASES.dragging ? this.autoScrollDirection(session.target, session.pointerY) : NO_SCROLL_DIRECTION;
+        if (direction === NO_SCROLL_DIRECTION) {
+            this._autoScrollWaitMs = NO_WAIT_MS;
+            return;
+        }
+        this._autoScrollWaitMs += this.world.time.deltaTimeMs;
+        if (this._autoScrollWaitMs < DRAG_AUTO_SCROLL_INTERVAL_MS) return;
+        this._autoScrollWaitMs = NO_WAIT_MS;
+        const entityManager = this.entityManager;
+        const list = entityManager.getComponent<UiList>(session.target, UiList)!;
+        const scroll = entityManager.getComponent<UiScroll>(session.target, UiScroll)!;
+        const rowHeight = listRowHeightOf(list);
+        const maxScroll = maxScrollOffset(listRowCountOf(list) * rowHeight, listViewportHeightOf(entityManager, session.target));
+        const scrollY = clampScrollOffset(scroll.scrollY + direction * rowHeight, maxScroll);
+        if (scrollY !== scroll.scrollY) scroll.scrollY = scrollY;
+    }
+
+    private autoScrollDirection(target: Entity, y: number): number {
+        const entityManager = this.entityManager;
+        if (target === NULL_ENTITY || !entityManager.exists(target)) return NO_SCROLL_DIRECTION;
+        const list = entityManager.getComponent<UiList>(target, UiList);
+        if (list === undefined || !entityManager.hasComponent(target, UiScroll)) return NO_SCROLL_DIRECTION;
+        const top = measuredContentOf(entityManager, target, this._content).top;
+        const bottom = top + listViewportHeightOf(entityManager, target);
+        const band = DRAG_AUTO_SCROLL_EDGE_ROWS * listRowHeightOf(list);
+        if (y >= top && y < top + band) return SCROLL_UP;
+        return y < bottom && y >= bottom - band ? SCROLL_DOWN : NO_SCROLL_DIRECTION;
     }
 
     private declareDrags(): void {
@@ -151,6 +191,8 @@ export class UiDragDropSystem extends System {
         session.sourceIndex = index;
         session.startX = event.x;
         session.startY = event.y;
+        session.pointerX = event.x;
+        session.pointerY = event.y;
         session.target = NULL_ENTITY;
         session.targetIndex = NO_ROW_INDEX;
         session.zone = UI_DROP_ZONES.onto;
@@ -159,6 +201,8 @@ export class UiDragDropSystem extends System {
 
     private drag(session: UiDragDrop, event: UiEventOfType<"drag">): void {
         if (event.button !== PointerButton.Left || session.phase === UI_DRAG_PHASES.idle || event.target !== session.source) return;
+        session.pointerX = event.x;
+        session.pointerY = event.y;
         if (session.phase === UI_DRAG_PHASES.pending) {
             if (!beyondDragStart(event.x - session.startX, event.y - session.startY)) return;
             this.start(session, event);

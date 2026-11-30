@@ -1,9 +1,11 @@
 import {NULL_ENTITY, System} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
+import {UI_DROP_ZONES} from "./tree/hierarchyDrop";
 import {flattenTree, UNLIMITED_TREE_ROWS} from "./tree/treeRows";
 import type {TreeFlattening, TreeRow, TreeShape} from "./tree/treeRows";
 import {UiContentBox} from "./uiContentBox";
+import {dragSessionOf, UI_DRAG_PHASES} from "./uiDragDrop";
 import {UiEvents} from "./uiEvents";
 import type {UiEventOfType} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
@@ -34,6 +36,9 @@ const VIEW_COMPONENTS = {read: {view: UiTreeView, state: UiTreeViewState, list: 
 const VIEW_OPTIONS = {includeEntity: true as const};
 const NO_POSITION = 0;
 const EMPTY_SEARCH_LENGTH = 0;
+const NO_HOVER_MS = 0;
+
+export const TREE_HOVER_EXPAND_MS = 600;
 
 class UiTreeSourceShape implements TreeShape<UiTreeKey, UiTreeKey> {
     public constructor(private readonly _source: UiTreeSource, private readonly _view: Entity) {
@@ -82,6 +87,9 @@ export class UiTreeViewSystem extends System {
     private readonly _labels = new UiTreeViewLabels(this);
     private _keys!: UiTreeViewKeys;
     private _dropValidator!: UiTreeDropValidator;
+    private _hoverView: Entity = NULL_ENTITY;
+    private _hoverKey: UiTreeKey | undefined = undefined;
+    private _hoverMs = NO_HOVER_MS;
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -112,6 +120,7 @@ export class UiTreeViewSystem extends System {
 
     onUpdate() {
         this.applyPresses();
+        this.expandHoveredDropRow();
         const sources = this.world.resources.getOrCreate(UiTreeSources);
         this._views.stream(VIEW_COMPONENTS, VIEW_OPTIONS).consume(({entity, view, state, list}) => {
             const source = sources.sourceFor(entity);
@@ -169,6 +178,34 @@ export class UiTreeViewSystem extends System {
         const index = state.rowOfKey.get(key);
         if (index !== undefined) scrollToListRow(this.world, entity, index);
         state.revealKey = undefined;
+    }
+
+    private expandHoveredDropRow(): void {
+        const session = dragSessionOf(this.world);
+        const view = session.target;
+        const hovering = session.phase === UI_DRAG_PHASES.dragging && session.zone === UI_DROP_ZONES.onto
+            && view !== NULL_ENTITY && this.entityManager.exists(view) && this.entityManager.hasComponent(view, UiTreeView);
+        const row = hovering ? treeRowAt(this.world, view, session.targetIndex) : undefined;
+        if (row === undefined || !row.hasChildren || row.expanded) {
+            this.forgetHover();
+            return;
+        }
+        if (view !== this._hoverView || row.key !== this._hoverKey) {
+            this._hoverView = view;
+            this._hoverKey = row.key;
+            this._hoverMs = NO_HOVER_MS;
+            return;
+        }
+        this._hoverMs += this.world.time.deltaTimeMs;
+        if (this._hoverMs < TREE_HOVER_EXPAND_MS) return;
+        setTreeNodeExpanded(this.world, view, row.key, true);
+        this.forgetHover();
+    }
+
+    private forgetHover(): void {
+        this._hoverView = NULL_ENTITY;
+        this._hoverKey = undefined;
+        this._hoverMs = NO_HOVER_MS;
     }
 
     private applyPresses(): void {

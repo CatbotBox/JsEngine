@@ -2,7 +2,7 @@ import {formattedNumber, NO_DROPDOWN_SELECTION} from "@jsengine/engine/ui";
 import {SwarmSettingKind} from "./components";
 import type {SwarmSetting} from "./components";
 
-export type ShownSetting = number | string | boolean | undefined;
+export type ShownSetting = number | string | undefined;
 
 export interface ParsedSetting {
     readonly valid: boolean;
@@ -19,11 +19,10 @@ export function formatSetting(setting: Readonly<SwarmSetting>, value: number | s
 }
 
 export function settingIsOn(value: ShownSetting): boolean {
-    return typeof value === "boolean" ? value : value !== undefined;
+    return value !== undefined;
 }
 
 export function toggledSetting(setting: Readonly<SwarmSetting>, on: boolean): ShownSetting {
-    if (setting.kind !== SwarmSettingKind.Toggle) return on;
     return on ? setting.toggledOnValue : undefined;
 }
 

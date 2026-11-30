@@ -15,7 +15,7 @@ import type {UiContentDrawer} from "./uiContentDrawers";
 import type {UiDrawList} from "./uiDrawList";
 import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
-import {NO_UI_STATE, UI_STATE_DISABLED} from "./uiState";
+import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
@@ -76,11 +76,11 @@ export class UiColorFieldDrawer implements UiContentDrawer {
 
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const theme = this._theme;
-        const disabled = this._disabled[node] || (stateBits & UI_STATE_DISABLED) !== NO_UI_STATE;
+        const disabled = drawsDisabled(this._disabled[node], stateBits);
         const value = this._values[node];
         const swatchColumns = colorSwatchColumns(theme);
         if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
-        list.beginText(content.left + colorHexLeftColumns(theme), content.top, disabled ? theme.disabledForeground : this._foregrounds[node]);
+        list.beginText(content.left + colorHexLeftColumns(theme), content.top, disabledLookColor(this._foregrounds[node], theme.disabledForeground, disabled));
         const hex = hexColorText(value);
         for (let i = 0; i < hex.length;) {
             const codePoint = hex.codePointAt(i)!;

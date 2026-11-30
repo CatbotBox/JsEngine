@@ -18,11 +18,12 @@ import {UiDock} from "./uiDock";
 import {UI_TAB_STRIP_ROWS} from "./uiDockBuilder";
 import {UiDockPanels} from "./uiDockPanels";
 import type {UiDockPanelSource} from "./uiDockPanels";
-import {UiDockState} from "./uiDockState";
+import {NO_MAXIMIZED_STACK, UiDockState} from "./uiDockState";
 import {UI_DOCK_SYSTEMS} from "./uiDockSystems";
 import {DEFAULT_DOCK_PANEL_MINIMUM_HEIGHT, DEFAULT_DOCK_PANEL_MINIMUM_WIDTH} from "./uiDockTheme";
 import {UI_DRAG_DROP_SYSTEMS} from "./uiDragDropSystems";
 import {UiDraggable} from "./uiDraggable";
+import {UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiEvents} from "./uiEvents";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -33,6 +34,7 @@ import {UiTabs} from "./uiTabs";
 import {UiTabsState} from "./uiTabsState";
 import {UI_TABS_SYSTEMS} from "./uiTabsSystems";
 import {UiText} from "./uiText";
+import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 61;
 const SCREEN_HEIGHT = 20;
@@ -59,6 +61,16 @@ function moveTo(x: number, y: number): InputEvent {
 
 function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
+}
+
+function drawnTexts(list: UiDrawList): string[] {
+    const texts: string[] = [];
+    for (let command = 0; command < list.count; command++) {
+        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
+        const start = list.glyphStarts[command];
+        texts.push(String.fromCodePoint(...Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]))));
+    }
+    return texts;
 }
 
 function shape(node: DockNode | undefined): string {
@@ -139,6 +151,18 @@ describe("UiDock", () => {
     function centreOf(entity: Entity): [number, number] {
         const rect = rectOf(entity);
         return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    }
+
+    function drawnContents(): string[] {
+        return drawnTexts(world.resources.get(UiDrawList)).filter(text => text.endsWith(" content")).sort();
+    }
+
+    function laidOut(entity: Entity): boolean {
+        return world.resources.get(UiTreeIndex).indexOf(entity) !== NOT_IN_TREE;
+    }
+
+    function doubleClick(x: number, y: number): InputEvent[] {
+        return [moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y)];
     }
 
     function minimumOf(): DockSize {
@@ -255,5 +279,60 @@ describe("UiDock", () => {
         frame(...tap(Key.Escape));
         settle(pointer("pointerUp", x + 20, y + 5));
         expect([layout(), stateOf().drop, entityManager.isEnabled(stateOf().preview)]).toEqual([before, undefined, false]);
+    });
+
+    test("a tab click, a close, a layout set by the app and a drop are laid out and drawn in the frame they happen", () => {
+        const [x, y] = centreOf(titleOf("stack-2", 1));
+        frame(moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y));
+        expect(drawnContents()).toEqual(["b content", "c content"]);
+        const [closeX, closeY] = centreOf(titleOf("stack-3", 0));
+        frame(moveTo(closeX, closeY), pointer("pointerDown", closeX, closeY, PointerButton.Middle), pointer("pointerUp", closeX, closeY, PointerButton.Middle));
+        expect([drawnContents(), rectOf(nodeEntity("stack-2"))]).toEqual([["b content"], {left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}]);
+        component(entityManager, dock, UiDock).layout = openPanel(layout(), "c", [{rootEdge: "right"}]);
+        frame();
+        const stackOfC = nodeEntity(stackOfPanel(layout(), "c")!.id);
+        const placement = placeDock(layout().root, {left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}, minimumOf, SPLITTER);
+        expect([drawnContents(), laidOut(titleOf(stackOfPanel(layout(), "c")!.id, 0)), rectOf(stackOfC)])
+            .toEqual([["b content", "c content"], true, placement.stacks.get(stackOfPanel(layout(), "c")!.id)]);
+        const [tabX, tabY] = centreOf(titleOf("stack-2", 1));
+        const stackC = rectOf(stackOfC);
+        const edgeY = stackC.top + stackC.height - EDGE_ROWS_UP + CELL_CENTRE, middleX = stackC.left + stackC.width / 2;
+        frame(moveTo(tabX, tabY), pointer("pointerDown", tabX, tabY));
+        frame(moveTo(middleX, edgeY));
+        expect(frame(pointer("pointerUp", middleX, edgeY))).toEqual(["dock change"]);
+        expect([shape(layout().root), drawnContents(), rectOf(contents.get("b")!).top > stackC.top]).toEqual(["row([*a] column([*c] [*b]))", ["a content", "b content", "c content"], true]);
+    });
+
+    test("the keyboard resizes a dock split through its gap handle and the layout records it", () => {
+        frame();
+        expect(frame(...tap(Key.Tab))).toEqual([]);
+        expect(frame(...tap(Key.Right, {...NO_MODIFIERS, shift: true}))).toEqual(["dock change"]);
+        expect(findDockSplit(layout(), "split-1")!.sizes.map(size => Math.round(size * (SCREEN_WIDTH - SPLITTER)))).toEqual([40, 20]);
+        expect(rectOf(nodeEntity("stack-2")).width).toBe(40);
+        frame(...tap(Key.End));
+        expect(rectOf(nodeEntity("stack-3")).width).toBe(DEFAULT_DOCK_PANEL_MINIMUM_WIDTH);
+    });
+
+    test("double-clicking a tab maximises its stack over the dock in that frame, and again restores the layout", () => {
+        const before = [rectOf(nodeEntity("stack-2")), rectOf(nodeEntity("stack-3"))];
+        const [x, y] = centreOf(titleOf("stack-3", 0));
+        expect(frame(...doubleClick(x, y))).toEqual(["dock change"]);
+        expect(component(entityManager, dock, UiDock).maximized).toBe("stack-3");
+        expect([rectOf(nodeEntity("stack-3")), laidOut(nodeEntity("stack-2")), drawnContents()]).toEqual([{left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}, false, ["c content"]]);
+        expect(shape(layout().root)).toBe("row([*a,b] [*c])");
+        const [maximizedX, maximizedY] = centreOf(titleOf("stack-3", 0));
+        expect(frame(...doubleClick(maximizedX, maximizedY))).toEqual(["dock change"]);
+        expect(component(entityManager, dock, UiDock).maximized).toBe(NO_MAXIMIZED_STACK);
+        expect([rectOf(nodeEntity("stack-2")), rectOf(nodeEntity("stack-3"))]).toEqual(before);
+        expect(drawnContents()).toEqual(["a content", "c content"]);
+    });
+
+    test("closing the maximised stack's last tab ends the maximise and the rest of the layout shows", () => {
+        const [x, y] = centreOf(titleOf("stack-3", 0));
+        frame(...doubleClick(x, y));
+        const [closeX, closeY] = centreOf(titleOf("stack-3", 0));
+        frame(moveTo(closeX, closeY), pointer("pointerDown", closeX, closeY, PointerButton.Middle), pointer("pointerUp", closeX, closeY, PointerButton.Middle));
+        expect([component(entityManager, dock, UiDock).maximized, shape(layout().root), drawnContents()]).toEqual([NO_MAXIMIZED_STACK, "[*a,b]", ["a content"]]);
+        expect(rectOf(nodeEntity("stack-2"))).toEqual({left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
     });
 });

@@ -1,8 +1,10 @@
 import {UI_POPUP_PLACEMENTS} from "./uiPopup";
 import type {UiPopupPlacement} from "./uiPopup";
+import type {UiRect} from "./uiRect";
 
 const SCREEN_START = 0;
 const PREFERS_AFTER = true;
+const NO_EXTENT = 0;
 
 export class UiPopupAnchorBox {
     public left = 0;
@@ -14,6 +16,13 @@ export class UiPopupAnchorBox {
 export class UiPopupPosition {
     public x = 0;
     public y = 0;
+}
+
+export function isClippedAway(rect: Readonly<UiRect>): boolean {
+    const hasArea = rect.width > NO_EXTENT && rect.height > NO_EXTENT;
+    const outsideX = rect.x + rect.width <= rect.clipLeft || rect.x >= rect.clipRight;
+    const outsideY = rect.y + rect.height <= rect.clipTop || rect.y >= rect.clipBottom;
+    return hasArea && (outsideX || outsideY);
 }
 
 function clampedOnScreen(start: number, extent: number, screenExtent: number): number {

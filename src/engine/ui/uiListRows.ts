@@ -23,9 +23,13 @@ export function listOverscanRowsOf(list: Readonly<Pick<UiList, "overscanRows">>)
     return wholeCountOf(list.overscanRows);
 }
 
-export function pooledRowCount(rowCount: number, rowHeight: number, viewportHeight: number, overscanRows: number): number {
+export function viewportRowCapacity(rowHeight: number, viewportHeight: number, overscanRows: number): number {
     const shown = Math.ceil(Math.max(0, viewportHeight) / rowHeight) + PARTLY_SHOWN_ROWS;
-    return Math.min(rowCount, shown + OVERSCANNED_SIDES * overscanRows);
+    return shown + OVERSCANNED_SIDES * overscanRows;
+}
+
+export function pooledRowCount(rowCount: number, rowHeight: number, viewportHeight: number, overscanRows: number): number {
+    return Math.min(rowCount, viewportRowCapacity(rowHeight, viewportHeight, overscanRows));
 }
 
 export function firstPooledRow(scrollY: number, rowHeight: number, overscanRows: number, rowCount: number, pooled: number): number {

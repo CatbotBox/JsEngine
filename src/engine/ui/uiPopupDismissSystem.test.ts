@@ -221,6 +221,20 @@ describe("UiPopupDismissSystem", () => {
         expect([entityManager.exists(opened.popup), focused()]).toEqual([false, "none"]);
     });
 
+    test("a popup whose anchor ends up wholly outside its clip closes with a cancel on the next frame, even one that ignores outside presses", () => {
+        const opened = popup({dismissOnOutsidePress: false, dismissOnEscape: false});
+        component(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT + BUTTON_HEIGHT;
+        expect([...frame(), ...frame()]).toEqual(["cancel popup"]);
+        expect(entityManager.exists(opened.popup)).toBe(false);
+    });
+
+    test("a popup whose anchor is only partly clipped stays open", () => {
+        const opened = popup();
+        component(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT - BUTTON_HEIGHT / 2;
+        expect([...frame(), ...frame()]).toEqual([]);
+        expect(entityManager.exists(opened.popup)).toBe(true);
+    });
+
     test("a point popup with no anchor stays open until a press lands outside it", () => {
         createSystems(world, [UiPopupSidePlacementSystem]);
         const freeItem = item("freeItem");

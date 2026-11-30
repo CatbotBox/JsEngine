@@ -99,7 +99,8 @@ export class UiMenuBarSystem extends System {
         const holder = menuBarHolding(this.world, focused);
         this._bars.stream(STATE_COMPONENTS, EVERY_BAR).consume(({entity, state}) => {
             let changed = false;
-            if (holder !== entity && state.returnFocus !== focused) {
+            const holdsFocus = holder === entity || focused === state.menu || state.menuRows.includes(focused);
+            if (!holdsFocus && state.returnFocus !== focused) {
                 state.returnFocus = focused;
                 changed = true;
             }

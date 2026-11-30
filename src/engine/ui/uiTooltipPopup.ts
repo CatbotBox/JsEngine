@@ -17,27 +17,39 @@ export function tooltipStyleOf(world: World): Readonly<UiTooltipStyle> {
     return (world.resources.tryGet(UiTheme) ?? builtInUiTheme()).tooltip;
 }
 
+function applyTooltipLook(box: UiBox, text: UiText, layout: UiLayout, size: UiSize, style: Readonly<UiTooltipStyle>): void {
+    if (box.background !== style.background) box.background = style.background;
+    if (box.border !== style.border) box.border = style.border;
+    if (box.borderColor !== style.borderColor) box.borderColor = style.borderColor;
+    if (text.foreground !== style.foreground) text.foreground = style.foreground;
+    if (layout.paddingLeft !== style.paddingX || layout.paddingRight !== style.paddingX) {
+        layout.paddingLeft = style.paddingX;
+        layout.paddingRight = style.paddingX;
+    }
+    if (layout.paddingTop !== style.paddingY || layout.paddingBottom !== style.paddingY) {
+        layout.paddingTop = style.paddingY;
+        layout.paddingBottom = style.paddingY;
+    }
+    if (size.maxWidth !== style.maxWidth) size.maxWidth = style.maxWidth;
+}
+
+export function restyleTooltipPopup(world: World, popup: Entity, style: Readonly<UiTooltipStyle>): void {
+    const entityManager = world.entityManager;
+    const box = entityManager.getComponent<UiBox>(popup, UiBox), text = entityManager.getComponent<UiText>(popup, UiText);
+    const layout = entityManager.getComponent<UiLayout>(popup, UiLayout), size = entityManager.getComponent<UiSize>(popup, UiSize);
+    if (box !== undefined && text !== undefined && layout !== undefined && size !== undefined) applyTooltipLook(box, text, layout, size, style);
+}
+
 export function openTooltipPopup(world: World, anchor: Entity, label: string, style: Readonly<UiTooltipStyle>): Entity {
     const popup = new UiPopup();
     popup.anchor = anchor;
     popup.placement = UI_POPUP_PLACEMENTS.below;
     popup.dismissOnOutsidePress = false;
     popup.dismissOnEscape = false;
-    const box = new UiBox();
-    box.background = style.background;
-    box.border = style.border;
-    box.borderColor = style.borderColor;
-    const text = new UiText();
+    const box = new UiBox(), text = new UiText(), layout = new UiLayout(), size = new UiSize();
     text.text = label;
-    text.foreground = style.foreground;
     text.wrap = WRAPS_WORDS;
-    const layout = new UiLayout();
-    layout.paddingLeft = style.paddingX;
-    layout.paddingRight = style.paddingX;
-    layout.paddingTop = style.paddingY;
-    layout.paddingBottom = style.paddingY;
-    const size = new UiSize();
-    size.maxWidth = style.maxWidth;
+    applyTooltipLook(box, text, layout, size, style);
     const hitTest = new UiHitTest();
     hitTest.mode = UI_HIT_TEST_MODES.never;
     const name = (world.entityManager.nameOf(anchor) ?? UNNAMED_NODE) + TOOLTIP_NAME_SUFFIX;

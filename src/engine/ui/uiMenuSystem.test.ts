@@ -9,8 +9,10 @@ import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
+import {TextColor} from "../rendering/textColor";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
+import {UiBox} from "./uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
@@ -29,7 +31,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
-import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH} from "./uiMenuTheme";
+import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "./uiPopup";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
 import {UiRect} from "./uiRect";
@@ -222,6 +224,24 @@ describe("UiMenuSystem", () => {
         const rect = component(entityManager, menu, UiRect);
         expect([rect.x, rect.y, highlighted(menu), focused(), openMenus()]).toEqual([MENU_X, MENU_Y, NO_ROW_INDEX, nameOf(menu), [nameOf(menu)]]);
         expect(component(entityManager, menu, UiPopup).anchor).toBe(NULL_ENTITY);
+    });
+
+    test("a context menu holds focus from the moment it opens, so Tab before it is laid out stays in it instead of walking the page", () => {
+        world.resources.getOrCreate(UiFocus).focus(target);
+        world.step(SHORT_MS);
+        const menu = openUiContextMenu(world, target, ITEMS, MENU_X, MENU_Y);
+        frame(...tap(Key.Tab));
+        expect([focused(), input.keyboardClaimed, openMenus()]).toEqual([nameOf(menu), true, [nameOf(menu)]]);
+    });
+
+    test("an open menu takes a theme edit on the next frame: its box and border as well as its rows", () => {
+        const menu = open();
+        const theme = world.resources.insert(new UiMenuTheme());
+        Object.assign(theme, {background: TextColor.BLUE, border: "double", borderColor: TextColor.YELLOW, foreground: TextColor.CYAN});
+        world.step(SHORT_MS);
+        const box = component(entityManager, menu, UiBox);
+        expect([box.background, box.border, box.borderColor, component(entityManager, rowOf(menu, 0), UiText).foreground])
+            .toEqual([TextColor.BLUE, "double", TextColor.YELLOW, TextColor.CYAN]);
     });
 
     test("rows show labels after a check column, a check mark on checked items, shortcuts against the arrow column, the arrow on submenus and a separator line", () => {

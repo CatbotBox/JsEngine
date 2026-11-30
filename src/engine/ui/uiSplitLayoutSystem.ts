@@ -7,11 +7,13 @@ import {UiBox} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiOffset} from "./uiOffset";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
 import {UiSplit} from "./uiSplit";
 import type {UiSplitView} from "./uiSplit";
 import {inFlowChildrenOf} from "./uiSplitChildren";
+import {destroyUiSplitHandles, placeSplitHandle, splitHandleComponents, splitHandleName, splitHandlePlaced, splitHandlePlaces} from "./uiSplitHandles";
 import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLengths";
 import {UiSplitState} from "./uiSplitState";
 import {DEFAULT_SPLITTER_THICKNESS, splitThemeOf} from "./uiSplitTheme";
@@ -50,6 +52,7 @@ export class UiSplitLayoutSystem extends System {
     private readonly _sizes = new ComponentLookup(this, UiSize);
     private readonly _layouts = new ComponentLookup(this, UiLayout);
     private readonly _boxes = new ComponentLookup(this, UiBox);
+    private readonly _offsets = new ComponentLookup(this, UiOffset);
     private readonly _children: Entity[] = [];
     private readonly _content = new UiContentBox();
     private _layout!: UiLayoutSystem;
@@ -97,16 +100,38 @@ export class UiSplitLayoutSystem extends System {
         const children = inFlowChildrenOf(this.entityManager, this._tree!, node, this._children);
         const content = this._content.measure(rect.x, rect.y, rect.width, rect.height, layout, this._boxes.tryGetComponent(entity, READ_ONLY));
         const inner = split.axis === "row" ? content.width : content.height;
-        if (this.fitted(state, split, inner, children)) return false;
-        const count = children.length;
-        const lengths = splitLengths(splitShares(split.sizes, count), splitMinimums(split.minimums, count), inner, this._thickness);
-        for (let i = 0; i < count; i++) this.sizeChild(children[i], split.axis, lengths[i]);
-        state.lengths = lengths;
-        state.fittedSizes = [...split.sizes];
-        state.fittedMinimums = [...split.minimums];
-        state.fittedExtent = inner;
-        state.fittedThickness = this._thickness;
-        return true;
+        const refitted = !this.fitted(state, split, inner, children);
+        if (refitted) {
+            const count = children.length;
+            const lengths = splitLengths(splitShares(split.sizes, count), splitMinimums(split.minimums, count), inner, this._thickness);
+            for (let i = 0; i < count; i++) this.sizeChild(children[i], split.axis, lengths[i]);
+            state.lengths = lengths;
+            state.fittedSizes = [...split.sizes];
+            state.fittedMinimums = [...split.minimums];
+            state.fittedExtent = inner;
+            state.fittedThickness = this._thickness;
+        }
+        return this.placeHandles(entity, split.axis, state, content) || refitted;
+    }
+
+    private placeHandles(entity: Entity, axis: UiDirection, state: UiSplitState, content: Readonly<UiContentBox>): boolean {
+        const entityManager = this.entityManager;
+        const places = splitHandlePlaces(axis, state.lengths, this._thickness, content);
+        const handles = state.handles;
+        if (handles.length !== places.length) {
+            const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+            destroyUiSplitHandles(entityManager, buffer, state);
+            const name = splitHandleName(entityManager, entity);
+            state.handles = places.map((place, gap) => buffer.createEntity(name, splitHandleComponents(entity, gap, place)));
+            return true;
+        }
+        for (let gap = 0; gap < handles.length; gap++) {
+            const offset = this._offsets.tryGetComponent(handles[gap], READ_ONLY), size = this._sizes.tryGetComponent(handles[gap], READ_ONLY);
+            if (offset === undefined || size === undefined || splitHandlePlaced(offset, size, places[gap])) continue;
+            placeSplitHandle(entityManager.getComponent<UiOffset>(handles[gap], UiOffset)!, entityManager.getComponent<UiSize>(handles[gap], UiSize)!, places[gap]);
+            this._resized = true;
+        }
+        return false;
     }
 
     private fitted(state: Readonly<UiSplitState>, split: UiSplitView, inner: number, children: readonly Entity[]): boolean {

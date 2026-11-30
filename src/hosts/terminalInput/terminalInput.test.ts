@@ -55,6 +55,7 @@ const NO_CONTROL_KEYS = 0;
 const SINGLE_PRESS = 1;
 const THREE_PRESSES = 3;
 const RIGHT_ALT_PRESSED = 0x1;
+const LEFT_ALT_PRESSED = 0x2;
 const LEFT_CTRL_PRESSED = 0x8;
 const SHIFT_PRESSED = 0x10;
 const ENHANCED_KEY = 0x100;
@@ -67,6 +68,8 @@ const VK_SHIFT = 0x10;
 const SCAN_LEFT_SHIFT = 0x2a;
 const VK_CONTROL = 0x11;
 const SCAN_LEFT_CTRL = 0x1d;
+const VK_MENU = 0x12;
+const SCAN_ALT = 0x38;
 const VK_SPACE = 0x20;
 const SCAN_SPACE = 0x39;
 const CHARACTER_SPACE = 0x20;
@@ -506,6 +509,20 @@ describe("TerminalInput kitty keyboard protocol", () => {
         expect(events).toEqual([keyDown(Key.ContextMenu), keyUp(Key.ContextMenu), keyDown(Key.F10, {shift: true}), keyUp(Key.F10, {shift: true})]);
     });
 
+    test("a lone press and release of either Alt key arrives as the Alt keyDown and keyUp an Alt tap is made of", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(KITTY_FLAGS_WITH_EVENT_TYPES_REPLY);
+        terminal.feed("\x1b[57443;3u\x1b[57443;1:3u\x1b[57449;3u\x1b[57449;3:2u\x1b[57449;1:3u");
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([
+            keyDown(Key.Alt, {alt: true}), keyUp(Key.Alt),
+            keyDown(Key.Alt, {alt: true}), keyDown(Key.Alt, {alt: true}, true), keyUp(Key.Alt),
+        ]);
+    });
+
     test("an event type proves reported releases without a flags reply; a press before it is still released", async () => {
         const terminal = new MemoryTerminal();
         const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
@@ -595,6 +612,17 @@ describe("TerminalInput win32-input-mode", () => {
         const events = [...sink.events];
         input.stop();
         expect(events).toEqual([keyDown(Key.ContextMenu), keyUp(Key.ContextMenu)]);
+    });
+
+    test("a lone Alt press and release arrives as the Alt keyDown and keyUp an Alt tap is made of", () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        terminal.feed(win32Key(VK_MENU, SCAN_ALT, NO_CHARACTER, KEY_DOWN, LEFT_ALT_PRESSED));
+        terminal.feed(win32Key(VK_MENU, SCAN_ALT, NO_CHARACTER, KEY_UP));
+        const events = [...sink.events];
+        input.stop();
+        expect(events).toEqual([keyDown(Key.Alt, {alt: true}), keyUp(Key.Alt)]);
     });
 
     test("Ctrl+C reaches a world's Input as the ctrl keyDown of C that quits the demos", () => {

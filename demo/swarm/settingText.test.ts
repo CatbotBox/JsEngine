@@ -22,17 +22,13 @@ describe("setting text", () => {
         expect(formatSetting(setting(SwarmSettingKind.Text), "ACE")).toBe("ACE");
     });
 
-    test("a switch is on when its value is true and a toggle when its value is set, and each round-trips through its toggle", () => {
+    test("a toggle is on when its value is set and round-trips through its toggle, and no setting kind holds a bare on/off value", () => {
         const toggle = setting(SwarmSettingKind.Toggle);
         toggle.toggledOnValue = TOGGLED_ON_VALUE;
-        const switched = setting(SwarmSettingKind.Switch);
-        expect([settingIsOn(true), settingIsOn(false), settingIsOn(TOGGLED_ON_VALUE), settingIsOn(undefined)]).toEqual([true, false, true, false]);
-        expect([toggledSetting(switched, true), toggledSetting(switched, false)]).toEqual([true, false]);
+        expect([settingIsOn(TOGGLED_ON_VALUE), settingIsOn(undefined)]).toEqual([true, false]);
         expect([toggledSetting(toggle, true), toggledSetting(toggle, false)]).toEqual([TOGGLED_ON_VALUE, undefined]);
-        for (const on of [true, false]) {
-            expect(settingIsOn(toggledSetting(switched, on))).toBe(on);
-            expect(settingIsOn(toggledSetting(toggle, on))).toBe(on);
-        }
+        for (const on of [true, false]) expect(settingIsOn(toggledSetting(toggle, on))).toBe(on);
+        expect(Object.values(SwarmSettingKind)).toEqual(["number", "toggle", "text", "optionalInteger", "choice"]);
     });
 
     test("an optional integer takes empty text as unset and rejects fractions and values out of range", () => {
@@ -48,9 +44,7 @@ describe("setting text", () => {
         expect(parsedSetting(pilot, "  MAV ")).toEqual({valid: true, value: "MAV"});
         expect(parsedSetting(pilot, "   ").valid).toBe(false);
         expect(parsedSetting(setting(SwarmSettingKind.Toggle), "1").valid).toBe(false);
-        expect(parsedSetting(setting(SwarmSettingKind.Number, 0, 9), "3").valid).toBe(false);
-        expect(parsedSetting(setting(SwarmSettingKind.Switch), "ON").valid).toBe(false);
-    });
+        expect(parsedSetting(setting(SwarmSettingKind.Number, 0, 9), "3").valid).toBe(false);    });
 
     test("a choice maps each value to its place in the row's choices and back, and values it does not list to no selection", () => {
         const glyphs = setting(SwarmSettingKind.Choice);

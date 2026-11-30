@@ -3,16 +3,18 @@ import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiBox} from "./uiBox";
 import {UiButton} from "./uiButton";
 import {copyButtonStyle, sameButtonStyle, UI_BUTTON_BOX_COLOR_KEYS, UiButtonStyle} from "./uiButtonStyle";
+import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
+import {disabledLookColor, resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
 import {UI_BUTTON_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiText, UiLayout];
+const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
-function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonStyle>, box: UiBox, text: UiText, layout: UiLayout): boolean {
+function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonStyle>, disabled: boolean, box: UiBox, text: UiText, layout: UiLayout): boolean {
     let changed = false;
     for (const key of UI_BUTTON_BOX_COLOR_KEYS) {
         const color = resolvedColor(button[key], theme[key]);
@@ -22,7 +24,8 @@ function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonSt
     }
     const border = resolvedBorder(button.border, theme.border);
     const cornerRadius = resolvedUnits(button.cornerRadius, theme.cornerRadius);
-    const foreground = resolvedColor(button.foreground, theme.foreground);
+    const disabledForeground = resolvedColor(button.disabledForeground, theme.disabledForeground);
+    const foreground = disabledLookColor(resolvedColor(button.foreground, theme.foreground), disabledForeground, disabled);
     const paddingX = resolvedUnits(button.paddingX, theme.paddingX);
     const paddingY = resolvedUnits(button.paddingY, theme.paddingY);
     if (box.border !== border || box.cornerRadius !== cornerRadius) {
@@ -72,7 +75,7 @@ export class UiButtonSystem extends System {
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};
-        this._buttons.stream({read: {button: UiButton}, write: {box: UiBox, text: UiText, layout: UiLayout}}, filter)
-            .consume(({button, box, text, layout}) => applyButtonStyle(button, style, box, text, layout) ? undefined : Unchanged);
+        this._buttons.stream({read: {button: UiButton}, optional: OPTIONAL_COMPONENTS, write: {box: UiBox, text: UiText, layout: UiLayout}}, filter)
+            .consume(({button, interactable, box, text, layout}) => applyButtonStyle(button, style, interactable?.disabled === true, box, text, layout) ? undefined : Unchanged);
     }
 }

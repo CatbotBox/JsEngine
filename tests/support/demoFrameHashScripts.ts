@@ -298,6 +298,7 @@ const WIDGETS_SPLITTER_DRAG: readonly number[] = [3, 6];
 const WIDGETS_EDGE_ROWS_UP = 3.5;
 const WIDGETS_TAB_DRAG_TICKS = 2;
 const WIDGETS_DOCK_SETTLE_TICKS = 4;
+const DOUBLE_CLICK_CLICKS = 2;
 
 const WIDGETS_TYPED_POSITION = "1.5";
 const WIDGETS_SCRUBBED_VECTOR = "inspectorRotation";
@@ -515,6 +516,21 @@ function clickAt(segment: string, at: PointAt, button: PointerButton = PointerBu
     };
 }
 
+function doubleClickAt(segment: string, at: PointAt, ticks: number = SHORT_PAUSE_TICKS): ScriptPhase {
+    return {
+        segment,
+        ticks,
+        atStart: (keys, world) => {
+            const {x, y} = at(world);
+            keys.pointerMove(x, y);
+            for (let click = 0; click < DOUBLE_CLICK_CLICKS; click++) {
+                keys.pointerDown(PointerButton.Left, x, y);
+                keys.pointerUp(PointerButton.Left, x, y);
+            }
+        },
+    };
+}
+
 function pointerDrag(segment: string, from: PointAt, path: readonly PointAt[], ticksPerStep: number = SHORT_PAUSE_TICKS): ScriptPhase[] {
     return [
         {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
@@ -659,11 +675,20 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     tapping("colorHex", Key.Tab),
     {segment: "colorHex", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_HEX)},
     tapping("colorHex", Key.Enter),
+    ...colorFieldClick("colorRevert"),
+    tapping("colorRevert", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
     tapping("colorRevert", Key.Escape),
     clickAt("tabSwitch", tabCentre(WIDGETS_CONSOLE_PANEL)),
     tapping("tabSwitch", Key.Left),
     tapping("tabSwitch", Key.Right),
     ...splitterDrag("splitterDrag", WIDGETS_ROWS_PANEL),
+    tapping("splitterKeys", Key.Right, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("splitterKeys", Key.Left),
+    tapping("splitterKeys", Key.Tab),
+    tapping("splitterKeys", Key.Left, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("splitterKeys", Key.Right),
+    doubleClickAt("maximise", tabCentre(WIDGETS_HIERARCHY_PANEL)),
+    doubleClickAt("maximise", tabCentre(WIDGETS_HIERARCHY_PANEL)),
     clickAt("tabClose", tabClosePoint(WIDGETS_CONSOLE_PANEL), PointerButton.Left, WIDGETS_DOCK_SETTLE_TICKS),
     tapping("tabReopen", Key.F10),
     tapping("tabReopen", Key.Right),

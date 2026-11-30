@@ -1,10 +1,12 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {MemoryUiHost} from "../testing/memoryUiHost";
 import {createSystems, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
-import type {InputEvent} from "../input/inputEvent";
+import type {InputEvent, Modifiers} from "../input/inputEvent";
+import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
@@ -13,12 +15,15 @@ import {Parent} from "../translation/parent";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiEvents} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
+import {UiHost} from "./uiHost";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiSize} from "./uiSize";
 import {UiSplit} from "./uiSplit";
+import {UiSplitHandle} from "./uiSplitHandle";
 import {UiSplitState} from "./uiSplitState";
 import {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
 import {DEFAULT_COLUMN_SPLITTER_GLYPH, DEFAULT_ROW_SPLITTER_GLYPH, UiSplitTheme} from "./uiSplitTheme";
@@ -28,6 +33,7 @@ const SCREEN_WIDTH = 61;
 const SCREEN_HEIGHT = 11;
 const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
+const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
 interface DrawnText {
     readonly x: number;
@@ -47,6 +53,10 @@ function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): Input
 
 function moveTo(x: number, y: number): InputEvent {
     return {type: "pointerMove", x, y, ...NO_MODIFIERS};
+}
+
+function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
+    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
 }
 
 function textsOf(list: UiDrawList): DrawnText[] {
@@ -170,5 +180,100 @@ describe("UiSplit", () => {
         world.resources.insert(Object.assign(new UiSplitTheme(), {rowGlyph: "|"}));
         frame();
         expect(textsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
+    });
+
+    test("hovering a gap asks the host for a column or row resize shape, a child gets the default shape again", () => {
+        const host = new MemoryUiHost();
+        world.resources.insert(new UiHost(host));
+        const left = panel("left"), right = panel("right"), lower = panel("lower");
+        const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
+        split("column", "column", [row, lower], [0.5, 0.5]);
+        frame();
+        frame(moveTo(30 + CELL_CENTRE, 2));
+        frame(moveTo(3, 2));
+        frame(moveTo(3, 5 + CELL_CENTRE));
+        frame(moveTo(3, 8));
+        expect(host.pointerShapes).toEqual(["columnResize", "default", "rowResize", "default"]);
+    });
+
+    test("a drag that starts on a gap keeps the resize shape while the pointer leaves the gap, until the button is released", () => {
+        const host = new MemoryUiHost();
+        world.resources.insert(new UiHost(host));
+        split("split", "row", [panel("left"), panel("right")], [0.5, 0.5], [40]);
+        frame();
+        const x = 40 + CELL_CENTRE;
+        frame(moveTo(x, 2));
+        frame(pointer("pointerDown", x, 2));
+        frame(moveTo(x - 10, 2));
+        expect(host.pointerShapes).toEqual(["columnResize"]);
+        frame(pointer("pointerUp", x - 10, 2));
+        expect(host.pointerShapes).toEqual(["columnResize", "default"]);
+    });
+
+    test("Tab reaches each gap; arrows along the axis resize it by a step, Shift by a larger step, Home and End to its neighbours' minimums", () => {
+        const a = panel("a"), b = panel("b"), c = panel("c");
+        const entity = split("split", "row", [a, b, c], [1, 1, 1], [0, 0, 8]);
+        frame();
+        frame();
+        const widths = (): number[] => [rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]];
+        const handles = component(entityManager, entity, UiSplitState).handles;
+        expect(handles.map(handle => component(entityManager, handle, UiSplitHandle).gap)).toEqual([0, 1]);
+        expect(changes(...tap(Key.Tab))).toEqual([]);
+        expect([world.resources.get(UiFocus).focused, component(entityManager, entity, UiSplitState).focusedGap]).toEqual([handles[0], 0]);
+        expect(changes(...tap(Key.Right))).toEqual(["split"]);
+        expect(widths()).toEqual([21, 18, 20]);
+        changes(...tap(Key.Left, SHIFT));
+        expect(widths()).toEqual([11, 28, 20]);
+        expect(changes(...tap(Key.Up))).toEqual([]);
+        frame(...tap(Key.Tab));
+        expect(component(entityManager, entity, UiSplitState).focusedGap).toBe(1);
+        expect(changes(...tap(Key.End))).toEqual(["split"]);
+        expect(widths()).toEqual([11, 40, 8]);
+        changes(...tap(Key.Home));
+        expect(widths()).toEqual([11, 0, 48]);
+        expect(changes(...tap(Key.Home))).toEqual([]);
+    });
+
+    test("pressing a gap focuses its handle without showing focus, so the keys resize the gap just dragged", () => {
+        const left = panel("left"), right = panel("right");
+        const entity = split("split", "row", [left, right], [0.5, 0.5]);
+        frame();
+        frame();
+        const x = 30 + CELL_CENTRE;
+        frame(moveTo(x, 2), pointer("pointerDown", x, 2));
+        frame(pointer("pointerUp", x, 2));
+        const state = component(entityManager, entity, UiSplitState);
+        expect([world.resources.get(UiFocus).focused, state.focusedGap]).toEqual([state.handles[0], NO_ROW_INDEX]);
+        expect(changes(...tap(Key.Left))).toEqual(["split"]);
+        expect(rectOf(left)[2]).toBe(29);
+    });
+
+    test("a gap handle sits over its gap, out of flow, and handles follow the number of children", () => {
+        const a = panel("a"), b = panel("b");
+        const entity = split("split", "row", [a, b], [0.5, 0.5]);
+        frame();
+        frame();
+        const [first] = component(entityManager, entity, UiSplitState).handles;
+        expect(rectOf(first)).toEqual([30, 0, 1, SCREEN_HEIGHT]);
+        const c = panel("c");
+        entityManager.addComponent(c, new Parent(entity));
+        frame();
+        frame();
+        frame();
+        const handles = component(entityManager, entity, UiSplitState).handles;
+        expect([handles.length, entityManager.exists(first)]).toEqual([2, false]);
+        expect(handles.map(handle => rectOf(handle)[0])).toEqual([rectOf(a)[2], rectOf(a)[2] + 1 + rectOf(b)[2]]);
+        expect(component(entityManager, entity, Children).children).toEqual([a, b, c, ...handles]);
+    });
+
+    test("handles of a destroyed split are swept", () => {
+        const entity = split("split", "row", [panel("a"), panel("b")], [0.5, 0.5]);
+        frame();
+        frame();
+        const [handle] = component(entityManager, entity, UiSplitState).handles;
+        entityManager.destroyEntity(entity);
+        frame();
+        frame();
+        expect(entityManager.exists(handle)).toBe(false);
     });
 });

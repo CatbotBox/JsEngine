@@ -127,6 +127,15 @@ describe("UiPopupPlacementSystem", () => {
         expect(world.resources.get(UiTreeIndex).version).toBe(settledVersion);
     });
 
+    test("a popup stays where it was when its anchor moves fully out of its clip", () => {
+        const anchor = anchorAt(5, 2);
+        const popup = popupOf(anchor, {dismissOnOutsidePress: false});
+        world.step();
+        component(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT + ANCHOR_HEIGHT;
+        world.step();
+        expect(placed(popup)).toEqual([5, 2 + ANCHOR_HEIGHT]);
+    });
+
     test("a popup that matches its anchor's width is at least as wide as the anchor", () => {
         const fitting = Object.assign(new UiSize(), {heightMode: "fixed", height: POPUP_HEIGHT, widthMode: "fixed", width: NARROW_POPUP_WIDTH});
         const anchor = anchorAt(5, 2);

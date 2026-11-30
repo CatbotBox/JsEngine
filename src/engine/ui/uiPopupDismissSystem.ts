@@ -10,7 +10,9 @@ import {closeUiPopup, EMITS_CANCEL} from "./uiPopupClose";
 import {UiPopupHooks} from "./uiPopupHooks";
 import type {UiPopupChainHook} from "./uiPopupHooks";
 import {UiPopupKeys} from "./uiPopupKeys";
+import {isClippedAway} from "./uiPopupPlacement";
 import {isWithinEntity} from "./uiPopupScope";
+import {UiRect} from "./uiRect";
 import {UI_POPUP_PRIORITY} from "./uiSystemPriorities";
 
 export class UiPopupDismissSystem extends System {
@@ -48,13 +50,19 @@ export class UiPopupDismissSystem extends System {
         const dismissed = this._dismissed;
         dismissed.length = 0;
         this._popups.stream({read: {popup: UiPopup}}, {includeEntity: true}).consume(({entity, popup}) => {
-            if (!popup.closing && (this.lostAnchor(popup.anchor) || (popup.dismissOnOutsidePress && this.pressedOutside(origins, entity, popup.anchor, chains)))) dismissed.push(entity);
+            if (!popup.closing && (this.lostAnchor(popup.anchor) || this.anchorClippedAway(popup.anchor) || (popup.dismissOnOutsidePress && this.pressedOutside(origins, entity, popup.anchor, chains)))) dismissed.push(entity);
         });
         for (let i = 0; i < dismissed.length; i++) closeUiPopup(this.world, dismissed[i], EMITS_CANCEL);
     }
 
     private lostAnchor(anchor: Entity): boolean {
         return anchor !== NULL_ENTITY && !this.entityManager.exists(anchor);
+    }
+
+    private anchorClippedAway(anchor: Entity): boolean {
+        if (anchor === NULL_ENTITY) return false;
+        const rect = this.entityManager.getComponent<UiRect>(anchor, UiRect);
+        return rect !== undefined && isClippedAway(rect);
     }
 
     private pressedOutside(origins: readonly Entity[], popup: Entity, anchor: Entity, chains: UiPopupChainHook | undefined): boolean {

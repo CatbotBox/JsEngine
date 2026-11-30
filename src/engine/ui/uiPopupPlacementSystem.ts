@@ -7,7 +7,7 @@ import {untrackedComponentOf} from "../scene/sceneHierarchy";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiOffset} from "./uiOffset";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
-import {placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {isClippedAway, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
@@ -68,6 +68,7 @@ export class UiPopupPlacementSystem extends System {
         const popupNode = tree.indexOf(entity), anchorNode = tree.indexOf(popup.anchor);
         if (popupNode === NOT_IN_TREE || anchorNode === NOT_IN_TREE) return false;
         const anchorRect = untrackedComponentOf<UiRect>(this.world, popup.anchor, ComponentType.of(UiRect))!;
+        if (isClippedAway(anchorRect)) return false;
         const popupScale = tree.rootScaleOf(popupNode);
         const toPopupUnits = tree.rootScaleOf(anchorNode) / popupScale;
         const anchor = this._anchor;

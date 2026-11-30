@@ -88,16 +88,24 @@ export function vectorLabelComponents(look: VectorPartLook, field: Entity, axis:
     return [vectorPart(field, axis, UI_VECTOR_FIELD_PART_ROLES.label), text, layout, interactable, new Parent(field)];
 }
 
-export function vectorValueComponents(look: VectorPartLook, field: Entity, axis: number): Component[] {
-    const number = new UiNumberField(), textField = new UiTextField(), box = new UiBox(), interactable = new UiInteractable(), size = new UiSize();
+function axisShare(): UiSize {
+    const size = new UiSize();
     size.widthMode = "fill";
     size.width = FILL_WEIGHT;
+    return size;
+}
+
+export function vectorValueComponents(look: VectorPartLook, field: Entity, axis: number): Component[] {
+    const number = new UiNumberField(), textField = new UiTextField(), box = new UiBox(), interactable = new UiInteractable();
+    const unitTakesShare = look.vector.unit.length > 0;
     styleVectorValue(look, axis, number, textField, box, interactable);
-    return [vectorPart(field, axis, UI_VECTOR_FIELD_PART_ROLES.value), number, textField, box, interactable, size, new Parent(field)];
+    const parts: Component[] = [vectorPart(field, axis, UI_VECTOR_FIELD_PART_ROLES.value), number, textField, box, interactable, new Parent(field)];
+    if (!unitTakesShare) parts.push(axisShare());
+    return parts;
 }
 
 export function vectorUnitComponents(look: VectorPartLook, field: Entity, axis: number): Component[] {
     const text = new UiText();
     styleVectorUnit(look, text);
-    return [vectorPart(field, axis, UI_VECTOR_FIELD_PART_ROLES.unit), text, new Parent(field)];
+    return [vectorPart(field, axis, UI_VECTOR_FIELD_PART_ROLES.unit), text, axisShare(), new Parent(field)];
 }

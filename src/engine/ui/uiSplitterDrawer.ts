@@ -26,6 +26,7 @@ interface SplitterLines {
     readonly axis: UiDirection;
     readonly gaps: readonly number[];
     readonly dragged: number;
+    readonly focused: number;
 }
 
 function addGlyphs(list: UiDrawList, glyph: string): void {
@@ -64,7 +65,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
             if (node === NOT_IN_TREE) return;
             const spans = childSpansAlong(entityManager, inFlowChildrenOf(entityManager, index, node, this._children), split.axis);
             const gaps = spans.length < 2 ? NO_GAPS : spans.slice(1).map((span, gap) => (spans[gap].end + span.start - theme.thickness) / HALF);
-            this._lines.set(node, {axis: split.axis, gaps, dragged: state.dragged});
+            this._lines.set(node, {axis: split.axis, gaps, dragged: state.dragged, focused: state.focusedGap});
         });
     }
 
@@ -77,7 +78,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
         const lines = this._lines.get(node)!;
         const theme = this._theme;
         for (let gap = 0; gap < lines.gaps.length; gap++) {
-            const color = gap === lines.dragged ? theme.draggedColor : theme.color;
+            const color = gap === lines.dragged || gap === lines.focused ? theme.draggedColor : theme.color;
             if (lines.axis === "row") this.emitColumnLine(list, lines.gaps[gap], content, color);
             else this.emitRowLine(list, lines.gaps[gap], content, color);
         }

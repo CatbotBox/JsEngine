@@ -7,7 +7,7 @@ import {UiMenu} from "./uiMenu";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
 import {menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
-import {menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
+import {applyMenuBox, menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
 import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
@@ -23,9 +23,9 @@ export class UiMenuLookSystem extends System {
     private readonly _titles = this.createEntityQuery([UiMenuBarTitle, UiState]);
     private readonly _themeWatch = new UiMenuThemeWatch();
     private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
-    private readonly _changedTitles = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _changedWithEntity = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _every = {includeDisabled: INCLUDE_DISABLED};
-    private readonly _everyTitle = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
+    private readonly _everyWithEntity = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -46,18 +46,20 @@ export class UiMenuLookSystem extends System {
         if (themeChanged) this._themeWatch.record(theme);
         const stamp = this.lastUpdateStamp;
         this._changed.filterLastUpdated = stamp;
-        this._changedTitles.filterLastUpdated = stamp;
-        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged ? this._every : this._changed)
-            .consume(({menu, state}) => this.paintRows(menu, state, theme));
+        this._changedWithEntity.filterLastUpdated = stamp;
+        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged ? this._everyWithEntity : this._changedWithEntity)
+            .consume(({entity, menu, state}) => this.paintMenu(entity, menu, state, theme));
         this._bars.stream({read: {state: UiMenuBarState}}, themeChanged ? this._every : this._changed).consume(({state}) => {
             for (let i = 0; i < state.titles.length; i++) this.paintTitle(state.titles[i], theme);
         });
-        this._titles.stream({read: {title: UiMenuBarTitle, state: UiState}}, themeChanged ? this._everyTitle : this._changedTitles)
+        this._titles.stream({read: {title: UiMenuBarTitle, state: UiState}}, themeChanged ? this._everyWithEntity : this._changedWithEntity)
             .consume(({entity}) => this.paintTitle(entity, theme));
     }
 
-    private paintRows(menu: Readonly<UiMenu>, state: Readonly<UiMenuState>, theme: Readonly<UiMenuTheme>): void {
+    private paintMenu(entity: Entity, menu: Readonly<UiMenu>, state: Readonly<UiMenuState>, theme: Readonly<UiMenuTheme>): void {
         const entityManager = this.entityManager;
+        const box = entityManager.getComponent<UiBox>(entity, UiBox);
+        if (box !== undefined) applyMenuBox(box, theme);
         const items = menu.items, rows = state.rows;
         const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
         for (let index = 0; index < rows.length && index < items.length; index++) {

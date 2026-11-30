@@ -32,6 +32,7 @@ export const UI_BUTTON_UNITS_KEYS: readonly UiButtonUnitsKey[] = ["cornerRadius"
 
 export class UiButtonStyle {
     public foreground: TextColor = TextColor.DEFAULT;
+    public disabledForeground: TextColor = TextColor.BRIGHT_BLACK;
     public background: TextColor = TextColor.DEFAULT;
     public hoveredBackground: TextColor = TextColor.BRIGHT_BLACK;
     public pressedBackground: TextColor = TextColor.BLUE;
@@ -49,7 +50,7 @@ export class UiButtonStyle {
 }
 
 export function sameButtonStyle(a: Readonly<UiButtonStyle>, b: Readonly<UiButtonStyle>): boolean {
-    if (a.foreground !== b.foreground || a.border !== b.border) return false;
+    if (a.foreground !== b.foreground || a.disabledForeground !== b.disabledForeground || a.border !== b.border) return false;
     for (const key of UI_BUTTON_BOX_COLOR_KEYS) {
         if (a[key] !== b[key]) return false;
     }
@@ -61,6 +62,7 @@ export function sameButtonStyle(a: Readonly<UiButtonStyle>, b: Readonly<UiButton
 
 export function copyButtonStyle(target: UiButtonStyle, source: Readonly<UiButtonStyle>): void {
     target.foreground = source.foreground;
+    target.disabledForeground = source.disabledForeground;
     target.border = source.border;
     for (const key of UI_BUTTON_BOX_COLOR_KEYS) target[key] = source[key];
     for (const key of UI_BUTTON_UNITS_KEYS) target[key] = source[key];

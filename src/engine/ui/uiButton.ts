@@ -17,6 +17,7 @@ export class UiButton extends UiNodeComponent {
     static override readonly requires = [UiBox, UiText, UiLayout, UiInteractable, UiFocusable];
 
     public foreground: TextColor = TextColor.DEFAULT;
+    public disabledForeground: TextColor = TextColor.DEFAULT;
     public background: TextColor = TextColor.DEFAULT;
     public hoveredBackground: TextColor = TextColor.DEFAULT;
     public pressedBackground: TextColor = TextColor.DEFAULT;

@@ -53,6 +53,7 @@ import {UiScroll} from "./uiScroll";
 import {UiShortcut} from "./uiShortcut";
 import {UiSlider} from "./uiSlider";
 import {UiSplit} from "./uiSplit";
+import {UiSplitHandle} from "./uiSplitHandle";
 import {UiSplitState} from "./uiSplitState";
 import {UI_SPLIT_THEME_RESOURCE_NAME, UiSplitTheme} from "./uiSplitTheme";
 import {UiSliderStyle} from "./uiSliderStyle";
@@ -84,6 +85,7 @@ import {UI_VECTOR_FIELD_THEME_RESOURCE_NAME, UiVectorFieldTheme} from "./uiVecto
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
 const SPLIT_LENGTH_FIELD: FieldType = {kind: "number"};
+const LIST_ROW_INDEX_FIELD: FieldType = {kind: "integer"};
 
 export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -150,7 +152,7 @@ export const UI_BOX_SCHEMA_ENTRY: SchemaEntry = {
 };
 
 function buttonStyleFields(): readonly FieldSchema[] {
-    return structFields<UiButtonStyle>().textColor("foreground").textColor("background").textColor("hoveredBackground")
+    return structFields<UiButtonStyle>().textColor("foreground").textColor("disabledForeground").textColor("background").textColor("hoveredBackground")
         .textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor")
         .textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
         .number("cornerRadius").number("paddingX").number("paddingY").build();
@@ -158,14 +160,14 @@ function buttonStyleFields(): readonly FieldSchema[] {
 
 export const UI_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiButton, "UiButton").textColor("foreground").textColor("background").textColor("hoveredBackground")
+    build: () => componentSchema(UiButton, "UiButton").textColor("foreground").textColor("disabledForeground").textColor("background").textColor("hoveredBackground")
         .textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BUTTON_BORDERS).textColor("borderColor")
         .textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
         .nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 function toggleStyleFields(): readonly FieldSchema[] {
-    return structFields<UiToggleStyle>().enum("look", UI_TOGGLE_LOOKS).textColor("onColor").textColor("offColor").build();
+    return structFields<UiToggleStyle>().enum("look", UI_TOGGLE_LOOKS).textColor("onColor").textColor("offColor").textColor("disabledColor").build();
 }
 
 export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
@@ -175,7 +177,7 @@ export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
 };
 
 function sliderStyleFields(): readonly FieldSchema[] {
-    return structFields<UiSliderStyle>().integer("trackColumns").textColor("fillColor").textColor("trackColor").textColor("thumbColor").build();
+    return structFields<UiSliderStyle>().integer("trackColumns").textColor("fillColor").textColor("trackColor").textColor("thumbColor").textColor("disabledColor").build();
 }
 
 export const UI_SLIDER_SCHEMA_ENTRY: SchemaEntry = {
@@ -247,7 +249,7 @@ export const UI_COLOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
 function dropdownStyleFields(): readonly FieldSchema[] {
     return structFields<UiDropdownStyle>().string("indicator").textColor("indicatorColor").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES)
         .textColor("popupBorderColor").textColor("optionForeground").textColor("highlightBackground").textColor("highlightForeground")
-        .number("optionPaddingX").integer("maxVisibleRows").build();
+        .number("optionPaddingX").integer("maxVisibleRows").textColor("disabledColor").build();
 }
 
 export const UI_DROPDOWN_SCHEMA_ENTRY: SchemaEntry = {
@@ -274,7 +276,7 @@ function modalStyleFields(): readonly FieldSchema[] {
 
 export const UI_MODAL_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiModal, "UiModal").boolean("dismissOnEscape").boolean("dismissOnBackdropPress").textColor("backdrop").textColor("background")
+    build: () => componentSchema(UiModal, "UiModal").boolean("dismissOnEscape").boolean("dismissOnBackdropPress").boolean("backdropFromTheme").textColor("backdrop").textColor("background")
         .enum("border", UI_BUTTON_BORDERS).textColor("borderColor").nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").nullableNumber("gap")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
@@ -315,7 +317,8 @@ export const UI_LIST_SPACER_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_LIST_SELECTION_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiListSelection, "UiListSelection").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiListSelection, "UiListSelection").list("selected", LIST_ROW_INDEX_FIELD).integer("anchor").integer("cursor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_LIST_STATE_SCHEMA_ENTRY: SchemaEntry = {
@@ -407,6 +410,11 @@ export const UI_SPLIT_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_SPLIT_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiSplitState, "UiSplitState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_SPLIT_HANDLE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiSplitHandle, "UiSplitHandle").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SPLIT_THEME_SCHEMA_ENTRY: SchemaEntry = {

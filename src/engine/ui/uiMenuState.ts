@@ -15,7 +15,6 @@ export class UiMenuState extends Component {
     public submenuRows: readonly Entity[] = NO_MENU_ROWS;
     public submenuRow = NO_ROW_INDEX;
     public submenuPending = false;
-    public opening = true;
     public takesFocus = true;
     public returnFocus: Entity = NULL_ENTITY;
     public typedPrefix = NO_TYPED_PREFIX;

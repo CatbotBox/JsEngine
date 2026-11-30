@@ -45,6 +45,14 @@ describe("hierarchy drop zones and targets", () => {
         expect(dropZoneAt(19, 20)).toBe("after");
     });
 
+    test("the zones are half-open quarters, so a pointer centred in each cell of a two-cell row drops onto it from the top cell and after it from the bottom", () => {
+        const cellCentres = (cells: number) => Array.from({length: cells}, (_, cell) => dropZoneAt(cell + 0.5, cells));
+        expect(cellCentres(1)).toEqual(["onto"]);
+        expect(cellCentres(2)).toEqual(["onto", "after"]);
+        expect(cellCentres(3)).toEqual(["before", "onto", "after"]);
+        expect(cellCentres(4)).toEqual(["before", "onto", "onto", "after"]);
+    });
+
     test("sibling lists follow siblingIndex, not list order", () => {
         expect(siblingListsOf([link(A, null, 1), link(B, null, 0)]).get(null)).toEqual([B, A]);
     });

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {DEFAULT_LIST_ROW_HEIGHT_UNITS} from "./uiList";
-import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pageRowsOf, pooledRowCount, pooledRowIndex} from "./uiListRows";
+import {firstPooledRow, listOverscanRowsOf, listRowCountOf, listRowHeightOf, pageRowsOf, pooledRowCount, pooledRowIndex, viewportRowCapacity} from "./uiListRows";
 
 const OVERSCAN = 2;
 const ROW_COUNT = 100;
@@ -18,6 +18,7 @@ describe("list row window", () => {
         expect(pooledRowCount(ROW_COUNT, 2, 5, OVERSCAN)).toBe(3 + 1 + 2 * OVERSCAN);
         expect(pooledRowCount(3, 1, 5, OVERSCAN)).toBe(3);
         expect(pooledRowCount(ROW_COUNT, 1, 0, 0)).toBe(1);
+        expect([viewportRowCapacity(1, 5, OVERSCAN), viewportRowCapacity(2, 5, OVERSCAN)]).toEqual([5 + 1 + 2 * OVERSCAN, 3 + 1 + 2 * OVERSCAN]);
     });
 
     test("the window starts the overscan above the first shown row and stops where the last pooled row is the last row", () => {

@@ -9,6 +9,7 @@ import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
+import {TextColor} from "../rendering/textColor";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
@@ -19,6 +20,7 @@ import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiModal} from "./uiModal";
+import {UiOffset} from "./uiOffset";
 import {UI_MODAL_SYSTEMS} from "./uiModalSystems";
 import {UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
 import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupMenuSystems";
@@ -28,8 +30,9 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 import {UiTreeIndex} from "./uiTreeIndex";
-import {builtInUiTheme} from "./uiTheme";
+import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {UiTooltip} from "./uiTooltip";
+import {TOOLTIP_GRACE_MS} from "./uiTooltipSystem";
 import {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
 
 const SCREEN_WIDTH = 40;
@@ -155,6 +158,33 @@ describe("UiTooltipSystem", () => {
         expect(shown()).toEqual([]);
     });
 
+    test("moving to another tooltip node within the grace window after one showed shows it at once; after the window, or after a press, the delay applies again", () => {
+        hover(help);
+        waitOut(LONG_WAIT_MS);
+        expect(shownTexts()).toEqual([HELP_TEXT]);
+        hover(rowButton);
+        elapse(NO_TIME_MS);
+        expect(shownTexts()).toEqual([ROW_TEXT]);
+        elapse(NO_TIME_MS, pointer("pointerMove", EMPTY_X, EMPTY_Y));
+        elapse(TOOLTIP_GRACE_MS - JUST_BEFORE_MS);
+        hover(help);
+        elapse(NO_TIME_MS);
+        expect(shownTexts()).toEqual([HELP_TEXT]);
+        elapse(NO_TIME_MS, pointer("pointerMove", EMPTY_X, EMPTY_Y));
+        elapse(TOOLTIP_GRACE_MS + JUST_BEFORE_MS);
+        hover(rowButton);
+        elapse(NO_TIME_MS);
+        expect(shownTexts()).toEqual([]);
+        hover(help);
+        waitOut(LONG_WAIT_MS);
+        expect(shownTexts()).toEqual([HELP_TEXT]);
+        const [x, y] = centreOf(help);
+        elapse(NO_TIME_MS, pointer("pointerDown", x, y), pointer("pointerUp", x, y));
+        hover(rowButton);
+        elapse(NO_TIME_MS);
+        expect(shownTexts()).toEqual([]);
+    });
+
     test("a node's own delay beats the theme's, and the tooltip draws in the theme's colours", () => {
         component(entityManager, help, UiTooltip).delaySeconds = OWN_DELAY_SECONDS;
         hover(help);
@@ -166,6 +196,36 @@ describe("UiTooltipSystem", () => {
             colours = [box.background, text.foreground, box.border];
         });
         expect(colours).toEqual([style.background, style.foreground, style.border]);
+    });
+
+    test("a theme edit while the tooltip shows restyles it on the next frame", () => {
+        hover(help);
+        waitOut(LONG_WAIT_MS);
+        const theme = world.resources.insert(new UiTheme());
+        Object.assign(theme.tooltip, {background: TextColor.BLUE, foreground: TextColor.WHITE, border: "single", paddingX: 0});
+        elapse(NO_TIME_MS);
+        let look: unknown[] = [];
+        tooltips.stream({read: {popup: UiPopup, text: UiText, box: UiBox, layout: UiLayout}}).forEach(({text, box, layout}) => {
+            look = [text.text, box.background, text.foreground, box.border, layout.paddingLeft];
+        });
+        expect(look).toEqual([HELP_TEXT, TextColor.BLUE, TextColor.WHITE, "single", 0]);
+    });
+
+    test("a focus tooltip whose node moves wholly out of view hides and stays hidden", () => {
+        world.resources.get(UiFocus).focus(help, KEYBOARD_FOCUS);
+        elapse(NO_TIME_MS);
+        waitOut(LONG_WAIT_MS);
+        expect(shownTexts()).toEqual([HELP_TEXT]);
+        const page = entityManager.getComponent<Parent>(help, Parent)!.entity;
+        entityManager.addComponent(page, Object.assign(new UiOffset(), {y: SCREEN_HEIGHT + 1}));
+        elapse(NO_TIME_MS);
+        elapse(NO_TIME_MS);
+        const opened: number[] = [];
+        for (let frame = 0; frame < 4; frame++) {
+            elapse(LONG_WAIT_MS);
+            opened.push(shown().length);
+        }
+        expect(opened).toEqual([0, 0, 0, 0]);
     });
 
     test("a press anywhere or a key press hides it, and it stays hidden until the pointer reaches another node", () => {

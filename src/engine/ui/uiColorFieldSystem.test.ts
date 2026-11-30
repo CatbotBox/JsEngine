@@ -12,6 +12,7 @@ import {ScreenSize} from "../rendering/screenSize";
 import {TextColor} from "../rendering/textColor";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
+import {UiBox} from "./uiBox";
 import {UiButton} from "./uiButton";
 import {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
 import {UiColorField} from "./uiColorField";
@@ -22,7 +23,7 @@ import {DEFAULT_COLOR_SWATCH_COLUMNS, DEFAULT_COLOR_SWATCH_GAP_COLUMNS, UiColorF
 import {UiColorPicker} from "./uiColorPicker";
 import {offsetAtFraction} from "./uiColorPickerAxis";
 import {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./uiColorPickerKeys";
-import {colorPickerOf} from "./uiColorPickerPopup";
+import {closeColorPicker, colorPickerOf, openColorPicker} from "./uiColorPickerPopup";
 import {hexColorText, rgbOfHsv} from "./uiColorValue";
 import {UiContentBox} from "./uiContentBox";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
@@ -30,6 +31,8 @@ import {UiDrawListSystem} from "./uiDrawListSystem";
 import {measuredContentOf} from "./uiEntityContent";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
+import {UiFocusable} from "./uiFocusable";
+import {WITHOUT_CANCEL} from "./uiHierarchyClose";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
@@ -267,6 +270,20 @@ describe("UiColorFieldSystem", () => {
         }
     });
 
+    test("an open picker takes a theme edit on the next frame: its box, part borders and sizes, hex colours and gap", () => {
+        openByClick();
+        const theme = world.resources.insert(new UiColorFieldTheme());
+        Object.assign(theme, {popupBackground: TextColor.BLUE, popupBorderColor: TextColor.YELLOW, partBorder: "none", partBorderColor: TextColor.RED});
+        Object.assign(theme, {squareColumns: 6, stripColumns: 1, squareRows: 3, partGap: 2, hexForeground: TextColor.CYAN, hexBackground: TextColor.GREEN});
+        world.step();
+        const shown = picker(), root = state().popup;
+        const box = component(entityManager, root, UiBox), squareBox = component(entityManager, shown.square, UiBox);
+        const squareRect = component(entityManager, shown.square, UiRect), stripRect = component(entityManager, shown.strip, UiRect);
+        expect([box.background, box.borderColor, squareBox.border, squareBox.borderColor]).toEqual([TextColor.BLUE, TextColor.YELLOW, "none", TextColor.RED]);
+        expect([squareRect.width, squareRect.height, stripRect.width, stripRect.x - (squareRect.x + squareRect.width)]).toEqual([6, 3, 1, 2]);
+        expect([component(entityManager, shown.hex, UiTextField).foreground, component(entityManager, shown.hex, UiBox).background]).toEqual([TextColor.CYAN, TextColor.GREEN]);
+    });
+
     test("a disabled field draws dimmed and does not open, and disabling an open field closes its picker", () => {
         component(entityManager, tint, UiInteractable).disabled = true;
         const {fills, texts} = drawnFieldRow();
@@ -346,6 +363,28 @@ describe("UiColorFieldSystem", () => {
         expect(frame(...tap(Key.Left))).toEqual([]);
     });
 
+    test("the picker holds focus from the frame it opens, so Tab before it is laid out stays on the square instead of walking the page", () => {
+        const page = entityManager.getComponent<Parent>(tint, Parent)!.entity;
+        const next = entityManager.createEntity("next", [Object.assign(new UiText(), {text: "next"}), new UiInteractable(), new UiFocusable()]);
+        entityManager.getComponent<Children>(page, Children)!.addChild(next);
+        entityManager.addComponent(next, new Parent(page));
+        world.resources.getOrCreate(UiFocus).focus(tint);
+        world.step();
+        frame(...tap(Key.Enter));
+        expect(focused()).toBe(picker().square);
+        frame(...tap(Key.Tab));
+        expect([focused() === picker().square, input.keyboardClaimed]).toEqual([true, true]);
+    });
+
+    test("a picker opened and closed in one frame hands focus back to the field", () => {
+        world.resources.getOrCreate(UiFocus).focus(tint);
+        world.step();
+        openColorPicker(world, tint);
+        closeColorPicker(world, tint, WITHOUT_CANCEL);
+        world.step();
+        expect([pickerOpen(), focused()]).toEqual([false, tint]);
+    });
+
     test("Tab cycles square, strip and hex field within the picker", () => {
         openByClick();
         const parts = picker();
@@ -406,30 +445,47 @@ describe("UiColorFieldSystem", () => {
         expect(focused()).toBe(picker().square);
     });
 
-    test("the hex field takes #rgb, rrggbb and #rrggbb in any case on Enter, shows the colour as #rrggbb and keeps the picker open", () => {
+    test("the hex field takes #rgb, rrggbb and #rrggbb in any case and shows the colour as #rrggbb", () => {
         openByClick();
         frame(...tap(Key.Tab));
         frame(...tap(Key.Tab));
         expect(focused()).toBe(picker().hex);
         frame(typed("#0F0"));
-        expect(frame(...tap(Key.Enter))).toEqual(["change tint"]);
+        expect(frame(...tap(Key.Tab))).toEqual(["change tint"]);
         world.step();
         expect([field().value, hexText(), hsv(), pickerOpen()]).toEqual([GREEN, "#00ff00", fixed(1 / 3, 1, 1), true]);
-        frame(...tap(Key.A, CTRL));
+        frame(...tap(Key.Tab));
+        frame(...tap(Key.Tab));
         frame(typed("FF0000"));
-        expect(frame(...tap(Key.Enter))).toEqual(["change tint"]);
+        expect(frame(...tap(Key.Tab))).toEqual(["change tint"]);
         world.step();
         expect([field().value, hexText()]).toEqual([RED, "#ff0000"]);
     });
 
-    test("invalid hex text restores the shown colour without a change", () => {
+    test("Enter in the hex field applies the typed colour, closes the picker keeping it and hands focus back to the field", () => {
         openByClick();
+        frame(...tap(Key.Tab));
+        frame(...tap(Key.Tab));
+        frame(typed("#0F0"));
+        expect(frame(...tap(Key.Enter))).toEqual(["change tint"]);
+        world.step();
+        expect([pickerOpen(), field().value, focused()]).toEqual([false, GREEN, tint]);
+    });
+
+    test("invalid hex text restores the shown colour without a change when leaving the field, and Enter on it closes the picker with the colour unchanged", () => {
+        openByClick();
+        frame(...tap(Key.Tab));
+        frame(...tap(Key.Tab));
+        frame(typed("#12345"));
+        expect(frame(...tap(Key.Tab))).toEqual([]);
+        world.step();
+        expect([field().value, hexText(), pickerOpen()]).toEqual([RED, "#ff0000", true]);
         frame(...tap(Key.Tab));
         frame(...tap(Key.Tab));
         frame(typed("#12345"));
         expect(frame(...tap(Key.Enter))).toEqual([]);
         world.step();
-        expect([field().value, hexText(), pickerOpen()]).toEqual([RED, "#ff0000", true]);
+        expect([field().value, pickerOpen()]).toEqual([RED, false]);
     });
 
     test("a grey typed into the hex field keeps the hue the picker had", () => {
@@ -439,7 +495,7 @@ describe("UiColorFieldSystem", () => {
         const [hue] = hsv();
         frame(...tap(Key.Tab));
         frame(typed(hexColorText(MID_GREY)));
-        frame(...tap(Key.Enter));
+        frame(...tap(Key.Tab));
         expect([field().value, hsv()[0], hsv()[1]]).toEqual([MID_GREY, hue, fixed(0)[0]]);
     });
 

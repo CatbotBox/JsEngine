@@ -1,43 +1,32 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../core";
+import {System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {dockDropAt} from "./dock/dockGeometry";
 import {activatePanel, closePanel, findDockStack, movePanel, resizeSplit} from "./dock/dockLayout";
-import type {DockLayout, DockStack} from "./dock/dockLayout";
-import {UiBox} from "./uiBox";
+import type {DockLayout, DockNode, DockStack} from "./dock/dockLayout";
 import {UiContentBox} from "./uiContentBox";
-import {UI_DOCK_PANEL_DRAG_KIND, UiDock} from "./uiDock";
-import {UiDockBuilder} from "./uiDockBuilder";
-import type {DockBuildContext} from "./uiDockBuilder";
-import {dockContentRect, dockDropAreaOf} from "./uiDockDrop";
+import {shownDockRoot, UI_DOCK_PANEL_DRAG_KIND, UiDock} from "./uiDock";
+import {dockDropAreaOf} from "./uiDockDrop";
 import {UI_DOCK_PART_ROLES, UiDockPart} from "./uiDockPart";
 import {UiDockPanels} from "./uiDockPanels";
-import {styleDockPreview} from "./uiDockParts";
-import {NO_DRAGGED_PANEL, UiDockState} from "./uiDockState";
+import {endDockDrag, NO_DRAGGED_PANEL, NO_MAXIMIZED_STACK, UiDockState} from "./uiDockState";
 import {dockThemeOf} from "./uiDockTheme";
-import {dragSessionOf, UI_DRAG_PHASES, UiDragDrop} from "./uiDragDrop";
+import {UiDragDrop} from "./uiDragDrop";
 import {UI_DROP_ZONE_MODES, UiDropTarget} from "./uiDropTarget";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
-import {UiOffset} from "./uiOffset";
 import {isRowIndex} from "./uiRowIndex";
-import {UiSize} from "./uiSize";
 import {UiSplit} from "./uiSplit";
-import {splitThemeOf} from "./uiSplitTheme";
 import {UI_DOCK_PRIORITY} from "./uiSystemPriorities";
 import {UiTabs} from "./uiTabs";
 import {UiTabsPart} from "./uiTabsPart";
 
 const DOCK_TARGET_COMPONENTS = {write: {target: UiDropTarget, interactable: UiInteractable}};
-const DOCK_COMPONENTS = {read: {dock: UiDock}, write: {state: UiDockState}};
-const EVERY_DOCK = {includeEntity: true as const};
-const ENABLED = true;
-const DISABLED = false;
 const SOLE_PANEL = 1;
 
-interface DraggedTab {
+interface DockTab {
     readonly dock: Entity;
     readonly stack: DockStack;
     readonly panel: string;
@@ -47,7 +36,6 @@ export class UiDockSystem extends System {
     private readonly _docks = this.createEntityQuery([UiDock, UiDockState]);
     private readonly _dockTargets = this.createEntityQuery([UiDock, UiDropTarget, UiInteractable]);
     private readonly _changedDocks = {filterLastUpdated: 0, structuralFilter: "additions" as const};
-    private readonly _builder = new UiDockBuilder(this);
     private readonly _content = new UiContentBox();
 
     override systemGroup() {
@@ -60,7 +48,6 @@ export class UiDockSystem extends System {
 
     protected onCreate() {
         this.requireAnyForUpdate(this._docks);
-        this.world.ensureSystemExists(EntityCommandBufferSystem);
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiDragDrop);
@@ -72,10 +59,6 @@ export class UiDockSystem extends System {
         const events = this.world.resources.getOrCreate(UiEvents).events;
         const count = events.length;
         for (let i = 0; i < count; i++) this.handle(events[i]);
-        this._docks.stream(DOCK_COMPONENTS, EVERY_DOCK).consume(({entity, dock, state}) => {
-            this.syncDock(entity, dock.layout, state);
-            return Unchanged;
-        });
     }
 
     private declareDropTargets(): void {
@@ -98,6 +81,9 @@ export class UiDockSystem extends System {
                 return;
             case "close":
                 this.closeTab(event.target, event.index, event.origin, event.x, event.y);
+                return;
+            case "doubleClick":
+                if (event.button === PointerButton.Left) this.toggleMaximized(event.target, event.origin, event.x, event.y);
                 return;
             case "dragStart":
                 this.startDrag(event.target, event.x, event.y);
@@ -158,7 +144,15 @@ export class UiDockSystem extends System {
         if (stack !== undefined && isRowIndex(index, stack.panels.length)) this.setLayout(part.dock, closePanel(layout, stack.panels[index]), origin, x, y);
     }
 
-    private draggedTabAt(title: Entity): DraggedTab | undefined {
+    private toggleMaximized(title: Entity, origin: Entity, x: number, y: number): void {
+        const tab = this.tabAt(title);
+        if (tab === undefined) return;
+        const dock = this.entityManager.getComponent<UiDock>(tab.dock, UiDock)!;
+        dock.maximized = dock.maximized === tab.stack.id ? NO_MAXIMIZED_STACK : tab.stack.id;
+        this.world.resources.getOrCreate(UiEvents).emit("change", tab.dock, origin, x, y);
+    }
+
+    private tabAt(title: Entity): DockTab | undefined {
         const entityManager = this.entityManager;
         if (!entityManager.exists(title)) return undefined;
         const tabsPart = entityManager.getComponent<UiTabsPart>(title, UiTabsPart);
@@ -170,7 +164,7 @@ export class UiDockSystem extends System {
     }
 
     private startDrag(title: Entity, x: number, y: number): void {
-        const dragged = this.draggedTabAt(title);
+        const dragged = this.tabAt(title);
         if (dragged === undefined) return;
         const state = this.stateOf(dragged.dock);
         state.dragged = dragged.panel;
@@ -180,11 +174,11 @@ export class UiDockSystem extends System {
     }
 
     private dragOver(title: Entity, x: number, y: number): void {
-        const dragged = this.draggedTabAt(title);
+        const dragged = this.tabAt(title);
         if (dragged === undefined) return;
         const state = this.stateOf(dragged.dock);
         if (state.dragged !== dragged.panel || state.built === undefined) return;
-        const area = dockDropAreaOf(this.entityManager, dragged.dock, state.built, state.nodes, this._content);
+        const area = dockDropAreaOf(this.entityManager, dragged.dock, this.shownRootOf(dragged.dock, state.built), state.nodes, this._content);
         state.drop = dockDropAt(x, y, area, dockThemeOf(this.world).rootEdgeBand, state.excludedStack);
     }
 
@@ -194,58 +188,18 @@ export class UiDockSystem extends System {
         const state = this.stateOf(target);
         const panel = state.dragged;
         const built = state.built;
-        this.endDrag(state);
+        endDockDrag(state);
         if (panel === NO_DRAGGED_PANEL || built === undefined) return;
-        const drop = dockDropAt(x, y, dockDropAreaOf(entityManager, target, built, state.nodes, this._content), dockThemeOf(this.world).rootEdgeBand, state.excludedStack);
+        const drop = dockDropAt(x, y, dockDropAreaOf(entityManager, target, this.shownRootOf(target, built), state.nodes, this._content), dockThemeOf(this.world).rootEdgeBand, state.excludedStack);
         if (drop !== undefined) this.setLayout(target, movePanel(this.layoutOf(target), panel, drop.target), origin, x, y);
     }
 
     private endDragOf(title: Entity): void {
-        const dragged = this.draggedTabAt(title);
-        if (dragged !== undefined) this.endDrag(this.stateOf(dragged.dock));
+        const dragged = this.tabAt(title);
+        if (dragged !== undefined) endDockDrag(this.stateOf(dragged.dock));
     }
 
-    private endDrag(state: UiDockState): void {
-        state.dragged = NO_DRAGGED_PANEL;
-        state.excludedStack = undefined;
-        state.drop = undefined;
-    }
-
-    private syncDock(dock: Entity, layout: DockLayout, state: UiDockState): void {
-        const context: DockBuildContext = {
-            dock,
-            layout,
-            state,
-            source: this.world.resources.getOrCreate(UiDockPanels).sourceFor(dock),
-            theme: dockThemeOf(this.world),
-            thickness: splitThemeOf(this.world).thickness,
-            dragKind: UI_DOCK_PANEL_DRAG_KIND,
-        };
-        if (layout !== state.built) this._builder.build(context);
-        if (state.built !== undefined) this._builder.refresh({...context, layout: state.built});
-        if (state.dragged !== NO_DRAGGED_PANEL && dragSessionOf(this.world).phase !== UI_DRAG_PHASES.dragging) this.endDrag(state);
-        this.placePreview(dock, state);
-    }
-
-    private placePreview(dock: Entity, state: Readonly<UiDockState>): void {
-        const entityManager = this.entityManager;
-        const preview = state.preview;
-        if (preview === NULL_ENTITY || !entityManager.exists(preview)) return;
-        const shown = entityManager.isEnabled(preview);
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        const drop = state.drop;
-        if (drop === undefined) {
-            if (shown) buffer.setEnabledState(preview, DISABLED);
-            return;
-        }
-        const content = dockContentRect(entityManager, dock, this._content);
-        const offset = entityManager.getComponent<UiOffset>(preview, UiOffset)!;
-        const size = entityManager.getComponent<UiSize>(preview, UiSize)!;
-        offset.x = Math.round(drop.preview.left - content.left);
-        offset.y = Math.round(drop.preview.top - content.top);
-        size.width = Math.round(drop.preview.width);
-        size.height = Math.round(drop.preview.height);
-        styleDockPreview(dockThemeOf(this.world), entityManager.getComponent<UiBox>(preview, UiBox)!);
-        if (!shown) buffer.setEnabledState(preview, ENABLED);
+    private shownRootOf(dock: Entity, built: DockLayout): DockNode | undefined {
+        return shownDockRoot(built, this.stateOf(dock).builtMaximized);
     }
 }

@@ -88,6 +88,7 @@ export {
 } from "./uiVectorFieldTheme";
 export {UiThemeWatch} from "./uiThemeWatch";
 export {UiVectorFieldSystem} from "./uiVectorFieldSystem";
+export {UiVectorFieldSyncSystem} from "./uiVectorFieldSyncSystem";
 export {UiVectorFieldOrderSystem} from "./uiVectorFieldOrderSystem";
 export {UI_VECTOR_FIELD_SYSTEMS} from "./uiVectorFieldSystems";
 export {DEFAULT_COLOR_FIELD_VALUE, UiColorField} from "./uiColorField";
@@ -141,7 +142,7 @@ export {DEFAULT_MODAL_GAP, DEFAULT_MODAL_PADDING_X, UI_MODAL_COLOR_KEYS, UI_MODA
 export type {UiModalColorKey, UiModalUnitsKey} from "./uiModalStyle";
 export {NOT_STACKED, UiModalStack} from "./uiModalStack";
 export {closeUiModal, modalContaining} from "./uiModalClose";
-export {UiModalSystem} from "./uiModalSystem";
+export {UiModalOpenSystem, UiModalSystem} from "./uiModalSystem";
 export {UiModalLookSystem} from "./uiModalLookSystem";
 export {UI_MODAL_SYSTEMS} from "./uiModalSystems";
 export {UiTooltip} from "./uiTooltip";
@@ -340,7 +341,10 @@ export type {
 } from "./dock/dockGeometry";
 export {UiSplit} from "./uiSplit";
 export type {UiSplitView} from "./uiSplit";
-export {NO_SPLIT_LENGTHS, NOT_FITTED, UiSplitState} from "./uiSplitState";
+export {NO_SPLIT_HANDLES, NO_SPLIT_LENGTHS, NOT_FITTED, UiSplitState} from "./uiSplitState";
+export {UiSplitHandle} from "./uiSplitHandle";
+export {destroyUiSplitHandles} from "./uiSplitHandles";
+export {SPLIT_KEY_LARGE_STEP, SPLIT_KEY_STEP} from "./uiSplitKeys";
 export {sameNumbers, splitLengths, splitMinimums, splitShares, splitterIndexAt} from "./uiSplitLengths";
 export {
     builtInUiSplitTheme,
@@ -451,6 +455,7 @@ export {
     UI_MENU_LOOK_PRIORITY,
     UI_MENU_PRIORITY,
     UI_MODAL_LOOK_PRIORITY,
+    UI_MODAL_OPEN_PRIORITY,
     UI_MODAL_PRIORITY,
     UI_NUMBER_FIELD_PRIORITY,
     UI_NUMBER_FIELD_TEXT_PRIORITY,
@@ -668,6 +673,7 @@ export {
     UI_DOCK_STATE_SCHEMA_ENTRY,
     UI_DOCK_THEME_SCHEMA_ENTRY,
     UI_SPLIT_SCHEMA_ENTRY,
+    UI_SPLIT_HANDLE_SCHEMA_ENTRY,
     UI_SPLIT_STATE_SCHEMA_ENTRY,
     UI_SPLIT_THEME_SCHEMA_ENTRY,
     UI_TABS_PART_SCHEMA_ENTRY,
