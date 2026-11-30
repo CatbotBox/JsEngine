@@ -176,15 +176,16 @@ describe("a game that requests quit in the editor", () => {
         expect((await ask(harnessed, {op: "listEntities"})).editedSceneIds).toEqual([]);
     });
 
-    test("in a frame whose system error stopped the world, play is left for the error report and the session does not quit", async () => {
+    test("a system that throws right after requesting the quit is reported, and the quit still stops play without ending the session", async () => {
         const game = quittingGame({gameplaySystems: LISTED_QUIT_SYSTEMS, debugWorld: true});
         const {harnessed, quitter, recorder} = game;
-        const {platform, service, world} = harnessed;
+        const {platform, scheduler, service, world} = harnessed;
         await ask(harnessed, {op: "setMode", mode: "play"});
         quitter.failAfterQuitting = true;
         quitWithinNextFrame(game);
 
-        expect(service.worldStoppedError?.includes(QUIT_FAILURE)).toBe(true);
-        expect([service.mode, recorder.seenX.length, world.app?.quitPending, platform.quitCount]).toEqual(["play", 0, false, 0]);
+        expect([service.mode, recorder.seenX, world.app?.quitPending, platform.quitCount, scheduler.running]).toEqual(["edit", [EDIT_X], false, 0, true]);
+        expect(service.worldStoppedError).toBeUndefined();
+        expect(await waitUntil(() => harnessed.events.some(event => event.kind === "console" && event.level === "error" && event.text.includes(QUIT_FAILURE)))).toBe(true);
     });
 });

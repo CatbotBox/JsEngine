@@ -34,6 +34,7 @@ import {scrollToListRow, selectListRow, selectListRows} from "./uiListSelecting"
 import {UiListSelection} from "./uiListSelection";
 import {UiListSpacer} from "./uiListSpacer";
 import {UI_LIST_SYSTEMS} from "./uiListSystems";
+import {UI_SCROLL_LAYOUT_SYSTEMS} from "./uiScrollLayoutSystems";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "./uiScroll";
@@ -199,7 +200,7 @@ describe("UiListSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         rows = new EntityQuery(world, [UiListRow]);

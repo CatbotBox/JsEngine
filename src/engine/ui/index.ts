@@ -19,6 +19,8 @@ export {UiDisplaySettings, DEFAULT_UI_SCALE, UI_GLYPH_SOURCES} from "./uiDisplay
 export type {UiGlyphSourceKind} from "./uiDisplaySettings";
 export {UiScroll, DEFAULT_WHEEL_STEP_UNITS} from "./uiScroll";
 export {UiScrollSystem} from "./uiScrollSystem";
+export {UiScrollLayoutSystem} from "./uiScrollLayoutSystem";
+export {UI_SCROLL_LAYOUT_SYSTEMS} from "./uiScrollLayoutSystems";
 export {scrollIntoView} from "./uiScrollIntoView";
 export {UiTabOrder, NO_TAB_STOP, isTabTraversal} from "./uiTabOrder";
 export {UiBox, uiBoxBackground, uiBoxBorderColor, uiBoxDrawsInAnyState} from "./uiBox";
@@ -144,6 +146,7 @@ export {NOT_STACKED, UiModalStack} from "./uiModalStack";
 export {closeUiModal, modalContaining} from "./uiModalClose";
 export {UiModalOpenSystem, UiModalSystem} from "./uiModalSystem";
 export {UiModalLookSystem} from "./uiModalLookSystem";
+export {UiModalPendingCloseSystem} from "./uiModalPendingCloseSystem";
 export {UI_MODAL_SYSTEMS} from "./uiModalSystems";
 export {UiTooltip} from "./uiTooltip";
 export {DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, DEFAULT_TOOLTIP_PADDING_X, UiTooltipStyle} from "./uiTooltipStyle";
@@ -441,6 +444,8 @@ export {
 export {UiNodeComponent} from "./uiNodeComponent";
 export {UiTreeIndex, NO_PARENT_INDEX, NOT_IN_TREE} from "./uiTreeIndex";
 export {UiLayoutSystem} from "./uiLayoutSystem";
+export {UiLayoutHooks} from "./uiLayoutHooks";
+export type {UiScrollLayoutHook} from "./uiLayoutHooks";
 export {
     UI_BUTTON_PRIORITY,
     UI_DRAW_LIST_PRIORITY,
@@ -547,7 +552,8 @@ export {
 export {UiDrawListSystem} from "./uiDrawListSystem";
 export {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 export {FlexLayout, DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE} from "./layout/flexLayout";
-export type {FlexLayoutTree} from "./layout/flexLayout";
+export type {FlexCaps, FlexLayoutTree} from "./layout/flexLayout";
+export {FlexScrollCaps} from "./layout/flexScrollCaps";
 export {FlexScrollbars} from "./layout/flexScrollbars";
 export {
     clampScrollOffset,

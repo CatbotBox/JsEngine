@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the UI input systems come from engine/ui, brought by any interactive UI component, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component", () => {
+    test("the UI input systems come from engine/ui, brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
@@ -10,6 +10,10 @@ describe("engine system lists", () => {
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
                     "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiBlocksGameInput",
                 ],
+            },
+            {
+                source: {entryPoint: "engine/ui", name: "UI_SCROLL_LAYOUT_SYSTEMS"},
+                broughtBy: ["UiScroll", "UiDropdown", "UiList", "UiTreeView", "UiTabs", "UiDock"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},

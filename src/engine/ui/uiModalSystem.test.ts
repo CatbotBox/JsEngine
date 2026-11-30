@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, EntityCommandBufferSystem, NULL_ENTITY, World} from "../core";
-import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../core";
+import {createSystems, EntityCommandBuffer, EntityCommandBufferSystem, NULL_ENTITY, System, World} from "../core";
+import type {Component, Entity, EntityManager} from "../core";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {PrefabAsset} from "../scene/prefabAsset";
@@ -68,6 +68,14 @@ const PREFAB_ENTITY_COUNT = 3;
 const PREFAB_ENTITY_ENABLED = true;
 const MODAL_PREFAB_PATH = "prefabs/confirm.prefab.json";
 const WATCHED_EVENTS: ReadonlySet<string> = new Set(["pointerEnter", "press", "click", "wheel", "shortcut", "cancel", "change"]);
+
+class GameplayBufferSystem extends System {
+    public readonly buffer = new EntityCommandBuffer();
+
+    onUpdate() {
+        if (!this.buffer.isEmpty) this.buffer.playback(this.entityManager);
+    }
+}
 
 interface OpenedModal {
     readonly modal: Entity;
@@ -475,6 +483,16 @@ describe("UiModalSystem", () => {
         closeUiModal(world, spawned.root, WITHOUT_CANCEL);
         expect(framesAfterClosing(spawned.root)).toEqual(settledFrames());
         expect([spawned.entities.length, spawned.entities.filter(entity => entityManager.exists(entity))]).toEqual([PREFAB_ENTITY_COUNT, []]);
+    });
+
+    test("a modal closed before a gameplay buffer spawns it between the input group and rendering is never laid out or drawn", () => {
+        focus(save, true);
+        const buffer = world.getOrCreateSystem(GameplayBufferSystem).buffer;
+        const modal = buffer.createEntity("gameplay", [new UiModal()]);
+        const dialog = buffer.createEntity("dialog", [new UiBox(), new UiLayout(), fixedSize(DIALOG_WIDTH, DIALOG_HEIGHT), new Parent(modal)]);
+        closeUiModal(world, modal, WITHOUT_CANCEL);
+        expect(framesAfterClosing(modal)).toEqual(settledFrames());
+        expect([modal, dialog].filter(entity => entityManager.exists(entity))).toEqual([]);
     });
 });
 

@@ -1,5 +1,5 @@
 import {System, Unchanged} from "../core";
-import type {Entity, EntityManager} from "../core";
+import type {Entity} from "../core";
 import {Camera} from "../rendering/camera";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {ScreenSize} from "../rendering/screenSize";
@@ -14,6 +14,8 @@ import {DEFAULT_UI_SCALE, UiDisplaySettings} from "./uiDisplaySettings";
 import {UiImage} from "./uiImage";
 import {storeLaidOutScroll} from "./uiLaidOutScroll";
 import {UiLayout} from "./uiLayout";
+import {UiLayoutHooks} from "./uiLayoutHooks";
+import type {UiScrollLayoutHook} from "./uiLayoutHooks";
 import {UiOffset} from "./uiOffset";
 import {
     UI_RECT_CLIP_BOTTOM,
@@ -73,13 +75,6 @@ function storeLaidOutRect(column: Float32Array, base: number, layout: FlexLayout
     return storeIfChanged(column, base + UI_RECT_CLIP_BOTTOM, layout.clipBottom[node]) || changed;
 }
 
-function requireScrollAxis(entityManager: EntityManager, entity: Entity, scroll: Readonly<UiScroll>): void {
-    if (scroll.horizontalScrollEnabled || scroll.verticalScrollEnabled) return;
-    const name = entityManager.nameOf(entity);
-    const subject = name === undefined ? `entity ${entity}` : `"${name}" (entity ${entity})`;
-    throw new Error(`UiScroll on ${subject} has neither horizontalScrollEnabled nor verticalScrollEnabled`);
-}
-
 function storeEmptyRect(column: Float32Array, base: number): boolean {
     let changed = false;
     for (let offset = base; offset < base + UI_RECT_FLOATS; offset++) {
@@ -96,6 +91,7 @@ export class UiLayoutSystem extends System {
     private readonly _rootSettings = new UiRootSettingsWatch(this);
     private readonly _sceneRootOrder = new UiSceneRootOrderWatch();
     private readonly _flexLayout = new FlexLayout();
+    private _scrollHook: UiScrollLayoutHook | undefined;
     private _laidOutStamp = 0;
     private _laidOutNodeCount = NEVER_LAID_OUT;
     private _laidOutSnappingVersion = NO_SNAPPING_VERSION;
@@ -149,6 +145,8 @@ export class UiLayoutSystem extends System {
         const displayScale = this.displayScale();
         if (camera === undefined) return;
         const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
+        const scrollHook = this.world.resources.tryGet(UiLayoutHooks)?.scroll;
+        if (scrollHook !== this._scrollHook) this.installScrollHook(scrollHook);
         if (!this.layoutInputsChanged(snapping, displayScale, screenWidth, screenHeight)) return;
         const index = this.world.resources.getOrCreate(UiTreeIndex);
         this.gatherNodes();
@@ -164,6 +162,12 @@ export class UiLayoutSystem extends System {
         this._rootSettings.record();
         this._sceneRootOrder.record(this.world);
         this._laidOutStamp = this.world.changeStamps.advance();
+    }
+
+    private installScrollHook(hookOrNone: UiScrollLayoutHook | undefined): void {
+        this._scrollHook = hookOrNone;
+        this._flexLayout.installCaps(hookOrNone?.createCaps());
+        this._laidOutNodeCount = NEVER_LAID_OUT;
     }
 
     private displayScale(): number {
@@ -195,7 +199,7 @@ export class UiLayoutSystem extends System {
         this._slotScrolls.length = 0;
         this._slotBoxes.length = 0;
         this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, {includeEntity: true}).consume(row => {
-            if (row.scroll !== undefined) requireScrollAxis(this.entityManager, row.entity, row.scroll);
+            if (row.scroll !== undefined) this._scrollHook?.requireScrollAxis(this.entityManager, row.entity, row.scroll);
             this._slotOfEntity.set(row.entity, this._slotEntities.length);
             this._slotEntities.push(row.entity);
             this._slotChildren.push(row.children?.children);
