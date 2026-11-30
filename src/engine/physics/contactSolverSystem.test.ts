@@ -105,6 +105,17 @@ const PUSH_OUT_TOLERANCE_UNITS = 1e-3;
 const WALL_STEP_UNITS = WALL_SPEED_UNITS_PER_SECOND / TICKS_PER_SECOND;
 const TAGGED_STACK_LEVELS = 3, BOTTOM_LEVEL = 0, TAGGED_MIDDLE_LEVEL = 1;
 const REMOVED_LEVELS: readonly (readonly [string, number])[] = [["bottom", BOTTOM_LEVEL], ["middle", TAGGED_MIDDLE_LEVEL]];
+const BELL_ARM_UNITS = 1, BIG_BELL_RADIUS_UNITS = 0.5, SMALL_BELL_RADIUS_UNITS = 0.25;
+const DUMBBELL_CENTRE_X_UNITS = BELL_ARM_UNITS * (BIG_BELL_RADIUS_UNITS ** 3 - SMALL_BELL_RADIUS_UNITS ** 3) / (BIG_BELL_RADIUS_UNITS ** 3 + SMALL_BELL_RADIUS_UNITS ** 3);
+const DUMBBELL_CENTRE: readonly number[] = [DUMBBELL_CENTRE_X_UNITS, 0, 0];
+const DUMBBELL_HEIGHT_UNITS = 0;
+const SPIN_RADIANS_PER_SECOND = 2;
+const FREE_SPIN_TICKS = 120, WOKEN_SPIN_TICKS = 60, SPINNING_FALL_TICKS = 30;
+const CENTRE_DRIFT_TOLERANCE_UNITS = 1e-6;
+const ARM_LENGTH_DIGITS = 6;
+const HAMMER_HEAD_X_UNITS = 1.5;
+const PEDESTAL_HALF_Y = 0.5, PEDESTAL_HALF_Z = 2, NARROW_PEDESTAL_HALF_X = 0.5, WIDE_PEDESTAL_HALF_X = 1.25;
+const TIP_TICKS = 120, TIPPED_DROP_UNITS = 1, UPRIGHT_SLEEP_TICKS = 120;
 
 type Quaternion = [number, number, number, number];
 
@@ -974,5 +985,92 @@ describe("ContactSolverSystem sleeping", () => {
         const first = scene(), second = scene();
         expect([first.slept, first.woke]).toEqual([true, true]);
         expect(first.state).toEqual(second.state);
+    });
+});
+
+function rotated([x, y, z, w]: readonly number[], [vx, vy, vz]: readonly number[]): number[] {
+    const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
+    return [vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx];
+}
+
+function worldCentreOf(world: World, root: Entity): number[] {
+    const position = positionAt(world, root);
+    return rotated(rotationAt(world, root), DUMBBELL_CENTRE).map((value, k) => position[k] + value);
+}
+
+function spawnDumbbell(world: World, name: string, body: PhysicsBody, tags: readonly Component[] = []): Entity {
+    const root = world.entityManager.createEntity(name, [new LocalPosition(0, DUMBBELL_HEIGHT_UNITS, 0), new LocalRotation(), new LocalToWorld(),
+        new Velocity(), new AngularVelocity(), body, ...tags]);
+    world.entityManager.createEntity(`${name} big bell`, [new LocalPosition(BELL_ARM_UNITS, 0, 0), new SphereCollider(BIG_BELL_RADIUS_UNITS), new Parent(root)]);
+    world.entityManager.createEntity(`${name} small bell`, [new LocalPosition(-BELL_ARM_UNITS, 0, 0), new SphereCollider(SMALL_BELL_RADIUS_UNITS), new Parent(root)]);
+    return root;
+}
+
+function spawnHammerOnPedestal(world: World, pedestalHalfX: number): Entity {
+    world.entityManager.createEntity("pedestal", [new LocalPosition(0, FLOOR_TOP_Y - PEDESTAL_HALF_Y, 0), new AABBCollider(pedestalHalfX, PEDESTAL_HALF_Y, PEDESTAL_HALF_Z)]);
+    const root = world.entityManager.createEntity("hammer", [new LocalPosition(0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0), new LocalRotation(), new LocalToWorld(),
+        new Velocity(), new AngularVelocity(), bodyOf()]);
+    for (const x of [0, HAMMER_HEAD_X_UNITS]) {
+        world.entityManager.createEntity(`hammer part ${x}`, [new LocalPosition(x, 0, 0), new BoxCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), new Parent(root)]);
+    }
+    return root;
+}
+
+function spinAboutZ(world: World, entity: Entity): void {
+    angularOf(world, entity).zRadiansPerSecond = SPIN_RADIANS_PER_SECOND;
+}
+
+function largestCentreDrift(world: World, root: Entity, ticks: number): number {
+    const start = worldCentreOf(world, root);
+    let drift = 0;
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step(STEP_MS);
+        drift = Math.max(drift, length(worldCentreOf(world, root).map((value, k) => value - start[k])));
+    }
+    return drift;
+}
+
+describe("ContactSolverSystem centre of mass", () => {
+    test("an unequal dumbbell spinning without gravity keeps its centre of mass still while its origin circles it", () => {
+        const world = newWorld(), dumbbell = spawnDumbbell(world, "dumbbell", bodyWith(body => body.gravityFactor = NO_GRAVITY));
+        spinAboutZ(world, dumbbell);
+        const start = positionAt(world, dumbbell);
+        expect(largestCentreDrift(world, dumbbell, FREE_SPIN_TICKS)).toBeLessThan(CENTRE_DRIFT_TOLERANCE_UNITS);
+        const origin = positionAt(world, dumbbell), centre = worldCentreOf(world, dumbbell);
+        expect(length(origin.map((value, k) => value - centre[k]))).toBeCloseTo(DUMBBELL_CENTRE_X_UNITS, ARM_LENGTH_DIGITS);
+        expect(length(origin.map((value, k) => value - start[k]))).toBeGreaterThan(DUMBBELL_CENTRE_X_UNITS);
+    });
+
+    test("a hammer whose origin is over a pedestal but whose centre of mass is past its edge tips off", () => {
+        const world = newWorld(), hammer = spawnHammerOnPedestal(world, NARROW_PEDESTAL_HALF_X);
+        const startY = positionAt(world, hammer)[AXIS_Y_ROW];
+        run(world, TIP_TICKS);
+        expect(positionAt(world, hammer)[AXIS_Y_ROW]).toBeLessThan(startY - TIPPED_DROP_UNITS);
+    });
+
+    test("the same hammer with its centre of mass over a wider pedestal stays upright and falls asleep", () => {
+        const world = newWorld(), hammer = spawnHammerOnPedestal(world, WIDE_PEDESTAL_HALF_X);
+        expect(ticksUntilAsleep(world, [hammer], UPRIGHT_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+        expect(mostUprightAxisDegrees(rotationAt(world, hammer))).toBeLessThan(FLAT_TOLERANCE_DEGREES);
+    });
+
+    test("a spinning off-centre body in free fall reports its centre of mass velocity and its centre falls straight down", () => {
+        const world = newWorld(), dumbbell = spawnDumbbell(world, "dumbbell", bodyOf());
+        spinAboutZ(world, dumbbell);
+        const [startX, , startZ] = worldCentreOf(world, dumbbell);
+        run(world, SPINNING_FALL_TICKS);
+        const [x, y, z] = velocityAt(world, dumbbell), [centreX, , centreZ] = worldCentreOf(world, dumbbell);
+        expect([x, z]).toEqual([0, 0]);
+        expect(y).toBeCloseTo(-GRAVITY_UNITS_PER_SECOND_SQUARED * SPINNING_FALL_TICKS / TICKS_PER_SECOND, FLOAT_DIGITS);
+        expect(Math.hypot(centreX - startX, centreZ - startZ)).toBeLessThan(CENTRE_DRIFT_TOLERANCE_UNITS);
+    });
+
+    test("an off-centre body spawned asleep turns about its centre of mass once it is woken", () => {
+        const world = newWorld(), dumbbell = spawnDumbbell(world, "dumbbell", bodyWith(body => body.gravityFactor = NO_GRAVITY), [new Sleeping()]);
+        run(world, TWO_TICKS);
+        expect(isAsleep(world, dumbbell)).toBe(true);
+        spinAboutZ(world, dumbbell);
+        expect(largestCentreDrift(world, dumbbell, WOKEN_SPIN_TICKS)).toBeLessThan(CENTRE_DRIFT_TOLERANCE_UNITS);
+        expect(isAsleep(world, dumbbell)).toBe(false);
     });
 });

@@ -70,7 +70,7 @@ function makeDynamic(solver: ContactSolver, snapshot: OwnerSnapshot, owner: Enti
     const slot = slotOf(snapshot, owner), bodies = solver.bodies;
     bodies.setOrigin(slot, shape.x, shape.y, snapshot.ignoreZ ? 0 : shape.z ?? 0);
     bodies.makeDynamic(slot, 1 / UNIT_MASS);
-    if (spin) bodies.writeInverseInertiaOfParts(snapshot.parts, snapshot.slots, slot, UNIT_MASS, snapshot.ignoreZ);
+    if (spin) bodies.writeCentreAndInverseInertiaOfParts(snapshot.parts, snapshot.slots, slot, UNIT_MASS, snapshot.ignoreZ);
     return slot;
 }
 

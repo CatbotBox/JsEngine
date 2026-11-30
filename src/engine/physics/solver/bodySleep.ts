@@ -194,7 +194,7 @@ export class BodySleep {
         const snapshot = this.requireSnapshot(), bodies = this.bodies;
         this.untag(snapshot.slots.entityOf[slot] as Entity);
         bodies.clearTagged(slot);
-        bodies.writeDeferredInverseInertia(snapshot.parts, snapshot.slots, slot, snapshot.ignoreZ);
+        bodies.writeDeferredCentreAndInverseInertia(snapshot.parts, snapshot.slots, slot, snapshot.ignoreZ);
     }
 
     private isStill(slot: number, planar: boolean, linearLimitSquared: number, angularLimitSquared: number): boolean {
