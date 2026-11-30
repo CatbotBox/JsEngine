@@ -5,7 +5,7 @@ import {System} from "../core/system";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {createSystems} from "../core/createSystems";
 import {Vec2} from "../math/types/vec";
-import {GamepadAxis, GamepadStick} from "./gamepadAxis";
+import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadInputSystem} from "./gamepadInputSystem";
 import {ANY_PAD, Gamepads} from "./gamepads";
@@ -279,6 +279,40 @@ describe("Gamepads deadzones", () => {
         expect(pads.axis(PAD_0, GamepadAxis.LeftX)).toBe(before);
         frame(pads, settings);
         expect([before > 0, pads.axis(PAD_0, GamepadAxis.LeftX)]).toEqual([true, 0]);
+    });
+});
+
+describe("Gamepads.directedAxis", () => {
+    test("reads the axis's magnitude in the given direction and 0 the other way", () => {
+        const pads = new Gamepads();
+        const settings = new GamepadSettings();
+        settings.stickDeadzone = 0;
+        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, HALF_PRESS), axis(PAD_0, GamepadAxis.RightY, -FULL_PRESS));
+        expect([pads.directedAxis(PAD_0, GamepadAxis.LeftX, GamepadAxisDirection.Positive), pads.directedAxis(PAD_0, GamepadAxis.LeftX, GamepadAxisDirection.Negative)]).toEqual([HALF_PRESS, 0]);
+        expect([pads.directedAxis(PAD_0, GamepadAxis.RightY, GamepadAxisDirection.Positive), pads.directedAxis(PAD_0, GamepadAxis.RightY, GamepadAxisDirection.Negative)]).toEqual([0, FULL_PRESS]);
+        expect(pads.directedAxis(PAD_1, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0);
+    });
+
+    test("applies the stick deadzone and rescales past it", () => {
+        const pads = new Gamepads();
+        const settings = new GamepadSettings();
+        settings.stickDeadzone = 0.25;
+        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftY, -0.125), axis(PAD_0, GamepadAxis.RightX, 0.625));
+        expect(pads.directedAxis(PAD_0, GamepadAxis.LeftY, GamepadAxisDirection.Negative)).toBe(0);
+        expect(pads.directedAxis(PAD_0, GamepadAxis.RightX, GamepadAxisDirection.Positive)).toBeCloseTo((0.625 - 0.25) / (1 - 0.25), DIGITS);
+    });
+
+    test("ANY_PAD takes the strongest pad in that direction, so opposite deflections on two pads each count", () => {
+        const pads = new Gamepads();
+        const settings = new GamepadSettings();
+        settings.stickDeadzone = 0;
+        frame(pads, settings, connected(PAD_0), connected(PAD_1), connected(PAD_2),
+            axis(PAD_0, GamepadAxis.LeftX, HALF_PRESS), axis(PAD_1, GamepadAxis.LeftX, -0.75), axis(PAD_2, GamepadAxis.LeftX, 0.25));
+        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(HALF_PRESS);
+        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Negative)).toBe(0.75);
+        frame(pads, settings, disconnected(PAD_0));
+        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0.25);
+        expect(new Gamepads().directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0);
     });
 });
 

@@ -6,7 +6,8 @@ import {System} from "../core/system";
 import {GcSystem} from "../core/gcSystem";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {Input} from "./input";
-import {inputMapOf} from "./inputMap";
+import type {InputAction} from "./input";
+import {DEFAULT_GAMEPAD_AXIS_THRESHOLD, inputMapOf} from "./inputMap";
 import type {InputActionDefinition} from "./inputMap";
 import {InputSystem} from "./inputSystem";
 import {Key, keyForCharacter} from "./key";
@@ -22,11 +23,18 @@ import type {
     PointerDownEvent,
     PointerUpEvent,
 } from "./inputEvent";
-import {GamepadAxis} from "./gamepadAxis";
+import {GamepadAxis, GamepadAxisDirection} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 
 const NOT_REPEATED = false;
 const REPEATED = true;
+const PAD_HELD = true;
+const PAD_NOT_HELD = false;
+const NO_VALUE = 0;
+const PARTIAL_VALUE = 0.5;
+const FULL_VALUE = 1;
+const PAD_0 = 0;
+const PAD_3 = 3;
 
 const PAD_CONNECTED: GamepadConnectedEvent = {type: "gamepadConnected", pad: 0, id: "pad", standardMapping: true};
 const PAD_BUTTON: GamepadButtonEvent = {type: "gamepadButton", pad: 0, button: GamepadButton.RightTrigger, pressed: true, value: 0.75};
@@ -330,6 +338,142 @@ describe("Input actions", () => {
     test("an action name the map lacks, or resolving before any map, throws instead of reading as never pressed", () => {
         expect(() => new Input().action("jump")).toThrow("Input has no InputMap to resolve the action \"jump\" from");
         expect(() => inputWith({jump: {keys: [Key.Space]}}).action("jmup")).toThrow("The InputMap has no action named \"jmup\"; add it to the input map (it has \"jump\")");
+    });
+});
+
+function actionTransitions(input: Input, action: InputAction): boolean[] {
+    return [input.actionPressed(action), input.actionHeld(action), input.actionReleased(action)];
+}
+
+function padFrame(input: Input, action: InputAction, held: boolean, value: number, ...events: InputEvent[]): void {
+    frame(input, ...events);
+    input.applyPadBindingState(action, held, value);
+}
+
+function claimBoth(input: Input): void {
+    input.claimKeyboard();
+    input.claimPointer();
+}
+
+describe("Input action values", () => {
+    test("a held key reads 1 and a released one 0", () => {
+        const input = inputWith({jump: {keys: [Key.Space]}});
+        const jump = input.action("jump");
+        expect(input.actionValue(jump)).toBe(NO_VALUE);
+        frame(input, keyDown(Key.Space));
+        expect(input.actionValue(jump)).toBe(FULL_VALUE);
+        frame(input, keyUp(Key.Space));
+        expect(input.actionValue(jump)).toBe(NO_VALUE);
+    });
+
+    test("a claimed keyboard or pointer contributes 0", () => {
+        const input = inputWith({fire: {keys: [Key.Space]}, aim: {buttons: [PointerButton.Right]}});
+        const fire = input.action("fire"), aim = input.action("aim");
+        frame(input, keyDown(Key.Space), pointerDown(PointerButton.Right, 1, 1));
+        input.claimKeyboard();
+        expect([input.actionValue(fire), input.actionValue(aim)]).toEqual([NO_VALUE, FULL_VALUE]);
+        frame(input);
+        input.claimPointer();
+        expect([input.actionValue(fire), input.actionValue(aim)]).toEqual([FULL_VALUE, NO_VALUE]);
+    });
+
+    test("the pad value reads under both claims, and a held key outranks it", () => {
+        const input = inputWith({fire: {keys: [Key.Space]}});
+        const fire = input.action("fire");
+        padFrame(input, fire, PAD_NOT_HELD, PARTIAL_VALUE);
+        expect(input.actionValue(fire)).toBe(PARTIAL_VALUE);
+        padFrame(input, fire, PAD_NOT_HELD, PARTIAL_VALUE, keyDown(Key.Space));
+        expect(input.actionValue(fire)).toBe(FULL_VALUE);
+        claimBoth(input);
+        expect(input.actionValue(fire)).toBe(PARTIAL_VALUE);
+    });
+});
+
+describe("Input pad binding state", () => {
+    test("a pad hold presses, holds and releases the action, each transition for one frame", () => {
+        const input = inputWith({jump: {gamepadButtons: [GamepadButton.South]}});
+        const jump = input.action("jump");
+        padFrame(input, jump, PAD_HELD, FULL_VALUE);
+        expect([...actionTransitions(input, jump), input.actionValue(jump)]).toEqual([true, true, false, FULL_VALUE]);
+        padFrame(input, jump, PAD_HELD, FULL_VALUE);
+        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
+        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
+        expect([...actionTransitions(input, jump), input.actionValue(jump)]).toEqual([false, false, true, NO_VALUE]);
+        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
+        expect(actionTransitions(input, jump)).toEqual([false, false, false]);
+    });
+
+    test("a pad hold answers with both devices claimed", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left], gamepadButtons: [GamepadButton.RightTrigger]}});
+        const fire = input.action("fire");
+        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyDown(Key.Space), pointerDown(PointerButton.Left, 1, 1));
+        claimBoth(input);
+        expect(actionTransitions(input, fire)).toEqual([true, true, false]);
+        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyUp(Key.Space), pointerUp(PointerButton.Left, 1, 1));
+        claimBoth(input);
+        expect(actionTransitions(input, fire)).toEqual([false, true, false]);
+        padFrame(input, fire, PAD_NOT_HELD, NO_VALUE);
+        claimBoth(input);
+        expect(actionTransitions(input, fire)).toEqual([false, false, true]);
+    });
+
+    test("with one device claimed, a pad hold still answers next to the other device", () => {
+        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left], gamepadButtons: [GamepadButton.South]}});
+        const fire = input.action("fire");
+        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyDown(Key.Space));
+        input.claimPointer();
+        expect(actionTransitions(input, fire)).toEqual([true, true, false]);
+        padFrame(input, fire, PAD_NOT_HELD, NO_VALUE);
+        input.claimKeyboard();
+        expect(actionTransitions(input, fire)).toEqual([false, false, true]);
+    });
+
+    test("a key and a pad holding one action press it once and release it when the last lets go", () => {
+        const input = inputWith({jump: {keys: [Key.Space], gamepadButtons: [GamepadButton.South]}});
+        const jump = input.action("jump");
+        padFrame(input, jump, PAD_HELD, FULL_VALUE, keyDown(Key.Space));
+        expect(actionTransitions(input, jump)).toEqual([true, true, false]);
+        padFrame(input, jump, PAD_HELD, FULL_VALUE, keyUp(Key.Space));
+        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
+        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
+        expect(actionTransitions(input, jump)).toEqual([false, false, true]);
+    });
+
+    test("a rebind keeps a held pad's state, so the next frame makes no second press; a new action starts released at 0", () => {
+        const input = inputWith({jump: {gamepadButtons: [GamepadButton.South]}});
+        const jump = input.action("jump");
+        padFrame(input, jump, PAD_HELD, FULL_VALUE);
+        input.useInputMap(inputMapOf({fire: {keys: [Key.F]}, jump: {gamepadButtons: [GamepadButton.South, GamepadButton.East]}}));
+        expect([input.actionHeld(jump), input.actionValue(jump)]).toEqual([true, FULL_VALUE]);
+        padFrame(input, jump, PAD_HELD, FULL_VALUE);
+        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
+        const fire = input.action("fire");
+        expect([input.actionHeld(fire), input.actionValue(fire)]).toEqual([false, NO_VALUE]);
+    });
+
+    test("compiled pad bindings are copies the evaluator reads by action index", () => {
+        const map = inputMapOf({jump: {gamepadButtons: [GamepadButton.South]}, steer: {gamepadAxes: [{axis: GamepadAxis.LeftX, direction: GamepadAxisDirection.Negative}]}});
+        const input = new Input();
+        input.useInputMap(map);
+        const jump = input.action("jump"), steer = input.action("steer");
+        map.actions[1].gamepadAxes[0].threshold = FULL_VALUE;
+        map.actions[0].gamepadButtons.push(GamepadButton.East);
+        expect(input.actionCount).toBe(2);
+        expect([input.actionGamepadButtons(jump), input.actionGamepadAxes(jump)]).toEqual([[GamepadButton.South], []]);
+        expect(input.actionGamepadAxes(steer)).toEqual([{axis: GamepadAxis.LeftX, direction: GamepadAxisDirection.Negative, threshold: DEFAULT_GAMEPAD_AXIS_THRESHOLD}]);
+    });
+});
+
+describe("Input.isActionEvent with pad events", () => {
+    test("matches a bound pad button on any pad, pressed or released, and any value of a bound axis", () => {
+        const input = inputWith({jump: {gamepadButtons: [GamepadButton.South]}, steer: {gamepadAxes: [{axis: GamepadAxis.LeftX, direction: GamepadAxisDirection.Negative}]}});
+        const jump = input.action("jump"), steer = input.action("steer");
+        const southDown: GamepadButtonEvent = {type: "gamepadButton", pad: PAD_3, button: GamepadButton.South, pressed: true, value: FULL_VALUE};
+        const steerRight: GamepadAxisEvent = {type: "gamepadAxis", pad: PAD_0, axis: GamepadAxis.LeftX, value: PARTIAL_VALUE};
+        expect([input.isActionEvent(southDown, jump), input.isActionEvent({...southDown, pad: PAD_0, pressed: false, value: NO_VALUE}, jump)]).toEqual([true, true]);
+        expect(input.isActionEvent({...southDown, button: GamepadButton.East}, jump)).toBe(false);
+        expect([input.isActionEvent(steerRight, steer), input.isActionEvent({...steerRight, axis: GamepadAxis.LeftY}, steer)]).toEqual([true, false]);
+        expect([input.isActionEvent(southDown, steer), input.isActionEvent(steerRight, jump), input.isActionEvent(PAD_CONNECTED, jump)]).toEqual([false, false, false]);
     });
 });
 

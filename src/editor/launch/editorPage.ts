@@ -304,6 +304,7 @@ class EditorStart {
             targetLabel: gameTargetLabelText(initialTarget),
             closeProject: () => location.assign(addressKeepingBackendOverride(location.pathname, location.search)),
             keyOfEvent: keyOf,
+            installGamepadInput,
             ...(launch.generate === undefined ? {} : {generate: launch.generate}),
             ...(launch.projectBuild === undefined ? {} : {projectBuild: launch.projectBuild}),
         });

@@ -1,7 +1,7 @@
 import {Resource} from "../core/resource";
 import {asFloat32Array} from "../math/types/vec";
 import type {Vec2} from "../math/types/vec";
-import type {GamepadAxis, GamepadStick} from "./gamepadAxis";
+import type {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import type {GamepadButton} from "./gamepadButton";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
 import {DEFAULT_STICK_DEADZONE_FRACTION, DEFAULT_TRIGGER_DEADZONE_FRACTION} from "./gamepadSettings";
@@ -109,6 +109,15 @@ export class Gamepads extends Resource {
             return stick[axis % AXES_PER_STICK];
         }
         return axialDeadzoned(this.rawAxis(pad, axis), this.stickDeadzone);
+    }
+
+    public directedAxis(pad: number, axis: GamepadAxis, direction: GamepadAxisDirection): number {
+        if (pad !== ANY_PAD) return Math.max(NEUTRAL, direction * this.axis(pad, axis));
+        let strongest = NEUTRAL;
+        for (let i = 0; i < this.pads.length; i++) {
+            if (this.pads[i]?.connected === true) strongest = Math.max(strongest, direction * this.axis(i, axis));
+        }
+        return strongest;
     }
 
     public rawAxis(pad: number, axis: GamepadAxis): number {

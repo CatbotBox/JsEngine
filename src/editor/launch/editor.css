@@ -2439,6 +2439,11 @@ button.primary {
     font-family: var(--mono);
 }
 
+.input-map-binding .input-map-threshold {
+    width: 4.5rem;
+    padding: 0 0.2rem;
+}
+
 .input-map-controls {
     display: flex;
     flex-wrap: wrap;
