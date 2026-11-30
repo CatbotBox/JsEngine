@@ -1,4 +1,5 @@
 import {Resource} from "../core";
+import type {Entity} from "../core";
 import type {UiPointerShape} from "./uiPointerShape";
 
 export interface UiScreenRect {
@@ -50,4 +51,12 @@ export class UiHost extends Resource {
     public pointerShape(shape: UiPointerShape): void {
         this._members.pointerShape?.(shape);
     }
+}
+
+export interface UiPointerShapeHook {
+    shapeAt(origin: Entity, x: number, y: number): UiPointerShape | undefined;
+}
+
+export class UiPointerShapeHooks extends Resource {
+    public splitters: UiPointerShapeHook | undefined;
 }

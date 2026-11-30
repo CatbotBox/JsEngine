@@ -43,6 +43,7 @@ const NO_OPEN_TEXT = -1;
 const NO_OPEN_FILL = -1;
 const NO_TINT = 0;
 const NO_OPACITY = 0;
+const SQUARE_CORNER_RADIUS = 0;
 
 function grownCapacity(capacity: number, required: number): number {
     let grown = capacity;
@@ -79,6 +80,7 @@ export class UiDrawList extends Resource {
     private _glyphCounts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _tints: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _opacities: Float64Array = new Float64Array(INITIAL_CAPACITY_COMMANDS);
+    private _cornerRadii: Float64Array = new Float64Array(INITIAL_CAPACITY_COMMANDS);
     private readonly _images: (SpriteImage | undefined)[] = [];
     private _geometry = new Float64Array(INITIAL_CAPACITY_COMMANDS * UI_DRAW_FLOATS);
     private _glyphs: Int32Array = new Int32Array(INITIAL_CAPACITY_GLYPHS);
@@ -132,6 +134,10 @@ export class UiDrawList extends Resource {
         return this._opacities;
     }
 
+    public get cornerRadii(): Float64Array {
+        return this._cornerRadii;
+    }
+
     public get images(): readonly (SpriteImage | undefined)[] {
         return this._images;
     }
@@ -174,21 +180,23 @@ export class UiDrawList extends Resource {
         this._clipBottom = Math.max(top, bottom);
     }
 
-    public fillRect(x: number, y: number, width: number, height: number, color: TextColor): void {
-        this.append(UI_DRAW_FILL, x, y, width, height, color);
+    public fillRect(x: number, y: number, width: number, height: number, color: TextColor, cornerRadius: number = SQUARE_CORNER_RADIUS): void {
+        const command = this.append(UI_DRAW_FILL, x, y, width, height, color);
+        this._cornerRadii[command] = cornerRadius;
     }
 
-    public border(x: number, y: number, width: number, height: number, style: UiBorderStyle, color: TextColor): void {
+    public border(x: number, y: number, width: number, height: number, style: UiBorderStyle, color: TextColor, cornerRadius: number = SQUARE_CORNER_RADIUS): void {
         const command = this.append(UI_DRAW_BORDER, x, y, width, height, color);
         this._borders[command] = BORDER_CODES[style];
+        this._cornerRadii[command] = cornerRadius;
     }
 
     public caret(x: number, y: number, color: TextColor): void {
         this.append(UI_DRAW_CARET, x, y, CARET_WIDTH_UNITS, TEXT_HEIGHT_UNITS, color);
     }
 
-    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number): void {
-        const command = this.append(UI_DRAW_IMAGE, x, y, imageWidthUnits(image.sizeX), imageHeightUnits(image.sizeY), TextColor.DEFAULT);
+    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number, widthUnits: number = imageWidthUnits(image.sizeX), heightUnits: number = imageHeightUnits(image.sizeY)): void {
+        const command = this.append(UI_DRAW_IMAGE, x, y, widthUnits, heightUnits, TextColor.DEFAULT);
         this._images[command] = image;
         this._tints[command] = tint;
         this._opacities[command] = opacity;
@@ -229,6 +237,7 @@ export class UiDrawList extends Resource {
         this._glyphCounts[command] = NO_GLYPHS;
         this._tints[command] = NO_TINT;
         this._opacities[command] = NO_OPACITY;
+        this._cornerRadii[command] = SQUARE_CORNER_RADIUS;
         this._images[command] = undefined;
         const base = command * UI_DRAW_FLOATS, geometry = this._geometry;
         geometry[base + UI_DRAW_X] = x;
@@ -254,6 +263,7 @@ export class UiDrawList extends Resource {
         this._glyphCounts = grownInt32(this._glyphCounts, capacity);
         this._tints = grownInt32(this._tints, capacity);
         this._opacities = grownFloat64(this._opacities, capacity);
+        this._cornerRadii = grownFloat64(this._cornerRadii, capacity);
         const geometry = new Float64Array(capacity * UI_DRAW_FLOATS);
         geometry.set(this._geometry);
         this._geometry = geometry;

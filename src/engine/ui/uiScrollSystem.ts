@@ -1,7 +1,6 @@
 import {NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
-import {scrollsVertically} from "./layout/flexStyle";
 import {clampScrollOffset, maxScrollOffset, pagedScrollOffset, SCROLLBAR_THICKNESS_UNITS, scrollPerThumbUnit, wheelScrollOffset} from "./layout/scrollbarGeometry";
 import {UiEvents} from "./uiEvents";
 import type {UiEvent} from "./uiEvents";
@@ -86,7 +85,7 @@ export class UiScrollSystem extends System {
     }
 
     private wheel(scroll: UiScroll, rect: Readonly<UiRect>, delta: number): boolean {
-        const vertical = scrollsVertically(scroll.axes);
+        const vertical = scroll.verticalScrollEnabled;
         const offset = vertical ? scroll.scrollY : scroll.scrollX;
         return scrollTo(scroll, vertical, wheelScrollOffset(offset, delta, scroll.wheelStepUnits, maxScrollAlong(scroll, rect, vertical)));
     }

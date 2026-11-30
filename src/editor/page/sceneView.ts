@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
+import {isWithinSubtrees, parentLookupOf, topmostKeys, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntityDetails, EditorFieldValue, EditorViewInfo} from "../editorProtocol";
 import {capturePointer, errorText, hasCommandModifier, readStorage, releasePointer, visualScaleOf, writeStorage} from "./dom";
 import {
@@ -27,7 +28,6 @@ import type {EditorTool} from "./editorTools";
 import {MAX_SELECTION_BOUNDS} from "./editorWorkspace";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {numberOfWire} from "./fieldValueText";
-import {isWithinSubtrees, parentLookupOf, topmostEntities, UNPARENT_TARGET} from "./hierarchyDrop";
 import {LatestOnly} from "./latestOnly";
 import {isAssetKind} from "./projectFiles";
 import {SceneOverlayInfo} from "./sceneOverlayInfo";
@@ -803,7 +803,7 @@ export class SceneView {
 
     private async prepareTargets(handle: Handle, key: string): Promise<TransformTarget[]> {
         const workspace = this.workspace;
-        const entities = topmostEntities(workspace.selection, parentLookupOf(workspace.links()));
+        const entities = topmostKeys(workspace.selection, parentLookupOf(workspace.links()));
         const needsRotation = handle.kind === "ring";
         const needsScale = handle.kind === "scaleAxis" || handle.kind === "scaleCenter";
         const targets: TransformTarget[] = [];

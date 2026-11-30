@@ -1,5 +1,6 @@
 import {Resource} from "../../engine/core";
 import type {Entity, World} from "../../engine/core";
+import type {RenderTarget} from "../../engine/rendering/renderCameraOverride";
 import type {PixelPresenter} from "./pixelPresenter";
 
 const MISSING_PRESENTER = "This world has no PixelPresenterResource: the host must insert one "
@@ -18,8 +19,7 @@ export class PixelPresenterResource extends Resource {
     }
 }
 
-export interface PixelRenderTarget {
-    readonly camera: Entity | undefined;
+export interface PixelRenderTarget extends RenderTarget {
     readonly presenter: PixelPresenter;
 }
 

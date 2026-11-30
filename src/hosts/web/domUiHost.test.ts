@@ -23,6 +23,6 @@ describe("DomUiHost caret placement", () => {
     });
 
     test("every pointer shape has a CSS cursor", () => {
-        expect(UI_POINTER_SHAPES.map(shape => CSS_CURSOR_OF_SHAPE[shape])).toEqual(["default", "text", "pointer", "nwse-resize"]);
+        expect(UI_POINTER_SHAPES.map(shape => CSS_CURSOR_OF_SHAPE[shape])).toEqual(["default", "text", "pointer", "nwse-resize", "col-resize", "row-resize"]);
     });
 });

@@ -1,7 +1,7 @@
-import {SPLITTER_THICKNESS_PX} from "./dockGeometry";
-import type {DockMinimums, DockSize} from "./dockGeometry";
-import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "./dockLayout";
-import type {DockLayout} from "./dockLayout";
+import type {DockSize} from "../../engine/ui/dock/dockGeometry";
+import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "../../engine/ui/dock/dockLayout";
+import type {DockLayout} from "../../engine/ui/dock/dockLayout";
+import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
 import {dockPanelKindOf, dockPanelTitle} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
@@ -27,15 +27,15 @@ export const MIN_SIDE_PANEL_WIDTH_PX = 140;
 export const MIN_PANEL_HEIGHT_PX = 90;
 export const MIN_VIEW_WIDTH_PX = 120;
 export const MIN_VIEW_HEIGHT_PX = 120;
-export const REFERENCE_DOCK_AREA: DockSize = {widthPx: 1600, heightPx: 860};
+export const REFERENCE_DOCK_AREA: DockSize = {width: 1600, height: 860};
 
-const SIDE_PANEL_MINIMUM: DockSize = {widthPx: MIN_SIDE_PANEL_WIDTH_PX, heightPx: MIN_PANEL_HEIGHT_PX};
-const VIEW_MINIMUM: DockSize = {widthPx: MIN_VIEW_WIDTH_PX, heightPx: MIN_VIEW_HEIGHT_PX};
+const SIDE_PANEL_MINIMUM: DockSize = {width: MIN_SIDE_PANEL_WIDTH_PX, height: MIN_PANEL_HEIGHT_PX};
+const VIEW_MINIMUM: DockSize = {width: MIN_VIEW_WIDTH_PX, height: MIN_VIEW_HEIGHT_PX};
 const SPLIT_VIEWS = 2;
 const WHOLE = 1;
 const HIERARCHY_COLUMN_SPLITTERS = 2;
 
-export const DOCK_PANEL_MINIMUMS: DockMinimums = {
+export const DOCK_PANEL_MINIMUMS: Readonly<Record<DockPanelKind, DockSize>> = {
     hierarchy: SIDE_PANEL_MINIMUM,
     inspector: SIDE_PANEL_MINIMUM,
     scene: VIEW_MINIMUM,
@@ -72,6 +72,10 @@ export function dockPanelTitleOf(panel: DockPanelId): string {
     return dockPanelTitle(panel, DOCK_PANEL_TITLES[dockPanelKindOf(panel)]);
 }
 
+export function dockPanelMinimumOf(panel: DockPanelId): DockSize {
+    return DOCK_PANEL_MINIMUMS[dockPanelKindOf(panel)];
+}
+
 export function dockPanelHomesOf(panel: DockPanelId): readonly DockViewHome[] {
     return DOCK_PANEL_HOMES[dockPanelKindOf(panel)];
 }
@@ -82,17 +86,17 @@ function shareOf(sizePx: number, availablePx: number): number {
 }
 
 function usableArea(area: DockSize): DockSize {
-    return area.widthPx > 0 && area.heightPx > 0 ? area : REFERENCE_DOCK_AREA;
+    return area.width > 0 && area.height > 0 ? area : REFERENCE_DOCK_AREA;
 }
 
-export function defaultDockLayout(area: DockSize = REFERENCE_DOCK_AREA): DockLayout {
-    const {widthPx, heightPx} = usableArea(area);
+export function defaultDockLayout(area: DockSize = REFERENCE_DOCK_AREA): DockLayout<DockPanelId> {
+    const {width: widthPx, height: heightPx} = usableArea(area);
     const inspectorShare = shareOf(INSPECTOR_WIDTH_PX, widthPx - SPLITTER_THICKNESS_PX);
     const leftWidthPx = (widthPx - SPLITTER_THICKNESS_PX) * (WHOLE - inspectorShare);
     const hierarchyShare = shareOf(HIERARCHY_WIDTH_PX, leftWidthPx - HIERARCHY_COLUMN_SPLITTERS * SPLITTER_THICKNESS_PX);
     const viewShare = (WHOLE - hierarchyShare) / SPLIT_VIEWS;
     const bottomShare = shareOf(BOTTOM_HEIGHT_PX, heightPx - SPLITTER_THICKNESS_PX);
-    const views = dockSplit("split-3", "row", [
+    const views = dockSplit<DockPanelId>("split-3", "row", [
         dockStack("stack-4", ["hierarchy"]),
         dockStack("stack-5", ["scene"]),
         dockStack("stack-6", ["game"]),

@@ -58,8 +58,8 @@ export function sceneGroupKey(entry: SceneEntry): string {
 export function sceneGroups(entries: readonly SceneEntry[], world: WorldScenes, roots: readonly EntityTreeNode[], startScene: string | null): SceneGroup[] {
     const byScene = new Map<number, EntityTreeNode[]>();
     for (const root of roots) {
-        let group = byScene.get(root.summary.sceneId);
-        if (group === undefined) byScene.set(root.summary.sceneId, group = []);
+        let group = byScene.get(root.item.sceneId);
+        if (group === undefined) byScene.set(root.item.sceneId, group = []);
         group.push(root);
     }
     const groups: SceneGroup[] = entries.map(entry => ({

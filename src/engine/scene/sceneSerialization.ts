@@ -621,7 +621,7 @@ function createDocumentEntities(
         prepared[index].filter(component => !component.planned.refersToEntities).map(instantiate),
     ));
 
-    // Second pass: entity-referencing components (Parent.setup adds Children to its target) need every entity to exist.
+    // Second pass: entity-referencing components (Parent.onAttached adds Children to its target) need every entity to exist.
     const references = referenceContext(document, entities, report, valueContext);
     prepared.forEach((components, index) => {
         const referring: Component[] = [];

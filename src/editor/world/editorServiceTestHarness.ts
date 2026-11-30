@@ -55,7 +55,7 @@ export class RenderProbeSystem extends System {
 type MessageListener = (event: {readonly data: unknown}) => void;
 
 export class MessagePipe {
-    public failingDeliveries = 0;
+    public failingResponses = 0;
     private readonly listeners: MessageListener[] = [];
 
     public listen(listener: MessageListener): void {
@@ -63,8 +63,8 @@ export class MessagePipe {
     }
 
     public deliver(message: unknown): void {
-        if (this.failingDeliveries > 0) {
-            this.failingDeliveries--;
+        if (this.failingResponses > 0 && !isEditorEventMessage(message)) {
+            this.failingResponses--;
             throw new Error("DataCloneError: simulated");
         }
         const data = structuredClone(message);

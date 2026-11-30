@@ -6,6 +6,7 @@ import {KEYBOARD_FOCUS, POINTER_FOCUS, UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {focusSettingsOf, TEXT_FIELD_FOCUS} from "./uiFocusability";
 import {UiFocusScope} from "./uiFocusScope";
+import {isBelowTrap, lowestInputRootSlot} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiPointerDowns} from "./uiPointerDowns";
@@ -28,6 +29,7 @@ export class UiFocusSystem extends System {
     private readonly _tabOrder = new UiTabOrder();
     private _observed: Entity = NULL_ENTITY;
     private _observedTreeVersion = NO_TREE_VERSION;
+    private _awaitedCreation: Entity = NULL_ENTITY;
     private _shown: Entity = NULL_ENTITY;
     private _shownVisible = false;
     private _revealPending = false;
@@ -50,6 +52,7 @@ export class UiFocusSystem extends System {
 
     override onEnable(): void {
         this._observed = NULL_ENTITY;
+        this._awaitedCreation = NULL_ENTITY;
         this._shown = NULL_ENTITY;
         this._shownVisible = false;
         this._revealPending = false;
@@ -72,11 +75,20 @@ export class UiFocusSystem extends System {
         if (focused === NULL_ENTITY) return;
         const treeVersion = tree?.version ?? NO_TREE_VERSION;
         if (focused !== this._observed) {
+            if (!this.entityManager.exists(focused) && focused !== this._awaitedCreation) {
+                this._awaitedCreation = focused;
+                return;
+            }
+            this._awaitedCreation = NULL_ENTITY;
             this._observed = focused;
             this._observedTreeVersion = treeVersion;
         }
         const leftTree = (tree?.indexOf(focused) ?? NOT_IN_TREE) === NOT_IN_TREE && treeVersion !== this._observedTreeVersion;
         if (leftTree || !this.canHoldFocus(focused)) focus.blur();
+    }
+
+    private awaitsCreation(focused: Entity): boolean {
+        return focused !== NULL_ENTITY && focused === this._awaitedCreation;
     }
 
     private canHoldFocus(entity: Entity): boolean {
@@ -114,8 +126,14 @@ export class UiFocusSystem extends System {
             if (event.type !== "keyDown" || !isTabTraversal(event)) continue;
             if (!gathered) this.gatherTabStops(tree);
             gathered = true;
-            const current = tree.indexOf(focus.focused);
-            const scope = current === NOT_IN_TREE ? this._tabOrder.topmostRootWithStops(tree) : this.scopeOf(tree, current);
+            const trap = focus.trap;
+            const focusedNode = tree.indexOf(focus.focused);
+            if (focusedNode === NOT_IN_TREE && focus.focused !== NULL_ENTITY) {
+                consumed = true;
+                continue;
+            }
+            const current = focusedNode === NOT_IN_TREE || isBelowTrap(tree, focusedNode, trap) ? NOT_IN_TREE : focusedNode;
+            const scope = current === NOT_IN_TREE ? this._tabOrder.topmostRootWithStops(tree, lowestInputRootSlot(tree, trap)) : this.scopeOf(tree, current);
             const next = scope === NO_TAB_STOP ? NO_TAB_STOP : this._tabOrder.next(tree, scope, current, event.shift);
             if (next === NO_TAB_STOP) continue;
             focus.focus(tree.entities[next], KEYBOARD_FOCUS);
@@ -150,7 +168,7 @@ export class UiFocusSystem extends System {
     private showFocus(focus: UiFocus, events: UiEvents): void {
         const focused = focus.focused, visible = focus.focusVisible;
         const unchanged = focused === this._shown && visible === this._shownVisible;
-        if (unchanged) return;
+        if (unchanged || this.awaitsCreation(focused)) return;
         const previous = this._shown;
         this.writeFocusBits(previous, NO_UI_STATE);
         this.writeFocusBits(focused, visible ? UI_STATE_FOCUSED | UI_STATE_FOCUS_VISIBLE : UI_STATE_FOCUSED);

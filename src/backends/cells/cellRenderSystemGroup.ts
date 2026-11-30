@@ -155,7 +155,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         const screenBuffer = grid.screenBuffer;
         if (components !== undefined) {
             screenBuffer.beginFrame(components, backgroundStyle);
-            this._targetCameras.lend(this.world, camera!);
+            this._targetCameras.lend(this.world, camera!, target.uiEnabled);
             this._walkCount++;
             super.onUpdate();
             presenter.present(screenBuffer.toCellFrame(), state.repaint);
