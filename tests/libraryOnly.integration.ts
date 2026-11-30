@@ -11,7 +11,7 @@ import {CELLS_WORLD_TEXT_PASSES} from "../src/backends/cells/2d";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalInput} from "../src/hosts/terminalInput";
 import {PROJECT_MANIFEST_FILE} from "../src/engine/project/projectManifest";
-import {Drift, startLibraryOnlyGame} from "../demo/libraryOnly/game";
+import {Drift, startLibraryOnlyGame} from "../demo/libraryOnly/scripts/game";
 
 const ROOT = resolve(__dirname, "..");
 const EXAMPLE_DIRECTORY = "demo/libraryOnly";

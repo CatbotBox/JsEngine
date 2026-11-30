@@ -3,9 +3,9 @@ import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
-import {SupersamplePresetKeys} from "../../supersamplePresetKeys";
-import {Demo3dConfig} from "../../config";
-import {INCLUDING_DISABLED} from "../../worldAccess";
+import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
+import {Demo3dConfig} from "../../scripts/config";
+import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 
 const CELLS_CONTROLS_PRIORITY = -20;
 
