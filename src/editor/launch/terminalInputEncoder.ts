@@ -192,6 +192,10 @@ export class TerminalInputEncoder implements InputEventSink {
                 return `${BRACKETED_PASTE_START}${event.text}${BRACKETED_PASTE_END}`;
             case "clipboard":
             case "composition":
+            case "gamepadConnected":
+            case "gamepadDisconnected":
+            case "gamepadButton":
+            case "gamepadAxis":
                 return NOTHING;
         }
     }

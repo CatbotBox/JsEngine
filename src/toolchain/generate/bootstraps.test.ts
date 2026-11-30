@@ -3,6 +3,8 @@ import {tmpdir} from "os";
 import {basename, dirname, join, resolve} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {editorWorkerMainFile, GENERATED_GAME_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
@@ -184,11 +186,24 @@ describe("mains generator host features", () => {
     const SLUG_PLACEHOLDER = "<slug>";
     const AUDIO_MANIFEST = {name: "Loud", resources: [{type: "AudioMixer", path: "assets/audio.asset.json"}]};
     const NETWORK_INSTALL = {entryPoint: "hosts/terminal", name: "installNetworkClient"};
+    const INPUT_MAP_FILE = "assets/input.asset.json";
+    const PAD_MANIFEST = {name: "Padded", resources: [{type: "InputMap", path: INPUT_MAP_FILE}]};
+    const PAD_BUTTONS: readonly string[] = ["South"];
+    const NO_PAD_BUTTONS: readonly string[] = [];
+    const GAMEPAD_FEATURE_NAME = "GAMEPAD_PAGE_FEATURE";
+    const GAMEPAD_ENTRY_POINT = "@jsengine/hosts/web/gamepad";
+    const GAMEPAD_IMPORT = `import {${GAMEPAD_FEATURE_NAME}} from "${GAMEPAD_ENTRY_POINT}";`;
+    const START_WORLD_PAGE_CALL = "startWorldPage(";
     const TERMINAL_TABLE: readonly HostFeatureMain[] = [
         {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
         {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
         {name: "unreachable", systemList: PHYSICS_SYSTEMS, terminal: {entryPoint: "hosts/terminal", name: "installPhysicsHost"}},
     ];
+
+    function padInputMapFiles(gamepadButtons: readonly string[]): FixtureFiles {
+        const actions = [{name: "jump", keys: ["Space"], chords: [], buttons: [], gamepadButtons, gamepadAxes: []}];
+        return {[INPUT_MAP_FILE]: JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "InputMap", fields: {actions}})};
+    }
 
     function mainsWith(table: readonly HostFeatureMain[]): ProjectGenerator {
         return {...MAINS_GENERATOR, generate: sources => mainsOf(sources, table)};
@@ -207,6 +222,35 @@ describe("mains generator host features", () => {
             expect(lines[installer + 1]).toBe(`    installPageHostCommands(world, page);`);
         }
         expect(sourceOf(output, TERMINAL_MAIN_FILE).includes("installPageHostCommands")).toBe(false);
+    });
+
+    test("a project whose InputMap binds a pad passes the gamepad feature to each web page main and to no other main", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        const pageFiles = RENDER_BACKEND_KINDS.map(webPageMainFile);
+        for (const file of pageFiles) {
+            const page = linesOf(output, file);
+            expectLine(page, GAMEPAD_IMPORT);
+            expect(page.filter(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith(", [GAMEPAD_PAGE_FEATURE]);")).length).toBe(1);
+        }
+        expect(output.sources.filter(source => !pageFiles.includes(source.file) && source.source.includes(GAMEPAD_FEATURE_NAME)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project whose InputMap binds no pad gets neither the gamepad import nor the feature", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(NO_PAD_BUTTONS));
+        expect(output.sources.filter(source => source.source.includes(GAMEPAD_FEATURE_NAME) || source.source.includes(GAMEPAD_ENTRY_POINT)).map(source => source.file)).toEqual([]);
+        for (const kind of RENDER_BACKEND_KINDS) {
+            expect(linesOf(output, webPageMainFile(kind)).some(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith("FromQuery);"))).toBe(true);
+        }
+    });
+
+    test("a project that reaches audio and pads passes both page features in table order", () => {
+        const manifest = {...PAD_MANIFEST, resources: [...AUDIO_MANIFEST.resources, ...PAD_MANIFEST.resources]};
+        const {folder, output} = generateFixture(MAINS_GENERATOR, manifest, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        const slug = basename(folder).toLowerCase();
+        const page = linesOf(output, webPageMainFile("pixels"));
+        expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
+        expectLine(page, GAMEPAD_IMPORT);
+        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Padded", pixelCanvasDisplayFromQuery, [webAudioPageFeature, GAMEPAD_PAGE_FEATURE]);`);
     });
 
     test("a project without host features generates the same mains as with no table, so only the header moved from v6", () => {

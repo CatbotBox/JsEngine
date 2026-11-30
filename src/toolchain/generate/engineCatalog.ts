@@ -38,6 +38,7 @@ import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
+import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
     readonly entryPoint: string;
@@ -71,9 +72,16 @@ export interface CatalogImageDecoder {
     readonly extensions: readonly string[];
 }
 
+export interface DataTypeRule {
+    readonly typeName: string;
+    readonly matches: (fields: unknown) => boolean;
+}
+
 export interface CatalogSystemList {
     readonly source: SourceExport;
     readonly broughtBy: readonly string[];
+    readonly broughtByClasses?: readonly string[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 export interface CatalogCodeExport {
@@ -89,6 +97,8 @@ interface SourceModule {
 interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
+    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 interface CodeExportRule {
@@ -144,6 +154,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/input", exports: input},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -316,6 +327,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: animation.TWEEN_UI_IMAGE_TINT_SYSTEMS,
         broughtBy: [animation.TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY],
     },
+    {
+        systems: input.GAMEPAD_SYSTEMS,
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
+        broughtByClasses: [input.Gamepads],
+        broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
@@ -431,9 +448,18 @@ function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
     return schema.name;
 }
 
+function engineClassNameOf(ctor: AnyCtor, listLabel: string): string {
+    sourceExportOf(ENGINE_SCHEMA_MODULES, ctor, `the class ${ctor.name}, which brings ${listLabel}`);
+    return ctor.name;
+}
+
 function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
-    return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const classes = rule.broughtByClasses ?? [];
+    const dataRules = rule.broughtByData ?? [];
+    const withClasses = classes.length === 0 ? list : {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
+    return dataRules.length === 0 ? withClasses : {...withClasses, broughtByData: dataRules};
 }
 
 const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();

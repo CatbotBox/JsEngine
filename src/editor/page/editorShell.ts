@@ -37,6 +37,7 @@ import {InspectorView} from "./inspectorView";
 import {MenuBar} from "./menuBar";
 import {closePopupMenu} from "./popupMenu";
 import {sceneAndPrefabPaths} from "./projectFiles";
+import type {GamepadInputInstaller} from "./projectSettingsTabs";
 import {ProjectSettingsWindow} from "./projectSettingsWindow";
 import {openBuildWindow} from "./buildWindow";
 import type {BuildWindow} from "./buildWindow";
@@ -106,6 +107,7 @@ export interface EditorShellOptions {
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly projectBuild?: ProjectBuildServices;
     readonly keyOfEvent?: (event: KeyboardEvent) => Key | undefined;
+    readonly installGamepadInput?: GamepadInputInstaller;
 }
 
 interface ShellLayout {
@@ -729,6 +731,7 @@ class EditorShellImplementation implements EditorShell {
             },
             typeNames: () => [...workspace.schemas.keys(), ...workspace.resourceSchemas.keys()].sort((a, b) => a.localeCompare(b)),
             ...(this.options.keyOfEvent === undefined ? {} : {keyOfEvent: this.options.keyOfEvent}),
+            ...(this.options.installGamepadInput === undefined ? {} : {installGamepadInput: this.options.installGamepadInput}),
             onFilesChanged: listener => workspace.session.files.onChange(listener),
         }, () => {
             this.projectSettings = undefined;
