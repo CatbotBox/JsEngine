@@ -3,8 +3,8 @@ import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import type {ShaderSource} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../config";
-import type {SurfaceShaderChoice} from "../../config";
+import {Demo3dConfig} from "../../scripts/config";
+import type {SurfaceShaderChoice} from "../../scripts/config";
 
 const FIRST_CHOICE = 0;
 const NEXT_CHOICE_STEP = 1;

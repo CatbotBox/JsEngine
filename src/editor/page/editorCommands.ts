@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorComponentDetails} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
 import type {DataAssetsView} from "./dataAssetsView";
@@ -14,7 +15,6 @@ import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "./gameViewOptions";
 import type {GameViewOption} from "./gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
 import type {ImageFieldTarget} from "./imageExtraction";
-import {UNPARENT_TARGET} from "./hierarchyDrop";
 import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
 import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";

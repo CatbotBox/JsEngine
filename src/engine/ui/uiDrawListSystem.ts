@@ -154,8 +154,8 @@ export class UiDrawListSystem extends System {
         const box = this._boxes[node], stateBits = this._stateBits[node];
         if (box !== undefined) {
             const background = uiBoxBackground(box, stateBits);
-            if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background);
-            if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits));
+            if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background, box.cornerRadius);
+            if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits), box.cornerRadius);
         }
         const scroll = this._scrolls[node];
         if (scroll !== undefined) emitScrollbars(list, scroll);
@@ -164,11 +164,11 @@ export class UiDrawListSystem extends System {
         const content = this._content.measure(x, y, width, height, this._layouts[node], box);
         list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
         if (image?.image !== undefined) list.image(content.left, content.top, image.image, image.tint, image.opacity);
-        if (text !== undefined) emitText(list, text, content);
         const drawers = this._drawers;
         for (let i = 0; i < drawers.length; i++) {
             if (drawers[i].hasContent(node)) drawers[i].emit(list, node, stateBits, content);
         }
+        if (text !== undefined) emitText(list, text, content);
     }
 
     private hasDrawnContent(node: number): boolean {

@@ -1,0 +1,38 @@
+import {System, Unchanged} from "../core";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {UiNumberField} from "./uiNumberField";
+import {editsUncommittedText} from "./uiNumberFieldText";
+import {formattedNumber} from "./uiNumberValue";
+import {UI_NUMBER_FIELD_TEXT_PRIORITY} from "./uiSystemPriorities";
+import {UiTextField} from "./uiTextField";
+import {UiTextFieldState} from "./uiTextFieldState";
+
+const INCLUDE_DISABLED = true;
+
+export class UiNumberFieldTextSystem extends System {
+    private readonly _fields = this.createEntityQuery([UiNumberField, UiTextField, UiTextFieldState]);
+
+    override systemGroup() {
+        return RenderingSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_NUMBER_FIELD_TEXT_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._fields);
+    }
+
+    onUpdate() {
+        const filter = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
+        this._fields.stream({read: {field: UiNumberField, state: UiTextFieldState}, write: {textField: UiTextField}}, filter)
+            .consume(({field, state, textField}) => {
+                if (editsUncommittedText(textField, state)) return Unchanged;
+                const text = formattedNumber(field.value, field.decimals);
+                if (textField.text === text) return Unchanged;
+                textField.text = text;
+                return undefined;
+            });
+    }
+}

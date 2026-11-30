@@ -441,7 +441,7 @@ describe("world worker protocol", () => {
         expect(isWorldToPageMessage({type: "textInputState", caretRect: {...caretRect, x: Number.NaN}})).toBe(false);
         expect(isWorldToPageMessage({type: "textInputState", caretRect: {...caretRect, width: -1}})).toBe(false);
         expect(isWorldToPageMessage({type: "textInputState", caretRect: {x: 0, y: 0, width: 1}})).toBe(false);
-        expect(["default", "text", "pointer", "resize"].every(shape => isWorldToPageMessage({type: "pointerShape", shape}))).toBe(true);
+        expect(["default", "text", "pointer", "resize", "columnResize", "rowResize"].every(shape => isWorldToPageMessage({type: "pointerShape", shape}))).toBe(true);
         expect(isWorldToPageMessage({type: "pointerShape", shape: "crosshair"})).toBe(false);
         expect(isWorldToPageMessage({type: "pointerShape"})).toBe(false);
         expect(isPageToWorldMessage({type: "clipboardText", text: "copied"})).toBe(false);

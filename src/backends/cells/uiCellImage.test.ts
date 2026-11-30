@@ -8,7 +8,13 @@ import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
 import {UiBox} from "../../engine/ui/uiBox";
+import type {UiContentBox} from "../../engine/ui/uiContentBox";
+import {UiContentDrawers} from "../../engine/ui/uiContentDrawers";
+import type {UiContentDrawer} from "../../engine/ui/uiContentDrawers";
+import type {UiDrawList} from "../../engine/ui/uiDrawList";
 import {UiImage} from "../../engine/ui/uiImage";
+import {NOT_IN_TREE} from "../../engine/ui/uiTreeIndex";
+import type {UiTreeIndex} from "../../engine/ui/uiTreeIndex";
 import {UiLayout} from "../../engine/ui/uiLayout";
 import {UiOffset} from "../../engine/ui/uiOffset";
 import {UiSize} from "../../engine/ui/uiSize";
@@ -43,6 +49,8 @@ const HALF_CELL_CLIP_HEIGHT = 0.5;
 const TOP_ANCHOR = 0;
 const BOTTOM_ANCHOR = 1;
 const HALF_CELL_TOP_ROW = ROWS - 2;
+const STRETCHED_COLUMNS = 6;
+const STRETCHED_ROWS = 3;
 
 interface CrossPlacement {
     readonly uiAnchorY: number;
@@ -128,6 +136,34 @@ function offset(x: number, y: number): UiOffset {
 function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
     entityManager.addComponent(parent, new Children(...children));
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
+}
+
+function fixedSize(width: number, height: number): UiSize {
+    return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
+}
+
+class StretchedCrossDrawer implements UiContentDrawer {
+    private readonly _cross = cross();
+    private _node = NOT_IN_TREE;
+
+    public constructor(private readonly _entity: Entity) {
+    }
+
+    public changedSince(): boolean {
+        return true;
+    }
+
+    public gather(index: UiTreeIndex): void {
+        this._node = index.indexOf(this._entity);
+    }
+
+    public hasContent(node: number): boolean {
+        return node === this._node;
+    }
+
+    public emit(list: UiDrawList, _node: number, _stateBits: number, content: UiContentBox): void {
+        list.image(content.left, content.top, this._cross, WHITE_RGB, 1, content.width, content.height);
+    }
 }
 
 function spriteSettings(halfBlock: boolean): SpriteCellPassSettings {
@@ -289,5 +325,16 @@ describe("UiCellPassSystem images", () => {
             [IMAGE_X + 2, IMAGE_Y, rgbCell(AVERAGED_HALF_OPAQUE_TINT_RGB)],
             [IMAGE_X + 1, IMAGE_Y + 1, rgbCell(AVERAGED_HALF_OPAQUE_TINT_RGB)],
         ]);
+    });
+
+    test("cells draws an image one sprite pixel per column and half row, so an explicit width and height never resize it", () => {
+        const stretched = render(em => {
+            const entity = em.createEntity("stretched", [offset(IMAGE_X, IMAGE_Y), fixedSize(STRETCHED_COLUMNS, STRETCHED_ROWS)]);
+            em.world.resources.getOrCreate(UiContentDrawers).add(new StretchedCrossDrawer(entity));
+        });
+        const plain = render(em => {
+            em.createEntity("cross", [uiImage(cross(), WHITE_RGB, 1), offset(IMAGE_X, IMAGE_Y)]);
+        });
+        expect(litCells(stretched)).toEqual(litCells(plain));
     });
 });
