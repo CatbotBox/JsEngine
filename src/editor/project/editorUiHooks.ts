@@ -51,6 +51,10 @@ export const SCENE_VIEWS_HOOK = "data-scene-views";
 export const SCENE_VIEWS_SEPARATOR = " ";
 export const SCENE_INFO_SOURCE_HOOK = "data-scene-info-source";
 export const SCENE_BOUNDS_HOOK = "data-scene-bounds";
+export const AUDIO_COUNTS_HOOK = "data-audio-counts";
+export const AUDIO_CLIP_PANE_HOOK = "data-audio-clip-pane";
+export const AUDIO_PREVIEW_HOOK = "data-audio-preview";
+export const AUDIO_PRELOAD_HOOK = "data-audio-preload";
 
 export type EditorMenuId = "file" | "edit" | "assets" | "entity" | "window" | "help";
 export type DropdownId = "snapSteps" | "gameTarget" | "gameViewAspect";
@@ -65,6 +69,15 @@ export type DataAssetsAction = "save" | "revert" | "refresh";
 export type FieldInputKind = "number" | "textLines";
 export type StartAction = "open" | "sample";
 export type StartMessageAction = "createProject" | "retry" | "back";
+export type AudioPreviewState = "idle" | "loading" | "playing" | "failed";
+
+export interface AudioCounts {
+    readonly plays: number;
+    readonly suspends: number;
+    readonly resumes: number;
+    readonly stopAlls: number;
+    readonly liveVoices: number;
+}
 
 export const MAIN_DOCK_WINDOW = "main";
 export const EDITOR_MENU_IDS: readonly EditorMenuId[] = ["file", "edit", "assets", "entity", "window", "help"];

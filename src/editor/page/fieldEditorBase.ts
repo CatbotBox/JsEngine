@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import type {AudioClipPreview} from "./audioClipPreview";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorEntitySummary, EditorFieldDescription, EditorFieldValue} from "../editorProtocol";
 import {capturePointer, createElement} from "./dom";
@@ -21,6 +22,7 @@ export interface DraggedAsset {
 
 export interface FieldEditorServices {
     readonly rotations: RotationEulerCache;
+    readonly audioClipPreview?: AudioClipPreview;
 
     entityChoices(): readonly EditorEntitySummary[];
 

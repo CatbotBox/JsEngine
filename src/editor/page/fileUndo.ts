@@ -89,9 +89,13 @@ export function relocatedSnapshot(snapshot: FileTreeSnapshot, path: string): Fil
     };
 }
 
+function bytesOf(contents: string | Uint8Array): Uint8Array {
+    return typeof contents === "string" ? new TextEncoder().encode(contents) : contents;
+}
+
 export function newFileSnapshot(path: string, contents: string | Uint8Array): FileTreeSnapshot {
     const normalized = normalizeProjectPath(path);
-    return {path: normalized, directories: [], files: [{path: normalized, contents: typeof contents === "string" ? new TextEncoder().encode(contents) : contents}]};
+    return {path: normalized, directories: [], files: [{path: normalized, contents: bytesOf(contents)}]};
 }
 
 export function newFolderSnapshot(path: string): FileTreeSnapshot {
@@ -165,6 +169,28 @@ export class FileMoveCommand implements UndoCommand {
     public async redo(context: UndoContext): Promise<void> {
         for (const move of this.moves) await context.files.rename(move.from, move.to);
     }
+}
+
+export class FileContentsCommand implements UndoCommand {
+    public constructor(public readonly label: string, private readonly path: string, private readonly before: Uint8Array, private readonly after: Uint8Array) {
+    }
+
+    public undo(context: UndoContext): Promise<void> {
+        return context.files.write(this.path, this.before);
+    }
+
+    public redo(context: UndoContext): Promise<void> {
+        return context.files.write(this.path, this.after);
+    }
+}
+
+export async function writeFileForUndo(files: ProjectFileOperations, label: string, path: string, contents: string | Uint8Array): Promise<UndoCommand> {
+    const normalized = normalizeProjectPath(path);
+    const existed = (await files.list()).some(entry => entry.kind === "file" && normalizeProjectPath(entry.path) === normalized);
+    const before = existed ? (await files.read(normalized)).slice() : undefined;
+    const after = bytesOf(contents);
+    await files.write(normalized, after);
+    return before === undefined ? new FileExistenceCommand(label, [newFileSnapshot(normalized, after)], true) : new FileContentsCommand(label, normalized, before, after);
 }
 
 export class FileExistenceCommand implements UndoCommand {

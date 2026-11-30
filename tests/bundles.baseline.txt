@@ -4078,7 +4078,7 @@ demo/swarm web gpu worker: 359 modules, 440100 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 245 modules, 298589 bytes minified
+demo/audio terminal cells main: 246 modules, 299252 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4142,6 +4142,7 @@ demo/audio terminal cells main: 245 modules, 298589 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -4335,7 +4336,7 @@ demo/audio web all bootstrap: 10 modules, 4847 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells page: 28 modules, 41734 bytes minified
+demo/audio web cells page: 28 modules, 41703 bytes minified
   demo/audio/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -4364,7 +4365,7 @@ demo/audio web cells page: 28 modules, 41734 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 242 modules, 292372 bytes minified
+demo/audio web cells worker: 243 modules, 293035 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4429,6 +4430,7 @@ demo/audio web cells worker: 242 modules, 292372 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -4607,7 +4609,7 @@ demo/audio web cells worker: 242 modules, 292372 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels page: 26 modules, 33844 bytes minified
+demo/audio web pixels page: 26 modules, 33813 bytes minified
   demo/audio/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -4634,7 +4636,7 @@ demo/audio web pixels page: 26 modules, 33844 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 245 modules, 291993 bytes minified
+demo/audio web pixels worker: 246 modules, 292656 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -4701,6 +4703,7 @@ demo/audio web pixels worker: 245 modules, 291993 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -4880,7 +4883,7 @@ demo/audio web pixels worker: 245 modules, 291993 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu page: 26 modules, 33358 bytes minified
+demo/audio web gpu page: 26 modules, 33327 bytes minified
   demo/audio/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -4907,7 +4910,7 @@ demo/audio web gpu page: 26 modules, 33358 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 275 modules, 343172 bytes minified
+demo/audio web gpu worker: 276 modules, 343835 bytes minified
   demo/audio/audioDemo.ts
   demo/audio/components.ts
   demo/audio/generated/game.ts
@@ -5000,6 +5003,7 @@ demo/audio web gpu worker: 275 modules, 343172 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts

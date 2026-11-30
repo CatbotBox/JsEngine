@@ -6,16 +6,19 @@ import type {WebAudioContext} from "./webAudioPlayer";
 
 export type WebAudioContextFactory = () => WebAudioContext | undefined;
 
-const NO_AUDIO_MESSAGE = "This browser has no Web Audio (AudioContext); the game stays silent";
+export interface WebAudioPageFeature extends PageHostFeature {
+    readonly player: WebAudioPlayer | undefined;
 
-function nothingToUninstall(): void {
+    unlock(): void;
 }
+
+const NO_AUDIO_MESSAGE = "This browser has no Web Audio (AudioContext); the game stays silent";
 
 export function createBrowserAudioContext(): WebAudioContext | undefined {
     return typeof AudioContext === "undefined" ? undefined : new AudioContext();
 }
 
-export function createWebAudioPageFeature(createContext: WebAudioContextFactory): PageHostFeature {
+export function createWebAudioPageFeature(createContext: WebAudioContextFactory): WebAudioPageFeature {
     let player: WebAudioPlayer | undefined;
     let unavailable = false;
     const playerOrUndefined = (): WebAudioPlayer | undefined => {
@@ -29,15 +32,16 @@ export function createWebAudioPageFeature(createContext: WebAudioContextFactory)
         return player = new WebAudioPlayer(context);
     };
     return {
+        get player(): WebAudioPlayer | undefined {
+            return player;
+        },
         unlock: () => playerOrUndefined()?.resume(),
         install: (context: PageHostContext) => {
-            const installed = playerOrUndefined();
-            if (installed === undefined) return nothingToUninstall;
-            const unhandle = hostCommandRouterOf(context.page).handle(AUDIO_CHANNEL_NAME, reader => installed.play(reader));
+            const unhandle = hostCommandRouterOf(context.page).handle(AUDIO_CHANNEL_NAME, reader => playerOrUndefined()?.play(reader));
             return () => {
                 unhandle();
-                installed.close();
-                if (player === installed) player = undefined;
+                player?.close();
+                player = undefined;
             };
         },
     };

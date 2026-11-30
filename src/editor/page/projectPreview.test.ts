@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {serializeAudioClipSidecar} from "../../engine/audio/audioClipSidecar";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorClient} from "./editorClient";
 import type {EditorEventSource, EditorSession} from "./editorSession";
@@ -12,6 +13,11 @@ const NO_START_SCENE = null;
 const IMAGE_CLASS_NAME = "project-preview-image";
 const FACTS_CLASS_NAME = "project-preview-facts";
 const MAX_SETTLE_TURNS = 20;
+const CLIP_PANE_CLASS_NAME = "audio-clip-pane";
+const CLIP_PATH = "sounds/hum.wav";
+const CLIP_SIDECAR_PATH = "sounds/hum.wav.clip.json";
+const UNMEASURED_DURATION_TEXT = "Duration: play the clip to measure it";
+const NO_MTIME_MS = 1;
 const PATTERN_FILE_TEXT = JSON.stringify({format: "jsengine-sprite-pattern", version: 1, rows: ["#.", "##"], palette: [{char: "#", rgb: "#00ff00"}]});
 const CUBE_OBJ = [
     "v -1 -1 -1", "v 1 -1 -1", "v 1 1 -1", "v -1 1 -1", "v -1 -1 1", "v 1 -1 1", "v 1 1 1", "v -1 1 1",
@@ -22,6 +28,8 @@ const POINTS_ONLY_OBJ = "v 0 0 0\nv 1 0 0";
 interface FakeElement {
     readonly tagName: string;
     className: string;
+    checked?: boolean;
+    disabled?: boolean;
     textContent: string | null;
     title: string;
     width: number;
@@ -86,7 +94,8 @@ function previewOf(contents: ReadonlyMap<string, Uint8Array>): {preview: Project
         if (bytes === undefined) throw new Error(`missing ${path}`);
         return bytes;
     };
-    const files = {read, readText: async (path: string) => new TextDecoder().decode(await read(path))} as unknown as ProjectFileSystem;
+    const list = async (): Promise<ProjectEntry[]> => [...contents].map(([path, bytes]) => ({path, kind: "file", size: bytes.length, mtimeMs: NO_MTIME_MS}));
+    const files = {list, read, readText: async (path: string) => new TextDecoder().decode(await read(path))} as unknown as ProjectFileSystem;
     const events: EditorEventSource = {onEvent: () => () => undefined};
     const client = {request: () => new Promise(() => undefined), close: () => undefined} as unknown as EditorClient;
     const session: EditorSession = {client, events, files, project: {name: PROJECT_NAME, startScene: NO_START_SCENE}};
@@ -144,6 +153,18 @@ describe("project file preview", () => {
         expect(element.children.some(child => child.tagName === "pre")).toBe(false);
         const meshFacts = facts(element);
         expect([meshFacts.get("Triangles"), meshFacts.get("Bounds")]).toEqual(["12", "2 × 2 × 2"]);
+    });
+
+    test("an audio clip shows a clip pane with a preview button, its duration once measured and its Preload setting from the sidecar", async () => {
+        const {preview, element} = previewOf(new Map([[CLIP_PATH, new Uint8Array([1])], [CLIP_SIDECAR_PATH, new TextEncoder().encode(serializeAudioClipSidecar({preload: false}))]]));
+        preview.show(fileEntry(CLIP_PATH, 1));
+        await settled(element);
+        const pane = element.children.find(child => child.className === CLIP_PANE_CLASS_NAME);
+        const [row, label] = pane?.children ?? [];
+        const checkbox = label?.children[0];
+        for (let turn = 0; turn < MAX_SETTLE_TURNS && checkbox?.disabled === true; turn++) await new Promise(resolve => setTimeout(resolve, 0));
+        expect([facts(element).get("Kind"), row?.children[0].tagName, row?.children[1].textContent]).toEqual(["Audio Clip", "button", UNMEASURED_DURATION_TEXT]);
+        expect([checkbox?.tagName, checkbox?.checked, checkbox?.disabled]).toEqual(["input", false, false]);
     });
 
     test("a mesh with no triangles says so, and one past the size limit is not read", async () => {

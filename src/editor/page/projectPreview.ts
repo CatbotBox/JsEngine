@@ -1,5 +1,6 @@
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {AudioClipPane} from "./audioClipPane";
 import {groupOutline, outlineCode} from "./codeOutline";
 import type {OutlineGroup, OutlineSymbol} from "./codeOutline";
 import {createElement, errorText} from "./dom";
@@ -16,6 +17,7 @@ type Fact = readonly [label: string, value: string];
 interface PreviewContent {
     readonly facts: readonly Fact[];
     readonly body: readonly Node[];
+    readonly clipPane?: AudioClipPane;
 }
 
 export const EXTERNAL_EDITOR_UNAVAILABLE_TEXT = "Opening files in an external editor needs the desktop app or the dev server";
@@ -60,6 +62,7 @@ export class ProjectFilePreview {
     private shown: ProjectEntry | undefined;
     private displayedPath: string | undefined;
     private generation = 0;
+    private clipPane: AudioClipPane | undefined;
 
     public constructor(document: Document, private readonly workspace: EditorWorkspace) {
         this.element = createElement(document, "aside", "project-preview");
@@ -67,6 +70,8 @@ export class ProjectFilePreview {
         workspace.on("schemas", () => {
             if (this.shown !== undefined && projectFileKind(this.shown.path) === "code") this.refresh();
         });
+        workspace.on("files", () => void this.clipPane?.readPreload());
+        workspace.clipPreview.onChange(() => this.clipPane?.showDuration());
         this.clear();
     }
 
@@ -85,6 +90,7 @@ export class ProjectFilePreview {
         this.generation++;
         this.shown = undefined;
         this.displayedPath = undefined;
+        this.clipPane = undefined;
         this.element.replaceChildren(createElement(this.element.ownerDocument, "p", "project-preview-empty", EMPTY_PANE_TEXT));
     }
 
@@ -110,6 +116,7 @@ export class ProjectFilePreview {
             content = {facts: [], body: [createElement(document, "p", "project-preview-error", errorText(error))]};
         }
         if (generation !== this.generation) return;
+        this.clipPane = content.clipPane;
         const facts: Fact[] = [["Kind", PROJECT_FILE_KIND_TITLES[kind]], ["Size", formatFileSize(entry.size)]];
         if (entry.mtimeMs !== UNKNOWN_MTIME_MS) facts.push(["Modified", new Date(entry.mtimeMs).toLocaleString()]);
         facts.push(...content.facts);
@@ -161,6 +168,10 @@ export class ProjectFilePreview {
                 if (entry.size > MAX_OUTLINE_BYTES) return {facts: [], body: [createElement(document, "p", "project-preview-empty", tooLargeText(MAX_OUTLINE_BYTES))]};
                 const groups = groupOutline(outlineCode(await files.readText(entry.path)));
                 return {facts: [], body: groups.length === 0 ? [createElement(document, "p", "project-preview-empty", NO_OUTLINE_TEXT)] : groups.map(group => this.outlineGroup(document, group))};
+            }
+            case "audio": {
+                const clipPane = new AudioClipPane(document, this.workspace, entry.path);
+                return {facts: [], body: [clipPane.element], clipPane};
             }
             case "scene":
             case "prefab": {

@@ -9,8 +9,9 @@ export const AUDIO_CLIP_SIDECAR_VERSION = 1;
 export const AUDIO_CLIP_SIDECAR_SUFFIX = ".clip.json";
 export const AUDIO_CLIP_SIDECAR_MIGRATIONS: DocumentMigrations = {currentVersion: AUDIO_CLIP_SIDECAR_VERSION, steps: []};
 
+export const AUDIO_CLIP_PRELOADS_WITHOUT_SIDECAR = true;
+
 const PRELOAD_KEY = "preload";
-const PRELOADED_WITHOUT_SIDECAR = true;
 const FILE_TEXT_INDENT_SPACES = 2;
 const FILE_TEXT_END = "\n";
 
@@ -59,7 +60,11 @@ export function audioClipSidecarText(document: SceneJsonObject): string {
     return JSON.stringify(document, null, FILE_TEXT_INDENT_SPACES) + FILE_TEXT_END;
 }
 
+export function serializeAudioClipSidecar(sidecar: AudioClipSidecar): string {
+    return audioClipSidecarText({format: AUDIO_CLIP_SIDECAR_FORMAT, version: AUDIO_CLIP_SIDECAR_VERSION, [PRELOAD_KEY]: sidecar.preload});
+}
+
 export function audioClipPreloadsByDefault(clipPath: string, files: FileSource): boolean {
     const sidecar = audioClipSidecarPathOf(clipPath);
-    return files.exists(sidecar) ? parseAudioClipSidecar(files.readText(sidecar), sidecar).preload : PRELOADED_WITHOUT_SIDECAR;
+    return files.exists(sidecar) ? parseAudioClipSidecar(files.readText(sidecar), sidecar).preload : AUDIO_CLIP_PRELOADS_WITHOUT_SIDECAR;
 }

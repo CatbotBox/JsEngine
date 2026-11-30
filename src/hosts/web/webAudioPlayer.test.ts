@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
 import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
-import {audioBatch, audioRecord, capturedConsole, FakeAudioContext, settled, TEST_CURRENT_TIME_SECONDS} from "./webAudioFakes";
-import type {FakeGainNode, FakeSourceNode} from "./webAudioFakes";
+import {audioBatch, audioRecord, capturedConsole, FakeAudioContext, settled, TEST_CURRENT_TIME_SECONDS} from "../../engine/testing/webAudioFakes";
+import type {FakeGainNode, FakeSourceNode} from "../../engine/testing/webAudioFakes";
 import {PARAM_SMOOTHING_SECONDS, WebAudioPlayer} from "./webAudioPlayer";
 
 const CLIP = 1;

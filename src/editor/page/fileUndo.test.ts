@@ -13,6 +13,7 @@ import {
     restoreFileTree,
     topmostPaths,
     treeSizeBytes,
+    writeFileForUndo,
 } from "./fileUndo";
 import type {ProjectFileOperations} from "./fileUndo";
 import {EntityRefs, UndoStack} from "./undoStack";
@@ -214,6 +215,27 @@ describe("file operation undo", () => {
         }
         expect(failure).toBeInstanceOf(FileRestoreConflictError);
         expect(files.text("art/a.png")).toBe("replacement");
+    });
+});
+
+describe("undoable file writes", () => {
+    test("overwriting a file undoes to its previous contents and redoes to the written ones", async () => {
+        stack.push(await writeFileForUndo(files, "Edit a.png", "art/a.png", "edited"));
+        expect(files.text("art/a.png")).toBe("edited");
+        await stack.undo();
+        expect(files.text("art/a.png")).toBe("A");
+        await stack.redo();
+        expect(files.text("art/a.png")).toBe("edited");
+        expect(files.log).toEqual(["write art/a.png", "write art/a.png", "write art/a.png"]);
+    });
+
+    test("writing a new file undoes by removing it and redoes by writing it again", async () => {
+        stack.push(await writeFileForUndo(files, "Create c.png", "./art/c.png", "C"));
+        expect(files.text("art/c.png")).toBe("C");
+        await stack.undo();
+        expect(files.files.has("art/c.png")).toBe(false);
+        await stack.redo();
+        expect(files.text("art/c.png")).toBe("C");
     });
 });
 

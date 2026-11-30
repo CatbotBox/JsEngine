@@ -143,10 +143,13 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
                 get canUndo() { return workspace.undoLabel !== undefined; },
                 canRedo: false,
             },
-            session: {files: {
-                get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
-                get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
-            }},
+            session: {
+                files: {
+                    get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
+                    get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
+                },
+                audio: {unlock: () => calls.push("unlockAudio")},
+            },
             get gameViewOptions() { return workspace.gameViewOptions; },
             setGameViewOption: (choice: GameViewOptionChoice) => workspace.gameViewOptions = withGameViewOption(workspace.gameViewOptions, choice),
             dataAssetTypeNames: () => ["SwarmTuning"],
@@ -418,6 +421,18 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.handleRotation.stateAlone().reason).toBe(HANDLE_ROTATION_MOVE_ONLY_REASON);
         editor.workspace.tool = "move";
         expect(editor.commands.tools.handleRotation.stateAlone().enabled).toBe(true);
+    });
+
+    test("Play and Pause unlock the session's audio only when they start the game running", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        editor.workspace.mode = "play";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        editor.workspace.mode = "paused";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["unlockAudio", "setMode play", "setMode paused", "unlockAudio", "setMode play", "setMode edit"]);
     });
 
     test("Snap toggles snapping on and off", () => {
