@@ -285,7 +285,17 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     return {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
 }
 
-export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);
+const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+
+export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
+    const list = catalogSystemList(rule);
+    catalogSystemListsBySystems.set(rule.systems, list);
+    return list;
+});
+
+export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
+    return catalogSystemListsBySystems.get(systems);
+}
 
 export const BACKEND_SCHEMA_CATALOG: readonly CatalogSchema[] = EVERY_BACKEND_SCHEMA.map(entry => catalogSchemaOnce(BACKEND_SCHEMA_MODULES, entry, NAMED_BY_CODE));
 

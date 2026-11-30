@@ -8,15 +8,32 @@ import {projectSlug} from "./projectLayout";
 import {REPO_ROOT, repoRelative} from "./repoPaths";
 
 const PROJECT_QUERY_PARAMETER = "project";
-const SAMPLE_PATH_SEPARATOR = "/";
+const PROJECT_PATH_SEPARATOR = "/";
+const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/audio"];
 const SITE_FOLDER_SEPARATOR = "/";
 
 export function sampleProjectPaths(): string[] {
     return SAMPLE_PROJECTS.map(sample => sample.path);
 }
 
+export function galleryProjectPaths(): string[] {
+    return [...GALLERY_PROJECT_PATHS];
+}
+
+export function checkedProjectPaths(): string[] {
+    return [...sampleProjectPaths(), ...galleryProjectPaths()];
+}
+
+function repoFolderOf(path: string): string {
+    return join(REPO_ROOT, ...path.split(PROJECT_PATH_SEPARATOR));
+}
+
 export function sampleProjectFolders(): string[] {
-    return sampleProjectPaths().map(path => join(REPO_ROOT, ...path.split(SAMPLE_PATH_SEPARATOR)));
+    return sampleProjectPaths().map(repoFolderOf);
+}
+
+export function checkedProjectFolders(): string[] {
+    return checkedProjectPaths().map(repoFolderOf);
 }
 
 export function siteProjectFolders(project: string | undefined): string[] {
