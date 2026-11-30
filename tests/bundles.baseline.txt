@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 244 modules, 289118 bytes minified
+demo/2d terminal cells main: 246 modules, 291141 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -80,6 +80,8 @@ demo/2d terminal cells main: 244 modules, 289118 bytes minified
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/requireDebugWorld.ts
   src/engine/debugging/table.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -277,7 +279,7 @@ demo/2d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 240 modules, 282628 bytes minified
+demo/2d web cells worker: 242 modules, 285054 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/color.ts
   demo/2d/components.ts
@@ -356,6 +358,8 @@ demo/2d web cells worker: 240 modules, 282628 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -538,7 +542,7 @@ demo/2d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 242 modules, 281704 bytes minified
+demo/2d web pixels worker: 244 modules, 284145 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -618,6 +622,8 @@ demo/2d web pixels worker: 242 modules, 281704 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -801,7 +807,7 @@ demo/2d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 271 modules, 332666 bytes minified
+demo/2d web gpu worker: 273 modules, 335092 bytes minified
   demo/2d/color.ts
   demo/2d/components.ts
   demo/2d/config.ts
@@ -907,6 +913,8 @@ demo/2d web gpu worker: 271 modules, 332666 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -1073,7 +1081,7 @@ demo/2d web gpu worker: 271 modules, 332666 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 370 modules, 480174 bytes minified
+demo/3d terminal cells main: 372 modules, 482197 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1168,6 +1176,8 @@ demo/3d terminal cells main: 370 modules, 480174 bytes minified
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/requireDebugWorld.ts
   src/engine/debugging/table.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -1477,7 +1487,7 @@ demo/3d web cells page: 21 modules, 31354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 366 modules, 473464 bytes minified
+demo/3d web cells worker: 368 modules, 475890 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1570,6 +1580,8 @@ demo/3d web cells worker: 366 modules, 473464 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -1864,7 +1876,7 @@ demo/3d web pixels page: 19 modules, 23475 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 368 modules, 472192 bytes minified
+demo/3d web pixels worker: 370 modules, 474637 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/components.ts
   demo/3d/config.ts
@@ -1958,6 +1970,8 @@ demo/3d web pixels worker: 368 modules, 472192 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -2253,7 +2267,7 @@ demo/3d web gpu page: 19 modules, 22988 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 403 modules, 549750 bytes minified
+demo/3d web gpu worker: 405 modules, 552176 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/demo3dGroundSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2386,6 +2400,8 @@ demo/3d web gpu worker: 403 modules, 549750 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -2657,7 +2673,7 @@ demo/3d web gpu worker: 403 modules, 549750 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 330 modules, 394704 bytes minified
+demo/swarm terminal cells main: 332 modules, 396727 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -2743,6 +2759,8 @@ demo/swarm terminal cells main: 330 modules, 394704 bytes minified
   src/engine/debugging/consoleOverride.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3021,7 +3039,7 @@ demo/swarm web cells page: 21 modules, 31346 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 326 modules, 388215 bytes minified
+demo/swarm web cells worker: 328 modules, 390641 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3105,6 +3123,8 @@ demo/swarm web cells worker: 326 modules, 388215 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3368,7 +3388,7 @@ demo/swarm web pixels page: 19 modules, 23467 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 329 modules, 387819 bytes minified
+demo/swarm web pixels worker: 331 modules, 390245 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3454,6 +3474,8 @@ demo/swarm web pixels worker: 329 modules, 387819 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
@@ -3718,7 +3740,7 @@ demo/swarm web gpu page: 19 modules, 22980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 359 modules, 439017 bytes minified
+demo/swarm web gpu worker: 361 modules, 441443 bytes minified
   demo/swarm/actions.ts
   demo/swarm/combat.ts
   demo/swarm/components.ts
@@ -3830,6 +3852,8 @@ demo/swarm web gpu worker: 359 modules, 439017 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts

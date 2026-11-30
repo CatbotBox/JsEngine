@@ -18,7 +18,10 @@ const FIXTURE_PREFIX = join(tmpdir(), "jsengine-reachability-");
 const SCENE_FILE = "scenes/main.scene.json";
 const PREFAB_FILE = "prefabs/label.prefab.json";
 const DATA_ASSET_FILE = "assets/random.asset.json";
+const INPUT_MAP_FILE = "assets/input.asset.json";
 const CODE_FILE = "game.ts";
+const KEY_ACTION = {name: "quit", keys: ["Escape"], chords: [], buttons: []};
+const HALF_DEFLECTION = 0.5;
 
 type FixtureFiles = Readonly<Record<string, string>>;
 
@@ -33,11 +36,19 @@ function sceneNaming(...componentNames: readonly string[]): string {
 }
 
 function sceneWithResource(resourceName: string): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [], resources: {[resourceName]: {}}});
+    return sceneWithResourceFields(resourceName, {});
+}
+
+function sceneWithResourceFields(resourceName: string, fields: object): string {
+    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [], resources: {[resourceName]: fields}});
 }
 
 function dataAssetOf(type: string): string {
-    return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields: {}});
+    return dataAssetWithFields(type, {});
+}
+
+function dataAssetWithFields(type: string, fields: object): string {
+    return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields});
 }
 
 function generate(files: FixtureFiles, manifest: object = {name: "Reach"}): Generated {
@@ -203,5 +214,19 @@ describe("reachable engine system lists", () => {
     test("a project naming neither Gamepads nor GamepadSettings gets no gamepad systems", () => {
         const code = `import {Input, Key} from "@jsengine/engine/input";\nexport const KEYS = [Input, Key.Space];\n`;
         expect(gamepadListed({[SCENE_FILE]: sceneNaming("Camera"), [CODE_FILE]: code})).toBe(false);
+    });
+
+    test("an InputMap data asset with a pad button binding brings the gamepad systems", () => {
+        expect(gamepadListed({[INPUT_MAP_FILE]: dataAssetWithFields("InputMap", {actions: [KEY_ACTION, {...KEY_ACTION, name: "jump", gamepadButtons: ["South"]}]})})).toBe(true);
+    });
+
+    test("an InputMap data asset binding only keys brings no gamepad systems", () => {
+        expect(gamepadListed({[INPUT_MAP_FILE]: dataAssetWithFields("InputMap", {actions: [KEY_ACTION, {...KEY_ACTION, name: "jump", gamepadButtons: [], gamepadAxes: []}]})})).toBe(false);
+    });
+
+    test("a scene whose InputMap resource binds a pad axis brings the gamepad systems", () => {
+        const scene = sceneWithResourceFields("InputMap", {actions: [{...KEY_ACTION, gamepadAxes: [{axis: "LeftX", direction: "Negative", threshold: HALF_DEFLECTION}]}]});
+        expect(gamepadListed({[SCENE_FILE]: scene})).toBe(true);
+        expect(gamepadListed({[SCENE_FILE]: sceneWithResourceFields("InputMap", {actions: [KEY_ACTION]})})).toBe(false);
     });
 });

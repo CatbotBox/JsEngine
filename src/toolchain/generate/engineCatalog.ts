@@ -70,10 +70,16 @@ export interface CatalogImageDecoder {
     readonly extensions: readonly string[];
 }
 
+export interface DataTypeRule {
+    readonly typeName: string;
+    readonly matches: (fields: unknown) => boolean;
+}
+
 export interface CatalogSystemList {
     readonly source: SourceExport;
     readonly broughtBy: readonly string[];
     readonly broughtByClasses?: readonly string[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 interface SourceModule {
@@ -85,6 +91,7 @@ interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
     readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByData?: readonly DataTypeRule[];
 }
 
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -169,7 +176,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
-    {systems: input.GAMEPAD_SYSTEMS, broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY], broughtByClasses: [input.Gamepads]},
+    {
+        systems: input.GAMEPAD_SYSTEMS,
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY],
+        broughtByClasses: [input.Gamepads],
+        broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
 ];
 
 const NAMED_BY_CODE = true;
@@ -282,8 +294,9 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
     const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
     const classes = rule.broughtByClasses ?? [];
-    if (classes.length === 0) return list;
-    return {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
+    const dataRules = rule.broughtByData ?? [];
+    const withClasses = classes.length === 0 ? list : {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
+    return dataRules.length === 0 ? withClasses : {...withClasses, broughtByData: dataRules};
 }
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(catalogSystemList);

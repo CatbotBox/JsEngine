@@ -1,4 +1,5 @@
 import {System} from "../core/system";
+import {applyGamepadActions} from "./gamepadActions";
 import {Gamepads} from "./gamepads";
 import {GamepadSettings} from "./gamepadSettings";
 import {Input} from "./input";
@@ -15,6 +16,9 @@ export class GamepadInputSystem extends System {
     public onUpdate(): void {
         const resources = this.world.resources;
         const settings = resources.tryGet(GamepadSettings) ?? this.defaultSettings;
-        resources.getOrCreate(Gamepads).beginFrame(resources.getOrCreate(Input).events, settings);
+        const input = resources.getOrCreate(Input);
+        const gamepads = resources.getOrCreate(Gamepads);
+        gamepads.beginFrame(input.events, settings);
+        applyGamepadActions(input, gamepads);
     }
 }

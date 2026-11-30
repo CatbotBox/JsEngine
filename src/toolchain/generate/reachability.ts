@@ -5,7 +5,7 @@ import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from ".
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
-import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList} from "./engineCatalog";
+import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList, DataTypeRule} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
 import type {ProjectSources} from "./projectSources";
 
@@ -41,6 +41,8 @@ type JsonObject = {readonly [key: string]: unknown};
 
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
 const NO_CLASS_NAMES: readonly string[] = [];
+const NO_DATA_RULES: readonly DataTypeRule[] = [];
+const SYSTEM_LISTS_WITH_DATA_RULES: readonly CatalogSystemList[] = ENGINE_SYSTEM_LISTS.filter(list => (list.broughtByData ?? NO_DATA_RULES).length > 0);
 
 function isJsonObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,6 +58,17 @@ function typeNamesInDocument(document: unknown): string[] {
     const entities = Array.isArray(document.entities) ? document.entities : [];
     const components = entities.flatMap(entity => isJsonObject(entity) ? keysOf(entity.components) : []);
     return [...components, ...keysOf(document.resources)];
+}
+
+function dataTypeFieldsOrUndefined(document: unknown, typeName: string): unknown {
+    if (!isJsonObject(document)) return undefined;
+    if (typeof document.type === "string") return document.type === typeName ? document.fields : undefined;
+    return isJsonObject(document.resources) ? document.resources[typeName] : undefined;
+}
+
+function documentMatchesDataRule(document: unknown, rule: DataTypeRule): boolean {
+    const fields = dataTypeFieldsOrUndefined(document, rule.typeName);
+    return fields !== undefined && rule.matches(fields);
 }
 
 function satisfiesAll(names: ReadonlySet<string>, required: readonly RequiredTypeAlternatives[]): boolean {
@@ -86,6 +99,7 @@ function engineClassNamesIn(sources: ProjectSources, file: string): readonly str
 class ReachabilityAnalysis {
     private readonly names = new Set<string>();
     private readonly warnings: string[] = [];
+    private readonly listsBroughtByData = new Set<CatalogSystemList>();
     private readonly knownNames: ReadonlySet<string>;
 
     public constructor(private readonly sources: ProjectSources, private readonly summary: ProjectSchemaSummary) {
@@ -104,7 +118,9 @@ class ReachabilityAnalysis {
         const names: ReadonlySet<string> = this.names;
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
         const isBrought = (list: CatalogSystemList) =>
-            list.broughtBy.some(name => names.has(name)) || (list.broughtByClasses ?? NO_CLASS_NAMES).some(name => codeClassNames.has(name));
+            list.broughtBy.some(name => names.has(name))
+            || (list.broughtByClasses ?? NO_CLASS_NAMES).some(name => codeClassNames.has(name))
+            || this.listsBroughtByData.has(list);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
             engineSystemLists: ENGINE_SYSTEM_LISTS.filter(isBrought),
@@ -158,12 +174,21 @@ class ReachabilityAnalysis {
         return listProjectFiles(this.sources.folder, isProjectDataDocument).flatMap(path => {
             const file = this.sources.relativeFile(path);
             try {
-                return uniqueSorted(typeNamesInDocument(JSON.parse(readFileSync(path, "utf8")))).map(name => ({name, file}));
+                const document: unknown = JSON.parse(readFileSync(path, "utf8"));
+                this.addListsBroughtByData(document);
+                return uniqueSorted(typeNamesInDocument(document)).map(name => ({name, file}));
             } catch (error) {
                 this.warnings.push(`${file} ${UNREADABLE_DATA_FILE_WARNING}: ${error instanceof Error ? error.message : String(error)}`);
                 return [];
             }
         });
+    }
+
+    private addListsBroughtByData(document: unknown): void {
+        for (const list of SYSTEM_LISTS_WITH_DATA_RULES) {
+            if (this.listsBroughtByData.has(list)) continue;
+            if ((list.broughtByData ?? NO_DATA_RULES).some(rule => documentMatchesDataRule(document, rule))) this.listsBroughtByData.add(list);
+        }
     }
 
     private codeClassNames(): Set<string> {
