@@ -3,6 +3,7 @@ import type {ResourceCtor} from "../core/resource";
 import {normalizePath} from "../platform/paths";
 import type {FileSource} from "../platform/platform";
 import type {MeshLoadOptions} from "../rendering/3d/mesh";
+import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {parseDataAssetDocument} from "./dataAssetDocument";
 import {isBuiltInAssetPath, PREFAB_ASSET_TYPE_NAME} from "./fieldSchema";
@@ -17,11 +18,13 @@ export type AssetPreload = (paths: readonly string[]) => Promise<void>;
 
 export const LOAD_ON_DEMAND_FIELD_KEY = "loadOnDemand";
 
+type AssetPreloadPolicyName = keyof typeof AssetPreloadPolicy;
+
 const BOOLEAN_FIELD_KIND = "boolean";
 const ENUM_FIELD_KIND = "enum";
 const LOADED_UP_FRONT = false;
-const ALWAYS_PRELOAD_POLICY_NAME = "Always";
-const NEVER_PRELOAD_POLICY_NAME = "Never";
+const ALWAYS_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Always";
+const NEVER_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Never";
 const PRELOADED = true;
 const NOT_PRELOADED = false;
 const PRELOAD_FROM_ASSET_TYPE: boolean | undefined = undefined;
