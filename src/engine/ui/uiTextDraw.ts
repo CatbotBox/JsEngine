@@ -1,4 +1,5 @@
 import {TextColor} from "../rendering/textColor";
+import {adornmentColumnsOf} from "./layout/flexStyle";
 import {codeUnitLength} from "./text/codePoints";
 import {glyphColumnsOf, lineColumns, textLines, wholeColumnsIn} from "./text/textColumns";
 import {wrapTextLines} from "./text/wrapTextLines";
@@ -23,18 +24,20 @@ function addGlyphs(list: UiDrawList, line: string, maxColumns: number): void {
 }
 
 export function emitText(list: UiDrawList, text: Readonly<UiText>, content: UiContentBox): void {
-    const lines = text.wrap === "word" ? wrapTextLines(text.text, content.width) : textLines(text.text);
-    const maxColumns = wholeColumnsIn(content.width);
+    const left = content.left + text.leadingColumns;
+    const width = Math.max(0, content.width - adornmentColumnsOf(text));
+    const lines = text.wrap === "word" ? wrapTextLines(text.text, width) : textLines(text.text);
+    const maxColumns = wholeColumnsIn(width);
     for (let row = 0; row < lines.length && row < content.height; row++) {
         const line = lines[row];
         const columns = lineColumns(line);
         const visible = Math.min(columns, maxColumns);
         if (visible === 0) continue;
         const ellipsis = text.overflow === "ellipsis" && columns > maxColumns;
-        const free = content.width - visible;
+        const free = width - visible;
         const offset = text.alignX === "center" ? free * HALF : text.alignX === "end" ? free : 0;
-        if (TextColor.isDefault(text.background)) list.beginText(content.left + offset, content.top + row, text.foreground);
-        else list.beginTextOnBackground(content.left + offset, content.top + row, text.foreground, text.background);
+        if (TextColor.isDefault(text.background)) list.beginText(left + offset, content.top + row, text.foreground);
+        else list.beginTextOnBackground(left + offset, content.top + row, text.foreground, text.background);
         addGlyphs(list, line, ellipsis ? visible - glyphColumnsOf(ELLIPSIS_CODE_POINT) : visible);
         if (ellipsis) list.addGlyph(ELLIPSIS_CODE_POINT, glyphColumnsOf(ELLIPSIS_CODE_POINT));
     }

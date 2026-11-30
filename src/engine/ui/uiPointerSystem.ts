@@ -6,7 +6,10 @@ import {POINTER_BUTTONS, PointerButton} from "../input/pointerButton";
 import {UiBox} from "./uiBox";
 import {UiEvents} from "./uiEvents";
 import type {UiEventRecord, UiEventType} from "./uiEvents";
-import {UiHost} from "./uiHost";
+import {UiFocus} from "./uiFocus";
+import {UiHitTest} from "./uiHitTest";
+import {lowestInputRootSlot} from "./uiInputRoots";
+import {UiHost, UiPointerShapeHooks} from "./uiHost";
 import {UiImage} from "./uiImage";
 import {DEFAULT_POINTER_SHAPE} from "./uiPointerShape";
 import type {UiPointerShape} from "./uiPointerShape";
@@ -60,6 +63,7 @@ const WATCHED_NODE_COMPONENTS = {
     text: UiText,
     image: UiImage,
     textField: UiTextField,
+    hitTest: UiHitTest,
 };
 
 const GATHERED_COMPONENTS = {
@@ -69,6 +73,7 @@ const GATHERED_COMPONENTS = {
     text: UiText,
     image: UiImage,
     textField: UiTextField,
+    hitTest: UiHitTest,
 };
 
 function buttonBit(button: PointerButton): number {
@@ -95,6 +100,7 @@ export class UiPointerSystem extends System {
     private _pointerDowns: UiPointerDowns | undefined;
     private _tree: UiTreeIndex | undefined;
     private _snapping: UiScaleSnapping | undefined;
+    private _trap: Entity = NULL_ENTITY;
     private _clockMs = 0;
     private _claimed = false;
     private _gameOwnedThisFrame = false;
@@ -130,6 +136,7 @@ export class UiPointerSystem extends System {
     private _dragX = 0;
     private _dragY = 0;
     private _dragScale = DEFAULT_SCALE;
+    private _dragOverStale = false;
 
     private _lastClickTarget: Entity = NULL_ENTITY;
     private _lastClickButton: PointerButton = PointerButton.Left;
@@ -158,6 +165,7 @@ export class UiPointerSystem extends System {
     override onEnable(): void {
         this._gatheredVersion = NEVER_GATHERED;
         this._statesDirty = true;
+        this._trap = NULL_ENTITY;
         this._hoverNode = NO_HIT;
         this._hoverOnScrollbar = false;
         this._hoverOrigin = NULL_ENTITY;
@@ -170,6 +178,7 @@ export class UiPointerSystem extends System {
         this._pressTargets.fill(NULL_ENTITY);
         this._clickTargets.fill(NULL_ENTITY);
         this._dragTarget = NULL_ENTITY;
+        this._dragOverStale = false;
         this._lastClickTarget = NULL_ENTITY;
     }
 
@@ -184,8 +193,12 @@ export class UiPointerSystem extends System {
         this._clockMs += this.world.time.deltaTimeMs;
         this._claimed = false;
         this._gameOwnedThisFrame = this._owner === "game";
-        if (this.refreshNodes() && this._pointerKnown) this.hover();
+        const trap = resources.tryGet(UiFocus)?.trap ?? NULL_ENTITY;
+        const trapMoved = trap !== this._trap;
+        this._trap = trap;
+        if ((this.refreshNodes() || trapMoved) && this._pointerKnown) this.rehover();
         this.applyInput(input);
+        if (this._dragOverStale) this.dragTo();
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
         if (this._claimed) input.claimPointer();
         if (this._statesDirty) this.writeStates();
@@ -217,6 +230,9 @@ export class UiPointerSystem extends System {
     private hoveredPointerShape(): UiPointerShape {
         const tree = this._tree;
         if (tree === undefined || this._hoverOnScrollbar) return DEFAULT_POINTER_SHAPE;
+        const scale = this._hoverScale;
+        const hooked = this.world.resources.tryGet(UiPointerShapeHooks)?.splitters?.shapeAt(this._hoverOrigin, this._pointerX / scale, this._pointerY / scale);
+        if (hooked !== undefined) return hooked;
         const nodes = this._pointerNodes;
         const node = nodes.acceptor(tree, this._hoverNode, POINTER_NODE_DECLARES_CLICK);
         if (node === NO_HIT) return DEFAULT_POINTER_SHAPE;
@@ -261,6 +277,7 @@ export class UiPointerSystem extends System {
                 const node = tree.indexOf(row.entity);
                 if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pointerFlagsOf(row), row.scroll);
             });
+            nodes.ignoreHitsWithinIgnoringNodes(tree);
         }
         this._gatheredVersion = tree?.version ?? NO_TREE_VERSION;
         this._gatheredCount = this._nodes.entityCountIncludingDisabled();
@@ -286,6 +303,11 @@ export class UiPointerSystem extends System {
         this.dragTo();
     }
 
+    private rehover(): void {
+        this.hover();
+        this._dragOverStale = this._dragTarget !== NULL_ENTITY;
+    }
+
     private hover(): void {
         const tree = this._tree;
         const nodes = this._pointerNodes;
@@ -293,13 +315,14 @@ export class UiPointerSystem extends System {
         next.length = 0;
         nextEntered.length = 0;
         nextNodes.length = 0;
-        const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY);
+        const trap = this._trap;
+        const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY, lowestInputRootSlot(tree, trap));
         let scale = this._hoverScale;
-        let claiming = false;
+        let claiming = trap !== NULL_ENTITY;
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
             scale = tree.rootScales[nodes.hitRoot];
-            claiming = tree.rootBlocksGameInput[nodes.hitRoot];
+            if (tree.rootBlocksGameInput[nodes.hitRoot]) claiming = true;
             for (let node = hit; node !== NO_PARENT_INDEX; node = parentIndex[node]) {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
                 next.push(tree.entities[node]);
@@ -311,7 +334,7 @@ export class UiPointerSystem extends System {
         }
         this._hoverNode = hit;
         this._hoverOnScrollbar = hit !== NO_HIT && nodes.hitScrollbar;
-        this._hoverOrigin = hit === NO_HIT ? NULL_ENTITY : tree!.entities[hit];
+        this._hoverOrigin = hit === NO_HIT ? trap : tree!.entities[hit];
         this._overClaimingUi = claiming;
         this.diffHoverPaths(scale);
         this._hoverScale = scale;
@@ -349,6 +372,7 @@ export class UiPointerSystem extends System {
     }
 
     private dragTo(): void {
+        this._dragOverStale = false;
         const target = this._dragTarget;
         if (target === NULL_ENTITY) return;
         const scale = this._dragScale;
@@ -419,6 +443,7 @@ export class UiPointerSystem extends System {
         const click = this.emit("click", target, scale);
         if (click === undefined) return;
         click.button = button;
+        if (button === PointerButton.Right) this.emit("contextMenu", target, scale);
         const pressTimeMs = this._pressTimesMs[button], pressX = this._pressXs[button], pressY = this._pressYs[button];
         if (this.continuesClick(target, button, pressTimeMs, pressX, pressY, scale)) {
             const doubleClick = this.emit("doubleClick", target, scale);

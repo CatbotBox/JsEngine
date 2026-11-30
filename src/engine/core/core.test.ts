@@ -42,10 +42,8 @@ class Velocity extends Component {
 class Tag extends Component {
 }
 
-class AddsTagInSetup extends Component {
-    override setup(entity: Entity, em: { addComponent(e: Entity, c: Component): unknown }) {
-        em.addComponent(entity, new Tag());
-    }
+class RequiresTag extends Component {
+    static readonly requires = [Tag];
 }
 
 let world: World;
@@ -118,9 +116,9 @@ describe("EntityManager: lifecycle", () => {
         expect(em.getComponent<Position>(e, Position)!.x).toBe(5);
     });
 
-    test("Component.setup runs on add and can attach further components", () => {
+    test("Component.requires attaches its companions on add", () => {
         const e = em.createEntity();
-        em.addComponent(e, new AddsTagInSetup());
+        em.addComponent(e, new RequiresTag());
         expect(em.hasComponent(e, Tag)).toBe(true);
     });
 

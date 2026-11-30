@@ -1,11 +1,14 @@
 import {capturePointer, createElement, releasePointer, visualScaleOf} from "./dom";
-import {EMPTY_PLACEMENT, placeDock, resizedLengths, sharesOf} from "./dockGeometry";
-import type {DockDrop, DockDropArea, DockMinimums, DockPlacement, DockPoint, DockRect, DockStackArea} from "./dockGeometry";
-import type {DockNode, DockPanelId, DockStack} from "./dockLayout";
+import {EMPTY_PLACEMENT, placeDock, resizedLengths, sharesOf} from "../../engine/ui/dock/dockGeometry";
+import type {DockDrop, DockDropArea, DockMinimumOf, DockPlacement, DockRect, DockStackArea} from "../../engine/ui/dock/dockGeometry";
+import type {DockNode, DockStack} from "../../engine/ui/dock/dockLayout";
+import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
+import type {DockPoint} from "./dockScreenGeometry";
+import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_STACK_HOOK, DOCK_WINDOW_HOOK} from "../project/editorUiHooks";
 
 export interface DockAreaHost {
-    readonly minimums: DockMinimums;
+    readonly minimumOf: DockMinimumOf<DockPanelId>;
 
     tabElement(panel: DockPanelId): HTMLElement | undefined;
 
@@ -64,7 +67,7 @@ function placeChildren(parent: HTMLElement, children: readonly HTMLElement[]): v
 export class DockArea {
     public readonly document: Document;
     private placementNow: DockPlacement = EMPTY_PLACEMENT;
-    private shownRoot: DockNode | undefined;
+    private shownRoot: DockNode<DockPanelId> | undefined;
     private readonly preview: HTMLElement;
     private readonly stackParts = new Map<string, StackParts>();
     private readonly splitters = new Map<string, HTMLElement>();
@@ -83,7 +86,7 @@ export class DockArea {
         return this.placementNow;
     }
 
-    public render(stacks: readonly DockStack[], shownRoot: DockNode | undefined, maximized: DockStack | undefined): void {
+    public render(stacks: readonly DockStack<DockPanelId>[], shownRoot: DockNode<DockPanelId> | undefined, maximized: DockStack<DockPanelId> | undefined): void {
         for (const stack of stacks) {
             const parts = this.stackPartsOf(stack.id);
             const panels = stack.panels.filter(panel => this.host.tabElement(panel) !== undefined);
@@ -108,7 +111,7 @@ export class DockArea {
         this.place(shownRoot);
     }
 
-    public place(shownRoot: DockNode | undefined): void {
+    public place(shownRoot: DockNode<DockPanelId> | undefined): void {
         this.shownRoot = shownRoot;
         this.applyPlacement();
     }
@@ -127,7 +130,7 @@ export class DockArea {
         return {x: (clientX - bounds.left) / scale, y: (clientY - bounds.top) / scale};
     }
 
-    public dropArea(stacks: readonly DockStack[]): DockDropArea {
+    public dropArea(stacks: readonly DockStack<DockPanelId>[]): DockDropArea {
         const areas: DockStackArea[] = [];
         for (const stack of stacks) {
             const parts = this.stackParts.get(stack.id);
@@ -171,7 +174,7 @@ export class DockArea {
     }
 
     private applyPlacement(): void {
-        const placement = placeDock(this.shownRoot, this.area(), this.host.minimums);
+        const placement = placeDock(this.shownRoot, this.area(), this.host.minimumOf, SPLITTER_THICKNESS_PX);
         this.placementNow = placement;
         for (const [id, parts] of this.stackParts) {
             const rect = placement.stacks.get(id);
@@ -249,8 +252,8 @@ export class DockArea {
         element.classList.add(DRAGGED_CLASS);
         const onMove = (event: PointerEvent): void => {
             if (event.pointerId !== pointerId) return;
-            const deltaPx = ((horizontal ? event.clientX : event.clientY) - start) / scale;
-            this.host.resizingSplit(this, split, sharesOf(resizedLengths(lengths, index, deltaPx, minimums)));
+            const delta = ((horizontal ? event.clientX : event.clientY) - start) / scale;
+            this.host.resizingSplit(this, split, sharesOf(resizedLengths(lengths, index, delta, minimums)));
         };
         const onEnd = (event: PointerEvent): void => {
             if (finished || event.pointerId !== pointerId) return;

@@ -51,6 +51,11 @@ export const SCENE_VIEWS_HOOK = "data-scene-views";
 export const SCENE_VIEWS_SEPARATOR = " ";
 export const SCENE_INFO_SOURCE_HOOK = "data-scene-info-source";
 export const SCENE_BOUNDS_HOOK = "data-scene-bounds";
+export const ANIMATION_PREVIEW_HOOK = "data-animation-preview";
+export const ANIMATION_CLIP_HOOK = "data-animation-clip";
+export const ANIMATION_FRAME_HOOK = "data-animation-frame";
+export const ANIMATION_PLAYBACK_HOOK = "data-animation-playback";
+export const ANIMATION_CLIP_CHOICE_HOOK = "data-animation-clip-choice";
 export const AUDIO_COUNTS_HOOK = "data-audio-counts";
 export const AUDIO_CLIP_PANE_HOOK = "data-audio-clip-pane";
 export const AUDIO_PREVIEW_HOOK = "data-audio-preview";
@@ -79,7 +84,6 @@ export interface AudioCounts {
     readonly liveVoices: number;
 }
 
-export const MAIN_DOCK_WINDOW = "main";
 export const EDITOR_MENU_IDS: readonly EditorMenuId[] = ["file", "edit", "assets", "entity", "window", "help"];
 
 const ESCAPED_SELECTOR_CHARACTERS = /["\\]/g;

@@ -1,5 +1,4 @@
-﻿import {Component, Entity} from "../core";
-import {EntityWriteOptions} from "../core/entityWriteOptions";
+﻿import {Component} from "../core";
 import {RenderBounds} from "./renderBounds";
 import {TextColor} from "./textColor";
 
@@ -50,6 +49,8 @@ function plainTextOf(row: TextCellRow): string {
 }
 
 export class TextSprite extends Component {
+    static readonly requires = [RenderBounds];
+
     private _image: string[] = [];
     private _transparentChar: string | undefined = SPACE;
     private _foreground: TextColor = TextColor.DEFAULT;
@@ -58,10 +59,6 @@ export class TextSprite extends Component {
     private _rows: TextSpriteRow[] = [];
     private _sizeX: number = 0;
     private _sizeY: number = 0;
-
-    public setup(entity: Entity, entityManager: EntityWriteOptions) {
-        entityManager.addComponent(entity, new RenderBounds())
-    }
 
     public get sizeX(): number {
         return this._sizeX;

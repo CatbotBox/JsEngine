@@ -51,6 +51,8 @@ export interface FieldEditorServices {
     extractInlineImage?(target: ImageFieldTarget): void;
 
     inlinePatternFile?(target: ImageFieldTarget): void;
+
+    animationClipNames?(path: string): Promise<readonly string[] | undefined>;
 }
 
 export interface FieldEditorContext {
@@ -61,6 +63,8 @@ export interface FieldEditorContext {
     readonly services: FieldEditorServices;
 
     commit(before: readonly EditorFieldValue[], after: readonly SceneJsonValue[], coalesceKey?: string): Promise<readonly EditorFieldValue[] | undefined>;
+
+    siblingValues?(key: string): readonly EditorFieldValue[] | undefined;
 }
 
 export interface FieldEditor {

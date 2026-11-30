@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene";
+import {planMoves, siblingListsOf} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorFieldTypeDescription, EditorRequest, EditorResultOf} from "../editorProtocol";
-import {planMoves, siblingListsOf} from "./hierarchyDrop";
 import {
     ComponentPresenceCommand,
     DeadEntityRefError,

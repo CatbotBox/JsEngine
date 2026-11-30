@@ -17,7 +17,12 @@ const IDLE_MARK = "idle";
 const RERUN_MARK = "↻";
 const NO_RERUN_DEPTH = 0;
 
-function systemFailure(systemName: string, cause: unknown): Error {
+export interface SystemErrorHandler {
+    systemFailed(system: System, error: unknown): void;
+    systemRecovered(system: System): void;
+}
+
+export function systemFailure(systemName: string, cause: unknown): Error {
     const failure = new Error(`error while running system: ${systemName} Error: ${cause}`, {cause});
     const causeStack = cause instanceof Error ? cause.stack : undefined;
     if (causeStack === undefined) return failure;
@@ -44,6 +49,7 @@ export function updateOrderLabel(system: System): string {
 
 export class DebugWorld extends World {
 
+    public systemErrorHandler: SystemErrorHandler | undefined;
     private _systemPerfStat?: Map<System, AverageStat>;
     private _rerunDepth = NO_RERUN_DEPTH;
 
@@ -68,33 +74,46 @@ export class DebugWorld extends World {
         const statTracker = new AverageStat(PERF_STAT_WINDOW_FRAMES)
         if (!this._systemPerfStat) this._systemPerfStat = new Map<System, AverageStat>()
         const world = this;
-        const orig = systemInstance['onUpdate'];
+        const onUpdate = systemInstance.onUpdate;
         const reruns = isRerunSystem(systemInstance);
-        systemInstance['onUpdate'] = function (...args: any[]) {
-            const start = performance.now();
+        let failing = false;
+        systemInstance.onUpdate = function (): void {
+            const startMs = performance.now();
             const timed = world._rerunDepth === NO_RERUN_DEPTH;
             if (reruns) world._rerunDepth++;
             try {
-                const result = (orig as any).apply(systemInstance, args);
-                if (timed) statTracker.add(performance.now() - start);
-                return result;
-
-            } catch (err) {
-                if (timed) statTracker.add(performance.now() - start);
-                if (world.tryGetSystem(QuitSystemGroup)?.updating === true) throw err;
-                const failure = systemFailure(systemClass.name, err);
-                world.stop(failure);
-                console.error(failure);
+                onUpdate.call(systemInstance);
+            } catch (error) {
+                if (timed) statTracker.add(performance.now() - startMs);
+                if (world.tryGetSystem(QuitSystemGroup)?.updating === true) throw error;
+                failing = true;
+                world.handleSystemError(systemInstance, error);
+                return;
             } finally {
                 if (reruns) world._rerunDepth--;
             }
-        } as System['onUpdate'];
+            if (timed) statTracker.add(performance.now() - startMs);
+            if (!failing) return;
+            failing = false;
+            world.systemErrorHandler?.systemRecovered(systemInstance);
+        };
 
         this._systemPerfStat.set(systemInstance, statTracker)
         systemInstance.world = this;
         this._systems.set(systemClass, systemInstance);
         systemInstance.create();
         return systemInstance;
+    }
+
+    private handleSystemError(system: System, error: unknown): void {
+        const handler = this.systemErrorHandler;
+        if (handler !== undefined) {
+            handler.systemFailed(system, error);
+            return;
+        }
+        const failure = systemFailure(system.constructor.name, error);
+        this.stop(failure);
+        console.error(failure);
     }
 
     public logSystemUpdateOrder() {

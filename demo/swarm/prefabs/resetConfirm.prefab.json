@@ -1,0 +1,105 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "resetConfirm",
+      "enabled": true,
+      "components": {
+        "UiModal": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "resetConfirmDialog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "resetConfirmQuestion",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Reset config?",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "resetConfirmButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "resetConfirmReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": " RESET "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmSettingButton": {
+          "action": "ConfirmReset"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "resetConfirmCancel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": " CANCEL "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiFocusable": {
+          "tabIndex": 1
+        },
+        "SwarmSettingButton": {
+          "action": "CancelReset"
+        }
+      }
+    }
+  ]
+}

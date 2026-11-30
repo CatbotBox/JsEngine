@@ -5,7 +5,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
-    "smoothText": true,
+    "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -52,6 +52,11 @@
       "lifeLostReachUnits": 8,
       "shipDestroyedCount": 160,
       "shipDestroyedReachUnits": 14
+    },
+    "explosion": {
+      "prefab": {
+        "path": "prefabs/explosion.prefab.json"
+      }
     },
     "waves": {
       "firstWave": 1,
@@ -181,6 +186,9 @@
     "menu": {
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
+      },
+      "resetConfirmPrefab": {
+        "path": "prefabs/resetConfirm.prefab.json"
       }
     }
   }

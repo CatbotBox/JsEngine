@@ -1445,6 +1445,57 @@ button.primary {
     white-space: pre;
 }
 
+.animation-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.animation-preview-clips {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85em;
+}
+
+.animation-preview-clip {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.2rem;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.animation-preview-clip:hover {
+    background: var(--panel-hover);
+}
+
+.animation-preview-clip.selected {
+    background: var(--selection-strong);
+}
+
+.animation-preview-clip .animation-clip-name {
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.animation-preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85em;
+}
+
+.animation-preview-frame {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .project-tree {
     overflow: auto;
     padding: 0.2rem 0;
@@ -1589,6 +1640,12 @@ button.primary {
 .file-icon.kind-pattern {
     background: #3a5a2d;
     color: #e4ffd0;
+}
+
+.file-icon.kind-spriteAnimation,
+.file-icon.kind-textAnimation {
+    background: #5a2d4a;
+    color: #ffd6ef;
 }
 
 .file-icon.kind-code {

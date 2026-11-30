@@ -1,11 +1,11 @@
 import {clampedScreenBounds, DOCK_WINDOW_URL, dockWindowFeatures, dockWindowName} from "../project/dockWindows";
-import type {ScreenBounds} from "../project/dockWindows";
-import type {DockWindowMetrics} from "./dockGeometry";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
+import type {DockWindowMetrics} from "./dockScreenGeometry";
 import {createElement} from "./dom";
 import {appliedPageUiScale, applyPageUiScale} from "./uiScale";
 
 export interface FloatingWindowEvents {
-    readonly moved: (bounds: ScreenBounds) => void;
+    readonly moved: (bounds: DockBounds) => void;
     readonly closedByUser: () => void;
     readonly focused: () => void;
 }
@@ -13,13 +13,13 @@ export interface FloatingWindowEvents {
 export interface FloatingWindow {
     readonly document: Document;
     readonly root: HTMLElement;
-    readonly openedAt: ScreenBounds;
+    readonly openedAt: DockBounds;
 
     metrics(): DockWindowMetrics;
 
-    bounds(): ScreenBounds;
+    bounds(): DockBounds;
 
-    place(bounds: ScreenBounds): void;
+    place(bounds: DockBounds): void;
 
     setTitle(title: string): void;
 
@@ -29,7 +29,7 @@ export interface FloatingWindow {
 }
 
 export interface FloatingWindowHost {
-    open(id: string, bounds: ScreenBounds, events: FloatingWindowEvents): FloatingWindow | undefined;
+    open(id: string, bounds: DockBounds, events: FloatingWindowEvents): FloatingWindow | undefined;
 }
 
 export type OpenerWindow = Window & typeof globalThis;
@@ -54,7 +54,7 @@ const BOUNDS_POLL_MS = 500;
 const BOUNDS_SETTLE_MS = 200;
 const NO_OFFSET = 0;
 
-function sameBounds(a: ScreenBounds, b: ScreenBounds): boolean {
+function sameBounds(a: DockBounds, b: DockBounds): boolean {
     return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
@@ -73,7 +73,7 @@ function copyStylesheets(from: Document, to: Document): void {
     }
 }
 
-function visibleBounds(bounds: ScreenBounds, screen: ScreenArea): ScreenBounds {
+function visibleBounds(bounds: DockBounds, screen: ScreenArea): DockBounds {
     if (screen.isExtended === true || !(screen.availWidth > 0 && screen.availHeight > 0)) return bounds;
     return clampedScreenBounds(bounds, {x: screen.availLeft ?? NO_OFFSET, y: screen.availTop ?? NO_OFFSET, width: screen.availWidth, height: screen.availHeight});
 }
@@ -81,13 +81,13 @@ function visibleBounds(bounds: ScreenBounds, screen: ScreenArea): ScreenBounds {
 class BrowserFloatingWindow implements FloatingWindow {
     public readonly document: Document;
     public readonly root: HTMLElement;
-    private known: ScreenBounds;
+    private known: DockBounds;
     private closing = false;
     private readonly pollTimer: number;
     private settleTimer: number | undefined;
     private readonly scaleObserver: MutationObserver;
 
-    public constructor(private readonly opener: OpenerWindow, private readonly popup: Window, public readonly openedAt: ScreenBounds, private readonly events: FloatingWindowEvents) {
+    public constructor(private readonly opener: OpenerWindow, private readonly popup: Window, public readonly openedAt: DockBounds, private readonly events: FloatingWindowEvents) {
         const document = popup.document;
         document.open();
         document.write(DOCUMENT_SKELETON);
@@ -112,14 +112,14 @@ class BrowserFloatingWindow implements FloatingWindow {
         return {screenX: popup.screenX, screenY: popup.screenY, outerWidth: popup.outerWidth, outerHeight: popup.outerHeight, innerWidth: popup.innerWidth, innerHeight: popup.innerHeight};
     }
 
-    public bounds(): ScreenBounds {
+    public bounds(): DockBounds {
         if (this.popup.closed) return this.known;
         const popup = this.popup;
         const live = {x: popup.screenX, y: popup.screenY, width: popup.outerWidth, height: popup.outerHeight};
         return live.width > 0 && live.height > 0 ? live : this.known;
     }
 
-    public place(bounds: ScreenBounds): void {
+    public place(bounds: DockBounds): void {
         if (this.closing || sameBounds(bounds, this.known)) return;
         this.known = bounds;
         try {
@@ -186,7 +186,7 @@ export class BrowserFloatingWindowHost implements FloatingWindowHost {
     public constructor(private readonly opener: OpenerWindow) {
     }
 
-    public open(id: string, bounds: ScreenBounds, events: FloatingWindowEvents): FloatingWindow | undefined {
+    public open(id: string, bounds: DockBounds, events: FloatingWindowEvents): FloatingWindow | undefined {
         const placed = visibleBounds(bounds, this.opener.screen as ScreenArea);
         let popup: Window | null;
         try {

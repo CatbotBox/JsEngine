@@ -1,13 +1,15 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {placeDock} from "./dockGeometry";
-import {closedDockPanels, dockStacks, openDockPanels, parseDockLayout, dockLayoutText, stackOfPanel} from "./dockLayout";
+import {placeDock} from "../../engine/ui/dock/dockGeometry";
+import {dockLayoutText, dockStacks, openDockPanels, stackOfPanel} from "../../engine/ui/dock/dockLayout";
+import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
+import {closedDockPanels, parseEditorDockLayout} from "./editorDockLayout";
 import {
     BOTTOM_HEIGHT_PX,
     BOTTOM_PANELS,
     DEFAULT_BOTTOM_PANEL,
     defaultDockLayout,
     DOCK_PANEL_HOMES,
-    DOCK_PANEL_MINIMUMS,
+    dockPanelMinimumOf,
     HIERARCHY_WIDTH_PX,
     INSPECTOR_WIDTH_PX,
     REFERENCE_DOCK_AREA,
@@ -23,23 +25,23 @@ describe("the default dock layout", () => {
         expect(closedDockPanels(layout)).toEqual([]);
         expect(stackOfPanel(layout, "console")?.active).toBe(DEFAULT_BOTTOM_PANEL);
         expect(dockStacks(layout.root).length).toBe(5);
-        expect(parseDockLayout(dockLayoutText(layout))).toEqual(layout);
+        expect(parseEditorDockLayout(dockLayoutText(layout))).toEqual(layout);
     });
 
     test("the side panels and the bottom stack get today's pixel sizes in the area they were made for", () => {
-        const area = {widthPx: 1400, heightPx: 800};
+        const area = {width: 1400, height: 800};
         const layout = defaultDockLayout(area);
-        const placement = placeDock(layout.root, {left: 0, top: 0, width: area.widthPx, height: area.heightPx}, DOCK_PANEL_MINIMUMS);
+        const placement = placeDock(layout.root, {left: 0, top: 0, width: area.width, height: area.height}, dockPanelMinimumOf, SPLITTER_THICKNESS_PX);
         const rectOf = (panel: "hierarchy" | "inspector" | "project" | "scene" | "game") => placement.stacks.get(stackOfPanel(layout, panel)!.id)!;
         expect(Math.abs(rectOf("hierarchy").width - HIERARCHY_WIDTH_PX)).toBeLessThan(TOLERANCE_PX + 0.5);
         expect(Math.abs(rectOf("inspector").width - INSPECTOR_WIDTH_PX)).toBeLessThan(TOLERANCE_PX + 0.5);
         expect(Math.abs(rectOf("project").height - BOTTOM_HEIGHT_PX)).toBeLessThan(TOLERANCE_PX + 0.5);
         expect(Math.abs(rectOf("scene").width - rectOf("game").width)).toBeLessThan(TOLERANCE_PX + 0.5);
-        expect(rectOf("inspector").height).toBe(area.heightPx);
+        expect(rectOf("inspector").height).toBe(area.height);
     });
 
     test("an area that has not been laid out yet falls back to the reference area", () => {
-        expect(defaultDockLayout({widthPx: 0, heightPx: 0})).toEqual(defaultDockLayout(REFERENCE_DOCK_AREA));
+        expect(defaultDockLayout({width: 0, height: 0})).toEqual(defaultDockLayout(REFERENCE_DOCK_AREA));
     });
 
     test("every panel has a home to reopen in", () => {
