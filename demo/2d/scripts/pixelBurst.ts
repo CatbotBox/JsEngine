@@ -1,0 +1,74 @@
+import {System} from "@jsengine/engine/core";
+import {Input, resolveInputActions} from "@jsengine/engine/input";
+import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Sprite} from "@jsengine/engine/rendering/2d";
+import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
+import {Vec} from "@jsengine/engine/math";
+import {PrefabSpawner} from "@jsengine/engine/scene";
+import type {PrefabAsset} from "@jsengine/engine/scene";
+import {randomRgb} from "./color";
+import {FadeToColor, OriginalColor, Player} from "./components";
+import {Demo2dConfig} from "./config";
+import {randomOf} from "./random";
+import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
+
+const CONFIG_FILE = "assets/config.asset.json";
+const PIXEL_BURST_PRIORITY = -10;
+const HALF = 0.5;
+const NO_OFFSET = 0;
+
+const PixelBurstAction = {
+    SpawnPixels: "spawnPixels",
+} as const;
+
+function requirePixelPrefab(config: Demo2dConfig): PrefabAsset {
+    if (config.pixelPrefab === undefined) throw new Error(`Demo2dConfig.pixelPrefab names no prefab: set it in ${CONFIG_FILE}`);
+    return config.pixelPrefab;
+}
+
+export class Demo2dPixelBurstSystem extends System {
+    private _playerTransforms = this.createEntityQuery([Player, LocalToWorld]);
+    private _actions!: ResolvedInputActions<typeof PixelBurstAction>;
+
+    override priority(): number {
+        return PIXEL_BURST_PRIORITY;
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(Demo2dConfig);
+        this._actions = resolveInputActions(this.world, PixelBurstAction);
+    }
+
+    onUpdate(): void {
+        const input = this.world.resources.get(Input);
+        for (const event of input.events) {
+            if (event.type === "keyDown" && input.isActionEvent(event, this._actions.SpawnPixels)) this.spawnFadingPixels();
+        }
+    }
+
+    private spawnFadingPixels(): void {
+        const config = this.world.resources.get(Demo2dConfig);
+        const random = randomOf(this.world);
+        const spawner = this.world.resources.get(PrefabSpawner);
+        const prefab = requirePixelPrefab(config);
+        const buffer = commandBufferOf(this.world);
+        const origin = this._playerTransforms.tryGetSingleton({transform: LocalToWorld}, INCLUDING_DISABLED)?.transform.position;
+        const originX = origin === undefined ? NO_OFFSET : Vec.x(origin);
+        const originY = origin === undefined ? NO_OFFSET : Vec.y(origin);
+        for (let i = 0; i < config.pixelsPerSpawn; i++) {
+            const x = (random.next() - HALF) * config.spawnAreaXUnits;
+            const y = (random.next() - HALF) * config.spawnAreaYUnits;
+            const z = random.next();
+            const fadeDurationMs = random.next() * config.fadeJitterMs + config.fadeMinMs;
+            const rgb = randomRgb(random);
+            const pixel = spawner.spawn(buffer, prefab);
+            const position = pixel.rootComponent(LocalPosition);
+            position.x = x + originX;
+            position.y = y + originY;
+            position.z = z;
+            pixel.rootComponent(FadeToColor).durationMs = fadeDurationMs;
+            pixel.rootComponent(OriginalColor).rgb = rgb;
+            pixel.rootComponent(Sprite).tint = rgb;
+        }
+    }
+}

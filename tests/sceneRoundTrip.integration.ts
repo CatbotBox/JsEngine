@@ -40,6 +40,9 @@ const MIN_CROSS_CELLS = 10;
 const PIXELS: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const BACKGROUND_RGB = 0x000000;
 const MIN_SCENE_PIXEL_DIVISOR = 50;
+const SPAWNED_MODELS = 2;
+const GROUND_MESHES = 1;
+const SAVED_3D_MESHES = SPAWNED_MODELS + GROUND_MESHES;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -152,7 +155,7 @@ async function runDemo3dOnPixels(): Promise<void> {
     const saved = serializeWorld(playing, registry);
     const meshRecords = saved.document.entities.filter(record => record.components.RenderMesh !== undefined);
     log(`saved ${saved.document.entities.length} entities (${meshRecords.length} meshes); skipped types: ${describeSkipped(saved)}`);
-    expect(meshRecords.length === 2, "both spawned models were saved");
+    expect(meshRecords.length === SAVED_3D_MESHES, "the ground and both spawned models were saved");
     expect(meshRecords.every(record => JSON.stringify(record.components.RenderMesh.mesh).includes(".obj")), "meshes were saved by path");
     expect(saved.report.unsavedAssets.length === 0, "the 3D scene has no unsaved assets");
 
@@ -164,7 +167,7 @@ async function runDemo3dOnPixels(): Promise<void> {
     expect(result.report.droppedComponents.length === 0 && result.report.danglingEntityRefs.length === 0, "loading reported nothing dropped or dangling");
     expect(sameDocument(serializeWorld(loaded, registry).document, saved.document), "the loaded world serializes to the same document");
     const loadedMeshes = result.entities.filter(entity => loaded.entityManager.hasComponent(entity, RenderMesh));
-    expect(loadedMeshes.length === 2, "both meshes were loaded");
+    expect(loadedMeshes.length === SAVED_3D_MESHES, "the ground and both model meshes were loaded");
 
     const stats = loaded.resources.tryGet(MeshRenderStats);
     let maxTriangles = 0;
