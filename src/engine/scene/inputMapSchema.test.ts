@@ -4,6 +4,7 @@ import {World} from "../core/world";
 import {GamepadAxis, GamepadAxisDirection} from "../input/gamepadAxis";
 import {GamepadButton} from "../input/gamepadButton";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "../input/gamepadLayouts";
+import {DEFAULT_STICK_REPEAT_DELAY_MS, DEFAULT_STICK_REPEAT_INTERVAL_MS, GamepadSettings} from "../input/gamepadSettings";
 import {Input} from "../input/input";
 import {GamepadAxisBinding, InputMap, InputMapAction, KeyChord, resolveInputActions} from "../input/inputMap";
 import {Key} from "../input/key";
@@ -18,6 +19,9 @@ import type {SceneFieldValues} from "./sceneDocument";
 
 const INPUT_PATH = "assets/input.asset.json";
 const LAYOUTS_PATH = "assets/gamepadLayouts.asset.json";
+const SETTINGS_PATH = "assets/gamepadSettings.asset.json";
+const SAVED_STICK_DEADZONE = 0.3;
+const SAVED_TRIGGER_DEADZONE = 0.15;
 const RAW_SOUTH = 2;
 const RAW_LEFT_Y = 1;
 const QUIT_ACTIONS = {quit: "quit", look: "look"} as const;
@@ -149,5 +153,17 @@ describe("GamepadLayouts data asset", () => {
         expect([layout.idContains, button.button, button.raw, axis.axis, axis.raw, axis.inverted])
             .toEqual(["Generic USB", GamepadButton.South, RAW_SOUTH, GamepadAxis.LeftY, RAW_LEFT_Y, true]);
         expect(serializeDataAsset(registry, loaded)).toBe(text);
+    });
+});
+
+describe("GamepadSettings data asset", () => {
+    test("an asset saved before the stick repeat fields existed loads in strict mode with the default stick repeat timing and no schema changes", () => {
+        const text = dataAssetDocumentText(newDataAssetDocument("GamepadSettings", {stickDeadzone: SAVED_STICK_DEADZONE, triggerDeadzone: SAVED_TRIGGER_DEADZONE}));
+        const world = new World({platform: new MemoryPlatform({files: {[SETTINGS_PATH]: text}})});
+        const assets = dataAssetsOf(world, engineRegistry(), world.platform, {schemaChanges: "strict"});
+        const settings = assets.load(SETTINGS_PATH, GamepadSettings);
+        expect([settings.stickDeadzone, settings.triggerDeadzone, settings.stickRepeatDelayMs, settings.stickRepeatIntervalMs])
+            .toEqual([SAVED_STICK_DEADZONE, SAVED_TRIGGER_DEADZONE, DEFAULT_STICK_REPEAT_DELAY_MS, DEFAULT_STICK_REPEAT_INTERVAL_MS]);
+        expect(assets.schemaChangesOf(SETTINGS_PATH)).toEqual([]);
     });
 });

@@ -9,6 +9,9 @@ import {GamepadSettings} from "./gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 
 const FRACTION: NumberFieldBuildOptions = {min: 0, max: 1};
+const SHORTEST_STICK_REPEAT_INTERVAL_MS = 1;
+const STICK_REPEAT_DELAY: NumberFieldBuildOptions = {min: 0};
+const STICK_REPEAT_INTERVAL: NumberFieldBuildOptions = {min: SHORTEST_STICK_REPEAT_INTERVAL_MS};
 const FIRST_RAW_INDEX = 0;
 
 const GAMEPAD_LAYOUTS_RESOURCE_NAME = "GamepadLayouts";
@@ -23,6 +26,7 @@ export const INPUT_MAP_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", buil
 export const GAMEPAD_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(GamepadSettings, "GamepadSettings").number("stickDeadzone", FRACTION).number("triggerDeadzone", FRACTION)
+        .number("stickRepeatDelayMs", STICK_REPEAT_DELAY).number("stickRepeatIntervalMs", STICK_REPEAT_INTERVAL)
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build(),
 };
 

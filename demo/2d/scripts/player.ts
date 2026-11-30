@@ -1,6 +1,6 @@
 import {System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityQuery} from "@jsengine/engine/core";
-import {actionPressedWithoutKeyDown, Input, resolveInputActions} from "@jsengine/engine/input";
+import {actionStepWithoutKeyDown, Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Player} from "./components";
@@ -48,9 +48,9 @@ export class Demo2dPlayerMovementSystem extends System {
             if (input.isActionEvent(event, actions.MovePlayerLeft)) translate(this._players, -config.playerStepXUnits, NO_STEP);
             if (input.isActionEvent(event, actions.MovePlayerRight)) translate(this._players, config.playerStepXUnits, NO_STEP);
         }
-        if (actionPressedWithoutKeyDown(input, actions.MovePlayerUp)) translate(this._players, NO_STEP, -config.playerStepYUnits);
-        if (actionPressedWithoutKeyDown(input, actions.MovePlayerDown)) translate(this._players, NO_STEP, config.playerStepYUnits);
-        if (actionPressedWithoutKeyDown(input, actions.MovePlayerLeft)) translate(this._players, -config.playerStepXUnits, NO_STEP);
-        if (actionPressedWithoutKeyDown(input, actions.MovePlayerRight)) translate(this._players, config.playerStepXUnits, NO_STEP);
+        if (actionStepWithoutKeyDown(this.world, actions.MovePlayerUp)) translate(this._players, NO_STEP, -config.playerStepYUnits);
+        if (actionStepWithoutKeyDown(this.world, actions.MovePlayerDown)) translate(this._players, NO_STEP, config.playerStepYUnits);
+        if (actionStepWithoutKeyDown(this.world, actions.MovePlayerLeft)) translate(this._players, -config.playerStepXUnits, NO_STEP);
+        if (actionStepWithoutKeyDown(this.world, actions.MovePlayerRight)) translate(this._players, config.playerStepXUnits, NO_STEP);
     }
 }
