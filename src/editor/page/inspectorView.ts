@@ -309,13 +309,16 @@ export class InspectorView {
         const entityPath = overridesRoot === undefined || entities.length !== 1 ? undefined
             : pathWithinInstance(primary, overridesRoot, entity => this.workspace.summaryOf(entity));
         this.inspected = {entities, details, overrides: overrides?.overrides ?? [], entityPath};
-        if (key !== this.shownKey || (this.schemasStale && !isFocusWithin(this.componentList))) {
+        const selectionChanged = key !== this.shownKey;
+        if (selectionChanged) {
+            this.closeAddPopup();
+            this.hideRequiredForm();
+        }
+        if (selectionChanged || (this.schemasStale && !isFocusWithin(this.componentList))) {
             this.shownKey = key;
             this.schemasStale = false;
             this.views = new Map();
             this.componentList.replaceChildren();
-            this.closeAddPopup();
-            this.hideRequiredForm();
             this.container.replaceChildren(this.root);
         }
         this.showHeader(details, overrides?.sourcePath);
