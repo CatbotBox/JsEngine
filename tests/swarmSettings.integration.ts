@@ -47,9 +47,9 @@ import {TerminalScreen} from "./support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProjects";
 import {seededSwarmFiles} from "./support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "./support/demoFrameHashScripts";
-import {SwarmHud, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../demo/swarm/components";
-import {SwarmConfig} from "../demo/swarm/config";
-import {SwarmPhase, SwarmState} from "../demo/swarm/resources";
+import {SwarmHud, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../demo/swarm/scripts/components";
+import {SwarmConfig} from "../demo/swarm/scripts/config";
+import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;

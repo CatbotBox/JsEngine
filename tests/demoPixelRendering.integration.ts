@@ -22,7 +22,7 @@ import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {nodePlatform} from "../src/hosts/terminal";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startPixelsDemo} from "./support/demoProjects";
 import {Demo2dCellsControlsSystem} from "../demo/2d/backend/cells/demo2dCellsControlsSystem";
-import {Demo2dHud} from "../demo/2d/components";
+import {Demo2dHud} from "../demo/2d/scripts/components";
 import {UiText} from "../src/engine/ui";
 import {Demo3dCellsControlsSystem} from "../demo/3d/backend/cells/demo3dCellsControlsSystem";
 
