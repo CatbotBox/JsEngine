@@ -1,22 +1,17 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {Camera, ScreenSize, worldViewRectInto} from "@jsengine/engine/rendering";
-import {LocalToWorld} from "@jsengine/engine/translation";
-import {Vec} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
-import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
 import {Bullet, Enemy, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
-import {ARENA_PRIORITY, CONTROL_PRIORITY, LIFETIME_PRIORITY, MOTION_PRIORITY} from "./frameOrder";
+import {CONTROL_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, HALF, simulationStepMs, SwarmArena} from "./simulation";
+import {commandBufferOf} from "./simulation";
 import {SwarmConfig} from "./config";
 
 const STATE_FILE = "assets/state.asset.json";
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
-const ORIGIN = 0;
 
 function startNewGame(world: World, state: SwarmState): void {
     const path = dataAssetPathOf(state);
@@ -32,34 +27,7 @@ function startNewGame(world: World, state: SwarmState): void {
     state.intermissionRemainingMs = config.waves.intermissionMs;
 }
 
-export class SwarmArenaSystem extends System {
-    private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
-
-    override priority(): number {
-        return ARENA_PRIORITY;
-    }
-
-    protected onCreate(): void {
-        this.world.resources.getOrCreate(SwarmArena);
-        this.requireResourceForUpdate(SwarmConfig);
-    }
-
-    onUpdate(): void {
-        const arena = this.world.resources.get(SwarmArena);
-        const fallback = this.world.resources.get(SwarmConfig).arena;
-        const camera = this._cameraQuery.tryGetSingleton({screenSize: ScreenSize, localToWorld: LocalToWorld});
-        const screenWidth = camera !== undefined && camera.screenSize.x > 0 ? camera.screenSize.x : fallback.fallbackWidthUnits;
-        const screenHeight = camera !== undefined && camera.screenSize.y > 0 ? camera.screenSize.y : fallback.fallbackHeightUnits;
-        const position = camera?.localToWorld.position;
-        const cameraX = position === undefined ? ORIGIN : Vec.x(position);
-        const cameraY = position === undefined ? ORIGIN : Vec.y(position);
-        const view = worldViewRectInto(arena.view, cameraX, cameraY, screenWidth, screenHeight);
-        arena.halfWidthUnits = view.widthUnits * HALF;
-        arena.halfHeightUnits = view.heightUnits * HALF;
-    }
-}
-
-export class SwarmControlSystem extends System {
+export class SwarmGameFlowSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
     private _bullets = this.createEntityQuery([Bullet]);
     private _sparks = this.createEntityQuery([Spark]);
@@ -127,35 +95,5 @@ export class SwarmControlSystem extends System {
         buffer.destroyQuery(this._bullets);
         buffer.destroyQuery(this._sparks);
         state.phase = SwarmPhase.Starting;
-    }
-}
-
-export class SwarmMotionSystem extends MotionSystem {
-    override priority(): number {
-        return MOTION_PRIORITY;
-    }
-
-    protected override onCreate(): void {
-        this.requireResourceForUpdate(SwarmConfig);
-        super.onCreate();
-    }
-
-    protected override stepMs(): number {
-        return simulationStepMs(this.world);
-    }
-}
-
-export class SwarmLifetimeSystem extends LifetimeSystem {
-    override priority(): number {
-        return LIFETIME_PRIORITY;
-    }
-
-    protected override onCreate(): void {
-        this.requireResourceForUpdate(SwarmConfig);
-        super.onCreate();
-    }
-
-    protected override stepMs(): number {
-        return simulationStepMs(this.world);
     }
 }
