@@ -22,8 +22,8 @@ const DEFAULT_SUITE: SmokeSuite = "window";
 const BACKEND_FLAG_PREFIX = "--backend=";
 const GAME_BACKENDS: readonly SmokeBackend[] = ["cells", "pixels"];
 const EDITOR_DEFAULT_BACKEND: SmokeBackend = "gpu";
-const EDITOR_GPU_PROJECT_ORDER: readonly string[] = ["demo/3d", "demo/2d", "demo/swarm"];
-const EDITOR_PIXELS_PROJECT_ORDER: readonly string[] = ["demo/2d", "demo/3d", "demo/swarm"];
+const EDITOR_GPU_PROJECT_ORDER: readonly string[] = ["demo/3d", "demo/2d", "demo/swarm", "demo/audio"];
+const EDITOR_PIXELS_PROJECT_ORDER: readonly string[] = ["demo/2d", "demo/3d", "demo/swarm", "demo/audio"];
 const USAGE = "usage: bun scripts/smokeTests.ts [window|editor] [--backend=cells|pixels|gpu]";
 const SHOWCASE_WINDOW_BUILD: readonly string[] = ["build", "--target", "window"];
 

@@ -5,6 +5,7 @@ import type {AssetLoadOptions, FileSource, FileStat} from "../../engine/platform
 import {joinPath, normalizePath} from "../../engine/platform";
 import {Mesh} from "../../engine/rendering/3d";
 import {
+    assetReferencePreloads,
     assetReferencesOfFields,
     MESH_ASSET_TYPE_NAME,
     PARENT_COMPONENT_NAME,
@@ -26,6 +27,8 @@ const WRITABLE = true;
 const BYTES_PER_MB = 1024 * 1024;
 export const ON_DEMAND_PREFAB_BYTES = 16 * BYTES_PER_MB;
 const NO_SCHEMAS: readonly SchemaEntry[] = [];
+const NO_SIDECAR_FILES: readonly string[] = [];
+const PRELOAD_KEY_SEPARATOR = ":";
 
 interface GeneratedSchemasModule {
     readonly generatedSchemas?: readonly SchemaEntry[];
@@ -91,6 +94,9 @@ function rootEntityName(prefab: SceneDocument, fallback: string): string {
 
 class ProjectAssetRecorder {
     private readonly writable: RecordingFileSource;
+    private readonly projectFiles: RecordingFileSource;
+    private readonly sidecarFiles = new Set<string>();
+    private readonly defaultPreloads = new Map<string, boolean>();
     private readonly meshFiles = new Map<string, RecordedFiles>();
     private readonly otherFiles = new Map<string, RecordedFiles>();
     private readonly nestedFiles = new Map<string, readonly string[]>();
@@ -103,6 +109,7 @@ class ProjectAssetRecorder {
         private readonly onDemandPrefabBytes: number,
     ) {
         this.writable = new RecordingFileSource(root, base.files, WRITABLE);
+        this.projectFiles = new RecordingFileSource(joinPath(root, projectDirectory), base.files);
     }
 
     public manifest(): ProjectAssetManifest {
@@ -111,7 +118,7 @@ class ProjectAssetRecorder {
         const files = this.files();
         const sizes = new Map(files.map(file => [file.path, file.statOnly === true ? 0 : file.size]));
         const onDemand = new Set(documents.filter(document => isPrefab(document) && this.fetchedBytes(document, sizes) > this.onDemandPrefabBytes));
-        const upFront = new Set(documents.filter(document => !onDemand.has(document)).flatMap(document => this.filesOf(document)));
+        const upFront = new Set([...this.sidecarFiles, ...documents.filter(document => !onDemand.has(document)).flatMap(document => this.filesOf(document))]);
         const prefabs = documents.filter(isPrefab)
             .map(document => this.prefabEntry(document))
             .filter(prefab => prefab.files.length > 0);
@@ -128,7 +135,7 @@ class ProjectAssetRecorder {
             if (recorded !== undefined) files.push(...recorded.read, ...recorded.statted);
             for (const nested of this.nestedFiles.get(path) ?? []) visit(nested);
         };
-        for (const reference of document.references) visit(this.sitePath(reference.path));
+        for (const reference of document.references.filter(reference => this.preloads(reference))) visit(this.sitePath(reference.path));
         return files;
     }
 
@@ -138,6 +145,32 @@ class ProjectAssetRecorder {
 
     private sitePath(path: string): string {
         return normalizePath(joinPath(this.projectDirectory, path));
+    }
+
+    private preloads(reference: SceneAssetReference): boolean {
+        if (reference.preload !== undefined) return reference.preload;
+        const path = this.sitePath(reference.path), key = reference.kind + PRELOAD_KEY_SEPARATOR + path;
+        let preloads = this.defaultPreloads.get(key);
+        if (preloads === undefined) {
+            try {
+                preloads = assetReferencePreloads(reference, this.registry, this.projectFiles);
+            } catch (error) {
+                throw new Error(`could not read whether ${path} is preloaded: ${describeError(error)}`);
+            }
+            this.defaultPreloads.set(key, preloads);
+        }
+        return preloads;
+    }
+
+    private recordSidecars(reference: SceneAssetReference): void {
+        for (const sidecar of this.registry.assetType(reference.kind)?.sidecarFiles?.(reference.path) ?? NO_SIDECAR_FILES) {
+            const path = this.sitePath(sidecar);
+            if (this.sidecarFiles.has(path) || !this.projectFiles.exists(sidecar)) continue;
+            const recorder = new RecordingFileSource(this.root, this.base.files);
+            recorder.readBytes(path);
+            this.otherFiles.set(path, recorder);
+            this.sidecarFiles.add(path);
+        }
     }
 
     private document(path: string): ProjectDocument {
@@ -162,6 +195,7 @@ class ProjectAssetRecorder {
     private record(reference: SceneAssetReference): void {
         const path = this.sitePath(reference.path);
         if (isWebProjectDataFile(path) || this.meshFiles.has(path) || this.otherFiles.has(path)) return;
+        this.recordSidecars(reference);
         if (reference.kind === MESH_ASSET_TYPE_NAME) {
             this.meshFiles.set(path, this.recordMesh(path));
             return;

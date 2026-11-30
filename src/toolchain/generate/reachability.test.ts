@@ -3,6 +3,8 @@ import {tmpdir} from "os";
 import {dirname, join, resolve} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {AUDIO_SYSTEMS} from "../../engine/audio/audioSystems";
+import {HostCommandPlaybackGroup} from "../../engine/hostCommands/hostCommandPlaybackGroup";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE, generatedBackendSchemasFile, generatedBackendSystemsFile} from "../projectLayout";
@@ -184,6 +186,21 @@ describe("reachable engine system lists", () => {
 
     test("a project showing only text and images gets no UI input systems", () => {
         expect(uiInputListed({[SCENE_FILE]: sceneNaming("UiText", "UiImage"), [CODE_FILE]: `import {UiText} from "@jsengine/engine/ui";\nexport const LABEL = new UiText();\n`})).toBe(false);
+    });
+
+    test("an AudioSource in a scene brings the audio systems, host command playback included", () => {
+        const audioListed = listed(sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS");
+        expect([audioListed, AUDIO_SYSTEMS.includes(HostCommandPlaybackGroup)]).toEqual([true, true]);
+    });
+
+    test("AudioOneShot named by the project's code brings the audio systems", () => {
+        const code = `import {AudioClip, AudioOneShot} from "@jsengine/engine/audio";\nimport type {World} from "@jsengine/engine/core";\nexport function pop(world: World, clip: AudioClip): void {\n    AudioOneShot.play(world, clip);\n}\n`;
+        expect(listed(sourceOf(generate({[CODE_FILE]: code}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS")).toBe(true);
+    });
+
+    test("a project naming no audio component gets no audio systems", () => {
+        const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("Camera", "Sprite", "SphereCollider")}).systems, GENERATED_SYSTEMS_FILE);
+        expect([shared.includes("AUDIO_SYSTEMS"), shared.includes("HostCommand")]).toEqual([false, false]);
     });
 
     test("a button in a prefab brings the button system and the UI input systems, and a scene without one brings neither button system", () => {

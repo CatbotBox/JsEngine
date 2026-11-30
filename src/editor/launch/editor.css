@@ -1359,6 +1359,29 @@ button.primary {
     cursor: grabbing;
 }
 
+.audio-clip-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.audio-clip-row,
+.audio-clip-preload {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.audio-clip-preview {
+    flex: none;
+    min-width: 2rem;
+}
+
+.audio-clip-duration {
+    color: var(--muted);
+    font-size: 0.85em;
+}
+
 .project-preview-heading {
     margin: 0.2rem 0 0.15rem;
     color: var(--muted);

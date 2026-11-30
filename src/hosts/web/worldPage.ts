@@ -5,6 +5,7 @@ import {requestedRasterWorkersFromQuery} from "./worldWorkerProtocol";
 import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";
+import type {PageHostFeature} from "./pageHostFeature";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
 
@@ -12,15 +13,18 @@ export type PageDisplay = WorldDisplay & DomUiHostDisplay;
 
 export type PageDisplayFactory = (container: HTMLElement, search: string) => PageDisplay;
 
-export function startWorldPage(workerUrl: string, name: string, createDisplay: PageDisplayFactory): void {
+const NO_PAGE_HOST_FEATURES: readonly PageHostFeature[] = [];
+
+export function startWorldPage(workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[] = NO_PAGE_HOST_FEATURES): void {
     const play = document.getElementById("play")!;
     play.addEventListener("click", () => {
         play.remove();
-        start(workerUrl, name, createDisplay);
+        for (const feature of features) feature.unlock?.();
+        start(workerUrl, name, createDisplay, features);
     }, {once: true});
 }
 
-function start(workerUrl: string, name: string, createDisplay: PageDisplayFactory): void {
+function start(workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[]): void {
     const container = document.getElementById("terminal")!;
     const display = createDisplay(container, location.search);
     const uiHost = new DomUiHost(container, display);
@@ -32,6 +36,11 @@ function start(workerUrl: string, name: string, createDisplay: PageDisplayFactor
         uiHost,
     });
     installDomInput(container, {sink: page.input, cellArea: () => display.cellArea(), copyText: () => uiHost.copyText});
+    const uninstalls: (() => void)[] = [];
+    for (const feature of features) uninstalls.push(feature.install({container, page}));
+    page.onClose(() => {
+        for (const uninstall of uninstalls) uninstall();
+    });
     window.addEventListener("pagehide", () => page.exit());
     if (typeof JSENGINE_DEV_RELOAD === "undefined" || !JSENGINE_DEV_RELOAD) return;
     const siteFolder = siteFolderOf(workerUrl, location.href);

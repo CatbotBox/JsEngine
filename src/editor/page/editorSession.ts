@@ -20,6 +20,10 @@ export interface SceneFrameSource {
     onFrameInfo(listener: (info: EditorViewInfo) => void): () => void;
 }
 
+export interface EditorSessionAudio {
+    unlock(): void;
+}
+
 export interface EditorSession {
     readonly client: EditorClient;
     readonly events: EditorEventSource;
@@ -27,6 +31,7 @@ export interface EditorSession {
     readonly project: EditorProject;
     readonly stackMapper?: StackMapper;
     readonly sceneFrames?: SceneFrameSource;
+    readonly audio?: EditorSessionAudio;
 }
 
 export type EntityRemap = ReadonlyMap<Entity, Entity>;

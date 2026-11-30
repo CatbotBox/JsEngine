@@ -6,7 +6,10 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {editorWorkerMainFile, GENERATED_GAME_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
-import {MAINS_GENERATED_HEADER, MAINS_GENERATOR} from "./mains";
+import {MAINS_GENERATED_HEADER, MAINS_GENERATOR, mainsOf} from "./mains";
+import type {HostFeatureMain} from "./hostFeatureMains";
+import {AUDIO_SYSTEMS} from "../../engine/audio";
+import {PHYSICS_SYSTEMS} from "../../engine/physics";
 import {isInside, ProjectSources} from "./projectSources";
 import {linkEnginePackages} from "../enginePackageLinks";
 
@@ -174,5 +177,57 @@ describe("mains generator", () => {
         const starting = output.sources.filter(source => source.source.includes("startProject"));
         expect(starting.length).toBeGreaterThan(0);
         expect(starting.every(source => source.source.includes(`import {startProject} from "../src/main";`))).toBe(true);
+    });
+});
+
+describe("mains generator host features", () => {
+    const SLUG_PLACEHOLDER = "<slug>";
+    const AUDIO_MANIFEST = {name: "Loud", resources: [{type: "AudioMixer", path: "assets/audio.asset.json"}]};
+    const NETWORK_INSTALL = {entryPoint: "hosts/terminal", name: "installNetworkClient"};
+    const TERMINAL_TABLE: readonly HostFeatureMain[] = [
+        {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
+        {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
+        {name: "unreachable", systemList: PHYSICS_SYSTEMS, terminal: {entryPoint: "hosts/terminal", name: "installPhysicsHost"}},
+    ];
+
+    function mainsWith(table: readonly HostFeatureMain[]): ProjectGenerator {
+        return {...MAINS_GENERATOR, generate: sources => mainsOf(sources, table)};
+    }
+
+    test("a project that reaches audio passes the Web Audio feature to its pages and installs page host commands in both kinds of worker", () => {
+        const {folder, output} = generateFixture(MAINS_GENERATOR, AUDIO_MANIFEST);
+        const slug = basename(folder).toLowerCase();
+        const page = linesOf(output, webPageMainFile("pixels"));
+        expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
+        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Loud", pixelCanvasDisplayFromQuery, [webAudioPageFeature]);`);
+        for (const file of [webWorkerMainFile("cells"), editorWorkerMainFile("cells"), webWorkerMainFile("gpu"), editorWorkerMainFile("gpu")]) {
+            const lines = linesOf(output, file);
+            expectLine(lines, `import {installPageHostCommands} from "@jsengine/hosts/web/worker/hostCommands";`);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    installPageHostCommands(world, page);`);
+        }
+        expect(sourceOf(output, TERMINAL_MAIN_FILE).includes("installPageHostCommands")).toBe(false);
+    });
+
+    test("a project without host features generates the same mains as with no table, so only the header moved from v6", () => {
+        const withTable = generateFixture(MAINS_GENERATOR, {name: "Quiet"});
+        const withoutTable = generateFixture(mainsWith([]), {name: "Quiet"});
+        const bodies = ({folder, output}: Generated) => output.sources.map(source => source.source.split(basename(folder).toLowerCase()).join(SLUG_PLACEHOLDER));
+        expect(bodies(withTable)).toEqual(bodies(withoutTable));
+        const withTableOutput = withTable.output;
+        expect(withTableOutput.sources.some(source => source.source.includes("webAudioPageFeature") || source.source.includes("installPageHostCommands"))).toBe(false);
+        expect(sourceOf(withTableOutput, webPageMainFile("cells")).includes(", cellCanvasDisplayFromQuery);")).toBe(true);
+    });
+
+    test("terminal installs of reachable entries follow the cells backend once per name, in table order", () => {
+        const {output} = generateFixture(mainsWith(TERMINAL_TABLE), AUDIO_MANIFEST);
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {installNetworkClient, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        const installer = terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`);
+        expect(terminal[installer + 1]).toBe(`    installNetworkClient(world);`);
+        expect(terminal.filter(line => line.includes("installNetworkClient(world")).length).toBe(1);
+        expect(terminal.some(line => line.includes("installPhysicsHost"))).toBe(false);
+        expectLine(linesOf(output, webWorkerMainFile("pixels")), `    installNetworkClient(world, page);`);
+        expect(sourceOf(output, webPageMainFile("pixels")).includes(", pixelCanvasDisplayFromQuery);")).toBe(true);
     });
 });

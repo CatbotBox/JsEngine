@@ -30,6 +30,10 @@ export interface AssetType<A = unknown> {
     readonly builtInPaths?: readonly string[];
     readonly inline?: InlineAssetCodec<A>;
 
+    preloadsByDefault?(path: string, files: FileSource): boolean;
+
+    sidecarFiles?(path: string): readonly string[];
+
     isAsset(value: unknown): value is A;
 
     load(path: string, loader: SceneAssetLoader): A;

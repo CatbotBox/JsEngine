@@ -71,6 +71,8 @@ import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {AudioClipPreview, createBrowserPreviewContext} from "./audioClipPreview";
+import {writeClipPreload} from "./audioClipSettings";
 import {GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText, isLayoutMaximized, parseGameViewOptions, withGameViewOption} from "./gameViewOptions";
 import type {GameViewOptionChoice, GameViewOptions} from "./gameViewOptions";
 import {HANDLE_MODES_STORAGE_KEY, handleModesText, parseHandleModes} from "./handleModes";
@@ -169,6 +171,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
+    public readonly clipPreview: AudioClipPreview;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
     public tool: EditorTool = "move";
@@ -215,6 +218,7 @@ export class EditorWorkspace implements UndoContext {
             removed: path => this.scenes.pathDeleted(path),
             changed: () => this.emit("files"),
         });
+        this.clipPreview = new AudioClipPreview(createBrowserPreviewContext, this.files);
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,
@@ -507,6 +511,14 @@ export class EditorWorkspace implements UndoContext {
             }
         }));
         return [...type.builtInPaths, ...typed.filter((path): path is string => path !== undefined)];
+    }
+
+    public async setClipPreload(clipPath: string, preload: boolean): Promise<boolean> {
+        const written = await this.run(async () => {
+            this.record(await writeClipPreload(this.files, clipPath, preload));
+            return true;
+        });
+        return written === true;
     }
 
     public openDataAsset(path: string): void {

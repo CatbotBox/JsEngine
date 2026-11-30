@@ -12,4 +12,5 @@ export const ENGINE_COMPONENT_CATEGORIES = {
     scene: "Scene",
     settings: "Settings",
     ui: "UI",
+    audio: "Audio",
 } as const;

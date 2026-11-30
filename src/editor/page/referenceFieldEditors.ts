@@ -1,9 +1,12 @@
 import type {Entity} from "../../engine/core";
+import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/audio/audioClip";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {AssetFieldDescription, EditorEntitySummary, EditorFieldDescription, EditorFieldValue, StructFieldDescription} from "../editorProtocol";
 import {matchesFileSuffix} from "./assetChoices";
 import {showChoicePopup} from "./choicePopup";
 import type {Choice} from "./choicePopup";
+import {createAudioPreviewButton} from "./audioPreviewButton";
+import type {AudioPreviewButton} from "./audioPreviewButton";
 import {createButton, createElement} from "./dom";
 import {
     DROP_TARGET_CLASS,
@@ -43,6 +46,7 @@ const EXTRACT_IMAGE_TEXT = "Extract…";
 const INLINE_PATTERN_TEXT = "Inline";
 const EDITABLE_INLINE_TEXT = "(inline)";
 const INLINE_FORM_CLASS = "inline-form";
+const PREVIEW_BUTTON_CLASS = "field-pick";
 const ARMED_CLASS = "armed";
 const DROPPED_ENTITY_COUNT = 1;
 const DROP_EFFECT = "copy";
@@ -147,6 +151,7 @@ export class AssetFieldEditor extends FieldEditorBase {
     private readonly openButton: HTMLButtonElement | undefined;
     private readonly extractButton: HTMLButtonElement | undefined;
     private readonly inlineButton: HTMLButtonElement | undefined;
+    private readonly previewButton: AudioPreviewButton | undefined;
 
     public constructor(context: FieldEditorContext, document: Document, asset: AssetFieldDescription, createEditor: FieldEditorFactory) {
         super(context, document);
@@ -163,7 +168,13 @@ export class AssetFieldEditor extends FieldEditorBase {
             title: `Choose a ${assetType} file for ${this.fieldLabel}, or drop one from the Project view`,
             onClick: () => this.openPicker(),
         });
-        this.element.append(this.input, this.inline, pick);
+        this.element.append(this.input, this.inline);
+        const clipPreview = this.services.audioClipPreview;
+        if (assetType === AUDIO_CLIP_ASSET_TYPE_NAME && clipPreview !== undefined) {
+            this.previewButton = createAudioPreviewButton(document, clipPreview, PREVIEW_BUTTON_CLASS);
+            this.element.append(this.previewButton.element);
+        }
+        this.element.append(pick);
         const target: ImageFieldTarget = {entities: context.entities, typeName: context.typeName, key: context.field.key};
         if (this.services.extractInlineImage !== undefined) {
             this.extractButton = createButton(document, {
@@ -226,6 +237,7 @@ export class AssetFieldEditor extends FieldEditorBase {
         if (this.extractButton !== undefined) this.extractButton.hidden = value === undefined || imageFileFormatOf(value) === undefined;
         if (this.inlineButton !== undefined) this.inlineButton.hidden = value === undefined || patternFilePathOf(value) === undefined;
         if (this.openButton !== undefined) this.openButton.disabled = assetPathOf(value) === undefined;
+        this.previewButton?.show(assetPathOf(value));
     }
 
     private async commitInlineForm(before: readonly EditorFieldValue[], after: readonly SceneJsonValue[], coalesceKey: string | undefined): Promise<readonly EditorFieldValue[] | undefined> {
