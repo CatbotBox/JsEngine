@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorComponentDescription, EditorEntityDetails, EditorFieldDescription} from "../editorProtocol";
 import {AddComponentPopup, requiredEntityFields} from "./addComponentPopup";
+import {AnimationClipNames} from "./animationClipNames";
 import {isHiddenComponent} from "./componentVisibility";
 import {createButton, createElement, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -108,6 +109,7 @@ class ComponentView {
             entities: this.entities,
             label,
             services: this.inspector.fieldServices,
+            siblingValues: key => this.shared === undefined ? undefined : fieldValuesOf(this.shared, key),
             commit: async (before, after, coalesceKey) => {
                 const changes = this.entities.map((entity, index) => ({
                     entity,
@@ -155,14 +157,18 @@ export class InspectorView {
     private schemasStale = false;
     private popupClosedAtMs = Number.NEGATIVE_INFINITY;
     private readonly filePreview: ProjectFilePreview;
+    private readonly clipNames: AnimationClipNames;
 
     public constructor(private readonly container: HTMLElement, public readonly workspace: EditorWorkspace, public readonly rotations: RotationEulerCache, public readonly commands: EditorCommands) {
         const document = container.ownerDocument;
         this.document = document;
+        this.clipNames = new AnimationClipNames(() => workspace.session.files);
+        this.clipNames.onChanged(() => this.render());
         this.fieldServices = {
             ...workspaceFieldServices(workspace, rotations),
             extractInlineImage: target => this.runFieldCommand(commands.component.extractImage, target),
             inlinePatternFile: target => this.runFieldCommand(commands.component.inlinePattern, target),
+            animationClipNames: path => this.clipNames.names(path),
         };
         this.placeholder = createElement(document, "p", "inspector-placeholder", NO_SELECTION_TEXT);
         this.root = createElement(document, "div", "entity-inspector");

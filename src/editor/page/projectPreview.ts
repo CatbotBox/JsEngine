@@ -1,5 +1,7 @@
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {loadSpriteAnimationPreview, loadTextAnimationPreview} from "./animationPreview";
+import type {AnimationPreviewContent} from "./animationPreview";
 import {groupOutline, outlineCode} from "./codeOutline";
 import type {OutlineGroup, OutlineSymbol} from "./codeOutline";
 import {createElement, errorText} from "./dom";
@@ -55,6 +57,10 @@ function tooLargeText(limit: number): string {
     return `Larger than ${formatFileSize(limit)}; not previewed.`;
 }
 
+function animationContent(animation: AnimationPreviewContent): PreviewContent {
+    return {facts: animation.facts, body: [animation.element]};
+}
+
 export class ProjectFilePreview {
     public readonly element: HTMLElement;
     private shown: ProjectEntry | undefined;
@@ -105,7 +111,7 @@ export class ProjectFilePreview {
         const document = this.element.ownerDocument;
         let content: PreviewContent;
         try {
-            content = await this.contentOf(document, entry, kind);
+            content = await this.contentOf(document, entry, kind, () => generation === this.generation);
         } catch (error) {
             content = {facts: [], body: [createElement(document, "p", "project-preview-error", errorText(error))]};
         }
@@ -138,7 +144,7 @@ export class ProjectFilePreview {
         return this.workspace.session.files.openExternally === undefined ? EXTERNAL_EDITOR_UNAVAILABLE_TEXT : OPEN_EXTERNALLY_HINT;
     }
 
-    private async contentOf(document: Document, entry: ProjectEntry, kind: ProjectFileKind): Promise<PreviewContent> {
+    private async contentOf(document: Document, entry: ProjectEntry, kind: ProjectFileKind, isShown: () => boolean): Promise<PreviewContent> {
         const files = this.workspace.session.files;
         switch (kind) {
             case "image":
@@ -162,6 +168,10 @@ export class ProjectFilePreview {
                 const groups = groupOutline(outlineCode(await files.readText(entry.path)));
                 return {facts: [], body: groups.length === 0 ? [createElement(document, "p", "project-preview-empty", NO_OUTLINE_TEXT)] : groups.map(group => this.outlineGroup(document, group))};
             }
+            case "spriteAnimation":
+                return animationContent(await loadSpriteAnimationPreview(document, files, entry.path, isShown));
+            case "textAnimation":
+                return animationContent(await loadTextAnimationPreview(document, files, entry.path, isShown));
             case "scene":
             case "prefab": {
                 const parsed = parseSceneDocument(await files.readText(entry.path), entry.path);
