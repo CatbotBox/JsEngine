@@ -12,10 +12,14 @@ export class GameplayTickCounterSystem extends System {
 
 export class GameplaySystemGate {
     private readonly enabledBeforeSuspend = new Map<System, boolean>();
-    private readonly gated: readonly SystemCtor<System>[];
+    private readonly gated: SystemCtor<System>[];
 
     public constructor(private readonly world: World, gameplaySystems: readonly SystemCtor<System>[]) {
         this.gated = [GameplayTickCounterSystem, ...gameplaySystems];
+    }
+
+    public addGameplaySystems(systems: readonly SystemCtor<System>[]): void {
+        for (const system of systems) if (!this.gated.includes(system)) this.gated.push(system);
     }
 
     public gameplaySystems(): System[] {
@@ -28,9 +32,13 @@ export class GameplaySystemGate {
     }
 
     public suspend(): void {
+        for (const system of this.gameplaySystems()) this.hold(system);
+    }
+
+    public admitOnly(admitted: (system: System) => boolean): void {
         for (const system of this.gameplaySystems()) {
-            if (!this.enabledBeforeSuspend.has(system)) this.enabledBeforeSuspend.set(system, system.enabled);
-            system.enabled = false;
+            if (admitted(system)) this.release(system);
+            else this.hold(system);
         }
     }
 
@@ -40,5 +48,17 @@ export class GameplaySystemGate {
             if (live.has(system)) system.enabled = enabled;
         }
         this.enabledBeforeSuspend.clear();
+    }
+
+    private hold(system: System): void {
+        if (!this.enabledBeforeSuspend.has(system)) this.enabledBeforeSuspend.set(system, system.enabled);
+        system.enabled = false;
+    }
+
+    private release(system: System): void {
+        const enabled = this.enabledBeforeSuspend.get(system);
+        if (enabled === undefined) return;
+        this.enabledBeforeSuspend.delete(system);
+        system.enabled = enabled;
     }
 }

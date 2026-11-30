@@ -44,6 +44,7 @@ export {
     structFields,
 } from "./componentSchemaBuilder";
 export type {
+    AssetFieldBuildOptions,
     EntityFieldOptions,
     FieldKey,
     IntegerFieldBuildOptions,
@@ -51,6 +52,7 @@ export type {
     ListKey,
     NullableStructKey,
     NumberFieldBuildOptions,
+    StringFieldBuildOptions,
     StructFieldBuildOptions,
     StructKey,
     WritableKeys,
@@ -91,6 +93,8 @@ export {
     SPRITE_IMAGE_ASSET_TYPE_NAME,
 } from "./assetTypes";
 export type {AssetType, InlineAssetCodec} from "./assetTypes";
+export {AssetPreloadPolicy} from "./assetPreloadPolicy";
+export {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 export {PrefabAsset} from "./prefabAsset";
 export {PrefabSpawner, prefabSpawnerOf, PrefabTemplate, SpawnedPrefab} from "./prefabSpawner";
 export type {PrefabSpawnerSettings} from "./prefabSpawner";
@@ -117,6 +121,14 @@ export {
     spritePatternColorFieldType,
 } from "./engineComponentSchemas";
 export {
+    GAMEPAD_AXIS_BINDING_FIELD_TYPE,
+    GAMEPAD_AXIS_BINDING_TYPE_NAME,
+    GAMEPAD_AXIS_DIRECTION_FIELD_TYPE,
+    GAMEPAD_AXIS_DIRECTION_TYPE_NAME,
+    GAMEPAD_AXIS_FIELD_TYPE,
+    GAMEPAD_AXIS_TYPE_NAME,
+    GAMEPAD_BUTTON_FIELD_TYPE,
+    GAMEPAD_BUTTON_TYPE_NAME,
     INPUT_MAP_ACTION_FIELD_TYPE,
     INPUT_MAP_ACTION_TYPE_NAME,
     INPUT_MAP_SCHEMA,
@@ -178,7 +190,7 @@ export {
 export {migrateDocumentJson, oldestMigratedVersion, withRenamedKey} from "./documentMigrations";
 export type {DocumentMigration, DocumentMigrations} from "./documentMigrations";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
-export {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, platformSceneAssetLoader, preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
+export {assetReferencePreloads, assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, platformSceneAssetLoader, preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
 export type {AssetPreload, DataAssetSource, SceneAssetKind, SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
 export {
     applySceneInPlace,

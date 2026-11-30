@@ -43,7 +43,7 @@ describe("multi-scene hierarchy", () => {
     test("each tab scene is a group with its roots, in tab order, then scenes the tab does not know", () => {
         const groups = sceneGroups(entries(), {...WORLD, activeSceneId: LEVEL_ID}, buildEntityTree(ENTITIES), MAIN);
         expect(groups.map(group => group.label)).toEqual(["main", "level", "extra", "game"]);
-        expect(groups.map(group => group.roots.map(root => root.summary.name))).toEqual([["Camera"], ["Door"], [], ["Spawned"]]);
+        expect(groups.map(group => group.roots.map(root => root.item.name))).toEqual([["Camera"], ["Door"], [], ["Spawned"]]);
         expect(groups.map(group => [group.active, group.loaded, group.start])).toEqual([[false, true, true], [true, true, false], [false, false, false], [false, true, false]]);
         expect(groups[3].entry).toBeUndefined();
     });

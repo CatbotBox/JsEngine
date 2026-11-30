@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorComponentDescription, EditorEntityDetails, EditorFieldDescription} from "../editorProtocol";
 import {AddComponentPopup, requiredEntityFields} from "./addComponentPopup";
+import {AnimationClipNames} from "./animationClipNames";
 import {isHiddenComponent} from "./componentVisibility";
 import {createButton, createElement, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -10,7 +11,8 @@ import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "./fieldValueText";
-import type {InlineImageTarget} from "./imageExtraction";
+import type {ImageFieldTarget} from "./imageExtraction";
+import type {Command} from "./commandRegistry";
 import {fieldValuesOf, missingInSome, sharedBoolean, sharedComponents} from "./multiSelection";
 import type {SharedComponent} from "./multiSelection";
 import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "./prefabInstancePaths";
@@ -20,7 +22,9 @@ import {componentMenu} from "./editorMenus";
 import {ProjectFilePreview} from "./projectPreview";
 import {MAX_INSPECTED_ENTITIES} from "./editorRefresh";
 import type {RotationEulerCache} from "./rotationEulerCache";
+import {tweenPreviewButtonView} from "./tweenPreviewButton";
 import {entityValueShapeOf} from "./undoStack";
+import {ADD_COMPONENT_HOOK, COMMAND_HOOK, INSPECTOR_COMPONENT_HOOK, INSPECTOR_FIELD_HOOK} from "../project/editorUiHooks";
 
 const NO_SELECTION_TEXT = "Select an entity in the Hierarchy or the Scene view.";
 const LOADING_TEXT = "Loading…";
@@ -30,6 +34,7 @@ const NO_FIELDS_TEXT = "No fields";
 const MIXED_NAME_PLACEHOLDER = "—";
 const COLLAPSED_CLASS = "collapsed";
 const OVERRIDDEN_CLASS = "overridden";
+const ACTIVE_CLASS = "active";
 const POPUP_REOPEN_GUARD_MS = 250;
 
 interface InspectedSelection {
@@ -57,6 +62,7 @@ class ComponentView {
         const document = inspector.document;
         const editable = inspectable && schema !== undefined && schema.persistence === "fields";
         this.element = createElement(document, "section", editable ? "component" : "component read-only");
+        this.element.setAttribute(INSPECTOR_COMPONENT_HOOK, typeName);
         this.header = createElement(document, "header", "component-header");
         const toggle = createElement(document, "button", "component-toggle");
         toggle.type = "button";
@@ -98,6 +104,7 @@ class ComponentView {
     private fieldRow(field: EditorFieldDescription): HTMLElement {
         const document = this.inspector.document;
         const row = createElement(document, "div", "field-row");
+        row.setAttribute(INSPECTOR_FIELD_HOOK, field.key);
         const label = fieldLabelElement(document, field.key, field);
         const workspace = this.inspector.workspace;
         const entityShape = entityValueShapeOf(field);
@@ -107,6 +114,7 @@ class ComponentView {
             entities: this.entities,
             label,
             services: this.inspector.fieldServices,
+            siblingValues: key => this.shared === undefined ? undefined : fieldValuesOf(this.shared, key),
             commit: async (before, after, coalesceKey) => {
                 const changes = this.entities.map((entity, index) => ({
                     entity,
@@ -128,7 +136,7 @@ class ComponentView {
     private openMenu(event: MouseEvent): void {
         const resettable = this.schema !== undefined && requiredEntityFields(this.schema).length === 0;
         const target = {entities: this.entities, typeName: this.typeName, first: this.shared?.perEntity[0], resettable};
-        showCommandMenu(this.inspector.document, event.clientX, event.clientY, componentMenu(this.inspector.commands, target));
+        showCommandMenu(this.element.ownerDocument, event.clientX, event.clientY, componentMenu(this.inspector.commands, target));
     }
 }
 
@@ -142,6 +150,8 @@ export class InspectorView {
     private readonly handle: HTMLElement;
     private readonly prefabBar: HTMLElement;
     private readonly prefabLabel: HTMLElement;
+    private readonly tweenBar: HTMLElement;
+    private readonly previewButton: HTMLButtonElement;
     private readonly componentList: HTMLElement;
     private readonly addButton: HTMLButtonElement;
     private readonly addHost: HTMLElement;
@@ -154,11 +164,19 @@ export class InspectorView {
     private schemasStale = false;
     private popupClosedAtMs = Number.NEGATIVE_INFINITY;
     private readonly filePreview: ProjectFilePreview;
+    private readonly clipNames: AnimationClipNames;
 
     public constructor(private readonly container: HTMLElement, public readonly workspace: EditorWorkspace, public readonly rotations: RotationEulerCache, public readonly commands: EditorCommands) {
         const document = container.ownerDocument;
         this.document = document;
-        this.fieldServices = {...workspaceFieldServices(workspace, rotations), extractInlineImage: target => this.extractInlineImage(target)};
+        this.clipNames = new AnimationClipNames(() => workspace.session.files);
+        this.clipNames.onChanged(() => this.render());
+        this.fieldServices = {
+            ...workspaceFieldServices(workspace, rotations),
+            extractInlineImage: target => this.runFieldCommand(commands.component.extractImage, target),
+            inlinePatternFile: target => this.runFieldCommand(commands.component.inlinePattern, target),
+            animationClipNames: path => this.clipNames.names(path),
+        };
         this.placeholder = createElement(document, "p", "inspector-placeholder", NO_SELECTION_TEXT);
         this.root = createElement(document, "div", "entity-inspector");
         const header = createElement(document, "header", "entity-header");
@@ -188,14 +206,22 @@ export class InspectorView {
             createButton(document, {className: "", text: "Revert", title: "Discard this instance's overrides", onClick: () => this.withPrefabRoot(root => void workspace.revertPrefab(root))}),
         );
 
+        const previewTweens = commands.play.previewTweens;
+        this.tweenBar = createElement(document, "div", "tween-bar");
+        this.previewButton = createButton(document, {className: "", text: "", title: "", onClick: () => void previewTweens.runAlone()});
+        this.previewButton.setAttribute(COMMAND_HOOK, previewTweens.id);
+        this.tweenBar.append(this.previewButton);
+
         this.componentList = createElement(document, "div", "component-list");
         const addArea = createElement(document, "div", "add-component");
         this.addButton = createButton(document, {className: "add-component-button", text: "Add Component", title: "Add a component to the selection", onClick: () => this.toggleAddPopup()});
+        this.addButton.setAttribute(ADD_COMPONENT_HOOK, "");
         this.addHost = createElement(document, "div", "add-component-host");
         this.requiredForm = createElement(document, "div", "required-values");
         this.requiredForm.hidden = true;
         addArea.append(this.addButton, this.addHost, this.requiredForm);
-        this.root.append(header, this.prefabBar, this.componentList, addArea);
+        this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea);
+        this.showTweenPreviewButton();
         this.filePreview = new ProjectFilePreview(document, workspace);
         container.replaceChildren(this.placeholder);
 
@@ -207,6 +233,25 @@ export class InspectorView {
             this.schemasStale = true;
             this.render();
         });
+        workspace.on("state", () => this.showTweenPreviewButton());
+        commands.registry.onChange(() => this.showTweenPreviewButton());
+    }
+
+    private showTweenPreviewButton(): void {
+        const workspace = this.workspace;
+        const view = tweenPreviewButtonView({
+            mode: workspace.mode,
+            previewing: workspace.tweenPreviewing,
+            selectionHasTween: workspace.selectionHasTween,
+            command: this.commands.play.previewTweens.stateAlone(),
+        });
+        const button = this.previewButton;
+        this.tweenBar.hidden = view.hidden;
+        button.textContent = view.text;
+        button.disabled = view.disabled;
+        button.title = view.title;
+        button.classList.toggle(ACTIVE_CLASS, view.pressed);
+        button.setAttribute("aria-pressed", String(view.pressed));
     }
 
     public isCollapsed(typeName: string): boolean {
@@ -226,6 +271,7 @@ export class InspectorView {
             this.render();
             return;
         }
+        if (this.container.firstChild === this.filePreview.element) return;
         this.showPlaceholder(NO_SELECTION_TEXT);
         this.container.replaceChildren(this.filePreview.element);
     }
@@ -263,27 +309,31 @@ export class InspectorView {
         const entityPath = overridesRoot === undefined || entities.length !== 1 ? undefined
             : pathWithinInstance(primary, overridesRoot, entity => this.workspace.summaryOf(entity));
         this.inspected = {entities, details, overrides: overrides?.overrides ?? [], entityPath};
-        if (key !== this.shownKey || (this.schemasStale && !isFocusWithin(this.componentList))) {
+        const selectionChanged = key !== this.shownKey;
+        if (selectionChanged) {
+            this.closeAddPopup();
+            this.hideRequiredForm();
+        }
+        if (selectionChanged || (this.schemasStale && !isFocusWithin(this.componentList))) {
             this.shownKey = key;
             this.schemasStale = false;
             this.views = new Map();
             this.componentList.replaceChildren();
-            this.closeAddPopup();
-            this.hideRequiredForm();
-            this.container.replaceChildren(this.root);
         }
+        if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
         this.showHeader(details, overrides?.sourcePath);
         this.showComponents(this.inspected);
+        this.showTweenPreviewButton();
     }
 
     private showHeader(details: readonly EditorEntityDetails[], prefabPath: string | undefined): void {
         const enabled = sharedBoolean(details.map(entry => entry.enabled));
-        if (this.document.activeElement !== this.enabled) {
+        if (this.enabled.ownerDocument.activeElement !== this.enabled) {
             this.enabled.indeterminate = enabled === undefined;
             this.enabled.checked = enabled === true;
         }
         this.root.classList.toggle("disabled", enabled === false);
-        if (this.document.activeElement !== this.nameInput) {
+        if (this.nameInput.ownerDocument.activeElement !== this.nameInput) {
             const names = new Set(details.map(entry => entry.name));
             const single = details.length === 1 ? details[0] : undefined;
             this.nameInput.value = names.size === 1 ? [...names][0] ?? "" : "";
@@ -333,8 +383,7 @@ export class InspectorView {
         for (const entity of entities) void this.workspace.rename(entity, text.length === 0 ? null : text);
     }
 
-    private extractInlineImage(target: InlineImageTarget): void {
-        const command = this.commands.component.extractImage;
+    private runFieldCommand(command: Command<ImageFieldTarget>, target: ImageFieldTarget): void {
         if (command.runWith(target)) return;
         const reason = command.stateOf(target).reason;
         if (reason !== undefined) this.workspace.notice("warn", reason);
@@ -362,7 +411,7 @@ export class InspectorView {
             return;
         }
         if (performance.now() - this.popupClosedAtMs < POPUP_REOPEN_GUARD_MS) return;
-        const popup = new AddComponentPopup(this.document, () => this.workspace.schemas.values(), this.presentInAll(), {
+        const popup = new AddComponentPopup(this.addHost.ownerDocument, () => this.workspace.schemas.values(), this.presentInAll(), {
             choose: typeName => this.chooseComponent(typeName),
             closed: () => {
                 if (this.popup !== popup) return;

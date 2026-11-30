@@ -45,6 +45,9 @@ const TAB_KEY_CODE = 9;
 const ENTER_KEY_CODE = 13;
 const ESCAPE_KEY_CODE = 27;
 const BACKSPACE_KEY_CODE = 127;
+const MENU_KEY_CODE = 57363;
+const LEFT_ALT_KEY_CODE = 57443;
+const RIGHT_ALT_KEY_CODE = 57449;
 const KEYPAD_0_KEY_CODE = 57399;
 const KEYPAD_DIGIT_COUNT = 10;
 const KEYPAD_DECIMAL_KEY_CODE = 57409;
@@ -115,7 +118,8 @@ const KEYPAD_CHARACTER_BY_KEY_CODE: readonly (readonly [number, string])[] = [
 function functionalKeyTable(): ReadonlyMap<number, Key> {
     const table = new Map<number, Key>([
         [TAB_KEY_CODE, Key.Tab], [ENTER_KEY_CODE, Key.Enter], [ESCAPE_KEY_CODE, Key.Escape],
-        [BACKSPACE_KEY_CODE, Key.Backspace], [KEYPAD_ENTER_KEY_CODE, Key.Enter],
+        [BACKSPACE_KEY_CODE, Key.Backspace], [MENU_KEY_CODE, Key.ContextMenu], [KEYPAD_ENTER_KEY_CODE, Key.Enter],
+        [LEFT_ALT_KEY_CODE, Key.Alt], [RIGHT_ALT_KEY_CODE, Key.Alt],
         [KEYPAD_LEFT_KEY_CODE, Key.Left], [KEYPAD_RIGHT_KEY_CODE, Key.Right],
         [KEYPAD_UP_KEY_CODE, Key.Up], [KEYPAD_DOWN_KEY_CODE, Key.Down],
         [KEYPAD_PAGE_UP_KEY_CODE, Key.PageUp], [KEYPAD_PAGE_DOWN_KEY_CODE, Key.PageDown],

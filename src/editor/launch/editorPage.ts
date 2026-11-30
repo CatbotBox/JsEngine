@@ -1,5 +1,6 @@
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {installDomInput, keyOf} from "../../hosts/web/domInput";
+import {installGamepadInput} from "../../hosts/web/gamepadInput";
 import {webGpuUsable} from "../../hosts/web/renderBackendBootstrap";
 import {askForText} from "../page/dialogs";
 import {createEditorShell} from "../page/editorShell";
@@ -24,13 +25,13 @@ import {readPrebuiltProjectCode} from "../project/prebuiltProjectCode";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
 import {SAMPLE_PROJECTS} from "../project/sampleProjects";
 import type {ServerEventStream} from "../project/serverEvents";
-import {editorViewportFor} from "./editorViewport";
+import {EditorGamepads} from "./editorGamepads";
+import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
 import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, registerGameTargetCommand, webGpuAvailability} from "./gameTargets";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
-import type {EditorViewports} from "./projectWorkerSession";
 import {ProjectServerClient} from "./projectServerClient";
 import {browserStorageOrUndefined, forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import {StartScreen} from "./startScreen";
@@ -47,8 +48,6 @@ const EDITOR_TITLE_SUFFIX = " - JsEngine editor";
 const SCRIPT_TYPE = "text/javascript";
 const ABORT_ERROR_NAME = "AbortError";
 const PATH_SEPARATORS = /[\\/]+/;
-const VISIBLE = true;
-const HIDDEN = false;
 const NO_SETTINGS: EditorSettings = {};
 const SERVER_MODE_NOTE = "Pick any folder: a JsEngine project has a jsengine.project.json naming its entry module. Its code is built for the editor on open and rebuilt when it changes.";
 const SERVER_WITHOUT_BUILD_NOTE = "This host cannot build project code";
@@ -306,6 +305,7 @@ class EditorStart {
             targetLabel: gameTargetLabelText(initialTarget),
             closeProject: () => location.assign(addressKeepingBackendOverride(location.pathname, location.search)),
             keyOfEvent: keyOf,
+            installGamepadInput,
             ...(launch.generate === undefined ? {} : {generate: launch.generate}),
             ...(launch.projectBuild === undefined ? {} : {projectBuild: launch.projectBuild}),
         });
@@ -327,14 +327,13 @@ class EditorStart {
             shell.notice("warn", notice);
         }
         showGameTarget(initialTarget);
-        const viewportsFor = (gameTarget: GameTarget, visible: boolean): EditorViewports => ({
-            scene: editorViewportFor(gameTarget, shell.sceneViewport, location.search, visible, pixelScaleOf(gameTarget)),
-            game: editorViewportFor(gameTarget, shell.viewport, location.search, visible, pixelScaleOf(gameTarget)),
-        });
+        const gamepads = new EditorGamepads(() => shell.viewport.ownerDocument.defaultView ?? window);
         const runner = new ProjectRunner({
             shell,
-            viewports: viewportsFor(initialTarget, VISIBLE),
-            createHiddenViewports: gameTarget => viewportsFor(gameTarget, HIDDEN),
+            gameTarget: initialTarget,
+            gameContainer: shell.viewport,
+            viewportFor: (gameTarget, container, visible) => editorViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
+            sceneViewportFor: (gameTarget, container, visible) => sceneViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
             onTargetChanged: gameTarget => {
                 shell.showTargetLabel(gameTargetLabelText(gameTarget));
                 showGameTarget(gameTarget);
@@ -344,9 +343,14 @@ class EditorStart {
             search: location.search,
             onReady: () => setPageState("ready"),
             onStopped: () => setPageState("stopped"),
+            gamepads,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
-        shell.onSceneViewShown(shown => runner.setSceneViewShown(shown));
+        gamepads.install(shell.viewport, {
+            sink: runner.input,
+            focused: shell.viewport.contains(shell.viewport.ownerDocument.activeElement),
+        });
+        shell.watchSceneViews(runner.sceneViews);
         window.addEventListener("pagehide", () => runner.exit());
         let desiredTarget = initialTarget;
         const switchTarget = async (gameTarget: GameTarget): Promise<void> => {

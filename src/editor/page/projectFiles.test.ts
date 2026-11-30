@@ -9,6 +9,8 @@ import {
     fileNameProblem,
     findFolder,
     isAncestorFolder,
+    isAssetKind,
+    isImageKind,
     joinProjectPath,
     normalizeProjectPath,
     opensInEditor,
@@ -30,7 +32,7 @@ function folder(path: string): ProjectEntry {
 }
 
 describe("project file typing", () => {
-    test("scenes, prefabs, data assets, meshes, images and code are told apart by extension, case-insensitively", () => {
+    test("scenes, prefabs, data assets, meshes, images, sprite patterns, audio clips and code are told apart by extension, case-insensitively", () => {
         expect(projectFileKind("scenes/Main.scene.json")).toBe("scene");
         expect(projectFileKind("prefabs/Ship.PREFAB.JSON")).toBe("prefab");
         expect(projectFileKind("assets/swarm.tuning.Asset.Json")).toBe("dataAsset");
@@ -38,6 +40,12 @@ describe("project file typing", () => {
         expect(projectFileKind("art/a.png")).toBe("image");
         expect(projectFileKind("art/b.JPEG")).toBe("image");
         expect(projectFileKind("art/c.ppm")).toBe("image");
+        expect(projectFileKind("art/ship.Pattern.JSON")).toBe("pattern");
+        expect(["sounds/beep.wav", "sounds/Song.MP3", "sounds/a.ogg", "sounds/b.opus"].map(projectFileKind)).toEqual(["audio", "audio", "audio", "audio"]);
+        expect(projectFileKind("sounds/beep.wav.clip.json")).toBe("other");
+        expect([isImageKind("pattern"), isAssetKind("pattern"), isImageKind("mesh")]).toEqual([true, true, false]);
+        expect(projectFileKind("curves/hop.Curve.JSON")).toBe("curve");
+        expect([isImageKind("curve"), isAssetKind("curve"), stemOf("curves/hop.curve.json")]).toEqual([false, false, "hop"]);
         expect(projectFileKind("project.ts")).toBe("code");
         expect(projectFileKind("src/Hud.TSX")).toBe("code");
         expect(projectFileKind("src/legacy.js")).toBe("code");
@@ -46,10 +54,17 @@ describe("project file typing", () => {
         expect(projectFileKind("models/cube.mtl")).toBe("other");
     });
 
-    test("stems drop compound scene, prefab and data asset extensions", () => {
+    test("sprite and text animation files have their own kinds, and their stems drop the whole suffix", () => {
+        expect(projectFileKind("anim/Hero.SpriteAnim.json")).toBe("spriteAnimation");
+        expect(projectFileKind("anim/blink.textanim.JSON")).toBe("textAnimation");
+        expect([stemOf("anim/hero.spriteanim.json"), stemOf("anim/blink.textanim.json")]).toEqual(["hero", "blink"]);
+    });
+
+    test("stems drop compound scene, prefab, data asset and sprite pattern extensions", () => {
         expect(stemOf("scenes/Main.scene.json")).toBe("Main");
         expect(stemOf("prefabs/Ship.prefab.json")).toBe("Ship");
         expect(stemOf("assets/swarm.tuning.asset.json")).toBe("swarm.tuning");
+        expect(stemOf("art/ship.pattern.json")).toBe("ship");
         expect(stemOf("models/cube.obj")).toBe("cube");
         expect(stemOf("README")).toBe("README");
         expect(extensionOf(".hidden")).toBe("");

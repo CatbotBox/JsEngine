@@ -22,6 +22,8 @@ import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {nodePlatform} from "../src/hosts/terminal";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startPixelsDemo} from "./support/demoProjects";
 import {Demo2dCellsControlsSystem} from "../demo/2d/backend/cells/demo2dCellsControlsSystem";
+import {Demo2dHud} from "../demo/2d/scripts/components";
+import {UiText} from "../src/engine/ui";
 import {Demo3dCellsControlsSystem} from "../demo/3d/backend/cells/demo3dCellsControlsSystem";
 
 const FRAME_MS = 1000 / 60;
@@ -43,6 +45,8 @@ const HALF = 0.5;
 const PLAYER_STEP_PX = 8;
 const SPAWN_SETTLE_FRAMES = 3;
 const MIN_SCENE_PIXEL_DIVISOR = 50;
+const HUD_TOGGLE_FRAMES = 2;
+const SCENE_FPS_TEXT = "FPS: 0";
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -87,8 +91,18 @@ function nonBackgroundPixels(frame: PixelFrame): number {
     return count;
 }
 
+function fpsCounterText(world: DebugWorld): string {
+    const {hud} = new EntityQuery(world, [Demo2dHud]).getSingleton({hud: Demo2dHud});
+    return world.entityManager.getComponent<UiText>(hud.fpsCounter, UiText)?.text ?? "";
+}
+
 function keyDown(input: Input, key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
     input.enqueue({type: "keyDown", key, repeat: false, ...modifiers});
+}
+
+function tapKey(input: Input, key: Key): void {
+    keyDown(input, key);
+    input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
 }
 
 function cameraScreenSize(world: DebugWorld): {x: number, y: number} {
@@ -128,9 +142,26 @@ async function runDemo2d(): Promise<void> {
     const playerRgb = rgbAt(started, centerX, centerY);
     expect(playerRgb !== BACKGROUND_RGB, `the player cross's centre is painted at the screen centre (#${playerRgb.toString(16)})`);
     expect(rgbAt(started, crossLeft, crossTop) === BACKGROUND_RGB, "the player cross's transparent corner shows the background");
-    expect(glyphMatches(started, "E", 0, START.heightPx - PIXELS_PER_SCREEN_UNIT_Y, HUD_GREEN_RGB, BACKGROUND_RGB), "the entity counter's E is drawn in the 8x16 font, bottom-left, in green");
-    const hudCrossCenter = rgbAt(started, START.widthPx - CROSS_SIDE_PX * HALF, START.heightPx - CROSS_SIDE_PX * HALF);
+    const counterTop = START.heightPx - PIXELS_PER_SCREEN_UNIT_Y;
+    const hudCrossX = START.widthPx - CROSS_SIDE_PX * HALF, hudCrossY = START.heightPx - CROSS_SIDE_PX * HALF;
+    expect(glyphMatches(started, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB), "the fading-pixel counter's F is drawn in the 8x16 font, bottom-left, in green");
+    const hudCrossCenter = rgbAt(started, hudCrossX, hudCrossY);
     expect(hudCrossCenter === HUD_CROSS_RGB, `the HUD cross is anchored bottom-right (#${hudCrossCenter.toString(16)})`);
+    const fpsText = fpsCounterText(world);
+    expect(fpsText !== SCENE_FPS_TEXT, `the FPS counter's UiText shows a measured rate (${fpsText})`);
+    const fpsLeft = START.widthPx - fpsText.length * PIXELS_PER_SCREEN_UNIT_X;
+    expect(glyphMatches(started, fpsText[0], fpsLeft, 0, HUD_GREEN_RGB, BACKGROUND_RGB), "the FPS counter is drawn right-aligned at the top-right, in green");
+
+    tapKey(input, Key.Tab);
+    for (let frame = 0; frame < HUD_TOGGLE_FRAMES; frame++) tick();
+    const hidden = presenter.lastFrame!;
+    expect(!glyphMatches(hidden, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && rgbAt(hidden, hudCrossX, hudCrossY) === BACKGROUND_RGB,
+        "Tab disables the hud entity and its UI labels and cross disappear");
+    tapKey(input, Key.Tab);
+    for (let frame = 0; frame < HUD_TOGGLE_FRAMES; frame++) tick();
+    const shown = presenter.lastFrame!;
+    expect(glyphMatches(shown, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && rgbAt(shown, hudCrossX, hudCrossY) === HUD_CROSS_RGB,
+        "Tab again enables the hud entity and the HUD is drawn again");
 
     keyDown(input, Key.Up);
     tick();
@@ -188,6 +219,13 @@ async function runDemo3d(): Promise<void> {
     expect(maxTriangles > 0, `the mesh pass drew triangles (up to ${maxTriangles} in one frame)`);
     expect(scenePixels > framePixels / MIN_SCENE_PIXEL_DIVISOR, `the scene painted pixels (${scenePixels}/${framePixels})`);
     expect(glyphMatches(frame, "c", 0, 0, HELP_CYAN_RGB, undefined), "the controls help starts with a cyan 8x16 c at the top-left");
+
+    tapKey(input, Key.Tab);
+    for (let step = 0; step < HUD_TOGGLE_FRAMES; step++) tick();
+    expect(!glyphMatches(presenter.lastFrame!, "c", 0, 0, HELP_CYAN_RGB, undefined), "Tab disables the hud entity and the controls help disappears");
+    tapKey(input, Key.Tab);
+    for (let step = 0; step < HUD_TOGGLE_FRAMES; step++) tick();
+    expect(glyphMatches(presenter.lastFrame!, "c", 0, 0, HELP_CYAN_RGB, undefined), "Tab again enables the hud entity and the controls help is drawn again");
     expect(stats?.rasterWorkers === 0, "the raster stayed single-threaded without platform workers");
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
 

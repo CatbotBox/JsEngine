@@ -15,7 +15,7 @@ import {
     withDraftField,
 } from "./dataAssetDrafts";
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
-import {createButton, createElement, errorText} from "./dom";
+import {createButton, createElement, errorText, isDomNode, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
@@ -77,6 +77,7 @@ export class DataAssetsView {
     private scanning = false;
     private scanAgain = false;
     private wasDirty = false;
+    private schemasStale = false;
 
     public constructor(private readonly container: HTMLElement, private readonly workspace: EditorWorkspace, rotations: RotationEulerCache) {
         const document = container.ownerDocument;
@@ -103,6 +104,9 @@ export class DataAssetsView {
             if (path !== undefined) void this.open(path);
         });
         workspace.on("schemas", () => this.schemasChanged());
+        this.details.addEventListener("focusout", event => {
+            if (this.schemasStale && !(isDomNode(event.relatedTarget) && this.details.contains(event.relatedTarget))) this.schemasChanged();
+        });
         this.rebind();
     }
 
@@ -127,7 +131,7 @@ export class DataAssetsView {
     }
 
     public hasFocus(): boolean {
-        const active = this.document.activeElement;
+        const active = this.container.ownerDocument.activeElement;
         return active !== null && this.container.contains(active);
     }
 
@@ -198,6 +202,11 @@ export class DataAssetsView {
     }
 
     private schemasChanged(): void {
+        if (isFocusWithin(this.details)) {
+            this.schemasStale = true;
+            return;
+        }
+        this.schemasStale = false;
         this.defaultsByType.clear();
         this.opened = undefined;
         for (const [path, draft] of [...this.drafts]) {
@@ -261,6 +270,10 @@ export class DataAssetsView {
     }
 
     private render(): void {
+        if (this.schemasStale && !isFocusWithin(this.details)) {
+            this.schemasChanged();
+            return;
+        }
         this.renderList();
         this.renderDetails();
         this.renderToolbar();

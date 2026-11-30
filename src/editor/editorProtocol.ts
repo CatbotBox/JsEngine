@@ -1,5 +1,7 @@
 import type {Entity} from "../engine/core";
 import type {ComponentPersistence, NumberFieldOptions, PlainFieldKind, SceneJsonObject, SceneJsonValue, SceneLoadReport, SceneSaveReport} from "../engine/scene";
+import {GAME_VIEW_ID, isSceneViewId} from "./project/dockPanelIds";
+import type {EditorViewportId, SceneViewId} from "./project/dockPanelIds";
 
 export const EDITOR_MESSAGE_TYPE = "jsengine-editor";
 
@@ -15,9 +17,9 @@ export type EditorMode = "edit" | "play" | "paused";
 
 export const EDITOR_MODES: readonly EditorMode[] = ["edit", "play", "paused"];
 
-export type EditorView = "scene" | "game";
+export type EditorView = EditorViewportId;
 
-export const EDITOR_VIEWS: readonly EditorView[] = ["scene", "game"];
+export const GAME_VIEW = GAME_VIEW_ID;
 
 export type EditorProjection = "orthographic" | "perspective";
 
@@ -170,6 +172,7 @@ export interface PickEntitiesRequest {
 
 export interface SetEditorCameraRequest {
     readonly op: "setEditorCamera";
+    readonly view: SceneViewId;
     readonly position: EditorVec3;
     readonly rotation: EditorQuaternion;
     readonly fieldOfViewDegrees?: number;
@@ -179,6 +182,11 @@ export interface GetViewInfoRequest {
     readonly op: "getViewInfo";
     readonly view: EditorView;
     readonly entities?: readonly Entity[];
+}
+
+export interface SetSelectionRequest {
+    readonly op: "setSelection";
+    readonly entities: readonly Entity[];
 }
 
 export interface SaveSceneRequest {
@@ -264,6 +272,15 @@ export interface DefaultResourceFieldsRequest {
     readonly typeName: string;
 }
 
+export interface StartTweenPreviewRequest {
+    readonly op: "startTweenPreview";
+    readonly entities: readonly Entity[];
+}
+
+export interface StopTweenPreviewRequest {
+    readonly op: "stopTweenPreview";
+}
+
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
@@ -288,6 +305,7 @@ export type EditorRequest =
     | PickEntitiesRequest
     | SetEditorCameraRequest
     | GetViewInfoRequest
+    | SetSelectionRequest
     | SaveSceneRequest
     | LoadSceneRequest
     | UnloadSceneRequest
@@ -303,7 +321,9 @@ export type EditorRequest =
     | ListSettingsRequest
     | ReloadDataAssetRequest
     | ReloadPrefabRequest
-    | DefaultResourceFieldsRequest;
+    | DefaultResourceFieldsRequest
+    | StartTweenPreviewRequest
+    | StopTweenPreviewRequest;
 
 export type EditorOp = EditorRequest["op"];
 
@@ -548,6 +568,11 @@ export interface EditorEntityBounds {
     readonly rotation: EditorQuaternion;
 }
 
+export type EditorColliderShape =
+    | {readonly kind: "sphere", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly radius: number}
+    | {readonly kind: "box", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axes: readonly [EditorVec3, EditorVec3, EditorVec3], readonly halfExtents: EditorVec3}
+    | {readonly kind: "capsule", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axis: EditorVec3, readonly halfHeight: number, readonly radius: number};
+
 export interface EditorViewInfo {
     readonly view: EditorView;
     readonly projection: EditorProjection;
@@ -556,6 +581,13 @@ export interface EditorViewInfo {
     readonly screenHeight: number;
     readonly camera: EditorCameraPose;
     readonly bounds: readonly EditorEntityBounds[];
+    readonly colliders: readonly EditorColliderShape[];
+    readonly sceneViews: readonly SceneViewId[];
+    readonly presentedFrames?: number;
+}
+
+export interface SetSelectionResult {
+    readonly entities: readonly Entity[];
 }
 
 export interface SaveSceneResult {
@@ -601,6 +633,10 @@ export interface EditorServiceState extends EditorPlayState {
     readonly worldStoppedError: string | null;
 }
 
+export interface TweenPreviewState {
+    readonly previewing: boolean;
+}
+
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
@@ -625,6 +661,7 @@ export interface EditorResultByOp {
     readonly pickEntities: PickEntitiesResult;
     readonly setEditorCamera: EditorViewInfo;
     readonly getViewInfo: EditorViewInfo;
+    readonly setSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
     readonly loadScene: LoadSceneResult;
     readonly unloadScene: UnloadSceneResult;
@@ -641,6 +678,8 @@ export interface EditorResultByOp {
     readonly reloadDataAsset: ReloadDataAssetResult;
     readonly reloadPrefab: ReloadPrefabResult;
     readonly defaultResourceFields: DefaultResourceFieldsResult;
+    readonly startTweenPreview: TweenPreviewState;
+    readonly stopTweenPreview: TweenPreviewState;
 }
 
 export type EditorResultOf<R extends EditorRequest> = EditorResultByOp[R["op"]];
@@ -672,7 +711,11 @@ export interface EditorGameCameraChangedEvent {
     readonly present: boolean;
 }
 
-export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent;
+export interface EditorTweenPreviewChangedEvent extends TweenPreviewState {
+    readonly kind: "tweenPreviewChanged";
+}
+
+export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent | EditorTweenPreviewChangedEvent;
 
 export interface EditorRequestMessage {
     readonly type: typeof EDITOR_MESSAGE_TYPE;
@@ -731,7 +774,7 @@ function isEditorMode(value: unknown): value is EditorMode {
 }
 
 function isEditorView(value: unknown): value is EditorView {
-    return EDITOR_VIEWS.some(view => view === value);
+    return value === GAME_VIEW || isSceneViewId(value);
 }
 
 function isConsoleLevel(value: unknown): value is EditorConsoleLevel {
@@ -800,6 +843,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "describeAssetTypes":
         case "getTickStats":
         case "listSettings":
+        case "stopTweenPreview":
             return true;
         case "getEntity":
         case "destroyEntity":
@@ -826,6 +870,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
             return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber);
         case "duplicateEntities":
         case "serializeEntities":
+        case "setSelection":
+        case "startTweenPreview":
             return isEntityList(value.entities);
         case "instantiateEntities":
             return isString(value.documentText)
@@ -840,7 +886,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "pickEntities":
             return isFiniteNumber(value.x) && isFiniteNumber(value.y) && isEditorView(value.view);
         case "setEditorCamera":
-            return isFiniteTuple(value.position, VEC3_LENGTH)
+            return isSceneViewId(value.view)
+                && isFiniteTuple(value.position, VEC3_LENGTH)
                 && isFiniteTuple(value.rotation, QUATERNION_LENGTH)
                 && isAbsentOr(value.fieldOfViewDegrees, isFieldOfViewDegrees);
         case "getViewInfo":
@@ -885,6 +932,8 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
             return isEditorMode(value.mode) && isWholeNumber(value.gameplayTicks);
         case "gameCameraChanged":
             return isBoolean(value.present);
+        case "tweenPreviewChanged":
+            return isBoolean(value.previewing);
         default:
             return false;
     }

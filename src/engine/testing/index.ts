@@ -6,3 +6,7 @@ export {fsFileSource} from "./fsFileSource";
 export type {SyncFileSystem} from "./fsFileSource";
 export {deflateStored} from "./storedDeflate";
 export {ManualFrameScheduler} from "./manualFrameScheduler";
+export {MemoryUiHost} from "./memoryUiHost";
+export {MemoryHostCommandPlayer} from "./memoryHostCommandPlayer";
+export type {PlayedHostCommand} from "./memoryHostCommandPlayer";
+export type {MemoryUiHostOptions} from "./memoryUiHost";

@@ -581,6 +581,65 @@ describe("project server toolchain server", () => {
         expect(started.length).toBe(2);
     });
 
+    describe("saving a data document", () => {
+        const SYSTEMS_FILE = "generated/systems.ts";
+        const SYSTEMS_WITHOUT_PHYSICS = "export const SYSTEMS = [];\n";
+        const SYSTEMS_WITH_PHYSICS = "export const SYSTEMS = [...PHYSICS_SYSTEMS];\n";
+        const SCENE_WITH_COLLIDER = JSON.stringify({entities: [{components: {BoxCollider: {}}}]});
+        const SCENE_WITHOUT_COLLIDER = JSON.stringify({entities: [{components: {LocalPosition: {}}}]});
+        const SAVE_NOTICE_MS = 5_000;
+        const SETTLE_AFTER_GENERATE_MS = 1_000;
+
+        function opsOf(fake: FakeToolchainServer): string[] {
+            return fake.requests.map(each => each.op);
+        }
+
+        function writeSystems(text: string): void {
+            fs.mkdirSync(path.join(folder, path.dirname(SYSTEMS_FILE)), {recursive: true});
+            fs.writeFileSync(path.join(folder, SYSTEMS_FILE), text);
+        }
+
+        function serverRegeneratingTo(systemsText: string, bundle: string): FakeToolchainServer[] {
+            return serverWithToolchainServer((request, fake) => {
+                if (request.op === "build-editor") {
+                    replyTo(request, fake, {...builtReport(bundle) as object, generatedFiles: [SYSTEMS_FILE]});
+                    return;
+                }
+                const changed = fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8") !== systemsText;
+                if (changed) writeSystems(systemsText);
+                replyTo(request, fake, {ok: true, written: changed ? [SYSTEMS_FILE] : [], unchanged: changed ? [] : [SYSTEMS_FILE], warnings: []});
+            });
+        }
+
+        async function builtAndWatched(name: string): Promise<OpenProjectResult> {
+            const project = await createProject(name);
+            writeSystems(SYSTEMS_WITHOUT_PHYSICS);
+            expect("workerUrl" in await buildProject(project.id)).toBe(true);
+            await request(`${project.id}/events`);
+            return project;
+        }
+
+        test("regenerates, and a changed generated file rebuilds the game", async () => {
+            const started = serverRegeneratingTo(SYSTEMS_WITH_PHYSICS, writeBundle());
+            await builtAndWatched("Collider");
+            fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITH_COLLIDER);
+
+            expect(await becomesTrue(() => opsOf(started[0]).length === 3, SAVE_NOTICE_MS)).toBe(true);
+            expect(opsOf(started[0])).toEqual(["build-editor", "generate", "build-editor"]);
+        });
+
+        test("regenerates, and generated files that stay the same rebuild nothing", async () => {
+            const started = serverRegeneratingTo(SYSTEMS_WITHOUT_PHYSICS, writeBundle());
+            await builtAndWatched("Plain");
+            fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITHOUT_COLLIDER);
+
+            expect(await becomesTrue(() => opsOf(started[0]).includes("generate"), SAVE_NOTICE_MS)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_GENERATE_MS));
+            expect(opsOf(started[0])).toEqual(["build-editor", "generate"]);
+            expect(fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8")).toBe(SYSTEMS_WITHOUT_PHYSICS);
+        });
+    });
+
     test("a toolchain server that cannot start fails the generate with the reason, like a failed spawn", async () => {
         serverWithToolchainServer((_request, fake) => fake.events.ended(`spawn ${BUN_STUB} ENOENT`));
         const project = await createProject("Unstartable");

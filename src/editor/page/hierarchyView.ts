@@ -1,13 +1,13 @@
 import type {Entity} from "../../engine/core";
+import {clickedSelection, selectionModifiersOf} from "../../engine/ui/selection/listSelection";
+import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
+import type {DropTarget, UiDropZone} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntitySummary} from "../editorProtocol";
-import {createElement, hasCommandModifier} from "./dom";
+import {createElement, hasCommandModifier, isDomElement, isDomNode} from "./dom";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {buildEntityTree, ENTITY_TREE_ROW_LIMIT, entitySummaryLabel} from "./entityTree";
 import type {EntityTreeNode, EntityTreeRow} from "./entityTree";
-import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "./hierarchyDrop";
-import type {DropTarget, DropZone} from "./hierarchyDrop";
 import {parseHierarchySearch} from "./hierarchySearch";
-import {clickedSelection, selectionModifiersOf} from "./listSelection";
 import {isAssetKind} from "./projectFiles";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";
@@ -24,7 +24,7 @@ const MAX_INDENTED_DEPTH = 24;
 const SCENE_ROW_DEPTH = 1;
 const SEARCH_PLACEHOLDER = "Search (t:Type filters components)";
 const DRAG_TEXT_TYPE = "text/plain";
-const DROP_CLASSES: Readonly<Record<DropZone, string>> = {before: "drop-before", onto: "drop-onto", after: "drop-after"};
+const DROP_CLASSES: Readonly<Record<UiDropZone, string>> = {before: "drop-before", onto: "drop-onto", after: "drop-after"};
 const EMPTY_DROP_CLASS = "drop-root";
 const SCENE_DROP_CLASS = "drop-onto";
 const SELECTED_CLASS = "selected";
@@ -42,7 +42,7 @@ interface RenderedRow {
 }
 
 interface FoundTarget {
-    readonly target: DropTarget;
+    readonly target: DropTarget<Entity>;
     readonly sceneId: number | undefined;
     readonly indicator: HTMLElement;
     readonly className: string;
@@ -111,7 +111,7 @@ export class HierarchyView {
         this.list.addEventListener("dragend", () => this.endDrag());
         this.list.addEventListener("dragover", event => this.onDragOver(event));
         this.list.addEventListener("dragleave", event => {
-            if (!(event.relatedTarget instanceof Node) || !this.list.contains(event.relatedTarget)) this.clearDropIndicator();
+            if (!isDomNode(event.relatedTarget) || !this.list.contains(event.relatedTarget)) this.clearDropIndicator();
         });
         this.list.addEventListener("drop", event => this.onDrop(event));
 
@@ -251,12 +251,12 @@ export class HierarchyView {
     }
 
     private rowOf(target: EventTarget | null): HTMLElement | undefined {
-        if (!(target instanceof Element)) return undefined;
+        if (!isDomElement(target)) return undefined;
         return target.closest<HTMLElement>(ENTITY_ROW_SELECTOR) ?? undefined;
     }
 
     private sceneGroupAt(target: EventTarget | null): SceneGroup | undefined {
-        if (!(target instanceof Element)) return undefined;
+        if (!isDomElement(target)) return undefined;
         const key = target.closest<HTMLElement>(SCENE_ROW_SELECTOR)?.dataset.scene;
         return key === undefined ? undefined : this.groups.find(group => group.key === key);
     }
@@ -268,7 +268,7 @@ export class HierarchyView {
 
     private onClick(event: MouseEvent): void {
         const target = event.target;
-        const sceneToggle = target instanceof Element ? target.closest<HTMLElement>("[data-scene-toggle]") : null;
+        const sceneToggle = isDomElement(target) ? target.closest<HTMLElement>("[data-scene-toggle]") : null;
         if (sceneToggle !== null) {
             const key = sceneToggle.dataset.sceneToggle ?? "";
             if (this.collapsedScenes.has(key)) this.collapsedScenes.delete(key);
@@ -276,7 +276,7 @@ export class HierarchyView {
             this.render();
             return;
         }
-        if (target instanceof Element && target.closest("[data-toggle]") !== null) {
+        if (isDomElement(target) && target.closest("[data-toggle]") !== null) {
             const entity = Number((target.closest("[data-toggle]") as HTMLElement).dataset.toggle) as Entity;
             if (this.collapsed.has(entity)) this.collapsed.delete(entity);
             else this.collapsed.add(entity);
@@ -351,7 +351,7 @@ export class HierarchyView {
     private targetFor(event: DragEvent): FoundTarget | undefined {
         const group = this.sceneGroupAt(event.target);
         if (group !== undefined) {
-            const indicator = event.target instanceof Element ? event.target.closest<HTMLElement>(SCENE_ROW_SELECTOR) : null;
+            const indicator = isDomElement(event.target) ? event.target.closest<HTMLElement>(SCENE_ROW_SELECTOR) : null;
             if (!group.loaded || group.sceneId === null || indicator === null) return undefined;
             return {target: UNPARENT_TARGET, sceneId: group.sceneId, indicator, className: SCENE_DROP_CLASS};
         }

@@ -1,8 +1,12 @@
+import type {Entity, World} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Input, Modifiers} from "../../src/engine/input";
+import {stackOfPanel, UiColorFieldState, UiColorPicker, UiDock, UiDockState, UiRect, UiTabsState, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
 import type {HashedDemo} from "./demoFrameHashLaunch";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
+export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+export const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
 export class ScriptedInput {
     private held = new Set<Key>();
@@ -50,12 +54,22 @@ export class ScriptedInput {
     public wheel(delta: number, x: number, y: number): void {
         this.input.enqueue({type: "wheel", delta, x, y, ...NO_MODIFIERS});
     }
+
+    public typeText(text: string): void {
+        for (const character of text) this.input.enqueue({type: "text", text: character});
+    }
+
+    public click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): void {
+        this.input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers});
+        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...modifiers});
+    }
 }
 
 export interface ScriptPhase {
     readonly segment: string;
     readonly ticks: number;
-    readonly atStart?: (keys: ScriptedInput) => void;
+    readonly atStart?: (keys: ScriptedInput, world: World) => void;
     readonly eachTick?: (tick: number, keys: ScriptedInput) => void;
     readonly yieldsToPendingWork?: boolean;
 }
@@ -171,6 +185,8 @@ const DEMO_3D_START_TICKS = 4;
 const DEMO_3D_ROTATE_REPEATS = 3;
 const DEMO_3D_MOVE_REPEATS = 4;
 const DEMO_3D_IDLE_TICKS = 20;
+const DEMO_3D_DROP_PAUSE_TICKS = 10;
+const DEMO_3D_FALL_TICKS = 90;
 const LOOK_START_X = 10, LOOK_START_Y = 10;
 const LOOK_MID_X = 14, LOOK_MID_Y = 10;
 const LOOK_END_X = 18, LOOK_END_Y = 12;
@@ -237,10 +253,465 @@ const DEMO_3D_SCRIPT: readonly ScriptPhase[] = [
     tapping("reload", Key.N),
     tapping("reload", Key.Space),
     {segment: "idle", ticks: DEMO_3D_IDLE_TICKS},
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    tapping("drop", Key.Enter, DEMO_3D_DROP_PAUSE_TICKS),
+    {segment: "drop", ticks: DEMO_3D_FALL_TICKS},
+];
+
+interface TreeRowSpot {
+    readonly share: number;
+    readonly within: number;
+}
+
+const HALF_ROW = 0.5;
+const ROW_TOP_EDGE = 0.1;
+const LIST_BORDER_SIDES = 2;
+const ONE_ROW = 1;
+const WIDGETS_START_TICKS = 8;
+const WIDGETS_ROWS_LIST = "galleryRows";
+const WIDGETS_TREE = "galleryTree";
+const WIDGETS_DOCK = "galleryDock";
+const WIDGETS_LIST_BORDER = 1;
+const WIDGETS_ROW_COLUMN = 9;
+const WIDGETS_ROW = 2;
+const WIDGETS_OTHER_ROW = 4;
+const WIDGETS_WHEEL_DOWN = -3;
+const WIDGETS_SETTLE_TICKS = 10;
+const WIDGETS_TYPED_PREFIX = "row 5";
+const WIDGETS_TREE_COLUMN = 10;
+const WIDGETS_DRAGGED_ROW: TreeRowSpot = {share: 0.2, within: HALF_ROW};
+const WIDGETS_ONTO_ROW: TreeRowSpot = {share: 0.28, within: HALF_ROW};
+const WIDGETS_REORDERED_ROW: TreeRowSpot = {share: 0.48, within: HALF_ROW};
+const WIDGETS_ROW_TOP_EDGE: TreeRowSpot = {share: 0.37, within: ROW_TOP_EDGE};
+const WIDGETS_CANCELLED_ROW: TreeRowSpot = {share: 0.35, within: HALF_ROW};
+const WIDGETS_CANCEL_OVER_ROW: TreeRowSpot = {share: 0.42, within: HALF_ROW};
+const WIDGETS_RENAMED_LABEL = "renamed node";
+const WIDGETS_VIEW_TITLE_X = 16;
+const WIDGETS_TITLE_Y = 0.5;
+const WIDGETS_VIEW_MENU_X = 18;
+const WIDGETS_WORD_WRAP_Y = 2.5;
+const WIDGETS_ZOOM_Y = 5.5;
+const WIDGETS_HOVER_OPEN_TICKS = 24;
+const WIDGETS_CONTEXT_ROW: TreeRowSpot = {share: 0.08, within: HALF_ROW};
+
+const WIDGETS_ROWS_PANEL = "rows";
+const WIDGETS_CONSOLE_PANEL = "console";
+const WIDGETS_HIERARCHY_PANEL = "hierarchy";
+const WIDGETS_INSPECTOR_PANEL = "inspector";
+const WIDGETS_CLOSE_COLUMNS_FROM_RIGHT = 1.5;
+const WIDGETS_SPLITTER_DRAG: readonly number[] = [3, 6];
+const WIDGETS_EDGE_ROWS_UP = 3.5;
+const WIDGETS_TAB_DRAG_TICKS = 2;
+const WIDGETS_DOCK_SETTLE_TICKS = 4;
+const DOUBLE_CLICK_CLICKS = 2;
+
+const WIDGETS_TYPED_POSITION = "1.5";
+const WIDGETS_SCRUBBED_VECTOR = "inspectorRotation";
+const WIDGETS_SCRUBBED_AXIS = 1;
+const WIDGETS_SCRUB_UNITS: readonly number[] = [4, 9];
+const HALF = 0.5;
+
+const WIDGETS_COLOR_FIELD = "inspectorTint";
+const WIDGETS_TYPED_HEX = "#3a7";
+const COLOR_PICKER_PART_INSET = 1;
+const BOTH_SIDES = 2;
+
+interface ScreenPoint {
+    readonly x: number;
+    readonly y: number;
+}
+
+interface PickerSpot {
+    readonly across: number;
+    readonly down: number;
+}
+
+type PickerPartName = "square" | "strip";
+
+const WIDGETS_SQUARE_DRAG: readonly PickerSpot[] = [{across: 0.25, down: 0.25}, {across: 0.75, down: 0.5}, {across: 0.6, down: 0.85}];
+const WIDGETS_HUE_DRAG: readonly PickerSpot[] = [{across: HALF, down: 0.2}, {across: HALF, down: HALF}, {across: HALF, down: 0.7}];
+
+function namedUiEntity(world: World, name: string): Entity | undefined {
+    const entityManager = world.entityManager;
+    return world.resources.get(UiTreeIndex).entities.find(entity => entityManager.nameOf(entity) === name);
+}
+
+function colorFieldCentre(world: World): ScreenPoint {
+    const field = namedUiEntity(world, WIDGETS_COLOR_FIELD);
+    const rect = field === undefined ? undefined : world.entityManager.getComponent<UiRect>(field, UiRect);
+    if (rect === undefined) throw new Error(`no laid-out ${WIDGETS_COLOR_FIELD}`);
+    return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+}
+
+function pickerPartPoint(world: World, part: PickerPartName, spot: PickerSpot): ScreenPoint {
+    const entityManager = world.entityManager;
+    const field = namedUiEntity(world, WIDGETS_COLOR_FIELD);
+    const popup = field === undefined ? undefined : entityManager.getComponent<UiColorFieldState>(field, UiColorFieldState)?.popup;
+    const picker = popup === undefined ? undefined : entityManager.getComponent<UiColorPicker>(popup, UiColorPicker);
+    const rect = picker === undefined ? undefined : entityManager.getComponent<UiRect>(picker[part], UiRect);
+    if (rect === undefined) throw new Error(`no laid-out colour picker ${part} for ${WIDGETS_COLOR_FIELD}`);
+    const inset = COLOR_PICKER_PART_INSET, width = rect.width - BOTH_SIDES * inset, height = rect.height - BOTH_SIDES * inset;
+    return {x: rect.x + inset + spot.across * width, y: rect.y + inset + spot.down * height};
+}
+
+function colorFieldClick(segment: string): ScriptPhase[] {
+    return [
+        {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
+            const {x, y} = colorFieldCentre(world);
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Left, x, y);
+        }},
+        {segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+            const {x, y} = colorFieldCentre(world);
+            keys.pointerUp(PointerButton.Left, x, y);
+        }},
+    ];
+}
+
+function pickerDrag(segment: string, part: PickerPartName, spots: readonly PickerSpot[]): ScriptPhase[] {
+    const pressing: ScriptPhase = {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spots[0]);
+        keys.pointerMove(x, y);
+        keys.pointerDown(PointerButton.Left, x, y);
+    }};
+    const dragging = spots.slice(1).map((spot): ScriptPhase => ({segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spot);
+        keys.pointerMove(x, y);
+    }}));
+    const releasing: ScriptPhase = {segment, ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = pickerPartPoint(world, part, spots[spots.length - 1]);
+        keys.pointerUp(PointerButton.Left, x, y);
+    }};
+    return [pressing, ...dragging, releasing];
+}
+
+function vectorLabelCentre(world: World, vectorName: string, axis: number): ScreenPoint {
+    const entityManager = world.entityManager;
+    const vector = namedUiEntity(world, vectorName);
+    const label = vector === undefined ? undefined : entityManager.getComponent<UiVectorFieldState>(vector, UiVectorFieldState)?.labels[axis];
+    const rect = label === undefined ? undefined : entityManager.getComponent<UiRect>(label, UiRect);
+    if (rect === undefined) throw new Error(`no laid-out label for axis ${axis} of ${vectorName}`);
+    return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+}
+
+function vectorLabelScrub(segment: string, vectorName: string, axis: number): ScriptPhase[] {
+    const pressing: ScriptPhase = {
+        segment,
+        ticks: SINGLE_TICK,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Left, x, y);
+        },
+    };
+    const dragging = WIDGETS_SCRUB_UNITS.map((units): ScriptPhase => ({
+        segment,
+        ticks: SHORT_PAUSE_TICKS,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerMove(x + units, y);
+        },
+    }));
+    const releasing: ScriptPhase = {
+        segment,
+        ticks: SHORT_PAUSE_TICKS,
+        atStart: (keys, world) => {
+            const {x, y} = vectorLabelCentre(world, vectorName, axis);
+            keys.pointerUp(PointerButton.Left, x + WIDGETS_SCRUB_UNITS[WIDGETS_SCRUB_UNITS.length - 1], y);
+        },
+    };
+    return [pressing, ...dragging, releasing];
+}
+
+type PointAt = (world: World) => ScreenPoint;
+
+function laidOutRect(world: World, entity: Entity | undefined, label: string): UiRect {
+    const rect = entity === undefined ? undefined : world.entityManager.getComponent<UiRect>(entity, UiRect);
+    if (rect === undefined) throw new Error(`no laid-out ${label}`);
+    return rect;
+}
+
+function listPoint(world: World, name: string, column: number, row: number): ScreenPoint {
+    const rect = laidOutRect(world, namedUiEntity(world, name), name);
+    return {x: rect.x + column, y: rect.y + WIDGETS_LIST_BORDER + row};
+}
+
+function rowsPoint(row: number): PointAt {
+    return world => listPoint(world, WIDGETS_ROWS_LIST, WIDGETS_ROW_COLUMN, row);
+}
+
+function treePoint(spot: TreeRowSpot): PointAt {
+    return world => {
+        const rect = laidOutRect(world, namedUiEntity(world, WIDGETS_TREE), WIDGETS_TREE);
+        const rows = Math.max(ONE_ROW, Math.floor(rect.height - LIST_BORDER_SIDES * WIDGETS_LIST_BORDER));
+        return listPoint(world, WIDGETS_TREE, WIDGETS_TREE_COLUMN, Math.floor(spot.share * rows) + spot.within);
+    };
+}
+
+function dockStateOf(world: World): {readonly dock: Entity, readonly state: UiDockState} {
+    const dock = namedUiEntity(world, WIDGETS_DOCK);
+    const state = dock === undefined ? undefined : world.entityManager.getComponent<UiDockState>(dock, UiDockState);
+    if (dock === undefined || state === undefined) throw new Error(`no ${WIDGETS_DOCK}`);
+    return {dock, state};
+}
+
+function panelStack(world: World, panel: string): {readonly stack: Entity, readonly index: number} {
+    const {dock, state} = dockStateOf(world);
+    const layout = world.entityManager.getComponent<UiDock>(dock, UiDock)!.layout;
+    const stack = stackOfPanel(layout, panel);
+    const entity = stack === undefined ? undefined : state.nodes.get(stack.id);
+    if (stack === undefined || entity === undefined) throw new Error(`no open ${panel} panel in ${WIDGETS_DOCK}`);
+    return {stack: entity, index: stack.panels.indexOf(panel)};
+}
+
+function tabRect(world: World, panel: string): UiRect {
+    const {stack, index} = panelStack(world, panel);
+    return laidOutRect(world, world.entityManager.getComponent<UiTabsState>(stack, UiTabsState)?.titles[index], `${panel} tab`);
+}
+
+function tabCentre(panel: string): PointAt {
+    return world => {
+        const rect = tabRect(world, panel);
+        return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+    };
+}
+
+function tabClosePoint(panel: string): PointAt {
+    return world => {
+        const rect = tabRect(world, panel);
+        return {x: rect.x + rect.width - WIDGETS_CLOSE_COLUMNS_FROM_RIGHT, y: rect.y + rect.height * HALF};
+    };
+}
+
+function stackRect(world: World, panel: string): UiRect {
+    return laidOutRect(world, panelStack(world, panel).stack, `${panel} stack`);
+}
+
+function stackCentre(panel: string): PointAt {
+    return world => {
+        const rect = stackRect(world, panel);
+        return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+    };
+}
+
+function stackBottomEdge(panel: string): PointAt {
+    return world => {
+        const rect = stackRect(world, panel);
+        return {x: rect.x + rect.width * HALF, y: rect.y + rect.height - WIDGETS_EDGE_ROWS_UP};
+    };
+}
+
+function splitterAfter(panel: string, shift: number): PointAt {
+    return world => {
+        const rect = stackRect(world, panel);
+        return {x: rect.x + rect.width + HALF + shift, y: rect.y + rect.height * HALF};
+    };
+}
+
+function clickAt(segment: string, at: PointAt, button: PointerButton = PointerButton.Left, ticks: number = SHORT_PAUSE_TICKS): ScriptPhase {
+    return {
+        segment,
+        ticks,
+        atStart: (keys, world) => {
+            const {x, y} = at(world);
+            keys.pointerMove(x, y);
+            keys.pointerDown(button, x, y);
+            keys.pointerUp(button, x, y);
+        },
+    };
+}
+
+function doubleClickAt(segment: string, at: PointAt, ticks: number = SHORT_PAUSE_TICKS): ScriptPhase {
+    return {
+        segment,
+        ticks,
+        atStart: (keys, world) => {
+            const {x, y} = at(world);
+            keys.pointerMove(x, y);
+            for (let click = 0; click < DOUBLE_CLICK_CLICKS; click++) {
+                keys.pointerDown(PointerButton.Left, x, y);
+                keys.pointerUp(PointerButton.Left, x, y);
+            }
+        },
+    };
+}
+
+function pointerDrag(segment: string, from: PointAt, path: readonly PointAt[], ticksPerStep: number = SHORT_PAUSE_TICKS): ScriptPhase[] {
+    return [
+        {segment, ticks: SINGLE_TICK, atStart: (keys, world) => {
+            const {x, y} = from(world);
+            keys.pointerMove(x, y);
+            keys.pointerDown(PointerButton.Left, x, y);
+        }},
+        ...path.map((at): ScriptPhase => ({segment, ticks: ticksPerStep, atStart: (keys, world) => {
+            const {x, y} = at(world);
+            keys.pointerMove(x, y);
+        }})),
+    ];
+}
+
+function pointerRelease(segment: string, at: PointAt, ticks: number = SHORT_PAUSE_TICKS): ScriptPhase {
+    return {segment, ticks, atStart: (keys, world) => {
+        const {x, y} = at(world);
+        keys.pointerUp(PointerButton.Left, x, y);
+    }};
+}
+
+function treeDrag(segment: string, fromRow: TreeRowSpot, toRow: TreeRowSpot): ScriptPhase[] {
+    return pointerDrag(segment, treePoint(fromRow), [treePoint(toRow)]);
+}
+
+function treeRelease(segment: string, row: TreeRowSpot): ScriptPhase {
+    return pointerRelease(segment, treePoint(row));
+}
+
+function frozenPoint(at: PointAt): {readonly at: PointAt, readonly freeze: (world: World) => void} {
+    let frozen: ScreenPoint | undefined;
+    return {
+        at: world => frozen ?? at(world),
+        freeze: world => {
+            frozen = at(world);
+        },
+    };
+}
+
+function splitterDrag(segment: string, panel: string): ScriptPhase[] {
+    const start = frozenPoint(splitterAfter(panel, 0));
+    const moved = (shift: number): PointAt => world => ({x: start.at(world).x + shift, y: start.at(world).y});
+    return [
+        {segment, ticks: 0, atStart: (_keys, world) => start.freeze(world)},
+        ...pointerDrag(segment, start.at, WIDGETS_SPLITTER_DRAG.map(moved)),
+        pointerRelease(segment, moved(WIDGETS_SPLITTER_DRAG[WIDGETS_SPLITTER_DRAG.length - 1])),
+    ];
+}
+
+function tabDrag(segment: string, panel: string, to: PointAt): ScriptPhase[] {
+    const target = frozenPoint(to);
+    return [
+        {segment, ticks: 0, atStart: (_keys, world) => target.freeze(world)},
+        ...pointerDrag(segment, tabCentre(panel), [target.at, target.at], WIDGETS_TAB_DRAG_TICKS),
+    ];
+}
+
+const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
+    {segment: "dockInitial", ticks: WIDGETS_START_TICKS},
+    tapping("keys", Key.Down),
+    tapping("keys", Key.Down),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("keys", Key.Down, SHORT_PAUSE_TICKS, CTRL),
+    tapping("keys", Key.Space, SHORT_PAUSE_TICKS, CTRL),
+    tapping("keys", Key.PageDown),
+    tapping("keys", Key.Enter),
+    tapping("jumps", Key.End),
+    tapping("jumps", Key.Home),
+    {segment: "jumps", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_PREFIX)},
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = rowsPoint(WIDGETS_ROW)(world);
+        keys.wheel(WIDGETS_WHEEL_DOWN, x, y);
+    }},
+    clickAt("pointer", rowsPoint(WIDGETS_ROW)),
+    {segment: "pointer", ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = rowsPoint(WIDGETS_OTHER_ROW)(world);
+        keys.click(x, y, SHIFT);
+    }},
+    clickAt("pointer", rowsPoint(WIDGETS_ROW), PointerButton.Left, SINGLE_TICK),
+    clickAt("pointer", rowsPoint(WIDGETS_ROW)),
+    tapping("all", Key.A, SHORT_PAUSE_TICKS, CTRL),
+    {segment: "all", ticks: WIDGETS_SETTLE_TICKS},
+    tapping("tree", Key.Tab),
+    tapping("tree", Key.Down),
+    tapping("tree", Key.Right),
+    tapping("tree", Key.Down),
+    tapping("tree", Key.Right),
+    tapping("tree", Key.Left),
+    tapping("tree", Key.Left),
+    ...treeDrag("drag", WIDGETS_DRAGGED_ROW, WIDGETS_ONTO_ROW),
+    treeRelease("drag", WIDGETS_ONTO_ROW),
+    ...treeDrag("reorder", WIDGETS_REORDERED_ROW, WIDGETS_ROW_TOP_EDGE),
+    treeRelease("reorder", WIDGETS_ROW_TOP_EDGE),
+    ...treeDrag("dragCancel", WIDGETS_CANCELLED_ROW, WIDGETS_CANCEL_OVER_ROW),
+    tapping("dragCancel", Key.Escape),
+    treeRelease("dragCancel", WIDGETS_CANCEL_OVER_ROW),
+    tapping("rename", Key.F2),
+    {segment: "rename", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_RENAMED_LABEL)},
+    tapping("rename", Key.Enter),
+    tapping("rename", Key.F2),
+    tapping("rename", Key.Escape),
+    tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
+    tapping("keyMove", Key.Up, SHORT_PAUSE_TICKS, ALT),
+    tapping("keyMove", Key.Down, SHORT_PAUSE_TICKS, ALT),
+    tapping("menuOpen", Key.F10),
+    tapping("menuOpen", Key.Right),
+    tapping("menuOpen", Key.Down),
+    tapping("menuOpen", Key.Left),
+    tapping("submenu", Key.Down),
+    tapping("submenu", Key.Down),
+    tapping("submenu", Key.Right),
+    tapping("submenu", Key.End),
+    tapping("submenu", Key.Right),
+    tapping("menuChoose", Key.Down),
+    tapping("menuChoose", Key.Enter),
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
+    {segment: "menuPointer", ticks: WIDGETS_HOVER_OPEN_TICKS, atStart: keys => keys.pointerMove(WIDGETS_VIEW_MENU_X, WIDGETS_ZOOM_Y)},
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_MENU_X, WIDGETS_WORD_WRAP_Y)},
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
+    tapping("menuPointer", Key.Escape),
+    tapping("menuPointer", Key.Escape),
+    clickAt("contextMenu", treePoint(WIDGETS_CONTEXT_ROW), PointerButton.Right),
+    tapping("contextMenu", Key.End),
+    tapping("contextMenu", Key.Right),
+    tapping("contextMenu", Key.Enter),
+    tapping("contextMenu", Key.F10, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("contextMenu", Key.Escape),
+    tapping("inspector", Key.F4, WIDGETS_DOCK_SETTLE_TICKS),
+    tapping("inspector", Key.F4, WIDGETS_DOCK_SETTLE_TICKS),
+    tapping("vectorType", Key.Tab),
+    {segment: "vectorType", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_POSITION)},
+    tapping("vectorType", Key.Enter),
+    tapping("vectorStep", Key.Up),
+    tapping("vectorStep", Key.Up, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("vectorStep", Key.Tab),
+    tapping("vectorStep", Key.Down),
+    ...vectorLabelScrub("vectorScrub", WIDGETS_SCRUBBED_VECTOR, WIDGETS_SCRUBBED_AXIS),
+    ...colorFieldClick("colorOpen"),
+    ...pickerDrag("colorSquare", "square", WIDGETS_SQUARE_DRAG),
+    ...pickerDrag("colorHue", "strip", WIDGETS_HUE_DRAG),
+    tapping("colorHex", Key.Tab),
+    {segment: "colorHex", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_TYPED_HEX)},
+    tapping("colorHex", Key.Enter),
+    ...colorFieldClick("colorRevert"),
+    tapping("colorRevert", Key.Down, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("colorRevert", Key.Escape),
+    clickAt("tabSwitch", tabCentre(WIDGETS_CONSOLE_PANEL)),
+    tapping("tabSwitch", Key.Left),
+    tapping("tabSwitch", Key.Right),
+    ...splitterDrag("splitterDrag", WIDGETS_ROWS_PANEL),
+    tapping("splitterKeys", Key.Right, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("splitterKeys", Key.Left),
+    tapping("splitterKeys", Key.Tab),
+    tapping("splitterKeys", Key.Left, SHORT_PAUSE_TICKS, SHIFT),
+    tapping("splitterKeys", Key.Right),
+    doubleClickAt("maximise", tabCentre(WIDGETS_HIERARCHY_PANEL)),
+    doubleClickAt("maximise", tabCentre(WIDGETS_HIERARCHY_PANEL)),
+    clickAt("tabClose", tabClosePoint(WIDGETS_CONSOLE_PANEL), PointerButton.Left, WIDGETS_DOCK_SETTLE_TICKS),
+    tapping("tabReopen", Key.F10),
+    tapping("tabReopen", Key.Right),
+    tapping("tabReopen", Key.Right),
+    tapping("tabReopen", Key.Down),
+    tapping("tabReopen", Key.End),
+    tapping("tabReopen", Key.Enter, WIDGETS_DOCK_SETTLE_TICKS),
+    ...tabDrag("tabDock", WIDGETS_CONSOLE_PANEL, stackBottomEdge(WIDGETS_HIERARCHY_PANEL)),
+    pointerRelease("tabDock", stackBottomEdge(WIDGETS_HIERARCHY_PANEL), WIDGETS_DOCK_SETTLE_TICKS),
+    ...tabDrag("tabDragCancel", WIDGETS_ROWS_PANEL, stackCentre(WIDGETS_INSPECTOR_PANEL)),
+    tapping("tabDragCancel", Key.Escape),
+    pointerRelease("tabDragCancel", stackCentre(WIDGETS_INSPECTOR_PANEL), WIDGETS_DOCK_SETTLE_TICKS),
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {
     "swarm": SWARM_SCRIPT,
     "2d": DEMO_2D_SCRIPT,
     "3d": DEMO_3D_SCRIPT,
+    "widgets": WIDGETS_SCRIPT,
 };

@@ -1,6 +1,7 @@
 import {App} from "../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
 import {Input} from "../src/engine/input";
+import {GAMEPAD_CHANNEL_NAME} from "../src/engine/input/gamepadCommands";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalInput} from "../src/hosts/terminalInput";
 import {consoleOverride} from "../src/engine/debugging";
@@ -38,6 +39,12 @@ function expect(condition: boolean, label: string) {
 const errors: string[] = [];
 const errorRecorder: Console = Object.create(originalConsole);
 errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
+const GAMEPAD_CHANNEL_WARNING = `"${GAMEPAD_CHANNEL_NAME}" host commands`;
+const gamepadChannelWarnings: string[] = [];
+errorRecorder.warn = (...data: unknown[]) => {
+    const text = data.map(String).join(" ");
+    if (text.includes(GAMEPAD_CHANNEL_WARNING)) gamepadChannelWarnings.push(text);
+};
 consoleOverride.addConsoleEventListener(errorRecorder);
 
 async function main(): Promise<void> {
@@ -94,7 +101,7 @@ async function main(): Promise<void> {
     const screen = Ansi.strip(gameTerminal.text());
     expect(framesWritten > FRAMES / 2, `frames written (${framesWritten}/${FRAMES})`);
     expect(screen.includes("FPS:"), "the FPS label rendered");
-    expect(screen.includes("Entities:"), "the entity counter rendered");
+    expect(screen.includes("Fading pixels:"), "the fading-pixel counter rendered");
     expect(world.enabledEntityCount === entitiesBeforeSpace + PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${entitiesBeforeSpace} -> ${world.enabledEntityCount})`);
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
 
@@ -103,11 +110,12 @@ async function main(): Promise<void> {
     tick();
     expect(platform.quitCount === 1, "Ctrl+C stopped the world and quit the platform");
     expect(errors.length === 0, `no errors logged while quitting${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     const altScreenExits = gameTerminal.text().split(Ansi.modes.altScreenExit).length - 1;
     expect(altScreenExits === 1, `stopping the world restored the presenter's screen once (${altScreenExits})`);
 
     terminalInput.stop();
-    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l"), "stopping terminal input restored the terminal");
+    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?1016l"), "stopping terminal input restored the terminal");
     consoleOverride.removeConsoleEventListener(errorRecorder);
 
     if (failures > 0) {

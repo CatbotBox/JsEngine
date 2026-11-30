@@ -7,6 +7,10 @@ import {copyPixelFrame} from "../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {Key, NO_MODIFIERS} from "../src/engine/input";
 import type {Modifiers} from "../src/engine/input";
+import {AUDIO_CHANNEL_NAME, AUDIO_CLIP_SIDECAR_SUFFIX, readAudioCommand} from "../src/engine/audio";
+import type {AudioCommand} from "../src/engine/audio";
+import {HostCommandReader} from "../src/engine/hostCommands";
+import type {HostCommandBatch} from "../src/engine/hostCommands";
 import {cellFrameLines, rgbCellCount} from "./support/cellFrameText";
 import {pixelFrameShowsText, pixelRgbAt} from "./support/pixelFrameText";
 import {nodePlatform} from "../src/hosts/terminal";
@@ -16,7 +20,7 @@ import {projectAssetManifestPath} from "../src/hosts/web/webProjectAssets";
 import type {AssetManifestFile, ProjectAssetManifest} from "../src/hosts/web/webProjectAssets";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../src/toolchain/build/projectAssets";
 import {projectSlug, WEB_PROJECT_DIRECTORY, webBundleFile, webWorkerBundle, webWorkerMainFile} from "../src/toolchain/projectLayout";
-import {DEMO_3D_CONFIG_FILE} from "../demo/3d/modelCatalog";
+import {DEMO_3D_CONFIG_FILE} from "../demo/3d/scripts/modelCatalog";
 
 const ROOT = resolve(__dirname, "..");
 const SHIM = join(ROOT, "tests", "worldWorkerShim.ts");
@@ -60,6 +64,12 @@ const PROJECT_MANIFEST_FILE = "jsengine.project.json";
 const DEMO_2D_DIRECTORY = "demo/2d";
 const DEMO_3D_DIRECTORY = "demo/3d";
 const SWARM_DIRECTORY = "demo/swarm";
+const AUDIO_DIRECTORY = "demo/audio";
+const AUDIO_DEMO_NAME = "Audio gallery";
+const BEEP_CLIP = "sounds/beep.wav";
+const HUM_CLIP = "sounds/hum.wav";
+const CLIP_FILE_SUFFIX = ".wav";
+const HUM_SIDECAR = HUM_CLIP + AUDIO_CLIP_SIDECAR_SUFFIX;
 const SHADER_FILE_SUFFIX = ".wgsl";
 const REFERENCED_DATA_FILE_SUFFIXES: readonly string[] = [".prefab.json", SHADER_FILE_SUFFIX];
 
@@ -273,6 +283,7 @@ type TestDisplay = CellFrameDisplay | PixelFrameDisplay;
 class Page {
     public readonly errors: string[] = [];
     public readonly fetched: string[] = [];
+    public readonly audioMessages: AudioCommand[][] = [];
     public terminated = false;
     private readonly worker: Worker;
     private readonly connection: WorldWorkerPage;
@@ -300,6 +311,11 @@ class Page {
             terminate();
         };
         this.connection = connectWorldWorker(display, worker, {name, requestedRasterWorkers});
+        this.connection.onHostCommands(message => this.audioMessages.push(audioCommandsOf(message)));
+    }
+
+    public audioCommands(): AudioCommand[] {
+        return this.audioMessages.flat();
     }
 
     public press(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
@@ -322,6 +338,41 @@ class Page {
     public dispose(): void {
         this.connection.close();
     }
+}
+
+function audioCommandsOf(batch: HostCommandBatch): AudioCommand[] {
+    const reader = new HostCommandReader(), commands: AudioCommand[] = [];
+    reader.reset(batch);
+    while (reader.next()) if (reader.channel === AUDIO_CHANNEL_NAME) commands.push(readAudioCommand(reader));
+    return commands;
+}
+
+function sameBytes(bytes: ArrayBuffer, expected: Uint8Array): boolean {
+    return Buffer.from(bytes).equals(expected);
+}
+
+function loadedClipIndex(commands: readonly AudioCommand[], bytes: Uint8Array): number {
+    return commands.findIndex(command => command.kind === "loadClip" && sameBytes(command.bytes, bytes));
+}
+
+function clipOf(command: AudioCommand): number | undefined {
+    return command.kind === "loadClip" || command.kind === "play" ? command.clip : undefined;
+}
+
+function loadedThenPlayedInOneMessage(page: Page, bytes: Uint8Array): boolean {
+    return page.audioMessages.some(commands => {
+        const loaded = loadedClipIndex(commands, bytes);
+        return loaded >= 0 && commands.some((command, index) => index > loaded && command.kind === "play" && command.clip === clipOf(commands[loaded]));
+    });
+}
+
+function playedThenLoaded(page: Page, bytes: Uint8Array): boolean {
+    const commands = page.audioCommands(), loaded = loadedClipIndex(commands, bytes);
+    return loaded >= 0 && commands.some((command, index) => index < loaded && command.kind === "play" && command.clip === clipOf(commands[loaded]));
+}
+
+function projectFileBytes(directory: string, path: string): Uint8Array {
+    return new Uint8Array(readFileSync(join(ROOT, directory, path)));
 }
 
 function referencedDataPathsIn(json: unknown): string[] {
@@ -387,6 +438,26 @@ async function verifySwarm(label: string, entry: string, display: TestDisplay, r
         page.press(Key.Enter);
         expect(await waitUntil(() => display.showing(SWARM_HUD_WAVE)), `${label}: Enter started a game and the HUD shows "${SWARM_HUD_WAVE}"`);
         await verifyResize(page, label, resize);
+        await page.quit(label, ESCAPE_QUIT);
+    } finally {
+        page.dispose();
+    }
+}
+
+async function verifyAudio(label: string, entry: string, display: TestDisplay): Promise<void> {
+    const page = new Page(entry, AUDIO_DEMO_NAME, display, NOT_ISOLATED);
+    const beep = projectFileBytes(AUDIO_DIRECTORY, BEEP_CLIP), hum = projectFileBytes(AUDIO_DIRECTORY, HUM_CLIP);
+    try {
+        expect(await waitUntil(() => display.framePainted()), `${label}: a frame of the page's size (${display.sizeLabel()}) painted on start`);
+        expect(await waitUntil(() => page.audioMessages.length > 0), `${label}: the first presentation sent a hostCommands message (${page.audioMessages.length})`);
+        expect(page.fetched.includes(encodeURI(BEEP_CLIP)) && !page.fetched.includes(encodeURI(HUM_CLIP)),
+            `${label}: ${BEEP_CLIP} was fetched up front and ${HUM_CLIP} was not fetched at start (${page.fetched.filter(url => url.endsWith(CLIP_FILE_SUFFIX)).join(", ")})`);
+        expect(page.fetched.includes(encodeURI(HUM_SIDECAR)), `${label}: the sidecar ${HUM_SIDECAR} that keeps the hum lazy was fetched up front`);
+        page.press(Key.Space);
+        expect(await waitUntil(() => loadedThenPlayedInOneMessage(page, beep)), `${label}: Space sent one hostCommands message with LOAD_CLIP holding exactly the bytes of ${BEEP_CLIP}, then its PLAY`);
+        page.press(Key.M);
+        expect(await waitUntil(() => page.fetched.includes(encodeURI(HUM_CLIP))), `${label}: M fetched ${HUM_CLIP} lazily`);
+        expect(await waitUntil(() => playedThenLoaded(page, hum)), `${label}: M sent the hum's PLAY first and its LOAD_CLIP with exactly the bytes of ${HUM_CLIP} once it arrived`);
         await page.quit(label, ESCAPE_QUIT);
     } finally {
         page.dispose();
@@ -491,6 +562,8 @@ async function main(): Promise<void> {
     await verifySwarm("Swarm", workerEntry(SWARM_DIRECTORY, "cells"), cellsSwarm, () => cellsSwarm.resize(RESIZED.columns, RESIZED.rows));
     const pixelsSwarm = new PixelFrameDisplay(PIXEL_START);
     await verifySwarm("Swarm pixels", workerEntry(SWARM_DIRECTORY, "pixels"), pixelsSwarm, () => pixelsSwarm.resize(PIXEL_RESIZED));
+
+    await verifyAudio("Audio", workerEntry(AUDIO_DIRECTORY, "cells"), new CellFrameDisplay(START.columns, START.rows));
 
     await verify3d({label: "3D isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "cells"), display: new CellFrameDisplay(START.columns, START.rows), isolated: ISOLATED}, manifest);
     await verify3d({label: "3D not isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "cells"), display: new CellFrameDisplay(START.columns, START.rows), isolated: NOT_ISOLATED}, manifest);

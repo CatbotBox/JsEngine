@@ -42,10 +42,8 @@ class Velocity extends Component {
 class Tag extends Component {
 }
 
-class AddsTagInSetup extends Component {
-    override setup(entity: Entity, em: { addComponent(e: Entity, c: Component): unknown }) {
-        em.addComponent(entity, new Tag());
-    }
+class RequiresTag extends Component {
+    static readonly requires = [Tag];
 }
 
 let world: World;
@@ -118,9 +116,9 @@ describe("EntityManager: lifecycle", () => {
         expect(em.getComponent<Position>(e, Position)!.x).toBe(5);
     });
 
-    test("Component.setup runs on add and can attach further components", () => {
+    test("Component.requires attaches its companions on add", () => {
         const e = em.createEntity();
-        em.addComponent(e, new AddsTagInSetup());
+        em.addComponent(e, new RequiresTag());
         expect(em.hasComponent(e, Tag)).toBe(true);
     });
 
@@ -654,6 +652,28 @@ describe("EntityCommandBuffer", () => {
         cbSystem.update();
         expect(em.exists(gone)).toBe(false);
         expect(em.isEnabled(kept)).toBe(true);
+    });
+
+    test("hasPendingWrite reports a queued add or set of a type until a removal or playback clears it", () => {
+        const cbSystem = world.getOrCreateSystem(EntityCommandBufferSystem);
+        const cb = cbSystem.getEntityCommandBuffer();
+        const added = em.createEntity("added", [new Position()]);
+        const replaced = em.createEntity("replaced", [new Position()]);
+        cb.addComponent(added, new Velocity());
+        cb.setComponent(replaced, new Position(1, 2));
+
+        expect(cb.hasPendingWrite(added, Velocity)).toBe(true);
+        expect(cb.hasPendingWrite(added, ComponentType.of(Velocity))).toBe(true);
+        expect(cb.hasPendingWrite(replaced, Position)).toBe(true);
+        expect(cb.hasPendingWrite(added, Position)).toBe(false);
+        expect(cb.hasPendingWrite(replaced, Velocity)).toBe(false);
+
+        cb.removeComponent(added, Velocity);
+        expect(cb.hasPendingWrite(added, Velocity)).toBe(false);
+
+        cbSystem.update();
+        expect(cb.hasPendingWrite(replaced, Position)).toBe(false);
+        expect(em.getComponent<Position>(replaced, Position)!.x).toBe(1);
     });
 });
 

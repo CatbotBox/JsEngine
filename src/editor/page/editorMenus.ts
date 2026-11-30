@@ -2,16 +2,18 @@ import type {Entity} from "../../engine/core";
 import {choiceEntries, commandEntry, commandEntryFor, submenuEntry} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import type {ComponentTarget, EditorCommands, ProjectItem} from "./editorCommands";
+import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import type {EditorSceneTab} from "./sceneDocuments";
 import type {SceneEntry} from "./sceneTabs";
-import {BOTTOM_TABS} from "./editorPanels";
+import {BOTTOM_PANELS} from "./editorPanels";
 import {gameViewAspectOf} from "./gameViewAspect";
 import {GAME_VIEW_OPTIONS} from "./gameViewOptions";
 import type {MenuBarMenu} from "./menuBar";
 import type {EditorMenuId} from "../project/editorUiHooks";
 import {MENU_SEPARATOR} from "./popupMenu";
-import {inlineImageFieldKeys} from "./imageExtraction";
+import {extractableImageFieldKeys, patternFileFieldKeys} from "./imageExtraction";
 import {isAssetKind} from "./projectFiles";
+import {isAsepriteImportCandidate} from "./asepriteImport";
 import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "./snapSteps";
 import type {SnapKind, SnapStepChoice} from "./snapSteps";
 
@@ -33,6 +35,10 @@ const OPEN_RECENT_SUBMENU = "openRecent";
 const CREATE_SUBMENU = "create";
 const DATA_ASSET_SUBMENU = "createDataAsset";
 const SNAP_SUBMENU_PREFIX = "snap.";
+const ADD_TAB_LABEL = "Add Tab";
+const ADD_TAB_SUBMENU = "addTab";
+const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "hierarchy", "inspector"];
+const SCENE_PANEL: DockPanelKind = "scene";
 const MENU_IDS: Readonly<Record<EditorMenuId, EditorMenuId>> = {file: "file", edit: "edit", assets: "assets", entity: "entity", window: "window", help: "help"};
 
 function dataAssetEntries(commands: EditorCommands, folder: string | undefined): MenuEntry[] {
@@ -84,6 +90,7 @@ function editMenu(commands: EditorCommands): MenuEntry[] {
         commandEntry(play.play),
         commandEntry(play.pause),
         commandEntry(play.step),
+        commandEntry(play.previewTweens),
         MENU_SEPARATOR,
         commandEntry(edit.preferences),
     ];
@@ -126,15 +133,11 @@ function entityMenu(commands: EditorCommands): MenuEntry[] {
 function windowMenu(commands: EditorCommands): MenuEntry[] {
     const {view, window} = commands;
     return [
-        commandEntry(view.views.scene),
-        commandEntry(view.views.game),
         ...GAME_VIEW_OPTIONS.map(option => commandEntry(view.gameViewOptions[option])),
         MENU_SEPARATOR,
-        ...BOTTOM_TABS.map(tab => commandEntry(window.bottomTabs[tab])),
+        ...VIEW_PANELS.flatMap(panel => panel === SCENE_PANEL ? [commandEntry(window.panels[panel]), commandEntry(window.newSceneView)] : [commandEntry(window.panels[panel])]),
         MENU_SEPARATOR,
-        commandEntry(window.toggleHierarchy),
-        commandEntry(window.toggleInspector),
-        commandEntry(window.toggleBottomPanel),
+        ...BOTTOM_PANELS.map(panel => commandEntry(window.panels[panel])),
         MENU_SEPARATOR,
         commandEntry(window.resetLayout),
     ];
@@ -152,6 +155,21 @@ export function editorMenuBar(commands: EditorCommands): MenuBarMenu[] {
         {id: MENU_IDS.entity, label: ENTITY_MENU_LABEL, entries: () => entityMenu(commands)},
         {id: MENU_IDS.window, label: WINDOW_MENU_LABEL, entries: () => windowMenu(commands)},
         {id: MENU_IDS.help, label: HELP_MENU_LABEL, entries: () => helpMenu(commands)},
+    ];
+}
+
+export function dockTabMenu(commands: EditorCommands, panel: DockPanelId, addablePanels: readonly DockPanelId[], leading: readonly MenuEntry[] = []): MenuEntry[] {
+    const window = commands.window;
+    return [
+        ...leading,
+        MENU_SEPARATOR,
+        commandEntryFor(window.closePanel, panel),
+        commandEntryFor(window.maximizePanel, panel),
+        MENU_SEPARATOR,
+        commandEntryFor(window.floatPanel, panel),
+        commandEntryFor(window.dockPanel, panel),
+        MENU_SEPARATOR,
+        submenuEntry(ADD_TAB_SUBMENU, ADD_TAB_LABEL, addablePanels.map(added => commandEntryFor(window.addPanel, {panel: added, beside: panel}))),
     ];
 }
 
@@ -201,6 +219,7 @@ export function projectItemMenu(commands: EditorCommands, item: ProjectItem, sel
     const entries: MenuEntry[] = [commandEntryFor(assets.open, item)];
     if (item.kind === "scene") entries.push(commandEntryFor(assets.openSceneAdditive, item.path), commandEntryFor(commands.file.setStartScene, item.path));
     if (isAssetKind(item.kind)) entries.push(commandEntryFor(assets.addToScene, item.path));
+    if (isAsepriteImportCandidate(item.path)) entries.push(commandEntryFor(assets.importAseprite, item.path));
     entries.push(
         MENU_SEPARATOR,
         commandEntryFor(assets.showInExplorer, item.path),
@@ -242,9 +261,11 @@ export function componentMenu(commands: EditorCommands, target: ComponentTarget)
         commandEntryFor(component.copyValues, target),
         commandEntryFor(component.pasteValues, target),
     ];
-    const imageKeys = inlineImageFieldKeys(target.first);
-    if (imageKeys.length > 0) entries.push(MENU_SEPARATOR);
-    for (const key of imageKeys) entries.push(commandEntryFor(component.extractImage, {entities: target.entities, typeName: target.typeName, key}));
+    const extractableKeys = extractableImageFieldKeys(target.first);
+    const patternFileKeys = patternFileFieldKeys(target.first);
+    if (extractableKeys.length + patternFileKeys.length > 0) entries.push(MENU_SEPARATOR);
+    for (const key of extractableKeys) entries.push(commandEntryFor(component.extractImage, {entities: target.entities, typeName: target.typeName, key}));
+    for (const key of patternFileKeys) entries.push(commandEntryFor(component.inlinePattern, {entities: target.entities, typeName: target.typeName, key}));
     return entries;
 }
 

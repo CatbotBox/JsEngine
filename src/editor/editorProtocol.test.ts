@@ -61,10 +61,15 @@ describe("editor protocol guards", () => {
             {op: "applyPrefabInstance", entity: ENTITY},
             {op: "updatePrefabInstances", sourcePath: "a.prefab.json", documentText: "{}"},
             {op: "pickEntities", x: 1.5, y: -2, view: "scene"},
-            {op: "setEditorCamera", position: [0, 1, 2], rotation: [0, 0, 0, 1]},
-            {op: "setEditorCamera", position: [0, 1, 2], rotation: [0, 0, 0, 1], fieldOfViewDegrees: 60},
+            {op: "setEditorCamera", view: "scene", position: [0, 1, 2], rotation: [0, 0, 0, 1]},
+            {op: "setEditorCamera", view: "scene", position: [0, 1, 2], rotation: [0, 0, 0, 1], fieldOfViewDegrees: 60},
             {op: "getViewInfo", view: "scene"},
             {op: "getViewInfo", view: "game", entities: [ENTITY]},
+            {op: "getViewInfo", view: "scene:2"},
+            {op: "setSelection", entities: []},
+            {op: "setSelection", entities: [ENTITY]},
+            {op: "pickEntities", x: 0, y: 0, view: "scene:12"},
+            {op: "setEditorCamera", view: "scene:3", position: [0, 1, 2], rotation: [0, 0, 0, 1]},
             {op: "exportSnapshot"},
             {op: "importSnapshot", documentText: "{}", mode: "edit"},
             {op: "importSnapshot", documentText: "{}", editSnapshotText: "{}", editSnapshotRecords: [0, -1], mode: "play", gameplayTicks: 4},
@@ -79,6 +84,9 @@ describe("editor protocol guards", () => {
             {op: "reloadPrefab", path: "prefabs/enemy.prefab.json"},
             {op: "defaultResourceFields", typeName: "SwarmTuning"},
             {op: "getField", entity: ENTITY, typeName: "Sprite", key: "image"},
+            {op: "startTweenPreview", entities: [ENTITY]},
+            {op: "startTweenPreview", entities: []},
+            {op: "stopTweenPreview"},
         ];
         expect(requests.filter(request => !isEditorRequest(request))).toEqual([]);
         expect(requests.every(request => isEditorRequestMessage(message(request)))).toBe(true);
@@ -132,11 +140,17 @@ describe("editor protocol guards", () => {
             {op: "updatePrefabInstances", documentText: "{}"},
             {op: "pickEntities", x: Number.NaN, y: 0, view: "scene"},
             {op: "pickEntities", x: 0, y: 0, view: "top"},
+            {op: "pickEntities", x: 0, y: 0, view: "scene:1"},
+            {op: "getViewInfo", view: "game:2"},
+            {op: "setEditorCamera", view: "game", position: [0, 1, 2], rotation: [0, 0, 0, 1]},
+            {op: "setEditorCamera", position: [0, 1, 2], rotation: [0, 0, 0, 1]},
             {op: "setView", view: "game"},
-            {op: "setEditorCamera", position: [0, 1], rotation: [0, 0, 0, 1]},
-            {op: "setEditorCamera", position: [0, 1, 2], rotation: [0, 0, 0, Number.POSITIVE_INFINITY]},
-            {op: "setEditorCamera", position: [0, 1, 2], rotation: [0, 0, 0, 1], fieldOfViewDegrees: 180},
+            {op: "setEditorCamera", view: "scene", position: [0, 1], rotation: [0, 0, 0, 1]},
+            {op: "setEditorCamera", view: "scene", position: [0, 1, 2], rotation: [0, 0, 0, Number.POSITIVE_INFINITY]},
+            {op: "setEditorCamera", view: "scene", position: [0, 1, 2], rotation: [0, 0, 0, 1], fieldOfViewDegrees: 180},
             {op: "getViewInfo", view: "game", entities: ENTITY},
+            {op: "setSelection"},
+            {op: "setSelection", entities: [-1]},
             {op: "importSnapshot", documentText: "{}"},
             {op: "importSnapshot", documentText: "{}", mode: "edit", editSnapshotRecords: [-2]},
             {op: "importSnapshot", documentText: "{}", mode: "edit", gameplayTicks: -1},
@@ -152,6 +166,9 @@ describe("editor protocol guards", () => {
             {op: "defaultResourceFields"},
             {op: "getField", entity: ENTITY, typeName: "Sprite"},
             {op: "getField", entity: ENTITY, key: "image"},
+            {op: "startTweenPreview"},
+            {op: "startTweenPreview", entities: ENTITY},
+            {op: "startTweenPreview", entities: [ENTITY, -1]},
         ];
         expect(requests.filter(request => isEditorRequest(request))).toEqual([]);
     });
@@ -188,6 +205,8 @@ describe("editor protocol guards", () => {
             {kind: "modeChanged", mode: "play", gameplayTicks: 3},
             {kind: "gameCameraChanged", present: false},
             {kind: "gameCameraChanged", present: true},
+            {kind: "tweenPreviewChanged", previewing: true},
+            {kind: "tweenPreviewChanged", previewing: false},
         ];
         for (const event of events) {
             const eventMessage = {type: EDITOR_MESSAGE_TYPE, event};
@@ -207,6 +226,8 @@ describe("editor protocol guards", () => {
             {kind: "gameCameraChanged"},
             {kind: "gameCameraChanged", present: 0},
             {kind: "gameCameraChanged", present: "false"},
+            {kind: "tweenPreviewChanged"},
+            {kind: "tweenPreviewChanged", previewing: "yes"},
             {kind: "explode"},
         ];
         expect(malformed.filter(event => isEditorEventMessage({type: EDITOR_MESSAGE_TYPE, event}))).toEqual([]);

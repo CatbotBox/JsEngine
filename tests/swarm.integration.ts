@@ -1,19 +1,32 @@
+import {readFileSync} from "fs";
+import {join} from "path";
 import {App, EntityQuery} from "../src/engine/core";
 import type {DebugWorld} from "../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
-import {Input, Key, NO_MODIFIERS} from "../src/engine/input";
+import {MemoryHostCommandPlayer} from "../src/engine/testing/memoryHostCommandPlayer";
+import {HostCommandReader, HostCommands} from "../src/engine/hostCommands";
+import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../src/engine/audio";
+import {ANY_PAD, GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
+import {DEFAULT_STICK_DEADZONE_FRACTION} from "../src/engine/input/gamepadSettings";
+import {GAMEPAD_CHANNEL_NAME} from "../src/engine/input/gamepadCommands";
+import {readGamepadCommand} from "../src/engine/input/gamepadCommandDecoding";
+import type {GamepadCommand} from "../src/engine/input/gamepadCommandDecoding";
+import {Velocity} from "../src/engine/motion";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
-import {GREEN_SHIFT, RED_SHIFT, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../src/engine/rendering";
+import {GREEN_SHIFT, RED_SHIFT} from "../src/engine/rendering";
 import {LocalPosition} from "../src/engine/translation";
+import {SphereCollider} from "../src/engine/physics";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalScreen} from "./support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProjects";
-import {Bullet, Enemy, Spark} from "../demo/swarm/components";
-import {SwarmPhase, SwarmState} from "../demo/swarm/resources";
-import {SwarmConfig} from "../demo/swarm/config";
+import {BombShockwave, Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
+import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
+import {SwarmConfig} from "../demo/swarm/scripts/config";
+import type {RumbleConfig} from "../demo/swarm/scripts/config";
+import {MAX_HIT_SOUNDS_PER_FRAME} from "../demo/swarm/scripts/sounds";
 import {PrefabSpawner} from "../src/engine/scene";
 import {Sprite} from "../src/engine/rendering/2d";
 import {seededSwarmFiles} from "./support/demoFrameHashLaunch";
@@ -29,6 +42,7 @@ const RESTART_FRAMES = 2;
 const MAX_WAIT_FRAMES = 90 * FRAMES_PER_SECOND;
 const SAFE_LIVES = 99;
 const LAST_LIFE = 1;
+const SECOND_TO_LAST_LIFE = LAST_LIFE + 1;
 const ALIGN_TOLERANCE_UNITS = 1;
 const MIN_BOMB_TARGETS = 3;
 const SECOND_WAVE = 2;
@@ -47,6 +61,40 @@ const HUD_BAND_PX = 16;
 const KEEP_LAST_FRAME = 1;
 const NO_KEYS: readonly Key[] = [];
 const SWARMER_PREFAB_SUFFIX = "swarmer.prefab.json";
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const PRESSED = true;
+const NOT_PRESSED = false;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
+const STICK_AT_REST = 0;
+const FULL_STICK = 1;
+const HALF_DEFLECTED_STICK = DEFAULT_STICK_DEADZONE_FRACTION + HALF * (FULL_STICK - DEFAULT_STICK_DEADZONE_FRACTION);
+const STICK_BELOW_FIRE_THRESHOLD = 0.4;
+const STICK_AIM_RAD = -Math.PI / 3;
+const STICK_MEASURED_FRAMES = 10;
+const STICK_FIRE_FRAMES = 30;
+const HALF_SPEED_TOLERANCE = 0.01;
+const AIM_TOLERANCE_RAD = 0.01;
+const UNIT_DECIMALS = 2;
+const SOUNDS_DIRECTORY = join(__dirname, "..", "demo", "swarm", "sounds");
+const SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
+const UNMATCHED_CLIP = "unmatched";
+const NO_PLAYS = 0;
+const ONE_PLAY = 1;
+const FIRST_WAVE_START_PLAYS = 1;
+const SECOND_WAVE_START_PLAYS = 2;
+const NO_GAMEPAD_COMMANDS = 0;
+
+type SoundFile = typeof SOUND_FILES[number];
+type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
+
+interface PlayedClip {
+    readonly clip: number;
+    readonly voice: number;
+    readonly loop: boolean;
+}
 
 const FIRE_KEYS_BY_OCTANT: readonly (readonly Key[])[] = [
     [Key.Right], [Key.Right, Key.Down], [Key.Down], [Key.Left, Key.Down],
@@ -72,7 +120,13 @@ function expect(condition: boolean, label: string) {
 
 const errors: string[] = [];
 const errorRecorder: Console = Object.create(originalConsole);
+const GAMEPAD_CHANNEL_WARNING = `"${GAMEPAD_CHANNEL_NAME}" host commands`;
 errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
+const gamepadChannelWarnings: string[] = [];
+errorRecorder.warn = (...data: unknown[]) => {
+    const text = data.map(String).join(" ");
+    if (text.includes(GAMEPAD_CHANNEL_WARNING)) gamepadChannelWarnings.push(text);
+};
 consoleOverride.addConsoleEventListener(errorRecorder);
 
 function octantOf(dx: number, dy: number): number {
@@ -86,11 +140,102 @@ interface EnemyOffset {
     readonly radius: number;
 }
 
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+}
+
+function rumbleOf(config: RumbleConfig): GamepadCommand {
+    return {kind: "rumble", pad: ANY_PAD, durationMs: config.durationMs, strongMagnitude: config.strongMagnitude, weakMagnitude: config.weakMagnitude};
+}
+
+function describeCommands(commands: readonly GamepadCommand[]): string {
+    return JSON.stringify(commands);
+}
+
+function areOnly(commands: readonly GamepadCommand[], expected: GamepadCommand): boolean {
+    return commands.length === 1 && JSON.stringify(commands[0]) === JSON.stringify(expected);
+}
+
+class SwarmHostCommandLog {
+    private readonly player = new MemoryHostCommandPlayer();
+    private readonly reader = new HostCommandReader();
+    private readonly fileBytes = new Map<SoundFile, Uint8Array>(SOUND_FILES.map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
+    private readonly clipFiles = new Map<number, ClipFile>();
+    private readonly plays: PlayedClip[] = [];
+    private readonly gamepadCommands: GamepadCommand[] = [];
+    private readonly stoppedVoices = new Set<number>();
+    private readonly mostPlaysInOneFrame = new Map<number, number>();
+
+    public install(world: DebugWorld): void {
+        world.resources.getOrCreate(HostCommands).player = this.player;
+    }
+
+    public drain(): void {
+        for (const batch of this.player.batches) {
+            const playsThisFrame = new Map<number, number>();
+            this.reader.reset(batch);
+            while (this.reader.next()) {
+                if (this.reader.channel === GAMEPAD_CHANNEL_NAME) this.gamepadCommands.push(readGamepadCommand(this.reader));
+                if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
+                const command = readAudioCommand(this.reader);
+                if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
+                else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
+                else if (command.kind === "play") {
+                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop});
+                    playsThisFrame.set(command.clip, (playsThisFrame.get(command.clip) ?? NO_PLAYS) + 1);
+                }
+            }
+            for (const [clip, count] of playsThisFrame) this.mostPlaysInOneFrame.set(clip, Math.max(count, this.mostPlaysInOneFrame.get(clip) ?? NO_PLAYS));
+        }
+        this.player.clear();
+    }
+
+    public gamepadCommandCount(): number {
+        return this.gamepadCommands.length;
+    }
+
+    public gamepadCommandsSince(count: number): GamepadCommand[] {
+        return this.gamepadCommands.slice(count);
+    }
+
+    public playCount(): number {
+        return this.plays.length;
+    }
+
+    public playsOf(file: SoundFile): PlayedClip[] {
+        return this.plays.filter(play => this.clipFiles.get(play.clip) === file);
+    }
+
+    public mostPlaysInOneFrameOf(file: SoundFile): number {
+        let most = NO_PLAYS;
+        for (const [clip, count] of this.mostPlaysInOneFrame) if (this.clipFiles.get(clip) === file) most = Math.max(most, count);
+        return most;
+    }
+
+    public isStopped(voice: number): boolean {
+        return this.stoppedVoices.has(voice);
+    }
+
+    public loadedFiles(): ClipFile[] {
+        return [...this.clipFiles.values()];
+    }
+
+    private fileOf(bytes: Uint8Array): ClipFile {
+        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected)) return file;
+        return UNMATCHED_CLIP;
+    }
+}
+
 function swarmQueries(world: DebugWorld) {
     return {
-        enemies: new EntityQuery(world, [Enemy, LocalPosition]),
+        enemies: new EntityQuery(world, [Enemy, LocalPosition, SphereCollider]),
+        ship: new EntityQuery(world, [Ship, SphereCollider]),
         bullets: new EntityQuery(world, [Bullet]),
+        bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
         sparks: new EntityQuery(world, [Spark]),
+        shockwaves: new EntityQuery(world, [BombShockwave]),
     };
 }
 
@@ -135,6 +280,36 @@ class SwarmDriver {
         this.held = next;
     }
 
+    public connectPad(): void {
+        this.input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    }
+
+    public tapPad(button: GamepadButton): void {
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
+    }
+
+    public tiltStick(axis: GamepadAxis, value: number): void {
+        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
+    }
+
+    public stickTravelX(value: number, frames: number): number {
+        const startX = this.state.shipX;
+        this.tiltStick(GamepadAxis.LeftX, value);
+        this.step(frames);
+        this.tiltStick(GamepadAxis.LeftX, STICK_AT_REST);
+        this.step();
+        return Math.abs(this.state.shipX - startX);
+    }
+
+    public bulletHeadings(): number[] {
+        const headings: number[] = [];
+        this.queries.bulletVelocities.stream({read: {velocity: Velocity}}).forEach(({velocity}) => {
+            headings.push(Math.atan2(velocity.yUnitsPerSecond, velocity.xUnitsPerSecond));
+        });
+        return headings;
+    }
+
     public enemyCount(): number {
         return this.queries.enemies.enabledEntityCount();
     }
@@ -147,13 +322,17 @@ class SwarmDriver {
         return this.queries.sparks.enabledEntityCount();
     }
 
+    public shockwaveCount(): number {
+        return this.queries.shockwaves.enabledEntityCount();
+    }
+
     public enemyOffsets(): EnemyOffset[] {
-        const shipX = this.state.shipX, shipY = this.state.shipY * SCREEN_UNIT_HEIGHT_PER_WIDTH;
+        const shipX = this.state.shipX, shipY = this.state.shipY;
         const offsets: EnemyOffset[] = [];
-        this.queries.enemies.stream({read: {enemy: Enemy, position: LocalPosition}}).forEach(({enemy, position}) => {
+        this.queries.enemies.stream({read: {enemy: Enemy, position: LocalPosition, collider: SphereCollider}}).forEach(({enemy, position, collider}) => {
             if (enemy.hitPoints <= 0) return;
-            const dx = position.x - shipX, dy = position.y * SCREEN_UNIT_HEIGHT_PER_WIDTH - shipY;
-            offsets.push({dx, dy, distance: Math.hypot(dx, dy), radius: enemy.radiusUnits});
+            const dx = position.x - shipX, dy = position.y - shipY;
+            offsets.push({dx, dy, distance: Math.hypot(dx, dy), radius: collider.radiusUnits});
         });
         return offsets;
     }
@@ -169,7 +348,7 @@ class SwarmDriver {
     }
 
     public enemiesTouchingShip(): number {
-        const shipRadius = this.world.resources.get(SwarmConfig).ship.radiusUnits;
+        const shipRadius = this.queries.ship.getSingleton({collider: SphereCollider}).collider.radiusUnits;
         return this.enemyOffsets().filter(offset => offset.distance <= shipRadius + offset.radius).length;
     }
 
@@ -220,9 +399,12 @@ async function runOnCells(): Promise<void> {
     const world = new App({platform}).createDebugWorld();
     const presenter = new AnsiCellPresenter(terminal);
     await startCellsDemo(world, presenter, SWARM_PROJECT);
+    const audio = new SwarmHostCommandLog();
+    audio.install(world);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
+        audio.drain();
     });
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
@@ -232,6 +414,7 @@ async function runOnCells(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");
     expect(screen.text().includes("press ENTER to start"), "the title screen is drawn as HUD text");
+    expect(audio.playCount() === NO_PLAYS, `the title screen plays no sounds (${audio.playCount()} plays)`);
 
     driver.tap(Key.Enter);
     driver.step();
@@ -241,7 +424,16 @@ async function runOnCells(): Promise<void> {
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         `a new game starts at score 0, wave 1, ${startLives} lives, ${startBombs} bombs`);
     expect(screen.text().includes(`SCORE 0   WAVE 1   LIVES ${startLives}   BOMBS ${startBombs}`), "the HUD shows score, wave, lives and bombs");
+    const musicPlays = audio.playsOf("music.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, `the main scene starts the music once, looping (${musicPlays.length} plays)`);
+    driver.step();
     expect(screen.text().includes("W A V E   1"), "the wave banner shows before the first wave");
+    driver.tap(Key.Tab);
+    driver.step(SETTLE_FRAMES);
+    expect(!screen.text().includes("SCORE 0") && !screen.text().includes("W A V E   1"), "Tab hides the HUD");
+    driver.tap(Key.Tab);
+    driver.step(SETTLE_FRAMES);
+    expect(screen.text().includes("SCORE 0") && screen.text().includes("W A V E   1"), "Tab shows the HUD again");
 
     const hit = driver.runUntil(() => state.lives < startLives, () => driver.hold(NO_KEYS));
     expect(hit && state.lives === startLives - 1, `enemy contact costs one life (${state.lives} left)`);
@@ -262,6 +454,9 @@ async function runOnCells(): Promise<void> {
     });
     expect(bulletsSeen > 0, `holding an arrow fires bullets (up to ${bulletsSeen} in flight)`);
     expect(killed && state.score > scoreBeforeFiring, `firing kills enemies and the score rises (${state.kills} kills, score ${state.score})`);
+    expect(audio.playsOf("shoot.wav").length > NO_PLAYS, `firing plays the shoot sound (${audio.playsOf("shoot.wav").length} plays)`);
+    expect(audio.playsOf("hit.wav").length > NO_PLAYS, `hits play the hit sound (${audio.playsOf("hit.wav").length} plays)`);
+    expect(audio.playsOf("waveStart.wav").length === FIRST_WAVE_START_PLAYS, `wave 1 played its start sound once (${audio.playsOf("waveStart.wav").length})`);
 
     const cleared = driver.runUntil(() => state.wave === SECOND_WAVE, () => driver.aimAtNearest());
     driver.hold(NO_KEYS);
@@ -271,27 +466,40 @@ async function runOnCells(): Promise<void> {
 
     const gathered = driver.runUntil(() => driver.enemiesWithin(bombRadiusUnits) >= MIN_BOMB_TARGETS, () => driver.hold(NO_KEYS));
     const bombsBefore = state.bombs, killsBefore = state.kills, near = driver.enemiesWithin(bombRadiusUnits);
+    const hitPlaysBeforeBomb = audio.playsOf("hit.wav").length;
     driver.tap(Key.Space);
     driver.step();
+    const hitPlaysInBombFrame = audio.playsOf("hit.wav").length - hitPlaysBeforeBomb;
+    expect(audio.playsOf("bomb.wav").length === ONE_PLAY && hitPlaysInBombFrame <= MAX_HIT_SOUNDS_PER_FRAME,
+        `the bomb plays its sound once and no hit per kill (${hitPlaysInBombFrame} hit plays for ${state.kills - killsBefore} kills)`);
+    expect(audio.playsOf("waveStart.wav").length === SECOND_WAVE_START_PLAYS, `wave 2 played its start sound once (${audio.playsOf("waveStart.wav").length} in all)`);
+    expect(audio.mostPlaysInOneFrameOf("hit.wav") <= MAX_HIT_SOUNDS_PER_FRAME,
+        `at most ${MAX_HIT_SOUNDS_PER_FRAME} hit sound plays per frame (${audio.mostPlaysInOneFrameOf("hit.wav")})`);
     expect(gathered, `enemies gathered within the bomb radius (${near})`);
     expect(state.bombs === bombsBefore - 1, `the bomb used a charge (${bombsBefore} -> ${state.bombs})`);
     expect(driver.enemiesWithin(bombRadiusUnits) === 0 && state.kills >= killsBefore + near,
         `the bomb cleared every enemy within its radius (${state.kills - killsBefore} killed)`);
-    expect(driver.sparkCount() > 0, `the bomb burst into fading sparks (${driver.sparkCount()})`);
+    expect(driver.shockwaveCount() === 1, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
 
     state.lives = LAST_LIFE;
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
     driver.step();
     expect(over && state.lives === 0, "losing the last life ends the game");
     expect(screen.text().includes("GAME OVER") && screen.text().includes("press R to restart"), "the game over screen is drawn as HUD text");
+    expect(audio.playsOf("gameOver.wav").length === ONE_PLAY, `game over plays its sound once (${audio.playsOf("gameOver.wav").length})`);
 
     driver.tap(Key.R);
     driver.step(RESTART_FRAMES);
     expect(state.phase === SwarmPhase.Playing, `R restarts (${state.phase})`);
     expect(state.score === 0 && state.kills === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the restarted game has fresh state");
-    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0,
-        "restarting cleared every enemy, bullet and spark");
+    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0,
+        "restarting cleared every enemy, bullet, spark and shockwave");
+    const musicAfterRestart = audio.playsOf("music.wav");
+    expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
+    const loaded = audio.loadedFiles();
+    expect(!loaded.includes(UNMATCHED_CLIP) && SOUND_FILES.every(file => loaded.includes(file)),
+        `every LOAD_CLIP carries the bytes of a swarm sound file, and each file was loaded (${loaded.join(", ")})`);
 
     expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${PERF_WAVE} sends ${perfWaveEnemies} enemies`);
     state.wave = PERF_WAVE;
@@ -305,6 +513,7 @@ async function runOnCells(): Promise<void> {
         stepTimesMs.push(performance.now() - started);
         screen.write(terminal.text());
         terminal.clear();
+        audio.drain();
     }
     const alive = driver.enemyCount();
     const meanMs = stepTimesMs.reduce((sum, value) => sum + value, 0) / stepTimesMs.length;
@@ -319,6 +528,78 @@ async function runOnCells(): Promise<void> {
     driver.tap(Key.Escape);
     driver.step();
     expect(platform.quitCount === 1, "Esc stops the world and quits the platform");
+    expect(audio.gamepadCommandCount() === NO_GAMEPAD_COMMANDS,
+        `the keyboard-only run, which lost lives and dropped a bomb, records no gamepad command (${describeCommands(audio.gamepadCommandsSince(NO_GAMEPAD_COMMANDS))})`);
+    expect(gamepadChannelWarnings.length === 0, `the keyboard-only run logs no gamepad host command warning (${gamepadChannelWarnings.length})`);
+}
+
+async function runWithPad(): Promise<void> {
+    log("--- Swarm with a gamepad");
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    const hostCommands = new SwarmHostCommandLog();
+    hostCommands.install(world);
+    const driver = new SwarmDriver(world, () => {
+        terminal.clear();
+        hostCommands.drain();
+    });
+    const state = driver.state;
+    const config = world.resources.get(SwarmConfig);
+    const startLives = config.ship.startLives, startBombs = config.bomb.startBombs;
+    const bombRumble = rumbleOf(config.bombRumble), shipHitRumble = rumbleOf(config.shipHitRumble);
+
+    driver.step(SETTLE_FRAMES);
+    driver.connectPad();
+    driver.tapPad(GamepadButton.Start);
+    driver.step();
+    await pendingWorkSettled();
+    driver.step();
+    expect(state.phase === SwarmPhase.Playing, `Start on the title screen starts a game (${state.phase})`);
+    state.lives = SAFE_LIVES;
+
+    const halfTravel = driver.stickTravelX(HALF_DEFLECTED_STICK, STICK_MEASURED_FRAMES);
+    const fullTravel = driver.stickTravelX(-FULL_STICK, STICK_MEASURED_FRAMES);
+    expect(fullTravel > 0 && Math.abs(halfTravel / fullTravel - HALF) < HALF_SPEED_TOLERANCE,
+        `a half-deflected left stick moves the ship half as far as a full one (${halfTravel.toFixed(UNIT_DECIMALS)} vs ${fullTravel.toFixed(UNIT_DECIMALS)} units)`);
+
+    driver.tiltStick(GamepadAxis.RightX, STICK_BELOW_FIRE_THRESHOLD);
+    driver.step(STICK_FIRE_FRAMES);
+    expect(driver.bulletCount() === 0, `the right stick below its threshold fires nothing (${driver.bulletCount()} bullets)`);
+
+    driver.tiltStick(GamepadAxis.RightX, Math.cos(STICK_AIM_RAD));
+    driver.tiltStick(GamepadAxis.RightY, Math.sin(STICK_AIM_RAD));
+    driver.step(STICK_FIRE_FRAMES);
+    const headings = driver.bulletHeadings();
+    expect(headings.length > 0 && headings.every(heading => Math.abs(heading - STICK_AIM_RAD) < AIM_TOLERANCE_RAD),
+        `the right stick past its threshold fires bullets along the stick (${headings.length} bullets)`);
+    driver.tiltStick(GamepadAxis.RightX, STICK_AT_REST);
+    driver.tiltStick(GamepadAxis.RightY, STICK_AT_REST);
+
+    const bombsBefore = state.bombs;
+    const commandsBeforeBomb = hostCommands.gamepadCommandCount();
+    driver.tapPad(GamepadButton.South);
+    driver.step();
+    expect(state.bombs === bombsBefore - 1, `South drops a bomb (${bombsBefore} -> ${state.bombs})`);
+    const bombCommands = hostCommands.gamepadCommandsSince(commandsBeforeBomb);
+    expect(areOnly(bombCommands, bombRumble), `the bomb records one rumble with the bomb values (${describeCommands(bombCommands)})`);
+
+    state.lives = SECOND_TO_LAST_LIFE;
+    const commandsBeforeHit = hostCommands.gamepadCommandCount();
+    const hit = driver.runUntil(() => state.lives === LAST_LIFE, () => driver.hold(NO_KEYS));
+    const hitCommands = hostCommands.gamepadCommandsSince(commandsBeforeHit);
+    expect(hit && areOnly(hitCommands, shipHitRumble), `losing a life records one rumble with the hit values (${describeCommands(hitCommands)})`);
+
+    const commandsBeforeLastHit = hostCommands.gamepadCommandCount();
+    const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
+    expect(over, "losing the last life ends the padded game");
+    const lastHitCommands = hostCommands.gamepadCommandsSince(commandsBeforeLastHit);
+    expect(areOnly(lastHitCommands, shipHitRumble), `losing the last life records one rumble with the hit values (${describeCommands(lastHitCommands)})`);
+    driver.tapPad(GamepadButton.Start);
+    driver.step(RESTART_FRAMES);
+    expect(state.phase === SwarmPhase.Playing, `Start after game over restarts (${state.phase})`);
+    expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
+        "the pad-restarted game has fresh state");
 }
 
 function rgbAt(frame: PixelFrame, index: number): number {
@@ -338,7 +619,12 @@ async function runOnPixels(): Promise<void> {
     const platform = projectPlatform();
     const world = new App({platform}).createDebugWorld();
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
-    const driver = new SwarmDriver(world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
+    const audio = new SwarmHostCommandLog();
+    audio.install(world);
+    const driver = new SwarmDriver(world, () => {
+        presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
+        audio.drain();
+    });
     const isPainted = (rgb: number) => rgb !== BACKGROUND_RGB;
     const swarmerRgb = swarmerColorOf(world);
     const isSwarmer = (rgb: number) => rgb === swarmerRgb;
@@ -356,6 +642,8 @@ async function runOnPixels(): Promise<void> {
     expect(swarmersVisible, `swarmers are drawn in their colour (${pixelsMatching(playing, 0, playing.heightPx, isSwarmer)} px)`);
     expect(pixelsMatching(playing, 0, HUD_BAND_PX, isPainted) > 0, "the HUD text paints the top band");
     expect(pixelsMatching(playing, HUD_BAND_PX, playing.heightPx, isPainted) > 0, "the playfield paints non-background pixels");
+    const musicPlays = audio.playsOf("music.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the music plays, looping, on pixels too");
 
     driver.tap(Key.Escape);
     driver.step();
@@ -364,8 +652,10 @@ async function runOnPixels(): Promise<void> {
 
 async function main(): Promise<void> {
     await runOnCells();
+    await runWithPad();
     await runOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);
 
     if (failures > 0) {

@@ -7,14 +7,15 @@ import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../pixels/pixelRenderSystemGroup";
-import {PIXELS_HUD_TEXT_PASSES} from "../pixels/pixelsHudTextPasses";
 import {PIXELS_SPRITE_PASSES} from "../pixels/2d/pixelsSpritePasses";
 import {installGpuBackend} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
 import {GPU_MESH_PASSES} from "./gpuMeshPasses";
-import {PIXELS_2D_AND_HUD_PASSES} from "../pixels/pixelsStandardPasses";
+import {PIXELS_PASSES_WITHOUT_MESHES} from "../pixels/pixelsStandardPasses";
+import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
+import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
@@ -48,16 +49,21 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 }
 
 describe("installGpuBackend", () => {
-    test("the standard passes are the pass lists in order: the gpu mesh pass, then the pixels 2D and HUD passes", () => {
+    test("the standard passes are the pass lists in order: the gpu mesh pass, then the pixels 2D and UI passes", () => {
         expect(GPU_PASS_LISTS.flat()).toEqual([...GPU_STANDARD_PASSES]);
-        expect(GPU_PASS_LISTS.filter(list => list !== GPU_MESH_PASSES).flat()).toEqual([...PIXELS_2D_AND_HUD_PASSES]);
+        expect(GPU_PASS_LISTS.filter(list => list !== GPU_MESH_PASSES).flat()).toEqual([...PIXELS_PASSES_WITHOUT_MESHES]);
     });
 
-    test("inserts the device, the presenter and only the gpu marker, although its 2D and HUD passes are pixel systems", () => {
+    test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes", () => {
+        expect(GPU_PASS_LISTS.includes(PIXELS_UI_PASSES)).toBe(true);
+        expect(GPU_STANDARD_PASSES.at(-1)).toBe(UiPixelPassSystem);
+    });
+
+    test("inserts the device, the presenter and only the gpu marker, although its 2D and UI passes are pixel systems", () => {
         const world = newWorld();
         const gpu = fakeGpu();
         const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore);
-        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...PIXELS_SPRITE_PASSES, ...PIXELS_HUD_TEXT_PASSES]);
+        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...PIXELS_SPRITE_PASSES, ...PIXELS_UI_PASSES]);
         expect(GpuDeviceResource.deviceOf(world)).toBe(gpu);
         expect(PixelPresenterResource.presenterOf(world)).toBe(presenter);
         expect(world.resources.tryGet(GpuRenderBackend)).toBeDefined();
@@ -82,5 +88,31 @@ describe("installGpuBackend", () => {
         expect(() => installGpuBackend(world, gpu, new MemoryPixelPresenter(SIZE), GPU_MESH_PASSES)).toThrow("already renders through the pixels backend");
         expect(world.resources.tryGet(GpuDeviceResource)).toBeUndefined();
         expect(world.resources.tryGet(PixelPresenterResource)).toBeUndefined();
+    });
+});
+
+describe("GpuCanvasPixelPresenter", () => {
+    test("holds frames back while the surface it draws for is backlogged, and reports that surface's presentations as well as the GPU's", () => {
+        const gpu = fakeGpu();
+        let surfaceBacklogged = true;
+        const surfaceListeners: (() => void)[] = [];
+        const presenter = new GpuCanvasPixelPresenter({
+            size: () => SIZE,
+            onResize: () => ignore,
+            backlogged: () => surfaceBacklogged,
+            onPresented: listener => {
+                surfaceListeners.push(listener);
+                return () => surfaceListeners.splice(surfaceListeners.indexOf(listener), 1);
+            },
+        }, gpu, ignore);
+        let presentations = 0;
+        const stopListening = presenter.onPresented(() => presentations++);
+        expect(presenter.backlogged()).toBe(true);
+        surfaceBacklogged = false;
+        for (const listener of [...surfaceListeners]) listener();
+        expect([presenter.backlogged(), presentations]).toEqual([false, 1]);
+        stopListening();
+        expect(surfaceListeners.length).toBe(0);
+        expect(new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore).backlogged()).toBe(false);
     });
 });

@@ -1,5 +1,5 @@
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
-import {SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from "../../../engine/rendering/screenUnits";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
 
@@ -17,12 +17,21 @@ export interface SpritePixelSource {
     readonly rgba: Uint8Array;
 }
 
+export interface SpritePixelClip {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
+const UNCLIPPED: SpritePixelClip = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
+
 export function spriteWidthPx(sizeX: number, unitWidthPx: number): number {
-    return Math.round(sizeX * unitWidthPx / SPRITE_PIXELS_PER_SCREEN_UNIT_X);
+    return Math.round(sizeX * unitWidthPx);
 }
 
 export function spriteHeightPx(sizeY: number, unitHeightPx: number): number {
-    return Math.round(sizeY * unitHeightPx / SPRITE_PIXELS_PER_SCREEN_UNIT_Y);
+    return Math.round(sizeY * unitHeightPx / SCREEN_UNIT_HEIGHT_PER_WIDTH);
 }
 
 function clampToByte(value: number): number {
@@ -46,7 +55,7 @@ export class SpritePixelRasterizer {
 
     public blitSprite(
         image: SpritePixelSource, xPx: number, yPx: number, destinationWidthPx: number, destinationHeightPx: number,
-        depth: number, tint: number = WHITE_RGB, opacity: number = 1,
+        depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpritePixelClip = UNCLIPPED,
     ): void {
         if (opacity <= 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -54,8 +63,8 @@ export class SpritePixelRasterizer {
 
         const framebuffer = this.framebuffer;
         const framebufferWidthPx = framebuffer.widthPx;
-        const left = Math.max(0, xPx), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx);
-        const top = Math.max(0, yPx), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx);
+        const left = Math.max(0, xPx, clip.left), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx, clip.right);
+        const top = Math.max(0, yPx, clip.top), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx, clip.bottom);
         if (left >= right || top >= bottom) return;
         framebuffer.markDrawn(left, top, right, bottom);
 

@@ -7,6 +7,9 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import {PIXEL_SCALE_LIMITS} from "../../engine/rendering/pixelScale";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {UiScreenRect} from "../../engine/ui/uiHost";
+import {isUiPointerShape} from "../../engine/ui/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
 
 export const DEFAULT_RENDER_BACKEND: RenderBackendKind = "cells";
 
@@ -80,17 +83,45 @@ export interface ScreenUnitMessage {
     readonly pixelsPerScreenUnitY: number;
 }
 
+export interface ClipboardTextMessage {
+    readonly type: "clipboardText";
+    readonly text: string;
+}
+
+export interface TextInputStateMessage {
+    readonly type: "textInputState";
+    readonly caretRect: UiScreenRect | null;
+}
+
+export interface PointerShapeMessage {
+    readonly type: "pointerShape";
+    readonly shape: UiPointerShape;
+}
+
+export interface HostCommandsMessage {
+    readonly type: "hostCommands";
+    readonly channels: readonly string[];
+    readonly records: Float64Array;
+    readonly payloads: readonly ArrayBuffer[];
+}
+
 export type WorldToPageMessage =
     | FrameMessage
     | PixelFrameMessage
     | StatusMessage
     | ScreenUnitMessage
+    | ClipboardTextMessage
+    | TextInputStateMessage
+    | PointerShapeMessage
+    | HostCommandsMessage
     | {readonly type: "ready"}
     | {readonly type: "quit"}
     | {readonly type: "error", readonly message: string};
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "exit"]);
-const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set(["frame", "pixelFrame", "status", "screenUnit", "ready", "quit", "error"]);
+const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "ready", "quit", "error",
+]);
 
 function hasType(message: unknown, types: ReadonlySet<string>): boolean {
     return typeof message === "object" && message !== null && types.has((message as {type?: unknown}).type as string);
@@ -102,6 +133,20 @@ function isWholeCount(value: unknown): value is number {
 
 function isPositiveScale(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value);
+}
+
+function isExtent(value: unknown): value is number {
+    return isFiniteNumber(value) && value >= 0;
+}
+
+export function isScreenRect(value: unknown): value is UiScreenRect {
+    if (typeof value !== "object" || value === null) return false;
+    const rect = value as {x?: unknown, y?: unknown, width?: unknown, height?: unknown};
+    return isFiniteNumber(rect.x) && isFiniteNumber(rect.y) && isExtent(rect.width) && isExtent(rect.height);
 }
 
 function isOffscreenCanvas(value: unknown): value is OffscreenCanvas {
@@ -142,16 +187,26 @@ export function isPageToWorldMessage(message: unknown): message is PageToWorldMe
 
 export function isWorldToPageMessage(message: unknown): message is WorldToPageMessage {
     if (!hasType(message, WORLD_TO_PAGE_TYPES)) return false;
-    const fields = message as {type: string, frame?: unknown, text?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown};
+    const fields = message as {
+        type: string, frame?: unknown, text?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
+        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown,
+    };
     switch (fields.type) {
         case "frame":
             return isCellFrame(fields.frame);
         case "pixelFrame":
             return isPixelFrame(fields.frame);
         case "status":
+        case "clipboardText":
             return typeof fields.text === "string";
+        case "textInputState":
+            return fields.caretRect === null || isScreenRect(fields.caretRect);
+        case "pointerShape":
+            return isUiPointerShape(fields.shape);
         case "screenUnit":
             return isPositiveScale(fields.pixelsPerScreenUnitX) && isPositiveScale(fields.pixelsPerScreenUnitY);
+        case "hostCommands":
+            return Array.isArray(fields.channels) && fields.records instanceof Float64Array && Array.isArray(fields.payloads);
         case "error":
             return typeof fields.message === "string";
         default:

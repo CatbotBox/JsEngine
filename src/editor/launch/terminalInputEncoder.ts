@@ -16,6 +16,8 @@ const TAB = "\t";
 const BACK_TAB = `${CSI}Z`;
 const FOCUS_IN_REPORT = `${CSI}I`;
 const FOCUS_OUT_REPORT = `${CSI}O`;
+const BRACKETED_PASTE_START = `${CSI}200~`;
+const BRACKETED_PASTE_END = `${CSI}201~`;
 const NOTHING = "";
 
 const MODIFIER_PARAMETER_BASE = 1;
@@ -186,6 +188,15 @@ export class TerminalInputEncoder implements InputEventSink {
                 if (event.focused) return FOCUS_IN_REPORT;
                 this.buttonsHeld.clear();
                 return FOCUS_OUT_REPORT;
+            case "paste":
+                return `${BRACKETED_PASTE_START}${event.text}${BRACKETED_PASTE_END}`;
+            case "clipboard":
+            case "composition":
+            case "gamepadConnected":
+            case "gamepadDisconnected":
+            case "gamepadButton":
+            case "gamepadAxis":
+                return NOTHING;
         }
     }
 

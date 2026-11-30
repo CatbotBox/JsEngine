@@ -28,7 +28,7 @@ const OPEN_CLASS = "open";
 const DROPDOWN_CLASS = "dropdown-button";
 const DROPDOWN_ARROW = "▾";
 
-function commandTitle(state: CommandState, hint?: string): string {
+export function commandTitle(state: CommandState, hint?: string): string {
     if (state.reason !== undefined) return `${state.label}: ${state.reason}`;
     const shortcut = state.shortcutText === undefined ? "" : ` (${state.shortcutText})`;
     return `${state.label}${shortcut}${hint === undefined ? "" : `: ${hint}`}`;
@@ -66,11 +66,11 @@ export function dropdownButton(document: Document, registry: CommandRegistry, op
     };
     button.addEventListener("click", () => {
         if (open) {
-            closePopupMenu(document);
+            closePopupMenu(button.ownerDocument);
             return;
         }
         const bounds = button.getBoundingClientRect();
-        showCommandMenu(document, bounds.left, bounds.bottom, options.entries(), {anchor: button, onClose: closed});
+        showCommandMenu(button.ownerDocument, bounds.left, bounds.bottom, options.entries(), {anchor: button, onClose: closed});
         open = true;
         button.classList.add(OPEN_CLASS);
     });

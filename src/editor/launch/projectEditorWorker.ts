@@ -8,6 +8,7 @@ import {Input} from "../../engine/input";
 import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelPresenter";
 import {TerminalInput} from "../../hosts/terminalInput/terminalInput";
 import type {KeyReporting} from "../../hosts/terminalInput/terminalInput";
+import {insertHostGlyphSource} from "../../hosts/web/canvasGlyphSource";
 import {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../hosts/web/worldWorkerPlatform";
 import {TerminalInputChannel} from "./terminalInputChannel";
@@ -123,6 +124,7 @@ async function startProjectWorld(
     await files.whenListed();
     const input = world.resources.getOrCreate(Input);
     page.connectInput(input);
+    insertHostGlyphSource(world);
     new TerminalInput({
         terminal: new TerminalInputChannel(scope),
         platform: page.platform,
@@ -154,7 +156,9 @@ async function startProjectWorld(
     sceneView.attach({
         backend,
         ...(installed?.canvasPresenter === undefined ? {} : {canvasPresenter: installed.canvasPresenter}),
-        show: view => service.showSceneView(view),
+        open: (view, presenter) => service.showSceneView(view, presenter),
+        close: view => service.closeSceneView(view),
+        frameInfo: view => service.sceneFrameInfo(view),
     });
 }
 

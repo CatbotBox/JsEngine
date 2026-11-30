@@ -1,0 +1,1448 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "settingsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "SwarmSettingsMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "settingsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 48
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "settingsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "S E T T I N G S",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "settingsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 8
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true,
+          "scrollbar": "auto"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "setting.pilotName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Your name on the HUD"
+        },
+        "SwarmSetting": {
+          "field": "pilotName",
+          "kind": "Text",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "pilotName.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiText": {
+          "text": "pilot name",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "pilotName.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "name",
+          "maxLength": 12,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "setting.randomSeed",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Fixed seed for repeatable runs; empty picks one at random"
+        },
+        "SwarmSetting": {
+          "field": "randomSeed",
+          "kind": "OptionalInteger",
+          "step": 0,
+          "min": 0,
+          "max": 4294967295,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "randomSeed.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "seed",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "randomSeed.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "random",
+          "maxLength": 10,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 9,
+      "name": "setting.ship.startLives",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Lives at the start of a game"
+        },
+        "SwarmSetting": {
+          "field": "ship.startLives",
+          "kind": "Number",
+          "step": 1,
+          "min": 1,
+          "max": 9,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "startLives.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "start lives",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "startLives.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "setting.ship.speedUnitsPerSecond",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How fast the ship moves"
+        },
+        "SwarmSetting": {
+          "field": "ship.speedUnitsPerSecond",
+          "kind": "Number",
+          "step": 4,
+          "min": 12,
+          "max": 80,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "speedUnitsPerSecond.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "ship speed",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "speedUnitsPerSecond.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 19,
+      "name": "setting.ship.invulnerabilityMs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Safe time after losing a life, in ms"
+        },
+        "SwarmSetting": {
+          "field": "ship.invulnerabilityMs",
+          "kind": "Number",
+          "step": 250,
+          "min": 0,
+          "max": 5000,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "invulnerabilityMs.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "invulnerable ms",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "invulnerabilityMs.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "setting.weapon.fireRateShotsPerSecond",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Shots fired per second while firing"
+        },
+        "SwarmSetting": {
+          "field": "weapon.fireRateShotsPerSecond",
+          "kind": "Number",
+          "step": 1,
+          "min": 1,
+          "max": 30,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "fireRateShotsPerSecond.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "fire rate /s",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "fireRateShotsPerSecond.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 29,
+      "name": "setting.weapon.bulletSpeedUnitsPerSecond",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How fast bullets fly"
+        },
+        "SwarmSetting": {
+          "field": "weapon.bulletSpeedUnitsPerSecond",
+          "kind": "Number",
+          "step": 10,
+          "min": 30,
+          "max": 200,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "bulletSpeedUnitsPerSecond.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "bullet speed",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "bulletSpeedUnitsPerSecond.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 34,
+      "name": "setting.bomb.startBombs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Bombs at the start of a game"
+        },
+        "SwarmSetting": {
+          "field": "bomb.startBombs",
+          "kind": "Number",
+          "step": 1,
+          "min": 0,
+          "max": 9,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "startBombs.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": "start bombs",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "startBombs.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 39,
+      "name": "setting.bomb.maxBombs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Most bombs you can hold"
+        },
+        "SwarmSetting": {
+          "field": "bomb.maxBombs",
+          "kind": "Number",
+          "step": 1,
+          "min": 0,
+          "max": 9,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "maxBombs.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiText": {
+          "text": "max bombs",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "maxBombs.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 44,
+      "name": "setting.bomb.radiusUnits",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How far a bomb blast reaches"
+        },
+        "SwarmSetting": {
+          "field": "bomb.radiusUnits",
+          "kind": "Number",
+          "step": 2,
+          "min": 4,
+          "max": 40,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "radiusUnits.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": "bomb radius",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "radiusUnits.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 49,
+      "name": "setting.waves.firstWave",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Wave a new game starts at"
+        },
+        "SwarmSetting": {
+          "field": "waves.firstWave",
+          "kind": "Number",
+          "step": 1,
+          "min": 1,
+          "max": 20,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "firstWave.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 49
+        },
+        "UiText": {
+          "text": "first wave",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "firstWave.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 49
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 54,
+      "name": "setting.waves.intermissionMs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Pause between waves, in ms"
+        },
+        "SwarmSetting": {
+          "field": "waves.intermissionMs",
+          "kind": "Number",
+          "step": 250,
+          "min": 0,
+          "max": 5000,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "intermissionMs.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiText": {
+          "text": "intermission ms",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "intermissionMs.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 59,
+      "name": "setting.waves.enemySpeedJitterFraction",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How much enemy speeds vary"
+        },
+        "SwarmSetting": {
+          "field": "waves.enemySpeedJitterFraction",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "enemySpeedJitterFraction.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 59
+        },
+        "UiText": {
+          "text": "speed jitter",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "enemySpeedJitterFraction.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 59
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 70,
+      "name": "setting.uiScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Size of the menus and HUD"
+        },
+        "SwarmSetting": {
+          "field": "uiScale",
+          "kind": "Number",
+          "step": 0.25,
+          "min": 1,
+          "max": 2,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "uiScale.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "ui scale",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "uiScale.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 75,
+      "name": "setting.glyphSource",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Draw text with the pixel font or the host font"
+        },
+        "SwarmSetting": {
+          "field": "glyphSource",
+          "kind": "Choice",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0,
+          "choices": [
+            "pixelFont",
+            "host"
+          ]
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "glyphSource.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": "glyph source",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "glyphSource.dropdown",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiDropdown": {
+          "options": [
+            "pixel font",
+            "host text"
+          ]
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 64,
+      "name": "settingsFooter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "settingsReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": " RESET "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmSettingButton": {
+          "action": "Reset"
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "settingsClose",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": " CLOSE "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmSettingButton": {
+          "action": "Close"
+        }
+      }
+    }
+  ]
+}

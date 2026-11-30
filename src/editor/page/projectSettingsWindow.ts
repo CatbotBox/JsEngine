@@ -1,4 +1,6 @@
 import type {Key} from "../../engine/input/key";
+import {PROJECT_SETTINGS_ACTION_HOOK, PROJECT_SETTINGS_TAB_HOOK} from "../project/editorUiHooks";
+import type {ProjectSettingsAction} from "../project/editorUiHooks";
 import type {ProjectFileChange} from "../project/projectFileSystem";
 import {askForChoice, openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
@@ -7,13 +9,14 @@ import {changedManifestFields} from "./projectManifestEdits";
 import {ProjectSettingsModel} from "./projectSettingsModel";
 import type {ProjectSettingsServices} from "./projectSettingsModel";
 import {BindingListener, buildInputMapTab, buildManifestTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";
-import type {ProjectSettingsTab, ProjectSettingsTabContext, ProjectSettingsTabName} from "./projectSettingsTabs";
+import type {GamepadInputInstaller, ProjectSettingsTab, ProjectSettingsTabContext, ProjectSettingsTabName} from "./projectSettingsTabs";
 
 export interface ProjectSettingsHost {
     readonly document: Document;
     readonly services: ProjectSettingsServices;
     readonly typeNames: () => readonly string[];
     readonly keyOfEvent?: (event: KeyboardEvent) => Key | undefined;
+    readonly installGamepadInput?: GamepadInputInstaller;
     readonly onFilesChanged: (listener: (change: ProjectFileChange) => void) => () => void;
 }
 
@@ -65,6 +68,7 @@ export class ProjectSettingsWindow {
         for (const tab of PROJECT_SETTINGS_TABS) {
             const button = createButton(document, {className: "editor-tab", text: PROJECT_SETTINGS_TAB_LABELS[tab], title: `Show the ${PROJECT_SETTINGS_TAB_LABELS[tab]} settings`, onClick: () => this.showTab(tab)});
             button.setAttribute("role", "tab");
+            button.setAttribute(PROJECT_SETTINGS_TAB_HOOK, tab);
             this.tabButtons.set(tab, button);
             tabs.append(button);
         }
@@ -74,6 +78,8 @@ export class ProjectSettingsWindow {
         this.revertButton = createButton(document, {className: "", text: "Revert", title: "Discard your edits and load the files again", onClick: () => void this.revert()});
         this.saveButton = createButton(document, {className: "primary", text: "Save", title: "Write jsengine.project.json and the input map (Ctrl+S), then run jsengine generate", onClick: () => void this.save()});
         const close = createButton(document, {className: "", text: "Close", title: "Close Project Settings", onClick: () => void this.close()});
+        const actions: Readonly<Record<ProjectSettingsAction, HTMLButtonElement>> = {save: this.saveButton, revert: this.revertButton, close};
+        for (const [action, button] of Object.entries(actions)) button.setAttribute(PROJECT_SETTINGS_ACTION_HOOK, action);
         this.modal.buttons.append(this.status, this.revertButton, this.saveButton, close);
         for (const element of [tabs, this.notice, this.body]) dialog.insertBefore(element, this.modal.buttons);
         dialog.addEventListener("keydown", event => {
@@ -122,6 +128,7 @@ export class ProjectSettingsWindow {
             model: this.model,
             typeNames: this.host.typeNames,
             ...(this.host.keyOfEvent === undefined ? {} : {keyOfEvent: this.host.keyOfEvent}),
+            ...(this.host.installGamepadInput === undefined ? {} : {installGamepadInput: this.host.installGamepadInput}),
             rebuild: () => this.rebuild(),
         };
     }

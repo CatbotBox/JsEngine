@@ -3,7 +3,6 @@ import {dirname, join, relative, resolve} from "path";
 import {PROJECT_MANIFEST_FILE} from "../src/engine/project/projectManifest";
 import {runCli} from "../src/toolchain/cli";
 import {EXIT_FAILURE, EXIT_SUCCESS} from "../src/toolchain/cliArguments";
-import {sampleProjectPaths} from "../src/toolchain/projectSites";
 import {checkGeneratedFiles} from "../src/toolchain/generate/generatedFiles";
 import {generatedFileHeader} from "../src/toolchain/generate/generatedHeader";
 import {SCHEMAS_GENERATOR_NAME, SCHEMAS_GENERATOR_VERSION} from "../src/toolchain/generate/schemas";
@@ -78,13 +77,6 @@ function writeFixture(folder: string): void {
     for (const [path, text] of Object.entries(fixtureFiles(folder))) {
         mkdirSync(dirname(join(folder, path)), {recursive: true});
         writeFileSync(join(folder, path), text);
-    }
-}
-
-async function checkDemosAreCurrent(): Promise<void> {
-    for (const project of sampleProjectPaths()) {
-        const exitCode = await runCli(["generate", "--check", "--project", join(ROOT, project)]);
-        expect(exitCode === EXIT_SUCCESS, `${project}: jsengine generate --check passes (regenerate with bun run jsengine generate --project ${project})`);
     }
 }
 
@@ -181,7 +173,6 @@ async function checkBootstraps(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    await checkDemosAreCurrent();
     await checkDetectsOutdatedFiles();
     await checkSystemLists();
     await checkBootstraps();

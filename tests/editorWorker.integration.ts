@@ -42,6 +42,7 @@ import type {SharedPixelDisplay} from "../src/editor/launch/editorViewport";
 import {ProjectWorkerSession} from "../src/editor/launch/projectWorkerSession";
 import {connectSceneView} from "../src/editor/launch/sceneViewConnection";
 import type {SceneViewConnection, SceneViewWorker} from "../src/editor/launch/sceneViewConnection";
+import {FIRST_SCENE_VIEW} from "../src/editor/project/dockPanelIds";
 import type {EditorViewports, SessionVisibility} from "../src/editor/launch/projectWorkerSession";
 import {STARTER_SCENE_FILE} from "../src/editor/project/projectTemplate";
 import type {RenderBackendKind} from "../src/engine/rendering/renderBackend";
@@ -55,6 +56,7 @@ const SURFACE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const SCENE_VIEW_SURFACE: PixelPresenterSize = {widthPx: 480, heightPx: 320};
 const SCENE_VIEW_COLUMNS = 60;
 const SCENE_VIEW_ROWS = 20;
+const SCENE_VIEW_SHOWN = true;
 const TIMEOUT_MS = 20_000;
 const POLL_INTERVAL_MS = 10;
 const FRAME_ARRIVAL_WINDOW_MS = 300;
@@ -90,19 +92,20 @@ const BOUNDS_SETTLE_FRAMES = 3;
 
 const SWARM_STATE_RESOURCE = "SwarmState";
 const SWARM_CONFIG_RESOURCE = "SwarmConfig";
-const SWARM_CONFIG_PATH = "assets/swarm.config.asset.json";
+const SWARM_CONFIG_PATH = "assets/config.asset.json";
 const SWARM_GAMEPLAY_SCENE = "scenes/main.scene.json";
 const SHIP_NAME = "ship";
+const SHIP_COLLIDER_RADIUS_UNITS = 2;
 const SWARM_TITLE_PHASE = "Title";
 const SWARM_PLAYING_PHASE = "Playing";
 const EDITED_PATTERN_ROWS = ["#"];
 const EDITED_PATTERN_PALETTE = [{char: "#", rgb: "#ff8000"}];
 const DEMO_2D_CONFIG_RESOURCE = "Demo2dConfig";
-const DEMO_2D_CONFIG_PATH = "assets/demo2d.asset.json";
+const DEMO_2D_CONFIG_PATH = "assets/config.asset.json";
 const DEMO_2D_EDITED_CONFIG_KEY = "pixelsPerSpawn";
 const DEMO_2D_EDITED_CONFIG_VALUE = 10;
 const DEMO_3D_CONFIG_RESOURCE = "Demo3dConfig";
-const DEMO_3D_CONFIG_PATH = "assets/demo3d.asset.json";
+const DEMO_3D_CONFIG_PATH = "assets/config.asset.json";
 const DEMO_3D_EDITED_CONFIG_KEY = "sunRotateStepRad";
 const DEMO_3D_EDITED_CONFIG_VALUE = 0.25;
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
@@ -127,6 +130,7 @@ const MISSING_ADDED_REMOVED: readonly boolean[] = [false, true, false];
 const VISIBLE_SESSION: SessionVisibility = {visible: true};
 const HIDDEN_SESSION: SessionVisibility = {visible: false};
 const NO_QUERY = "";
+const UNTOUCHED_GAME_CONTAINER = {} as HTMLElement;
 
 interface ViewFrames {
     readonly game: number;
@@ -297,7 +301,7 @@ class EditorPage {
         this.worker.addEventListener("error", event => this.workerErrors.push(event.message));
         this.fileServing = serveProjectFiles(this.worker as unknown as ProjectFilesPort, project.files);
         this.connection = connectWorldWorker(this.display, this.worker as unknown as WorldWorker, {name, onReady: () => this.readyReports++});
-        this.sceneConnection = connectSceneView(this.sceneDisplay, this.worker as unknown as SceneViewWorker, name);
+        this.sceneConnection = connectSceneView(this.sceneDisplay, this.worker as unknown as SceneViewWorker, {view: FIRST_SCENE_VIEW, name, shown: SCENE_VIEW_SHOWN});
         this.client = new EditorClient(this.worker as unknown as EditorChannel, {timeoutMs: TIMEOUT_MS});
         this.worker.addEventListener("message", event => {
             if (isEditorEventMessage(event.data)) this.events.push(event.data.event);
@@ -454,6 +458,13 @@ async function verifyPicking(page: EditorPage, label: string, entity: Entity, na
         `${label}: picking the ${view} view at the projected centre of ${name} (${point.x.toFixed(2)}, ${point.y.toFixed(2)}, ${info.projection}) finds it (${JSON.stringify(picked.entities)})`);
 }
 
+async function verifyColliderGizmo(page: EditorPage, label: string, entity: Entity, name: string): Promise<void> {
+    const info = await page.ask({op: "getViewInfo", view: "scene", entities: [entity]});
+    const [shape] = info.colliders;
+    expect(info.colliders.length === 1 && shape.kind === "sphere" && shape.entity === entity && shape.radius === SHIP_COLLIDER_RADIUS_UNITS && !shape.trigger,
+        `${label}: the Scene view info carries the sphere collider of ${name} (${JSON.stringify(info.colliders)})`);
+}
+
 async function verifyMoving(page: EditorPage, label: string, name: string): Promise<void> {
     const target = await page.entityNamed(name);
     if (target === undefined) return;
@@ -596,7 +607,7 @@ async function verify2d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 2D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Sprite", "TextSprite", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "FadeToColor", "OriginalColor", "Player"]);
+        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "TweenSpriteTint", "Player"]);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         const player = await page.entityNamed(PLAYER_NAME);
@@ -778,6 +789,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
         const ship = await page.entityNamed(SHIP_NAME);
         expect(ship !== undefined && ship.componentTypeNames.includes("Ship") && ship.componentTypeNames.includes("Sprite"),
             `${label}: the gameplay scene has the ship with its Ship and Sprite components`);
+        if (ship !== undefined) await verifyColliderGizmo(page, label, ship.entity, SHIP_NAME);
         await verifySwarmGate(page, label);
         const restoredShip = await page.entityNamed(SHIP_NAME);
         expect(restoredShip !== undefined, `${label}: stopping play restores the ship of the opened scene`);
@@ -844,7 +856,7 @@ function removeCamerasFromStarterScene(folder: string): void {
 }
 
 function startEditorSession(project: BuiltProject, viewports: EditorViewports, visibility: SessionVisibility, name: string): Promise<ProjectWorkerSession> {
-    return ProjectWorkerSession.start({workerUrl: project.bundlePath, viewports, files: project.files, name, search: NO_QUERY, visibility, onQuit: () => undefined});
+    return ProjectWorkerSession.start({workerUrl: project.bundlePath, viewports, gameContainer: UNTOUCHED_GAME_CONTAINER, scenesShown: new Map(), files: project.files, name, search: NO_QUERY, visibility, onQuit: () => undefined});
 }
 
 async function sessionWithin(starting: Promise<ProjectWorkerSession>, timeoutMs: number): Promise<ProjectWorkerSession | undefined> {
@@ -894,7 +906,7 @@ async function verifyCameraLessWorker(project: BuiltProject, label: string): Pro
 async function verifyCameraLessHotReload(project: BuiltProject, label: string): Promise<void> {
     const display = new SharedPixelFrameRecorder();
     const sceneDisplay = new SharedPixelFrameRecorder(SCENE_VIEW_SURFACE);
-    const viewports: EditorViewports = {game: new PixelEditorViewport(display, WEB_PIXELS), scene: new PixelEditorViewport(sceneDisplay, WEB_PIXELS)};
+    const viewports: EditorViewports = {game: new PixelEditorViewport(display, WEB_PIXELS), scenes: new Map([[FIRST_SCENE_VIEW, new PixelEditorViewport(sceneDisplay, WEB_PIXELS)]])};
     const opened = await sessionWithin(startEditorSession(project, viewports, VISIBLE_SESSION, label), TIMEOUT_MS);
     expect(opened !== undefined, `${label}: the editor page's worker session opens within ${TIMEOUT_MS} ms`);
     if (opened === undefined) return;

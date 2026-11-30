@@ -1,7 +1,6 @@
 import type {FileSource, Platform, WorkerFactory} from "../../engine/platform/platform";
 import {WORKER_ENTRY_POINT} from "../../engine/platform/platform";
 import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
-import {dirname} from "../../engine/platform/paths";
 
 interface NodeProcess {
     readonly env: Readonly<Record<string, string | undefined>>;
@@ -95,7 +94,7 @@ function createNodeFiles(): FileSource {
             return {size: stats.size, mtimeMs: stats.mtimeMs};
         },
         write(path: string, bytes: Uint8Array): void {
-            fs().mkdirSync(dirname(path), {recursive: true});
+            fs().mkdirSync((require("path") as NodePath).dirname(path), {recursive: true});
             fs().writeFileSync(path, bytes);
         },
     };

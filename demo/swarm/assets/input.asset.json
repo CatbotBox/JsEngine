@@ -10,7 +10,17 @@
           "W"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "moveDown",
@@ -18,7 +28,17 @@
           "S"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "moveLeft",
@@ -26,7 +46,17 @@
           "A"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "moveRight",
@@ -34,7 +64,17 @@
           "D"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "fireUp",
@@ -42,7 +82,15 @@
           "Up"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "fireDown",
@@ -50,7 +98,15 @@
           "Down"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "fireLeft",
@@ -58,7 +114,15 @@
           "Left"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "fireRight",
@@ -66,7 +130,15 @@
           "Right"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "fireAtPointer",
@@ -74,7 +146,9 @@
         "chords": [],
         "buttons": [
           "Left"
-        ]
+        ],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "bomb",
@@ -82,7 +156,11 @@
           "Space"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "start",
@@ -90,7 +168,11 @@
           "Enter"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "Start"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "restart",
@@ -98,7 +180,11 @@
           "R"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "Start"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "quit",
@@ -114,7 +200,9 @@
             "meta": false
           }
         ],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "toggleHud",
@@ -122,7 +210,29 @@
           "Tab"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      },
+      {
+        "name": "openSettings",
+        "keys": [
+          "O"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      },
+      {
+        "name": "closeSettings",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       }
     ]
   }

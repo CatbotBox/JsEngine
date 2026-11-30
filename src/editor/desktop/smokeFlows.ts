@@ -1,5 +1,29 @@
 import {SmokeUi} from "./smokeUi";
 import type {SmokeClock, SmokePage} from "./smokeUi";
+import type {DockBounds} from "../../engine/ui/dock/dockLayout";
+
+export interface SmokeWindowPage extends SmokePage {
+    readonly id: number;
+
+    bounds(): DockBounds;
+
+    setBounds(bounds: DockBounds): void;
+
+    minimize(): void;
+
+    showInactive(): void;
+
+    close(): void;
+}
+
+export interface SmokeViewport {
+    readonly id: string;
+    readonly windowId: number;
+    readonly floating: boolean;
+    readonly canvas: boolean;
+    readonly drawnPixels: number;
+    readonly pixelHash: number;
+}
 
 export interface SmokeHost {
     createTempFolder(): Promise<string>;
@@ -9,6 +33,12 @@ export interface SmokeHost {
     fileExists(path: string): Promise<boolean>;
 
     writeFile(path: string, text: string): Promise<void>;
+
+    floatingWindows(): readonly SmokeWindowPage[];
+
+    reloadPage(): Promise<void>;
+
+    viewports(): Promise<readonly SmokeViewport[]>;
 }
 
 export interface SmokeFlowContext {

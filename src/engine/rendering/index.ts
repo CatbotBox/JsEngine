@@ -1,5 +1,4 @@
 export {Camera} from './camera';
-export {HudElement} from './hudElement'
 export {ScreenSize} from './screenSize'
 export {AABBComponent} from './aabbComponent'
 export {RenderBounds} from './renderBounds'
@@ -17,9 +16,8 @@ export type {BlittableText, TextCellRow} from './textSprite'
 export {TextColor} from './textColor'
 export {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, TEXT_COLOR_PALETTE_RGB, paletteRgb, resolveTextColorRgb} from './textColorPalette'
 export {BLACK_RGB, WHITE_RGB, PACKED_RGB_MASK, SIX_BITS_PER_CHANNEL_MASK, ALPHA_SHIFT, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from './packedRgb'
-export {ScreenAnchor, anchorFractionX, anchorFractionY, anchoredStart} from './screenAnchor'
-export type {AnchorPosition} from './screenAnchor'
-export {SCREEN_UNIT_HEIGHT_PER_WIDTH, SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from './screenUnits'
+export {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, pointerWorldPositionInto, worldViewRectInto} from './screenUnits'
+export type {WorldPosition} from './screenUnits'
 export {TextSpriteBoundsSystem} from './textSpriteBoundsSystem'
 export {ShaderSource, WGSL_FILE_SUFFIX} from './shaderSource'
 export {
@@ -53,10 +51,8 @@ export * as TwoD from './2d';
 export * as ThreeD from './3d';
 export {
     CAMERA_SCHEMA_ENTRY,
-    HUD_ELEMENT_SCHEMA_ENTRY,
     RENDER_BOUNDS_OFFSET_SCHEMA_ENTRY,
     RENDER_BOUNDS_SCHEMA_ENTRY,
-    SCREEN_ANCHOR_SCHEMA_ENTRY,
     SCREEN_SIZE_SCHEMA_ENTRY,
     SHADER_ASSET_TYPE_ENTRY,
     TEXT_SPRITE_SCHEMA_ENTRY,

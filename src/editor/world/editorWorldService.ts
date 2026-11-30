@@ -1,10 +1,11 @@
-import {EntityCommandBufferSystem} from "../../engine/core";
+import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
+import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {Entity, RequestedQuitHandling, Resource, System, SystemCtor, World, WorldStoppedEvent} from "../../engine/core";
 import {timerFrameScheduler} from "../../engine/platform";
 import type {FrameCallback, FrameScheduler} from "../../engine/platform";
-import {errorFramesOf} from "../../engine/debugging/errorStack";
+import {adoptStackFrames, errorFramesOf} from "../../engine/debugging/errorStack";
 import {
     applySceneInPlace,
     DataAssets,
@@ -39,6 +40,7 @@ import type {
     EditorComponentValues,
     EditorEvent,
     EditorMode,
+    EditorOp,
     EditorRequest,
     EditorRequestMessage,
     EditorFailureMessage,
@@ -46,6 +48,7 @@ import type {
     EditorResult,
     EditorSceneRef,
     EditorServiceState,
+    EditorViewInfo,
     EditorWorldMessage,
     ExportSnapshotResult,
     ImportSnapshotRequest,
@@ -61,6 +64,7 @@ import type {
     SetActiveSceneResult,
     SetFieldResult,
     SetResourceFieldRequest,
+    TweenPreviewState,
     UnloadSceneResult,
 } from "../editorProtocol";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
@@ -83,9 +87,13 @@ import {
 import {duplicateEntities, setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
+import type {SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
+import {EditorErrorReporter, errorText} from "./editorErrorReporter";
 import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} from "./editorSnapshots";
+import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS, TweenPreview} from "./tweenPreview";
+import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
 import {
     assignResourceField,
     defaultResourceFields,
@@ -124,6 +132,9 @@ const NO_GAMEPLAY_SYSTEMS: readonly SystemCtor<System>[] = [];
 const QUIT_HANDLED_BY_EDITOR: RequestedQuitHandling = "handled";
 const QUIT_LEFT_TO_APP: RequestedQuitHandling = "proceed";
 const GAME_CAMERA_ASSUMED_PRESENT = true;
+const WORLD_STOPS_ON_SYSTEM_ERRORS: SystemErrorHandler | undefined = undefined;
+const PREVIEWING: TweenPreviewState = {previewing: true};
+const NOT_PREVIEWING: TweenPreviewState = {previewing: false};
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -131,10 +142,6 @@ export function editorSceneManager(world: World, registry: ComponentSchemaRegist
 
 function warnDataAssetSchemaChanges(report: DataAssetSchemaChanges): void {
     for (const change of report.changes) console.warn(`Data asset ${report.path}: ${describeSchemaChange(change)}`);
-}
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function failureMessage(requestId: number, text: string, cause: unknown): EditorFailureMessage {
@@ -164,6 +171,7 @@ export class EditorWorldService {
     private stoppedError: string | undefined;
     private firstFrameListener: (() => void) | undefined;
     private reportedGameCamera = GAME_CAMERA_ASSUMED_PRESENT;
+    private tweenPreview: TweenPreview | undefined;
     private readonly gate: GameplaySystemGate;
     private readonly tickCounter: GameplayTickCounterSystem;
     private readonly scenes: SceneManager;
@@ -173,6 +181,7 @@ export class EditorWorldService {
     private readonly views: EditorViews;
     private readonly prefabs: PrefabLibrary;
     private readonly consoleForwarder: ConsoleForwarder;
+    private readonly errorReporter = new EditorErrorReporter();
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
 
@@ -201,8 +210,20 @@ export class EditorWorldService {
         return this.tickCounter.ticks;
     }
 
-    public showSceneView(view: SceneViewPresenter): void {
-        if (this.attached) this.views.showScene(view);
+    public showSceneView(view: SceneViewId, presenter: SceneViewPresenter): void {
+        if (this.attached) this.views.showScene(view, presenter);
+    }
+
+    public closeSceneView(view: SceneViewId): void {
+        if (this.attached) this.views.closeScene(view);
+    }
+
+    public sceneCameraOf(view: SceneViewId): Entity | undefined {
+        return this.views.editorCameraOf(view);
+    }
+
+    public sceneFrameInfo(view: SceneViewId): EditorViewInfo | undefined {
+        return this.attached ? this.views.frameInfo(view) : undefined;
     }
 
     public get sceneCamera(): Entity | undefined {
@@ -217,6 +238,7 @@ export class EditorWorldService {
         this.world.pause();
         this.gate.suspend();
         this.world.onStopped.add(this.onWorldStopped);
+        this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
         this.reportDataAssetSchemaChanges();
         this.views.apply();
@@ -226,13 +248,19 @@ export class EditorWorldService {
 
     public detach(): void {
         this.attached = false;
+        this.endTweenPreview();
         this.stopLoop();
         this.world.onStopped.remove(this.onWorldStopped);
+        this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
         this.views.dispose();
         this.world.pause();
         this.gate.resume();
+    }
+
+    private setSystemErrorHandler(handlerOrUndefined: SystemErrorHandler | undefined): void {
+        if (this.world instanceof DebugWorld) this.world.systemErrorHandler = handlerOrUndefined;
     }
 
     public handleRequestedQuit(): RequestedQuitHandling {
@@ -327,6 +355,7 @@ export class EditorWorldService {
 
     private async perform(request: EditorRequest): Promise<EditorResult> {
         const {world, registry} = this;
+        this.settleTweenPreviewFor(request.op);
         switch (request.op) {
             case "describeSchemas":
                 return describeSchemas(world, registry);
@@ -417,10 +446,12 @@ export class EditorWorldService {
             case "pickEntities":
                 return {entities: this.views.pick(request.x, request.y, request.view)};
             case "setEditorCamera":
-                this.views.setEditorCamera(request.position, request.rotation, request.fieldOfViewDegrees);
-                return this.views.viewInfo("scene", NO_ENTITIES);
+                this.views.setEditorCamera(request.view, request.position, request.rotation, request.fieldOfViewDegrees);
+                return this.views.viewInfo(request.view, NO_ENTITIES);
             case "getViewInfo":
                 return this.views.viewInfo(request.view, request.entities ?? NO_ENTITIES);
+            case "setSelection":
+                return {entities: this.views.setSelection(request.entities)};
             case "saveScene":
                 return this.saveScene(request.scene);
             case "loadScene":
@@ -453,7 +484,58 @@ export class EditorWorldService {
                 return this.reloadPrefab(request.path);
             case "defaultResourceFields":
                 return {fields: defaultResourceFields(registry, request.typeName)};
+            case "startTweenPreview":
+                return this.startTweenPreview(request.entities);
+            case "stopTweenPreview":
+                return NOT_PREVIEWING;
         }
+    }
+
+    private settleTweenPreviewFor(op: EditorOp): void {
+        if (this.tweenPreview === undefined) return;
+        switch (TWEEN_PREVIEW_EFFECTS[op]) {
+            case "keeps":
+                return;
+            case "ends":
+                this.endTweenPreview();
+                return;
+            case "rejects":
+                throw new Error(EDIT_DURING_TWEEN_PREVIEW_TEXT);
+        }
+    }
+
+    private startTweenPreview(entities: readonly Entity[]): TweenPreviewState {
+        this.requireEditing("preview tweens");
+        this.requireRunningWorld("preview tweens");
+        const preview = TweenPreview.start(this.world, this.registry, entities);
+        for (const tweenType of preview.tweenTypes) this.ensureGatedSystems(tweenSystemsOf(tweenType));
+        this.tweenPreview = preview;
+        this.postEvent({kind: "tweenPreviewChanged", ...PREVIEWING});
+        return PREVIEWING;
+    }
+
+    private ensureGatedSystems(systems: readonly SystemCtor<System>[]): void {
+        for (const system of systems) this.world.getOrCreateSystem(system);
+        this.gate.addGameplaySystems(systems);
+    }
+
+    private endTweenPreview(): void {
+        const preview = this.tweenPreview;
+        if (preview === undefined) return;
+        this.tweenPreview = undefined;
+        this.gate.suspend();
+        this.discardPendingCommands();
+        this.restoreInPlace(preview.snapshot);
+        this.postEvent({kind: "tweenPreviewChanged", ...NOT_PREVIEWING});
+    }
+
+    private endFinishedTweenPreview(): void {
+        if (this.tweenPreview?.hasFinished(this.world) === true) this.endTweenPreview();
+    }
+
+    private restoreInPlace(snapshot: SceneSnapshot): void {
+        applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
+        snapInterpolatedTransforms(this.world);
     }
 
     private reportDataAssetSchemaChanges(): void {
@@ -710,14 +792,12 @@ export class EditorWorldService {
         this.scenes.cancelPendingLoads();
         this.gate.suspend();
         this.discardPendingCommands();
+        this.world.resources.getOrCreate(PlaySessions).end();
         this._mode = "edit";
         this.tickCounter.ticks = 0;
         const snapshot = this.snapshot;
         this.snapshot = undefined;
-        if (snapshot !== undefined) {
-            applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
-            snapInterpolatedTransforms(this.world);
-        }
+        if (snapshot !== undefined) this.restoreInPlace(snapshot);
     }
 
     private step(): EditorServiceState {
@@ -728,8 +808,7 @@ export class EditorWorldService {
         try {
             this.world.step();
         } catch (error) {
-            this.worldStopped(error);
-            throw new Error(`The step failed and the world stopped: ${errorText(error)}`);
+            throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), errorFramesOf(error));
         } finally {
             this.stepping = false;
             this.gate.suspend();
@@ -796,9 +875,10 @@ export class EditorWorldService {
     private runFrame(onFrame: FrameCallback, frameTimeMs: number): void {
         try {
             onFrame(frameTimeMs);
+            this.errorReporter.frameCompleted();
         } catch (error) {
-            console.error(`Editor: a ${this._mode} frame failed, so the editor stopped running the world: ${errorText(error)}`);
-            this.worldStopped(error);
+            this.errorReporter.frameFailed(this._mode, error);
+            if (this.attached && this.stoppedError === undefined) this.startLoop();
         }
         this.reportFirstFrame();
     }
@@ -813,12 +893,18 @@ export class EditorWorldService {
     private simulateTick(tickDeltaMs: number): void {
         const startedMs = performance.now();
         this.views.apply();
-        if (this._mode === "play") this.gate.resume();
-        else this.gate.suspend();
+        this.applyGameplayGate();
         this.world.stepSimulation(tickDeltaMs);
+        this.endFinishedTweenPreview();
         this.reportGameCameraChange();
         this.tickCount++;
         this.tickMsTotal += performance.now() - startedMs;
+    }
+
+    private applyGameplayGate(): void {
+        if (this._mode === "play") this.gate.resume();
+        else if (this.tweenPreview !== undefined) this.gate.admitOnly(isTweenSystem);
+        else this.gate.suspend();
     }
 
     private reportGameCameraChange(): void {

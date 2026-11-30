@@ -1,9 +1,10 @@
 import type {Entity} from "../../engine/core";
-import type {EditorComponentDetails, EditorView} from "../editorProtocol";
+import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
+import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
+import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
-import {BOTTOM_TAB_LABELS, BOTTOM_TABS} from "./editorPanels";
-import type {BottomTab} from "./editorPanels";
+import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "./editorTools";
 import type {EditorTool} from "./editorTools";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -14,9 +15,7 @@ import {handleRotationProblem, withHandlePositionToggled, withHandleRotationTogg
 import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "./gameViewOptions";
 import type {GameViewOption} from "./gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
-import type {InlineImageTarget} from "./imageExtraction";
-import {UNPARENT_TARGET} from "./hierarchyDrop";
-import type {LayoutPanel} from "./panelSizes";
+import type {ImageFieldTarget} from "./imageExtraction";
 import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
 import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
@@ -27,6 +26,8 @@ import type {ProjectView} from "./projectView";
 import type {SceneView} from "./sceneView";
 import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "./snapSteps";
 import type {SnapStepChoice} from "./snapSteps";
+import {DOCK_PANEL_KINDS, dockPanelKindOf} from "../project/dockPanelIds";
+import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 
 export interface EditorCommandViews {
     readonly workspace: EditorWorkspace;
@@ -41,15 +42,29 @@ export interface EditorCommandHost {
 
     views(): EditorCommandViews | undefined;
 
-    bottomTab(): BottomTab;
+    showPanel(panel: DockPanelKind): void;
 
-    showBottomTab(tab: BottomTab): void;
+    panelOpen(panel: DockPanelId): boolean;
+
+    closePanel(panel: DockPanelId): void;
+
+    panelMaximized(panel: DockPanelId): boolean;
+
+    toggleMaximized(panel: DockPanelId): void;
+
+    addPanelBeside(panel: DockPanelId, besidePanel: DockPanelId): void;
+
+    openSceneView(): void;
+
+    panelFloating(panel: DockPanelId): boolean;
+
+    panelHasOwnWindow(panel: DockPanelId): boolean;
+
+    floatPanel(panel: DockPanelId): void;
+
+    dockPanel(panel: DockPanelId): void;
 
     resetLayout(): void;
-
-    panelShown(panel: LayoutPanel): boolean;
-
-    togglePanel(panel: LayoutPanel): void;
 
     gameViewAspect(): string;
 
@@ -73,12 +88,19 @@ export interface EditorCommandHost {
 
     openPreferences(): void;
 
-    focusView(view: EditorView): void;
+    focusView(view: FocusableView): void;
 }
+
+export type FocusableView = "scene" | "game";
 
 export interface DataAssetCreation {
     readonly folder: string;
     readonly typeName: string;
+}
+
+export interface DockPanelAddition {
+    readonly panel: DockPanelId;
+    readonly beside: DockPanelId;
 }
 
 export interface ProjectItem {
@@ -146,6 +168,7 @@ export interface AssetCommands {
     readonly rename: Command<string>;
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
+    readonly importAseprite: Command<string | undefined>;
 }
 
 export interface EntityCommands {
@@ -164,6 +187,7 @@ export interface PlayCommands {
     readonly play: Command<void>;
     readonly pause: Command<void>;
     readonly step: Command<void>;
+    readonly previewTweens: Command<void>;
 }
 
 export interface ToolCommands {
@@ -175,16 +199,19 @@ export interface ToolCommands {
 }
 
 export interface ViewCommands {
-    readonly views: Readonly<Record<EditorView, Command<void>>>;
+    readonly views: Readonly<Record<FocusableView, Command<void>>>;
     readonly gameViewAspect: Command<string>;
     readonly gameViewOptions: Readonly<Record<GameViewOption, Command<void>>>;
 }
 
 export interface WindowCommands {
-    readonly bottomTabs: Readonly<Record<BottomTab, Command<void>>>;
-    readonly toggleHierarchy: Command<void>;
-    readonly toggleInspector: Command<void>;
-    readonly toggleBottomPanel: Command<void>;
+    readonly panels: Readonly<Record<DockPanelKind, Command<void>>>;
+    readonly newSceneView: Command<void>;
+    readonly closePanel: Command<DockPanelId>;
+    readonly maximizePanel: Command<DockPanelId>;
+    readonly addPanel: Command<DockPanelAddition>;
+    readonly floatPanel: Command<DockPanelId>;
+    readonly dockPanel: Command<DockPanelId>;
     readonly resetLayout: Command<void>;
 }
 
@@ -198,7 +225,8 @@ export interface ComponentCommands {
     readonly remove: Command<ComponentTarget>;
     readonly copyValues: Command<ComponentTarget>;
     readonly pasteValues: Command<ComponentTarget>;
-    readonly extractImage: Command<InlineImageTarget>;
+    readonly extractImage: Command<ImageFieldTarget>;
+    readonly inlinePattern: Command<ImageFieldTarget>;
 }
 
 export interface EditorCommands {
@@ -242,6 +270,15 @@ export const PREFAB_START_SCENE_REASON = "A prefab cannot be the start scene";
 export const ALREADY_START_SCENE_REASON = "Already the start scene";
 export const LAST_TAB_REASON = "The last tab stays open";
 export const EXTRACT_ONE_ENTITY_REASON = "Select one entity; each inline image is extracted to its own file";
+export const INLINE_ONE_ENTITY_REASON = "Select one entity; a pattern file is inlined into one entity at a time";
+export const PANEL_CLOSED_REASON = "The panel is closed";
+export const PANEL_ALREADY_OPEN_REASON = "The panel is already open";
+export const PANEL_HAS_OWN_WINDOW_REASON = "The tab already has a window of its own";
+export const PANEL_DOCKED_REASON = "The tab is already in the main window";
+export const PREVIEW_TWEENS_LABEL = "Preview Tweens";
+export const STOP_TWEEN_PREVIEW_LABEL = "Stop Preview";
+export const NO_TWEEN_SELECTED_REASON = "Select an entity with a tween component to preview its tweens";
+export const PREVIEW_WHILE_PLAYING_REASON = "Tweens preview only while editing; stop the game first";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const UNDO_WHILE_PLAYING_REASON = "Undo is not available while the game runs; stop it first";
@@ -258,7 +295,7 @@ const NO_COMPONENT_VALUES_REASON = "Nothing to copy yet";
 const NO_COPIED_VALUES_REASON = "No component values copied";
 const UNDO_LABEL = "Undo";
 const REDO_LABEL = "Redo";
-const HISTORY_TAB: BottomTab = "history";
+const HISTORY_PANEL: DockPanelKind = "history";
 const PLAY_LABEL = "Play";
 const STOP_LABEL = "Stop";
 const OPEN_LABEL = "Open";
@@ -270,11 +307,10 @@ const ALREADY_LOADED_REASON = "The scene is already loaded";
 const NO_FILE_REASON = "The scene has no file to load from";
 const ALREADY_ACTIVE_REASON = "Already the active scene";
 const OPEN_IN_EDITOR_LABEL = "Open in Editor";
-const VIEW_LABELS: Readonly<Record<EditorView, string>> = {scene: "Focus Scene View", game: "Focus Game View"};
-const VIEW_ORDER: readonly EditorView[] = ["scene", "game"];
+const VIEW_LABELS: Readonly<Record<FocusableView, string>> = {scene: "Focus Scene View", game: "Focus Game View"};
+const VIEW_ORDER: readonly FocusableView[] = ["scene", "game"];
 const TOOL_LABELS: Readonly<Record<EditorTool, string>> = {hand: "Hand", move: "Move", rotate: "Rotate", scale: "Scale"};
 const TOOL_SHORTCUTS: Readonly<Record<EditorTool, string>> = {hand: "Q", move: "W", rotate: "E", scale: "R"};
-const PANEL_LABELS: Readonly<Record<LayoutPanel, string>> = {hierarchy: "Hierarchy", inspector: "Inspector", bottom: "Bottom Panel"};
 
 function recordOf<K extends string, V>(keys: readonly K[], valueOf: (key: K) => V): Record<K, V> {
     return Object.fromEntries(keys.map(key => [key, valueOf(key)])) as Record<K, V>;
@@ -290,12 +326,23 @@ function worldStoppedReason(workspace: EditorWorkspace): string | undefined {
     return error === null ? undefined : `World stopped: ${error}. Load a scene to reset it.`;
 }
 
+function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
+    if (mode === "play") workspace.session.audio?.unlock();
+    void workspace.setMode(mode);
+}
+
 function selectionProblem(entities: readonly Entity[]): string | undefined {
     return entities.length === 0 ? NOTHING_SELECTED_REASON : undefined;
 }
 
 function editingProblem(workspace: EditorWorkspace): string | undefined {
     return workspace.mode === "edit" ? undefined : STOP_GAME_REASON;
+}
+
+function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
+    if (workspace.mode !== "edit") return PREVIEW_WHILE_PLAYING_REASON;
+    if (workspace.tweenPreviewing) return undefined;
+    return worldStoppedReason(workspace) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
 }
 
 function isActiveEntry(scenes: SceneDocuments, entry: SceneEntry): boolean {
@@ -494,7 +541,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             disabledReason: whenOpen(({workspace}) => !workspace.recording ? REDO_WHILE_PLAYING_REASON : workspace.undo.canRedo ? undefined : NOTHING_TO_REDO_REASON),
             explainsWhenDisabled: playing,
         }),
-        undoHistory: registry.add({id: "edit.undoHistory", category: EDIT_CATEGORY, label: "Undo History", run: () => host.showBottomTab(HISTORY_TAB)}),
+        undoHistory: registry.add({id: "edit.undoHistory", category: EDIT_CATEGORY, label: "Undo History", run: () => host.showPanel(HISTORY_PANEL)}),
         cut: registry.addTargeted<readonly Entity[]>({
             id: "edit.cut", category: EDIT_CATEGORY, label: "Cut", shortcuts: ["Ctrl+X"], target: selection,
             disabledReason: entities => blocked() ?? selectionProblem(entities),
@@ -605,6 +652,17 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
             run: paths => void mounted().project.remove(paths),
         }),
+        importAseprite: registry.addTargeted<string | undefined>({
+            id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
+            target: () => {
+                const selected = selectedPaths();
+                return selected[selected.length - 1];
+            },
+            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
+            run: path => {
+                if (path !== undefined) void mounted().project.importAsepriteAnimation(path);
+            },
+        }),
     };
 
     const template = (id: string, kind: EntityTemplate): Command<void> => action(id, ENTITY_CATEGORY, `Create ${ENTITY_TEMPLATE_NAMES[kind]}`, ({workspace}) => void workspace.createFromTemplate(kind), {
@@ -629,18 +687,25 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const play: PlayCommands = {
-        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => void workspace.setMode(workspace.mode === "edit" ? "play" : "edit"), {
+        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, workspace.mode === "edit" ? "play" : "edit"), {
             labelFor: () => (host.views()?.workspace.mode ?? "edit") === "edit" ? PLAY_LABEL : STOP_LABEL,
             shortcuts: ["Ctrl+P"],
             checked: () => (host.views()?.workspace.mode ?? "edit") !== "edit",
             disabledReason: whenOpen(({workspace}) => workspace.mode === "edit" ? worldStoppedReason(workspace) : undefined),
         }),
-        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => void workspace.setMode(workspace.mode === "paused" ? "play" : "paused"), {
+        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => setModeFromGesture(workspace, workspace.mode === "paused" ? "play" : "paused"), {
             checked: () => host.views()?.workspace.mode === "paused",
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
         }),
         step: action("play.step", PLAY_CATEGORY, "Step", ({workspace}) => void workspace.step(), {
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
+        }),
+        previewTweens: action("tween.preview", PLAY_CATEGORY, PREVIEW_TWEENS_LABEL, ({workspace}) => void workspace.toggleTweenPreview(), {
+            labelFor: () => host.views()?.workspace.tweenPreviewing === true ? STOP_TWEEN_PREVIEW_LABEL : PREVIEW_TWEENS_LABEL,
+            shortcuts: ["Ctrl+Alt+P"],
+            checked: () => host.views()?.workspace.tweenPreviewing === true,
+            disabledReason: whenOpen(({workspace}) => tweenPreviewProblem(workspace)),
+            explainsWhenDisabled: playing,
         }),
     };
 
@@ -685,24 +750,42 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         })),
     };
 
-    const panelToggle = (id: string, panel: LayoutPanel): Command<void> => registry.add({
-        id,
-        category: WINDOW_CATEGORY,
-        label: PANEL_LABELS[panel],
-        checked: () => host.panelShown(panel),
-        run: () => host.togglePanel(panel),
-    });
+    const openPanelProblem = (panel: DockPanelId): string | undefined => host.panelOpen(panel) ? undefined : PANEL_CLOSED_REASON;
     const windowCommands: WindowCommands = {
-        bottomTabs: recordOf(BOTTOM_TABS, tab => registry.add({
-            id: `window.${tab}`,
+        panels: recordOf(DOCK_PANEL_KINDS, panel => registry.add({
+            id: `window.${panel}`,
             category: WINDOW_CATEGORY,
-            label: BOTTOM_TAB_LABELS[tab],
-            checked: () => host.bottomTab() === tab,
-            run: () => host.showBottomTab(tab),
+            label: DOCK_PANEL_TITLES[panel],
+            run: () => host.showPanel(panel),
         })),
-        toggleHierarchy: panelToggle("window.toggleHierarchy", "hierarchy"),
-        toggleInspector: panelToggle("window.toggleInspector", "inspector"),
-        toggleBottomPanel: panelToggle("window.toggleBottomPanel", "bottom"),
+        newSceneView: registry.add({id: "window.newSceneView", category: WINDOW_CATEGORY, label: "New Scene View", run: () => host.openSceneView()}),
+        closePanel: registry.addTargeted<DockPanelId>({
+            id: "window.closeTab", category: WINDOW_CATEGORY, label: "Close Tab",
+            disabledReason: openPanelProblem,
+            run: panel => host.closePanel(panel),
+        }),
+        maximizePanel: registry.addTargeted<DockPanelId>({
+            id: "window.maximize", category: WINDOW_CATEGORY, label: "Maximize",
+            checked: panel => host.panelMaximized(panel),
+            disabledReason: openPanelProblem,
+            run: panel => host.toggleMaximized(panel),
+        }),
+        addPanel: registry.addTargeted<DockPanelAddition>({
+            id: "window.addTab", category: WINDOW_CATEGORY, label: "Add Tab",
+            labelFor: addition => DOCK_PANEL_TITLES[dockPanelKindOf(addition.panel)],
+            disabledReason: addition => host.panelOpen(addition.panel) ? PANEL_ALREADY_OPEN_REASON : openPanelProblem(addition.beside),
+            run: addition => host.addPanelBeside(addition.panel, addition.beside),
+        }),
+        floatPanel: registry.addTargeted<DockPanelId>({
+            id: "window.floatTab", category: WINDOW_CATEGORY, label: "Float Tab",
+            disabledReason: panel => openPanelProblem(panel) ?? (host.panelHasOwnWindow(panel) ? PANEL_HAS_OWN_WINDOW_REASON : undefined),
+            run: panel => host.floatPanel(panel),
+        }),
+        dockPanel: registry.addTargeted<DockPanelId>({
+            id: "window.dockTab", category: WINDOW_CATEGORY, label: "Dock Tab",
+            disabledReason: panel => openPanelProblem(panel) ?? (host.panelFloating(panel) ? undefined : PANEL_DOCKED_REASON),
+            run: panel => host.dockPanel(panel),
+        }),
         resetLayout: registry.add({id: "window.resetLayout", category: WINDOW_CATEGORY, label: "Reset Layout", run: () => host.resetLayout()}),
     };
 
@@ -739,11 +822,17 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             },
             run: target => void mounted().workspace.pasteComponentValues(target.entities, target.typeName),
         }),
-        extractImage: registry.addTargeted<InlineImageTarget>({
+        extractImage: registry.addTargeted<ImageFieldTarget>({
             id: "component.extractImage", category: COMPONENT_CATEGORY, label: "Extract to File…",
             labelFor: target => `Extract ${target.key} to File…`,
             disabledReason: target => blocked() ?? editingProblem(mounted().workspace) ?? (target.entities.length === 1 ? undefined : EXTRACT_ONE_ENTITY_REASON),
             run: target => void mounted().workspace.extractInlineImage(target.entities[0], target.typeName, target.key),
+        }),
+        inlinePattern: registry.addTargeted<ImageFieldTarget>({
+            id: "component.inlinePattern", category: COMPONENT_CATEGORY, label: "Inline Pattern File",
+            labelFor: target => `Inline ${target.key} Pattern File`,
+            disabledReason: target => blocked() ?? editingProblem(mounted().workspace) ?? (target.entities.length === 1 ? undefined : INLINE_ONE_ENTITY_REASON),
+            run: target => void mounted().workspace.inlinePatternFile(target.entities[0], target.typeName, target.key),
         }),
     };
 

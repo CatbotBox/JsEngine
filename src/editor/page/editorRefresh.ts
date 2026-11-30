@@ -57,6 +57,7 @@ export class CoalescedRefresh {
 
 export class EditorRefresh {
     private mode: EditorMode = "edit";
+    private tweenPreviewing = false;
     private editsStarted = 0;
     private editsInFlight = 0;
     private stopped = false;
@@ -73,7 +74,7 @@ export class EditorRefresh {
         this.timers = [
             setInterval(() => this.listRefresh.trigger(), ENTITY_LIST_POLL_INTERVAL_MS),
             setInterval(() => {
-                if (this.mode === "play") this.detailsRefresh.trigger();
+                if (this.mode === "play" || this.tweenPreviewing) this.detailsRefresh.trigger();
             }, SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS),
         ];
         this.refreshAll();
@@ -87,6 +88,10 @@ export class EditorRefresh {
 
     public setMode(mode: EditorMode): void {
         this.mode = mode;
+    }
+
+    public setTweenPreviewing(previewing: boolean): void {
+        this.tweenPreviewing = previewing;
     }
 
     public selectionChanged(): void {

@@ -1,5 +1,4 @@
 import type {FileSource, FileStat} from "../platform/platform";
-import {dirname} from "../platform/paths";
 
 export interface SyncFileSystem {
     readFileSync(path: string): Uint8Array;
@@ -8,6 +7,10 @@ export interface SyncFileSystem {
     statSync(path: string): FileStat;
     writeFileSync(path: string, bytes: Uint8Array): void;
     mkdirSync(path: string, options: {recursive: true}): unknown;
+}
+
+function parentFolderOf(path: string): string {
+    return path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")));
 }
 
 export function fsFileSource(fs: SyncFileSystem): FileSource {
@@ -27,7 +30,8 @@ export function fsFileSource(fs: SyncFileSystem): FileSource {
             return {size: stats.size, mtimeMs: stats.mtimeMs};
         },
         write(path: string, bytes: Uint8Array): void {
-            fs.mkdirSync(dirname(path), {recursive: true});
+            const folder = parentFolderOf(path);
+            if (folder.length > 0) fs.mkdirSync(folder, {recursive: true});
             fs.writeFileSync(path, bytes);
         },
     };

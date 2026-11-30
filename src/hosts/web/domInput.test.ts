@@ -4,7 +4,17 @@ import {PointerButton} from "../../engine/input/pointerButton";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent, KeyDownEvent, Modifiers} from "../../engine/input/inputEvent";
 import {installDomInput} from "./domInput";
-import type {CellArea, DomInputTarget, DomKeyboardEvent, DomListenerOptions, DomPointerEvent, DomWheelEvent} from "./domInput";
+import type {
+    CellArea,
+    DomClipboardEvent,
+    DomCompositionEvent,
+    DomDataTransfer,
+    DomInputTarget,
+    DomKeyboardEvent,
+    DomListenerOptions,
+    DomPointerEvent,
+    DomWheelEvent,
+} from "./domInput";
 
 const AREA: CellArea = {left: 10, top: 20, width: 800, height: 400, columns: 80, rows: 20};
 const POINTER_ID = 7;
@@ -13,6 +23,9 @@ const DOM_DELTA_LINE = 1;
 const DOM_DELTA_PAGE = 2;
 const DOM_BACK_BUTTON = 3;
 const REPEATED = true;
+const IME_PROCESS_KEY_CODE = 229;
+const PLAIN_TEXT = "text/plain";
+const NO_COPY_TEXT = "";
 
 interface ModifierInit {
     readonly ctrlKey?: boolean;
@@ -20,6 +33,8 @@ interface ModifierInit {
     readonly shiftKey?: boolean;
     readonly metaKey?: boolean;
     readonly repeat?: boolean;
+    readonly isComposing?: boolean;
+    readonly keyCode?: number;
 }
 
 class FakeDomEvent {
@@ -41,10 +56,39 @@ class FakeDomEvent {
 
 class FakeKeyboardEvent extends FakeDomEvent implements DomKeyboardEvent {
     public repeat = false;
+    public isComposing = false;
+    public keyCode = 0;
 
     public constructor(public readonly key: string, public readonly code: string, init: ModifierInit = {}) {
         super();
         Object.assign(this, init);
+    }
+}
+
+class FakeDataTransfer implements DomDataTransfer {
+    public readonly written = new Map<string, string>();
+
+    public constructor(private readonly data: ReadonlyMap<string, string> = new Map()) {
+    }
+
+    public getData(format: string): string {
+        return this.data.get(format) ?? "";
+    }
+
+    public setData(format: string, data: string): void {
+        this.written.set(format, data);
+    }
+}
+
+class FakeClipboardEvent extends FakeDomEvent implements DomClipboardEvent {
+    public constructor(public readonly clipboardData: FakeDataTransfer = new FakeDataTransfer()) {
+        super();
+    }
+}
+
+class FakeCompositionEvent extends FakeDomEvent implements DomCompositionEvent {
+    public constructor(public readonly data: string) {
+        super();
     }
 }
 
@@ -74,6 +118,7 @@ interface Registration {
 class FakeElement implements DomInputTarget {
     public readonly registrations: Registration[] = [];
     public readonly captures: number[] = [];
+    public readonly descendants = new Set<unknown>();
 
     public addEventListener(type: string, listener: (event: never) => void, options?: DomListenerOptions): void {
         this.registrations.push({type, listener, options});
@@ -89,6 +134,10 @@ class FakeElement implements DomInputTarget {
         this.captures.push(pointerId);
     }
 
+    public contains(other: unknown): boolean {
+        return other === this || this.descendants.has(other);
+    }
+
     public dispatch<E extends object>(type: string, event: E): E {
         for (const registration of [...this.registrations]) {
             if (registration.type === type) (registration.listener as (event: E) => void)(event);
@@ -97,10 +146,10 @@ class FakeElement implements DomInputTarget {
     }
 }
 
-function installed(area: CellArea = AREA): {element: FakeElement, events: InputEvent[], uninstall: () => void} {
+function installed(area: CellArea = AREA, copyText: () => string = () => NO_COPY_TEXT): {element: FakeElement, events: InputEvent[], uninstall: () => void} {
     const element = new FakeElement();
     const events: InputEvent[] = [];
-    const uninstall = installDomInput(element, {sink: {enqueue: event => events.push(event)}, cellArea: () => area});
+    const uninstall = installDomInput(element, {sink: {enqueue: event => events.push(event)}, cellArea: () => area, copyText});
     return {element, events, uninstall};
 }
 
@@ -116,7 +165,8 @@ describe("installDomInput wiring", () => {
     test("listens in the capture phase, keeps wheel cancelable, and uninstalls every listener", () => {
         const {element, uninstall} = installed();
         expect(element.registrations.map(registration => registration.type).sort()).toEqual([
-            "focusin", "focusout", "keydown", "keyup", "pointercancel", "pointerdown", "pointermove", "pointerup", "wheel",
+            "beforecopy", "beforecut", "compositionend", "compositionupdate", "contextmenu", "copy", "cut", "focusin", "focusout", "keydown", "keyup", "paste",
+            "pointercancel", "pointerdown", "pointermove", "pointerup", "wheel",
         ]);
         expect(element.registrations.every(registration => registration.options?.capture === true)).toBe(true);
         expect(element.registrations.find(registration => registration.type === "wheel")!.options?.passive).toBe(false);
@@ -158,10 +208,33 @@ describe("installDomInput keys", () => {
         element.dispatch("keydown", new FakeKeyboardEvent("å", "KeyA", {altKey: true}));
         element.dispatch("keydown", new FakeKeyboardEvent("Dead", "KeyE", {altKey: true}));
         const dead = element.dispatch("keydown", new FakeKeyboardEvent("Dead", "Quote"));
-        const ime = element.dispatch("keydown", new FakeKeyboardEvent("Process", "KeyK"));
-        expect(pressedKeys(events)).toEqual([Key.A, Key.E, Key.K]);
+        expect(pressedKeys(events)).toEqual([Key.A, Key.E]);
         expect([dead.prevented, dead.stopped]).toEqual([false, false]);
-        expect(ime.stopped).toBe(true);
+    });
+
+    test("keys the IME is processing, and any key while composing, make no key or text and keep their default", () => {
+        const {element, events} = installed();
+        const processed = [
+            element.dispatch("keydown", new FakeKeyboardEvent("Process", "KeyK")),
+            element.dispatch("keydown", new FakeKeyboardEvent("a", "KeyA", {isComposing: true})),
+            element.dispatch("keydown", new FakeKeyboardEvent("Enter", "Enter", {keyCode: IME_PROCESS_KEY_CODE})),
+            element.dispatch("keydown", new FakeKeyboardEvent("Backspace", "Backspace", {isComposing: true})),
+        ];
+        expect(events).toEqual([]);
+        expect(processed.every(event => !event.prevented && !event.stopped)).toBe(true);
+    });
+
+    test("typed text is kept from the browser so a focused text box never collects it, while Ctrl+C, Ctrl+X and Ctrl+V keep their default", () => {
+        const {element, events} = installed();
+        const typed = [
+            element.dispatch("keydown", new FakeKeyboardEvent("é", "Slash")),
+            element.dispatch("keydown", new FakeKeyboardEvent("@", "KeyQ", {ctrlKey: true, altKey: true})),
+        ];
+        const chords = ["c", "x", "v"].map(key => element.dispatch("keydown", new FakeKeyboardEvent(key, `Key${key.toUpperCase()}`, {ctrlKey: true})));
+        expect(typed.every(event => event.prevented)).toBe(true);
+        expect(chords.some(event => event.prevented)).toBe(false);
+        expect(pressedKeys(events).slice(-3)).toEqual([Key.C, Key.X, Key.V]);
+        expect(events.filter(event => event.type === "text")).toEqual([{type: "text", text: "é"}, {type: "text", text: "@"}]);
     });
 
     test("printable characters typed without ctrl or meta are text; AltGr still types", () => {
@@ -218,6 +291,14 @@ describe("installDomInput keys", () => {
         expect(events.filter(event => event.type === "keyUp")).toEqual([{type: "keyUp", key: Key.Shift, ...NO_MODIFIERS}]);
     });
 
+    test("the context menu key is a key of its own, kept from the browser", () => {
+        const {element, events} = installed();
+        const menu = element.dispatch("keydown", new FakeKeyboardEvent("ContextMenu", "ContextMenu"));
+        element.dispatch("keydown", new FakeKeyboardEvent("F10", "F10", {shiftKey: true}));
+        expect(events).toEqual([keyDown(Key.ContextMenu), keyDown(Key.F10, {shift: true})]);
+        expect([menu.prevented, menu.stopped]).toEqual([true, true]);
+    });
+
     test("a key-up without its key-down maps from its own key; an unknown one is ignored", () => {
         const {element, events} = installed();
         element.dispatch("keyup", new FakeKeyboardEvent("w", "KeyW"));
@@ -240,6 +321,12 @@ describe("installDomInput pointer", () => {
         ]);
         expect([down.prevented, down.stopped]).toEqual([true, true]);
         expect(element.captures).toEqual([POINTER_ID]);
+    });
+
+    test("the browser's own context menu never opens over the game, whether a right click or a key asked for it", () => {
+        const {element, events} = installed();
+        const menu = element.dispatch("contextmenu", new FakeDomEvent());
+        expect([menu.prevented, menu.stopped, events]).toEqual([true, true, []]);
     });
 
     test("buttons other than left, middle and right are left alone", () => {
@@ -284,11 +371,88 @@ describe("installDomInput focus", () => {
         expect(events).toEqual([{type: "focus", focused: false}, {type: "focus", focused: true}]);
     });
 
+    test("focus moving between elements inside the target is no focus change; leaving it or arriving from outside is", () => {
+        const {element, events} = installed();
+        const textArea = {};
+        element.descendants.add(textArea);
+        element.dispatch("keydown", new FakeKeyboardEvent("&", "Digit1"));
+        element.dispatch("focusout", {relatedTarget: textArea});
+        element.dispatch("focusin", {relatedTarget: element});
+        element.dispatch("keyup", new FakeKeyboardEvent("1", "Digit1"));
+        element.dispatch("focusout", {relatedTarget: null});
+        element.dispatch("focusin", {relatedTarget: {}});
+        expect(events.filter(event => event.type === "keyUp" || event.type === "focus")).toEqual([
+            {type: "keyUp", key: Key.Num7, ...NO_MODIFIERS},
+            {type: "focus", focused: false},
+            {type: "focus", focused: true},
+        ]);
+    });
+
     test("losing focus forgets which physical key pressed what", () => {
         const {element, events} = installed();
         element.dispatch("keydown", new FakeKeyboardEvent("&", "Digit1"));
         element.dispatch("focusout", {});
         element.dispatch("keyup", new FakeKeyboardEvent("1", "Digit1"));
         expect(events.slice(2)).toEqual([{type: "focus", focused: false}, {type: "keyUp", key: Key.Num1, ...NO_MODIFIERS}]);
+    });
+});
+
+describe("installDomInput clipboard", () => {
+    function copied(text: string): FakeClipboardEvent {
+        return new FakeClipboardEvent(new FakeDataTransfer(new Map([[PLAIN_TEXT, text]])));
+    }
+
+    test("copy and cut are answered with the copy text the world pushed; cut also asks the world to delete the selection", () => {
+        const {element, events} = installed(AREA, () => "sel");
+        const copy = element.dispatch("copy", new FakeClipboardEvent());
+        const cut = element.dispatch("cut", new FakeClipboardEvent());
+        expect([copy.clipboardData.written.get(PLAIN_TEXT), copy.prevented, copy.stopped]).toEqual(["sel", true, true]);
+        expect([cut.clipboardData.written.get(PLAIN_TEXT), cut.prevented]).toEqual(["sel", true]);
+        expect(events).toEqual([{type: "clipboard", command: "cut"}]);
+    });
+
+    test("with no copy text, copy and cut are left to the browser and the world is told nothing", () => {
+        const {element, events} = installed();
+        const beforeCopy = element.dispatch("beforecopy", new FakeDomEvent());
+        const copy = element.dispatch("copy", new FakeClipboardEvent());
+        const cut = element.dispatch("cut", new FakeClipboardEvent());
+        expect([beforeCopy.prevented, copy.prevented, cut.prevented, copy.clipboardData.written.size, cut.clipboardData.written.size]).toEqual([false, false, false, 0, 0]);
+        expect(events).toEqual([]);
+    });
+
+    test("with copy text, beforecopy and beforecut are cancelled so the browser enables copy and cut without a DOM selection", () => {
+        const {element, events} = installed(AREA, () => "sel");
+        const beforeCopy = element.dispatch("beforecopy", new FakeDomEvent());
+        const beforeCut = element.dispatch("beforecut", new FakeDomEvent());
+        expect([beforeCopy.prevented, beforeCut.prevented, events]).toEqual([true, true, []]);
+    });
+
+    test("paste sends the clipboard's plain text, and is always kept from the browser", () => {
+        const {element, events} = installed();
+        const paste = element.dispatch("paste", copied("two\nlines"));
+        const empty = element.dispatch("paste", new FakeClipboardEvent());
+        expect(events).toEqual([{type: "paste", text: "two\nlines"}]);
+        expect([paste.prevented, paste.stopped, empty.prevented]).toEqual([true, true, true]);
+    });
+});
+
+describe("installDomInput composition", () => {
+    test("composition updates are preedits with the caret at their end, counted in code points", () => {
+        const {element, events} = installed();
+        const update = element.dispatch("compositionupdate", new FakeCompositionEvent("かな"));
+        element.dispatch("compositionupdate", new FakeCompositionEvent("😀a"));
+        expect(events).toEqual([{type: "composition", text: "かな", caret: 2}, {type: "composition", text: "😀a", caret: 2}]);
+        expect(update.stopped).toBe(true);
+    });
+
+    test("the end of a composition clears the preedit, then types what was committed; a cancelled one types nothing", () => {
+        const {element, events} = installed();
+        element.dispatch("compositionend", new FakeCompositionEvent("仮名"));
+        element.dispatch("compositionend", new FakeCompositionEvent(""));
+        expect(events).toEqual([
+            {type: "composition", text: "", caret: 0},
+            {type: "text", text: "仮名"},
+            {type: "composition", text: "", caret: 0},
+        ]);
     });
 });

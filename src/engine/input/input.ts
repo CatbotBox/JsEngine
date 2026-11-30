@@ -1,4 +1,6 @@
 import {Resource} from "../core/resource";
+import type {GamepadAxis} from "./gamepadAxis";
+import type {GamepadButton} from "./gamepadButton";
 import type {Key} from "./key";
 import {POINTER_BUTTONS} from "./pointerButton";
 import type {PointerButton} from "./pointerButton";
@@ -14,14 +16,18 @@ import type {
     PointerPosition,
     PointerUpEvent,
 } from "./inputEvent";
-import type {InputMap, InputMapAction, KeyChord} from "./inputMap";
+import type {GamepadAxisBinding, InputMap, InputMapAction, KeyChord} from "./inputMap";
 
 declare const inputActionBrand: unique symbol;
 
 export type InputAction = number & {readonly [inputActionBrand]: true};
 
 const NO_BUTTONS = 0;
+const NO_WHEEL_DELTA = 0;
 const NO_ACTIONS: readonly InputAction[] = [];
+const NO_PAD_VALUE = 0;
+const FULL_ACTION_VALUE = 1;
+const PAD_NOT_HELD = false;
 
 interface CompiledAction {
     readonly name: string;
@@ -29,7 +35,17 @@ interface CompiledAction {
     readonly chords: readonly KeyChord[];
     readonly chordsHeld: boolean[];
     readonly buttonMask: number;
+    readonly gamepadButtons: readonly GamepadButton[];
+    readonly gamepadAxes: readonly GamepadAxisBinding[];
 }
+
+class ActionTransitions {
+    public readonly held: boolean[] = [];
+    public readonly pressed: boolean[] = [];
+    public readonly released: boolean[] = [];
+}
+
+type TransitionUpdate = (transitions: ActionTransitions, action: InputAction, held: boolean) => void;
 
 function buttonBit(button: PointerButton): number {
     return 1 << button;
@@ -45,6 +61,28 @@ function chordMatchesKeyDown(chord: KeyChord, event: KeyDownEvent): boolean {
 
 function copiedChord(chord: KeyChord): KeyChord {
     return {key: chord.key, ctrl: chord.ctrl, alt: chord.alt, shift: chord.shift, meta: chord.meta};
+}
+
+function copiedGamepadAxisBinding(binding: GamepadAxisBinding): GamepadAxisBinding {
+    return {axis: binding.axis, direction: binding.direction, threshold: binding.threshold};
+}
+
+function refreshTransition(transitions: ActionTransitions, action: InputAction, nowHeld: boolean): void {
+    if (nowHeld === transitions.held[action]) return;
+    transitions.held[action] = nowHeld;
+    if (nowHeld) transitions.pressed[action] = true;
+    else transitions.released[action] = true;
+}
+
+function resetTransition(transitions: ActionTransitions, action: InputAction, held: boolean): void {
+    transitions.held[action] = held;
+    transitions.pressed[action] = false;
+    transitions.released[action] = false;
+}
+
+function clearFrameTransitions(transitions: ActionTransitions): void {
+    transitions.pressed.fill(false);
+    transitions.released.fill(false);
 }
 
 function buttonMaskOf(buttons: readonly PointerButton[]): number {
@@ -83,14 +121,20 @@ export class Input extends Resource implements InputEventSink {
     private _pointerY = 0;
     private _wheelDelta = 0;
     private _focused = true;
+    private _pointerClaimed = false;
+    private _keyboardClaimed = false;
+    private readonly focusLossReleases = new Set<InputEvent>();
 
     private inputMap: InputMap | undefined;
     private boundActions: readonly InputMapAction[] | undefined;
     private readonly actionIds = new Map<string, InputAction>();
     private readonly compiledActions: CompiledAction[] = [];
-    private readonly actionsHeld: boolean[] = [];
-    private readonly actionsPressed: boolean[] = [];
-    private readonly actionsReleased: boolean[] = [];
+    private readonly allSourceTransitions = new ActionTransitions();
+    private readonly keyboardAndPadTransitions = new ActionTransitions();
+    private readonly pointerAndPadTransitions = new ActionTransitions();
+    private readonly padTransitions = new ActionTransitions();
+    private readonly padActionsHeld: boolean[] = [];
+    private readonly padActionValues: number[] = [];
     private readonly actionsByKey = new Map<Key, InputAction[]>();
     private readonly actionsByButton: InputAction[][] = POINTER_BUTTONS.map(() => []);
 
@@ -107,11 +151,31 @@ export class Input extends Resource implements InputEventSink {
     }
 
     public get wheelDelta(): number {
-        return this._wheelDelta;
+        return this._pointerClaimed ? NO_WHEEL_DELTA : this._wheelDelta;
     }
 
     public get focused(): boolean {
         return this._focused;
+    }
+
+    public get pointerClaimed(): boolean {
+        return this._pointerClaimed;
+    }
+
+    public get keyboardClaimed(): boolean {
+        return this._keyboardClaimed;
+    }
+
+    public claimPointer(): void {
+        this._pointerClaimed = true;
+    }
+
+    public claimKeyboard(): void {
+        this._keyboardClaimed = true;
+    }
+
+    public releasedByFocusLoss(event: InputEvent): boolean {
+        return this.focusLossReleases.has(event);
     }
 
     public enqueue(event: InputEvent): void {
@@ -128,27 +192,27 @@ export class Input extends Resource implements InputEventSink {
     }
 
     public keyHeld(key: Key): boolean {
-        return this.keysHeld.has(key);
+        return !this._keyboardClaimed && this.keysHeld.has(key);
     }
 
     public keyPressed(key: Key): boolean {
-        return this.keysPressed.has(key);
+        return !this._keyboardClaimed && this.keysPressed.has(key);
     }
 
     public keyReleased(key: Key): boolean {
-        return this.keysReleased.has(key);
+        return !this._keyboardClaimed && this.keysReleased.has(key);
     }
 
     public buttonHeld(button: PointerButton): boolean {
-        return (this.buttonsHeld & buttonBit(button)) !== NO_BUTTONS;
+        return !this._pointerClaimed && (this.buttonsHeld & buttonBit(button)) !== NO_BUTTONS;
     }
 
     public buttonPressed(button: PointerButton): boolean {
-        return (this.buttonsPressed & buttonBit(button)) !== NO_BUTTONS;
+        return !this._pointerClaimed && (this.buttonsPressed & buttonBit(button)) !== NO_BUTTONS;
     }
 
     public buttonReleased(button: PointerButton): boolean {
-        return (this.buttonsReleased & buttonBit(button)) !== NO_BUTTONS;
+        return !this._pointerClaimed && (this.buttonsReleased & buttonBit(button)) !== NO_BUTTONS;
     }
 
     public useInputMap(map: InputMap | undefined): void {
@@ -175,20 +239,46 @@ export class Input extends Resource implements InputEventSink {
         return action;
     }
 
+    public get actionCount(): number {
+        return this.compiledActions.length;
+    }
+
     public actionHeld(action: InputAction): boolean {
-        return this.actionsHeld[this.requireAction(action)];
+        return this.unclaimedTransitions().held[this.requireAction(action)] === true;
     }
 
     public actionPressed(action: InputAction): boolean {
-        return this.actionsPressed[this.requireAction(action)];
+        return this.unclaimedTransitions().pressed[this.requireAction(action)] === true;
     }
 
     public actionReleased(action: InputAction): boolean {
-        return this.actionsReleased[this.requireAction(action)];
+        return this.unclaimedTransitions().released[this.requireAction(action)] === true;
+    }
+
+    public actionValue(action: InputAction): number {
+        const compiled = this.compiledActions[this.requireAction(action)];
+        if (!this._keyboardClaimed && this.computeKeyHeld(compiled)) return FULL_ACTION_VALUE;
+        if (!this._pointerClaimed && this.computeButtonHeld(compiled)) return FULL_ACTION_VALUE;
+        return this.padActionValues[action];
     }
 
     public actionName(action: InputAction): string {
         return this.compiledActions[this.requireAction(action)].name;
+    }
+
+    public actionGamepadButtons(action: InputAction): readonly GamepadButton[] {
+        return this.compiledActions[this.requireAction(action)].gamepadButtons;
+    }
+
+    public actionGamepadAxes(action: InputAction): readonly GamepadAxisBinding[] {
+        return this.compiledActions[this.requireAction(action)].gamepadAxes;
+    }
+
+    public applyPadBindingState(action: InputAction, held: boolean, value: number): void {
+        this.padActionValues[this.requireAction(action)] = value;
+        if (this.padActionsHeld[action] === held) return;
+        this.padActionsHeld[action] = held;
+        this.updateTransitions(action, refreshTransition);
     }
 
     public isActionEvent(event: InputEvent, action: InputAction): boolean {
@@ -201,9 +291,19 @@ export class Input extends Resource implements InputEventSink {
             case "pointerDown":
             case "pointerUp":
                 return (compiled.buttonMask & buttonBit(event.button)) !== NO_BUTTONS;
+            case "gamepadButton":
+                return compiled.gamepadButtons.includes(event.button);
+            case "gamepadAxis":
+                return this.anyGamepadAxisBindingUses(compiled, event.axis);
             default:
                 return false;
         }
+    }
+
+    private unclaimedTransitions(): ActionTransitions {
+        if (this._pointerClaimed && this._keyboardClaimed) return this.padTransitions;
+        if (this._pointerClaimed) return this.keyboardAndPadTransitions;
+        return this._keyboardClaimed ? this.pointerAndPadTransitions : this.allSourceTransitions;
     }
 
     private requireAction(action: InputAction): number {
@@ -218,6 +318,8 @@ export class Input extends Resource implements InputEventSink {
             chords: definition.chords.map(copiedChord),
             chordsHeld: definition.chords.map(() => false),
             buttonMask: buttonMaskOf(definition.buttons),
+            gamepadButtons: [...definition.gamepadButtons],
+            gamepadAxes: definition.gamepadAxes.map(copiedGamepadAxisBinding),
         };
         this.compiledActions[action] = compiled;
         for (const key of compiled.keys) this.listenToKey(key, action);
@@ -225,9 +327,22 @@ export class Input extends Resource implements InputEventSink {
         for (const button of POINTER_BUTTONS) {
             if ((compiled.buttonMask & buttonBit(button)) !== NO_BUTTONS) this.actionsByButton[button].push(action);
         }
-        this.actionsHeld[action] = this.computeHeld(compiled);
-        this.actionsPressed[action] = false;
-        this.actionsReleased[action] = false;
+        if (this.padActionsHeld[action] === undefined) {
+            this.padActionsHeld[action] = PAD_NOT_HELD;
+            this.padActionValues[action] = NO_PAD_VALUE;
+        }
+        this.updateTransitions(action, resetTransition);
+    }
+
+    private updateTransitions(action: InputAction, update: TransitionUpdate): void {
+        const compiled = this.compiledActions[action];
+        const keyboard = this.computeKeyHeld(compiled);
+        const pointer = this.computeButtonHeld(compiled);
+        const pad = this.padActionsHeld[action];
+        update(this.allSourceTransitions, action, keyboard || pointer || pad);
+        update(this.keyboardAndPadTransitions, action, keyboard || pad);
+        update(this.pointerAndPadTransitions, action, pointer || pad);
+        update(this.padTransitions, action, pad);
     }
 
     private listenToKey(key: Key, action: InputAction): void {
@@ -250,22 +365,23 @@ export class Input extends Resource implements InputEventSink {
         return false;
     }
 
-    private computeHeld(compiled: CompiledAction): boolean {
-        if ((compiled.buttonMask & this.buttonsHeld) !== NO_BUTTONS) return true;
+    private anyGamepadAxisBindingUses(compiled: CompiledAction, axis: GamepadAxis): boolean {
+        for (let i = 0; i < compiled.gamepadAxes.length; i++) if (compiled.gamepadAxes[i].axis === axis) return true;
+        return false;
+    }
+
+    private computeButtonHeld(compiled: CompiledAction): boolean {
+        return (compiled.buttonMask & this.buttonsHeld) !== NO_BUTTONS;
+    }
+
+    private computeKeyHeld(compiled: CompiledAction): boolean {
         for (let i = 0; i < compiled.keys.length; i++) if (this.keysHeld.has(compiled.keys[i])) return true;
         for (let i = 0; i < compiled.chordsHeld.length; i++) if (compiled.chordsHeld[i]) return true;
         return false;
     }
 
     private refreshActions(actions: readonly InputAction[]): void {
-        for (let i = 0; i < actions.length; i++) {
-            const action = actions[i];
-            const held = this.computeHeld(this.compiledActions[action]);
-            if (held === this.actionsHeld[action]) continue;
-            this.actionsHeld[action] = held;
-            if (held) this.actionsPressed[action] = true;
-            else this.actionsReleased[action] = true;
-        }
+        for (let i = 0; i < actions.length; i++) this.updateTransitions(actions[i], refreshTransition);
     }
 
     private holdMatchingChords(actions: readonly InputAction[], event: KeyDownEvent): void {
@@ -292,9 +408,14 @@ export class Input extends Resource implements InputEventSink {
         this.keysReleased.clear();
         this.buttonsPressed = NO_BUTTONS;
         this.buttonsReleased = NO_BUTTONS;
-        this._wheelDelta = 0;
-        this.actionsPressed.fill(false);
-        this.actionsReleased.fill(false);
+        this._wheelDelta = NO_WHEEL_DELTA;
+        this._pointerClaimed = false;
+        this._keyboardClaimed = false;
+        this.focusLossReleases.clear();
+        clearFrameTransitions(this.allSourceTransitions);
+        clearFrameTransitions(this.keyboardAndPadTransitions);
+        clearFrameTransitions(this.pointerAndPadTransitions);
+        clearFrameTransitions(this.padTransitions);
     }
 
     private apply(event: InputEvent): void {
@@ -324,6 +445,13 @@ export class Input extends Resource implements InputEventSink {
                 this.applyFocus(event);
                 break;
             case "text":
+            case "paste":
+            case "clipboard":
+            case "composition":
+            case "gamepadConnected":
+            case "gamepadDisconnected":
+            case "gamepadButton":
+            case "gamepadAxis":
                 this.frameEvents.push(event);
                 break;
         }
@@ -395,12 +523,17 @@ export class Input extends Resource implements InputEventSink {
     private releaseEverything(): void {
         for (const key of [...this.keysHeld]) {
             this.releaseKey(key);
-            this.frameEvents.push({type: "keyUp", key, ...NO_MODIFIERS});
+            this.pushFocusLossRelease({type: "keyUp", key, ...NO_MODIFIERS});
         }
         for (const button of POINTER_BUTTONS) {
             if ((this.buttonsHeld & buttonBit(button)) === NO_BUTTONS) continue;
             this.releaseButton(button);
-            this.frameEvents.push({type: "pointerUp", button, x: this._pointerX, y: this._pointerY, ...NO_MODIFIERS});
+            this.pushFocusLossRelease({type: "pointerUp", button, x: this._pointerX, y: this._pointerY, ...NO_MODIFIERS});
         }
+    }
+
+    private pushFocusLossRelease(event: InputEvent): void {
+        this.focusLossReleases.add(event);
+        this.frameEvents.push(event);
     }
 }

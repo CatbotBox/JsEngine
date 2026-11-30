@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {menuItemsOf} from "./commandMenus";
+import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
+import {commandEntry, menuItemsOf} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import {CommandRegistry, keyChordOf} from "./commandRegistry";
 import type {KeyEventLike, RegisteredCommand} from "./commandRegistry";
@@ -8,23 +9,33 @@ import {
     ALREADY_START_SCENE_REASON,
     CLOSE_PROJECT_UNAVAILABLE_REASON,
     EXTRACT_ONE_ENTITY_REASON,
+    INLINE_ONE_ENTITY_REASON,
     LAST_TAB_REASON,
     NO_RECENT_SCENES_REASON,
     PREFAB_START_SCENE_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
+    NO_TWEEN_SELECTED_REASON,
+    PANEL_ALREADY_OPEN_REASON,
+    PANEL_CLOSED_REASON,
+    PANEL_DOCKED_REASON,
+    PANEL_HAS_OWN_WINDOW_REASON,
+    PREVIEW_TWEENS_LABEL,
+    PREVIEW_WHILE_PLAYING_REASON,
     registerEditorCommands,
     SHOW_IN_EXPLORER_UNAVAILABLE_REASON,
     STOP_GAME_REASON,
+    STOP_TWEEN_PREVIEW_LABEL,
     UNSAVED_START_SCENE_REASON,
     WAITING_REASON,
 } from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, EditorCommandViews} from "./editorCommands";
-import {componentMenu, editorMenuBar, hierarchyMenu, projectFolderMenu, projectItemMenu, sceneMenu, sceneTabMenu, snapMenu} from "./editorMenus";
+import {componentMenu, dockTabMenu, editorMenuBar, hierarchyMenu, projectFolderMenu, projectItemMenu, sceneMenu, sceneTabMenu, snapMenu} from "./editorMenus";
 import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
 import type {EditorSceneTab, TabHistory} from "./sceneDocuments";
 import {SceneTabs} from "./sceneTabs";
 import type {SceneEntry} from "./sceneTabs";
-import type {BottomTab} from "./editorPanels";
+import type {DockPanelId} from "../project/dockPanelIds";
+import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
 import {MENU_SEPARATOR} from "./popupMenu";
 import type {MenuAction, MenuItem, MenuSubmenu} from "./popupMenu";
 import {shortcutRows} from "./shortcutsDialog";
@@ -35,8 +46,6 @@ import {entityTemplateProblem} from "./entityTemplates";
 import type {EntityTemplate} from "./entityTemplates";
 import {DEFAULT_HANDLE_MODES, HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "./handleModes";
 import type {HandleModes} from "./handleModes";
-import {ALL_PANELS_SHOWN, withPanelToggled} from "./panelSizes";
-import type {PanelVisibility} from "./panelSizes";
 import type {SnapStepChoice} from "./snapSteps";
 
 const FIRST = 3 as Entity;
@@ -82,6 +91,8 @@ interface FakeWorkspace {
     gameViewOptions: GameViewOptions;
     projectSelection: readonly string[];
     handleModes: HandleModes;
+    tweenPreviewing: boolean;
+    selectionHasTween: boolean;
 }
 
 function fakeEditor(closeProject?: () => void): FakeEditor {
@@ -89,10 +100,11 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false,
     };
-    let panels: PanelVisibility = ALL_PANELS_SHOWN;
-    let bottomTab: BottomTab = "project";
+    const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
+    const floatingPanels = new Map<DockPanelId, string>();
+    let maximized: DockPanelId | undefined;
     let aspect = "free";
     let mounted = false;
     const scenes: FakeScenes = {tabs: new SceneTabs<TabHistory>(() => FAKE_HISTORY), startScene: null, activeSceneId: MAIN_SCENE_ID, recent: []};
@@ -138,10 +150,13 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
                 get canUndo() { return workspace.undoLabel !== undefined; },
                 canRedo: false,
             },
-            session: {files: {
-                get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
-                get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
-            }},
+            session: {
+                files: {
+                    get openExternally() { return workspace.openExternally ? () => Promise.resolve() : undefined; },
+                    get showInFolder() { return workspace.showInFolder ? () => Promise.resolve() : undefined; },
+                },
+                audio: {unlock: () => calls.push("unlockAudio")},
+            },
             get gameViewOptions() { return workspace.gameViewOptions; },
             setGameViewOption: (choice: GameViewOptionChoice) => workspace.gameViewOptions = withGameViewOption(workspace.gameViewOptions, choice),
             dataAssetTypeNames: () => ["SwarmTuning"],
@@ -151,6 +166,9 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             createEmpty: (parent: Entity | null) => calls.push(`createEmpty ${parent}`),
             select: (entities: readonly Entity[]) => calls.push(`select ${entities.join(",")}`),
             setMode: (mode: string) => calls.push(`setMode ${mode}`),
+            get tweenPreviewing() { return workspace.tweenPreviewing; },
+            get selectionHasTween() { return workspace.selectionHasTween; },
+            toggleTweenPreview: () => calls.push("toggleTweenPreview"),
             setTool: (tool: string) => calls.push(`setTool ${tool}`),
             setSnapStep: (choice: SnapStepChoice) => workspace.snapSteps = withSnapStep(workspace.snapSteps, choice),
             get snapEnabled() { return workspace.snapEnabled; },
@@ -160,6 +178,7 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             templateProblem: (template: EntityTemplate) => entityTemplateProblem(template, GAME_TYPE_NAMES),
             createFromTemplate: (template: EntityTemplate) => calls.push(`createFromTemplate ${template}`),
             extractInlineImage: (entity: Entity, typeName: string, key: string) => calls.push(`extractInlineImage ${entity} ${typeName}.${key}`),
+            inlinePatternFile: (entity: Entity, typeName: string, key: string) => calls.push(`inlinePatternFile ${entity} ${typeName}.${key}`),
         },
         scene: {capturesKeys: false, get selectionRotated() { return workspace.selectionRotated; }},
         hierarchy: {beginRename: (entity: Entity) => calls.push(`beginRename ${entity}`)},
@@ -173,20 +192,40 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             duplicate: (paths: readonly string[]) => calls.push(`duplicate ${paths.join(",")}`),
             remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
             open: (path: string) => calls.push(`open ${path}`),
+            importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
         },
         dataAssets: {hasFocus: () => false, dirty: false},
     } as unknown as EditorCommandViews;
     const host: EditorCommandHost = {
         closeProject,
         views: () => mounted ? views : undefined,
-        bottomTab: () => bottomTab,
-        showBottomTab: tab => bottomTab = tab,
-        resetLayout: () => calls.push("resetLayout"),
-        panelShown: panel => panels[panel],
-        togglePanel: panel => {
-            panels = withPanelToggled(panels, panel);
-            calls.push(`togglePanel ${panel}`);
+        showPanel: panel => {
+            openPanels.add(panel);
+            calls.push(`showPanel ${panel}`);
         },
+        panelOpen: panel => openPanels.has(panel),
+        closePanel: panel => {
+            openPanels.delete(panel);
+            calls.push(`closePanel ${panel}`);
+        },
+        panelMaximized: panel => maximized === panel,
+        toggleMaximized: panel => maximized = maximized === panel ? undefined : panel,
+        addPanelBeside: (panel, besidePanel) => {
+            openPanels.add(panel);
+            calls.push(`addPanelBeside ${panel} ${besidePanel}`);
+        },
+        openSceneView: () => calls.push("openSceneView"),
+        panelFloating: panel => floatingPanels.has(panel),
+        panelHasOwnWindow: panel => [...floatingPanels.values()].filter(window => window === floatingPanels.get(panel)).length === 1,
+        floatPanel: panel => {
+            floatingPanels.set(panel, `float-${panel}`);
+            calls.push(`floatPanel ${panel}`);
+        },
+        dockPanel: panel => {
+            floatingPanels.delete(panel);
+            calls.push(`dockPanel ${panel}`);
+        },
+        resetLayout: () => calls.push("resetLayout"),
         openPreferences: () => calls.push("openPreferences"),
         gameViewAspect: () => aspect,
         setGameViewAspect: id => aspect = id,
@@ -259,7 +298,7 @@ describe("editor menu bar", () => {
             "New Scene", "Open Scene…", "Open Recent", "-", "Save", "Save As…", "Save All", "-", "Set as Start Scene", "Project Settings…", "Build…", "-", "Close Project",
         ]);
         expect(labels(menuNamed(menus, "Edit"))).toEqual([
-            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "-", "Preferences…",
+            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
         expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Data Asset"]);
@@ -267,7 +306,7 @@ describe("editor menu bar", () => {
             "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
         expect(labels(menuNamed(menus, "Window"))).toEqual([
-            "Focus Scene View", "Focus Game View", "Maximize on Play", "Stats", "-", "Project", "Console", "History", "Settings", "Data Assets", "-", "Hierarchy", "Inspector", "Bottom Panel", "-", "Reset Layout",
+            "Maximize on Play", "Stats", "-", "Scene", "New Scene View", "Game", "Hierarchy", "Inspector", "-", "Project", "Console", "History", "Settings", "Data Assets", "-", "Reset Layout",
         ]);
         expect(labels(menuNamed(menus, "Help"))).toEqual(["Command Palette…", "Keyboard Shortcuts"]);
     });
@@ -308,17 +347,61 @@ describe("editor menu bar", () => {
         expect(editor.registry.get("entity.createCamera")?.stateAlone().label).toBe("Create Camera");
     });
 
-    test("the panel toggles show their panel's visibility and flip it; Reset Layout is the host's", () => {
+    test("every panel has a window command that shows it through the host; Reset Layout is the host's", () => {
         const editor = fakeEditor();
         const windowMenu = (): MenuItem[] => menuNamed(menuBarItems(editor), "Window");
-        expect(["Hierarchy", "Inspector", "Bottom Panel"].map(label => action(windowMenu(), label).checked)).toEqual([true, true, true]);
-        action(windowMenu(), "Inspector").run();
-        action(windowMenu(), "Bottom Panel").run();
-        expect(["Hierarchy", "Inspector", "Bottom Panel"].map(label => action(windowMenu(), label).checked)).toEqual([true, false, false]);
-        action(windowMenu(), "Bottom Panel").run();
-        expect(action(windowMenu(), "Bottom Panel").checked).toBe(true);
+        for (const label of ["Scene", "Game", "Hierarchy", "Inspector", "Data Assets"]) action(windowMenu(), label).run();
         action(windowMenu(), "Reset Layout").run();
-        expect(editor.calls).toEqual(["togglePanel inspector", "togglePanel bottom", "togglePanel bottom", "resetLayout"]);
+        expect(editor.calls).toEqual(["showPanel scene", "showPanel game", "showPanel hierarchy", "showPanel inspector", "showPanel assets", "resetLayout"]);
+        expect(DOCK_PANEL_KINDS.map(panel => editor.registry.get(`window.${panel}`)?.stateAlone().enabled)).toEqual(DOCK_PANEL_KINDS.map(() => true));
+    });
+
+    test("a dock tab's menu closes, maximizes and adds closed panels beside it, after the panel's own entries", () => {
+        const editor = fakeEditor();
+        const tabMenu = (panel: DockPanelId, closed: readonly DockPanelId[], leading: readonly MenuEntry[] = []): MenuItem[] => items(dockTabMenu(editor.commands, panel, closed, leading));
+        expect(labels(tabMenu("console", ["inspector", "history"]))).toEqual(["Close Tab", "Maximize", "-", "Float Tab", "Dock Tab", "-", "Add Tab"]);
+        expect(labels((find(tabMenu("console", ["inspector", "history"]), "Add Tab") as MenuSubmenu).items)).toEqual(["Inspector", "History"]);
+        expect(labels(tabMenu("game", [], [commandEntry(editor.commands.help.keyboardShortcuts)]))).toEqual(["Keyboard Shortcuts", "-", "Close Tab", "Maximize", "-", "Float Tab", "Dock Tab", "-", "Add Tab"]);
+        action(tabMenu("console", []), "Maximize").run();
+        expect(action(tabMenu("console", []), "Maximize").checked).toBe(true);
+        expect(action(tabMenu("project", []), "Maximize").checked).toBe(false);
+        action(tabMenu("console", []), "Close Tab").run();
+        expect([action(tabMenu("console", []), "Close Tab").disabled, action(tabMenu("console", []), "Close Tab").title]).toEqual([true, PANEL_CLOSED_REASON]);
+        action(tabMenu("project", ["console"]), "Add Tab", "Console").run();
+        expect(editor.calls).toEqual(["closePanel console", "addPanelBeside console project"]);
+        expect(action(tabMenu("project", ["console"]), "Add Tab", "Console").title).toBe(PANEL_ALREADY_OPEN_REASON);
+    });
+
+    test("another Scene view is added from a tab's Add Tab menu by its instance id, or from Window > New Scene View", () => {
+        const editor = fakeEditor();
+        const addTab = (find(items(dockTabMenu(editor.commands, "game", ["scene:2"])), "Add Tab") as MenuSubmenu).items;
+        expect(labels(addTab)).toEqual(["Scene"]);
+        action(addTab, "Scene").run();
+        action(menuNamed(menuBarItems(editor), "Window"), "New Scene View").run();
+        expect(editor.calls).toEqual(["addPanelBeside scene:2 game", "openSceneView"]);
+        const closeExtra = action(items(dockTabMenu(editor.commands, "scene:2", [])), "Close Tab");
+        expect(closeExtra.disabled).toBe(false);
+    });
+
+    test("a dock tab floats into its own window and docks back, the Scene and Game views like any other", () => {
+        const editor = fakeEditor();
+        const tabMenu = (panel: DockPanelId): MenuItem[] => items(dockTabMenu(editor.commands, panel, []));
+        const state = (panel: DockPanelId, label: string): [boolean | undefined, string | undefined] => [action(tabMenu(panel), label).disabled, action(tabMenu(panel), label).title];
+        expect(state("console", "Dock Tab")).toEqual([true, PANEL_DOCKED_REASON]);
+        action(tabMenu("console"), "Float Tab").run();
+        expect(state("console", "Float Tab")).toEqual([true, PANEL_HAS_OWN_WINDOW_REASON]);
+        expect(state("console", "Dock Tab")).toEqual([false, undefined]);
+        action(tabMenu("console"), "Dock Tab").run();
+        for (const view of ["scene", "game"] as const) {
+            expect(state(view, "Float Tab")).toEqual([false, undefined]);
+            action(tabMenu(view), "Float Tab").run();
+            expect(state(view, "Float Tab")).toEqual([true, PANEL_HAS_OWN_WINDOW_REASON]);
+            action(tabMenu(view), "Dock Tab").run();
+        }
+        editor.commands.window.closePanel.runWith("history");
+        expect(state("history", "Float Tab")).toEqual([true, PANEL_CLOSED_REASON]);
+        expect(state("history", "Dock Tab")).toEqual([true, PANEL_CLOSED_REASON]);
+        expect(editor.calls).toEqual(["floatPanel console", "dockPanel console", "floatPanel scene", "dockPanel scene", "floatPanel game", "dockPanel game", "closePanel history"]);
     });
 
     test("Preferences… opens before the game connects", () => {
@@ -349,6 +432,18 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.handleRotation.stateAlone().reason).toBe(HANDLE_ROTATION_MOVE_ONLY_REASON);
         editor.workspace.tool = "move";
         expect(editor.commands.tools.handleRotation.stateAlone().enabled).toBe(true);
+    });
+
+    test("Play and Pause unlock the session's audio only when they start the game running", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        editor.workspace.mode = "play";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        editor.workspace.mode = "paused";
+        expect(editor.commands.play.pause.runAlone()).toBe(true);
+        expect(editor.commands.play.play.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["unlockAudio", "setMode play", "setMode paused", "unlockAudio", "setMode play", "setMode edit"]);
     });
 
     test("Snap toggles snapping on and off", () => {
@@ -389,10 +484,9 @@ describe("editor menu bar", () => {
             expect(action(menuNamed(menus, menu), label).disabled).toBe(false);
         }
         action(menuNamed(menus, "Window"), "Console").run();
-        expect(action(menuNamed(menuBarItems(editor), "Window"), "Console").checked).toBe(true);
         expect(action(menuNamed(menus, "Edit"), "Undo History").disabled).toBe(false);
         action(menuNamed(menus, "Edit"), "Undo History").run();
-        expect(action(menuNamed(menuBarItems(editor), "Window"), "History").checked).toBe(true);
+        expect(editor.calls).toEqual(["showPanel console", "showPanel history"]);
     });
 
     test("Close Project works only when the page can return to the start screen", () => {
@@ -413,6 +507,34 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Undo Rename").title).toBe("Undo is not available while the game runs; stop it first");
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Stop").checked).toBe(true);
     });
+
+    test("Preview Tweens needs a tween in the selection while editing, then turns into a checked Stop Preview", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.id, preview.stateAlone().enabled, preview.stateAlone().reason]).toEqual(["tween.preview", false, NO_TWEEN_SELECTED_REASON]);
+        editor.workspace.selectionHasTween = true;
+        expect(preview.runAlone()).toBe(true);
+        editor.workspace.tweenPreviewing = true;
+        editor.workspace.selectionHasTween = false;
+        expect([preview.stateAlone().label, preview.stateAlone().checked, preview.stateAlone().enabled]).toEqual([STOP_TWEEN_PREVIEW_LABEL, true, true]);
+        expect(action(menuNamed(menuBarItems(editor), "Edit"), STOP_TWEEN_PREVIEW_LABEL).checked).toBe(true);
+        expect(boundCommand(editor, key("p", {ctrlKey: true, altKey: true})).runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["toggleTweenPreview", "toggleTweenPreview"]);
+    });
+
+    test("Preview Tweens is unavailable while the game runs or after the world stopped, and says why", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        editor.workspace.selectionHasTween = true;
+        editor.workspace.mode = "play";
+        const preview = editor.commands.play.previewTweens;
+        expect([preview.stateAlone().reason, preview.explainsWhenDisabled()]).toEqual([PREVIEW_WHILE_PLAYING_REASON, true]);
+        editor.workspace.mode = "edit";
+        editor.workspace.worldStoppedError = "boom";
+        expect(preview.stateAlone().enabled).toBe(false);
+        expect(preview.stateAlone().label).toBe(PREVIEW_TWEENS_LABEL);
+    });
 });
 
 describe("editor shortcuts", () => {
@@ -432,6 +554,7 @@ describe("editor shortcuts", () => {
         expect(bound(key("f"))).toBe("edit.frameSelected");
         expect(["q", "w", "e", "r"].map(letter => bound(key(letter)))).toEqual(["tools.hand", "tools.move", "tools.rotate", "tools.scale"]);
         expect(bound(key("P", {ctrlKey: true, shiftKey: true}))).toBe("help.commandPalette");
+        expect(bound(key("p", {ctrlKey: true, altKey: true}))).toBe("tween.preview");
     });
 
     test("a shortcut acts on the current selection", () => {
@@ -513,6 +636,23 @@ describe("editor context menus", () => {
         editor.workspace.openExternally = true;
         action(items(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in Editor").run();
         expect(editor.calls).toEqual(["open game.ts"]);
+    });
+
+    test("a .json file of no other kind offers Import Aseprite Animation, which the palette runs on the Project selection", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const json = items(projectItemMenu(editor.commands, {path: "art/hero.json", kind: "other"}));
+        expect(labels(json)).toEqual(["Open in Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        action(json, "Import Aseprite Animation").run();
+        expect(labels(items(projectItemMenu(editor.commands, {path: "art/hero.spriteanim.json", kind: "spriteAnimation"}))).includes("Import Aseprite Animation")).toBe(false);
+        expect(labels(items(projectItemMenu(editor.commands, {path: "notes.txt", kind: "other"}))).includes("Import Aseprite Animation")).toBe(false);
+        const command = editor.commands.assets.importAseprite;
+        expect(command.stateAlone().reason).toBe(NOTHING_SELECTED_IN_PROJECT_REASON);
+        editor.workspace.projectSelection = ["art/hero.png"];
+        expect(command.stateAlone().reason).toBe(NOT_IMPORTABLE_AS_ASEPRITE_REASON);
+        editor.workspace.projectSelection = ["art/hero.png", "art/walk.json"];
+        expect(command.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["importAsepriteAnimation art/hero.json", "importAsepriteAnimation art/walk.json"]);
     });
 
     test("project item menus act on the whole selection when the clicked item is in it, else on the clicked item", () => {
@@ -736,5 +876,21 @@ describe("scene management commands", () => {
         editor.workspace.mode = "edit";
         action(menu([FIRST]), "Extract image to File…").run();
         expect(editor.calls).toEqual([`extractInlineImage ${FIRST} Sprite.image`]);
+    });
+
+    test("a component menu offers Extract for an inline pattern and Inline for a pattern file, on one entity while editing", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const inlinePattern = {rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]};
+        const first = {typeName: "Sprite", inspectable: true, inferred: false, fields: {image: inlinePattern, mask: {path: "art/mask.pattern.json"}}};
+        const menu = (entities: readonly Entity[]) => items(componentMenu(editor.commands, {entities, typeName: "Sprite", first, resettable: true}));
+        expect(labels(menu([FIRST]))).toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values", "-", "Extract image to File…", "Inline mask Pattern File"]);
+        expect(action(menu([FIRST, SECOND]), "Inline mask Pattern File").title).toBe(INLINE_ONE_ENTITY_REASON);
+        editor.workspace.mode = "play";
+        expect(action(menu([FIRST]), "Inline mask Pattern File").title).toBe(STOP_GAME_REASON);
+        editor.workspace.mode = "edit";
+        action(menu([FIRST]), "Inline mask Pattern File").run();
+        action(menu([FIRST]), "Extract image to File…").run();
+        expect(editor.calls).toEqual([`inlinePatternFile ${FIRST} Sprite.mask`, `extractInlineImage ${FIRST} Sprite.image`]);
     });
 });

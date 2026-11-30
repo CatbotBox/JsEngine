@@ -27,12 +27,13 @@ import {
     webWorkerBundle,
     webWorkerMainFile,
 } from "../projectLayout";
-import {sampleProjectFolders, siteProjectFolders} from "../projectSites";
+import {checkedProjectFolders, siteProjectFolders} from "../projectSites";
 import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
+import {audioClipFormatWarnings} from "./audioClipFormats";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
@@ -114,7 +115,7 @@ const BACKEND_QUERY = "?backend=";
 
 const MIN_GZIP_SAVING_FRACTION = 0.1;
 const MIN_GZIP_BYTES = 64 * KB;
-const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip"]);
+const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip", ".mp3", ".ogg", ".opus"]);
 const GZIP_PART_BYTES = 20 * MB;
 const GZIP_LEVEL_MAX = 9;
 const GZIP_LEVEL_HOST_TRANSIT = 6;
@@ -215,10 +216,15 @@ class WebSiteBuild {
         const folders = this.projects.map(project => project.slug + SITE_PATH_SEPARATOR).join(", ");
         console.log(`${this.options.prod ? "production" : "dev"} build of ${folders}${this.showcase ? " and the landing page" : ""} in ${repoRelative(this.out)}`);
         this.report(built);
+        for (const warning of this.audioClipWarnings(built)) console.warn(`warning: ${warning}`);
         const editorBundles = this.entries.filter(entry => roleOf(entry) === "editor").length;
         console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`
             + (this.options.withEditor ? "" : " (editor page and bundles skipped: --prod without --with-editor)"));
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
+    }
+
+    private audioClipWarnings(built: readonly BuiltProject[]): string[] {
+        return built.flatMap(({project, manifest}) => audioClipFormatWarnings(this.options.target, manifest.files.map(file => posix.join(project.slug, file.path))));
     }
 
     private siteRelative(path: string): string {
@@ -443,8 +449,8 @@ function regenerate(folders: readonly string[]): void {
     for (const folder of folders) reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
 }
 
-export function regenerateSampleProjects(): void {
-    regenerate(sampleProjectFolders());
+export function regenerateCheckedProjects(): void {
+    regenerate(checkedProjectFolders());
 }
 
 export async function buildWebSite(options: WebBuildOptions): Promise<TargetFeatureReport> {

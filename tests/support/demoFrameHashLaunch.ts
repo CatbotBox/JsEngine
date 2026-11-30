@@ -3,12 +3,12 @@ import type {CellPresenter} from "../../src/backends/cells";
 import type {PixelPresenter} from "../../src/backends/pixels";
 import {joinPath, normalizePath} from "../../src/engine/platform";
 import type {FileSource, FileStat} from "../../src/engine/platform";
-import {SWARM_CONFIG_FILE} from "../../demo/swarm/config";
-import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/modelCatalog";
-import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./demoProjects";
+import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/config";
+import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
+import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
 
-export type HashedDemo = "swarm" | "2d" | "3d";
+export type HashedDemo = "swarm" | "2d" | "3d" | "widgets";
 export type HashedBackend = "cells" | "pixels";
 
 export type HashedOutput =
@@ -22,14 +22,15 @@ export interface DemoFrameHashLaunch {
 }
 
 export const SWARM_FRAME_HASH_SEED = 20261116;
-export const DEMO_3D_FRAME_HASH_MODEL_PREFABS: readonly string[] = ["prefabs/models/cube.prefab.json", "prefabs/models/blender_monkey.prefab.json"];
+export const DEMO_3D_FRAME_HASH_SEED = 20261128;
+export const DEMO_3D_FRAME_HASH_MODEL_PREFABS: readonly string[] = ["prefabs/cube.prefab.json", "prefabs/blender_monkey.prefab.json"];
 
 interface ModelEntryJson {
     readonly prefab?: {readonly path?: unknown} | null;
 }
 
 interface Demo3dConfigDocumentJson {
-    readonly fields: {models: ModelEntryJson[]};
+    readonly fields: {models: ModelEntryJson[], randomSeed: number | null};
 }
 
 interface SwarmConfigDocumentJson {
@@ -40,7 +41,7 @@ type TextOverlay = (text: string) => string;
 
 const DEMO_3D_CONFIG_SITE_PATH = normalizePath(joinPath(DEMO_3D_PROJECT.directory, DEMO_3D_CONFIG_FILE));
 const SWARM_CONFIG_SITE_PATH = normalizePath(joinPath(SWARM_PROJECT.directory, SWARM_CONFIG_FILE));
-const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT};
+const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT};
 
 function frameHashDemo3dConfigText(text: string): string {
     const document = JSON.parse(text) as Demo3dConfigDocumentJson;
@@ -50,6 +51,7 @@ function frameHashDemo3dConfigText(text: string): string {
         if (entry === undefined) throw new Error(`${DEMO_3D_CONFIG_SITE_PATH} lists no ${path}, which the 3D frame hash script spawns`);
         return entry;
     });
+    document.fields.randomSeed = DEMO_3D_FRAME_HASH_SEED;
     return JSON.stringify(document);
 }
 
@@ -95,6 +97,7 @@ export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSou
         case "swarm":
             return seededSwarmFiles(files, SWARM_FRAME_HASH_SEED);
         case "2d":
+        case "widgets":
             return files;
         case "3d":
             return new OverlaidFileSource(files, new Map([[DEMO_3D_CONFIG_SITE_PATH, frameHashDemo3dConfigText]]));

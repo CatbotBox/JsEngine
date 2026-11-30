@@ -15,12 +15,12 @@ import {
     serializeWorld,
 } from "../src/engine/scene";
 import type {SceneDocument, SerializedScene} from "../src/engine/scene";
-import {CELLS_HUD_TEXT_PASSES, installCellsBackend, registerCellsComponentSchemas} from "../src/backends/cells";
-import {CELLS_HUD_SPRITE_PASSES, CELLS_SPRITE_PASSES} from "../src/backends/cells/2d";
+import {CELLS_UI_PASSES, installCellsBackend, registerCellsComponentSchemas} from "../src/backends/cells";
+import {CELLS_SPRITE_PASSES} from "../src/backends/cells/2d";
 import {
     installPixelsBackend,
     MemoryPixelPresenter,
-    PIXELS_HUD_TEXT_PASSES,
+    PIXELS_UI_PASSES,
     RGBA_BYTES_PER_PIXEL,
     registerPixelsComponentSchemas,
 } from "../src/backends/pixels";
@@ -40,6 +40,9 @@ const MIN_CROSS_CELLS = 10;
 const PIXELS: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const BACKGROUND_RGB = 0x000000;
 const MIN_SCENE_PIXEL_DIVISOR = 50;
+const SPAWNED_MODELS = 2;
+const GROUND_MESHES = 1;
+const SAVED_3D_MESHES = SPAWNED_MODELS + GROUND_MESHES;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -110,7 +113,7 @@ async function runDemo2dOnCells(): Promise<void> {
     const output = new MemoryTerminal(CELLS);
     const screen = new TerminalScreen(CELLS.columns, CELLS.rows);
     const loaded = new DebugWorld({platform});
-    installCellsBackend(loaded, new AnsiCellPresenter(output), [...CELLS_SPRITE_PASSES, ...CELLS_HUD_SPRITE_PASSES, ...CELLS_HUD_TEXT_PASSES]);
+    installCellsBackend(loaded, new AnsiCellPresenter(output), [...CELLS_SPRITE_PASSES, ...CELLS_UI_PASSES]);
     const result = deserializeInto(loaded, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: platformSceneAssetLoader(platform)});
     expect(result.report.droppedComponents.length === 0 && result.report.danglingEntityRefs.length === 0, "loading reported nothing dropped or dangling");
     expect(sameDocument(serializeWorld(loaded, registry).document, saved.document), "the loaded world serializes to the same document");
@@ -126,7 +129,7 @@ async function runDemo2dOnCells(): Promise<void> {
     const crossCells = screen.count("▀");
     expect(crossCells >= MIN_CROSS_CELLS, `the crosses are visible after loading (${crossCells} half-block cells)`);
     const text = Ansi.strip(output.text());
-    expect(text.includes("FPS:") && text.includes("Entities:"), "the saved HUD labels rendered");
+    expect(text.includes("FPS:") && text.includes("Fading pixels:"), "the saved HUD labels rendered");
     expect(sameDocument(serializeWorld(loaded, registry).document, saved.document), "ticking the loaded world changed no saved data");
 }
 
@@ -152,19 +155,19 @@ async function runDemo3dOnPixels(): Promise<void> {
     const saved = serializeWorld(playing, registry);
     const meshRecords = saved.document.entities.filter(record => record.components.RenderMesh !== undefined);
     log(`saved ${saved.document.entities.length} entities (${meshRecords.length} meshes); skipped types: ${describeSkipped(saved)}`);
-    expect(meshRecords.length === 2, "both spawned models were saved");
+    expect(meshRecords.length === SAVED_3D_MESHES, "the ground and both spawned models were saved");
     expect(meshRecords.every(record => JSON.stringify(record.components.RenderMesh.mesh).includes(".obj")), "meshes were saved by path");
     expect(saved.report.unsavedAssets.length === 0, "the 3D scene has no unsaved assets");
 
     const presenter = new MemoryPixelPresenter(PIXELS);
     const loaded = new DebugWorld({platform});
-    installPixelsBackend(loaded, presenter, [...PIXELS_MESH_PASSES, ...PIXELS_HUD_TEXT_PASSES]);
+    installPixelsBackend(loaded, presenter, [...PIXELS_MESH_PASSES, ...PIXELS_UI_PASSES]);
     const projectAssets = platformSceneAssetLoader({files: directoryFileSource(platform.files, DEMO_3D_PROJECT.directory), inflate: platform.inflate});
     const result = deserializeInto(loaded, registry, parseSceneDocument(JSON.stringify(saved.document)), {assets: projectAssets});
     expect(result.report.droppedComponents.length === 0 && result.report.danglingEntityRefs.length === 0, "loading reported nothing dropped or dangling");
     expect(sameDocument(serializeWorld(loaded, registry).document, saved.document), "the loaded world serializes to the same document");
     const loadedMeshes = result.entities.filter(entity => loaded.entityManager.hasComponent(entity, RenderMesh));
-    expect(loadedMeshes.length === 2, "both meshes were loaded");
+    expect(loadedMeshes.length === SAVED_3D_MESHES, "the ground and both model meshes were loaded");
 
     const stats = loaded.resources.tryGet(MeshRenderStats);
     let maxTriangles = 0;

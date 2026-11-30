@@ -8,11 +8,23 @@
     },
     {
       "type": "SwarmConfig",
-      "path": "assets/swarm.config.asset.json"
+      "path": "assets/config.asset.json"
     },
     {
       "type": "SwarmState",
-      "path": "assets/swarm.state.asset.json"
+      "path": "assets/state.asset.json"
+    },
+    {
+      "type": "UiTheme",
+      "path": "assets/uiTheme.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
+    },
+    {
+      "type": "AudioMixer",
+      "path": "assets/audio.asset.json"
     }
   ],
   "schemas": {
