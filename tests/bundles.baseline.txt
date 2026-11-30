@@ -272,7 +272,7 @@ demo/2d web all bootstrap: 10 modules, 4866 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells page: 21 modules, 32205 bytes minified
+demo/2d web cells page: 22 modules, 35553 bytes minified
   demo/2d/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -291,6 +291,7 @@ demo/2d web cells page: 21 modules, 32205 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -552,7 +553,7 @@ demo/2d web cells worker: 257 modules, 298957 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels page: 19 modules, 24325 bytes minified
+demo/2d web pixels page: 20 modules, 27667 bytes minified
   demo/2d/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -568,6 +569,7 @@ demo/2d web pixels page: 19 modules, 24325 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
@@ -832,7 +834,7 @@ demo/2d web pixels worker: 259 modules, 298678 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu page: 19 modules, 23838 bytes minified
+demo/2d web gpu page: 20 modules, 27181 bytes minified
   demo/2d/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -847,6 +849,7 @@ demo/2d web gpu page: 19 modules, 23838 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/worldPage.ts
@@ -3219,7 +3222,7 @@ demo/swarm web all bootstrap: 10 modules, 4875 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells page: 28 modules, 42002 bytes minified
+demo/swarm web cells page: 29 modules, 45346 bytes minified
   demo/swarm/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -3242,6 +3245,7 @@ demo/swarm web cells page: 28 modules, 42002 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
@@ -3701,7 +3705,7 @@ demo/swarm web cells worker: 452 modules, 497152 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels page: 26 modules, 34112 bytes minified
+demo/swarm web pixels page: 27 modules, 37456 bytes minified
   demo/swarm/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -3721,6 +3725,7 @@ demo/swarm web pixels page: 26 modules, 34112 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/webAudioPageFeature.ts
@@ -4184,7 +4189,7 @@ demo/swarm web pixels worker: 455 modules, 497446 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu page: 26 modules, 33626 bytes minified
+demo/swarm web gpu page: 27 modules, 36970 bytes minified
   demo/swarm/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -4203,6 +4208,7 @@ demo/swarm web gpu page: 26 modules, 33626 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadInput.ts
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts

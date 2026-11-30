@@ -6,6 +6,10 @@ import type {InputEvent} from "../../engine/input/inputEvent";
 import type {DomListenerOptions} from "./domInput";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GAMEPAD_PAGE_FEATURE, installGamepadInput} from "./gamepadInput";
 import type {GamepadInputTarget, GamepadPageDocument, GamepadSource, GamepadWindow} from "./gamepadInput";
+import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
+import {connectWorldWorker} from "./worldWorkerPage";
+import type {CellWorldDisplay, PageTransferable, WorldWorker} from "./worldWorkerPage";
+import type {CellSurfaceSize, PageToWorldMessage} from "./worldWorkerProtocol";
 
 const STANDARD_BUTTON_COUNT = 17;
 const STANDARD_AXIS_COUNT = 4;
@@ -511,18 +515,65 @@ class FakeContainer extends FakeTarget {
     }
 }
 
+class FakeWorldWorker implements WorldWorker {
+    public readonly posted: PageToWorldMessage[] = [];
+
+    public postMessage(message: PageToWorldMessage, _transfer: PageTransferable[]): void {
+        this.posted.push(message);
+    }
+
+    public addEventListener(_type: string, _listener: (event: never) => void): void {}
+
+    public terminate(): void {}
+
+    public inputEvents(): InputEvent[] {
+        const events = this.posted.flatMap(message => message.type === "inputEvents" ? message.events : []);
+        const invalid = events.filter(event => !isInputEvent(event));
+        if (invalid.length > 0) throw new Error(`invalid input events ${JSON.stringify(invalid)}`);
+        return events;
+    }
+}
+
+const PAGE_SURFACE: CellSurfaceSize = {kind: "cells", columns: 80, rows: 24};
+const PAGE_NAME = "the pad demo";
+const STICK_DEFLECTION = 0.75;
+
+const PAGE_DISPLAY: CellWorldDisplay = {
+    surfaceSize: () => PAGE_SURFACE,
+    onResize: () => () => {},
+    showStatus: () => {},
+    hideStatus: () => {},
+    showError: () => {},
+    presentCells: () => {},
+};
+
+function connectedPageContext(container: FakeContainer): {readonly context: PageHostContext, readonly worker: FakeWorldWorker} {
+    const worker = new FakeWorldWorker();
+    const page = connectWorldWorker(PAGE_DISPLAY, worker, {name: PAGE_NAME});
+    return {context: {container: container as unknown as HTMLElement, page}, worker};
+}
+
+function focusedContainer(gamepadWindow: FakeWindow): FakeContainer {
+    const focusedChild = {};
+    const container = new FakeContainer({defaultView: gamepadWindow, activeElement: focusedChild});
+    container.descendants.add(focusedChild);
+    return container;
+}
+
+async function flushedPageInput(): Promise<void> {
+    await Promise.resolve();
+}
+
 describe("GAMEPAD_PAGE_FEATURE", () => {
-    test("install polls the container's window into the page input when the container holds focus, and its result uninstalls", () => {
+    test("install polls the container's window into the page input when the container holds focus, and its result uninstalls", async () => {
         const gamepadWindow = new FakeWindow();
-        const focusedChild = {};
-        const document = {defaultView: gamepadWindow, activeElement: focusedChild};
-        const container = new FakeContainer(document);
-        container.descendants.add(focusedChild);
-        const events: InputEvent[] = [];
-        const uninstall = GAMEPAD_PAGE_FEATURE.install({container, page: {input: validatingSink(events)}});
+        const container = focusedContainer(gamepadWindow);
+        const {context, worker} = connectedPageContext(container);
+        const uninstall = GAMEPAD_PAGE_FEATURE.install(context);
         gamepadWindow.gamepads = [fakePad()];
         gamepadWindow.runTimers();
-        expect(events).toEqual([{type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true}]);
+        await flushedPageInput();
+        expect(worker.inputEvents()).toEqual([{type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true}]);
         const pending = gamepadWindow.pendingTimers();
         uninstall();
         expect(gamepadWindow.cancelled).toEqual(pending);
@@ -532,9 +583,30 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
     test("install waits for focus when the document's active element is outside the container", () => {
         const gamepadWindow = new FakeWindow();
         const container = new FakeContainer({defaultView: gamepadWindow, activeElement: {}});
-        GAMEPAD_PAGE_FEATURE.install({container, page: {input: validatingSink([])}});
+        GAMEPAD_PAGE_FEATURE.install(connectedPageContext(container).context);
         expect(gamepadWindow.pendingTimers()).toEqual([]);
         container.dispatch("focusin", {});
         expect(gamepadWindow.pendingTimers().length).toBe(1);
+    });
+
+    test("installed as a page host feature, a polled pad's pressed button and deflected stick reach the world worker as one input batch", async () => {
+        const gamepadWindow = new FakeWindow();
+        const {context, worker} = connectedPageContext(focusedContainer(gamepadWindow));
+        const features: readonly PageHostFeature[] = [GAMEPAD_PAGE_FEATURE];
+        const uninstalls = features.map(feature => feature.install(context));
+        const pad = fakePad();
+        press(pad, GamepadButton.South);
+        pad.axes[GamepadAxis.LeftX] = STICK_DEFLECTION;
+        gamepadWindow.gamepads = [pad];
+        gamepadWindow.runTimers();
+        await flushedPageInput();
+        expect(worker.posted.filter(message => message.type === "inputEvents").length).toBe(1);
+        expect(worker.inputEvents()).toEqual([
+            {type: "gamepadConnected", pad: FIRST_PAD, id: PAD_ID, standardMapping: true},
+            {type: "gamepadButton", pad: FIRST_PAD, button: GamepadButton.South, pressed: true, value: 1},
+            {type: "gamepadAxis", pad: FIRST_PAD, axis: GamepadAxis.LeftX, value: STICK_DEFLECTION},
+        ]);
+        for (const uninstall of uninstalls) uninstall();
+        expect(gamepadWindow.pendingTimers()).toEqual([]);
     });
 });
