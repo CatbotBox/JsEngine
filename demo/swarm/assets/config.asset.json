@@ -29,7 +29,9 @@
     "bomb": {
       "startBombs": 2,
       "radiusUnits": 18,
-      "sparkCount": 240,
+      "shockwave": {
+        "path": "prefabs/shockwave.prefab.json"
+      },
       "earnedEveryWaves": 2,
       "maxBombs": 3
     },
@@ -207,6 +209,16 @@
       "gameOver": {
         "path": "sounds/gameOver.wav"
       }
+    },
+    "bombRumble": {
+      "durationMs": 350,
+      "strongMagnitude": 1,
+      "weakMagnitude": 0.5
+    },
+    "shipHitRumble": {
+      "durationMs": 200,
+      "strongMagnitude": 0.6,
+      "weakMagnitude": 1
     }
   }
 }

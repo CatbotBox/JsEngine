@@ -207,6 +207,7 @@ export class EditorWorkspace implements UndoContext {
     private unsubscribeEvents: () => void = () => undefined;
     private lastError: {readonly text: string, readonly timeMs: number} | undefined;
     private schemasRequested = false;
+    private loadedSchemasKey: string | undefined;
     private entityPick: EntityPick | undefined;
     private dialogDocumentOf: () => Document = () => this.document;
 
@@ -382,6 +383,7 @@ export class EditorWorkspace implements UndoContext {
         this.emit("selection");
         this.emit("state");
         this.emit("gameCamera");
+        this.loadedSchemasKey = undefined;
         await this.loadSchemas();
         this.refresh.setMode(this.mode);
         this.refresh.start();
@@ -391,6 +393,9 @@ export class EditorWorkspace implements UndoContext {
     public async loadSchemas(): Promise<void> {
         try {
             const [described, {assetTypes}] = await Promise.all([this.request({op: "describeSchemas"}), this.request({op: "describeAssetTypes"})]);
+            const key = JSON.stringify([described, assetTypes]);
+            if (key === this.loadedSchemasKey) return;
+            this.loadedSchemasKey = key;
             this.schemas = new Map(described.components.map(schema => [schema.typeName, schema]));
             this.resourceSchemas = new Map(described.resources.map(schema => [schema.typeName, schema]));
             this.assetTypes = new Map(assetTypes.map(type => [type.name, type]));

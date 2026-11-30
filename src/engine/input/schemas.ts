@@ -5,13 +5,14 @@ import type {ResourceSchema, StructFieldType} from "../scene/fieldSchema";
 import {GAMEPAD_AXIS_FIELD_TYPE, GAMEPAD_BUTTON_FIELD_TYPE, INPUT_MAP_SCHEMA} from "../scene/inputMapSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
-import {GamepadSettings} from "./gamepadSettings";
+import {GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 
 const FRACTION: NumberFieldBuildOptions = {min: 0, max: 1};
 const SHORTEST_STICK_REPEAT_INTERVAL_MS = 1;
 const STICK_REPEAT_DELAY: NumberFieldBuildOptions = {min: 0};
 const STICK_REPEAT_INTERVAL: NumberFieldBuildOptions = {min: SHORTEST_STICK_REPEAT_INTERVAL_MS};
+const POLL_INTERVAL: NumberFieldBuildOptions = {min: MIN_GAMEPAD_POLL_INTERVAL_MS};
 const FIRST_RAW_INDEX = 0;
 
 const GAMEPAD_LAYOUTS_RESOURCE_NAME = "GamepadLayouts";
@@ -27,6 +28,7 @@ export const GAMEPAD_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(GamepadSettings, "GamepadSettings").number("stickDeadzone", FRACTION).number("triggerDeadzone", FRACTION)
         .number("stickRepeatDelayMs", STICK_REPEAT_DELAY).number("stickRepeatIntervalMs", STICK_REPEAT_INTERVAL)
+        .number("pollIntervalMs", POLL_INTERVAL)
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build(),
 };
 

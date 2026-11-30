@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {Bullet, Enemy, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
+import {BombShockwave, Bullet, Enemy, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf} from "./simulation";
@@ -31,6 +31,7 @@ export class SwarmGameFlowSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
     private _bullets = this.createEntityQuery([Bullet]);
     private _sparks = this.createEntityQuery([Spark]);
+    private _shockwaves = this.createEntityQuery([BombShockwave]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: SwarmActions;
@@ -94,6 +95,7 @@ export class SwarmGameFlowSystem extends System {
         buffer.destroyQuery(this._enemies);
         buffer.destroyQuery(this._bullets);
         buffer.destroyQuery(this._sparks);
+        buffer.destroyQuery(this._shockwaves);
         state.phase = SwarmPhase.Starting;
     }
 }

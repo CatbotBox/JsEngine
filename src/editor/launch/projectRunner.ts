@@ -11,6 +11,7 @@ import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {BundleStackMapper} from "../page/stackMapper";
 import {gameTargetLabelText} from "./gameTargets";
+import type {SessionGamepadRoute} from "./editorGamepads";
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
@@ -42,6 +43,7 @@ export interface ProjectRunnerOptions {
     readonly search: string;
     readonly onReady: () => void;
     readonly onStopped: () => void;
+    readonly gamepads?: SessionGamepadRoute;
 }
 
 const VISIBLE: SessionVisibility = {visible: true};
@@ -232,6 +234,7 @@ export class ProjectRunner {
                 this.stopped = true;
                 this.options.onStopped();
             },
+            ...(this.options.gamepads === undefined ? {} : {gamepads: this.options.gamepads}),
         });
         return session;
     }

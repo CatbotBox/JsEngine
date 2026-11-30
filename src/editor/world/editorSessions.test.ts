@@ -363,6 +363,7 @@ describe("editor snapshots", () => {
             {typeName: "GamepadSettings", category: "Settings", fields: [
                 {key: "stickDeadzone", kind: "number", options: {min: 0, max: 1}}, {key: "triggerDeadzone", kind: "number", options: {min: 0, max: 1}},
                 {key: "stickRepeatDelayMs", kind: "number", options: {min: 0}}, {key: "stickRepeatIntervalMs", kind: "number", options: {min: 1}},
+                {key: "pollIntervalMs", kind: "number", options: {min: 4}},
             ]},
             {typeName: "ActiveScene", category: "Scene", fields:[{key: "sceneId", kind: "integer"}, {key: "path", kind: "string", nullable: true}]},
             {typeName: "Scoreboard", fields: [{key: "wave", kind: "integer"}]},

@@ -25,6 +25,7 @@ import {readPrebuiltProjectCode} from "../project/prebuiltProjectCode";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
 import {SAMPLE_PROJECTS} from "../project/sampleProjects";
 import type {ServerEventStream} from "../project/serverEvents";
+import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
@@ -326,6 +327,7 @@ class EditorStart {
             shell.notice("warn", notice);
         }
         showGameTarget(initialTarget);
+        const gamepads = new EditorGamepads(() => shell.viewport.ownerDocument.defaultView ?? window);
         const runner = new ProjectRunner({
             shell,
             gameTarget: initialTarget,
@@ -341,11 +343,11 @@ class EditorStart {
             search: location.search,
             onReady: () => setPageState("ready"),
             onStopped: () => setPageState("stopped"),
+            gamepads,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
-        installGamepadInput(shell.viewport, {
+        gamepads.install(shell.viewport, {
             sink: runner.input,
-            windowOf: () => shell.viewport.ownerDocument.defaultView ?? window,
             focused: shell.viewport.contains(shell.viewport.ownerDocument.activeElement),
         });
         shell.watchSceneViews(runner.sceneViews);

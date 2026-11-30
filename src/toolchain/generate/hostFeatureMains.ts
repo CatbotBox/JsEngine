@@ -25,6 +25,7 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "gamepad",
         systemList: GAMEPAD_SYSTEMS,
         page: {entryPoint: "hosts/web/gamepad", name: "GAMEPAD_PAGE_FEATURE"},
+        worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
         name: "network",

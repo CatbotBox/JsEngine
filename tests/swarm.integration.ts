@@ -6,8 +6,11 @@ import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatfo
 import {MemoryHostCommandPlayer} from "../src/engine/testing/memoryHostCommandPlayer";
 import {HostCommandReader, HostCommands} from "../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../src/engine/audio";
-import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
+import {ANY_PAD, GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../src/engine/input/gamepadSettings";
+import {GAMEPAD_CHANNEL_NAME} from "../src/engine/input/gamepadCommands";
+import {readGamepadCommand} from "../src/engine/input/gamepadCommandDecoding";
+import type {GamepadCommand} from "../src/engine/input/gamepadCommandDecoding";
 import {Velocity} from "../src/engine/motion";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
@@ -19,9 +22,10 @@ import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalScreen} from "./support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProjects";
-import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
+import {BombShockwave, Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
 import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 import {SwarmConfig} from "../demo/swarm/scripts/config";
+import type {RumbleConfig} from "../demo/swarm/scripts/config";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../demo/swarm/scripts/sounds";
 import {PrefabSpawner} from "../src/engine/scene";
 import {Sprite} from "../src/engine/rendering/2d";
@@ -38,6 +42,7 @@ const RESTART_FRAMES = 2;
 const MAX_WAIT_FRAMES = 90 * FRAMES_PER_SECOND;
 const SAFE_LIVES = 99;
 const LAST_LIFE = 1;
+const SECOND_TO_LAST_LIFE = LAST_LIFE + 1;
 const ALIGN_TOLERANCE_UNITS = 1;
 const MIN_BOMB_TARGETS = 3;
 const SECOND_WAVE = 2;
@@ -80,6 +85,7 @@ const NO_PLAYS = 0;
 const ONE_PLAY = 1;
 const FIRST_WAVE_START_PLAYS = 1;
 const SECOND_WAVE_START_PLAYS = 2;
+const NO_GAMEPAD_COMMANDS = 0;
 
 type SoundFile = typeof SOUND_FILES[number];
 type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
@@ -114,7 +120,13 @@ function expect(condition: boolean, label: string) {
 
 const errors: string[] = [];
 const errorRecorder: Console = Object.create(originalConsole);
+const GAMEPAD_CHANNEL_WARNING = `"${GAMEPAD_CHANNEL_NAME}" host commands`;
 errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
+const gamepadChannelWarnings: string[] = [];
+errorRecorder.warn = (...data: unknown[]) => {
+    const text = data.map(String).join(" ");
+    if (text.includes(GAMEPAD_CHANNEL_WARNING)) gamepadChannelWarnings.push(text);
+};
 consoleOverride.addConsoleEventListener(errorRecorder);
 
 function octantOf(dx: number, dy: number): number {
@@ -134,12 +146,25 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
     return true;
 }
 
-class SwarmAudioLog {
+function rumbleOf(config: RumbleConfig): GamepadCommand {
+    return {kind: "rumble", pad: ANY_PAD, durationMs: config.durationMs, strongMagnitude: config.strongMagnitude, weakMagnitude: config.weakMagnitude};
+}
+
+function describeCommands(commands: readonly GamepadCommand[]): string {
+    return JSON.stringify(commands);
+}
+
+function areOnly(commands: readonly GamepadCommand[], expected: GamepadCommand): boolean {
+    return commands.length === 1 && JSON.stringify(commands[0]) === JSON.stringify(expected);
+}
+
+class SwarmHostCommandLog {
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly fileBytes = new Map<SoundFile, Uint8Array>(SOUND_FILES.map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
     private readonly clipFiles = new Map<number, ClipFile>();
     private readonly plays: PlayedClip[] = [];
+    private readonly gamepadCommands: GamepadCommand[] = [];
     private readonly stoppedVoices = new Set<number>();
     private readonly mostPlaysInOneFrame = new Map<number, number>();
 
@@ -152,6 +177,7 @@ class SwarmAudioLog {
             const playsThisFrame = new Map<number, number>();
             this.reader.reset(batch);
             while (this.reader.next()) {
+                if (this.reader.channel === GAMEPAD_CHANNEL_NAME) this.gamepadCommands.push(readGamepadCommand(this.reader));
                 if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
                 const command = readAudioCommand(this.reader);
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
@@ -164,6 +190,14 @@ class SwarmAudioLog {
             for (const [clip, count] of playsThisFrame) this.mostPlaysInOneFrame.set(clip, Math.max(count, this.mostPlaysInOneFrame.get(clip) ?? NO_PLAYS));
         }
         this.player.clear();
+    }
+
+    public gamepadCommandCount(): number {
+        return this.gamepadCommands.length;
+    }
+
+    public gamepadCommandsSince(count: number): GamepadCommand[] {
+        return this.gamepadCommands.slice(count);
     }
 
     public playCount(): number {
@@ -201,6 +235,7 @@ function swarmQueries(world: DebugWorld) {
         bullets: new EntityQuery(world, [Bullet]),
         bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
         sparks: new EntityQuery(world, [Spark]),
+        shockwaves: new EntityQuery(world, [BombShockwave]),
     };
 }
 
@@ -287,6 +322,10 @@ class SwarmDriver {
         return this.queries.sparks.enabledEntityCount();
     }
 
+    public shockwaveCount(): number {
+        return this.queries.shockwaves.enabledEntityCount();
+    }
+
     public enemyOffsets(): EnemyOffset[] {
         const shipX = this.state.shipX, shipY = this.state.shipY;
         const offsets: EnemyOffset[] = [];
@@ -360,7 +399,7 @@ async function runOnCells(): Promise<void> {
     const world = new App({platform}).createDebugWorld();
     const presenter = new AnsiCellPresenter(terminal);
     await startCellsDemo(world, presenter, SWARM_PROJECT);
-    const audio = new SwarmAudioLog();
+    const audio = new SwarmHostCommandLog();
     audio.install(world);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
@@ -440,7 +479,7 @@ async function runOnCells(): Promise<void> {
     expect(state.bombs === bombsBefore - 1, `the bomb used a charge (${bombsBefore} -> ${state.bombs})`);
     expect(driver.enemiesWithin(bombRadiusUnits) === 0 && state.kills >= killsBefore + near,
         `the bomb cleared every enemy within its radius (${state.kills - killsBefore} killed)`);
-    expect(driver.sparkCount() > 0, `the bomb burst into fading sparks (${driver.sparkCount()})`);
+    expect(driver.shockwaveCount() === 1, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
 
     state.lives = LAST_LIFE;
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
@@ -454,8 +493,8 @@ async function runOnCells(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, `R restarts (${state.phase})`);
     expect(state.score === 0 && state.kills === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the restarted game has fresh state");
-    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0,
-        "restarting cleared every enemy, bullet and spark");
+    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0,
+        "restarting cleared every enemy, bullet, spark and shockwave");
     const musicAfterRestart = audio.playsOf("music.wav");
     expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
     const loaded = audio.loadedFiles();
@@ -489,6 +528,9 @@ async function runOnCells(): Promise<void> {
     driver.tap(Key.Escape);
     driver.step();
     expect(platform.quitCount === 1, "Esc stops the world and quits the platform");
+    expect(audio.gamepadCommandCount() === NO_GAMEPAD_COMMANDS,
+        `the keyboard-only run, which lost lives and dropped a bomb, records no gamepad command (${describeCommands(audio.gamepadCommandsSince(NO_GAMEPAD_COMMANDS))})`);
+    expect(gamepadChannelWarnings.length === 0, `the keyboard-only run logs no gamepad host command warning (${gamepadChannelWarnings.length})`);
 }
 
 async function runWithPad(): Promise<void> {
@@ -496,10 +538,16 @@ async function runWithPad(): Promise<void> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE);
     const world = new App({platform: projectPlatform()}).createDebugWorld();
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
-    const driver = new SwarmDriver(world, () => terminal.clear());
+    const hostCommands = new SwarmHostCommandLog();
+    hostCommands.install(world);
+    const driver = new SwarmDriver(world, () => {
+        terminal.clear();
+        hostCommands.drain();
+    });
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
     const startLives = config.ship.startLives, startBombs = config.bomb.startBombs;
+    const bombRumble = rumbleOf(config.bombRumble), shipHitRumble = rumbleOf(config.shipHitRumble);
 
     driver.step(SETTLE_FRAMES);
     driver.connectPad();
@@ -529,13 +577,24 @@ async function runWithPad(): Promise<void> {
     driver.tiltStick(GamepadAxis.RightY, STICK_AT_REST);
 
     const bombsBefore = state.bombs;
+    const commandsBeforeBomb = hostCommands.gamepadCommandCount();
     driver.tapPad(GamepadButton.South);
     driver.step();
     expect(state.bombs === bombsBefore - 1, `South drops a bomb (${bombsBefore} -> ${state.bombs})`);
+    const bombCommands = hostCommands.gamepadCommandsSince(commandsBeforeBomb);
+    expect(areOnly(bombCommands, bombRumble), `the bomb records one rumble with the bomb values (${describeCommands(bombCommands)})`);
 
-    state.lives = LAST_LIFE;
+    state.lives = SECOND_TO_LAST_LIFE;
+    const commandsBeforeHit = hostCommands.gamepadCommandCount();
+    const hit = driver.runUntil(() => state.lives === LAST_LIFE, () => driver.hold(NO_KEYS));
+    const hitCommands = hostCommands.gamepadCommandsSince(commandsBeforeHit);
+    expect(hit && areOnly(hitCommands, shipHitRumble), `losing a life records one rumble with the hit values (${describeCommands(hitCommands)})`);
+
+    const commandsBeforeLastHit = hostCommands.gamepadCommandCount();
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
     expect(over, "losing the last life ends the padded game");
+    const lastHitCommands = hostCommands.gamepadCommandsSince(commandsBeforeLastHit);
+    expect(areOnly(lastHitCommands, shipHitRumble), `losing the last life records one rumble with the hit values (${describeCommands(lastHitCommands)})`);
     driver.tapPad(GamepadButton.Start);
     driver.step(RESTART_FRAMES);
     expect(state.phase === SwarmPhase.Playing, `Start after game over restarts (${state.phase})`);
@@ -560,7 +619,7 @@ async function runOnPixels(): Promise<void> {
     const platform = projectPlatform();
     const world = new App({platform}).createDebugWorld();
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
-    const audio = new SwarmAudioLog();
+    const audio = new SwarmHostCommandLog();
     audio.install(world);
     const driver = new SwarmDriver(world, () => {
         presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
@@ -596,6 +655,7 @@ async function main(): Promise<void> {
     await runWithPad();
     await runOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);
 
     if (failures > 0) {

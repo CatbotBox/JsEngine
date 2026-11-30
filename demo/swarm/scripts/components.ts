@@ -32,6 +32,10 @@ export class Spark extends Component {
     public static readonly category = SWARM_CATEGORY;
 }
 
+export class BombShockwave extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
 export class SwarmHud extends Component {
     public static readonly category = SWARM_CATEGORY;
 

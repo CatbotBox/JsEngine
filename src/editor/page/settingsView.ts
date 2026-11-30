@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorMode, EditorResourceDescription, EditorResourceDetails, EditorSettingsEntity, SetFieldResult} from "../editorProtocol";
 import {isHiddenResource} from "./componentVisibility";
-import {createButton, createElement} from "./dom";
+import {createButton, createElement, isFocusWithin} from "./dom";
 import {CoalescedRefresh, ENTITY_LIST_POLL_INTERVAL_MS, SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS} from "./editorRefresh";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
@@ -112,6 +112,7 @@ export class SettingsView {
     private timer: IntervalHandle | undefined;
     private shownMode: EditorMode | undefined;
     private editGeneration = 0;
+    private schemasStale = false;
 
     public constructor(container: HTMLElement, private readonly workspace: EditorWorkspace, rotations: RotationEulerCache) {
         const document = container.ownerDocument;
@@ -142,8 +143,7 @@ export class SettingsView {
             for (const view of this.resourceViews.values()) view.showEntityChoices();
         });
         workspace.on("schemas", () => {
-            this.resourceViews = new Map();
-            this.resourceList.replaceChildren();
+            this.schemasStale = true;
             this.refresher.trigger();
         });
         this.stateChanged();
@@ -233,6 +233,11 @@ export class SettingsView {
     }
 
     private showResources(details: readonly EditorResourceDetails[]): void {
+        if (this.schemasStale && !isFocusWithin(this.resourceList)) {
+            this.resourceViews = new Map();
+            this.resourceList.replaceChildren();
+            this.schemasStale = false;
+        }
         const present = new Set(details.map(entry => entry.typeName));
         for (const [typeName, view] of this.resourceViews) {
             if (present.has(typeName)) continue;

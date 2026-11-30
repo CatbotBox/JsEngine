@@ -1,13 +1,13 @@
 swarm/cells title ticks=13 frames=5 sha1=c8005f53c323c67b6ffce398f01361a2f7d25a05
 swarm/cells start ticks=2 frames=2 sha1=4dab05b2f07a6650086ac3c670dc1af89bd2a12d
 swarm/cells intermission ticks=120 frames=49 sha1=0f1669256e9f169726f6753c0500710c4e4b1d6a
-swarm/cells wave ticks=840 frames=840 sha1=583a5bbfd0e3b66c937b89c4b24225016aca7983
-swarm/cells late ticks=301 frames=287 sha1=23b7c60675ce1bead0609a590797af1685424cbf
+swarm/cells wave ticks=840 frames=840 sha1=4aac613bf2fe5196de94e89d0fdbdcc4a984f5ea
+swarm/cells late ticks=301 frames=193 sha1=9842ccc5312de527904b932f8622a50cfe9601f4
 swarm/pixels title ticks=13 frames=12 sha1=2e3f57fad5747c807e20a31dece3a06734ec3c1e
 swarm/pixels start ticks=2 frames=2 sha1=e2c1a94f93ce7f709a92c03041abb4729948bb79
 swarm/pixels intermission ticks=120 frames=120 sha1=67e313941fc5613d5530272e4d2c7c0cfb3989f1
-swarm/pixels wave ticks=840 frames=840 sha1=4c6037bf01702cd4a7439c83038b51381cd654d8
-swarm/pixels late ticks=301 frames=301 sha1=4733204ddeaa8497393cd0ab9da1cccfaa640f97
+swarm/pixels wave ticks=840 frames=840 sha1=85cae2412cc46098a2046723608f1841c8fd0501
+swarm/pixels late ticks=301 frames=301 sha1=b779e7c3f835bb0e269017fbbf571d28eea2c5a9
 2d/cells start ticks=4 frames=2 sha1=2bd1115c470b93da3b49b1e6cb46095ab91bd52a
 2d/cells spawn ticks=20 frames=19 sha1=ae9ae48f7763bbcf2ce31a6506a196146d401048
 2d/cells player ticks=16 frames=16 sha1=1a40b543de5985e920a696d5073ef637a21291d6
