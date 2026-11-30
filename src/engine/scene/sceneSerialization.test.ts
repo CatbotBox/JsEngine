@@ -7,6 +7,8 @@ import {TweenEnd} from "../animation/tweenEnd";
 import {TweenPosition} from "../animation/tweenPosition";
 import {TweenRotation} from "../animation/tweenRotation";
 import {TweenScale} from "../animation/tweenScale";
+import {TweenSpriteOpacity} from "../animation/tweenSpriteOpacity";
+import {TweenSpriteTint} from "../animation/tweenSpriteTint";
 import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
 import type {Entity} from "../core";
 import {Vec, Vec3, Vec4} from "../math/types/vec";
@@ -183,7 +185,18 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     tweenRotation.durationMs = 800;
     tweenRotation.onComplete = TweenEnd.DestroyEntity;
     tweenRotation.finished = true;
-    em.addComponents(root, [tweenPosition, tweenScale, tweenRotation]);
+    const tweenSpriteTint = new TweenSpriteTint();
+    tweenSpriteTint.fromCurrent = false;
+    tweenSpriteTint.from = 0x102030;
+    tweenSpriteTint.to = 0xFFB7CE;
+    tweenSpriteTint.ease = Ease.SineInOut;
+    tweenSpriteTint.elapsedMs = 40;
+    const tweenSpriteOpacity = new TweenSpriteOpacity();
+    tweenSpriteOpacity.to = 0.25;
+    tweenSpriteOpacity.loop = LoopMode.Loop;
+    tweenSpriteOpacity.durationMs = 600;
+    tweenSpriteOpacity.onComplete = TweenEnd.Keep;
+    em.addComponents(root, [tweenPosition, tweenScale, tweenRotation, tweenSpriteTint, tweenSpriteOpacity]);
 
     const sprite = new Sprite(SpriteImage.fromPixels(INLINE_SIZE, INLINE_SIZE, INLINE_RGBA), 0x123456);
     sprite.opacity = 0.5;
