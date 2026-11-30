@@ -17,9 +17,9 @@ export {
     SET_BUS_GAIN_FIELDS,
     STOP_FIELDS,
     UPDATE_FIELDS,
-    readAudioCommand,
 } from "./audioCommands";
-export type {AudioCommand} from "./audioCommands";
+export {readAudioCommand} from "./audioCommandDecoding";
+export type {AudioCommand} from "./audioCommandDecoding";
 export {linearRolloffGain, listenerDistanceUnits, stereoPan} from "./spatialAudio";
 export {
     AUDIO_BUS_TYPE_NAME,

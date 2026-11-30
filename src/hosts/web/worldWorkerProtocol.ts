@@ -98,6 +98,13 @@ export interface PointerShapeMessage {
     readonly shape: UiPointerShape;
 }
 
+export interface HostCommandsMessage {
+    readonly type: "hostCommands";
+    readonly channels: readonly string[];
+    readonly records: Float64Array;
+    readonly payloads: readonly ArrayBuffer[];
+}
+
 export type WorldToPageMessage =
     | FrameMessage
     | PixelFrameMessage
@@ -106,13 +113,14 @@ export type WorldToPageMessage =
     | ClipboardTextMessage
     | TextInputStateMessage
     | PointerShapeMessage
+    | HostCommandsMessage
     | {readonly type: "ready"}
     | {readonly type: "quit"}
     | {readonly type: "error", readonly message: string};
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "exit"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "ready", "quit", "error",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "ready", "quit", "error",
 ]);
 
 function hasType(message: unknown, types: ReadonlySet<string>): boolean {
@@ -181,7 +189,7 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
     if (!hasType(message, WORLD_TO_PAGE_TYPES)) return false;
     const fields = message as {
         type: string, frame?: unknown, text?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
-        caretRect?: unknown, shape?: unknown,
+        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown,
     };
     switch (fields.type) {
         case "frame":
@@ -197,6 +205,8 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
             return isUiPointerShape(fields.shape);
         case "screenUnit":
             return isPositiveScale(fields.pixelsPerScreenUnitX) && isPositiveScale(fields.pixelsPerScreenUnitY);
+        case "hostCommands":
+            return Array.isArray(fields.channels) && fields.records instanceof Float64Array && Array.isArray(fields.payloads);
         case "error":
             return typeof fields.message === "string";
         default:

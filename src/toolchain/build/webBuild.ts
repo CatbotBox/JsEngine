@@ -27,7 +27,7 @@ import {
     webWorkerBundle,
     webWorkerMainFile,
 } from "../projectLayout";
-import {sampleProjectFolders, siteProjectFolders} from "../projectSites";
+import {checkedProjectFolders, siteProjectFolders} from "../projectSites";
 import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
@@ -443,8 +443,8 @@ function regenerate(folders: readonly string[]): void {
     for (const folder of folders) reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
 }
 
-export function regenerateSampleProjects(): void {
-    regenerate(sampleProjectFolders());
+export function regenerateCheckedProjects(): void {
+    regenerate(checkedProjectFolders());
 }
 
 export async function buildWebSite(options: WebBuildOptions): Promise<TargetFeatureReport> {
