@@ -604,12 +604,12 @@ describe("CellEditorViewport", () => {
             "\x1b[<0;6;3M", "\x1b[<32;7;3M", "\x1b[<0;7;3m", "\x1b[<64;2;2M", "\x1b[<0;80;1M", "\x1b[O",
         ]);
         expect(simulation.game.take()).toEqual([
-            {type: "pointerDown", button: PointerButton.Left, x: 5, y: 2, ...NO_MODIFIERS},
-            {type: "pointerMove", x: 6, y: 2, ...NO_MODIFIERS},
-            {type: "pointerUp", button: PointerButton.Left, x: 6, y: 2, ...NO_MODIFIERS},
-            {type: "wheel", delta: 1, x: 1, y: 1, ...NO_MODIFIERS},
-            {type: "pointerDown", button: PointerButton.Left, x: 79, y: 0, ...NO_MODIFIERS},
-            {type: "pointerUp", button: PointerButton.Left, x: 79, y: 0, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Left, x: 5.5, y: 2.5, ...NO_MODIFIERS},
+            {type: "pointerMove", x: 6.5, y: 2.5, ...NO_MODIFIERS},
+            {type: "pointerUp", button: PointerButton.Left, x: 6.5, y: 2.5, ...NO_MODIFIERS},
+            {type: "wheel", delta: 1, x: 1.5, y: 1.5, ...NO_MODIFIERS},
+            {type: "pointerDown", button: PointerButton.Left, x: 79.5, y: 0.5, ...NO_MODIFIERS},
+            {type: "pointerUp", button: PointerButton.Left, x: 79.5, y: 0.5, ...NO_MODIFIERS},
             {type: "focus", focused: false},
         ]);
         simulation.input.stop();

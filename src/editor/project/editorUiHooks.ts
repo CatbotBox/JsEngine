@@ -66,7 +66,6 @@ export type FieldInputKind = "number" | "textLines";
 export type StartAction = "open" | "sample";
 export type StartMessageAction = "createProject" | "retry" | "back";
 
-export const MAIN_DOCK_WINDOW = "main";
 export const EDITOR_MENU_IDS: readonly EditorMenuId[] = ["file", "edit", "assets", "entity", "window", "help"];
 
 const ESCAPED_SELECTOR_CHARACTERS = /["\\]/g;

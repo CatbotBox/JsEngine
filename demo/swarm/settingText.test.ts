@@ -1,8 +1,10 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {SwarmSetting, SwarmSettingKind} from "./components";
-import {formatSetting, parsedSetting} from "./settingText";
+import {NO_DROPDOWN_SELECTION} from "@jsengine/engine/ui";
+import {choiceIndexOf, chosenSetting, formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";
 
 const SEED_MAX = 4294967295;
+const TOGGLED_ON_VALUE = 7;
 
 function setting(kind: SwarmSettingKind, min: number = 0, max: number = 0, decimals: number = 0): SwarmSetting {
     const row = new SwarmSetting();
@@ -14,22 +16,19 @@ function setting(kind: SwarmSettingKind, min: number = 0, max: number = 0, decim
 }
 
 describe("setting text", () => {
-    test("values format by kind: numbers to their decimals, unset as empty, text as is, toggles and switches as ON or OFF", () => {
+    test("values format by kind: numbers to their decimals, unset as empty, text as is", () => {
         expect(formatSetting(setting(SwarmSettingKind.Number, 0, 1, 2), 0.5)).toBe("0.50");
         expect(formatSetting(setting(SwarmSettingKind.OptionalInteger), undefined)).toBe("");
         expect(formatSetting(setting(SwarmSettingKind.Text), "ACE")).toBe("ACE");
-        expect(formatSetting(setting(SwarmSettingKind.Toggle), 7)).toBe("ON");
-        expect(formatSetting(setting(SwarmSettingKind.Toggle), undefined)).toBe("OFF");
-        expect(formatSetting(setting(SwarmSettingKind.Switch), true)).toBe("ON");
-        expect(formatSetting(setting(SwarmSettingKind.Switch), false)).toBe("OFF");
     });
 
-    test("a number is rounded to its decimals and clamped, and empty or non-finite text is rejected", () => {
-        const jitter = setting(SwarmSettingKind.Number, 0, 1, 2);
-        expect(parsedSetting(jitter, " 0.257 ")).toEqual({valid: true, value: 0.26});
-        expect(parsedSetting(jitter, "5")).toEqual({valid: true, value: 1});
-        expect(parsedSetting(jitter, "-1e3")).toEqual({valid: true, value: 0});
-        for (const text of ["", "  ", "abc", "1,5", "Infinity", "NaN"]) expect(parsedSetting(jitter, text).valid).toBe(false);
+    test("a toggle is on when its value is set and round-trips through its toggle, and no setting kind holds a bare on/off value", () => {
+        const toggle = setting(SwarmSettingKind.Toggle);
+        toggle.toggledOnValue = TOGGLED_ON_VALUE;
+        expect([settingIsOn(TOGGLED_ON_VALUE), settingIsOn(undefined)]).toEqual([true, false]);
+        expect([toggledSetting(toggle, true), toggledSetting(toggle, false)]).toEqual([TOGGLED_ON_VALUE, undefined]);
+        for (const on of [true, false]) expect(settingIsOn(toggledSetting(toggle, on))).toBe(on);
+        expect(Object.values(SwarmSettingKind)).toEqual(["number", "toggle", "text", "optionalInteger", "choice"]);
     });
 
     test("an optional integer takes empty text as unset and rejects fractions and values out of range", () => {
@@ -45,6 +44,13 @@ describe("setting text", () => {
         expect(parsedSetting(pilot, "  MAV ")).toEqual({valid: true, value: "MAV"});
         expect(parsedSetting(pilot, "   ").valid).toBe(false);
         expect(parsedSetting(setting(SwarmSettingKind.Toggle), "1").valid).toBe(false);
-        expect(parsedSetting(setting(SwarmSettingKind.Switch), "ON").valid).toBe(false);
+        expect(parsedSetting(setting(SwarmSettingKind.Number, 0, 9), "3").valid).toBe(false);    });
+
+    test("a choice maps each value to its place in the row's choices and back, and values it does not list to no selection", () => {
+        const glyphs = setting(SwarmSettingKind.Choice);
+        glyphs.choices = ["pixelFont", "host"];
+        expect([choiceIndexOf(glyphs, "host"), choiceIndexOf(glyphs, "pixelFont"), choiceIndexOf(glyphs, "vector"), choiceIndexOf(glyphs, 1)])
+            .toEqual([1, 0, NO_DROPDOWN_SELECTION, NO_DROPDOWN_SELECTION]);
+        expect([chosenSetting(glyphs, 0), chosenSetting(glyphs, 1), chosenSetting(glyphs, NO_DROPDOWN_SELECTION)]).toEqual(["pixelFont", "host", undefined]);
     });
 });

@@ -1,0 +1,688 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "gallery",
+      "enabled": true,
+      "components": {
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "galleryTop",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "galleryHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Tab switches to the tree: Left and Right collapse, expand and step between parents and children. F2 or a double-click renames a tree node; Enter keeps the name, Esc drops it. Drag tree nodes onto, before or after a node, or move them with Alt+Up/Down; Esc cancels a drag, else quits. Drag tabs to dock them; × or a middle click closes a tab, View reopens it.",
+          "foreground": {
+            "palette": 8
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "galleryDock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiDock": {},
+        "UiSize": {
+          "heightMode": "fill",
+          "height": 1
+        },
+        "GalleryDock": {
+          "status": 33
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "galleryRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiList": {
+          "rowCount": 10000,
+          "rowPrefab": {
+            "path": "prefabs/galleryRow.prefab.json"
+          },
+          "selection": "multi"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "GalleryList": {
+          "status": 8
+        },
+        "GalleryPanel": {
+          "panel": "rows",
+          "title": "Rows",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "galleryTree",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiTreeView": {
+          "startCollapsed": true,
+          "renamable": true
+        },
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/galleryRow.prefab.json"
+          },
+          "selection": "multi"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "UiDraggable": {
+          "kind": "galleryNode"
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "galleryNode"
+          ]
+        },
+        "GalleryTreeView": {
+          "status": 9
+        },
+        "GalleryPanel": {
+          "panel": "hierarchy",
+          "title": "Hierarchy",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "galleryStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "galleryTreeStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "galleryMenuBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiMenuBar": {},
+        "UiLayout": {
+          "direction": "row"
+        },
+        "GalleryMenus": {
+          "status": 12
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "galleryTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "Widgets gallery. F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu. F4: Inspector.",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "galleryMenuStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "galleryDockStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "galleryInspector",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "GalleryInspector": {
+          "status": 32
+        },
+        "GalleryPanel": {
+          "panel": "inspector",
+          "title": "Inspector",
+          "minimumWidth": 30,
+          "minimumHeight": 8
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "inspectorTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "Inspector. F4 hides it.",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "inspectorTransform",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "Transform",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "inspectorPositionRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "inspectorPositionLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Position"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "inspectorPosition",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiVectorField": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "GalleryInspectorField": {
+          "label": "Position"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "inspectorRotationRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "inspectorRotationLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "Rotation"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "inspectorRotation",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiVectorField": {
+          "x": 0,
+          "y": 45,
+          "z": 0,
+          "step": 1,
+          "decimals": 1,
+          "unit": "°"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "GalleryInspectorField": {
+          "label": "Rotation"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "inspectorScaleRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "inspectorScaleLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "Scale"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "inspectorScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiVectorField": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "GalleryInspectorField": {
+          "label": "Scale"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "inspectorSprite",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "Sprite",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "inspectorPivotRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "inspectorPivotLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "Pivot"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "inspectorPivot",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiVectorField": {
+          "axes": 2,
+          "x": 0.5,
+          "y": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.05
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "GalleryInspectorField": {
+          "label": "Pivot"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "inspectorTintRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "inspectorTintLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "Tint"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "inspectorTint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiColorField": {
+          "value": "#ff8800"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "GalleryInspectorField": {
+          "label": "Tint"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "inspectorStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "last change: none",
+          "foreground": {
+            "palette": 11
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "galleryPanelContents",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "galleryConsole",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiList": {
+          "rowCount": 400,
+          "rowPrefab": {
+            "path": "prefabs/galleryRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "GalleryConsole": {},
+        "GalleryPanel": {
+          "panel": "console",
+          "title": "Console",
+          "minimumWidth": 16,
+          "minimumHeight": 3
+        }
+      }
+    }
+  ]
+}

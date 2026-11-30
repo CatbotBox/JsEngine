@@ -107,7 +107,7 @@ async function main(): Promise<void> {
     expect(altScreenExits === 1, `stopping the world restored the presenter's screen once (${altScreenExits})`);
 
     terminalInput.stop();
-    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l"), "stopping terminal input restored the terminal");
+    expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?1016l"), "stopping terminal input restored the terminal");
     consoleOverride.removeConsoleEventListener(errorRecorder);
 
     if (failures > 0) {

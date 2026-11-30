@@ -5,18 +5,6 @@ import {LocalToWorld} from "./localToWorld";
 import {ReadonlyVec16} from "../math/types/vec";
 import {Children} from "./children";
 
-export class Parent extends Component {
-    public constructor(public entity: Entity) {
-        super();
-    }
-
-    public setup(entity: Entity, entityManager: EntityWriteOptions) {
-        const parent = this.entity;
-        entityManager.addComponent(entity, new ParentTransform())
-        entityManager.addComponent(parent, new Children())
-    }
-}
-
 export class ParentTransform extends Component implements F32Backed {
     static readonly f32Width = LocalToWorld.f32Width;
 
@@ -44,5 +32,17 @@ export class ParentTransform extends Component implements F32Backed {
 
     detachF32(): void {
         this._transform.detachF32();
+    }
+}
+
+export class Parent extends Component {
+    static readonly requires = [ParentTransform];
+
+    public constructor(public entity: Entity) {
+        super();
+    }
+
+    static onAttached(entity: Entity, component: Parent, entityManager: EntityWriteOptions) {
+        entityManager.addComponent(component.entity, new Children());
     }
 }

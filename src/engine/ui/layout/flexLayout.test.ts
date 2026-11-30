@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import {DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, FlexLayout} from "./flexLayout";
 import type {FlexLayoutTree} from "./flexLayout";
+import {FlexScrollCaps} from "./flexScrollCaps";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiBorderStyle, UiTextWrap} from "./flexStyle";
 
 const SCREEN_WIDTH = 80;
@@ -13,6 +14,8 @@ interface NodeSpec {
     readonly offset?: Partial<FlexOffsetStyle>;
     readonly text?: string;
     readonly wrap?: UiTextWrap;
+    readonly leadingColumns?: number;
+    readonly trailingColumns?: number;
     readonly field?: FlexFieldContent;
     readonly image?: FlexImageSize;
     readonly scroll?: Partial<FlexScrollStyle>;
@@ -51,8 +54,15 @@ interface LaidOutTree {
 }
 
 const NO_OFFSET: FlexOffsetStyle = {x: 0, y: 0, anchorX: 0, anchorY: 0};
-const NO_SCROLL: FlexScrollStyle = {scrollX: 0, scrollY: 0, axes: "vertical", scrollbar: "never"};
+const NO_SCROLL: FlexScrollStyle = {scrollX: 0, scrollY: 0, horizontalScrollEnabled: false, verticalScrollEnabled: true, scrollbar: "never"};
 const HIDDEN_SCROLLBAR: LaidOutScrollbar = {x: 0, y: 0, length: 0, thumbStart: 0, thumbLength: 0};
+const NO_ADORNMENT_COLUMNS = 0;
+const LEADING_COLUMNS = 4;
+const TRAILING_COLUMNS = 2;
+const HORIZONTAL_ONLY: Partial<FlexScrollStyle> = {horizontalScrollEnabled: true, verticalScrollEnabled: false};
+const BOTH_AXES: Partial<FlexScrollStyle> = {horizontalScrollEnabled: true, verticalScrollEnabled: true};
+const MANY_ROWS = 100;
+const GALLERY_ROWS = 10_000;
 
 function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, number>} {
     const indexOf = new Map<string, number>();
@@ -72,7 +82,12 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
         containers.push(spec.container === undefined ? undefined : {...DEFAULT_FLEX_CONTAINER, ...spec.container});
         sizes.push(spec.size === undefined ? undefined : {...DEFAULT_FLEX_SIZE, ...spec.size});
         offsets.push(spec.offset === undefined ? undefined : {...NO_OFFSET, ...spec.offset});
-        texts.push(spec.text === undefined ? undefined : {text: spec.text, wrap: spec.wrap ?? "none"});
+        texts.push(spec.text === undefined ? undefined : {
+            text: spec.text,
+            wrap: spec.wrap ?? "none",
+            leadingColumns: spec.leadingColumns ?? NO_ADORNMENT_COLUMNS,
+            trailingColumns: spec.trailingColumns ?? NO_ADORNMENT_COLUMNS,
+        });
         fields.push(spec.field);
         images.push(spec.image === undefined ? undefined : {image: spec.image});
         scrolls.push(spec.scroll === undefined ? undefined : {...NO_SCROLL, ...spec.scroll});
@@ -84,9 +99,18 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
     return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, fields, images, scrolls, boxes}, indexOf};
 }
 
-function layOut(root: NodeSpec, width: number = SCREEN_WIDTH, height: number = SCREEN_HEIGHT): LaidOutTree {
-    const {tree, indexOf} = treeOf(root);
+function cappedLayout(): FlexLayout {
     const layout = new FlexLayout();
+    layout.installCaps(new FlexScrollCaps());
+    return layout;
+}
+
+function layOut(root: NodeSpec, width: number = SCREEN_WIDTH, height: number = SCREEN_HEIGHT): LaidOutTree {
+    return layOutWith(cappedLayout(), root, width, height);
+}
+
+function layOutWith(layout: FlexLayout, root: NodeSpec, width: number, height: number): LaidOutTree {
+    const {tree, indexOf} = treeOf(root);
     layout.layout(tree, 0, width, height);
     const nodeOf = (name: string): number => {
         const index = indexOf.get(name);
@@ -141,6 +165,14 @@ function textRows(count: number): NodeSpec[] {
     const rows: NodeSpec[] = [];
     for (let i = 0; i < count; i++) rows.push({name: `row${i}`, text: `item ${i}`});
     return rows;
+}
+
+function scrollRegion(name: string, contentWidth: number, contentHeight: number, scroll: Partial<FlexScrollStyle> = {}, size?: Partial<FlexSizeStyle>): NodeSpec {
+    return {name, scroll, size, children: [box(`${name}.content`, contentWidth, contentHeight)]};
+}
+
+function horizontalRegion(name: string, contentWidth: number, scroll: Partial<FlexScrollStyle> = {}): NodeSpec {
+    return {name, container: {direction: "row"}, scroll: {...HORIZONTAL_ONLY, ...scroll}, children: [box(`${name}.content`, contentWidth, 1)]};
 }
 
 function scrollList(scroll: Partial<FlexScrollStyle>, children: readonly NodeSpec[], size: Partial<FlexSizeStyle> = fixed(10, 4)): LaidOutTree {
@@ -373,6 +405,29 @@ describe("flex layout", () => {
         expect(laidOut.rect("text")).toEqual({x: 5, y: 0, width: 7, height: 1 + 3});
     });
 
+    test("a text node's leading and trailing adornment columns add to its fit width, even with no text", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "both", text: "abc", leadingColumns: LEADING_COLUMNS, trailingColumns: TRAILING_COLUMNS, container: {paddingLeft: 1}},
+                {name: "empty", text: "", leadingColumns: LEADING_COLUMNS},
+                {name: "plain", text: "abc"},
+            ],
+        });
+        expect([laidOut.rect("both").width, laidOut.rect("empty").width, laidOut.rect("plain").width]).toEqual([1 + LEADING_COLUMNS + 3 + TRAILING_COLUMNS, LEADING_COLUMNS, 3]);
+        expect(laidOut.rect("empty").height).toBe(1);
+    });
+
+    test("word wrap leaves the adornment columns out of the width its text wraps in", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{name: "text", text: "one two", wrap: "word", leadingColumns: LEADING_COLUMNS, size: {widthMode: "fixed", width: LEADING_COLUMNS + 3}}],
+        });
+        expect(laidOut.rect("text").height).toBe(2);
+    });
+
     test("text without word wrap keeps its unwrapped height when squeezed", () => {
         const laidOut = layOut({name: "root", children: [{name: "text", text: "aaaa bbbb cccc"}]}, 5, 20);
         expect(laidOut.rect("text")).toEqual({x: 0, y: 0, width: 5, height: 1});
@@ -437,7 +492,7 @@ describe("flex layout", () => {
                 name: "strip",
                 size: fixed(5, 1),
                 container: {direction: "row"},
-                scroll: {axes: "horizontal", scrollX: 4, scrollY: 9},
+                scroll: {horizontalScrollEnabled: true, verticalScrollEnabled: false, scrollX: 4, scrollY: 9},
                 children: [{name: "wide", text: "abcdefghijkl"}],
             }],
         }, 20, 20);
@@ -459,7 +514,7 @@ describe("flex layout", () => {
                     children: [{
                         name: "inner",
                         size: fixed(40, 20),
-                        scroll: {axes: "both"},
+                        scroll: {horizontalScrollEnabled: true},
                         children: [box("leaf", 1, 1)],
                     }],
                 }],
@@ -602,12 +657,202 @@ describe("flex layout", () => {
         const laidOut = layOut({
             name: "root",
             container: {align: "start"},
-            children: [{name: "list", size: fixed(10, 6), border: "single", scroll: {axes: "both", scrollbar: "auto"}, children: [box("wide", 20, 10)]}],
+            children: [{name: "list", size: fixed(10, 6), border: "single", scroll: {horizontalScrollEnabled: true, scrollbar: "auto"}, children: [box("wide", 20, 10)]}],
         }, 30, 30);
         expect(laidOut.verticalScrollbar("list")).toEqual({x: 8, y: 1, length: 3, thumbStart: 1, thumbLength: 1});
         expect(laidOut.horizontalScrollbar("list")).toEqual({x: 1, y: 4, length: 7, thumbStart: 1, thumbLength: 3});
         expect(laidOut.scroll("list")).toEqual({x: 0, y: 0, contentWidth: 23, contentHeight: 13});
         expect(laidOut.clip("wide")).toEqual({left: 1, top: 1, right: 8, bottom: 4});
+    });
+
+    test("an enabled axis caps a fit size at what the in-flow siblings and gaps leave on the main axis, and the node scrolls over the rest", () => {
+        const column = layOut({
+            name: "root",
+            container: {gap: 1},
+            children: [box("header", 5, 2), scrollRegion("list", 3, MANY_ROWS, {scrollY: MANY_ROWS})],
+        }, 20, 10);
+        expect(column.rect("list")).toEqual({x: 0, y: 3, width: 20, height: 7});
+        expect([column.scroll("list").y, column.scroll("list").contentHeight]).toEqual([MANY_ROWS - 7, MANY_ROWS]);
+        expect(column.rect("list.content").y).toBe(3 - (MANY_ROWS - 7));
+
+        const row = layOut({
+            name: "root",
+            container: {direction: "row", gap: 1, align: "start"},
+            children: [box("label", 4, 1), horizontalRegion("strip", 50, {scrollX: 50})],
+        }, 20, 10);
+        expect(row.rect("strip")).toEqual({x: 5, y: 0, width: 15, height: 1});
+        expect(row.scroll("strip").x).toBe(50 - 15);
+    });
+
+    test("an enabled axis caps a fit size at the parent's inner extent across its main axis", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start", paddingLeft: 2, paddingRight: 2},
+            children: [horizontalRegion("strip", 50, {scrollX: 50}), {name: "tall", container: {direction: "row", align: "start"}, size: fixed(20, 6), children: [scrollRegion("list", 1, MANY_ROWS)]}],
+        }, 20, 10);
+        expect(laidOut.rect("strip")).toEqual({x: 2, y: 0, width: 16, height: 1});
+        expect(laidOut.scroll("strip").x).toBe(50 - 16);
+        expect(laidOut.rect("list").height).toBe(6);
+    });
+
+    test("with both axes enabled a fit node is capped on both and scrolls in either direction", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [scrollRegion("grid", 50, 40, {...BOTH_AXES, scrollX: 100, scrollY: 100})],
+        }, 20, 10);
+        expect(laidOut.rect("grid")).toEqual({x: 0, y: 0, width: 20, height: 10});
+        expect([laidOut.scroll("grid").x, laidOut.scroll("grid").y]).toEqual([50 - 20, 40 - 10]);
+    });
+
+    test("the cap holds through fit ancestors: a 10 000-row list under a header in a fit column in a 10-row panel gets 9 rows and scrolls to its last", () => {
+        const lastRow: NodeSpec = {name: "lastRow", size: fixed(10, 1), offset: {y: GALLERY_ROWS - 1}};
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{
+                name: "panel",
+                size: fixed(20, 10),
+                children: [{name: "column", children: [box("header", 5, 1), {name: "list", scroll: {scrollY: GALLERY_ROWS, scrollbar: "auto"}, children: [box("spacer", 0, GALLERY_ROWS), lastRow]}]}],
+            }],
+        }, 30, 30);
+        expect(laidOut.rect("column")).toEqual({x: 0, y: 0, width: 20, height: 10});
+        expect(laidOut.rect("list")).toEqual({x: 0, y: 1, width: 20, height: 9});
+        expect(laidOut.scroll("list").y).toBe(GALLERY_ROWS - 9);
+        expect(laidOut.rect("lastRow").y).toBe(1 + 9 - 1);
+        expect(laidOut.verticalScrollbar("list").length).toBe(9);
+    });
+
+    test("the screen bounds a fit root the same way, in flow or placed by an offset", () => {
+        const inFlow = layOut({name: "column", size: {}, children: [box("header", 5, 1), scrollRegion("list", 1, MANY_ROWS)]}, 20, 10);
+        expect([inFlow.rect("column").height, inFlow.rect("list").height]).toEqual([10, 9]);
+        const placed = layOut({...scrollRegion("popup", 1, MANY_ROWS), offset: {}}, 20, 10);
+        expect(placed.rect("popup").height).toBe(10);
+    });
+
+    test("inside a parent that scrolls on the capped axis each capped child may take the whole viewport, and the parent scrolls over the rest", () => {
+        const page = (children: readonly NodeSpec[]): LaidOutTree => layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{name: "page", size: fixed(20, 10), scroll: {}, children}],
+        }, 30, 30);
+        const form = page([box("form", 20, 30), scrollRegion("list", 1, GALLERY_ROWS)]);
+        expect(form.rect("list").height).toBe(10);
+        expect(form.scroll("page").contentHeight).toBe(30 + 10);
+        const siblings = page([scrollRegion("a", 1, MANY_ROWS), scrollRegion("b", 1, 2), scrollRegion("c", 1, MANY_ROWS)]);
+        expect(["a", "b", "c"].map(name => siblings.rect(name).height)).toEqual([10, 2, 10]);
+        const withFill = page([{name: "fill", size: {heightMode: "fill"}, children: [box("fill.content", 1, 3)]}, scrollRegion("list", 1, MANY_ROWS)]);
+        expect([withFill.rect("fill").height, withFill.rect("list").height, withFill.scroll("page").contentHeight]).toEqual([3, 10, 13]);
+
+        const across = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{name: "outer", size: fixed(10, 10), container: {align: "start"}, scroll: BOTH_AXES, children: [box("wide", 30, 3), horizontalRegion("strip", 50)]}],
+        }, 20, 20);
+        expect(across.rect("strip").width).toBe(10);
+        expect(across.scroll("outer").contentWidth).toBe(30);
+    });
+
+    test("a scrolling parent's viewport reaches capped nodes through fit and fill ancestors, and a fixed ancestor bounds them itself", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{
+                name: "page",
+                size: fixed(20, 10),
+                scroll: BOTH_AXES,
+                children: [
+                    {name: "section", children: [box("form", 5, 30), scrollRegion("list", 1, GALLERY_ROWS)]},
+                    {name: "wrapper", size: {heightMode: "fill"}, children: [scrollRegion("wrapped", 1, MANY_ROWS)]},
+                    {name: "wideSection", children: [box("wide", 30, 1), horizontalRegion("strip", 50)]},
+                    {name: "panel", size: fixed(20, 20), children: [box("panelForm", 5, 5), scrollRegion("panelList", 1, MANY_ROWS)]},
+                ],
+            }],
+        }, 30, 30);
+        expect([laidOut.rect("section").height, laidOut.rect("list").height]).toEqual([30 + 10, 10]);
+        expect([laidOut.rect("wrapper").height, laidOut.rect("wrapped").height]).toEqual([10, 10]);
+        expect([laidOut.rect("wideSection").width, laidOut.rect("strip").width]).toEqual([30, 20]);
+        expect(laidOut.rect("panelList").height).toBe(20 - 5);
+    });
+
+    test("a fit node whose content fits keeps its content size instead of growing", () => {
+        const fits = layOut({name: "root", children: [scrollRegion("list", 1, 3)]}, 20, 10);
+        expect(fits.rect("list").height).toBe(3);
+        const inPage = layOut({name: "root", container: {align: "start"}, children: [{name: "page", size: fixed(20, 10), scroll: {}, children: [scrollRegion("list", 1, 3)]}]}, 30, 30);
+        expect(inPage.rect("list").height).toBe(3);
+    });
+
+    test("in a parent that does not scroll, a fit ancestor keeps its rigid content and a capped list after it gets what is left", () => {
+        const rigid = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [{name: "panel", size: fixed(20, 10), children: [{name: "column", children: [box("tall", 5, 12), scrollRegion("list", 1, MANY_ROWS)]}]}],
+        }, 30, 30);
+        expect([rigid.rect("column").height, rigid.rect("list").height]).toEqual([12, 0]);
+    });
+
+    test("a capped node never goes below its min, nor above its max", () => {
+        const floored = layOut({name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS, {}, {minHeight: 12})]}, 20, 10);
+        expect(floored.rect("list").height).toBe(12);
+        const ceiling = layOut({name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS, {}, {maxHeight: 4})]}, 20, 10);
+        expect(ceiling.rect("list").height).toBe(4);
+    });
+
+    test("a capped node never shrinks below its border, padding and always-shown scrollbar, nor below its min when that is larger", () => {
+        const framed: Partial<NodeSpec> = {border: "single", container: {paddingTop: 1}, scroll: {horizontalScrollEnabled: true, scrollbar: "always"}};
+        const frame = (size?: Partial<FlexSizeStyle>): LaidOutTree => layOut({
+            name: "root",
+            children: [box("tall", 5, 10), {name: "list", ...framed, size, children: [box("list.content", 1, MANY_ROWS)]}],
+        }, 20, 10);
+        const borderRows = 2, paddingRows = 1, barRows = 1;
+        expect(frame().rect("list").height).toBe(borderRows + paddingRows + barRows);
+        expect(frame({minHeight: 6}).rect("list").height).toBe(6);
+    });
+
+    test("with both axes and auto scrollbars, a capped width counts the horizontal bar in the fit height and a capped height counts the vertical bar in the fit width", () => {
+        const auto: Partial<FlexScrollStyle> = {...BOTH_AXES, scrollbar: "auto", scrollX: MANY_ROWS, scrollY: MANY_ROWS};
+        for (const direction of ["column", "row"] as const) {
+            const wide = layOut({name: "root", container: {direction, align: "start"}, children: [scrollRegion("grid", 50, 5, auto)]}, 20, 10);
+            expect(wide.rect("grid")).toEqual({x: 0, y: 0, width: 20, height: 5 + 1});
+            expect([wide.scroll("grid").x, wide.scroll("grid").y]).toEqual([50 - 20, 0]);
+            expect([wide.horizontalScrollbar("grid").length, wide.verticalScrollbar("grid")]).toEqual([20, HIDDEN_SCROLLBAR]);
+            const tall = layOut({name: "root", container: {direction, align: "start"}, children: [scrollRegion("grid", 10, 50, auto)]}, 20, 10);
+            expect(tall.rect("grid")).toEqual({x: 0, y: 0, width: 10 + 1, height: 10});
+            expect([tall.scroll("grid").x, tall.scroll("grid").y]).toEqual([0, 50 - 10]);
+            expect([tall.verticalScrollbar("grid").length, tall.horizontalScrollbar("grid")]).toEqual([10, HIDDEN_SCROLLBAR]);
+        }
+    });
+
+    test("without scroll caps installed a fit scroll node grows to all its content, as before scroll caps existed", () => {
+        const laidOut = layOutWith(new FlexLayout(), {name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS)]}, 20, 10);
+        expect(laidOut.rect("list").height).toBe(MANY_ROWS);
+    });
+
+    test("scroll caps installed into a layout that has already laid out a tree cap its next layout", () => {
+        const layout = new FlexLayout();
+        const root: NodeSpec = {name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS)]};
+        expect(layOutWith(layout, root, 20, 10).rect("list").height).toBe(MANY_ROWS);
+        layout.installCaps(new FlexScrollCaps());
+        expect(layOutWith(layout, root, 20, 10).rect("list").height).toBe(10 - 2);
+    });
+
+    test("capped siblings share the space equally, one whose content fits keeps its size, and fill siblings keep their min", () => {
+        const laidOut = layOut({
+            name: "root",
+            children: [scrollRegion("a", 1, MANY_ROWS), scrollRegion("b", 1, 2), scrollRegion("c", 1, MANY_ROWS), {name: "fill", size: {heightMode: "fill", minHeight: 2}}],
+        }, 20, 12);
+        expect(["a", "b", "c", "fill"].map(name => laidOut.rect(name).height)).toEqual([4, 2, 4, 2]);
+    });
+
+    test("fixed and fill sizes, and fit sizes on an axis that is not enabled, are not capped", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [scrollRegion("fixed", 1, MANY_ROWS, {}, {heightMode: "fixed", height: 20}), scrollRegion("wide", 50, 1)],
+        }, 20, 10);
+        expect([laidOut.rect("fixed").height, laidOut.rect("wide").width]).toEqual([20, 50]);
+        const filled = layOut({name: "root", children: [box("header", 5, 2), scrollRegion("list", 1, MANY_ROWS, {}, {heightMode: "fill"})]}, 20, 10);
+        expect(filled.rect("list").height).toBe(8);
     });
 
     test("a text field is one line tall and fits the longer of its text and placeholder plus the caret column", () => {

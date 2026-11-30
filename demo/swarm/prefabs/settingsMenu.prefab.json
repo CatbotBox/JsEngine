@@ -84,7 +84,7 @@
           "height": 8
         },
         "UiScroll": {
-          "axes": "vertical",
+          "verticalScrollEnabled": true,
           "scrollbar": "auto"
         }
       }
@@ -101,6 +101,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Your name on the HUD"
         },
         "SwarmSetting": {
           "field": "pilotName",
@@ -187,6 +190,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Fixed seed for repeatable runs; empty picks one at random"
+        },
         "SwarmSetting": {
           "field": "randomSeed",
           "kind": "OptionalInteger",
@@ -272,6 +278,9 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Lives at the start of a game"
+        },
         "SwarmSetting": {
           "field": "ship.startLives",
           "kind": "Number",
@@ -311,107 +320,16 @@
         "Parent": {
           "entity": 9
         },
-        "UiTextField": {
-          "text": "",
-          "placeholder": "",
-          "maxLength": 8,
-          "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+        "UiText": {
+          "text": ""
         },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 8
-        },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
+        "UiSlider": {},
         "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 12,
-      "name": "startLives.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 9
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 13,
-      "name": "startLives.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 9
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
       }
     },
     {
@@ -426,6 +344,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How fast the ship moves"
         },
         "SwarmSetting": {
           "field": "ship.speedUnitsPerSecond",
@@ -484,6 +405,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -500,76 +422,6 @@
       }
     },
     {
-      "id": 17,
-      "name": "speedUnitsPerSecond.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 14
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 18,
-      "name": "speedUnitsPerSecond.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 14
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 19,
       "name": "setting.ship.invulnerabilityMs",
       "enabled": true,
@@ -581,6 +433,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Safe time after losing a life, in ms"
         },
         "SwarmSetting": {
           "field": "ship.invulnerabilityMs",
@@ -639,6 +494,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -655,76 +511,6 @@
       }
     },
     {
-      "id": 22,
-      "name": "invulnerabilityMs.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 19
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 23,
-      "name": "invulnerabilityMs.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 19
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 24,
       "name": "setting.weapon.fireRateShotsPerSecond",
       "enabled": true,
@@ -736,6 +522,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Shots fired per second while firing"
         },
         "SwarmSetting": {
           "field": "weapon.fireRateShotsPerSecond",
@@ -794,6 +583,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -810,76 +600,6 @@
       }
     },
     {
-      "id": 27,
-      "name": "fireRateShotsPerSecond.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 24
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 28,
-      "name": "fireRateShotsPerSecond.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 24
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 29,
       "name": "setting.weapon.bulletSpeedUnitsPerSecond",
       "enabled": true,
@@ -891,6 +611,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How fast bullets fly"
         },
         "SwarmSetting": {
           "field": "weapon.bulletSpeedUnitsPerSecond",
@@ -949,6 +672,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -965,76 +689,6 @@
       }
     },
     {
-      "id": 32,
-      "name": "bulletSpeedUnitsPerSecond.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 29
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 33,
-      "name": "bulletSpeedUnitsPerSecond.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 29
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 34,
       "name": "setting.bomb.startBombs",
       "enabled": true,
@@ -1046,6 +700,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Bombs at the start of a game"
         },
         "SwarmSetting": {
           "field": "bomb.startBombs",
@@ -1104,6 +761,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1120,76 +778,6 @@
       }
     },
     {
-      "id": 37,
-      "name": "startBombs.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 34
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 38,
-      "name": "startBombs.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 34
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 39,
       "name": "setting.bomb.maxBombs",
       "enabled": true,
@@ -1201,6 +789,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Most bombs you can hold"
         },
         "SwarmSetting": {
           "field": "bomb.maxBombs",
@@ -1259,6 +850,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1275,76 +867,6 @@
       }
     },
     {
-      "id": 42,
-      "name": "maxBombs.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 39
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 43,
-      "name": "maxBombs.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 39
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 44,
       "name": "setting.bomb.radiusUnits",
       "enabled": true,
@@ -1356,6 +878,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How far a bomb blast reaches"
         },
         "SwarmSetting": {
           "field": "bomb.radiusUnits",
@@ -1414,6 +939,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1430,76 +956,6 @@
       }
     },
     {
-      "id": 47,
-      "name": "radiusUnits.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 44
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 48,
-      "name": "radiusUnits.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 44
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 49,
       "name": "setting.waves.firstWave",
       "enabled": true,
@@ -1511,6 +967,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Wave a new game starts at"
         },
         "SwarmSetting": {
           "field": "waves.firstWave",
@@ -1569,6 +1028,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1585,76 +1045,6 @@
       }
     },
     {
-      "id": 52,
-      "name": "firstWave.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 49
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 53,
-      "name": "firstWave.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 49
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 54,
       "name": "setting.waves.intermissionMs",
       "enabled": true,
@@ -1666,6 +1056,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Pause between waves, in ms"
         },
         "SwarmSetting": {
           "field": "waves.intermissionMs",
@@ -1724,6 +1117,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1740,76 +1134,6 @@
       }
     },
     {
-      "id": 57,
-      "name": "intermissionMs.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 54
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 58,
-      "name": "intermissionMs.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 54
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 59,
       "name": "setting.waves.enemySpeedJitterFraction",
       "enabled": true,
@@ -1821,6 +1145,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "How much enemy speeds vary"
         },
         "SwarmSetting": {
           "field": "waves.enemySpeedJitterFraction",
@@ -1879,6 +1206,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -1895,76 +1223,6 @@
       }
     },
     {
-      "id": 62,
-      "name": "enemySpeedJitterFraction.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 59
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 63,
-      "name": "enemySpeedJitterFraction.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 59
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 70,
       "name": "setting.uiScale",
       "enabled": true,
@@ -1976,6 +1234,9 @@
           "direction": "row",
           "gap": 2,
           "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Size of the menus and HUD"
         },
         "SwarmSetting": {
           "field": "uiScale",
@@ -2034,6 +1295,7 @@
             "palette": 15
           }
         },
+        "UiNumberField": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 8
@@ -2050,78 +1312,8 @@
       }
     },
     {
-      "id": 73,
-      "name": "uiScale.decrease",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 70
-        },
-        "UiText": {
-          "text": "[-]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Decrease"
-        }
-      }
-    },
-    {
-      "id": 74,
-      "name": "uiScale.increase",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 70
-        },
-        "UiText": {
-          "text": "[+]",
-          "foreground": {
-            "palette": 14
-          }
-        },
-        "UiBox": {
-          "background": "default",
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Increase"
-        }
-      }
-    },
-    {
       "id": 75,
-      "name": "setting.smoothText",
+      "name": "setting.glyphSource",
       "enabled": true,
       "components": {
         "Parent": {
@@ -2132,27 +1324,34 @@
           "gap": 2,
           "align": "start"
         },
+        "UiTooltip": {
+          "text": "Draw text with the pixel font or the host font"
+        },
         "SwarmSetting": {
-          "field": "smoothText",
-          "kind": "Switch",
+          "field": "glyphSource",
+          "kind": "Choice",
           "step": 0,
           "min": 0,
           "max": 0,
           "decimals": 0,
-          "toggledOnValue": 0
+          "toggledOnValue": 0,
+          "choices": [
+            "pixelFont",
+            "host"
+          ]
         }
       }
     },
     {
       "id": 76,
-      "name": "smoothText.label",
+      "name": "glyphSource.label",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 75
         },
         "UiText": {
-          "text": "smooth text",
+          "text": "glyph source",
           "foreground": {
             "palette": 15
           }
@@ -2165,43 +1364,25 @@
     },
     {
       "id": 77,
-      "name": "smoothText.toggle",
+      "name": "glyphSource.dropdown",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 75
         },
         "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 14
-          },
-          "alignX": "center"
+          "text": ""
         },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 5
-        },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
-        "SwarmSettingButton": {
-          "action": "Toggle"
+        "UiDropdown": {
+          "options": [
+            "pixel font",
+            "host text"
+          ]
         },
         "SwarmSettingValue": {}
       }
@@ -2230,29 +1411,13 @@
           "entity": 64
         },
         "UiText": {
-          "text": " RESET ",
-          "foreground": {
-            "palette": 14
-          }
+          "text": " RESET "
         },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
         "SwarmSettingButton": {
           "action": "Reset"
         }
@@ -2267,29 +1432,13 @@
           "entity": 64
         },
         "UiText": {
-          "text": " CLOSE ",
-          "foreground": {
-            "palette": 14
-          }
+          "text": " CLOSE "
         },
-        "UiBox": {
+        "UiButton": {
           "background": {
             "palette": 8
-          },
-          "hoveredBackground": {
-            "palette": 8
-          },
-          "pressedBackground": {
-            "palette": 4
-          },
-          "focusedBackground": {
-            "palette": 5
           }
         },
-        "UiInteractable": {
-          "click": true
-        },
-        "UiFocusable": {},
         "SwarmSettingButton": {
           "action": "Close"
         }

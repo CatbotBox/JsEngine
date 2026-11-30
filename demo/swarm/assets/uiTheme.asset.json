@@ -1,0 +1,101 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiTheme",
+  "fields": {
+    "button": {
+      "foreground": {
+        "palette": 14
+      },
+      "background": "default",
+      "hoveredBackground": {
+        "palette": 8
+      },
+      "pressedBackground": {
+        "palette": 4
+      },
+      "focusedBackground": {
+        "palette": 5
+      },
+      "disabledBackground": "default",
+      "border": "none",
+      "borderColor": "default",
+      "hoveredBorderColor": "default",
+      "pressedBorderColor": "default",
+      "focusedBorderColor": "default",
+      "disabledBorderColor": "default",
+      "cornerRadius": 0,
+      "paddingX": 0,
+      "paddingY": 0
+    },
+    "toggle": {
+      "look": "switch",
+      "onColor": "default",
+      "offColor": "default"
+    },
+    "slider": {
+      "trackColumns": 9,
+      "fillColor": {
+        "palette": 11
+      },
+      "trackColor": {
+        "palette": 7
+      },
+      "thumbColor": {
+        "palette": 15
+      }
+    },
+    "dropdown": {
+      "indicator": "▾",
+      "indicatorColor": {
+        "palette": 11
+      },
+      "popupBackground": {
+        "palette": 0
+      },
+      "popupBorder": "single",
+      "popupBorderColor": {
+        "palette": 14
+      },
+      "optionForeground": {
+        "palette": 15
+      },
+      "highlightBackground": {
+        "palette": 5
+      },
+      "highlightForeground": {
+        "palette": 15
+      },
+      "optionPaddingX": 1,
+      "maxVisibleRows": 6
+    },
+    "modal": {
+      "backdrop": "default",
+      "background": {
+        "palette": 0
+      },
+      "border": "double",
+      "borderColor": {
+        "palette": 14
+      },
+      "cornerRadius": 0,
+      "paddingX": 2,
+      "paddingY": 0,
+      "gap": 1
+    },
+    "tooltip": {
+      "background": {
+        "palette": 8
+      },
+      "foreground": {
+        "palette": 15
+      },
+      "border": "none",
+      "borderColor": "default",
+      "paddingX": 1,
+      "paddingY": 0,
+      "delaySeconds": 0.6,
+      "maxWidth": 36
+    }
+  }
+}
