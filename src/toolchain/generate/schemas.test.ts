@@ -72,6 +72,7 @@ import type {Mesh} from "@jsengine/engine/rendering/3d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {ShaderSource} from "@jsengine/engine/rendering";
+import type {SpriteAnimation} from "@jsengine/engine/animation";
 import type {Int, PrefabAsset, Quat, Rgb, TextLines} from "@jsengine/engine/scene";
 
 export type Health = Int;
@@ -118,6 +119,7 @@ export class Mapping extends Component {
     public sprite?: SpriteImage;
     public prefab: PrefabAsset | undefined = undefined;
     public shader: ShaderSource | undefined = undefined;
+    public animation: SpriteAnimation | undefined = undefined;
     public settings: GameSettings | undefined = undefined;
     public health: Health = 1;
     public speed: Speed = 1;
@@ -425,6 +427,7 @@ describe("generateProjectSchemas type mapping", () => {
         ["sprite", `{key: "sprite", kind: "asset", assetType: "spriteImage"},`],
         ["prefab", `{key: "prefab", kind: "asset", assetType: "prefab"},`],
         ["shader", `{key: "shader", kind: "asset", assetType: "shader"},`],
+        ["animation", `{key: "animation", kind: "asset", assetType: "spriteAnimation"},`],
         ["settings", `{key: "settings", kind: "asset", assetType: "GameSettings"},`],
         ["health", `{key: "health", kind: "integer", typeName: "Health"},`],
         ["speed", `{key: "speed", kind: "number", typeName: "Speed"},`],

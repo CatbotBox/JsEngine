@@ -12,6 +12,7 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: ["UiInteractable", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiBlocksGameInput"],
             },
+            {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
         ]);
     });
 
