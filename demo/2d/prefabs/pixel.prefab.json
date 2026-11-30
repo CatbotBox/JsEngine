@@ -31,13 +31,18 @@
         },
         "LocalToWorld": {},
         "RenderBounds": {},
-        "FadeToColor": {
-          "targetRgb": "#ffb7ce",
+        "TweenSpriteTint": {
+          "from": "#ffffff",
+          "to": "#ffb7ce",
+          "fromCurrent": true,
           "durationMs": 0,
-          "elapsedMs": 0
-        },
-        "OriginalColor": {
-          "rgb": "#ffffff"
+          "delayMs": 0,
+          "ease": "Linear",
+          "loop": "Once",
+          "speed": 1,
+          "onComplete": "RemoveComponent",
+          "elapsedMs": 0,
+          "finished": false
         }
       }
     }

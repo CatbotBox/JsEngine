@@ -187,6 +187,7 @@ export interface PlayCommands {
     readonly play: Command<void>;
     readonly pause: Command<void>;
     readonly step: Command<void>;
+    readonly previewTweens: Command<void>;
 }
 
 export interface ToolCommands {
@@ -274,6 +275,10 @@ export const PANEL_CLOSED_REASON = "The panel is closed";
 export const PANEL_ALREADY_OPEN_REASON = "The panel is already open";
 export const PANEL_HAS_OWN_WINDOW_REASON = "The tab already has a window of its own";
 export const PANEL_DOCKED_REASON = "The tab is already in the main window";
+export const PREVIEW_TWEENS_LABEL = "Preview Tweens";
+export const STOP_TWEEN_PREVIEW_LABEL = "Stop Preview";
+export const NO_TWEEN_SELECTED_REASON = "Select an entity with a tween component to preview its tweens";
+export const PREVIEW_WHILE_PLAYING_REASON = "Tweens preview only while editing; stop the game first";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const UNDO_WHILE_PLAYING_REASON = "Undo is not available while the game runs; stop it first";
@@ -332,6 +337,12 @@ function selectionProblem(entities: readonly Entity[]): string | undefined {
 
 function editingProblem(workspace: EditorWorkspace): string | undefined {
     return workspace.mode === "edit" ? undefined : STOP_GAME_REASON;
+}
+
+function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
+    if (workspace.mode !== "edit") return PREVIEW_WHILE_PLAYING_REASON;
+    if (workspace.tweenPreviewing) return undefined;
+    return worldStoppedReason(workspace) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
 }
 
 function isActiveEntry(scenes: SceneDocuments, entry: SceneEntry): boolean {
@@ -688,6 +699,13 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         }),
         step: action("play.step", PLAY_CATEGORY, "Step", ({workspace}) => void workspace.step(), {
             disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
+        }),
+        previewTweens: action("tween.preview", PLAY_CATEGORY, PREVIEW_TWEENS_LABEL, ({workspace}) => void workspace.toggleTweenPreview(), {
+            labelFor: () => host.views()?.workspace.tweenPreviewing === true ? STOP_TWEEN_PREVIEW_LABEL : PREVIEW_TWEENS_LABEL,
+            shortcuts: ["Ctrl+Alt+P"],
+            checked: () => host.views()?.workspace.tweenPreviewing === true,
+            disabledReason: whenOpen(({workspace}) => tweenPreviewProblem(workspace)),
+            explainsWhenDisabled: playing,
         }),
     };
 

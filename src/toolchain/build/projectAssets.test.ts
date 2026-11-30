@@ -2,6 +2,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../engine/animation/easeCurveFile";
 import {inflate} from "../../engine/rendering/3d";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -22,6 +23,7 @@ const FRAME_MS = 100;
 const ANIMATION_PATH = "anim/coin.spriteanim.json";
 const SHEET_PATH = "sprites/coin.png";
 const COIN_PREFAB_PATH = "prefabs/coin.prefab.json";
+const CURVE_PATH = "curves/hop.curve.json";
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
 
 interface ModelFixture {
@@ -196,6 +198,21 @@ describe("buildProjectAssetManifest", () => {
         try {
             writeProjectFile(root, "scenes/main.scene.json", JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []}));
             expect(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry())).toEqual({prefabs: [], files: []});
+        } finally {
+            rmSync(root, {recursive: true, force: true});
+        }
+    });
+
+    test("an ease curve file a scene names is copied up front", () => {
+        const root = mkdtempSync(join(tmpdir(), "jsengine-assets-"));
+        try {
+            writeProjectFile(root, CURVE_PATH, JSON.stringify({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: [{time: 0, value: 0, inTangent: 1, outTangent: 1}]}));
+            writeProjectFile(root, "scenes/main.scene.json", JSON.stringify({
+                format: SCENE_DOCUMENT_FORMAT,
+                version: SCENE_DOCUMENT_VERSION,
+                entities: [{id: ROOT_ENTITY_ID, name: "hopper", enabled: true, components: {TweenPositionCurve: {curve: {path: CURVE_PATH}}}}],
+            }));
+            expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry()))).toEqual({[`${PROJECT_DIRECTORY}/${CURVE_PATH}`]: "up front"});
         } finally {
             rmSync(root, {recursive: true, force: true});
         }

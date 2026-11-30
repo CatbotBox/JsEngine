@@ -3,6 +3,8 @@ import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/audio/audioClip";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {AssetFieldDescription, EditorEntitySummary, EditorFieldDescription, EditorFieldValue, StructFieldDescription} from "../editorProtocol";
 import {matchesFileSuffix} from "./assetChoices";
+import {assetValueViewFactory} from "./assetValueViews";
+import type {AssetValueView} from "./assetValueViews";
 import {showChoicePopup} from "./choicePopup";
 import type {Choice} from "./choicePopup";
 import {createAudioPreviewButton} from "./audioPreviewButton";
@@ -152,6 +154,7 @@ export class AssetFieldEditor extends FieldEditorBase {
     private readonly extractButton: HTMLButtonElement | undefined;
     private readonly inlineButton: HTMLButtonElement | undefined;
     private readonly previewButton: AudioPreviewButton | undefined;
+    private readonly valueView: AssetValueView | undefined;
 
     public constructor(context: FieldEditorContext, document: Document, asset: AssetFieldDescription, createEditor: FieldEditorFactory) {
         super(context, document);
@@ -209,6 +212,16 @@ export class AssetFieldEditor extends FieldEditorBase {
             });
             this.element.append(this.openButton, create);
         }
+        const createValueView = assetValueViewFactory(assetType);
+        if (createValueView !== undefined) {
+            this.valueView = createValueView(document, {
+                fieldLabel: this.fieldLabel,
+                services: this.services,
+                commit: (value, coalesceKey) => this.commitEach(() => value, coalesceKey),
+                endGesture: coalesceKey => this.endGesture(coalesceKey),
+            });
+            this.element.append(this.valueView.element);
+        }
         if (asset.editableStruct !== undefined) {
             const field: EditorFieldDescription = {...asset.editableStruct, key: context.field.key};
             this.inlineForm = createEditor(document, nestedFieldContext(context, field, context.label, (before, after, coalesceKey) => this.commitInlineForm(before, after, coalesceKey)));
@@ -230,6 +243,7 @@ export class AssetFieldEditor extends FieldEditorBase {
         if (editableInline) this.inline.textContent = EDITABLE_INLINE_TEXT;
         else if (inlinePixels) this.inline.textContent = assetText(value);
         else showText(this.input, value === undefined ? undefined : assetText(value));
+        this.valueView?.show(values);
         if (this.inlineForm !== undefined) {
             this.inlineForm.element.hidden = !editableInline;
             if (editableInline) this.inlineForm.show(values);

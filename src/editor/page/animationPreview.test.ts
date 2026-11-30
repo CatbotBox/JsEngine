@@ -127,6 +127,17 @@ function fakeDocument(frames: FakeAnimationFrames | undefined): Document {
                 addEventListener: (type: string, listener: Listener) => void element.listeners.set(type, [...element.listeners.get(type) ?? [], listener]),
                 append: (...children: FakeElement[]) => void element.children.push(...children),
                 replaceChildren: (...children: FakeElement[]) => void element.children.splice(0, element.children.length, ...children),
+                removeChild: (child: FakeElement) => {
+                    element.children.splice(element.children.indexOf(child), 1);
+                    return child;
+                },
+                insertBefore: (child: FakeElement, reference: FakeElement | null) => {
+                    const at = element.children.indexOf(child);
+                    if (at >= 0) element.children.splice(at, 1);
+                    const before = reference === null ? -1 : element.children.indexOf(reference);
+                    element.children.splice(before < 0 ? element.children.length : before, 0, child);
+                    return child;
+                },
                 getContext: () => ({
                     createImageData: (width: number, height: number) => ({data: new Uint8ClampedArray(width * height * RGBA_BYTES)}),
                     putImageData: (pixels: {data: Uint8ClampedArray}) => {
@@ -135,6 +146,12 @@ function fakeDocument(frames: FakeAnimationFrames | undefined): Document {
                     },
                 }),
             };
+            Object.defineProperty(element, "childNodes", {
+                get: () => ({
+                    item: (index: number) => element.children[index] ?? null,
+                    [Symbol.iterator]: () => element.children[Symbol.iterator](),
+                }),
+            });
             return element;
         },
     };

@@ -284,6 +284,38 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             audio.AUDIO_MIXER_SCHEMA_ENTRY,
         ],
     },
+    {
+        systems: animation.TWEEN_POSITION_SYSTEMS,
+        broughtBy: [animation.TWEEN_POSITION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SCALE_SYSTEMS,
+        broughtBy: [animation.TWEEN_SCALE_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_ROTATION_SYSTEMS,
+        broughtBy: [animation.TWEEN_ROTATION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_OFFSET_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_OFFSET_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY],
+    },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [

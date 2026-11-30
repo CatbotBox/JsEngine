@@ -44,6 +44,8 @@ describe("project file typing", () => {
         expect(["sounds/beep.wav", "sounds/Song.MP3", "sounds/a.ogg", "sounds/b.opus"].map(projectFileKind)).toEqual(["audio", "audio", "audio", "audio"]);
         expect(projectFileKind("sounds/beep.wav.clip.json")).toBe("other");
         expect([isImageKind("pattern"), isAssetKind("pattern"), isImageKind("mesh")]).toEqual([true, true, false]);
+        expect(projectFileKind("curves/hop.Curve.JSON")).toBe("curve");
+        expect([isImageKind("curve"), isAssetKind("curve"), stemOf("curves/hop.curve.json")]).toEqual([false, false, "hop"]);
         expect(projectFileKind("project.ts")).toBe("code");
         expect(projectFileKind("src/Hud.TSX")).toBe("code");
         expect(projectFileKind("src/legacy.js")).toBe("code");

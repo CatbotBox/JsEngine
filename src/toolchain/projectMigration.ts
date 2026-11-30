@@ -2,6 +2,7 @@ import {readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {isSpriteAnimationFile, migrateSpriteAnimationJson, parseSpriteAnimationFile, spriteAnimationFileText} from "../engine/animation/spriteAnimationFile";
 import {isTextAnimationFile, migrateTextAnimationJson, parseTextAnimationFile, textAnimationFileText} from "../engine/animation/textAnimationFile";
+import {easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "../engine/animation/easeCurveFile";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
 import {audioClipSidecarText, isAudioClipSidecarFile, migrateAudioClipSidecarJson, parseAudioClipSidecar} from "../engine/audio/audioClipSidecar";
 import {
@@ -51,6 +52,12 @@ const AUDIO_CLIP_SIDECAR_FILES: VersionedFileKind = {
     text: audioClipSidecarText,
 };
 
+const EASE_CURVE_FILES: VersionedFileKind = {
+    migrate: migrateEaseCurveJson,
+    validate: (migrated, path) => void parseEaseCurveFile(migrated, path),
+    text: easeCurveFileText,
+};
+
 const SPRITE_PATTERN_FILES: VersionedFileKind = {
     migrate: migrateSpritePatternJson,
     validate: (migrated, path) => void parseSpritePatternFile(migrated, path),
@@ -90,6 +97,7 @@ function parsedJson(path: string, text: string): unknown {
 
 function fileKindOf(path: string): VersionedFileKind {
     if (isAudioClipSidecarFile(path)) return AUDIO_CLIP_SIDECAR_FILES;
+    if (isEaseCurveFile(path)) return EASE_CURVE_FILES;
     if (isSceneOrPrefab(path)) return SCENE_FILES;
     if (isSpriteAnimationFile(path)) return SPRITE_ANIMATION_FILES;
     if (isTextAnimationFile(path)) return TEXT_ANIMATION_FILES;

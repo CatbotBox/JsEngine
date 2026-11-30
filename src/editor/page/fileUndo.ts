@@ -48,7 +48,19 @@ export class MissingFileError extends Error {
     }
 }
 
+export class FileChangedError extends Error {
+    public override readonly name = "FileChangedError";
+
+    public constructor(path: string) {
+        super(`${path} changed since this step, so it cannot be undone or redone`);
+    }
+}
+
 const PATH_SEPARATOR = "/";
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+    return a.length === b.length && a.every((byte, index) => byte === b[index]);
+}
 
 function isInsideTree(root: string, path: string): boolean {
     return path === root || path.startsWith(root + PATH_SEPARATOR);
@@ -172,15 +184,26 @@ export class FileMoveCommand implements UndoCommand {
 }
 
 export class FileContentsCommand implements UndoCommand {
-    public constructor(public readonly label: string, private readonly path: string, private readonly before: Uint8Array, private readonly after: Uint8Array) {
+    public constructor(public readonly label: string, public readonly path: string, private readonly before: Uint8Array, private readonly after: Uint8Array) {
     }
 
     public undo(context: UndoContext): Promise<void> {
-        return context.files.write(this.path, this.before);
+        return this.replace(context.files, this.after, this.before);
     }
 
     public redo(context: UndoContext): Promise<void> {
-        return context.files.write(this.path, this.after);
+        return this.replace(context.files, this.before, this.after);
+    }
+
+    private async replace(files: ProjectFileOperations, expected: Uint8Array, replacement: Uint8Array): Promise<void> {
+        let current: Uint8Array;
+        try {
+            current = await files.read(this.path);
+        } catch {
+            throw new MissingFileError(this.path);
+        }
+        if (!sameBytes(current, expected)) throw new FileChangedError(this.path);
+        await files.write(this.path, replacement);
     }
 }
 

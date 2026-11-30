@@ -90,6 +90,7 @@ function editMenu(commands: EditorCommands): MenuEntry[] {
         commandEntry(play.play),
         commandEntry(play.pause),
         commandEntry(play.step),
+        commandEntry(play.previewTweens),
         MENU_SEPARATOR,
         commandEntry(edit.preferences),
     ];

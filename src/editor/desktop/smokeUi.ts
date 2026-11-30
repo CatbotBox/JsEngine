@@ -197,8 +197,8 @@ export class SmokeUi {
         this.page.sendInput(mouseEventOfHover(point.x * zoom, point.y * zoom));
     }
 
-    public async drag(fromSelector: string, toSelector: string, description: string, at: SmokeElementPoint = ELEMENT_CENTRE): Promise<void> {
-        const from = await this.clickablePoint(fromSelector, `the start of ${description}`);
+    public async drag(fromSelector: string, toSelector: string, description: string, at: SmokeElementPoint = ELEMENT_CENTRE, fromAt: SmokeElementPoint = ELEMENT_CENTRE): Promise<void> {
+        const from = await this.clickablePoint(fromSelector, `the start of ${description}`, fromAt);
         const to = await this.clickablePoint(toSelector, `the end of ${description}`, at);
         const zoom = this.page.zoomFactor();
         for (const event of mouseEventsOfDrag(from.x * zoom, from.y * zoom, to.x * zoom, to.y * zoom)) this.page.sendInput(event);
