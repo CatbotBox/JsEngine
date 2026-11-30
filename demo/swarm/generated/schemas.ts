@@ -2,10 +2,10 @@
 import type {SchemaEntry} from "@jsengine/engine/scene";
 import {Bullet, Enemy, Ship, Spark, SwarmHud, SwarmSetting, SwarmSettingButton, SwarmSettingValue, SwarmSettingsMenu} from "../components";
 import {ArenaConfig, BombConfig, ControlHint, EnemySpawn, GameOverBanner, SettingsMenuConfig, ShipConfig, SparkConfig, SwarmConfig, SwarmHudConfig, TitleBanner, WaveBanner, WaveConfig, WaveCurve, WeaponConfig} from "../config";
-import {EnemyGrid} from "../enemyGrid";
 import {SwarmState} from "../resources";
 import {INPUT_MAP_SCHEMA_ENTRY} from "@jsengine/engine/input";
 import {LIFETIME_SCHEMA_ENTRY, VELOCITY_SCHEMA_ENTRY} from "@jsengine/engine/motion";
+import {PHYSICS_SETTINGS_SCHEMA_ENTRY, SPHERE_COLLIDER_SCHEMA_ENTRY} from "@jsengine/engine/physics";
 import {CAMERA_SCHEMA_ENTRY, RENDER_BOUNDS_SCHEMA_ENTRY, SCREEN_SIZE_SCHEMA_ENTRY} from "@jsengine/engine/rendering";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "@jsengine/engine/rendering/2d";
 import {PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY} from "@jsengine/engine/scene";
@@ -21,6 +21,8 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     SPRITE_SCHEMA_ENTRY,
     VELOCITY_SCHEMA_ENTRY,
     LIFETIME_SCHEMA_ENTRY,
+    SPHERE_COLLIDER_SCHEMA_ENTRY,
+    PHYSICS_SETTINGS_SCHEMA_ENTRY,
     UI_SORT_ORDER_SCHEMA_ENTRY,
     UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
     UI_BOX_SCHEMA_ENTRY,
@@ -49,11 +51,9 @@ export const generatedSchemas: readonly SchemaEntry[] = [
     UI_THEME_SCHEMA_ENTRY,
     {kind: "component", ctor: Bullet, name: "Bullet", fields: [
         {key: "remainingDamage", kind: "integer"},
-        {key: "radiusUnits", kind: "number"},
     ], category: "Swarm"},
     {kind: "component", ctor: Enemy, name: "Enemy", fields: [
         {key: "hitPoints", kind: "integer"},
-        {key: "radiusUnits", kind: "number"},
         {key: "speedUnitsPerSecond", kind: "number"},
         {key: "points", kind: "integer"},
         {key: "woundedTint", kind: "rgb"},
@@ -92,14 +92,11 @@ export const generatedSchemas: readonly SchemaEntry[] = [
         {key: "arena", kind: "struct", typeName: "ArenaConfig", create: () => new ArenaConfig(), fields: [
             {key: "fallbackWidthUnits", kind: "number"},
             {key: "fallbackHeightUnits", kind: "number"},
-            {key: "broadphaseMarginUnits", kind: "number"},
-            {key: "broadphaseCellSizeUnits", kind: "number"},
         ]},
         {key: "ship", kind: "struct", typeName: "ShipConfig", create: () => new ShipConfig(), fields: [
             {key: "startLives", kind: "integer"},
             {key: "startInvulnerabilityMs", kind: "number"},
             {key: "speedUnitsPerSecond", kind: "number"},
-            {key: "radiusUnits", kind: "number"},
             {key: "invulnerabilityMs", kind: "number"},
             {key: "blinkIntervalMs", kind: "number"},
         ]},
@@ -192,10 +189,6 @@ export const generatedSchemas: readonly SchemaEntry[] = [
             {key: "settingsPrefab", kind: "asset", assetType: "prefab"},
             {key: "resetConfirmPrefab", kind: "asset", assetType: "prefab"},
         ]},
-    ]},
-    {kind: "resource", ctor: EnemyGrid, name: "EnemyGrid", fields: [
-        {key: "count", kind: "number"},
-        {key: "maxRadiusUnits", kind: "number"},
     ]},
     {kind: "resource", ctor: SwarmState, name: "SwarmState", fields: [
         {key: "phase", kind: "enum", typeName: "SwarmPhase", members: [{name: "Title", value: "title"}, {name: "Starting", value: "starting"}, {name: "Playing", value: "playing"}, {name: "GameOver", value: "gameOver"}]},

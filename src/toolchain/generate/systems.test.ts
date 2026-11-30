@@ -218,20 +218,26 @@ describe("generateProjectSystems output", () => {
     test("spreads the engine system lists the project reaches ahead of its own systems in the shared list only", () => {
         const output = generateFixture({
             "game.ts": `import {System} from "@jsengine/engine/core";\nexport class MoveSystem extends System {\n}\n`,
-            "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "button", enabled: true, components: {UiInteractable: {}}}]}),
+            "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+                {id: 1, name: "ball", enabled: true, components: {SphereCollider: {}}},
+                {id: 2, name: "button", enabled: true, components: {UiInteractable: {}}},
+            ]}),
         });
         expect(sourceOf(output, SHARED_LIST).split(LINE_BREAK).slice(1)).toEqual([
             `import type {System, SystemCtor} from "@jsengine/engine/core";`,
             `import {MoveSystem} from "../game";`,
+            `import {PHYSICS_SYSTEMS} from "@jsengine/engine/physics";`,
             `import {UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";`,
             "",
             "export const generatedSystems: readonly SystemCtor<System>[] = [",
+            "    ...PHYSICS_SYSTEMS,",
             "    ...UI_INPUT_SYSTEMS,",
             "    MoveSystem,",
             "];",
             "",
         ]);
-        expect([CELLS_LIST, PIXELS_LIST, GPU_LIST].filter(file => sourceOf(output, file).includes("UI_INPUT_SYSTEMS"))).toEqual([]);
+        const engineListNames = ["PHYSICS_SYSTEMS", "UI_INPUT_SYSTEMS"];
+        expect([CELLS_LIST, PIXELS_LIST, GPU_LIST].filter(file => engineListNames.some(name => sourceOf(output, file).includes(name)))).toEqual([]);
     });
 
     test("writes an empty list for a backend without systems", () => {

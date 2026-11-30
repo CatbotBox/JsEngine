@@ -4,14 +4,15 @@ import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatfo
 import {Input, Key, NO_MODIFIERS} from "../src/engine/input";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
-import {GREEN_SHIFT, RED_SHIFT, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../src/engine/rendering";
+import {GREEN_SHIFT, RED_SHIFT} from "../src/engine/rendering";
 import {LocalPosition} from "../src/engine/translation";
+import {SphereCollider} from "../src/engine/physics";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalScreen} from "./support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProjects";
-import {Bullet, Enemy, Spark} from "../demo/swarm/components";
+import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/components";
 import {SwarmPhase, SwarmState} from "../demo/swarm/resources";
 import {SwarmConfig} from "../demo/swarm/config";
 import {PrefabSpawner} from "../src/engine/scene";
@@ -88,7 +89,8 @@ interface EnemyOffset {
 
 function swarmQueries(world: DebugWorld) {
     return {
-        enemies: new EntityQuery(world, [Enemy, LocalPosition]),
+        enemies: new EntityQuery(world, [Enemy, LocalPosition, SphereCollider]),
+        ship: new EntityQuery(world, [Ship, SphereCollider]),
         bullets: new EntityQuery(world, [Bullet]),
         sparks: new EntityQuery(world, [Spark]),
     };
@@ -148,12 +150,12 @@ class SwarmDriver {
     }
 
     public enemyOffsets(): EnemyOffset[] {
-        const shipX = this.state.shipX, shipY = this.state.shipY * SCREEN_UNIT_HEIGHT_PER_WIDTH;
+        const shipX = this.state.shipX, shipY = this.state.shipY;
         const offsets: EnemyOffset[] = [];
-        this.queries.enemies.stream({read: {enemy: Enemy, position: LocalPosition}}).forEach(({enemy, position}) => {
+        this.queries.enemies.stream({read: {enemy: Enemy, position: LocalPosition, collider: SphereCollider}}).forEach(({enemy, position, collider}) => {
             if (enemy.hitPoints <= 0) return;
-            const dx = position.x - shipX, dy = position.y * SCREEN_UNIT_HEIGHT_PER_WIDTH - shipY;
-            offsets.push({dx, dy, distance: Math.hypot(dx, dy), radius: enemy.radiusUnits});
+            const dx = position.x - shipX, dy = position.y - shipY;
+            offsets.push({dx, dy, distance: Math.hypot(dx, dy), radius: collider.radiusUnits});
         });
         return offsets;
     }
@@ -169,7 +171,7 @@ class SwarmDriver {
     }
 
     public enemiesTouchingShip(): number {
-        const shipRadius = this.world.resources.get(SwarmConfig).ship.radiusUnits;
+        const shipRadius = this.queries.ship.getSingleton({collider: SphereCollider}).collider.radiusUnits;
         return this.enemyOffsets().filter(offset => offset.distance <= shipRadius + offset.radius).length;
     }
 

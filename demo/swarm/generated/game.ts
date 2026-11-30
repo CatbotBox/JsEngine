@@ -11,6 +11,7 @@ export const projectResources: readonly ProjectResourceBinding[] = [
     {type: "SwarmConfig", path: "assets/config.asset.json"},
     {type: "SwarmState", path: "assets/state.asset.json"},
     {type: "UiTheme", path: "assets/uiTheme.asset.json"},
+    {type: "PhysicsSettings", path: "assets/physics.asset.json"},
 ];
 
 export const projectStartScene: string | undefined = "scenes/title.scene.json";

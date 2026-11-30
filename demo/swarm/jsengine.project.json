@@ -17,6 +17,10 @@
     {
       "type": "UiTheme",
       "path": "assets/uiTheme.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
     }
   ],
   "schemas": {

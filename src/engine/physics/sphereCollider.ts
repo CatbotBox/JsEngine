@@ -1,0 +1,42 @@
+import {Component} from "../core/component";
+import type {F32Backed} from "../core/componentType";
+import {LocalToWorld} from "../translation/localToWorld";
+
+const RADIUS = 0;
+const DEFAULT_RADIUS_UNITS = 0.5;
+
+export class SphereCollider extends Component implements F32Backed {
+    static override readonly requires = [LocalToWorld];
+
+    static readonly f32Width = 1;
+
+    private _values: Float32Array = new Float32Array(SphereCollider.f32Width);
+
+    public constructor(radiusUnits: number = DEFAULT_RADIUS_UNITS) {
+        super();
+        this.radiusUnits = radiusUnits;
+    }
+
+    public get radiusUnits(): number {
+        return this._values[RADIUS];
+    }
+
+    public set radiusUnits(value: number) {
+        this._values[RADIUS] = value;
+    }
+
+
+    writeF32(dst: Float32Array, offset: number): void {
+        dst.set(this._values, offset);
+    }
+
+    bindF32(rowView: Float32Array): void {
+        this._values = rowView;
+    }
+
+    detachF32(): void {
+        const own = new Float32Array(SphereCollider.f32Width);
+        own.set(this._values);
+        this._values = own;
+    }
+}

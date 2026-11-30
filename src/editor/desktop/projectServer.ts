@@ -6,7 +6,7 @@ import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFil
 import {homedir} from "os";
 import {basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
+import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
@@ -1046,9 +1046,20 @@ export class ProjectServer {
             const paths = [...project.pendingChanges].sort();
             project.pendingChanges.clear();
             project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
+            if (project.bundlePath === undefined) return;
             const codePaths = paths.filter(isBuildInput);
-            if (project.bundlePath !== undefined && codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+            if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+            if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
         }, CHANGE_DEBOUNCE_MS);
+    }
+
+    private async regenerateForDataChanges(project: OpenProject): Promise<void> {
+        const report = await this.generate(project);
+        if (!report.ok) {
+            project.events.send(PROJECT_EVENT_BUILD_FAILED, {errors: report.errors});
+            return;
+        }
+        if (report.written.length > 0) await this.rebuildForCodeChanges(project, report.written);
     }
 
     private async rebuildForCodeChanges(project: OpenProject, paths: readonly string[]): Promise<void> {

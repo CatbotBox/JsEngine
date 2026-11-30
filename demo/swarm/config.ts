@@ -24,7 +24,6 @@ export class ShipConfig {
     public startLives: Int = 0;
     public startInvulnerabilityMs = 0;
     public speedUnitsPerSecond = 0;
-    public radiusUnits = 0;
     public invulnerabilityMs = 0;
     public blinkIntervalMs = 0;
 }
@@ -78,8 +77,6 @@ export class WaveConfig {
 export class ArenaConfig {
     public fallbackWidthUnits = 0;
     public fallbackHeightUnits = 0;
-    public broadphaseMarginUnits = 0;
-    public broadphaseCellSizeUnits = 0;
 }
 
 export class ControlHint {

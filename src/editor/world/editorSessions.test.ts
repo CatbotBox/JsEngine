@@ -346,9 +346,17 @@ describe("editor snapshots", () => {
     test("describeSchemas lists registered resources", async () => {
         const harnessed = editorWorld(() => undefined, {register: registerScoreboard});
         const resources = (await ask(harnessed, {op: "describeSchemas"})).resources;
-        expect(resources.map(resource => resource.typeName)).toEqual(["ActiveScene", "InputMap", "Scoreboard"]);
+        expect(resources.map(resource => resource.typeName)).toEqual(["PhysicsSettings", "ActiveScene", "InputMap", "Scoreboard"]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.filter(resource => resource.typeName !== "InputMap")).toEqual([
+            {typeName: "PhysicsSettings", category: "Physics", fields: [
+                {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverSubsteps", kind: "integer", options: {min: 1}},
+                {key: "contactHertz", kind: "number", options: {min: 0}}, {key: "contactDampingRatio", kind: "number", options: {min: 0}},
+                {key: "contactSlopUnits", kind: "number", options: {min: 0}}, {key: "maxContactPushUnitsPerSecond", kind: "number", options: {min: 0}},
+                {key: "restitutionThresholdUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepingEnabled", kind: "boolean"},
+                {key: "sleepBelowUnitsPerSecond", kind: "number", options: {min: 0}}, {key: "sleepBelowRadiansPerSecond", kind: "number", options: {min: 0}},
+                {key: "secondsToSleep", kind: "number", options: {min: 0}},
+            ]},
             {typeName: "ActiveScene", category: "Scene", fields:[{key: "sceneId", kind: "integer"}, {key: "path", kind: "string", nullable: true}]},
             {typeName: "Scoreboard", fields: [{key: "wave", kind: "integer"}]},
         ]);

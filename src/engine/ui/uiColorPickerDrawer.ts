@@ -1,7 +1,7 @@
 import {EntityQuery, NULL_ENTITY} from "../core";
 import type {Entity} from "../core";
 import type {WorldSource} from "../core/worldSource";
-import {SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from "../rendering/screenUnits";
+import {UI_IMAGE_PIXELS_PER_UNIT_X, UI_IMAGE_PIXELS_PER_UNIT_Y} from "./layout/imageUnits";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
 import {builtInUiColorFieldTheme, colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
 import {UiColorPicker} from "./uiColorPicker";
@@ -26,8 +26,8 @@ const PICKER_COMPONENTS = {picker: UiColorPicker};
 class PickerLayout implements UiColorPickerLayout {
     public widthUnits = 0;
     public heightUnits = 0;
-    public samplesPerUnitX = SPRITE_PIXELS_PER_SCREEN_UNIT_X;
-    public samplesPerUnitY = SPRITE_PIXELS_PER_SCREEN_UNIT_Y;
+    public samplesPerUnitX = UI_IMAGE_PIXELS_PER_UNIT_X;
+    public samplesPerUnitY = UI_IMAGE_PIXELS_PER_UNIT_Y;
 }
 
 export class UiColorPickerDrawer implements UiContentDrawer {
@@ -108,8 +108,8 @@ export class UiColorPickerDrawer implements UiContentDrawer {
         this._hues[node] = picker.hue;
         this._saturations[node] = picker.saturation;
         this._brightnesses[node] = picker.brightness;
-        this._samplesX[node] = Math.max(SPRITE_PIXELS_PER_SCREEN_UNIT_X, snapping?.deviceUnitsPerUiUnitX(scale) ?? SPRITE_PIXELS_PER_SCREEN_UNIT_X);
-        this._samplesY[node] = Math.max(SPRITE_PIXELS_PER_SCREEN_UNIT_Y, snapping?.deviceUnitsPerUiUnitY(scale) ?? SPRITE_PIXELS_PER_SCREEN_UNIT_Y);
+        this._samplesX[node] = Math.max(UI_IMAGE_PIXELS_PER_UNIT_X, snapping?.deviceUnitsPerUiUnitX(scale) ?? UI_IMAGE_PIXELS_PER_UNIT_X);
+        this._samplesY[node] = Math.max(UI_IMAGE_PIXELS_PER_UNIT_Y, snapping?.deviceUnitsPerUiUnitY(scale) ?? UI_IMAGE_PIXELS_PER_UNIT_Y);
     }
 
     private squareOf(entity: Entity): UiSaturationBrightnessImage {

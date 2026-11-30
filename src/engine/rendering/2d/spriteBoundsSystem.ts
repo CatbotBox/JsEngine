@@ -5,7 +5,6 @@ import {LocalToWorld} from "../../translation";
 import {Sprite} from "./sprite";
 import {WorldSpaceRenderBoundsComputeSystem} from "../worldSpaceRenderBoundsComputeSystem";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../datatypes/aabb";
-import {SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from "../screenUnits";
 
 const PRIORITY_BEFORE_WORLD_BOUNDS = -20;
 const CENTER_FRACTION = 0.5;
@@ -45,8 +44,8 @@ export class SpriteBoundsSystem extends System {
                 const sprite = sprites.get(i) as Sprite;
 
                 const image = sprite.image;
-                const sizeX = (image?.sizeX ?? 0) / SPRITE_PIXELS_PER_SCREEN_UNIT_X;
-                const sizeY = (image?.sizeY ?? 0) / SPRITE_PIXELS_PER_SCREEN_UNIT_Y;
+                const sizeX = image?.sizeX ?? 0;
+                const sizeY = image?.sizeY ?? 0;
                 const x0 = -CENTER_FRACTION * sizeX;
                 const y0 = -CENTER_FRACTION * sizeY;
                 const x1 = x0 + sizeX;

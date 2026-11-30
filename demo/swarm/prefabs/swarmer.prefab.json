@@ -34,12 +34,14 @@
         "RenderBounds": {},
         "Enemy": {
           "hitPoints": 1,
-          "radiusUnits": 1.3,
           "speedUnitsPerSecond": 12,
           "points": 10,
           "woundedTint": "#ff7070",
           "steerCos": 1,
           "steerSin": 0
+        },
+        "SphereCollider": {
+          "radiusUnits": 1.3
         }
       }
     }

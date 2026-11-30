@@ -653,6 +653,28 @@ describe("EntityCommandBuffer", () => {
         expect(em.exists(gone)).toBe(false);
         expect(em.isEnabled(kept)).toBe(true);
     });
+
+    test("hasPendingWrite reports a queued add or set of a type until a removal or playback clears it", () => {
+        const cbSystem = world.getOrCreateSystem(EntityCommandBufferSystem);
+        const cb = cbSystem.getEntityCommandBuffer();
+        const added = em.createEntity("added", [new Position()]);
+        const replaced = em.createEntity("replaced", [new Position()]);
+        cb.addComponent(added, new Velocity());
+        cb.setComponent(replaced, new Position(1, 2));
+
+        expect(cb.hasPendingWrite(added, Velocity)).toBe(true);
+        expect(cb.hasPendingWrite(added, ComponentType.of(Velocity))).toBe(true);
+        expect(cb.hasPendingWrite(replaced, Position)).toBe(true);
+        expect(cb.hasPendingWrite(added, Position)).toBe(false);
+        expect(cb.hasPendingWrite(replaced, Velocity)).toBe(false);
+
+        cb.removeComponent(added, Velocity);
+        expect(cb.hasPendingWrite(added, Velocity)).toBe(false);
+
+        cbSystem.update();
+        expect(cb.hasPendingWrite(replaced, Position)).toBe(false);
+        expect(em.getComponent<Position>(replaced, Position)!.x).toBe(1);
+    });
 });
 
 describe("Entity handles: generation counters", () => {

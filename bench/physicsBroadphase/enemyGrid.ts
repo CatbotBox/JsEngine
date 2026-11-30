@@ -1,8 +1,3 @@
-import {Resource} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
-import type {Sprite} from "@jsengine/engine/rendering/2d";
-import type {Enemy} from "./components";
-
 const INITIAL_ENEMY_CAPACITY = 1024;
 const INITIAL_CELL_CAPACITY = 1024;
 const CAPACITY_GROWTH_FACTOR = 2;
@@ -16,14 +11,12 @@ function grownCapacity(current: number, required: number): number {
     return capacity;
 }
 
-export class EnemyGrid extends Resource {
+export class EnemyGrid {
     public count = 0;
     public maxRadiusUnits = 0;
     public x = new Float32Array(INITIAL_ENEMY_CAPACITY);
     public y = new Float32Array(INITIAL_ENEMY_CAPACITY);
-    public entities = new Uint32Array(INITIAL_ENEMY_CAPACITY);
-    public readonly enemies: Enemy[] = [];
-    public readonly sprites: Sprite[] = [];
+    public radius = new Float32Array(INITIAL_ENEMY_CAPACITY);
     public candidates = new Int32Array(INITIAL_ENEMY_CAPACITY);
 
     private cellOfEnemy = new Int32Array(INITIAL_ENEMY_CAPACITY);
@@ -48,15 +41,13 @@ export class EnemyGrid extends Resource {
         this.maxRadiusUnits = 0;
     }
 
-    public add(x: number, y: number, entity: Entity, enemy: Enemy, sprite: Sprite): void {
+    public add(x: number, y: number, radiusUnits: number): void {
         const index = this.count;
         if (index >= this.x.length) this.ensureEnemyCapacity(index + 1);
         this.x[index] = x;
         this.y[index] = y;
-        this.entities[index] = entity;
-        this.enemies[index] = enemy;
-        this.sprites[index] = sprite;
-        if (enemy.radiusUnits > this.maxRadiusUnits) this.maxRadiusUnits = enemy.radiusUnits;
+        this.radius[index] = radiusUnits;
+        if (radiusUnits > this.maxRadiusUnits) this.maxRadiusUnits = radiusUnits;
         this.cellOfEnemy[index] = this.rowOf(y) * this.columns + this.columnOf(x);
         this.count = index + 1;
     }
@@ -75,12 +66,11 @@ export class EnemyGrid extends Resource {
 
     public gatherTouching(x: number, y: number, radius: number): number {
         const found = this.gatherNear(x, y, radius + this.maxRadiusUnits);
-        const candidates = this.candidates, enemies = this.enemies;
+        const candidates = this.candidates, radii = this.radius;
         let touching = 0;
         for (let k = 0; k < found; k++) {
             const index = candidates[k];
-            const enemy = enemies[index];
-            if (enemy.hitPoints <= 0 || !this.withinReach(index, x, y, radius + enemy.radiusUnits)) continue;
+            if (!this.withinReach(index, x, y, radius + radii[index])) continue;
             candidates[touching++] = index;
         }
         return touching;
@@ -130,14 +120,14 @@ export class EnemyGrid extends Resource {
         const capacity = grownCapacity(this.x.length, required);
         this.x = grownCopy(this.x, new Float32Array(capacity));
         this.y = grownCopy(this.y, new Float32Array(capacity));
-        this.entities = grownCopy(this.entities, new Uint32Array(capacity));
+        this.radius = grownCopy(this.radius, new Float32Array(capacity));
         this.cellOfEnemy = grownCopy(this.cellOfEnemy, new Int32Array(capacity));
         this.enemiesByCell = new Int32Array(capacity);
         this.candidates = new Int32Array(capacity);
     }
 }
 
-function grownCopy<T extends Float32Array | Uint32Array | Int32Array>(from: T, to: T): T {
+function grownCopy<T extends Float32Array | Int32Array>(from: T, to: T): T {
     to.set(from);
     return to;
 }

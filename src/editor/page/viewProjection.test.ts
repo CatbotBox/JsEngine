@@ -3,6 +3,7 @@ import {identityMat4, orthographicWorldToScreen, perspectiveWorldToScreen} from 
 import {
     amountAlongScreenAxis,
     distanceToSegmentPx,
+    MIN_PROJECTED_W,
     layoutRectOf,
     overlayPointOf,
     overlayScaleOf,
@@ -11,6 +12,7 @@ import {
     projectedBoundsRect,
     projectedBoxEdges,
     projectPoint,
+    projectSegment,
     screenAxisPx,
     screenPointOf,
     viewAxisOf,
@@ -41,10 +43,10 @@ const PERSPECTIVE: ViewInfoGeometry = {
 };
 
 describe("projecting through worldToScreen", () => {
-    test("the orthographic camera's position is the screen centre, one world unit per screen unit", () => {
+    test("the orthographic camera's position is the screen centre, one world unit per column and two per row", () => {
         const centre = projectPoint(ORTHOGRAPHIC.worldToScreen, [5, 5, 0]);
         expect([centre.x, centre.y, centre.w]).toEqual([10, 5, 1]);
-        expect(projectedBoundsRect(ORTHOGRAPHIC.worldToScreen, [4, 4, 0], [6, 7, 0])).toEqual({left: 9, top: 4, right: 11, bottom: 7});
+        expect(projectedBoundsRect(ORTHOGRAPHIC.worldToScreen, [4, 3, 0], [6, 7, 0])).toEqual({left: 9, top: 4, right: 11, bottom: 6});
     });
 
     test("perspective divides by view depth: 90 degrees of field of view, a two-to-one screen unit", () => {
@@ -64,6 +66,25 @@ describe("projecting through worldToScreen", () => {
         expect(partial.right).toBeCloseTo(44, DIGITS);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, 5], [1, 1, 6]).length).toBe(12);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, -5], [1, 1, 6]).length).toBe(4);
+    });
+
+    test("a segment in front projects both ends as points do", () => {
+        const segment = projectSegment(PERSPECTIVE.worldToScreen, [1, 2, 5], [-3, 1, 8])!;
+        const from = projectPoint(PERSPECTIVE.worldToScreen, [1, 2, 5]);
+        const to = projectPoint(PERSPECTIVE.worldToScreen, [-3, 1, 8]);
+        expect(segment).toEqual({from: {x: from.x, y: from.y}, to: {x: to.x, y: to.y}});
+    });
+
+    test("a segment crossing behind the camera is cut at the near plane, and one wholly behind is absent", () => {
+        const segment = projectSegment(PERSPECTIVE.worldToScreen, [1, 0, 10], [1, 0, -10])!;
+        const from = projectPoint(PERSPECTIVE.worldToScreen, [1, 0, 10]);
+        const nearPoint = projectPoint(PERSPECTIVE.worldToScreen, [1, 0, MIN_PROJECTED_W]);
+        expect(segment.from.x).toBeCloseTo(from.x, DIGITS);
+        expect(segment.to.x / nearPoint.x).toBeCloseTo(1, DIGITS);
+        expect(segment.to.y).toBeCloseTo(nearPoint.y, DIGITS);
+        const reversed = projectSegment(PERSPECTIVE.worldToScreen, [1, 0, -10], [1, 0, 10])!;
+        expect(reversed.from.x / nearPoint.x).toBeCloseTo(1, DIGITS);
+        expect(projectSegment(PERSPECTIVE.worldToScreen, [1, 0, -1], [-1, 0, -10])).toBeUndefined();
     });
 });
 
@@ -90,16 +111,17 @@ describe("overlay pixels and screen units", () => {
 
     test("a world axis projects to overlay pixels per world unit", () => {
         expect(screenAxisPx(ORTHOGRAPHIC.worldToScreen, scale, [0, 0, 0], [1, 0, 0])!.x).toBeCloseTo(8, DIGITS);
-        expect(screenAxisPx(ORTHOGRAPHIC.worldToScreen, scale, [0, 0, 0], [0, 1, 0])!.y).toBeCloseTo(16, DIGITS);
+        expect(screenAxisPx(ORTHOGRAPHIC.worldToScreen, scale, [0, 0, 0], [0, 1, 0])!.y).toBeCloseTo(8, DIGITS);
         expect(amountAlongScreenAxis({x: 8, y: 0}, {x: 16, y: 5})).toBe(2);
         expect(amountAlongScreenAxis({x: 0, y: 0}, {x: 16, y: 5})).toBe(0);
     });
 });
 
 describe("dragging on the view plane", () => {
-    test("orthographic drags move one world unit per screen unit", () => {
-        expect(viewPlaneDelta(ORTHOGRAPHIC, 1, 3, -2)).toEqual([3, -2, 0]);
-        expect(pointOnViewPlane(ORTHOGRAPHIC, {x: 0, y: 0}, 0)).toEqual([-5, 0, 0]);
+    test("orthographic drags move one world unit per column and two per row", () => {
+        expect(viewPlaneDelta(ORTHOGRAPHIC, 1, 3, -2)).toEqual([3, -4, 0]);
+        expect(pointOnViewPlane(ORTHOGRAPHIC, {x: 0, y: 0}, 0)).toEqual([-5, -5, 0]);
+        expect(pointOnViewPlane(ORTHOGRAPHIC, {x: 10, y: 5}, 0)).toEqual([5, 5, 0]);
         expect(viewAxisOf(ORTHOGRAPHIC)).toEqual([0, 0, 1]);
     });
 

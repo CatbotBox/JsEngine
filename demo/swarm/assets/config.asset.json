@@ -10,15 +10,12 @@
     "maxSimulationStepMs": 100,
     "arena": {
       "fallbackWidthUnits": 80,
-      "fallbackHeightUnits": 24,
-      "broadphaseMarginUnits": 8,
-      "broadphaseCellSizeUnits": 4
+      "fallbackHeightUnits": 24
     },
     "ship": {
       "startLives": 3,
       "startInvulnerabilityMs": 1500,
       "speedUnitsPerSecond": 36,
-      "radiusUnits": 2,
       "invulnerabilityMs": 2000,
       "blinkIntervalMs": 100
     },

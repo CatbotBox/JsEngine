@@ -48,6 +48,7 @@ function viewInfo(view: SceneViewId, presentedFrames: number): EditorViewInfo {
         screenHeight: UNIT_SCREEN,
         camera: {position: [0, 0, 0], rotation: [0, 0, 0, 1]},
         bounds: [],
+        colliders: [],
         sceneViews: [view],
         presentedFrames,
     };

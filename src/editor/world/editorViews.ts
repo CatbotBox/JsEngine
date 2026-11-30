@@ -15,12 +15,15 @@ import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
+import {pointerWorldPositionInto, WorldViewRect, worldViewRectInto} from "../../engine/rendering/screenUnits";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {EditorOnly, untrackedComponentOf} from "../../engine/scene";
 import {GAME_VIEW} from "../editorProtocol";
 import type {EditorCameraPose, EditorEntityBounds, EditorQuaternion, EditorVec3, EditorView, EditorViewInfo} from "../editorProtocol";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
+import {EditorColliders} from "./editorColliders";
+import type {MatrixSource} from "./editorColliders";
 import {isSceneEntityHandle} from "./entityInspection";
 import {worldMatrixOf} from "./hierarchyEditing";
 import {mat4FromVec16, orthographicWorldToScreen, perspectiveWorldToScreen, rayBoxDistance, screenRay, translationOf} from "./viewMath";
@@ -46,8 +49,6 @@ interface ScreenExtent {
     readonly width: number;
     readonly height: number;
 }
-
-type MatrixSource = (world: World, entity: Entity) => ReadonlyVec16;
 
 const NOTHING_SELECTED: readonly Entity[] = [];
 
@@ -99,8 +100,10 @@ export class EditorViews {
     private readonly slots = new Map<SceneViewId, SceneViewSlot>([[FIRST_SCENE_VIEW, emptySlot()]]);
     private sceneTargets: CellRenderTargets | PixelRenderTargets | undefined;
     private selection: readonly Entity[] = NOTHING_SELECTED;
+    private readonly colliders: EditorColliders;
 
     public constructor(private readonly world: World) {
+        this.colliders = new EditorColliders(world);
     }
 
     public get editorCamera(): Entity | undefined {
@@ -235,6 +238,7 @@ export class EditorViews {
             screenHeight: screen.height,
             camera: pose,
             bounds: this.boundsOf(entities, matrixOf),
+            colliders: this.colliders.shapesOf(entities, matrixOf),
             sceneViews: this.sceneViews,
             ...(presenter === undefined ? {} : {presentedFrames: presenter.presentedFrames()}),
         };
@@ -249,8 +253,8 @@ export class EditorViews {
         const candidates: PickCandidate[] = [];
         if (fieldOfView === undefined) {
             const [cameraX, cameraY] = translationOf(cameraMatrix);
-            const worldX = cameraX - screen.width * HALF + x;
-            const worldY = cameraY - screen.height * HALF + y;
+            const view = worldViewRectInto(new WorldViewRect(), cameraX, cameraY, screen.width, screen.height);
+            const {x: worldX, y: worldY} = pointerWorldPositionInto({x: 0, y: 0}, view, x, y);
             this.forEachPickable((entity, bounds, localToWorld) => {
                 if (worldX < bounds.xMin || worldX > bounds.xMax || worldY < bounds.yMin || worldY > bounds.yMax) return;
                 const depth = localToWorld === undefined ? (bounds.zMin + bounds.zMax) * HALF : Vec.toArray(localToWorld.matrix)[MAT4_TRANSLATION_Z];
