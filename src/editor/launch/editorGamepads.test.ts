@@ -3,8 +3,8 @@ import {HostCommands} from "../../engine/hostCommands/hostCommands";
 import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
 import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
-import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS} from "../../engine/input/gamepadSettings";
-import type {InputEvent} from "../../engine/input/inputEvent";
+import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings} from "../../engine/input/gamepadSettings";
+import type {GamepadConnectedEvent, InputEvent} from "../../engine/input/inputEvent";
 import type {GamepadRumbleEffect} from "../../hosts/web/gamepadCommandPlayer";
 import type {GamepadInputTarget, GamepadSource, GamepadWindow} from "../../hosts/web/gamepadInput";
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
@@ -20,6 +20,10 @@ const RUMBLE_MS = 120;
 const STRONG = 1;
 const WEAK = 0.5;
 const PAD_ID = "Xbox Wireless Controller (STANDARD GAMEPAD)";
+const PAD = 0;
+const STANDARD_MAPPING = true;
+const NO_LAYOUTS_RESOURCE = undefined;
+const PAD_CONNECTED: GamepadConnectedEvent = {type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING};
 
 type Listener = (event: {readonly data: unknown}) => void;
 
@@ -95,6 +99,7 @@ function gameSession(): GameSession {
     const worker = new FakeWorker(), commands = new HostCommands(), gamepads = new Gamepads();
     commands.player = worker;
     gamepads.useHostCommands(commands);
+    gamepads.beginFrame([PAD_CONNECTED], new GamepadSettings(), NO_LAYOUTS_RESOURCE);
     return {
         page: connectWorldWorker(display, worker, {name: "the pad game"}),
         sendPollInterval: ms => {

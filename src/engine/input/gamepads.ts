@@ -109,6 +109,7 @@ export class Gamepads extends Resource {
     public rumble(pad: number, durationMs: number, strongMagnitude: number, weakMagnitude: number): void {
         const commands = this.commands;
         if (commands === undefined) throw new Error("Gamepads.rumble needs GAMEPAD_SYSTEMS: bind a pad in the InputMap or use Gamepads so the generator adds them, or call createSystems(world, GAMEPAD_SYSTEMS)");
+        if (!this.connected(pad)) return;
         commands.beginRecord(this.channel, GAMEPAD_OPCODES.rumble);
         commands.pushField(pad);
         commands.pushField(rumbleDurationMs(durationMs));

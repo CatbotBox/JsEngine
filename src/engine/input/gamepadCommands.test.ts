@@ -13,8 +13,15 @@ import {readGamepadCommand} from "./gamepadCommandDecoding";
 import {ANY_PAD, Gamepads} from "./gamepads";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
+import {Input} from "./input";
+import type {GamepadConnectedEvent} from "./inputEvent";
 
 const PAD_1 = 1;
+const PAD_2 = 2;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const NO_PADS: readonly number[] = [];
+const NO_LAYOUTS_RESOURCE = undefined;
 const RUMBLE_MS = 200;
 const HALF = 0.5;
 const QUARTER = 0.25;
@@ -51,15 +58,21 @@ interface PadWorld {
     readonly requests: RumbleRequests;
 }
 
-function padWorld(): PadWorld {
+function padConnected(pad: number): GamepadConnectedEvent {
+    return {type: "gamepadConnected", pad, id: PAD_ID, standardMapping: STANDARD_MAPPING};
+}
+
+function padWorld(connectedPads: readonly number[] = NO_PADS): PadWorld {
     const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
     createSystems(world, GAMEPAD_SYSTEMS);
     world.resources.getOrCreate(HostCommands).player = player;
+    const input = world.resources.getOrCreate(Input);
+    for (const pad of connectedPads) input.enqueue(padConnected(pad));
     return {world, player, requests: world.getOrCreateSystem(RumbleRequests)};
 }
 
-function rumbled(...requests: Rumble[]): MemoryHostCommandPlayer {
-    const {world, player, requests: system} = padWorld();
+function rumbled(connectedPads: readonly number[], ...requests: Rumble[]): MemoryHostCommandPlayer {
+    const {world, player, requests: system} = padWorld(connectedPads);
     system.pending.push(...requests);
     world.step();
     return player;
@@ -75,7 +88,7 @@ function pollIntervalsSent(player: MemoryHostCommandPlayer): number[] {
 
 describe("Gamepads.rumble", () => {
     test("records exactly one gamepad rumble command, played back in the same step, with the magnitudes clamped to 0..1", () => {
-        const player = rumbled({pad: PAD_1, durationMs: RUMBLE_MS, strongMagnitude: ABOVE_FULL, weakMagnitude: BELOW_ZERO});
+        const player = rumbled([PAD_1], {pad: PAD_1, durationMs: RUMBLE_MS, strongMagnitude: ABOVE_FULL, weakMagnitude: BELOW_ZERO});
         expect(player.batchCount).toBe(1);
         expect(player.played.map(command => [command.channel, command.opcode, command.fields])).toEqual([
             [GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES.rumble, rumbleFields(PAD_1, RUMBLE_MS, FULL, NONE)],
@@ -83,13 +96,14 @@ describe("Gamepads.rumble", () => {
     });
 
     test("ANY_PAD passes through, and magnitudes within range are kept", () => {
-        expect(rumbled({pad: ANY_PAD, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER}).played.map(command => command.fields)).toEqual([
+        expect(rumbled([PAD_1], {pad: ANY_PAD, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER}).played.map(command => command.fields)).toEqual([
             rumbleFields(ANY_PAD, RUMBLE_MS, HALF, QUARTER),
         ]);
     });
 
     test("duration 0 means stop, and a negative or NaN duration counts as 0; a NaN magnitude counts as 0", () => {
         const player = rumbled(
+            [PAD_1],
             {pad: PAD_1, durationMs: STOP_MS, strongMagnitude: HALF, weakMagnitude: HALF},
             {pad: PAD_1, durationMs: NEGATIVE_MS, strongMagnitude: HALF, weakMagnitude: HALF},
             {pad: PAD_1, durationMs: Number.NaN, strongMagnitude: Number.NaN, weakMagnitude: HALF},
@@ -105,12 +119,36 @@ describe("Gamepads.rumble", () => {
         const commands = new HostCommands(), player = new MemoryHostCommandPlayer(), gamepads = new Gamepads();
         commands.player = player;
         gamepads.useHostCommands(commands);
+        gamepads.beginFrame([padConnected(PAD_1)], new GamepadSettings(), NO_LAYOUTS_RESOURCE);
         gamepads.rumble(ANY_PAD, RUMBLE_MS, HALF, QUARTER);
         commands.playBack();
         const reader = new HostCommandReader();
         reader.reset(player.batches[0]);
         reader.next();
         expect(readGamepadCommand(reader)).toEqual({kind: "rumble", pad: ANY_PAD, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER});
+    });
+
+    test("records nothing while no pad is connected, for a pad index or ANY_PAD", () => {
+        const player = rumbled(NO_PADS,
+            {pad: PAD_1, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: HALF},
+            {pad: ANY_PAD, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: HALF},
+        );
+        expect(player.batchCount).toBe(0);
+    });
+
+    test("a connected pad's rumble is recorded, and an unconnected pad's beside it is not", () => {
+        const player = rumbled([PAD_1],
+            {pad: PAD_1, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER},
+            {pad: PAD_2, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER},
+        );
+        expect(player.played.map(command => command.fields)).toEqual([rumbleFields(PAD_1, RUMBLE_MS, HALF, QUARTER)]);
+    });
+
+    test("ANY_PAD is recorded once with one pad connected", () => {
+        const player = rumbled([PAD_2], {pad: ANY_PAD, durationMs: RUMBLE_MS, strongMagnitude: HALF, weakMagnitude: QUARTER});
+        expect(player.played.map(command => [command.channel, command.opcode, command.fields])).toEqual([
+            [GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES.rumble, rumbleFields(ANY_PAD, RUMBLE_MS, HALF, QUARTER)],
+        ]);
     });
 
     test("without GAMEPAD_SYSTEMS in the world it says how to add them", () => {

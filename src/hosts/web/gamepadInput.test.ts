@@ -6,8 +6,9 @@ import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
 import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
+import {GamepadSettings} from "../../engine/input/gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent} from "../../engine/input/inputEvent";
-import type {InputEvent} from "../../engine/input/inputEvent";
+import type {GamepadConnectedEvent, InputEvent} from "../../engine/input/inputEvent";
 import type {DomListenerOptions} from "./domInput";
 import {CHROMIUM_MAX_RUMBLE_DURATION_MS, DUAL_RUMBLE_EFFECT} from "./gamepadCommandPlayer";
 import type {GamepadHapticActuator, GamepadRumbleEffect} from "./gamepadCommandPlayer";
@@ -34,6 +35,7 @@ const PAST_EPSILON = 0.05;
 const WITHIN_EPSILON = 0.005;
 const HTML_NESTED_TIMER_MINIMUM_DELAY_MS = 4;
 const CUSTOM_POLL_INTERVAL_MS = 16;
+const NO_LAYOUTS_RESOURCE = undefined;
 
 interface FakeButton {
     pressed: boolean;
@@ -686,6 +688,14 @@ interface RoutedFeature {
     send(record: (gamepads: Gamepads, commands: HostCommands) => void): void;
 }
 
+function engineConnectedEvents(gamepads: readonly (GamepadSource | null)[]): GamepadConnectedEvent[] {
+    const events: GamepadConnectedEvent[] = [];
+    gamepads.forEach((pad, slot) => {
+        if (pad !== null && pad.connected) events.push({type: "gamepadConnected", pad: slot, id: pad.id, standardMapping: pad.mapping === STANDARD_MAPPING});
+    });
+    return events;
+}
+
 function routedFeature(gamepads: readonly (GamepadSource | null)[]): RoutedFeature {
     const gamepadWindow = new FakeWindow();
     gamepadWindow.gamepads = [...gamepads];
@@ -694,6 +704,7 @@ function routedFeature(gamepads: readonly (GamepadSource | null)[]): RoutedFeatu
     const commands = new HostCommands(), pads = new Gamepads();
     commands.player = worker;
     pads.useHostCommands(commands);
+    pads.beginFrame(engineConnectedEvents(gamepads), new GamepadSettings(), NO_LAYOUTS_RESOURCE);
     return {
         gamepadWindow,
         context,

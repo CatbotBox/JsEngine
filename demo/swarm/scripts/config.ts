@@ -131,6 +131,12 @@ export class SoundConfig {
     public gameOver: AudioClip | undefined = undefined;
 }
 
+export class RumbleConfig {
+    public durationMs = 0;
+    public strongMagnitude = 0;
+    public weakMagnitude = 0;
+}
+
 export class SwarmConfig extends Resource {
     public pilotName = "";
     public uiScale = 1;
@@ -147,4 +153,6 @@ export class SwarmConfig extends Resource {
     public hud = new SwarmHudConfig();
     public menu = new SettingsMenuConfig();
     public sounds = new SoundConfig();
+    public bombRumble = new RumbleConfig();
+    public shipHitRumble = new RumbleConfig();
 }
