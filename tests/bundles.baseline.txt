@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 259 modules, 305233 bytes minified
+demo/2d terminal cells main: 260 modules, 305359 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.terminal.ts
@@ -86,6 +86,7 @@ demo/2d terminal cells main: 259 modules, 305233 bytes minified
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/requireDebugWorld.ts
   src/engine/debugging/table.ts
+  src/engine/input/actionPressedWithoutKeyDown.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -292,7 +293,7 @@ demo/2d web cells page: 21 modules, 31661 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 255 modules, 296441 bytes minified
+demo/2d web cells worker: 256 modules, 296567 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-cells.worker.ts
@@ -377,6 +378,7 @@ demo/2d web cells worker: 255 modules, 296441 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/actionPressedWithoutKeyDown.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -568,7 +570,7 @@ demo/2d web pixels page: 19 modules, 23782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 257 modules, 296162 bytes minified
+demo/2d web pixels worker: 258 modules, 296288 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-pixels.worker.ts
   demo/2d/generated/schemas.pixels.ts
@@ -654,6 +656,7 @@ demo/2d web pixels worker: 257 modules, 296162 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/actionPressedWithoutKeyDown.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -846,7 +849,7 @@ demo/2d web gpu page: 19 modules, 23295 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 286 modules, 347078 bytes minified
+demo/2d web gpu worker: 287 modules, 347204 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/main.web-gpu.worker.ts
   demo/2d/generated/schemas.gpu.ts
@@ -958,6 +961,7 @@ demo/2d web gpu worker: 286 modules, 347078 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/datatypes/windowedRate.ts
   src/engine/debugging/requireDebugWorld.ts
+  src/engine/input/actionPressedWithoutKeyDown.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts

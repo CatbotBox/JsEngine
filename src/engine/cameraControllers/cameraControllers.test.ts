@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core";
+import {createSystems, World} from "../core";
 import type {Entity} from "../core";
-import {Input, inputMapOf, Key, NO_MODIFIERS, PointerButton} from "../input";
+import {GAMEPAD_SYSTEMS, GamepadAxis, GamepadAxisDirection, GamepadButton, Input, inputMapOf, Key, NO_MODIFIERS, PointerButton} from "../input";
 import type {InputActionDefinition, InputEvent} from "../input";
 import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
@@ -21,12 +21,27 @@ const FLY_STEP_UNITS = 3;
 const START_FOV_DEGREES = 60;
 const WHEEL_TOWARD = -1;
 const FAR_POINTER_UNITS = 1000;
+const PAD_0 = 0;
+const STANDARD_MAPPING = true;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
+const STICK_THRESHOLD = 0.5;
+const STICK_PAST_THRESHOLD = 0.9;
+const STICK_AT_REST = 0;
+const REPEATED = true;
 
 const PAN_BINDINGS: Readonly<Record<string, InputActionDefinition>> = {
     [PanCameraAction.Up]: {keys: [Key.W]},
     [PanCameraAction.Down]: {keys: [Key.S]},
     [PanCameraAction.Left]: {keys: [Key.A]},
     [PanCameraAction.Right]: {keys: [Key.D]},
+};
+
+const PAN_PAD_BINDINGS: Readonly<Record<string, InputActionDefinition>> = {
+    [PanCameraAction.Up]: {keys: [Key.W], gamepadButtons: [GamepadButton.DPadUp], gamepadAxes: [{axis: GamepadAxis.RightY, direction: GamepadAxisDirection.Negative, threshold: STICK_THRESHOLD}]},
+    [PanCameraAction.Down]: {keys: [Key.S], gamepadButtons: [GamepadButton.DPadDown], gamepadAxes: [{axis: GamepadAxis.RightY, direction: GamepadAxisDirection.Positive, threshold: STICK_THRESHOLD}]},
+    [PanCameraAction.Left]: {keys: [Key.A], gamepadButtons: [GamepadButton.DPadLeft], gamepadAxes: [{axis: GamepadAxis.RightX, direction: GamepadAxisDirection.Negative, threshold: STICK_THRESHOLD}]},
+    [PanCameraAction.Right]: {keys: [Key.D], gamepadButtons: [GamepadButton.DPadRight], gamepadAxes: [{axis: GamepadAxis.RightX, direction: GamepadAxisDirection.Positive, threshold: STICK_THRESHOLD}]},
 };
 
 const FLY_BINDINGS: Readonly<Record<string, InputActionDefinition>> = {
@@ -51,6 +66,26 @@ function keyDown(key: Key): InputEvent {
     return {type: "keyDown", key, repeat: false, ...NO_MODIFIERS};
 }
 
+function keyRepeat(key: Key): InputEvent {
+    return {type: "keyDown", key, repeat: REPEATED, ...NO_MODIFIERS};
+}
+
+function padConnected(): InputEvent {
+    return {type: "gamepadConnected", pad: PAD_0, id: "pad", standardMapping: STANDARD_MAPPING};
+}
+
+function padPress(button: GamepadButton): InputEvent {
+    return {type: "gamepadButton", pad: PAD_0, button, pressed: true, value: FULL_PRESS};
+}
+
+function padRelease(button: GamepadButton): InputEvent {
+    return {type: "gamepadButton", pad: PAD_0, button, pressed: false, value: NO_PRESS};
+}
+
+function padStick(axis: GamepadAxis, value: number): InputEvent {
+    return {type: "gamepadAxis", pad: PAD_0, axis, value};
+}
+
 function stepWith(world: World, ...events: InputEvent[]): void {
     const input = world.resources.get(Input);
     for (const event of events) input.enqueue(event);
@@ -64,6 +99,18 @@ function positionOf(world: World, entity: Entity): number[] {
 function expectCloseTo(actual: readonly number[], expected: readonly number[]): void {
     expect(actual.length).toBe(expected.length);
     actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], POSITION_DIGITS));
+}
+
+function panWorldWithPad(): {world: World, camera: Entity} {
+    const world = worldWith(PAN_PAD_BINDINGS);
+    createSystems(world, GAMEPAD_SYSTEMS);
+    world.getOrCreateSystem(PanCameraSystem);
+    const pan = new PanCamera();
+    pan.stepXUnits = PAN_STEP_X_UNITS;
+    pan.stepYUnits = PAN_STEP_Y_UNITS;
+    const camera = world.entityManager.createEntity("camera", [pan, new LocalPosition()]);
+    stepWith(world, padConnected());
+    return {world, camera};
 }
 
 function flyCamera(world: World): Entity {
@@ -88,6 +135,43 @@ describe("PanCameraSystem", () => {
         stepWith(world, keyDown(Key.A), keyDown(Key.S));
         expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
         expect(positionOf(world, other)).toEqual([0, 0, 0]);
+    });
+
+    test("a D-pad press pans one step, holding it does not pan again, and pressing it again pans again", () => {
+        const {world, camera} = panWorldWithPad();
+        stepWith(world, padPress(GamepadButton.DPadRight));
+        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
+        stepWith(world);
+        stepWith(world);
+        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
+        stepWith(world, padRelease(GamepadButton.DPadRight));
+        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
+        stepWith(world, padPress(GamepadButton.DPadRight));
+        expect(positionOf(world, camera)).toEqual([2 * PAN_STEP_X_UNITS, 0, 0]);
+    });
+
+    test("a right stick crossing its threshold pans one step, holding it does not pan again, and crossing again pans again", () => {
+        const {world, camera} = panWorldWithPad();
+        stepWith(world, padStick(GamepadAxis.RightY, -STICK_PAST_THRESHOLD));
+        expect(positionOf(world, camera)).toEqual([0, -PAN_STEP_Y_UNITS, 0]);
+        stepWith(world);
+        stepWith(world);
+        expect(positionOf(world, camera)).toEqual([0, -PAN_STEP_Y_UNITS, 0]);
+        stepWith(world, padStick(GamepadAxis.RightY, STICK_AT_REST));
+        expect(positionOf(world, camera)).toEqual([0, -PAN_STEP_Y_UNITS, 0]);
+        stepWith(world, padStick(GamepadAxis.RightY, -STICK_PAST_THRESHOLD));
+        expect(positionOf(world, camera)).toEqual([0, -2 * PAN_STEP_Y_UNITS, 0]);
+    });
+
+    test("a key press pans once and each keyboard repeat pans once more", () => {
+        const {world, camera} = panWorldWithPad();
+        stepWith(world, keyDown(Key.A));
+        expect(positionOf(world, camera)).toEqual([-PAN_STEP_X_UNITS, 0, 0]);
+        stepWith(world, keyRepeat(Key.A));
+        stepWith(world, keyRepeat(Key.A));
+        expect(positionOf(world, camera)).toEqual([-3 * PAN_STEP_X_UNITS, 0, 0]);
+        stepWith(world);
+        expect(positionOf(world, camera)).toEqual([-3 * PAN_STEP_X_UNITS, 0, 0]);
     });
 });
 

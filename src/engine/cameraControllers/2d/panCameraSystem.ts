@@ -1,4 +1,5 @@
 import {System} from "../../core/system";
+import {actionPressedWithoutKeyDown} from "../../input/actionPressedWithoutKeyDown";
 import {Input} from "../../input/input";
 import {resolveInputActions} from "../../input/inputMap";
 import type {ResolvedInputActions} from "../../input/inputMap";
@@ -42,6 +43,10 @@ export class PanCameraSystem extends System {
             if (input.isActionEvent(event, actions.Left)) this.pan(NEGATIVE, NO_STEP);
             if (input.isActionEvent(event, actions.Right)) this.pan(POSITIVE, NO_STEP);
         }
+        if (actionPressedWithoutKeyDown(input, actions.Up)) this.pan(NO_STEP, NEGATIVE);
+        if (actionPressedWithoutKeyDown(input, actions.Down)) this.pan(NO_STEP, POSITIVE);
+        if (actionPressedWithoutKeyDown(input, actions.Left)) this.pan(NEGATIVE, NO_STEP);
+        if (actionPressedWithoutKeyDown(input, actions.Right)) this.pan(POSITIVE, NO_STEP);
     }
 
     private pan(directionX: number, directionY: number): void {
