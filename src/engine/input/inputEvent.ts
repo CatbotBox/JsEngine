@@ -11,6 +11,7 @@ export interface Modifiers {
     readonly meta: boolean;
 }
 
+export const ANY_PAD = -1;
 export const GAMEPAD_SLOT_LIMIT = 16;
 export const CHROMIUM_GAMEPAD_BUTTON_LIMIT = 128;
 export const CHROMIUM_GAMEPAD_AXIS_LIMIT = 16;

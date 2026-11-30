@@ -8,6 +8,7 @@ import {HostCommandReader, HostCommands} from "../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../src/engine/audio";
 import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../src/engine/input/gamepadSettings";
+import {GAMEPAD_CHANNEL_NAME} from "../src/engine/input/gamepadCommands";
 import {Velocity} from "../src/engine/motion";
 import {consoleOverride} from "../src/engine/debugging";
 import {originalConsole} from "../src/engine/debugging/originalConsole";
@@ -114,7 +115,13 @@ function expect(condition: boolean, label: string) {
 
 const errors: string[] = [];
 const errorRecorder: Console = Object.create(originalConsole);
+const GAMEPAD_CHANNEL_WARNING = `"${GAMEPAD_CHANNEL_NAME}" host commands`;
 errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
+const gamepadChannelWarnings: string[] = [];
+errorRecorder.warn = (...data: unknown[]) => {
+    const text = data.map(String).join(" ");
+    if (text.includes(GAMEPAD_CHANNEL_WARNING)) gamepadChannelWarnings.push(text);
+};
 consoleOverride.addConsoleEventListener(errorRecorder);
 
 function octantOf(dx: number, dy: number): number {
@@ -596,6 +603,7 @@ async function main(): Promise<void> {
     await runWithPad();
     await runOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);
 
     if (failures > 0) {

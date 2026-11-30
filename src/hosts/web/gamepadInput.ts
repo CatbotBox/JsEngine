@@ -2,8 +2,11 @@ import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {GamepadAxis} from "../../engine/input/gamepadAxis";
 import type {GamepadButton} from "../../engine/input/gamepadButton";
+import {effectiveGamepadPollIntervalMs} from "../../engine/input/gamepadSettings";
 import type {DomFocusEvent, DomListenerOptions} from "./domInput";
-import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
+import type {GamepadHapticActuator} from "./gamepadCommandPlayer";
+
+export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS} from "../../engine/input/gamepadSettings";
 
 export interface GamepadButtonSource {
     readonly pressed: boolean;
@@ -17,6 +20,7 @@ export interface GamepadSource {
     readonly connected: boolean;
     readonly buttons: readonly GamepadButtonSource[];
     readonly axes: readonly number[];
+    readonly vibrationActuator?: GamepadHapticActuator | null;
 }
 
 export interface GamepadNavigator {
@@ -56,8 +60,10 @@ export interface GamepadPageContainer extends GamepadInputTarget {
     readonly ownerDocument: GamepadPageDocument | null;
 }
 
-const HTML_NESTED_TIMER_MINIMUM_DELAY_MS = 4;
-export const DEFAULT_GAMEPAD_POLL_INTERVAL_MS = HTML_NESTED_TIMER_MINIMUM_DELAY_MS;
+export interface GamepadPoller {
+    setPollIntervalMs(ms: number): void;
+    uninstall(): void;
+}
 
 const CAPTURE: DomListenerOptions = {capture: true};
 const STANDARD_MAPPING = "standard";
@@ -71,11 +77,6 @@ const CENTERED_AXIS_VALUE = 0;
 const NON_FINITE_VALUE_REPLACEMENT = 0;
 const FLAG_SET = 1;
 const FLAG_CLEAR = 0;
-
-function pollIntervalMsOf(requestedMs: number | undefined): number {
-    if (requestedMs === undefined || !Number.isFinite(requestedMs) || requestedMs < DEFAULT_GAMEPAD_POLL_INTERVAL_MS) return DEFAULT_GAMEPAD_POLL_INTERVAL_MS;
-    return requestedMs;
-}
 
 function clampedValue(value: number, min: number, max: number): number {
     if (!Number.isFinite(value)) return NON_FINITE_VALUE_REPLACEMENT;
@@ -96,16 +97,20 @@ class SentPadState {
     }
 }
 
-class GamepadInput {
+class GamepadInput implements GamepadPoller {
     private readonly sentPads: (SentPadState | undefined)[] = [];
     private focused: boolean;
-    private readonly pollIntervalMs: number;
+    private pollIntervalMs: number;
     private pollWindow: GamepadWindow | undefined;
     private pollHandle = 0;
 
     public constructor(private readonly target: GamepadInputTarget, private readonly options: GamepadInputOptions) {
         this.focused = options.focused;
-        this.pollIntervalMs = pollIntervalMsOf(options.pollIntervalMs);
+        this.pollIntervalMs = effectiveGamepadPollIntervalMs(options.pollIntervalMs);
+    }
+
+    public setPollIntervalMs(ms: number): void {
+        this.pollIntervalMs = effectiveGamepadPollIntervalMs(ms);
     }
 
     public install(): void {
@@ -221,28 +226,13 @@ class GamepadInput {
     }
 }
 
-export function installGamepadInput(target: GamepadInputTarget, options: GamepadInputOptions): () => void {
+export function installGamepadPoller(target: GamepadInputTarget, options: GamepadInputOptions): GamepadPoller {
     const input = new GamepadInput(target, options);
     input.install();
-    return () => input.uninstall();
+    return input;
 }
 
-function globalWindow(): GamepadWindow {
-    return globalThis as unknown as GamepadWindow;
+export function installGamepadInput(target: GamepadInputTarget, options: GamepadInputOptions): () => void {
+    const poller = installGamepadPoller(target, options);
+    return () => poller.uninstall();
 }
-
-function containsActiveElement(container: GamepadPageContainer): boolean {
-    const active = container.ownerDocument?.activeElement;
-    return active !== undefined && active !== null && container.contains?.(active) === true;
-}
-
-function installGamepadPageFeature(context: PageHostContext): () => void {
-    const container = context.container;
-    return installGamepadInput(container, {
-        sink: context.page.input,
-        windowOf: () => container.ownerDocument?.defaultView ?? globalWindow(),
-        focused: containsActiveElement(container),
-    });
-}
-
-export const GAMEPAD_PAGE_FEATURE: PageHostFeature = {install: installGamepadPageFeature};

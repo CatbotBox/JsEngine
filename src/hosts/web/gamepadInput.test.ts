@@ -1,10 +1,18 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {capturedConsole} from "../../engine/testing/webAudioFakes";
+import {HostCommands} from "../../engine/hostCommands/hostCommands";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
+import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
+import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {DomListenerOptions} from "./domInput";
-import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GAMEPAD_PAGE_FEATURE, installGamepadInput} from "./gamepadInput";
+import {CHROMIUM_MAX_RUMBLE_DURATION_MS, DUAL_RUMBLE_EFFECT} from "./gamepadCommandPlayer";
+import type {GamepadHapticActuator, GamepadRumbleEffect} from "./gamepadCommandPlayer";
+import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, installGamepadInput} from "./gamepadInput";
+import {GAMEPAD_PAGE_FEATURE} from "./gamepadPageFeature";
 import type {GamepadInputTarget, GamepadPageDocument, GamepadSource, GamepadWindow} from "./gamepadInput";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 import {connectWorldWorker} from "./worldWorkerPage";
@@ -39,6 +47,7 @@ interface FakePad extends GamepadSource {
     connected: boolean;
     readonly buttons: FakeButton[];
     readonly axes: number[];
+    vibrationActuator?: GamepadHapticActuator | null;
 }
 
 function fakePad(id = PAD_ID, mapping = STANDARD_MAPPING, buttonCount = STANDARD_BUTTON_COUNT, axisCount = STANDARD_AXIS_COUNT): FakePad {
@@ -515,14 +524,24 @@ class FakeContainer extends FakeTarget {
     }
 }
 
+type WorkerListener = (event: {readonly data: unknown}) => void;
+
 class FakeWorldWorker implements WorldWorker {
     public readonly posted: PageToWorldMessage[] = [];
+    private readonly listeners: WorkerListener[] = [];
 
     public postMessage(message: PageToWorldMessage, _transfer: PageTransferable[]): void {
         this.posted.push(message);
     }
 
-    public addEventListener(_type: string, _listener: (event: never) => void): void {}
+    public addEventListener(type: string, listener: (event: never) => void): void {
+        if (type === "message") this.listeners.push(listener as WorkerListener);
+    }
+
+    public play(batch: HostCommandBatch): void {
+        const data = {type: "hostCommands", channels: [...batch.channels], records: batch.records.slice(), payloads: [...batch.payloads]};
+        for (const listener of [...this.listeners]) listener({data});
+    }
 
     public terminate(): void {}
 
@@ -608,5 +627,154 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
         ]);
         for (const uninstall of uninstalls) uninstall();
         expect(gamepadWindow.pendingTimers()).toEqual([]);
+    });
+});
+
+interface PlayedEffect {
+    readonly type: string;
+    readonly params: GamepadRumbleEffect;
+}
+
+const REJECTS = true;
+
+class FakeActuator implements GamepadHapticActuator {
+    public readonly effects: PlayedEffect[] = [];
+    public resets = 0;
+    public rejectionCaught = false;
+
+    public constructor(private readonly rejects = !REJECTS) {
+    }
+
+    public playEffect(type: typeof DUAL_RUMBLE_EFFECT, params: GamepadRumbleEffect): Promise<unknown> {
+        this.effects.push({type, params});
+        return this.settled();
+    }
+
+    public reset(): Promise<unknown> {
+        this.resets++;
+        return this.settled();
+    }
+
+    private settled(): Promise<unknown> {
+        if (!this.rejects) return Promise.resolve();
+        const rejection = Promise.reject(new Error("NotSupportedError"));
+        const catchRejection = rejection.catch.bind(rejection);
+        rejection.catch = <T>(handler?: ((reason: unknown) => T | PromiseLike<T>) | null) => {
+            this.rejectionCaught = true;
+            return catchRejection(handler);
+        };
+        return rejection;
+    }
+}
+
+const RUMBLE_MS = 250;
+const LONG_RUMBLE_MS = 9000;
+const STOP_MS = 0;
+const STRONG = 0.8;
+const WEAK = 0.3;
+
+function rumblingPad(actuator: GamepadHapticActuator | null | undefined, id = PAD_ID): FakePad {
+    const pad = fakePad(id);
+    pad.vibrationActuator = actuator;
+    return pad;
+}
+
+interface RoutedFeature {
+    readonly gamepadWindow: FakeWindow;
+    readonly context: PageHostContext;
+    readonly uninstall: () => void;
+    send(record: (gamepads: Gamepads, commands: HostCommands) => void): void;
+}
+
+function routedFeature(gamepads: readonly (GamepadSource | null)[]): RoutedFeature {
+    const gamepadWindow = new FakeWindow();
+    gamepadWindow.gamepads = [...gamepads];
+    const {context, worker} = connectedPageContext(focusedContainer(gamepadWindow));
+    const uninstall = GAMEPAD_PAGE_FEATURE.install(context);
+    const commands = new HostCommands(), pads = new Gamepads();
+    commands.player = worker;
+    pads.useHostCommands(commands);
+    return {
+        gamepadWindow,
+        context,
+        uninstall,
+        send: record => {
+            record(pads, commands);
+            commands.playBack();
+        },
+    };
+}
+
+function recordPollInterval(commands: HostCommands, ms: number): void {
+    commands.beginRecord(commands.channel(GAMEPAD_CHANNEL_NAME), GAMEPAD_OPCODES.setPollInterval);
+    commands.pushField(ms);
+}
+
+describe("GAMEPAD_PAGE_FEATURE gamepad host commands", () => {
+    test("a rumble reaches the addressed pad's actuator as a dual-rumble effect, and no other pad's", () => {
+        const first = new FakeActuator(), second = new FakeActuator();
+        const {send} = routedFeature([rumblingPad(first), rumblingPad(second, OTHER_PAD_ID)]);
+        send(pads => pads.rumble(SECOND_PAD, RUMBLE_MS, STRONG, WEAK));
+        expect(second.effects).toEqual([{type: DUAL_RUMBLE_EFFECT, params: {duration: RUMBLE_MS, strongMagnitude: STRONG, weakMagnitude: WEAK}}]);
+        expect(first.effects).toEqual([]);
+    });
+
+    test("ANY_PAD rumbles every connected pad, and a duration past Chromium's maximum is clamped to it", () => {
+        const first = new FakeActuator(), second = new FakeActuator(), gone = new FakeActuator();
+        const disconnected = rumblingPad(gone);
+        disconnected.connected = false;
+        const {send} = routedFeature([rumblingPad(first), null, rumblingPad(second, OTHER_PAD_ID), disconnected]);
+        send(pads => pads.rumble(ANY_PAD, LONG_RUMBLE_MS, STRONG, WEAK));
+        const clamped = {type: DUAL_RUMBLE_EFFECT, params: {duration: CHROMIUM_MAX_RUMBLE_DURATION_MS, strongMagnitude: STRONG, weakMagnitude: WEAK}};
+        expect([first.effects, second.effects, gone.effects]).toEqual([[clamped], [clamped], []]);
+    });
+
+    test("duration 0 resets the actuator instead of playing an effect", () => {
+        const actuator = new FakeActuator();
+        const {send} = routedFeature([rumblingPad(actuator)]);
+        send(pads => pads.rumble(FIRST_PAD, STOP_MS, STRONG, WEAK));
+        expect([actuator.resets, actuator.effects.length]).toEqual([1, 0]);
+    });
+
+    test("a pad without an actuator, with a null one, or with one missing its methods is left alone without an error", async () => {
+        const {send} = routedFeature([rumblingPad(undefined), rumblingPad(null, OTHER_PAD_ID), rumblingPad({}, RAW_PAD_ID)]);
+        const captured = await capturedConsole(() => send(pads => {
+            pads.rumble(ANY_PAD, RUMBLE_MS, STRONG, WEAK);
+            pads.rumble(ANY_PAD, STOP_MS, STRONG, WEAK);
+        }));
+        expect(captured.errors).toEqual([]);
+    });
+
+    test("a rejected playEffect or reset is caught", async () => {
+        const actuator = new FakeActuator(REJECTS);
+        const {send} = routedFeature([rumblingPad(actuator)]);
+        send(pads => pads.rumble(FIRST_PAD, RUMBLE_MS, STRONG, WEAK));
+        expect(actuator.rejectionCaught).toBe(true);
+        actuator.rejectionCaught = false;
+        send(pads => pads.rumble(FIRST_PAD, STOP_MS, STRONG, WEAK));
+        expect(actuator.rejectionCaught).toBe(true);
+        await Promise.resolve();
+    });
+
+    test("setPollInterval changes the interval from the next scheduled poll, with the option's validation", () => {
+        const {gamepadWindow, send} = routedFeature([]);
+        send((_pads, commands) => recordPollInterval(commands, CUSTOM_POLL_INTERVAL_MS));
+        gamepadWindow.runTimers();
+        gamepadWindow.runTimers();
+        send((_pads, commands) => recordPollInterval(commands, DEFAULT_GAMEPAD_POLL_INTERVAL_MS - 1));
+        gamepadWindow.runTimers();
+        expect(gamepadWindow.delaysMs).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
+    });
+
+    test("uninstall stops handling the gamepad channel, so the feature installs on the same page again", () => {
+        const actuator = new FakeActuator();
+        const {context, uninstall, send} = routedFeature([rumblingPad(actuator)]);
+        uninstall();
+        send(pads => pads.rumble(FIRST_PAD, RUMBLE_MS, STRONG, WEAK));
+        expect(actuator.effects).toEqual([]);
+        const reinstalled = GAMEPAD_PAGE_FEATURE.install(context);
+        send(pads => pads.rumble(FIRST_PAD, RUMBLE_MS, STRONG, WEAK));
+        expect(actuator.effects.length).toBe(1);
+        reinstalled();
     });
 });

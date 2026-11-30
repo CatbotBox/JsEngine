@@ -12,6 +12,7 @@ import type {ProjectFileServing} from "../project/projectFileServing";
 import type {SceneViewId} from "../project/dockPanelIds";
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {EditorSessionDisplay, EditorViewport, SceneSessionDisplay, SceneViewport, SessionDisplayEvents} from "./editorViewport";
+import type {SessionGamepadRoute} from "./editorGamepads";
 import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
@@ -43,6 +44,7 @@ export interface ProjectWorkerSessionOptions {
     readonly search: string;
     readonly visibility: SessionVisibility;
     readonly onQuit: () => void;
+    readonly gamepads?: SessionGamepadRoute;
 }
 
 export class WorkerEditorEvents implements EditorEventSource {
@@ -109,6 +111,9 @@ function openSessionSceneView(opening: SceneViewOpening, view: SceneViewId, view
     return {display, connection: connectSceneView(display, opening.worker, {view, name: opening.name, shown, frameInfo: info => opening.frames.deliver(info)})};
 }
 
+function nothingToStop(): void {
+}
+
 function closeSessionSceneView(sceneView: SessionSceneView): void {
     sceneView.connection.close();
     sceneView.display.dispose();
@@ -146,11 +151,13 @@ export class ProjectWorkerSession {
         return new Promise<ProjectWorkerSession>((resolve, reject) => {
             let settled = false;
             let session: ProjectWorkerSession | undefined;
+            let stopGamepadRoute: () => void = nothingToStop;
             const fail = (text: string): void => {
                 if (settled) return;
                 settled = true;
                 fileServing.dispose();
                 audio.close();
+                stopGamepadRoute();
                 for (const sceneView of sceneViews.values()) sceneView.connection.close();
                 worker.terminate();
                 if (!options.visibility.visible) {
@@ -185,7 +192,11 @@ export class ProjectWorkerSession {
                 },
             });
             audio.install({container: options.gameContainer, page}, worker);
-            page.onClose(() => audio.close());
+            stopGamepadRoute = options.gamepads?.route(page) ?? nothingToStop;
+            page.onClose(() => {
+                audio.close();
+                stopGamepadRoute();
+            });
         });
     }
 
