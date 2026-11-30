@@ -21,6 +21,8 @@ export const CSS_CURSOR_OF_SHAPE: Readonly<Record<UiPointerShape, string>> = {
     text: "text",
     pointer: "pointer",
     resize: "nwse-resize",
+    columnResize: "col-resize",
+    rowResize: "row-resize",
 };
 
 const NO_TEXT = "";

@@ -5,7 +5,6 @@ export type UiSizeMode = "fixed" | "fit" | "fill";
 export type UiTextWrap = "none" | "word";
 export type UiTextOverflow = "clip" | "ellipsis";
 export type UiTextAlign = "start" | "center" | "end";
-export type UiScrollAxes = "vertical" | "horizontal" | "both";
 export type UiScrollbarMode = "auto" | "always" | "never";
 export type UiBorderStyle = "none" | "single" | "double" | "thick";
 
@@ -45,6 +44,8 @@ export interface FlexOffsetStyle {
 export interface FlexTextContent {
     readonly text: string;
     readonly wrap: UiTextWrap;
+    readonly leadingColumns: number;
+    readonly trailingColumns: number;
 }
 
 export interface FlexFieldContent {
@@ -68,7 +69,8 @@ export interface FlexBoxStyle {
 export interface FlexScrollStyle {
     readonly scrollX: number;
     readonly scrollY: number;
-    readonly axes: UiScrollAxes;
+    readonly horizontalScrollEnabled: boolean;
+    readonly verticalScrollEnabled: boolean;
     readonly scrollbar: UiScrollbarMode;
 }
 
@@ -79,7 +81,6 @@ export const UI_SIZE_MODES: Readonly<Record<UiSizeMode, UiSizeMode>> = {fixed: "
 export const UI_TEXT_WRAPS: Readonly<Record<UiTextWrap, UiTextWrap>> = {none: "none", word: "word"};
 export const UI_TEXT_OVERFLOWS: Readonly<Record<UiTextOverflow, UiTextOverflow>> = {clip: "clip", ellipsis: "ellipsis"};
 export const UI_TEXT_ALIGNS: Readonly<Record<UiTextAlign, UiTextAlign>> = {start: "start", center: "center", end: "end"};
-export const UI_SCROLL_AXES: Readonly<Record<UiScrollAxes, UiScrollAxes>> = {vertical: "vertical", horizontal: "horizontal", both: "both"};
 export const UI_SCROLLBAR_MODES: Readonly<Record<UiScrollbarMode, UiScrollbarMode>> = {auto: "auto", always: "always", never: "never"};
 export const UI_BORDER_STYLES: Readonly<Record<UiBorderStyle, UiBorderStyle>> = {none: "none", single: "single", double: "double", thick: "thick"};
 
@@ -87,10 +88,6 @@ export function borderInsetOf(box: FlexBoxStyle | undefined): number {
     return box === undefined || box.border === "none" ? NO_BORDER_INSET_UNITS : UI_BORDER_INSET_UNITS;
 }
 
-export function scrollsHorizontally(axes: UiScrollAxes): boolean {
-    return axes !== "vertical";
-}
-
-export function scrollsVertically(axes: UiScrollAxes): boolean {
-    return axes !== "horizontal";
+export function adornmentColumnsOf(text: FlexTextContent): number {
+    return text.leadingColumns + text.trailingColumns;
 }

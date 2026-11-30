@@ -1,13 +1,13 @@
 import {Component} from "../core/component";
 import type {F32Backed} from "../core/componentType";
-import type {Entity} from "../core/entity";
-import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {LocalToWorld} from "../translation/localToWorld";
 
 const HALF_X = 0, HALF_Y = 1, HALF_Z = 2;
 const DEFAULT_HALF_EXTENT_UNITS = 0.5;
 
 export class BoxCollider extends Component implements F32Backed {
+    static override readonly requires = [LocalToWorld];
+
     static readonly f32Width = 3;
 
     private _values: Float32Array = new Float32Array(BoxCollider.f32Width);
@@ -43,9 +43,6 @@ export class BoxCollider extends Component implements F32Backed {
         this._values[HALF_Z] = value;
     }
 
-    public setup(entity: Entity, entityManager: EntityWriteOptions): void {
-        entityManager.addComponent(entity, new LocalToWorld());
-    }
 
     writeF32(dst: Float32Array, offset: number): void {
         dst.set(this._values, offset);

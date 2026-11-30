@@ -395,10 +395,10 @@ describe("EditorWorldService requests", () => {
 
     test("a response that cannot be posted becomes an error response, and the queue survives when even that fails", async () => {
         const harnessed = editorWorld();
-        harnessed.toPage.failingDeliveries = 1;
+        harnessed.toPage.failingResponses = 1;
         expect(await failureOf(ask(harnessed, {op: "listEntities"})))
             .toBe('Editor request "listEntities" failed: The result could not be sent: DataCloneError: simulated');
-        harnessed.toPage.failingDeliveries = 2;
+        harnessed.toPage.failingResponses = 2;
         const lost = ask(harnessed, {op: "listEntities"}).catch((error: Error) => error.name);
         expect((await ask(harnessed, {op: "setMode", mode: "edit"})).mode).toBe("edit");
         harnessed.client.close();

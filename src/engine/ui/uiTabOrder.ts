@@ -14,7 +14,7 @@ export function isTabTraversal(event: KeyDownEvent): boolean {
     return event.key === Key.Tab && !event.ctrl && !event.alt && !event.meta;
 }
 
-function tabRank(tabIndex: number): number {
+export function tabRank(tabIndex: number): number {
     return tabIndex === TREE_ORDER_TAB_INDEX ? Number.POSITIVE_INFINITY : tabIndex;
 }
 
@@ -44,9 +44,9 @@ export class UiTabOrder {
         this._tabIndexes.push(tabIndex);
     }
 
-    public topmostRootWithStops(tree: UiTreeIndex): number {
+    public topmostRootWithStops(tree: UiTreeIndex, lowestSlot: number): number {
         const roots = tree.roots;
-        for (let slot = roots.length - 1; slot >= 0; slot--) {
+        for (let slot = roots.length - 1; slot >= lowestSlot; slot--) {
             if (this.anyStopWithin(roots[slot], tree.subtreeEnd[roots[slot]])) return roots[slot];
         }
         return NO_TAB_STOP;

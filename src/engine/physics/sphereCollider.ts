@@ -1,13 +1,13 @@
 import {Component} from "../core/component";
 import type {F32Backed} from "../core/componentType";
-import type {Entity} from "../core/entity";
-import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {LocalToWorld} from "../translation/localToWorld";
 
 const RADIUS = 0;
 const DEFAULT_RADIUS_UNITS = 0.5;
 
 export class SphereCollider extends Component implements F32Backed {
+    static override readonly requires = [LocalToWorld];
+
     static readonly f32Width = 1;
 
     private _values: Float32Array = new Float32Array(SphereCollider.f32Width);
@@ -25,9 +25,6 @@ export class SphereCollider extends Component implements F32Backed {
         this._values[RADIUS] = value;
     }
 
-    public setup(entity: Entity, entityManager: EntityWriteOptions): void {
-        entityManager.addComponent(entity, new LocalToWorld());
-    }
 
     writeF32(dst: Float32Array, offset: number): void {
         dst.set(this._values, offset);
