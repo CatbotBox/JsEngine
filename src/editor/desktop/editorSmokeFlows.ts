@@ -196,6 +196,7 @@ const COMMANDS = {
     createDataAsset: "assets.createDataAsset",
     createScript: "assets.createScript",
     openAsset: "assets.open",
+    importAseprite: "assets.importAseprite",
 } as const;
 const PATH_SEPARATORS = /[\\/]+/g;
 const NORMALIZED_SEPARATOR = "/";
@@ -365,6 +366,28 @@ const ANIMATED_SCENE_TEXT = JSON.stringify({
             SpriteAnimator: {animation: {path: SPRITE_ANIMATION_FILE}, clip: FIRST_CLIP_VALUE, speed: 1, playing: true, timeMs: 0},
         },
     }],
+});
+const ASEPRITE_JSON_FILE = "SmokeAseprite.json";
+const ASEPRITE_SHEET_FILE = "SmokeAsepriteSheet.pattern.json";
+const ASEPRITE_ANIMATION_FILE = "SmokeAseprite.spriteanim.json";
+const ASEPRITE_CLIP = "blink";
+const ASEPRITE_FRAME_COUNT = 2;
+const ASEPRITE_FRAME_MS = 150;
+const ASEPRITE_JSON_TEXT = JSON.stringify({
+    frames: Array.from({length: ASEPRITE_FRAME_COUNT}, (_, index) => ({
+        frame: {x: index * ANIMATION_FRAME_SIZE_PX, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        rotated: false,
+        trimmed: false,
+        spriteSourceSize: {x: 0, y: 0, w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        sourceSize: {w: ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        duration: ASEPRITE_FRAME_MS,
+    })),
+    meta: {
+        app: "https://www.aseprite.org/",
+        image: ASEPRITE_SHEET_FILE,
+        size: {w: ASEPRITE_FRAME_COUNT * ANIMATION_FRAME_SIZE_PX, h: ANIMATION_FRAME_SIZE_PX},
+        frameTags: [{name: ASEPRITE_CLIP, from: 0, to: ASEPRITE_FRAME_COUNT - 1, direction: "pingpong"}],
+    },
 });
 const INSPECTOR_PANEL = hookSelector(DOCK_PANEL_HOOK, "inspector");
 const INSPECTOR_SPRITE_STAGE = `${INSPECTOR_PANEL} canvas${hookSelector(ANIMATION_PREVIEW_HOOK, "sprite")}`;
@@ -1703,6 +1726,25 @@ function projectFlows(): SmokeFlow[] {
             await chooseAnimatorClip(ui, host, folder);
         },
     };
+    const asepriteImport: SmokeFlow = {
+        name: "asepriteImport",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            await host.writeFile(join(folder, ASEPRITE_SHEET_FILE), ANIMATION_SHEET_TEXT);
+            await host.writeFile(join(folder, ASEPRITE_JSON_FILE), ASEPRITE_JSON_TEXT);
+            await showDockTab(ui, "project");
+            await ui.waitForVisible(projectItem(ASEPRITE_JSON_FILE), `${ASEPRITE_JSON_FILE} in the Project panel`);
+            await ui.rightClick(projectItem(ASEPRITE_JSON_FILE), ASEPRITE_JSON_FILE);
+            await ui.click(popupCommand(COMMANDS.importAseprite), "Import Aseprite Animation in the JSON's context menu");
+            await ui.waitForNone(POPUP, "the popup menu");
+            await ui.waitForAttribute(projectItem(ASEPRITE_ANIMATION_FILE), ARIA_SELECTED, TRUE_TEXT, `the imported ${ASEPRITE_ANIMATION_FILE} in the Project panel`);
+            ui.expect(await host.fileExists(join(folder, ASEPRITE_ANIMATION_FILE)), `${ASEPRITE_ANIMATION_FILE} was not written to ${folder}`);
+            await ui.waitForVisible(INSPECTOR_SPRITE_STAGE, "the imported animation's preview in the inspector");
+            await ui.waitForVisible(inspectorClipRow(ASEPRITE_CLIP), `the imported ${ASEPRITE_CLIP} clip row`);
+        },
+    };
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -1721,7 +1763,7 @@ function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, animationAssets, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, openProject];
 }
 
 export function editorSmokeFlows(): SmokeFlow[] {

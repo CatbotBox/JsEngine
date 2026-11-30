@@ -14,6 +14,7 @@ const ANIMATION_PATH = "sprites/coin.spriteanim.json";
 const LABEL = `Sprite animation "${ANIMATION_PATH}"`;
 const NEWER_VERSION = SPRITE_ANIMATION_FILE_VERSION + 1;
 const SHEET = {sheet: "sprites/coin.png", frameWidth: 8, frameHeight: 8};
+const REGIONS = {sheet: "sprites/coin.png", regions: [{x: 0, y: 0, width: 8, height: 6}, {x: 9, y: 2, width: 4, height: 12}]};
 const SPIN = {name: "spin", frames: [0, 1, 2, 3], frameMs: 100, loop: "Loop"};
 const SPIN_TIMED = {name: "spin", frames: [0, 1, 2, 3], frameDurationsMs: [100, 100, 100, 100], loop: "Loop"};
 
@@ -49,6 +50,12 @@ describe("sprite animation files", () => {
         expect(spriteAnimationImagePaths(list)).toEqual(images);
     });
 
+    test("a regions source keeps its regions in order and gives the sheet as its image", () => {
+        const parsed = parseSpriteAnimationFile(animationFile({source: REGIONS, clips: [{name: "pop", frames: [1, 0], frameMs: 80, loop: "Once"}]}), ANIMATION_PATH);
+        expect(parsed.source).toEqual(REGIONS);
+        expect(spriteAnimationImagePaths(parsed)).toEqual([REGIONS.sheet]);
+    });
+
     test("the file suffix is recognised case-insensitively", () => {
         expect(isSpriteAnimationFile(ANIMATION_PATH)).toBe(true);
         expect(isSpriteAnimationFile("SPRITES/COIN.SPRITEANIM.JSON")).toBe(true);
@@ -82,6 +89,24 @@ describe("sprite animation files", () => {
         expect(failure({source: {...SHEET, margin: "1"}, clips: [SPIN]})).toThrow(`${LABEL}: source.margin must be a whole number >= 0, got "1"`);
         expect(failure({source: {images: []}, clips: [SPIN]})).toThrow(`${LABEL}: source.images must be a non-empty array of paths, got []`);
         expect(failure({source: {images: ["a.png", 3]}, clips: [SPIN]})).toThrow(`${LABEL}: source.images[1] must be a non-empty path, got 3`);
+    });
+
+    test("regions source errors name the key", () => {
+        const withRegions = (regions: unknown) => failure({source: {...REGIONS, regions}, clips: [SPIN]});
+        const [first] = REGIONS.regions;
+        expect(failure({source: {...REGIONS, frameWidth: 8}, clips: [SPIN]}))
+            .toThrow(`${LABEL}: source must be a sheet with either "regions" or "frameWidth" and "frameHeight", not both`);
+        expect(failure({source: {...REGIONS, spacing: 0}, clips: [SPIN]})).toThrow(`${LABEL}: source must be a sheet with either "regions" or "frameWidth" and "frameHeight", not both`);
+        expect(failure({source: {images: ["a.png"], regions: REGIONS.regions}, clips: [SPIN]})).toThrow(`${LABEL}: source must be an object with either "sheet" or "images"`);
+        expect(failure({source: {regions: REGIONS.regions}, clips: [SPIN]})).toThrow(`${LABEL}: source must be an object with either "sheet" or "images"`);
+        expect(failure({source: {...REGIONS, sheet: ""}, clips: [SPIN]})).toThrow(`${LABEL}: source.sheet must be a non-empty path, got ""`);
+        expect(withRegions([])).toThrow(`${LABEL}: source.regions must be a non-empty array of regions, got []`);
+        expect(withRegions({x: 0})).toThrow(`${LABEL}: source.regions must be a non-empty array of regions, got {"x":0}`);
+        expect(withRegions([first, "frame"])).toThrow(`${LABEL}: source.regions[1] must be an object, got "frame"`);
+        expect(withRegions([{...first, x: -1}])).toThrow(`${LABEL}: source.regions[0].x must be a whole number >= 0, got -1`);
+        expect(withRegions([first, {...first, y: 1.5}])).toThrow(`${LABEL}: source.regions[1].y must be a whole number >= 0, got 1.5`);
+        expect(withRegions([{...first, width: 0}])).toThrow(`${LABEL}: source.regions[0].width must be a whole number >= 1, got 0`);
+        expect(withRegions([{x: 0, y: 0, width: 1}])).toThrow(`${LABEL}: source.regions[0].height must be a whole number >= 1, got nothing`);
     });
 
     test("clip errors name the clip and key", () => {
