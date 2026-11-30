@@ -6,6 +6,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
+import {asFloat32Array} from "@jsengine/engine/math";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
 import {Bullet, Enemy, Ship, Spark} from "./components";
@@ -50,11 +51,22 @@ function spriteOf(world: World, entity: Entity): Sprite | undefined {
     return world.entityManager.getComponent<Sprite>(entity, Sprite);
 }
 
+function spawnExplosionAtEntity(buffer: EntityCommandBuffer, world: World, entity: Entity): void {
+    const localToWorld = world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld);
+    if (localToWorld === undefined) return;
+    const matrix = asFloat32Array(localToWorld.matrix);
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "explosion.prefab");
+    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
+    position.x = matrix[MAT4_TRANSLATION_X];
+    position.y = matrix[MAT4_TRANSLATION_Y];
+}
+
 // Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
 function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
     enemy.hitPoints = DEFEATED_HIT_POINTS;
     const sprite = spriteOf(world, entity);
     if (sprite !== undefined) sprite.opacity = HIDDEN_OPACITY;
+    spawnExplosionAtEntity(buffer, world, entity);
     buffer.destroyEntity(entity);
 }
 
