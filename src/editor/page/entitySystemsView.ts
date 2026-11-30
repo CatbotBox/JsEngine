@@ -1,6 +1,6 @@
 import type {EditorEntitySystem, EntitySystemsResult} from "../editorProtocol";
 import {createElement} from "./dom";
-import {INSPECTOR_SYSTEM_HOOK, INSPECTOR_SYSTEMS_HOOK} from "../project/editorUiHooks";
+import {INSPECTOR_SYSTEM_HOOK, INSPECTOR_SYSTEMS_TOGGLE_HOOK} from "../project/editorUiHooks";
 
 const TITLE_TEXT = "Systems";
 const LOADING_TEXT = "Loading…";
@@ -33,10 +33,10 @@ export class EntitySystemsView {
 
     public constructor(private readonly document: Document, expanded: boolean, onToggle: (expanded: boolean) => void) {
         this.element = createElement(document, "section", "component entity-systems");
-        this.element.setAttribute(INSPECTOR_SYSTEMS_HOOK, "");
         const header = createElement(document, "header", "component-header");
         const toggle = createElement(document, "button", "component-toggle");
         toggle.type = "button";
+        toggle.setAttribute(INSPECTOR_SYSTEMS_TOGGLE_HOOK, "");
         toggle.title = "Show or hide the systems whose queries match this entity";
         this.title = createElement(document, "span", "component-name", TITLE_TEXT);
         toggle.append(createElement(document, "span", "component-arrow"), this.title);
