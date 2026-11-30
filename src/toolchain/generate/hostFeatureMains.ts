@@ -1,5 +1,6 @@
 import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {GAMEPAD_SYSTEMS} from "../../engine/input";
+import {NETWORK_SYSTEMS} from "../../engine/network";
 import type {System, SystemCtor} from "../../engine/core/system";
 import {engineSystemListOf} from "./engineCatalog";
 import type {CatalogSystemList} from "./engineCatalog";
@@ -25,6 +26,12 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemList: GAMEPAD_SYSTEMS,
         page: {entryPoint: "hosts/web/gamepad", name: "GAMEPAD_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "network",
+        systemList: NETWORK_SYSTEMS,
+        worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},
+        terminal: {entryPoint: "hosts/terminal", name: "installNetworkClient"},
     },
 ];
 

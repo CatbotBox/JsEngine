@@ -5,6 +5,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Random} from "@jsengine/engine/math";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {isNetworked} from "./session";
 
 export const HALF = 0.5;
 export const POSITION_STRIDE = LocalPosition.f32Width;
@@ -32,6 +33,7 @@ export function randomOf(world: World): Random {
 }
 
 export function simulationStepMs(world: World): number {
+    if (isNetworked(world)) return world.loopTiming.tickDeltaMs;
     return Math.min(world.time.deltaTimeMs, world.resources.get(SwarmConfig).maxSimulationStepMs);
 }
 

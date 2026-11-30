@@ -32,6 +32,7 @@ function start(workerUrl: string, name: string, createDisplay: PageDisplayFactor
     const page = connectWorldWorker(display, worker, {
         name,
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
+        query: location.search,
         onQuit: () => window.close(),
         uiHost,
     });

@@ -1,11 +1,14 @@
 import {join} from "path";
+import {joinUrlProblem} from "../../engine/network/joinServer";
+import {isPort, MAX_PORT, SERVER_TARGET} from "../../engine/project/projectTargets";
 import {parseOptions, usageError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
+import {launchServer} from "../launch/serverLaunch";
 import {launchTerminal} from "../launch/terminalLaunch";
 import {launchWindow} from "../launch/windowLaunch";
-import {TERMINAL_MAIN_FILE} from "../projectLayout";
-import {declaredTargetDefaults, projectFolderOf} from "../project";
+import {SERVER_MAIN_FILE, TERMINAL_MAIN_FILE} from "../projectLayout";
+import {declaredServerTarget, declaredTargetDefaults, projectFolderOf} from "../project";
 import {projectPagePath} from "../projectSites";
 import {serveSite} from "../serve/devServer";
 import {BACKEND_OPTION, backendFor, PROJECT_OPTION, RUN_TARGETS, targetOf} from "../targets";
@@ -21,21 +24,47 @@ const OPTIONS = {
     "no-build": {kind: "flag"},
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
+    port: {kind: "value"},
+    join: {kind: "value"},
 } as const;
+
+const WHOLE_NUMBER = /^\d+$/;
+
+function portOf(text: string | undefined): number | undefined {
+    if (text === undefined) return undefined;
+    const port = WHOLE_NUMBER.test(text) ? Number(text) : Number.NaN;
+    if (!isPort(port)) throw usageError(`--port must be a whole number from 0 (any free port) to ${MAX_PORT}; got "${text}"`);
+    return port;
+}
+
+function joinUrlOf(url: string | undefined): string | undefined {
+    const problem = url === undefined ? undefined : joinUrlProblem(url);
+    if (problem !== undefined) throw usageError(problem);
+    return url;
+}
 
 export async function runCommand(args: readonly string[]): Promise<CommandResult> {
     const options = parseOptions("run", args, OPTIONS);
     const target = targetOf(options.value("target"), RUN_TARGETS);
-    backendFor(target, options.value("backend"));
-    requireScope(options, ["node", "watch"], target === "terminal", "--target terminal");
-    requireScope(options, ["no-build"], target !== "terminal", "--target web or window");
+    requireScope(options, ["backend"], target !== SERVER_TARGET, "--target web, window or terminal");
+    requireScope(options, ["port"], target === SERVER_TARGET, `--target ${SERVER_TARGET}`);
+    requireScope(options, ["node", "watch", "join"], target === "terminal", "--target terminal");
+    requireScope(options, ["no-build"], target === "web" || target === "window", "--target web or window");
     requireScope(options, ["smoke", "screenshot"], target === "window", "--target window");
     if (options.flag("node") && options.flag("watch")) throw usageError("--watch runs under bun only; drop --node or --watch");
+    const port = portOf(options.value("port"));
+    const joinUrl = joinUrlOf(options.value("join"));
+    if (target !== SERVER_TARGET) backendFor(target, options.value("backend"));
     const folder = projectFolderOf(options.value("project"));
+    if (target === SERVER_TARGET) {
+        declaredServerTarget(folder);
+        reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
+        return await launchServer(join(folder, SERVER_MAIN_FILE), port);
+    }
     const defaults = declaredTargetDefaults(folder, target);
     if (target === "terminal") {
         reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
-        return await launchTerminal(join(folder, TERMINAL_MAIN_FILE), {node: options.flag("node"), watch: options.flag("watch")});
+        return await launchTerminal(join(folder, TERMINAL_MAIN_FILE), {node: options.flag("node"), watch: options.flag("watch"), joinUrl});
     }
     const page = projectPagePath(folder, backendFor(target, options.value("backend"), defaults.backend), defaults.pixelScale);
     const build = !options.flag("no-build");

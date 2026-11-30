@@ -13,7 +13,16 @@ import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../project/editorExtensions";
 import {createProjectFiles} from "../project/projectTemplate";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
-import {DEFAULT_GAME_TARGET, EDITOR_SETTINGS_FILE, editorSettingsOf, gameTargetProblem, isGameTarget, parseEditorSettings} from "../project/editorSettings";
+import {
+    DEFAULT_GAME_TARGET,
+    EDITOR_SETTINGS_FILE,
+    editorSettingsOf,
+    gameTargetProblem,
+    isGameTarget,
+    isNetworkPlaySettings,
+    networkPlaySettingsProblem,
+    parseEditorSettings,
+} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
     EDITOR_SETTINGS_UPDATE_METHOD,
@@ -153,8 +162,9 @@ const FALLBACK_OPENER = "xdg-open";
 const COMMAND_QUOTES = "\"'";
 const COMMAND_WHITESPACE = /\s/;
 const GAME_TARGET_SETTING = "gameTarget";
+const NETWORK_SETTING = "network";
 const TARGET_FIELD = "target";
-const EDITOR_SETTING_KEYS: readonly string[] = [GAME_TARGET_SETTING];
+const EDITOR_SETTING_KEYS: readonly string[] = [GAME_TARGET_SETTING, NETWORK_SETTING];
 const EDITOR_SETTINGS_INDENT = 2;
 const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
@@ -691,6 +701,8 @@ export class ProjectServer {
         if (unknown !== undefined) throw new HttpError(HTTP_BAD_REQUEST, `"${unknown}" is not an editor setting; the settings are ${EDITOR_SETTING_KEYS.join(", ")}`);
         const gameTarget = body[GAME_TARGET_SETTING];
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, gameTargetProblem(gameTarget));
+        const network = body[NETWORK_SETTING];
+        if (network !== undefined && !isNetworkPlaySettings(network)) throw new HttpError(HTTP_BAD_REQUEST, networkPlaySettingsProblem(network));
         const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
         const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
         await mkdir(dirname(path), RECURSIVE);

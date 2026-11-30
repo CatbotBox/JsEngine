@@ -1,12 +1,15 @@
-export type DockPanelKind = "hierarchy" | "inspector" | "scene" | "game" | "project" | "console" | "history" | "settings" | "assets";
+export type DockPanelKind = "hierarchy" | "inspector" | "scene" | "game" | "project" | "console" | "history" | "settings" | "assets" | "network";
 export type InstancedDockPanelKind = "scene";
 export type DockPanelInstanceId<Kind extends InstancedDockPanelKind> = Kind | `${Kind}:${number}`;
 export type SceneViewId = DockPanelInstanceId<"scene">;
-export type DockPanelId = DockPanelKind | SceneViewId;
+export type ClientViewId = `client:${number}`;
+export type DockPanelId = DockPanelKind | SceneViewId | ClientViewId;
 export type GameViewId = "game";
 export type EditorViewportId = GameViewId | SceneViewId;
 
-export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "inspector", "scene", "game", "project", "console", "history", "settings", "assets"];
+export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "inspector", "scene", "game", "project", "console", "history", "settings", "assets", "network"];
+export const CLIENT_VIEW_PREFIX = "client:";
+export const FIRST_CLIENT = 1;
 export const INSTANCED_DOCK_PANEL_KINDS: readonly InstancedDockPanelKind[] = ["scene"];
 export const SCENE_VIEW_KIND: InstancedDockPanelKind = "scene";
 export const FIRST_SCENE_VIEW: SceneViewId = SCENE_VIEW_KIND;
@@ -15,6 +18,8 @@ export const FIRST_INSTANCE = 1;
 
 const INSTANCE_SEPARATOR = ":";
 const INSTANCE_NUMBER = /^[1-9]\d*$/;
+const CLIENT_VIEW = /^client:([1-9]\d*)$/;
+const CLIENT_NUMBER_GROUP = 1;
 const KNOWN_KINDS: ReadonlySet<string> = new Set<string>(DOCK_PANEL_KINDS);
 const INSTANCED_KINDS: ReadonlySet<string> = new Set<string>(INSTANCED_DOCK_PANEL_KINDS);
 
@@ -33,8 +38,20 @@ function parsePanelId(value: string): ParsedPanelId | undefined {
     return Number.isSafeInteger(instance) && instance > FIRST_INSTANCE ? {kind: kind as DockPanelKind, instance} : undefined;
 }
 
+export function isClientViewId(value: unknown): value is ClientViewId {
+    return typeof value === "string" && CLIENT_VIEW.test(value);
+}
+
+export function clientViewId(client: number): ClientViewId {
+    return `${CLIENT_VIEW_PREFIX}${client}`;
+}
+
+export function clientOfView(view: ClientViewId): number {
+    return Number(CLIENT_VIEW.exec(view)?.[CLIENT_NUMBER_GROUP] ?? FIRST_CLIENT);
+}
+
 export function isDockPanelId(value: unknown): value is DockPanelId {
-    return typeof value === "string" && parsePanelId(value) !== undefined;
+    return typeof value === "string" && (parsePanelId(value) !== undefined || isClientViewId(value));
 }
 
 export function isSceneViewId(value: unknown): value is SceneViewId {
@@ -46,6 +63,7 @@ export function isInstancedDockPanelKind(kind: DockPanelKind): kind is Instanced
 }
 
 export function dockPanelKindOf(panel: DockPanelId): DockPanelKind {
+    if (isClientViewId(panel)) return GAME_VIEW_ID;
     return parsePanelId(panel)?.kind ?? (panel as DockPanelKind);
 }
 
@@ -54,7 +72,7 @@ export function dockPanelInstanceOf(panel: DockPanelId): number {
 }
 
 export function isFirstDockPanelInstance(panel: DockPanelId): boolean {
-    return dockPanelInstanceOf(panel) === FIRST_INSTANCE;
+    return !isClientViewId(panel) && dockPanelInstanceOf(panel) === FIRST_INSTANCE;
 }
 
 export function dockPanelInstanceId<Kind extends InstancedDockPanelKind>(kind: Kind, instance: number): DockPanelInstanceId<Kind> {

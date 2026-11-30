@@ -1,9 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
+import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../project/editorSettings";
+import type {NetworkPlaySettings} from "../project/editorSettings";
+import {CachedNetworkPlaySettings, networkPlayStorageKey, storageNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
 import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
+import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
 import {
     DEFAULT_INPUT_MAP_PATH,
     GENERATE_UNAVAILABLE_TEXT,
@@ -17,6 +22,20 @@ const SCENE_PATH = "scenes/main.scene.json";
 const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
 const INPUT_TEXT = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
 const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts"], unchanged: ["generated/schemas.ts"], warnings: ["schemas.exclude names Nothing, which matches no type"]};
+const PROJECT_NAME = "Game";
+const TWO_SLOW_CLIENTS: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 50, jitterMs: 12.5, lossFraction: 0.05, retransmitDelayMs: 150};
+
+class MemoryStorage {
+    public readonly items = new Map<string, string>();
+
+    public getItem(key: string): string | null {
+        return this.items.get(key) ?? null;
+    }
+
+    public setItem(key: string, value: string): void {
+        this.items.set(key, value);
+    }
+}
 
 class MemoryFiles implements ProjectFileSystem {
     public readonly rootLabel = "game";
@@ -70,13 +89,18 @@ interface Harness {
     readonly events: string[];
 }
 
-async function opened(files: Readonly<Record<string, string>>, generate: (() => Promise<GenerateProjectReport>) | null = () => Promise.resolve(GENERATED)): Promise<Harness> {
+async function opened(
+    files: Readonly<Record<string, string>>,
+    generate: (() => Promise<GenerateProjectReport>) | null = () => Promise.resolve(GENERATED),
+    networkPlay?: NetworkPlaySettingsStore,
+): Promise<Harness> {
     const memory = new MemoryFiles(files);
     const reports: {level: EditorNoticeLevel, text: string}[] = [];
     const events: string[] = [];
     const model = new ProjectSettingsModel({
         files: () => memory,
         report: (level, text) => reports.push({level, text}),
+        ...(networkPlay === undefined ? {} : {networkPlay}),
         ...(generate === null ? {} : {generate: () => {
             events.push("generate");
             return generate();
@@ -209,5 +233,65 @@ describe("project settings model", () => {
         expect(generateReportLines({ok: true, written: [], unchanged: ["a", "b"], warnings: []})).toEqual([{level: "info", text: "jsengine generate: generated/ is up to date (2 files)"}]);
         expect(generateReportLines(GENERATED).map(line => line.level)).toEqual(["info", "warn"]);
         expect(generateReportLines({ok: false, errors: ["one", "two"]})).toEqual([{level: "error", text: "jsengine generate failed:\none\ntwo"}]);
+    });
+});
+
+describe("network play settings", () => {
+    test("a draft reads back the settings it came from and names each field out of range", () => {
+        const draft = networkPlayDraftOf(TWO_SLOW_CLIENTS);
+        expect(checkNetworkPlayDraft(draft)).toEqual({settings: TWO_SLOW_CLIENTS, problems: new Map()});
+        expect(isNetworkPlayDraftDirty(TWO_SLOW_CLIENTS, draft)).toBe(false);
+        const broken = withNetworkPlayField(withNetworkPlayField(withNetworkPlayField(draft, "clientCount", "1.5"), "lossFraction", "2"), "jitterMs", " ");
+        const check = checkNetworkPlayDraft(broken);
+        expect(check.settings).toBeUndefined();
+        expect([...check.problems.keys()]).toEqual(["clientCount", "jitterMs", "lossFraction"]);
+        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "clientCount", "5")).problems.has("clientCount")).toBe(true);
+        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "oneWayLatencyMs", "-1")).problems.has("oneWayLatencyMs")).toBe(true);
+        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "retransmitDelayMs", " 80 ")).settings?.retransmitDelayMs).toBe(80);
+        expect(isNetworkPlayDraftDirty(TWO_SLOW_CLIENTS, withNetworkPlayField(draft, "clientCount", "3"))).toBe(true);
+    });
+
+    test("local storage keeps the settings per project, and a missing or broken entry reads as single-player", async () => {
+        const storage = new MemoryStorage();
+        const store = new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME));
+        expect(await store.load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
+        const saved: NetworkPlaySettings[] = [];
+        store.onSaved(settings => saved.push(settings));
+        await store.save(TWO_SLOW_CLIENTS);
+        expect(saved).toEqual([TWO_SLOW_CLIENTS]);
+        expect(await store.load()).toEqual(TWO_SLOW_CLIENTS);
+        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)).load()).toEqual(TWO_SLOW_CLIENTS);
+        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, "Other")).load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
+        storage.setItem(networkPlayStorageKey(PROJECT_NAME), "{\"clientCount\": 9}");
+        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)).load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
+    });
+
+    test("the Network tab's draft saves through the store, reloads clean and refuses values out of range", async () => {
+        const storage = new MemoryStorage();
+        const store = new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME));
+        const {model, files, reports} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, store);
+        const loaded = model.network;
+        if (loaded.kind !== "loaded") throw new Error("the network settings did not load");
+        expect(loaded.saved).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
+        model.setNetworkDraft(withNetworkPlayField(loaded.draft, "clientCount", "5"));
+        expect(model.networkDirty).toBe(true);
+        expect(model.savable).toBe(false);
+        expect(await model.save()).toBe(false);
+        model.setNetworkDraft(networkPlayDraftOf(TWO_SLOW_CLIENTS));
+        expect(model.savable).toBe(true);
+        expect(await model.save()).toBe(true);
+        expect(files.writes).toEqual([]);
+        expect(model.dirty).toBe(false);
+        expect(reports.at(-1)?.level).toBe("info");
+        expect(await store.load()).toEqual(TWO_SLOW_CLIENTS);
+        const reopened = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)));
+        expect(reopened.model.network).toEqual({kind: "loaded", saved: TWO_SLOW_CLIENTS, draft: networkPlayDraftOf(TWO_SLOW_CLIENTS)});
+        expect(reopened.model.dirty).toBe(false);
+    });
+
+    test("without a store the tab has nothing to edit and nothing to save", async () => {
+        const {model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null);
+        expect(model.network).toEqual({kind: "unavailable"});
+        expect(model.networkDirty).toBe(false);
     });
 });

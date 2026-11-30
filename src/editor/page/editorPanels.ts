@@ -3,8 +3,8 @@ import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "../../en
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
-import {dockPanelKindOf, dockPanelTitle} from "../project/dockPanelIds";
-import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
+import {clientOfView, clientViewId, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
+import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 
 export {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
 export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
@@ -17,8 +17,11 @@ export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
     history: "History",
     settings: "Settings",
     assets: "Data Assets",
+    network: "Network",
 };
-export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets"];
+export const CLIENT_VIEW_TITLE = "Client";
+export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets", "network"];
+export const NETWORK_PANEL: DockPanelKind = "network";
 export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
 export const HIERARCHY_WIDTH_PX = 260;
 export const INSPECTOR_WIDTH_PX = 340;
@@ -45,6 +48,7 @@ export const DOCK_PANEL_MINIMUMS: Readonly<Record<DockPanelKind, DockSize>> = {
     history: SIDE_PANEL_MINIMUM,
     settings: SIDE_PANEL_MINIMUM,
     assets: SIDE_PANEL_MINIMUM,
+    network: SIDE_PANEL_MINIMUM,
 };
 
 function bottomHomes(panel: DockPanelKind): DockViewHome[] {
@@ -66,9 +70,26 @@ export const DOCK_PANEL_HOMES: Readonly<Record<DockPanelKind, readonly DockViewH
     history: bottomHomes("history"),
     settings: bottomHomes("settings"),
     assets: bottomHomes("assets"),
+    network: bottomHomes("network"),
 };
 
+const SECOND_CLIENT = FIRST_CLIENT + 1;
+const THIRD_CLIENT = SECOND_CLIENT + 1;
+const FOURTH_CLIENT = THIRD_CLIENT + 1;
+const CLIENT_VIEW_FALLBACK_HOMES: readonly DockViewHome[] = [{withPanel: "game"}, {rootEdge: "right"}];
+const CLIENT_VIEW_HOMES: ReadonlyMap<number, readonly DockViewHome[]> = new Map([
+    [FIRST_CLIENT, [{nextTo: "game", edge: "right"}, ...CLIENT_VIEW_FALLBACK_HOMES]],
+    [SECOND_CLIENT, [{nextTo: clientViewId(FIRST_CLIENT), edge: "bottom"}, ...CLIENT_VIEW_FALLBACK_HOMES]],
+    [THIRD_CLIENT, [{nextTo: "game", edge: "bottom"}, ...CLIENT_VIEW_FALLBACK_HOMES]],
+    [FOURTH_CLIENT, [{nextTo: clientViewId(THIRD_CLIENT), edge: "right"}, ...CLIENT_VIEW_FALLBACK_HOMES]],
+]);
+
+export function clientViewTitle(view: ClientViewId): string {
+    return `${CLIENT_VIEW_TITLE} ${clientOfView(view)}`;
+}
+
 export function dockPanelTitleOf(panel: DockPanelId): string {
+    if (isClientViewId(panel)) return clientViewTitle(panel);
     return dockPanelTitle(panel, DOCK_PANEL_TITLES[dockPanelKindOf(panel)]);
 }
 
@@ -77,6 +98,7 @@ export function dockPanelMinimumOf(panel: DockPanelId): DockSize {
 }
 
 export function dockPanelHomesOf(panel: DockPanelId): readonly DockViewHome[] {
+    if (isClientViewId(panel)) return CLIENT_VIEW_HOMES.get(clientOfView(panel)) ?? CLIENT_VIEW_FALLBACK_HOMES;
     return DOCK_PANEL_HOMES[dockPanelKindOf(panel)];
 }
 

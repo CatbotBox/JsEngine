@@ -278,6 +278,10 @@ export class ComponentSpawnPlan {
         return this.schema.ctor;
     }
 
+    public withPropertyValue(key: string, value: unknown): ComponentSpawnPlan {
+        return new ComponentSpawnPlan(this.schema, [...this.writes, new SharedPropertyWrite(key, value)]);
+    }
+
     public create(entities: readonly Entity[]): Component {
         const component = this.schema.create();
         const writes = this.writes;

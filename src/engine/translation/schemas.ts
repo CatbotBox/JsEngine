@@ -2,6 +2,7 @@ import {NULL_ENTITY} from "../core/entity";
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {EntityFieldOptions} from "../scene/componentSchemaBuilder";
+import type {ReplicatedFieldOptions} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../scene/sceneSerialization";
 import {Children} from "./children";
@@ -14,20 +15,21 @@ import {LocalToWorld} from "./localToWorld";
 import {Parent, ParentTransform} from "./parent";
 
 const REQUIRED_ENTITY: EntityFieldOptions = {nullable: false};
+const INTERPOLATED: ReplicatedFieldOptions = {interpolate: true};
 
 export const LOCAL_POSITION_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(LocalPosition, "LocalPosition").vec3("xyz").category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
+    build: () => componentSchema(LocalPosition, "LocalPosition").vec3("xyz").replicated(INTERPOLATED).category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
 };
 
 export const LOCAL_ROTATION_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(LocalRotation, "LocalRotation").rotation("xyzw").category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
+    build: () => componentSchema(LocalRotation, "LocalRotation").rotation("xyzw").replicated(INTERPOLATED).category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
 };
 
 export const LOCAL_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(LocalScale, "LocalScale").vec3("xyz").category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
+    build: () => componentSchema(LocalScale, "LocalScale").vec3("xyz").replicated(INTERPOLATED).category(ENGINE_COMPONENT_CATEGORIES.transform).build(),
 };
 
 export const EULER_ANGLES_SCHEMA_ENTRY: SchemaEntry = {

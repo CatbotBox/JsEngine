@@ -24,6 +24,7 @@ import * as input from "../../engine/input";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
+import * as network from "../../engine/network";
 import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
@@ -122,6 +123,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/scene", exports: scene},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/network", exports: network},
 ];
 
 const BACKEND_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -155,6 +157,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/network", exports: network},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -332,6 +335,17 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
         broughtByClasses: [input.Gamepads],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
+    {
+        systems: network.NETWORK_SYSTEMS,
+        broughtBy: [
+            network.NETWORK_CONNECTION_SCHEMA_ENTRY,
+            network.NETWORK_SETTINGS_SCHEMA_ENTRY,
+            network.GHOST_SCHEMA_ENTRY,
+            network.GHOST_OWNER_SCHEMA_ENTRY,
+            network.ACTION_INPUT_SCHEMA_ENTRY,
+        ],
+        broughtByClasses: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
     },
 ];
 

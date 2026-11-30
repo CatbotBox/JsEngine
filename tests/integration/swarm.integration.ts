@@ -293,13 +293,17 @@ class SwarmDriver {
         this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
     }
 
+    public ship(): Ship {
+        return this.queries.ship.getSingleton({ship: Ship}).ship as Ship;
+    }
+
     public stickTravelX(value: number, frames: number): number {
-        const startX = this.state.shipX;
+        const startX = this.ship().xUnits;
         this.tiltStick(GamepadAxis.LeftX, value);
         this.step(frames);
         this.tiltStick(GamepadAxis.LeftX, STICK_AT_REST);
         this.step();
-        return Math.abs(this.state.shipX - startX);
+        return Math.abs(this.ship().xUnits - startX);
     }
 
     public bulletHeadings(): number[] {
@@ -327,7 +331,7 @@ class SwarmDriver {
     }
 
     public enemyOffsets(): EnemyOffset[] {
-        const shipX = this.state.shipX, shipY = this.state.shipY;
+        const ship = this.ship(), shipX = ship.xUnits, shipY = ship.yUnits;
         const offsets: EnemyOffset[] = [];
         this.queries.enemies.stream({read: {enemy: Enemy, position: LocalPosition, collider: SphereCollider}}).forEach(({enemy, position, collider}) => {
             if (enemy.hitPoints <= 0) return;
@@ -437,9 +441,9 @@ async function runOnCells(): Promise<void> {
 
     const hit = driver.runUntil(() => state.lives < startLives, () => driver.hold(NO_KEYS));
     expect(hit && state.lives === startLives - 1, `enemy contact costs one life (${state.lives} left)`);
-    expect(state.invulnerableRemainingMs > 0, "losing a life makes the ship invulnerable");
+    expect(driver.ship().invulnerableRemainingMs > 0, "losing a life makes the ship invulnerable");
     let overlapsWhileInvulnerable = 0;
-    driver.runUntil(() => state.invulnerableRemainingMs <= FRAME_MS, () => driver.ramNearest(), () => {
+    driver.runUntil(() => driver.ship().invulnerableRemainingMs <= FRAME_MS, () => driver.ramNearest(), () => {
         if (driver.enemiesTouchingShip() > 0) overlapsWhileInvulnerable++;
     });
     driver.hold(NO_KEYS);

@@ -2,8 +2,8 @@ import {existsSync, readFileSync} from "fs";
 import {join, relative, resolve} from "path";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../engine/project/projectManifest";
 import type {ProjectManifest} from "../engine/project/projectManifest";
-import {declaredTargets, targetRenderDefaults, TARGETS_MANIFEST_KEY} from "../engine/project/projectTargets";
-import type {ProjectTarget, TargetRenderDefaults} from "../engine/project/projectTargets";
+import {declaredTargets, PROJECT_TARGETS, SERVER_PORT_KEY, SERVER_TARGET, serverTargetOf, targetRenderDefaults, TARGETS_MANIFEST_KEY} from "../engine/project/projectTargets";
+import type {ProjectTarget, ProjectTargets, ServerTargetSettings, TargetRenderDefaults} from "../engine/project/projectTargets";
 import {CliError, usageError} from "./cliArguments";
 import {slashed} from "./repoPaths";
 
@@ -36,4 +36,17 @@ export function declaredTargetDefaults(folder: string, target: ProjectTarget): T
     const declared = declaredTargets(manifest.targets);
     if (declared.includes(target)) return targetRenderDefaults(manifest.targets, target);
     throw usageError(`${displayPath(join(folder, PROJECT_MANIFEST_FILE))} does not list the ${target} target under "${TARGETS_MANIFEST_KEY}" (it lists ${declared.join(", ")}); add "${target}": {} there, or pick one of those`);
+}
+
+function serverTargetFix(targets: ProjectTargets | undefined): string {
+    if (targets !== undefined) return `add "${SERVER_TARGET}": {} under "${TARGETS_MANIFEST_KEY}" (optionally with a "${SERVER_PORT_KEY}")`;
+    const everyTarget = [...PROJECT_TARGETS, SERVER_TARGET].map(target => `"${target}": {}`).join(", ");
+    return `add "${TARGETS_MANIFEST_KEY}": {${everyTarget}} (listing "${TARGETS_MANIFEST_KEY}" declares only the targets it names)`;
+}
+
+export function declaredServerTarget(folder: string): ServerTargetSettings {
+    const targets = readProjectManifest(folder).targets;
+    const server = serverTargetOf(targets);
+    if (server !== undefined) return server;
+    throw usageError(`${displayPath(join(folder, PROJECT_MANIFEST_FILE))} does not declare the ${SERVER_TARGET} target; ${serverTargetFix(targets)}, then run it again`);
 }

@@ -5,6 +5,7 @@ import {Vec} from "@jsengine/engine/math";
 import {ARENA_PRIORITY} from "./frameOrder";
 import {HALF, SwarmArena} from "./simulation";
 import {SwarmConfig} from "./config";
+import {isNetworked} from "./session";
 
 const ORIGIN = 0;
 
@@ -22,7 +23,8 @@ export class SwarmArenaSystem extends System {
 
     onUpdate(): void {
         const arena = this.world.resources.get(SwarmArena);
-        const fallback = this.world.resources.get(SwarmConfig).arena;
+        const config = this.world.resources.get(SwarmConfig);
+        const fallback = config.arena;
         const camera = this._cameraQuery.tryGetSingleton({screenSize: ScreenSize, localToWorld: LocalToWorld});
         const screenWidth = camera !== undefined && camera.screenSize.x > 0 ? camera.screenSize.x : fallback.fallbackWidthUnits;
         const screenHeight = camera !== undefined && camera.screenSize.y > 0 ? camera.screenSize.y : fallback.fallbackHeightUnits;
@@ -30,7 +32,8 @@ export class SwarmArenaSystem extends System {
         const cameraX = position === undefined ? ORIGIN : Vec.x(position);
         const cameraY = position === undefined ? ORIGIN : Vec.y(position);
         const view = worldViewRectInto(arena.view, cameraX, cameraY, screenWidth, screenHeight);
-        arena.halfWidthUnits = view.widthUnits * HALF;
-        arena.halfHeightUnits = view.heightUnits * HALF;
+        const shared = isNetworked(this.world);
+        arena.halfWidthUnits = (shared ? config.coop.arenaWidthUnits : view.widthUnits) * HALF;
+        arena.halfHeightUnits = (shared ? config.coop.arenaHeightUnits : view.heightUnits) * HALF;
     }
 }

@@ -1,29 +1,29 @@
 import {PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES} from "../engine/platform/platform";
 import type {PlatformFeature} from "../engine/platform/platform";
-import {PROJECT_TARGETS, TARGET_DEFAULT_BACKENDS, TARGET_RENDER_BACKENDS} from "../engine/project/projectTargets";
-import type {ProjectTarget} from "../engine/project/projectTargets";
+import {PROJECT_TARGETS, SERVER_TARGET, TARGET_DEFAULT_BACKENDS, TARGET_RENDER_BACKENDS} from "../engine/project/projectTargets";
+import type {ProjectTarget, ServerTarget} from "../engine/project/projectTargets";
 import {RENDER_BACKEND_KINDS} from "../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../engine/rendering/renderBackend";
 import {usageError} from "./cliArguments";
 import type {OptionSpec} from "./cliArguments";
 
 export type Target = "web" | "window" | "terminal" | "editor";
-export type RunTarget = ProjectTarget;
+export type RunTarget = ProjectTarget | ServerTarget;
 export type HostTarget = "web" | "window";
 
 export const DEFAULT_TARGET: Target = "web";
-export const RUN_TARGETS: readonly RunTarget[] = PROJECT_TARGETS;
+export const RUN_TARGETS: readonly RunTarget[] = [...PROJECT_TARGETS, SERVER_TARGET];
 export const BUILD_TARGETS: readonly Target[] = ["web", "window", "terminal", "editor"];
 export const HOST_TARGETS: readonly HostTarget[] = ["web", "window"];
 
-export const DEFAULT_SIMULATED_TARGET: RunTarget = "web";
+export const DEFAULT_SIMULATED_TARGET: ProjectTarget = "web";
 
 export const BACKEND_OPTION: OptionSpec = {kind: "value", values: RENDER_BACKEND_KINDS};
 export const PROJECT_OPTION: OptionSpec = {kind: "value"};
-export const SIMULATE_OPTION: OptionSpec = {kind: "value", values: RUN_TARGETS};
+export const SIMULATE_OPTION: OptionSpec = {kind: "value", values: PROJECT_TARGETS};
 
 export interface EditorSimulation {
-    readonly target: RunTarget;
+    readonly target: ProjectTarget;
     readonly backend: RenderBackendKind;
 }
 
@@ -46,6 +46,7 @@ export const TARGET_FEATURES: Readonly<Record<RunTarget, readonly PlatformFeatur
     web: BROWSER_FEATURES,
     window: BROWSER_FEATURES,
     terminal: ["node", "workers", "sharedMemory"],
+    server: ["node", "bun"],
 };
 
 export function featureConstantValues(target: RunTarget): ReadonlyMap<string, boolean> {
@@ -57,17 +58,17 @@ export function featureDefines(target: RunTarget): Record<string, string> {
     return Object.fromEntries([...featureConstantValues(target)].map(([name, value]) => [name, JSON.stringify(value)]));
 }
 
-export function targetOf<T extends Target>(value: string | undefined, allowed: readonly T[]): T {
+export function targetOf<T extends Target | RunTarget>(value: string | undefined, allowed: readonly T[]): T {
     const requested = value ?? DEFAULT_TARGET;
     const target = allowed.find(each => each === requested);
     if (target === undefined) throw usageError(`--target ${requested} is not available here; use one of ${allowed.join(", ")}`);
     return target;
 }
 
-export function simulatedTargetOf(value: string | undefined): RunTarget {
+export function simulatedTargetOf(value: string | undefined): ProjectTarget {
     const requested = value ?? DEFAULT_SIMULATED_TARGET;
-    const target = RUN_TARGETS.find(each => each === requested);
-    if (target === undefined) throw usageError(`--simulate ${requested} is not a target; use one of ${RUN_TARGETS.join(", ")}`);
+    const target = PROJECT_TARGETS.find(each => each === requested);
+    if (target === undefined) throw usageError(`--simulate ${requested} is not a target; use one of ${PROJECT_TARGETS.join(", ")}`);
     return target;
 }
 

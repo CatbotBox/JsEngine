@@ -140,6 +140,16 @@ describe("project manifest drafts", () => {
         expect(Object.keys(parsed(everyTargetPlain)).includes("targets")).toBe(false);
     });
 
+    test("editing the render targets keeps the server target the window does not show", () => {
+        const withServer = JSON.stringify({name: "Online", targets: {web: {}, server: {port: 9000}}}, null, 2);
+        expect(draftOf(withServer).targets).toEqual({web: UNSET, window: {...UNSET, declared: false}, terminal: {...UNSET, declared: false}});
+        const withTerminal = edited(withServer, draft => ({...draft, targets: {...draft.targets, terminal: UNSET}}));
+        expect(parsed(withTerminal).targets).toEqual({web: {}, terminal: {}, server: {port: 9000}});
+        const everyTargetPlain = edited(withServer, draft => ({...draft, targets: {web: UNSET, window: UNSET, terminal: UNSET}}));
+        expect(parsed(everyTargetPlain).targets).toEqual({web: {}, window: {}, terminal: {}, server: {port: 9000}});
+        expect(isManifestDraftDirty(withServer, draftOf(withServer))).toBe(false);
+    });
+
     test("exclude and keep lists are trimmed, drop blank rows, and disappear when emptied while other keys stay", () => {
         const listed = edited(CRLF_MANIFEST, draft => ({...draft, systemsExclude: [" DebugSystem ", ""], keep: ["Enemy", "  "]}));
         expect(parsed(listed).systems).toEqual({exclude: ["DebugSystem"]});

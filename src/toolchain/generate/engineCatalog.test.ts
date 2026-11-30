@@ -3,7 +3,7 @@ import {inputMapFieldsBindGamepad} from "../../engine/input/inputMapFieldsBindGa
 import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS} from "./engineCatalog";
 
 describe("engine system lists", () => {
-    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), then the UI lists from engine/ui: UI input brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad)", () => {
+    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), then the UI lists from engine/ui: UI input brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad), then networking (NetworkConnection, NetworkSettings, Ghost, GhostOwner, ActionInput, or code naming NetworkClient, NetworkServer, ActionInput or GhostOwner)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"}, broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "CapsuleCollider", "PhysicsBody"]},
             {source: {entryPoint: "engine/physics", name: "CAPSULE_COLLIDER_SYSTEMS"}, broughtBy: ["CapsuleCollider"]},
@@ -105,8 +105,13 @@ describe("engine system lists", () => {
                 broughtByClasses: ["Gamepads"],
                 broughtByData: [{typeName: "InputMap", matches: inputMapFieldsBindGamepad}],
             },
+            {
+                source: {entryPoint: "engine/network", name: "NETWORK_SYSTEMS"},
+                broughtBy: ["NetworkConnection", "NetworkSettings", "Ghost", "GhostOwner", "ActionInput"],
+                broughtByClasses: ["NetworkClient", "NetworkServer", "ActionInput", "GhostOwner"],
+            },
         ]);
-        const gamepadRules = ENGINE_SYSTEM_LISTS[ENGINE_SYSTEM_LISTS.length - 1].broughtByData ?? [];
+        const gamepadRules = ENGINE_SYSTEM_LISTS.find(list => list.source.name === "GAMEPAD_SYSTEMS")?.broughtByData ?? [];
         expect(gamepadRules.map(rule => rule.typeName)).toEqual(["InputMap"]);
         expect(gamepadRules[0].matches).toBe(inputMapFieldsBindGamepad);
     });

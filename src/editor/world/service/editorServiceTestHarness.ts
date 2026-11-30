@@ -11,6 +11,7 @@ import {ComponentSchemaRegistry, registerEngineComponentSchemas} from "../../../
 import {isEditorEventMessage} from "../../editorProtocol";
 import type {EditorEntityDetails, EditorEntitySummary, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {EditorClient, EditorRequestError} from "../../page/editorClient";
+import type {EditorNetworkServerHost} from "../editorNetworkServer";
 import {attachEditorWorldService} from "../editorWorldService";
 import type {EditorWorldService} from "../editorWorldService";
 
@@ -100,6 +101,7 @@ export interface EditorWorldOptions {
     readonly gameplaySystems?: readonly SystemCtor<System>[];
     readonly onFirstFrame?: () => void;
     readonly preloadsFinishWhen?: Promise<void>;
+    readonly networkServer?: (world: World) => EditorNetworkServerHost;
 }
 
 interface RunningEditorWorld {
@@ -161,6 +163,7 @@ export function editorWorld(populate: (world: World) => void = () => undefined, 
     }, world, registry, {
         refetchFiles: options.refetchFiles,
         onFirstFrame: options.onFirstFrame,
+        networkServer: options.networkServer?.(world),
         gameplaySystems: [...HARNESS_GAMEPLAY_SYSTEMS, ...options.gameplaySystems ?? NO_EXTRA_GAMEPLAY_SYSTEMS],
         preloadAssets: async paths => {
             preloaded.push([...paths]);
