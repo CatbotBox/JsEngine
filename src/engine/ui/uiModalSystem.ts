@@ -1,11 +1,11 @@
-import {EntityCommandBufferSystem, getEntityCreationOrder, NULL_ENTITY, System} from "../core";
+import {EntityCommandBuffer, EntityCommandBufferSystem, getEntityCreationOrder, NULL_ENTITY, System} from "../core";
 import type {Entity} from "../core";
 import {Input} from "../input/input";
 import {UiEvents} from "./uiEvents";
 import {firstTabStopWithin} from "./uiFirstTabStop";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
-import {EMITS_CANCEL} from "./uiHierarchyClose";
+import {destroyUiHierarchy, EMITS_CANCEL} from "./uiHierarchyClose";
 import {isBelowTrap} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiKeyHandlers} from "./uiKeyHandlers";
@@ -13,6 +13,7 @@ import {UiModal} from "./uiModal";
 import {closeUiModal, forgetUiModal} from "./uiModalClose";
 import {UiModalKeys} from "./uiModalKeys";
 import {FOCUS_PENDING, FOCUS_SETTLED, NOT_STACKED, UiModalStack} from "./uiModalStack";
+import {UiPendingModalCloses} from "./uiPendingModalCloses";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {isWithinEntity} from "./uiPopupScope";
 import {UI_MODAL_OPEN_PRIORITY, UI_MODAL_PRIORITY} from "./uiSystemPriorities";
@@ -29,7 +30,9 @@ function compareCreationOrder(a: Entity, b: Entity): number {
 export class UiModalOpenSystem extends System {
     private readonly _modals = this.createEntityQuery([UiModal]);
     private readonly _appeared: Entity[] = [];
+    private readonly _buffer = new EntityCommandBuffer();
     private _stack!: UiModalStack;
+    private _pendingCloses!: UiPendingModalCloses;
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -44,6 +47,7 @@ export class UiModalOpenSystem extends System {
         resources.getOrCreate(Input);
         resources.getOrCreate(UiFocus);
         this._stack = resources.getOrCreate(UiModalStack);
+        this._pendingCloses = resources.getOrCreate(UiPendingModalCloses);
     }
 
     protected override onDestroy(): void {
@@ -52,6 +56,8 @@ export class UiModalOpenSystem extends System {
 
     onUpdate() {
         const stack = this._stack;
+        const pendingCloses = this._pendingCloses.modals;
+        if (pendingCloses.length > 0) this.destroyClosedOnceSpawned(pendingCloses);
         if (stack.count === 0 && !this._modals.hasEntity()) return;
         const resources = this.world.resources;
         const focus = resources.getOrCreate(UiFocus);
@@ -62,6 +68,26 @@ export class UiModalOpenSystem extends System {
         const input = resources.getOrCreate(Input);
         input.claimKeyboard();
         input.claimPointer();
+    }
+
+    private destroyClosedOnceSpawned(pending: Entity[]): void {
+        const entityManager = this.entityManager;
+        for (let i = pending.length - 1; i >= 0; i--) {
+            const entity = pending[i];
+            const spawned = entityManager.exists(entity);
+            if (!spawned && getEntityCreationOrder(entity) !== undefined) continue;
+            pending[i] = pending[pending.length - 1];
+            pending.length--;
+            if (spawned) this.destroyClosed(entity);
+        }
+        if (!this._buffer.isEmpty) this._buffer.playback(entityManager);
+    }
+
+    private destroyClosed(entity: Entity): void {
+        const modal = this.entityManager.getComponent<UiModal>(entity, UiModal);
+        if (modal === undefined || modal.closing) return;
+        modal.closing = true;
+        destroyUiHierarchy(this.world, this._buffer, entity);
     }
 
     private forgetVanishedModals(): void {

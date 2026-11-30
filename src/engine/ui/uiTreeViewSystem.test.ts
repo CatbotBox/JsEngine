@@ -31,6 +31,10 @@ import {DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, UiTreeView} from "
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
 import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
+import {UiTreeViewState} from "./uiTreeViewState";
+import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
+import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -58,6 +62,12 @@ const PLANETS: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey,
     ["mars", ["phobos", "deimos"]],
 ]);
 const PLANET_ROOTS: readonly UiTreeKey[] = ["sun", "comet"];
+const MIXED_ROOTS: readonly UiTreeKey[] = ["sun", 1, "comet"];
+const MIXED_CHILDREN: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
+    ["sun", ["earth", 2]],
+    [1, [3, "moon"]],
+    ["comet", [7]],
+]);
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
     const found = entityManager.getComponent<T>(entity, ctor);
@@ -349,5 +359,31 @@ describe("UiTreeViewSystem", () => {
         expect(shownKeys().length).toBe(DEEP_CHAIN_LENGTH);
         expect(component(entityManager, view, UiScroll).scrollY).toBe(DEEP_CHAIN_LENGTH - VIEW_ROWS);
         expect(treeRowIndexOf(world, view, "missing")).toBe(NO_ROW_INDEX);
+    });
+
+    test("collapsed nodes keyed by numbers and strings survive a world snapshot reloaded into a fresh world, as hot reload does", () => {
+        source.roots = MIXED_ROOTS;
+        source.children = MIXED_CHILDREN;
+        createView();
+        setTreeNodeExpanded(world, view, "sun", COLLAPSED);
+        setTreeNodeExpanded(world, view, 1, COLLAPSED);
+        settle();
+        const collapsed = shownKeys();
+        expect(collapsed).toEqual(["0:sun", "0:1", "0:comet", "1:7"]);
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        const saved = serializeWorld(world, registry);
+        const reloaded = new World({platform: new MemoryPlatform()});
+        createSystems(reloaded, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS]);
+        const reloadedView = deserializeInto(reloaded, registry, saved.document).entities[saved.entities.indexOf(view)];
+        reloaded.resources.getOrCreate(UiTreeSources).add(new MapTreeSource(() => reloadedView, MIXED_ROOTS, MIXED_CHILDREN));
+        for (let step = 0; step < SETTLE_STEPS; step++) reloaded.step();
+        const reloadedRows: string[] = [];
+        for (let index = 0; treeRowAt(reloaded, reloadedView, index) !== undefined; index++) {
+            const row = treeRowAt(reloaded, reloadedView, index)!;
+            reloadedRows.push(`${row.depth}:${row.key}`);
+        }
+        const toggled = component(reloaded.entityManager, reloadedView, UiTreeViewState).toggled;
+        expect([reloadedRows, toggled.has("sun"), toggled.has(1), toggled.size]).toEqual([collapsed, true, true, 2]);
     });
 });

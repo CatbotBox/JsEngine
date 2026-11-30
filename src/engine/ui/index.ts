@@ -357,6 +357,7 @@ export {
 } from "./uiSplitTheme";
 export {UiSplitSystem} from "./uiSplitSystem";
 export {UiSplitLayoutSystem} from "./uiSplitLayoutSystem";
+export {UiSplitHandleSyncSystem} from "./uiSplitHandleSyncSystem";
 export {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
 export {UiTabs} from "./uiTabs";
 export type {UiTabsView} from "./uiTabs";
@@ -478,6 +479,7 @@ export {
     UI_COLOR_FIELD_PRIORITY,
     UI_DOCK_ORDER_PRIORITY,
     UI_DOCK_PRIORITY,
+    UI_SPLIT_HANDLE_SYNC_PRIORITY,
     UI_SPLIT_LAYOUT_PRIORITY,
     UI_SPLIT_PRIORITY,
     UI_TABS_PAGE_PRIORITY,
@@ -569,14 +571,11 @@ export {
     borderInsetOf,
     UI_DIRECTIONS,
     UI_JUSTIFIES,
-    UI_SCROLL_AXES,
     UI_SCROLLBAR_MODES,
     UI_SIZE_MODES,
     UI_TEXT_ALIGNS,
     UI_TEXT_OVERFLOWS,
     UI_TEXT_WRAPS,
-    scrollsHorizontally,
-    scrollsVertically,
 } from "./layout/flexStyle";
 export type {
     FlexBoxStyle,
@@ -592,7 +591,6 @@ export type {
     UiBorderStyle,
     UiDirection,
     UiJustify,
-    UiScrollAxes,
     UiScrollbarMode,
     UiSizeMode,
     UiTextAlign,

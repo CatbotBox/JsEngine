@@ -17,6 +17,7 @@ import {prefabSpawnerOf} from "../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
 import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
+import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiBox, uiBoxBorderColor} from "./uiBox";
 import {UiEvents} from "./uiEvents";
@@ -264,13 +265,39 @@ describe("UiListSystem", () => {
             expect(shown.every(row => rowEntities(INCLUDING_DISABLED).includes(row))).toBe(true);
         });
 
-        test("a fit-height list without maxHeight grows to every row, so it never scrolls, and pools only the rows the screen can show", () => {
+        test("a fit-height list without maxHeight is capped at the screen, pools the rows it shows, and scrolls to its last row", () => {
             entityManager.destroyEntity(names);
             names = list({rowCount: ROW_COUNT}, {heightMode: "fit"});
             settle();
             const rect = component(entityManager, names, UiRect);
-            expect([rect.height, scrollOf().verticalTrackLength]).toEqual([ROW_COUNT, 0]);
+            expect([rect.height, scrollOf().verticalTrackLength, scrollOf().contentHeight]).toEqual([SCREEN_HEIGHT, SCREEN_HEIGHT, ROW_COUNT]);
             expect(poolSize()).toBe(SCREEN_HEIGHT + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS);
+            scrollOf().scrollY = ROW_COUNT;
+            settle();
+            expect(scrollOf().scrollY).toBe(ROW_COUNT - SCREEN_HEIGHT);
+            expect(shownRows().at(-1)).toBe(LAST_ROW);
+            expect(rowRect(LAST_ROW).y).toBe(SCREEN_HEIGHT - 1);
+        });
+
+        test("a fit-height list under a header in a fixed panel takes the rows left over and scrolls to its last row", () => {
+            entityManager.destroyEntity(names);
+            const panelRows = 10, headerRows = 1;
+            names = list({rowCount: GALLERY_ROWS}, {heightMode: "fit"});
+            const header = entityManager.createEntity("header", [Object.assign(new UiText(), {text: "Rows"})]);
+            const column = entityManager.createEntity("column", [new UiLayout(), new Children(header, names)]);
+            entityManager.addComponent(header, new Parent(column));
+            entityManager.addComponent(names, new Parent(column));
+            const panelSize = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: panelRows});
+            const panel = entityManager.createEntity("panel", [new UiLayout(), panelSize, new Children(column)]);
+            entityManager.addComponent(column, new Parent(panel));
+            settle();
+            const listRows = panelRows - headerRows;
+            expect([component(entityManager, column, UiRect).height, component(entityManager, names, UiRect).height]).toEqual([panelRows, listRows]);
+            scrollOf().scrollY = GALLERY_ROWS;
+            settle();
+            expect(scrollOf().scrollY).toBe(GALLERY_ROWS - listRows);
+            expect(shownRows().at(-1)).toBe(GALLERY_ROWS - 1);
+            expect(rowRect(GALLERY_ROWS - 1).y).toBe(headerRows + listRows - 1);
         });
 
         test("a taller row height grows the extent and spaces the rows, dropping the rows the viewport can no longer show", () => {

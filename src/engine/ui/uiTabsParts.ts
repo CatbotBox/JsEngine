@@ -66,7 +66,8 @@ export function styleTabsTitle(look: TabsTitleLook, index: number, label: string
 export function tabsStripComponents(tabs: Entity, theme: Readonly<UiTabsTheme>): Component[] {
     const layout = new UiLayout(), box = new UiBox(), scroll = new UiScroll(), size = new UiSize();
     styleTabsStrip(theme, layout, box);
-    scroll.axes = "horizontal";
+    scroll.horizontalScrollEnabled = true;
+    scroll.verticalScrollEnabled = false;
     scroll.scrollbar = "never";
     size.widthMode = "fill";
     size.width = FILL_WEIGHT;

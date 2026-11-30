@@ -5,6 +5,7 @@ import type {UiDirection} from "./layout/flexStyle";
 import type {UiContentBox} from "./uiContentBox";
 import {UiFocusable} from "./uiFocusable";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
+import {UiInteractable} from "./uiInteractable";
 import {UiOffset} from "./uiOffset";
 import {UiSize} from "./uiSize";
 import {UiSplitHandle} from "./uiSplitHandle";
@@ -28,15 +29,17 @@ export function splitHandleName(entityManager: EntityManager, split: Entity): st
     return (entityManager.nameOf(split) ?? UNNAMED_SPLIT) + HANDLE_NAME_SUFFIX;
 }
 
-export function splitHandleComponents(split: Entity, gap: number, place: SplitHandlePlace): Component[] {
-    const handle = new UiSplitHandle(), offset = new UiOffset(), size = new UiSize(), hitTest = new UiHitTest();
+export function splitHandleComponents(split: Entity, gap: number, place: SplitHandlePlace, disabled: boolean): Component[] {
+    const handle = new UiSplitHandle(), offset = new UiOffset(), size = new UiSize(), hitTest = new UiHitTest(), interactable = new UiInteractable();
     handle.split = split;
     handle.gap = gap;
     size.widthMode = FIXED;
     size.heightMode = FIXED;
     placeSplitHandle(offset, size, place);
     hitTest.mode = UI_HIT_TEST_MODES.never;
-    return [handle, offset, size, hitTest, new UiFocusable(), new Parent(split)];
+    interactable.click = false;
+    interactable.disabled = disabled;
+    return [handle, offset, size, hitTest, interactable, new UiFocusable(), new Parent(split)];
 }
 
 export function splitHandlePlaces(axis: UiDirection, lengths: readonly number[], thickness: number, content: Readonly<UiContentBox>): SplitHandlePlace[] {

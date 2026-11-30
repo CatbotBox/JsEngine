@@ -1,6 +1,7 @@
 export const UI_INPUT_PRIORITY = -1.7976931348623157e308;
 export const UI_MODAL_OPEN_PRIORITY = -1;
 export const UI_VECTOR_FIELD_SYNC_PRIORITY = -0.5;
+export const UI_SPLIT_HANDLE_SYNC_PRIORITY = -0.25;
 export const UI_POINTER_PRIORITY = 0;
 export const UI_SCROLL_PRIORITY = 1;
 export const UI_FOCUS_PRIORITY = 2;

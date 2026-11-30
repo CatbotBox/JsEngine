@@ -23,7 +23,7 @@ const DRAG_INTEREST_COMPONENTS = {read: {slider: UiSlider}, write: {interactable
 
 export class UiSliderSystem extends System {
     private readonly _sliders = this.createEntityQuery([UiSlider, UiInteractable]);
-    private readonly _addedSliders = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
+    private readonly _changedSliders = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _drawer = new UiSliderDrawer(this);
     private readonly _content = new UiContentBox();
     private _keys!: UiSliderKeys;
@@ -54,7 +54,7 @@ export class UiSliderSystem extends System {
     }
 
     onUpdate() {
-        this.declareDragInterest();
+        this.syncDragInterest();
         this._trackColumns = sliderTrackColumns((this.world.resources.tryGet(UiTheme) ?? builtInUiTheme()).slider);
         const events = this.world.resources.getOrCreate(UiEvents);
         const all = events.events;
@@ -67,11 +67,11 @@ export class UiSliderSystem extends System {
         }
     }
 
-    private declareDragInterest(): void {
-        this._addedSliders.filterLastUpdated = this.lastUpdateStamp;
-        this._sliders.stream(DRAG_INTEREST_COMPONENTS, this._addedSliders).consume(({interactable}) => {
-            if (interactable.drag) return Unchanged;
-            interactable.drag = true;
+    private syncDragInterest(): void {
+        this._changedSliders.filterLastUpdated = this.lastUpdateStamp;
+        this._sliders.stream(DRAG_INTEREST_COMPONENTS, this._changedSliders).consume(({slider, interactable}) => {
+            if (interactable.drag === slider.dragEnabled) return Unchanged;
+            interactable.drag = slider.dragEnabled;
             return undefined;
         });
     }
@@ -111,6 +111,7 @@ export class UiSliderSystem extends System {
 
     private movableSlider(entity: Entity): UiSlider | undefined {
         if (!acceptsUiInput(this.entityManager, entity)) return undefined;
-        return this.entityManager.getComponent<UiSlider>(entity, UiSlider);
+        const slider = this.entityManager.getComponent<UiSlider>(entity, UiSlider);
+        return slider?.dragEnabled === true ? slider : undefined;
     }
 }

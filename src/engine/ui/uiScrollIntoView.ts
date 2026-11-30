@@ -1,5 +1,5 @@
 import type {Entity, World} from "../core";
-import {borderInsetOf, scrollsHorizontally, scrollsVertically} from "./layout/flexStyle";
+import {borderInsetOf} from "./layout/flexStyle";
 import {clampScrollOffset, maxScrollOffset, NO_SCROLLBAR_UNITS, revealScrollDelta, SCROLLBAR_THICKNESS_UNITS} from "./layout/scrollbarGeometry";
 import {UiBox} from "./uiBox";
 import {UiRect} from "./uiRect";
@@ -24,13 +24,13 @@ export function scrollIntoView(world: World, entity: Entity): void {
         if (scroll === undefined || view === undefined) continue;
         const inset = borderInsetOf(entityManager.getComponent<UiBox>(scrollEntity, UiBox));
         let shiftX = 0, shiftY = 0;
-        if (scrollsHorizontally(scroll.axes)) {
+        if (scroll.horizontalScrollEnabled) {
             const viewRight = view.x + view.width - inset - reservedBy(scroll.verticalTrackLength);
             const scrollX = clampScrollOffset(scroll.scrollX + revealScrollDelta(left, right, view.x + inset, viewRight), maxScrollOffset(scroll.contentWidth, view.width));
             shiftX = scrollX - scroll.scrollX;
             if (shiftX !== 0) scroll.scrollX = scrollX;
         }
-        if (scrollsVertically(scroll.axes)) {
+        if (scroll.verticalScrollEnabled) {
             const viewBottom = view.y + view.height - inset - reservedBy(scroll.horizontalTrackLength);
             const scrollY = clampScrollOffset(scroll.scrollY + revealScrollDelta(top, bottom, view.y + inset, viewBottom), maxScrollOffset(scroll.contentHeight, view.height));
             shiftY = scrollY - scroll.scrollY;

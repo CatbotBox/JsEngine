@@ -12,6 +12,18 @@ export const NO_MOVED_TREE_KEYS: readonly UiTreeKey[] = [];
 export const UNBUILT_TREE_VERSION = -1;
 export const NO_RENAME_TEXT = "";
 
+function numberKeysOf(keys: ReadonlySet<UiTreeKey>): number[] {
+    const numbers: number[] = [];
+    for (const key of keys) if (typeof key === "number") numbers.push(key);
+    return numbers;
+}
+
+function stringKeysOf(keys: ReadonlySet<UiTreeKey>): string[] {
+    const strings: string[] = [];
+    for (const key of keys) if (typeof key === "string") strings.push(key);
+    return strings;
+}
+
 export class UiTreeViewState extends Component {
     public toggled: ReadonlySet<UiTreeKey> = NO_TOGGLED_TREE_KEYS;
     public rows: readonly TreeRow<UiTreeKey>[] = NO_TREE_ROWS;
@@ -27,4 +39,20 @@ export class UiTreeViewState extends Component {
     public renameField: Entity = NULL_ENTITY;
     public renamedKey: UiTreeKey | undefined = undefined;
     public renameText = NO_RENAME_TEXT;
+
+    public get toggledNumberKeys(): readonly number[] {
+        return numberKeysOf(this.toggled);
+    }
+
+    public set toggledNumberKeys(keys: readonly number[]) {
+        this.toggled = new Set<UiTreeKey>([...keys, ...stringKeysOf(this.toggled)]);
+    }
+
+    public get toggledStringKeys(): readonly string[] {
+        return stringKeysOf(this.toggled);
+    }
+
+    public set toggledStringKeys(keys: readonly string[]) {
+        this.toggled = new Set<UiTreeKey>([...numberKeysOf(this.toggled), ...keys]);
+    }
 }

@@ -1,5 +1,5 @@
 import {System, Unchanged} from "../core";
-import type {Entity} from "../core";
+import type {Entity, EntityManager} from "../core";
 import {Camera} from "../rendering/camera";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {ScreenSize} from "../rendering/screenSize";
@@ -71,6 +71,13 @@ function storeLaidOutRect(column: Float32Array, base: number, layout: FlexLayout
     changed = storeIfChanged(column, base + UI_RECT_CLIP_TOP, layout.clipTop[node]) || changed;
     changed = storeIfChanged(column, base + UI_RECT_CLIP_RIGHT, layout.clipRight[node]) || changed;
     return storeIfChanged(column, base + UI_RECT_CLIP_BOTTOM, layout.clipBottom[node]) || changed;
+}
+
+function requireScrollAxis(entityManager: EntityManager, entity: Entity, scroll: Readonly<UiScroll>): void {
+    if (scroll.horizontalScrollEnabled || scroll.verticalScrollEnabled) return;
+    const name = entityManager.nameOf(entity);
+    const subject = name === undefined ? `entity ${entity}` : `"${name}" (entity ${entity})`;
+    throw new Error(`UiScroll on ${subject} has neither horizontalScrollEnabled nor verticalScrollEnabled`);
 }
 
 function storeEmptyRect(column: Float32Array, base: number): boolean {
@@ -188,6 +195,7 @@ export class UiLayoutSystem extends System {
         this._slotScrolls.length = 0;
         this._slotBoxes.length = 0;
         this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, {includeEntity: true}).consume(row => {
+            if (row.scroll !== undefined) requireScrollAxis(this.entityManager, row.entity, row.scroll);
             this._slotOfEntity.set(row.entity, this._slotEntities.length);
             this._slotEntities.push(row.entity);
             this._slotChildren.push(row.children?.children);

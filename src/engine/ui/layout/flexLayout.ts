@@ -36,6 +36,8 @@ const SCREEN_SLOTS = 1;
 const SCREEN_INSET = 0;
 const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
 const NO_ADORNMENT_COLUMNS = 0;
+const EQUAL_SHARE_WEIGHT = 1;
+const UNLIMITED_UNITS = Infinity;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -84,10 +86,24 @@ function valueOn(size: FlexSizeStyle, axis: Axis): number {
     return axis === AXIS_X ? size.width : size.height;
 }
 
+function minOn(size: FlexSizeStyle, axis: Axis): number {
+    return axis === AXIS_X ? size.minWidth : size.minHeight;
+}
+
+function maxOn(size: FlexSizeStyle, axis: Axis): number {
+    return axis === AXIS_X ? size.maxWidth : size.maxHeight;
+}
+
 function clampOn(size: FlexSizeStyle, axis: Axis, value: number): number {
-    const min = axis === AXIS_X ? size.minWidth : size.minHeight;
-    const max = axis === AXIS_X ? size.maxWidth : size.maxHeight;
-    return Math.max(min, Math.min(value, max));
+    return Math.max(minOn(size, axis), Math.min(value, maxOn(size, axis)));
+}
+
+function fitSizeOn(size: FlexSizeStyle, axis: Axis, inner: number, around: number): number {
+    return clampOn(size, axis, modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + around);
+}
+
+function shrunkSizeOn(size: FlexSizeStyle, scroll: FlexScrollStyle | undefined, axis: Axis, shrunkInner: number, around: number): number {
+    return capsFitOn(size, scroll, axis) ? minOn(size, axis) : fitSizeOn(size, axis, shrunkInner, around);
 }
 
 function paddingStartOn(container: FlexContainerStyle, inset: number, axis: Axis): number {
@@ -104,7 +120,11 @@ function paddingOn(container: FlexContainerStyle, inset: number, axis: Axis): nu
 
 function scrollsOn(scroll: FlexScrollStyle | undefined, axis: Axis): boolean {
     if (scroll === undefined) return false;
-    return scroll.axes === "both" || scroll.axes === (axis === AXIS_X ? "horizontal" : "vertical");
+    return axis === AXIS_X ? scroll.horizontalScrollEnabled : scroll.verticalScrollEnabled;
+}
+
+function capsFitOn(size: FlexSizeStyle, scroll: FlexScrollStyle | undefined, axis: Axis): boolean {
+    return modeOn(size, axis) === "fit" && scrollsOn(scroll, axis);
 }
 
 function scrollOffsetOn(scroll: FlexScrollStyle, axis: Axis): number {
@@ -154,14 +174,22 @@ export class FlexLayout {
     private _scroll: AxisArrays = axisArrays(0);
     private _content: AxisArrays = axisArrays(0);
     private _fit: AxisArrays = axisArrays(0);
+    private _shrunkFit: AxisArrays = axisArrays(0);
     private _stack: AxisArrays = axisArrays(0);
+    private _shrunkStack: AxisArrays = axisArrays(0);
+    private _intrinsic: AxisArrays = axisArrays(0);
+    private _limit: AxisArrays = axisArrays(0);
+    private _bounded: AxisArrays = axisArrays(0);
     private _reserve: AxisArrays = axisArrays(0);
     private readonly _scrollbars = new FlexScrollbars();
     private readonly _inFlow: number[] = [];
     private readonly _outOfFlow: number[] = [];
-    private readonly _fills: number[] = [];
-    private readonly _fillTargets: number[] = [];
-    private readonly _fillFrozen: number[] = [];
+    private readonly _sharers: number[] = [];
+    private readonly _shareWeights: number[] = [];
+    private readonly _shareLows: number[] = [];
+    private readonly _shareHighs: number[] = [];
+    private readonly _shareTargets: number[] = [];
+    private readonly _shareFrozen: number[] = [];
     private _availableMain = 0;
     private _availableCross = 0;
 
@@ -237,6 +265,7 @@ export class FlexLayout {
             this._clipStart[axis][screen] = 0;
             this._clipEnd[axis][screen] = extent;
             this._reserve[axis][screen] = NO_SCROLLBAR_UNITS;
+            this._limit[axis][screen] = UNLIMITED_UNITS;
         }
     }
 
@@ -244,6 +273,7 @@ export class FlexLayout {
         for (const axis of AXES) {
             this._position[axis][root] = this._position[axis][screen];
             this._extent[axis][root] = this._extent[axis][screen];
+            this._limit[axis][root] = UNLIMITED_UNITS;
         }
     }
 
@@ -276,7 +306,12 @@ export class FlexLayout {
         this._scroll = axisArrays(capacity);
         this._content = axisArrays(capacity);
         this._fit = axisArrays(capacity);
+        this._shrunkFit = axisArrays(capacity);
         this._stack = axisArrays(capacity);
+        this._shrunkStack = axisArrays(capacity);
+        this._intrinsic = axisArrays(capacity);
+        this._limit = axisArrays(capacity);
+        this._bounded = axisArrays(capacity);
         this._reserve = axisArrays(capacity);
         this._scrollbars.allocate(capacity);
     }
@@ -287,16 +322,25 @@ export class FlexLayout {
         const inset = borderInsetOf(tree.boxes[node]);
         const main = mainAxisOf(container), cross = crossOf(main);
         const subtreeEnd = tree.subtreeEnd;
-        let mainSum = 0, crossMax = 0, inFlow = 0;
+        const fit = this._fit, shrunkFit = this._shrunkFit;
+        let mainSum = 0, crossMax = 0, shrunkMainSum = 0, shrunkCrossMax = 0, inFlow = 0;
         for (let child = node + 1; child < subtreeEnd[node]; child = subtreeEnd[child]) {
             if (tree.offsets[child] !== undefined) continue;
-            mainSum += this._fit[main][child];
-            crossMax = Math.max(crossMax, this._fit[cross][child]);
+            mainSum += fit[main][child];
+            crossMax = Math.max(crossMax, fit[cross][child]);
+            shrunkMainSum += shrunkFit[main][child];
+            shrunkCrossMax = Math.max(shrunkCrossMax, shrunkFit[cross][child]);
             inFlow++;
         }
-        if (inFlow > 1) mainSum += container.gap * (inFlow - 1);
+        if (inFlow > 1) {
+            const gaps = container.gap * (inFlow - 1);
+            mainSum += gaps;
+            shrunkMainSum += gaps;
+        }
         this._stack[main][node] = mainSum;
         this._stack[cross][node] = crossMax;
+        this._shrunkStack[main][node] = shrunkMainSum;
+        this._shrunkStack[cross][node] = shrunkCrossMax;
 
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
@@ -305,9 +349,11 @@ export class FlexLayout {
         const adornmentColumns = text === undefined ? NO_ADORNMENT_COLUMNS : adornmentColumnsOf(text);
         const field = tree.fields[node];
         for (const axis of AXES) {
-            const inner = Math.max(this._stack[axis][node], contentSizeOn(textExtent, adornmentColumns, field, image, axis));
-            const preferred = modeOn(size, axis) === "fixed" ? valueOn(size, axis) : inner + paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
-            this._fit[axis][node] = clampOn(size, axis, preferred);
+            const content = contentSizeOn(textExtent, adornmentColumns, field, image, axis);
+            this._intrinsic[axis][node] = content;
+            const around = paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
+            fit[axis][node] = fitSizeOn(size, axis, Math.max(this._stack[axis][node], content), around);
+            shrunkFit[axis][node] = shrunkSizeOn(size, scroll, axis, Math.max(this._shrunkStack[axis][node], content), around);
         }
     }
 
@@ -361,20 +407,38 @@ export class FlexLayout {
     private sizeChildren(tree: FlexLayoutTree, node: number, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, main: Axis): void {
         const cross = crossOf(main);
         const inFlow = this._inFlow;
-        const fit = this._fit, extent = this._extent;
-        let fixedSum = 0, fillFitSum = 0, crossFitMax = 0;
+        const shrunkFit = this._shrunkFit, extent = this._extent, limit = this._limit, boundedCross = this._bounded[cross];
+        const visibleMain = this.innerExtent(node, container, inset, main);
+        const visibleCross = this.innerExtent(node, container, inset, cross);
+        const scrollsMain = scrollsOn(scroll, main), scrollsCross = scrollsOn(scroll, cross);
+        const limitMain = scrollsMain ? visibleMain : this.passedLimitOn(tree, node, main);
+        const limitCross = scrollsCross ? visibleCross : this.passedLimitOn(tree, node, cross);
+        const capSpaceCross = Math.min(visibleCross, limitCross), shrinkSpaceCross = scrollsCross ? UNLIMITED_UNITS : visibleCross;
+        const gaps = inFlow.length > 1 ? container.gap * (inFlow.length - 1) : 0;
+        let fixedSum = 0, fillFitSum = 0, fillMinSum = 0, crossFitMax = 0;
+        this.clearSharers();
         for (const child of inFlow) {
             const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
-            if (modeOn(size, main) === "fill") fillFitSum += fit[main][child];
-            else fixedSum += fit[main][child];
-            extent[main][child] = fit[main][child];
-            crossFitMax = Math.max(crossFitMax, fit[cross][child]);
+            limit[main][child] = limitMain;
+            limit[cross][child] = limitCross;
+            const preferred = this.boundedFit(tree, child, main, limitMain);
+            extent[main][child] = preferred;
+            if (modeOn(size, main) === "fill") {
+                fillFitSum += preferred;
+                fillMinSum += minOn(size, main);
+            } else if (!scrollsMain && shrunkFit[main][child] < preferred) this.addSharer(child, EQUAL_SHARE_WEIGHT, shrunkFit[main][child], preferred);
+            else fixedSum += preferred;
+            boundedCross[child] = this.boundedFit(tree, child, cross, limitCross);
+            crossFitMax = Math.max(crossFitMax, this.limitedExtent(tree, child, cross, boundedCross[child], capSpaceCross, shrinkSpaceCross));
         }
-        const gaps = inFlow.length > 1 ? container.gap * (inFlow.length - 1) : 0;
-        let availableMain = this.innerExtent(node, container, inset, main);
-        if (scrollsOn(scroll, main)) availableMain = Math.max(availableMain, fixedSum + fillFitSum + gaps);
-        let availableCross = this.innerExtent(node, container, inset, cross);
-        if (scrollsOn(scroll, cross)) availableCross = Math.max(availableCross, crossFitMax);
+        if (this._sharers.length > 0) {
+            this.shareSpace(extent[main], visibleMain - fixedSum - fillMinSum - gaps);
+            for (const child of this._sharers) fixedSum += extent[main][child];
+        }
+        let availableMain = visibleMain;
+        if (scrollsMain) availableMain = Math.max(availableMain, fixedSum + fillFitSum + gaps);
+        let availableCross = visibleCross;
+        if (scrollsCross) availableCross = Math.max(availableCross, crossFitMax);
         this._availableMain = availableMain;
         this._availableCross = availableCross;
 
@@ -383,52 +447,108 @@ export class FlexLayout {
             const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
             const mode = modeOn(size, cross);
             const stretched = mode === "fill" || (mode === "fit" && container.align === "stretch");
-            extent[cross][child] = stretched ? clampOn(size, cross, availableCross) : fit[cross][child];
+            extent[cross][child] = this.limitedExtent(tree, child, cross, stretched ? clampOn(size, cross, availableCross) : boundedCross[child], capSpaceCross, shrinkSpaceCross);
         }
         for (const child of this._outOfFlow) {
             const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
             for (const axis of AXES) {
-                extent[axis][child] = modeOn(size, axis) === "fill" ? clampOn(size, axis, this.innerExtent(node, container, inset, axis)) : fit[axis][child];
+                const visible = this.innerExtent(node, container, inset, axis);
+                const scrolls = scrollsOn(scroll, axis);
+                const childLimit = scrolls ? visible : this.passedLimitOn(tree, node, axis);
+                limit[axis][child] = childLimit;
+                const preferred = modeOn(size, axis) === "fill" ? clampOn(size, axis, visible) : this.boundedFit(tree, child, axis, childLimit);
+                extent[axis][child] = this.limitedExtent(tree, child, axis, preferred, Math.min(visible, childLimit), scrolls ? UNLIMITED_UNITS : visible);
             }
         }
     }
 
-    private shareFill(tree: FlexLayoutTree, main: Axis, freeSpace: number): void {
-        const fills = this._fills, targets = this._fillTargets, frozen = this._fillFrozen;
-        const extent = this._extent[main];
-        fills.length = 0;
-        for (const child of this._inFlow) {
-            if (modeOn(tree.sizes[child] ?? DEFAULT_FLEX_SIZE, main) === "fill") fills.push(child);
+    private passedLimitOn(tree: FlexLayoutTree, node: number, axis: Axis): number {
+        return modeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, axis) === "fixed" ? UNLIMITED_UNITS : this._limit[axis][node];
+    }
+
+    private boundedFit(tree: FlexLayoutTree, node: number, axis: Axis, limit: number): number {
+        const fit = this._fit[axis][node];
+        if (fit <= limit || this._shrunkFit[axis][node] >= fit) return fit;
+        const size = tree.sizes[node] ?? DEFAULT_FLEX_SIZE;
+        const scroll = tree.scrolls[node];
+        if (capsFitOn(size, scroll, axis)) return Math.max(minOn(size, axis), limit);
+        if (scrollsOn(scroll, axis)) return fit;
+        const container = tree.containers[node] ?? DEFAULT_FLEX_CONTAINER;
+        const alongMain = mainAxisOf(container) === axis;
+        const subtreeEnd = tree.subtreeEnd;
+        let stack = 0, inFlow = 0;
+        for (let child = node + 1; child < subtreeEnd[node]; child = subtreeEnd[child]) {
+            if (tree.offsets[child] !== undefined) continue;
+            const childFit = this.boundedFit(tree, child, axis, limit);
+            stack = alongMain ? stack + childFit : Math.max(stack, childFit);
+            inFlow++;
         }
-        targets.length = fills.length;
-        frozen.length = fills.length;
+        if (alongMain && inFlow > 1) stack += container.gap * (inFlow - 1);
+        const around = paddingOn(container, borderInsetOf(tree.boxes[node]), axis) + alwaysReservedOn(scroll, axis);
+        return fitSizeOn(size, axis, Math.max(stack, this._intrinsic[axis][node]), around);
+    }
+
+    private limitedExtent(tree: FlexLayoutTree, child: number, axis: Axis, extent: number, capSpace: number, shrinkSpace: number): number {
+        const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
+        const shrunk = this._shrunkFit[axis][child];
+        if (modeOn(size, axis) !== "fit" || shrunk >= this._fit[axis][child]) return extent;
+        return Math.max(shrunk, Math.min(extent, capsFitOn(size, tree.scrolls[child], axis) ? capSpace : shrinkSpace));
+    }
+
+    private shareFill(tree: FlexLayoutTree, main: Axis, freeSpace: number): void {
+        this.clearSharers();
+        for (const child of this._inFlow) {
+            const size = tree.sizes[child] ?? DEFAULT_FLEX_SIZE;
+            if (modeOn(size, main) === "fill") this.addSharer(child, Math.max(0, valueOn(size, main)), minOn(size, main), maxOn(size, main));
+        }
+        this.shareSpace(this._extent[main], freeSpace);
+    }
+
+    private clearSharers(): void {
+        this._sharers.length = 0;
+        this._shareWeights.length = 0;
+        this._shareLows.length = 0;
+        this._shareHighs.length = 0;
+    }
+
+    private addSharer(child: number, weight: number, low: number, high: number): void {
+        this._sharers.push(child);
+        this._shareWeights.push(weight);
+        this._shareLows.push(low);
+        this._shareHighs.push(high);
+    }
+
+    private shareSpace(extent: Float64Array, freeSpace: number): void {
+        const sharers = this._sharers, weights = this._shareWeights, lows = this._shareLows, highs = this._shareHighs;
+        const targets = this._shareTargets, frozen = this._shareFrozen;
+        targets.length = sharers.length;
+        frozen.length = sharers.length;
         frozen.fill(NOT_FROZEN);
         for (; ;) {
             let weightSum = 0, frozenSum = 0, unfrozen = 0;
-            for (let k = 0; k < fills.length; k++) {
-                if (frozen[k] === FROZEN) frozenSum += extent[fills[k]];
+            for (let k = 0; k < sharers.length; k++) {
+                if (frozen[k] === FROZEN) frozenSum += extent[sharers[k]];
                 else {
-                    weightSum += Math.max(0, valueOn(tree.sizes[fills[k]]!, main));
+                    weightSum += weights[k];
                     unfrozen++;
                 }
             }
             if (unfrozen === 0) return;
             const space = Math.max(0, freeSpace - frozenSum);
             let violation = 0;
-            for (let k = 0; k < fills.length; k++) {
+            for (let k = 0; k < sharers.length; k++) {
                 if (frozen[k] === FROZEN) continue;
-                const size = tree.sizes[fills[k]]!;
-                const target = weightSum > 0 ? space * Math.max(0, valueOn(size, main)) / weightSum : 0;
-                const clamped = clampOn(size, main, target);
+                const target = weightSum > 0 ? space * weights[k] / weightSum : 0;
+                const clamped = Math.max(lows[k], Math.min(target, highs[k]));
                 targets[k] = target;
-                extent[fills[k]] = clamped;
+                extent[sharers[k]] = clamped;
                 violation += clamped - target;
             }
             if (violation === 0) return;
             let froze = false;
-            for (let k = 0; k < fills.length; k++) {
+            for (let k = 0; k < sharers.length; k++) {
                 if (frozen[k] === FROZEN) continue;
-                const clamped = extent[fills[k]];
+                const clamped = extent[sharers[k]];
                 const violates = violation > 0 ? clamped > targets[k] : clamped < targets[k];
                 if (!violates) continue;
                 frozen[k] = FROZEN;
@@ -455,10 +575,13 @@ export class FlexLayout {
             const scroll = tree.scrolls[child];
             const textWidth = this._extent[AXIS_X][child] - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
             const lines = wrapTextLines(text.text, textWidth).length;
-            const inner = Math.max(this._stack[AXIS_Y][child], lines);
-            const wrapped = clampOn(size, AXIS_Y, inner + paddingOn(container, inset, AXIS_Y) + alwaysReservedOn(scroll, AXIS_Y));
-            if (wrapped === this._fit[AXIS_Y][child]) continue;
+            this._intrinsic[AXIS_Y][child] = lines;
+            const around = paddingOn(container, inset, AXIS_Y) + alwaysReservedOn(scroll, AXIS_Y);
+            const wrapped = fitSizeOn(size, AXIS_Y, Math.max(this._stack[AXIS_Y][child], lines), around);
+            const shrunk = shrunkSizeOn(size, scroll, AXIS_Y, Math.max(this._shrunkStack[AXIS_Y][child], lines), around);
+            if (wrapped === this._fit[AXIS_Y][child] && shrunk === this._shrunkFit[AXIS_Y][child]) continue;
             this._fit[AXIS_Y][child] = wrapped;
+            this._shrunkFit[AXIS_Y][child] = shrunk;
             changed = true;
         }
         return changed;

@@ -33,6 +33,7 @@ const DEGREES_PER_RADIAN = 180 / Math.PI;
 const DISABLED = false;
 const DEFAULT_EDITOR_CAMERA_DISTANCE = -10;
 const UNIT_SCALE: ReadonlyVec3 = Vec.alloc3(1, 1, 1);
+const SCENE_VIEW_UI_ENABLED = false;
 
 interface PickCandidate {
     readonly entity: Entity;
@@ -76,6 +77,8 @@ interface SceneViewSlot {
 }
 
 class SceneViewTarget<Presenter> {
+    public readonly uiEnabled = SCENE_VIEW_UI_ENABLED;
+
     public constructor(private readonly views: EditorViews, private readonly slot: SceneViewSlot, public readonly presenter: Presenter) {
     }
 

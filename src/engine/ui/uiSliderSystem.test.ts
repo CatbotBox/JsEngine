@@ -43,6 +43,7 @@ const MIDDLE = 50;
 const FULL = 100;
 const FILLED = "█";
 const EMPTY = "░";
+const DRAG_DISABLED = false;
 
 interface DrawnText {
     readonly x: number;
@@ -195,6 +196,24 @@ describe("UiSliderSystem", () => {
         component(entityManager, volume, UiInteractable).disabled = true;
         world.step();
         expect([frame(pointer("pointerDown", xOfPosition(4))), frame(...tap(Key.Right)), valueOf(volume)]).toEqual([[], [], 0]);
+    });
+
+    test("a slider with dragging switched off declares no drag and ignores presses and drags on its track, while keys still move it, and switching it back on restores dragging", () => {
+        const volume = slider("", {min: 0, max: LAST_POSITION, dragEnabled: DRAG_DISABLED});
+        expect(component(entityManager, volume, UiInteractable).drag).toBe(false);
+        expect([frame(pointer("pointerDown", xOfPosition(4))), frame(pointer("pointerMove", xOfPosition(6))), valueOf(volume)]).toEqual([[], [], 0]);
+        frame(pointer("pointerUp", xOfPosition(6)));
+        focused(volume);
+        expect([frame(...tap(Key.Right)), frame(...tap(Key.End)), valueOf(volume)]).toEqual([["change volume"], ["change volume"], LAST_POSITION]);
+        frame(...tap(Key.Home));
+        component(entityManager, volume, UiSlider).dragEnabled = true;
+        world.step();
+        expect(component(entityManager, volume, UiInteractable).drag).toBe(true);
+        expect([frame(pointer("pointerDown", xOfPosition(2))), frame(pointer("pointerMove", xOfPosition(5))), valueOf(volume)]).toEqual([["change volume"], ["change volume"], 5]);
+        frame(pointer("pointerUp", xOfPosition(5)));
+        component(entityManager, volume, UiSlider).dragEnabled = DRAG_DISABLED;
+        world.step();
+        expect(component(entityManager, volume, UiInteractable).drag).toBe(false);
     });
 
     test("setting the value from code emits no change and moves the drawn thumb", () => {

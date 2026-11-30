@@ -185,6 +185,10 @@ export class UiSplitSystem extends System {
         const target = event.target;
         const state = entityManager.getComponent<UiSplitState>(target, UiSplitState);
         if (state === undefined || state.dragged === NO_ROW_INDEX) return;
+        if (!acceptsUiInput(entityManager, target)) {
+            endDrag(state);
+            return;
+        }
         const split = entityManager.getComponent<UiSplit>(target, UiSplit)!;
         const lengths = resizedLengths(state.dragLengths, state.dragged, positionAlong(split, event.x, event.y) - state.dragStart, state.dragMinimums);
         const shares = sharesOf(lengths);

@@ -243,7 +243,7 @@ describe("UiDropdownSystem", () => {
 
     test("scrolling the dropdown out of its scroll region closes the open list with a cancel and no change", () => {
         const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
-        entityManager.addComponent(root, Object.assign(new UiScroll(), {axes: "vertical", scrollbar: "never"}));
+        entityManager.addComponent(root, Object.assign(new UiScroll(), {verticalScrollEnabled: true, scrollbar: "never"}));
         entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 1}));
         world.step();
         openByClick();
@@ -260,7 +260,7 @@ describe("UiDropdownSystem", () => {
 
     test("an open list that is scrolled only partly out of view stays open", () => {
         const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
-        entityManager.addComponent(root, Object.assign(new UiScroll(), {axes: "vertical", scrollbar: "never"}));
+        entityManager.addComponent(root, Object.assign(new UiScroll(), {verticalScrollEnabled: true, scrollbar: "never"}));
         entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 2}));
         world.step();
         openByClick();

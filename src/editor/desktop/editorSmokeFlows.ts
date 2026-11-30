@@ -787,7 +787,7 @@ async function floatingViewportsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (t
     ui.expect(host.floatingWindows().length === 0, "a floating window was already open");
     const sceneDraws = await drawsInMainWindow(ui, host, SCENE_VIEW_ID);
     const gameDraws = await drawsInMainWindow(ui, host, GAME_VIEW_ID);
-    if (!sceneDraws) note("the open scene draws nothing in the Scene view, so where the Scene view draws was not checked");
+    if (!sceneDraws) note("the Scene view draws nothing of the open scene (Scene views draw no UI), so where the Scene view draws was not checked");
     if (!gameDraws) note("the Game view draws nothing outside play, so where it draws was checked only while playing");
     await floatFromTabMenu(ui, "game");
     const floating = await onlyFloatingWindow(ui, host, "the Game view's window");
@@ -930,7 +930,7 @@ async function multipleSceneViewsFlowSteps(ui: SmokeUi, host: SmokeHost, note: (
         ui.expect(first !== undefined && first.drawnPixels > 0 && first.pixelHash !== panned.pixelHash, "the two Scene views drew the same image");
         note(`Scene ${first?.drawnPixels ?? 0} and Scene (2) ${panned.drawnPixels} drawn pixels after panning Scene (2), and their images differ`);
     } else {
-        note("the open scene draws nothing in the Scene view, so the two views' images were not compared");
+        note("the Scene view draws nothing of the open scene (Scene views draw no UI), so the two views' images were not compared");
     }
     const created = await createPickedEntity(ui, host, {page: ui, overlay: sceneOverlay(SECOND_SCENE_VIEW), view: SECOND_SCENE_VIEW});
     await waitForSceneCamera(ui, FIRST_SCENE_VIEW, firstCamera, "Frame Selected in the second Scene view to leave the first view's camera alone");

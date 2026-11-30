@@ -3,7 +3,7 @@ import {componentSchema, resourceSchema, structFields} from "../scene/componentS
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
 import type {FieldSchema, FieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
-import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLL_AXES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
+import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiBox} from "./uiBox";
 import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
@@ -134,7 +134,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiScroll, "UiScroll").number("scrollX").number("scrollY").enum("axes", UI_SCROLL_AXES).number("wheelStepUnits")
+    build: () => componentSchema(UiScroll, "UiScroll").number("scrollX").number("scrollY").boolean("horizontalScrollEnabled").boolean("verticalScrollEnabled").number("wheelStepUnits")
         .enum("scrollbar", UI_SCROLLBAR_MODES).textColor("trackColor").textColor("thumbColor")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
@@ -182,7 +182,7 @@ function sliderStyleFields(): readonly FieldSchema[] {
 
 export const UI_SLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiSlider, "UiSlider").number("value").number("min").number("max").number("step").integer("decimals")
+    build: () => componentSchema(UiSlider, "UiSlider").number("value").number("min").number("max").number("step").integer("decimals").boolean("dragEnabled")
         .textColor("fillColor").textColor("trackColor").textColor("thumbColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -334,7 +334,8 @@ export const UI_TREE_VIEW_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TREE_VIEW_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiTreeViewState, "UiTreeViewState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiTreeViewState, "UiTreeViewState").list("toggledNumberKeys", {kind: "number"}).list("toggledStringKeys", {kind: "string", nullable: false})
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_TREE_VIEW_ROW_SCHEMA_ENTRY: SchemaEntry = {

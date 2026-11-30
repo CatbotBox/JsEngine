@@ -12,6 +12,7 @@ export class UiSlider extends UiNodeComponent implements UiNumberValue {
     public max = DEFAULT_NUMBER_MAX;
     public step = 1;
     public decimals = 0;
+    public dragEnabled = true;
     public fillColor: TextColor = TextColor.DEFAULT;
     public trackColor: TextColor = TextColor.DEFAULT;
     public thumbColor: TextColor = TextColor.DEFAULT;

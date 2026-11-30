@@ -84,7 +84,7 @@
           "height": 8
         },
         "UiScroll": {
-          "axes": "vertical",
+          "verticalScrollEnabled": true,
           "scrollbar": "auto"
         }
       }
