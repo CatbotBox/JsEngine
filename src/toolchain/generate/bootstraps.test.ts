@@ -6,6 +6,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {editorWorkerMainFile, GENERATED_GAME_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
@@ -217,6 +218,11 @@ describe("mains generator host features", () => {
     const GAMEPAD_ENTRY_POINT = "@jsengine/hosts/web/gamepad";
     const GAMEPAD_IMPORT = `import {${GAMEPAD_FEATURE_NAME}} from "${GAMEPAD_ENTRY_POINT}";`;
     const START_WORLD_PAGE_CALL = "startWorldPage(";
+    const NETWORK_INSTALL_NAME = "installNetworkClient";
+    const NETWORK_WORKER_IMPORT = `import {${NETWORK_INSTALL_NAME}} from "@jsengine/hosts/web/worker/network";`;
+    const CODE_FILE = "game.ts";
+    const CODE_NAMING_NETWORK_CLIENT = `import {NetworkClient} from "@jsengine/engine/network";\nexport const CLIENT_RESOURCE = NetworkClient;\n`;
+    const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
     const TERMINAL_TABLE: readonly HostFeatureMain[] = [
         {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
         {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
@@ -226,6 +232,24 @@ describe("mains generator host features", () => {
     function padInputMapFiles(gamepadButtons: readonly string[]): FixtureFiles {
         const actions = [{name: "jump", keys: ["Space"], chords: [], buttons: [], gamepadButtons, gamepadAxes: []}];
         return {[INPUT_MAP_FILE]: JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "InputMap", fields: {actions}})};
+    }
+
+    function prefabNaming(...componentNames: readonly string[]): string {
+        const components = Object.fromEntries(componentNames.map(name => [name, {}]));
+        return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "ship", enabled: true, components}]});
+    }
+
+    function expectNetworkClientInstalled(output: GeneratorOutput): void {
+        for (const file of RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)])) {
+            const lines = linesOf(output, file);
+            expectLine(lines, NETWORK_WORKER_IMPORT);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    ${NETWORK_INSTALL_NAME}(world, page);`);
+        }
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {${NETWORK_INSTALL_NAME}, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        expect(terminal[terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`) + 1]).toBe(`    ${NETWORK_INSTALL_NAME}(world);`);
+        expect(RENDER_BACKEND_KINDS.some(kind => sourceOf(output, webPageMainFile(kind)).includes(NETWORK_INSTALL_NAME))).toBe(false);
     }
 
     function mainsWith(table: readonly HostFeatureMain[]): ProjectGenerator {
@@ -284,6 +308,19 @@ describe("mains generator host features", () => {
         const withTableOutput = withTable.output;
         expect(withTableOutput.sources.some(source => source.source.includes("webAudioPageFeature") || source.source.includes("installPageHostCommands"))).toBe(false);
         expect(sourceOf(withTableOutput, webPageMainFile("cells")).includes(", cellCanvasDisplayFromQuery);")).toBe(true);
+    });
+
+    test("a project whose code names NetworkClient installs the network client after the backend in every worker main and in the terminal main", () => {
+        expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Online"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_NETWORK_CLIENT}).output);
+    });
+
+    test("a project with a Ghost prefab installs the network client in every worker main and in the terminal main", () => {
+        expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Ghosted"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition", "Ghost")}).output);
+    });
+
+    test("a project without networking installs no network client anywhere", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Offline"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition")});
+        expect(output.sources.filter(source => source.source.includes(NETWORK_INSTALL_NAME)).map(source => source.file)).toEqual([]);
     });
 
     test("terminal installs of reachable entries follow the cells backend once per name, in table order", () => {

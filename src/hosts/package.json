@@ -20,7 +20,8 @@
     "./web/pixels": "./web/pixels/index.ts",
     "./web/worker": "./web/worker/index.ts",
     "./web/worker/gpu": "./web/worker/gpu/index.ts",
-    "./web/worker/hostCommands": "./web/worker/hostCommands/index.ts"
+    "./web/worker/hostCommands": "./web/worker/hostCommands/index.ts",
+    "./web/worker/network": "./web/worker/network/index.ts"
   },
   "dependencies": {
     "@jsengine/backends": "workspace:*",

@@ -339,6 +339,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: network.NETWORK_SYSTEMS,
         broughtBy: [network.NETWORK_CONNECTION_SCHEMA_ENTRY, network.NETWORK_SETTINGS_SCHEMA_ENTRY, network.GHOST_SCHEMA_ENTRY],
+        broughtByClasses: [network.NetworkClient, network.NetworkServer],
     },
 ];
 
