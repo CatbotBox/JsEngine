@@ -29,7 +29,9 @@
     "bomb": {
       "startBombs": 2,
       "radiusUnits": 18,
-      "sparkCount": 240,
+      "shockwave": {
+        "path": "prefabs/shockwave.prefab.json"
+      },
       "earnedEveryWaves": 2,
       "maxBombs": 3
     },

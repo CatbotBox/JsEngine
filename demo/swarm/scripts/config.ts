@@ -38,7 +38,7 @@ export class WeaponConfig {
 export class BombConfig {
     public startBombs: Int = 0;
     public radiusUnits = 0;
-    public sparkCount: Int = 0;
+    public shockwave: PrefabAsset | undefined = undefined;
     public earnedEveryWaves: Int = 0;
     public maxBombs: Int = 0;
 }

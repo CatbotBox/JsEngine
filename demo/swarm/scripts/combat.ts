@@ -44,6 +44,13 @@ function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkCon
     }
 }
 
+function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).bomb.shockwave, "bomb.shockwave");
+    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
+}
+
 function liveEnemyOf(world: World, entity: Entity): Enemy | undefined {
     const enemy = world.entityManager.getComponent<Enemy>(entity, Enemy);
     return enemy !== undefined && enemy.hitPoints > 0 ? enemy : undefined;
@@ -185,7 +192,7 @@ export class BombSystem extends System {
             scoreEnemy(state, enemy);
             removeEnemy(buffer, this.world, entity, enemy);
         }
-        spawnSparks(buffer, this.world, config.sparks, state.shipX, state.shipY, config.bomb.sparkCount, radius);
+        spawnShockwave(buffer, this.world, state.shipX, state.shipY);
     }
 }
 

@@ -22,7 +22,7 @@ import type {PixelFrame, PixelPresenterSize} from "../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {TerminalScreen} from "./support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "./support/demoProjects";
-import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
+import {BombShockwave, Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
 import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 import {SwarmConfig} from "../demo/swarm/scripts/config";
 import type {RumbleConfig} from "../demo/swarm/scripts/config";
@@ -235,6 +235,7 @@ function swarmQueries(world: DebugWorld) {
         bullets: new EntityQuery(world, [Bullet]),
         bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
         sparks: new EntityQuery(world, [Spark]),
+        shockwaves: new EntityQuery(world, [BombShockwave]),
     };
 }
 
@@ -319,6 +320,10 @@ class SwarmDriver {
 
     public sparkCount(): number {
         return this.queries.sparks.enabledEntityCount();
+    }
+
+    public shockwaveCount(): number {
+        return this.queries.shockwaves.enabledEntityCount();
     }
 
     public enemyOffsets(): EnemyOffset[] {
@@ -474,7 +479,7 @@ async function runOnCells(): Promise<void> {
     expect(state.bombs === bombsBefore - 1, `the bomb used a charge (${bombsBefore} -> ${state.bombs})`);
     expect(driver.enemiesWithin(bombRadiusUnits) === 0 && state.kills >= killsBefore + near,
         `the bomb cleared every enemy within its radius (${state.kills - killsBefore} killed)`);
-    expect(driver.sparkCount() > 0, `the bomb burst into fading sparks (${driver.sparkCount()})`);
+    expect(driver.shockwaveCount() === 1, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
 
     state.lives = LAST_LIFE;
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
@@ -488,8 +493,8 @@ async function runOnCells(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, `R restarts (${state.phase})`);
     expect(state.score === 0 && state.kills === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the restarted game has fresh state");
-    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0,
-        "restarting cleared every enemy, bullet and spark");
+    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0,
+        "restarting cleared every enemy, bullet, spark and shockwave");
     const musicAfterRestart = audio.playsOf("music.wav");
     expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
     const loaded = audio.loadedFiles();
