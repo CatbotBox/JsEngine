@@ -1,5 +1,7 @@
 import {Mulberry32Random} from "../math/randomSource";
 import {NetworkCloseReason} from "../network/networkCloseReason";
+import {PERFECT_NETWORK_CONDITIONS, simulatedDeliveryMs} from "../network/networkConditions";
+import type {NetworkConditions} from "../network/networkConditions";
 import type {
     NetworkClientTransport,
     NetworkTransportConnection,
@@ -9,19 +11,9 @@ import type {
     NetworkServerTransport,
 } from "../network/networkTransport";
 
-export interface MemoryNetworkConditions {
-    readonly oneWayLatencyMs: number;
-    readonly jitterMs: number;
-    readonly lossFraction: number;
-    readonly retransmitDelayMs: number;
-}
+export type MemoryNetworkConditions = NetworkConditions;
 
-export const PERFECT_MEMORY_NETWORK_CONDITIONS: MemoryNetworkConditions = {
-    oneWayLatencyMs: 0,
-    jitterMs: 0,
-    lossFraction: 0,
-    retransmitDelayMs: 0,
-};
+export const PERFECT_MEMORY_NETWORK_CONDITIONS: MemoryNetworkConditions = PERFECT_NETWORK_CONDITIONS;
 
 export interface MemoryNetworkOptions {
     readonly seed: number;
@@ -200,11 +192,7 @@ class MemoryNetworkSimulation {
     }
 
     public transmit(sender: MemoryConnectionEnd, deliver: () => void): void {
-        const conditions = this.conditions;
-        const jitterMs = this.random.next() * conditions.jitterMs;
-        const retransmitted = this.random.next() < conditions.lossFraction;
-        const arrivalMs = this.nowMs + conditions.oneWayLatencyMs + jitterMs + (retransmitted ? conditions.retransmitDelayMs : 0);
-        const deliverAtMs = Math.max(arrivalMs, sender.lastDeliverAtMs);
+        const deliverAtMs = simulatedDeliveryMs(this.conditions, this.random, this.nowMs, sender.lastDeliverAtMs);
         sender.lastDeliverAtMs = deliverAtMs;
         const cable = sender.cable;
         this.queue.push(deliverAtMs, () => {
