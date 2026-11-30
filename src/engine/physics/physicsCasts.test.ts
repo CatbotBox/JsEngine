@@ -51,6 +51,9 @@ const ORACLE_SEED = 515, ORACLE_SINGLES = 36, ORACLE_BODIES = 6, ORACLE_FIELD_UN
 const ORACLE_SAMPLES = 2400, BISECTION_STEPS = 80, ORACLE_TOLERANCE_UNITS = 1e-9, GRAZE_SLACK_UNITS = 1e-9, MAX_GRAZE_SHARE = 0.05;
 const MATCH_SAMPLES = 3;
 const EQUAL_RAYS = 200;
+const FLOOR_HALF_X = 2, FLOOR_HALF_Y = 0.1, FLOOR_HALF_Z = 2, FLOOR_STRETCH_Z = 3, FLOOR_TURN_RADIANS = Math.PI / 6;
+const FLOOR_TOP_Y = FLOOR_HALF_Y / Math.cos(FLOOR_TURN_RADIANS);
+const PROBE_GAP_UNITS = 0.02, PROBE_RADIUS_UNITS = 0.01, RAY_HEIGHT_UNITS = 5;
 
 class Enemy extends Component {
 }
@@ -116,7 +119,7 @@ interface RandomCast {
 
 type Hit = [Entity, number];
 
-const ORIGIN = Vec.alloc3(0, 0, 0), PLUS_X = Vec.alloc3(1, 0, 0), MINUS_X = Vec.alloc3(-1, 0, 0), PLUS_Y = Vec.alloc3(0, 1, 0);
+const ORIGIN = Vec.alloc3(0, 0, 0), PLUS_X = Vec.alloc3(1, 0, 0), MINUS_X = Vec.alloc3(-1, 0, 0), PLUS_Y = Vec.alloc3(0, 1, 0), MINUS_Y = Vec.alloc3(0, -1, 0);
 
 function vec(x: number, y: number, z: number): Vec3 {
     return Vec.alloc3(x, y, z);
@@ -418,6 +421,22 @@ describe("PhysicsCasts", () => {
         expect(casts.raycast(vec(18, 0, 0), MINUS_X, Infinity)).toBe(true);
         expect([casts.hit.entity, casts.hit.distanceUnits]).toEqual([body, 9]);
         expectVec(casts.hit.normal, 1, 0, 0);
+    });
+
+    test("a sheared floor is hit at its drawn top surface, and overlaps agree with that surface", () => {
+        const world = newWorldWithPhysics(), casts = casterIn(world), em = world.entityManager;
+        const floor = em.createEntity("floor", [new LocalPosition(), new LocalScale(1, 1, FLOOR_STRETCH_Z), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
+        const turn = FLOOR_TURN_RADIANS / 2;
+        em.createEntity("slab", [new LocalPosition(), new LocalRotation(Math.sin(turn), 0, 0, Math.cos(turn)), new BoxCollider(FLOOR_HALF_X, FLOOR_HALF_Y, FLOOR_HALF_Z), new Parent(floor)]);
+        world.step();
+        expect(casts.raycast(vec(0, RAY_HEIGHT_UNITS, 0), MINUS_Y, Infinity)).toBe(true);
+        expect(casts.hit.entity).toBe(floor);
+        expect(casts.hit.distanceUnits).toBeCloseTo(RAY_HEIGHT_UNITS - FLOOR_TOP_Y, FLOAT32_DIGITS);
+        expectVec(casts.hit.point, 0, FLOOR_TOP_Y, 0);
+        const physics = world.resources.get(PhysicsWorld);
+        expect(physics.overlapSphere(0, FLOOR_TOP_Y + PROBE_GAP_UNITS, 0, PROBE_RADIUS_UNITS)).toBe(0);
+        expect(physics.overlapSphere(0, FLOOR_TOP_Y - PROBE_GAP_UNITS, 0, PROBE_RADIUS_UNITS)).toBe(1);
+        expect(physics.entityOf(physics.hits[0])).toBe(floor);
     });
 
     test("ignoring any collider of a body skips the whole body, and an entity with no owner slot ignores nothing", () => {

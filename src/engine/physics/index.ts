@@ -45,7 +45,7 @@ export {PairList} from "./bvh/pairList";
 export type {ReadonlyPairList} from "./bvh/pairList";
 export {aabbContainsPoint, aabbOverlapsAabb, sphereOverlapsAabb} from "./shapes/aabb";
 export {sphereOverlapsSphere} from "./shapes/sphere";
-export {BOX_STRIDE, boxBounds} from "./shapes/box";
+export {BOX_STRIDE} from "./shapes/box";
 export {writeBoxFromMatrix} from "./shapes/boxFromMatrix";
 export {boxOverlapsBox, sphereOverlapsBox} from "./shapes/boxOverlap";
 export {

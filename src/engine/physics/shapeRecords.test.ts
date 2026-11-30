@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {AABB_STRIDE} from "../datatypes/aabb";
-import {MAT4_FLOATS} from "../math/mat4Layout";
+import {MAT4_ELEMENT, MAT4_FLOATS} from "../math/mat4Layout";
+import {asFloat32Array} from "../math/types/vec";
 import {LocalToWorld} from "../translation/localToWorld";
 import {BOX_AXIS_0, BOX_AXIS_1, BOX_STRIDE} from "./shapes/box";
 import {SHAPE_AABB, SHAPE_BOX, SHAPE_SPHERE, ShapeRecords} from "./shapeRecords";
@@ -43,6 +44,13 @@ describe("ShapeRecords", () => {
         records.setBoxFromMatrix(FIRST, turnedScaledMatrix(2, 1, 1), START, 1, 3, 1);
         expect(records.kind[FIRST]).toBe(SHAPE_BOX);
         expect(boundsOf(records, FIRST)).toEqual([7, -2, -1, 13, 2, 1]);
+    });
+
+    test("a sheared box is bounded by the box it is tested as, not by the slanted shape", () => {
+        const records = new ShapeRecords(ONE_RECORD), matrix = asFloat32Array(LocalToWorld.identity());
+        matrix[MAT4_ELEMENT.m01] = 1;
+        records.setBoxFromMatrix(FIRST, matrix, START, 1, 1, 1);
+        expect(boundsOf(records, FIRST)).toEqual([-1, -1, -1, 1, 1, 1]);
     });
 
     test("growing keeps the records already written", () => {
