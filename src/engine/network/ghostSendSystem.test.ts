@@ -41,6 +41,7 @@ const ROCK_PREFAB = 1;
 const SMALL_MESSAGE_CAP_BYTES = 64;
 const FRAME_HEADER_BYTES = 1;
 const MESSAGE_KIND_BYTES = 1;
+const EMPTY_INPUT_REPORT_BYTES = 2;
 const CROWD_SIZE = 10;
 const PERF_GHOSTS = 2000;
 const PERF_SNAPSHOTS = 10;
@@ -271,7 +272,7 @@ describe("GhostSendSystem snapshots", () => {
         spawnPrefab(rig.server.world, DRONE_PREFAB_PATH);
         const errors = consoleMessagesDuring("error", () => runProbes(rig, [probe], JOIN_TICKS));
         expect(errors.length).toBe(1);
-        expect(errors[0].startsWith(`GhostSendSystem: the snapshot for network connection ${probe.connectionId} is ${EMPTY_SNAPSHOT_BYTES + MESSAGE_KIND_BYTES} bytes without any ghost state`)).toBe(true);
+        expect(errors[0].startsWith(`GhostSendSystem: the snapshot for network connection ${probe.connectionId} is ${EMPTY_SNAPSHOT_BYTES + MESSAGE_KIND_BYTES + EMPTY_INPUT_REPORT_BYTES} bytes without any ghost state`)).toBe(true);
         expect(errors[0].includes(`above the ${CAP_BELOW_AN_EMPTY_SNAPSHOT_BYTES - FRAME_HEADER_BYTES}-byte payload cap of its link`)).toBe(true);
         expect(probe.snapshots.length).toBe(sent);
         expect(rig.server.world.resources.get(NetworkStats).deferredGhostCount).toBe(1);

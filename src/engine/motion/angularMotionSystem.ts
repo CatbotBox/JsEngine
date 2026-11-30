@@ -6,7 +6,7 @@ import type {SystemCtor} from "../core/system";
 import {entityLabel} from "../core/entityLabel";
 import {LocalRotation} from "../translation/localRotation";
 import {AngularVelocity} from "./angularVelocity";
-import {ExternallyMoved} from "./externallyMoved";
+import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {turnRotationAt} from "./turnRotation";
 
@@ -19,7 +19,7 @@ const NO_TURN_RADIANS = 0;
 type SpinSpan = ColumnSpan<"angular" | "rotation">;
 
 export class AngularMotionSystem extends System {
-    private readonly spinning = this.createEntityQuery([AngularVelocity, LocalRotation], [ExternallyMoved]);
+    private readonly spinning = this.createEntityQuery([AngularVelocity, LocalRotation], [ExternallyMoved, MovedOutsidePhysics]);
     private stepOrUndefined: MotionStep | undefined;
     private halfStepSeconds = NO_STEP_SECONDS;
 

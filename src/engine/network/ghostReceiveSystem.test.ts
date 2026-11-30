@@ -24,7 +24,7 @@ import type {SampleBracket} from "./ghostSamples";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink} from "./networkLink";
-import {NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
+import {NetworkMessageCodec, NetworkMessageKind, NO_REPORTED_INPUT_MARGIN_TICKS, NO_REPORTED_INPUT_TICK} from "./networkMessages";
 import {DEFAULT_POSITION_QUANTIZE_STEP, NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {readReplicatedComponentWire} from "./replicatedFieldCodec";
@@ -80,6 +80,7 @@ const UNDEFINED_PREFAB = 5;
 const DRONE_POSITION: readonly [number, number, number] = [3, 4, 5];
 const DRONE_LEVEL = 6;
 const TRUNCATED_BYTES = 2;
+const NO_LATE_INPUTS = 0;
 const NO_SLOTS = 0;
 const TICK_A = 10;
 const TICK_B = 13;
@@ -237,7 +238,13 @@ class ScriptedServer {
     }
 
     public send(body: Uint8Array): void {
-        this.link.send(this.codec.encode({kind: NetworkMessageKind.Snapshot, payload: body}));
+        this.link.send(this.codec.encode({
+            kind: NetworkMessageKind.Snapshot,
+            reportedInputTick: NO_REPORTED_INPUT_TICK,
+            inputMarginTicks: NO_REPORTED_INPUT_MARGIN_TICKS,
+            lateInputCount: NO_LATE_INPUTS,
+            payload: body,
+        }));
         this.sessions.run(DELIVERY_MS);
     }
 }

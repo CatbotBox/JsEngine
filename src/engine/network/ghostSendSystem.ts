@@ -9,7 +9,8 @@ import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {LocalToWorld} from "../translation/localToWorld";
-import {Ghost, NO_PREFAB_SOURCE_PATH} from "./ghost";
+import {Ghost, GhostMode, NO_GHOST_SPAWN_TICK, NO_PREFAB_SOURCE_PATH} from "./ghost";
+import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {NO_RELEVANCY_RADIUS} from "./ghostRelevancy";
 import {NetworkConnection} from "./networkConnection";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
@@ -30,7 +31,7 @@ interface GatherStream {
 
 type PlacementSpan = ColumnSpan<"id" | "ghost" | "localToWorld">;
 
-const UNREGISTERED_GHOST_ROWS = {read: {ghost: Ghost}};
+const UNREGISTERED_GHOST_ROWS = {read: {ghost: Ghost}, optional: {owner: GhostOwner}};
 const PLACEMENT_ROWS = {read: {id: NetworkId, ghost: Ghost}, optional: {localToWorld: LocalToWorld}};
 const VIEWPOINT_ROWS = {read: {connection: NetworkConnection, viewpoint: NetworkViewpoint}};
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
@@ -88,7 +89,7 @@ export class GhostSendSystem extends System {
 
     private registerGhosts(ghosts: ServerGhosts, tick: number, layout: ReplicationLayout): void {
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-        this.unregistered.stream(UNREGISTERED_GHOST_ROWS, WITH_ENTITY).consume(({entity, ghost}) => {
+        this.unregistered.stream(UNREGISTERED_GHOST_ROWS, WITH_ENTITY).consume(({entity, ghost, owner}) => {
             const prefabPath = ghost.prefabSourcePath;
             if (prefabPath === NO_PREFAB_SOURCE_PATH) {
                 console.warn(`GhostSendSystem: ${entityLabel(this.world, entity)} has a Ghost but was not spawned from a prefab, so it is never replicated; `
@@ -96,8 +97,12 @@ export class GhostSendSystem extends System {
                 commands.addComponent(entity, new NetworkId(NO_NETWORK_ID));
                 return;
             }
-            commands.addComponent(entity, new NetworkId(ghosts.register(entity, prefabPath, tick, layout)));
+            const id = ghosts.register(entity, prefabPath, tick, layout);
+            commands.addComponent(entity, new NetworkId(id));
+            const ownerId = owner?.connectionId ?? NO_GHOST_OWNER;
+            if (ghost.mode === GhostMode.OwnerPredicted && ghost.spawnTick !== NO_GHOST_SPAWN_TICK && ownerId !== NO_GHOST_OWNER) ghosts.keyPredictedSpawn(id, ghost.spawnTick, ownerId);
         });
+        ghosts.assignPredictedSpawnOrdinals();
     }
 
     private gather(ghosts: ServerGhosts, layout: ReplicationLayout, snapshot: number, changedSince: number): void {

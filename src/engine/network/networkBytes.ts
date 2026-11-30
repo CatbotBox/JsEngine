@@ -1,4 +1,4 @@
-import {MalformedNetworkMessageError} from "./networkMessages";
+import {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 
 const DEFAULT_INITIAL_CAPACITY_BYTES = 4096;
 const GROWTH_FACTOR = 2;

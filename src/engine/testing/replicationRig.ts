@@ -24,6 +24,11 @@ import type {ClientSession, ServerSession} from "./networkSessions";
 export const DRONE_PREFAB_PATH = "prefabs/drone.prefab.json";
 export const ROCK_PREFAB_PATH = "prefabs/rock.prefab.json";
 export const LANTERN_PREFAB_PATH = "prefabs/lantern.prefab.json";
+export const PILOT_PREFAB_PATH = "prefabs/pilot.prefab.json";
+export const SHIP_PREFAB_PATH = "prefabs/ship.prefab.json";
+export const BULLET_PREFAB_PATH = "prefabs/bullet.prefab.json";
+export const BULLET_UNITS_PER_SECOND = 30;
+export const AIM_ANGLE_STEP = 1 / 64;
 export const LANTERN_UNLIT_INDEX = 1;
 export const LANTERN_FLAME_INDEX = 2;
 
@@ -37,6 +42,7 @@ const MS_PER_SECOND = 1000;
 export const RIG_TICK_MS = MS_PER_SECOND / RIG_TICKS_PER_SECOND;
 
 const GHOST_FIELDS: SceneFieldValues = {mode: "Interpolated"};
+const OWNER_PREDICTED_GHOST_FIELDS: SceneFieldValues = {mode: "OwnerPredicted"};
 const ORIGIN = [0, 0, 0];
 
 export class Beacon extends Component {
@@ -44,10 +50,19 @@ export class Beacon extends Component {
     public glow = 0;
 }
 
+export class Aim extends Component {
+    public static readonly isInputCommand = true;
+
+    public angle = 0;
+    public firing = false;
+    public label = "";
+}
+
 export function replicationRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
     registerEngineComponentSchemas(registry);
     registry.register(componentSchema(Beacon, "Beacon").integer("level").replicated().number("glow").build());
+    registry.register(componentSchema(Aim, "Aim").number("angle").replicated({quantizeStep: AIM_ANGLE_STEP}).boolean("firing").replicated().string("label").build());
     return registry;
 }
 
@@ -82,6 +97,29 @@ export function replicationProjectFiles(): Record<string, string> {
         }),
         [ROCK_PREFAB_PATH]: prefabText("Rock", {Ghost: GHOST_FIELDS, LocalPosition: {xyz: ORIGIN}, LocalToWorld: {}}),
         [LANTERN_PREFAB_PATH]: lanternPrefabText(),
+        [PILOT_PREFAB_PATH]: prefabText("Pilot", {
+            Ghost: GHOST_FIELDS,
+            GhostOwner: {},
+            ActionInput: {},
+            Aim: {},
+            LocalPosition: {xyz: ORIGIN},
+            LocalToWorld: {},
+        }),
+        [SHIP_PREFAB_PATH]: prefabText("Ship", {
+            Ghost: OWNER_PREDICTED_GHOST_FIELDS,
+            GhostOwner: {},
+            ActionInput: {},
+            Aim: {},
+            LocalPosition: {xyz: ORIGIN},
+            LocalToWorld: {},
+        }),
+        [BULLET_PREFAB_PATH]: prefabText("Bullet", {
+            Ghost: OWNER_PREDICTED_GHOST_FIELDS,
+            GhostOwner: {},
+            LocalPosition: {xyz: ORIGIN},
+            LocalToWorld: {},
+            Velocity: {xUnitsPerSecond: BULLET_UNITS_PER_SECOND, yUnitsPerSecond: 0, zUnitsPerSecond: 0},
+        }),
     };
 }
 

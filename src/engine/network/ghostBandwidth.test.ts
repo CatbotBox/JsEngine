@@ -8,6 +8,7 @@ import {
     consoleMessagesDuring,
     DRONE_PREFAB_PATH,
     ghostPositionsIn,
+    PILOT_PREFAB_PATH,
     networkIdsIn,
     ReplicationRig,
     ROCK_PREFAB_PATH,
@@ -16,6 +17,7 @@ import {
 import type {ClientSession} from "../testing/networkSessions";
 import {ghostMoverOf, joinedProbe, probeLayout, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
 import {DEFAULT_GHOST_IMPORTANCE, Ghost} from "./ghost";
+import {GhostOwner} from "./ghostOwner";
 import {distanceWeightOf, isGhostRelevant, MIN_DISTANCE_WEIGHT, relevancyExitRadiusOf, ViewpointPosition} from "./ghostRelevancy";
 import {NetworkClientState} from "./networkClient";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
@@ -71,6 +73,7 @@ const UNKNOWN = false;
 const REGISTERED_TICK = 0;
 const NOT_ALWAYS_RELEVANT = false;
 const ALWAYS_RELEVANT = true;
+const OWNED_SNAPSHOTS = 10;
 
 function bandwidthRig(configure: (settings: NetworkSettings) => void, linkSettings = DEFAULT_NETWORK_LINK_SETTINGS): ReplicationRig {
     const rig = new ReplicationRig(undefined, linkSettings);
@@ -121,6 +124,14 @@ function rockAt(rig: ReplicationRig, x: number, configure?: (ghost: Ghost) => vo
 
 function moveTo(rig: ReplicationRig, entity: Entity, x: number): void {
     rig.server.world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.x = x;
+}
+
+function ownedPilotAt(rig: ReplicationRig, x: number, ownerId: number): Entity {
+    const spawned = spawnPrefab(rig.server.world, PILOT_PREFAB_PATH);
+    spawned.rootComponent(LocalPosition).x = x;
+    spawned.rootComponent(GhostOwner).connectionId = ownerId;
+    spawned.rootComponent(Ghost).importance = LOW_IMPORTANCE;
+    return spawned.root;
 }
 
 function knownOnServer(rig: ReplicationRig, probe: SnapshotProbe): number[] {
@@ -403,6 +414,30 @@ describe("ghost priority and the snapshot budget", () => {
         expect(probe.snapshots.length > sent).toBe(true);
         expect(probe.spawns()).toEqual([]);
         expect(rig.server.server.connectionCount).toBe(1);
+    });
+
+    test("a ghost owned by a connection is sent to it beyond the relevancy radius and ahead of more important ghosts under the budget, every snapshot it changes, while others still filter it", () => {
+        const rig = bandwidthRig(settings => {
+            settings.snapshotBudgetBytes = ONE_BYTE_BUDGET;
+            settings.relevancyRadiusUnits = RADIUS_UNITS;
+        });
+        const owner = joinedProbe(rig), other = joinedProbe(rig);
+        watchFromX(rig, owner.connectionId, ORIGIN_X);
+        watchFromX(rig, other.connectionId, ORIGIN_X);
+        rockAt(rig, ORIGIN_X, ghost => ghost.importance = HIGH_IMPORTANCE);
+        ownedPilotAt(rig, FAR_X, owner.connectionId);
+        runSnapshots(rig, [owner, other], SETTLE_SNAPSHOTS + 2);
+        expect(owner.spawnedIds()).toEqual([SECOND_ID, FIRST_ID]);
+        expect(other.knownGhostIds()).toEqual([FIRST_ID]);
+        const mover = ghostMoverOf(rig);
+        mover.stepXUnits = STEP_X_UNITS;
+        mover.writesLeft = Number.POSITIVE_INFINITY;
+        const first = owner.snapshots.length;
+        runSnapshots(rig, [owner, other], OWNED_SNAPSHOTS);
+        const moving = owner.snapshots.slice(first);
+        expect(moving.every(snapshot => snapshot.deltas.map(delta => delta.id).includes(SECOND_ID))).toBe(true);
+        expect(owner.despawns()).toEqual([]);
+        expect(other.knownGhostIds()).toEqual([FIRST_ID]);
     });
 
     test("a late joiner in a world larger than the budget receives it over several snapshots and converges to the server's positions", () => {

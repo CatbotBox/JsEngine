@@ -13,6 +13,12 @@ const SENT_BYTES_PER_SECOND = 410;
 const SNAPSHOT_BYTES = 2662;
 const GHOSTS = 1484;
 const DEFERRED_GHOSTS = 37;
+const INPUT_MARGIN_TICKS = 2.25;
+const LATE_INPUTS = 3;
+const EARLY_INPUTS = 1;
+const MISPREDICTIONS = 2;
+const RESIMULATED_TICKS = 27;
+const PREDICTED_SPAWN_MISSES = 4;
 
 describe("NetworkStats", () => {
     test("a byte rate counts the bytes added within the last second, whatever the update rate", () => {
@@ -66,5 +72,27 @@ describe("NetworkStats", () => {
         expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}`)).toBe(true);
         stats.deferredGhostCount = DEFERRED_GHOSTS;
         expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  deferred ${DEFERRED_GHOSTS}`)).toBe(true);
+    });
+
+    test("the line adds the input margin once inputs have arrived, and late or early inputs only when there were some", () => {
+        const stats = new NetworkStats();
+        stats.ghostCount = GHOSTS;
+        stats.inputMarginTicks = INPUT_MARGIN_TICKS;
+        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  input margin 2.3 ticks`)).toBe(true);
+        stats.lateInputCount = LATE_INPUTS;
+        stats.earlyInputCount = EARLY_INPUTS;
+        expect(formatNetworkStats(stats).endsWith(`input margin 2.3 ticks  late inputs ${LATE_INPUTS}  early inputs ${EARLY_INPUTS}`)).toBe(true);
+    });
+
+    test("the line names mispredictions, re-simulated ticks and predicted spawn misses only when there were some", () => {
+        const stats = new NetworkStats();
+        stats.ghostCount = GHOSTS;
+        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}`)).toBe(true);
+        stats.resimulatedTickCount = RESIMULATED_TICKS;
+        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  resimulated ticks ${RESIMULATED_TICKS}`)).toBe(true);
+        stats.mispredictionCount = MISPREDICTIONS;
+        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  mispredictions ${MISPREDICTIONS}  resimulated ticks ${RESIMULATED_TICKS}`)).toBe(true);
+        stats.predictedSpawnMissCount = PREDICTED_SPAWN_MISSES;
+        expect(formatNetworkStats(stats).endsWith(`resimulated ticks ${RESIMULATED_TICKS}  predicted spawn misses ${PREDICTED_SPAWN_MISSES}`)).toBe(true);
     });
 });

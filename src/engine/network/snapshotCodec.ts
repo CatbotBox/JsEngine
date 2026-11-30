@@ -39,7 +39,13 @@ const MASK_BITS_PER_BYTE = 8;
 const NO_MASK_BITS = 0;
 const INITIAL_MASK_BYTES = 4;
 const IMPLIED_COMPONENT_COUNT = 1;
+const PREFAB_INDEX_FIELD_FACTOR = 2;
+const PREDICTED_SPAWN_KEY_FLAG = 1;
+const NO_PREDICTED_SPAWN_KEY_FLAG = 0;
+const EARLIEST_SPAWN_TICK = 0;
 export const NO_STRAY_MASK_BIT = -1;
+export const NO_PREDICTED_SPAWN_TICK = -1;
+export const NO_PREDICTED_SPAWN_ORDINAL = -1;
 
 export function changeMaskBytes(bitCount: number): number {
     return Math.ceil(bitCount / MASK_BITS_PER_BYTE);
@@ -85,6 +91,7 @@ export class SnapshotWriter {
     private previousGhostId = NO_GHOST_ID;
     private maskByte = NO_MASK_BITS;
     private maskBits = 0;
+    private serverTick = NO_SERVER_TICK;
 
     public constructor(initialCapacityBytes?: number) {
         this.writer = new NetworkByteWriter(initialCapacityBytes);
@@ -101,6 +108,7 @@ export class SnapshotWriter {
     public begin(serverTick: number): void {
         this.writer.reset();
         this.writer.u32(serverTick);
+        this.serverTick = serverTick;
         this.stage = SnapshotStage.Started;
         this.itemsLeft = NONE_LEFT;
         this.componentsLeft = NONE_LEFT;
@@ -132,7 +140,18 @@ export class SnapshotWriter {
     public spawnedGhost(ghostId: number, prefabIndex: number): void {
         this.takeItem(SnapshotStage.SpawnedGhosts, "spawnedGhost");
         this.writer.varuint(ghostId);
-        this.writer.varuint(prefabIndex);
+        this.writer.varuint(prefabIndex * PREFAB_INDEX_FIELD_FACTOR + NO_PREDICTED_SPAWN_KEY_FLAG);
+    }
+
+    public spawnedPredictedGhost(ghostId: number, prefabIndex: number, spawnTick: number, spawnOrdinal: number): void {
+        if (!(spawnTick >= EARLIEST_SPAWN_TICK && spawnTick <= this.serverTick)) {
+            throw new RangeError(`SnapshotWriter: spawnedPredictedGhost(${ghostId}) has spawn tick ${spawnTick}, which is not between ${EARLIEST_SPAWN_TICK} and the snapshot's server tick ${this.serverTick}`);
+        }
+        this.takeItem(SnapshotStage.SpawnedGhosts, "spawnedPredictedGhost");
+        this.writer.varuint(ghostId);
+        this.writer.varuint(prefabIndex * PREFAB_INDEX_FIELD_FACTOR + PREDICTED_SPAWN_KEY_FLAG);
+        this.writer.varuint(this.serverTick - spawnTick);
+        this.writer.varuint(spawnOrdinal);
     }
 
     public fullStates(count: number): void {
@@ -262,6 +281,8 @@ export class SnapshotReader {
     private _ghostId = NO_GHOST_ID;
     private _prefabIndex = NO_PREFAB_INDEX;
     private _prefabPath = NO_PREFAB_PATH;
+    private _predictedSpawnTick = NO_PREDICTED_SPAWN_TICK;
+    private _predictedSpawnOrdinal = NO_PREDICTED_SPAWN_ORDINAL;
 
     public get serverTick(): number {
         return this._serverTick;
@@ -273,6 +294,18 @@ export class SnapshotReader {
 
     public get prefabIndex(): number {
         return this._prefabIndex;
+    }
+
+    public get hasPredictedSpawnKey(): boolean {
+        return this._predictedSpawnTick !== NO_PREDICTED_SPAWN_TICK;
+    }
+
+    public get predictedSpawnTick(): number {
+        return this._predictedSpawnTick;
+    }
+
+    public get predictedSpawnOrdinal(): number {
+        return this._predictedSpawnOrdinal;
     }
 
     public get prefabPath(): string {
@@ -308,8 +341,19 @@ export class SnapshotReader {
     }
 
     public readSpawnedGhost(): void {
-        this._ghostId = this.reader.varuint();
-        this._prefabIndex = this.reader.varuint();
+        const reader = this.reader;
+        this._ghostId = reader.varuint();
+        const prefabField = reader.varuint();
+        this._prefabIndex = Math.floor(prefabField / PREFAB_INDEX_FIELD_FACTOR);
+        if (prefabField % PREFAB_INDEX_FIELD_FACTOR === NO_PREDICTED_SPAWN_KEY_FLAG) {
+            this._predictedSpawnTick = NO_PREDICTED_SPAWN_TICK;
+            this._predictedSpawnOrdinal = NO_PREDICTED_SPAWN_ORDINAL;
+            return;
+        }
+        const ticksBefore = reader.varuint();
+        if (ticksBefore > this._serverTick) throw reader.malformed(`spawns ghost ${this._ghostId} with a predicted spawn ${ticksBefore} ticks before server tick ${this._serverTick}`);
+        this._predictedSpawnTick = this._serverTick - ticksBefore;
+        this._predictedSpawnOrdinal = reader.varuint();
     }
 
     public fullStateCount(): number {

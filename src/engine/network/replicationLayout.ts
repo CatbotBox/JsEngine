@@ -3,6 +3,7 @@ import {ComponentType} from "../core/componentType";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {ComponentSchema, EnumValue, FieldKind, FieldSchema, ReplicatedFieldOptions} from "../scene/fieldSchema";
 import {LocalPosition} from "../translation/localPosition";
+import {isInputCommandSchema} from "./inputCommand";
 
 export const ReplicatedFieldEncoding = {
     Float32: 0,
@@ -300,8 +301,12 @@ export class ReplicationLayout {
     }
 }
 
+function isSnapshotSchema(schema: ComponentSchema): boolean {
+    return !isInputCommandSchema(schema);
+}
+
 export function replicationLayoutOf(registry: ComponentSchemaRegistry | undefined, positionQuantizeStep: number = NO_QUANTIZE_STEP): ReplicationLayout {
-    return new ReplicationLayout(registry?.schemas ?? [], positionQuantizeStep);
+    return new ReplicationLayout(registry?.schemas.filter(isSnapshotSchema) ?? [], positionQuantizeStep);
 }
 
 export class ReplicationLayoutCache {

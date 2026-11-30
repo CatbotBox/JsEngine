@@ -3,17 +3,24 @@ import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import type {World} from "../core/world";
+import {InputMap} from "../input/inputMap";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {PrefabSpawner} from "../scene/prefabSpawner";
 import {SceneLoader} from "../scene/sceneLoader";
+import {ActionInputSystem} from "./actionInputSystem";
 import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {GhostSendSystem} from "./ghostSendSystem";
+import {InputCommandApplySystem} from "./inputCommandApplySystem";
+import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {NetworkClient} from "./networkClient";
 import {NETWORK_RECEIVE_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
+import {PredictedMotionSystem} from "./predictedMotionSystem";
+import {PredictedSimulationGroup} from "./predictedSimulationGroup";
+import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
 
 const NO_SCENE_PATH = "";
 
@@ -42,7 +49,7 @@ export class NetworkServerSystem extends System {
         const resources = this.world.resources;
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
         const server = resources.get(NetworkServer);
-        server.update(commands, activeScenePathOf(this.world), replicationRegistryOf(this.world), resources.tryGet(NetworkSettings));
+        server.update(commands, activeScenePathOf(this.world), replicationRegistryOf(this.world), resources.tryGet(NetworkSettings), resources.tryGet(InputMap), this.world.time.tickCount);
         server.updateStats(resources.getOrCreate(NetworkStats));
     }
 }
@@ -64,7 +71,7 @@ export class NetworkClientSystem extends System {
         const resources = this.world.resources;
         const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
         const client = resources.get(NetworkClient);
-        client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world));
+        client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world), resources.tryGet(InputMap));
         client.updateStats(resources.getOrCreate(NetworkStats));
     }
 }
@@ -75,4 +82,11 @@ export const NETWORK_SYSTEMS: readonly SystemCtor<System>[] = [
     GhostSendSystem,
     GhostReceiveSystem,
     GhostInterpolationSystem,
+    InputCommandApplySystem,
+    ActionInputSystem,
+    PredictedSimulationGroup,
+    PredictedMotionSystem,
+    InputCommandSendSystem,
+    PredictionCorrectionDrawSystem,
+    PredictionCorrectionRestoreSystem,
 ];

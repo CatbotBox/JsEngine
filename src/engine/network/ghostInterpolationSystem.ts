@@ -10,6 +10,7 @@ import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {GHOST_INTERPOLATION_PRIORITY} from "./networkPriorities";
+import {PredictedGhost} from "./predictedGhost";
 import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedFieldCodec";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCadence";
@@ -18,7 +19,7 @@ export const CLOCK_SNAP_THRESHOLD_SNAPSHOTS = 2;
 export const CLOCK_CORRECTION_PER_TICK = 0.1;
 
 interface WriteStream {
-    readonly query: EntityQuery<[typeof NetworkId, ComponentType<Component>]>;
+    readonly query: EntityQuery<[typeof NetworkId, ComponentType<Component>], [typeof PredictedGhost]>;
     readonly spec: {readonly read: {readonly id: typeof NetworkId}, readonly write: {readonly component: ComponentType<Component>}};
 }
 
@@ -59,7 +60,7 @@ export class GhostInterpolationSystem extends System {
         query.stream(spec, INCLUDING_DISABLED).consume(row => {
             const ghost = ghosts.ghostWithId(row.id.id);
             const samples = ghost?.samples;
-            if (ghost === undefined || samples === undefined || !samples.carries(index)) return Unchanged;
+            if (ghost === undefined || samples === undefined || ghost.isPredicted || !samples.carries(index)) return Unchanged;
             const slots = samples.slots, offset = samples.componentOffset(index), instance = row.component as Component;
             const olderStart = samples.sampleStart(ghost.olderSample) + offset;
             if (ghost.blend === NO_BLEND) {
@@ -75,7 +76,7 @@ export class GhostInterpolationSystem extends System {
         const type = component.type;
         let stream = this.writeStreams.get(type.id);
         if (stream === undefined) {
-            stream = {query: this.createEntityQuery([NetworkId, type]), spec: {read: {id: NetworkId}, write: {component: type}}};
+            stream = {query: this.createEntityQuery([NetworkId, type], [PredictedGhost]), spec: {read: {id: NetworkId}, write: {component: type}}};
             this.writeStreams.set(type.id, stream);
         }
         return stream;

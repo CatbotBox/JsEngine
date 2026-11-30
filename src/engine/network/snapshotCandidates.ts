@@ -15,6 +15,8 @@ const NO_BYTES = 0;
 const NO_PRIORITY = 0;
 const NO_COMPONENTS = 0;
 const NO_GHOST_ID = 0;
+const REQUIRED_FIRST = -1;
+const REQUIRED_LAST = 1;
 
 export class SnapshotCandidate {
     public bytes = NO_BYTES;
@@ -22,13 +24,14 @@ export class SnapshotCandidate {
     public definition = NO_PREFAB_DEFINITION;
     public isSelected = true;
 
-    public constructor(public ghost: ServerGhost, public kind: CandidateKind, public record: ConnectionGhost | undefined) {
+    public constructor(public ghost: ServerGhost, public kind: CandidateKind, public record: ConnectionGhost | undefined, public isRequired: boolean) {
     }
 
-    public reset(ghost: ServerGhost, kind: CandidateKind, record: ConnectionGhost | undefined): void {
+    public reset(ghost: ServerGhost, kind: CandidateKind, record: ConnectionGhost | undefined, isRequired: boolean): void {
         this.ghost = ghost;
         this.kind = kind;
         this.record = record;
+        this.isRequired = isRequired;
         this.bytes = NO_BYTES;
         this.priority = NO_PRIORITY;
         this.definition = NO_PREFAB_DEFINITION;
@@ -37,6 +40,7 @@ export class SnapshotCandidate {
 }
 
 function byDescendingPriority(a: SnapshotCandidate, b: SnapshotCandidate): number {
+    if (a.isRequired !== b.isRequired) return a.isRequired ? REQUIRED_FIRST : REQUIRED_LAST;
     return b.priority - a.priority || a.ghost.id - b.ghost.id;
 }
 
@@ -84,10 +88,10 @@ export class SnapshotCandidates {
         this.definitionBytes.length = 0;
     }
 
-    public add(ghost: ServerGhost, kind: CandidateKind, record: ConnectionGhost | undefined): void {
+    public add(ghost: ServerGhost, kind: CandidateKind, record: ConnectionGhost | undefined, isRequired: boolean): void {
         const pool = this.pool;
-        if (this._count < pool.length) pool[this._count].reset(ghost, kind, record);
-        else pool.push(new SnapshotCandidate(ghost, kind, record));
+        if (this._count < pool.length) pool[this._count].reset(ghost, kind, record, isRequired);
+        else pool.push(new SnapshotCandidate(ghost, kind, record, isRequired));
         this._count++;
     }
 
@@ -145,7 +149,8 @@ export class SnapshotCandidates {
                 this.defer(candidate);
                 continue;
             }
-            if (isFull || (selectedAny && usedBytes + cost > budgetBytes)) {
+            const limitBytes = candidate.isRequired ? capBytes : budgetBytes;
+            if (isFull || (selectedAny && usedBytes + cost > limitBytes)) {
                 isFull = true;
                 this.defer(candidate);
                 continue;

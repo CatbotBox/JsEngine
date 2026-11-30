@@ -8,21 +8,29 @@ import {NetworkConnection} from "./networkConnection";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import {
+    DEFAULT_CORRECTION_SMOOTHING_MS,
+    DEFAULT_CORRECTION_SNAP_DISTANCE_UNITS,
     DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS,
     DEFAULT_POSITION_QUANTIZE_STEP,
+    DEFAULT_PREDICTION_CORRECTION_SETTINGS,
     DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS,
     DEFAULT_SNAPSHOTS_PER_SECOND,
     NetworkSettings,
     networkLinkSettingsOf,
     positionQuantizeStepOf,
+    predictionCorrectionSettingsOf,
 } from "./networkSettings";
 import {NetworkViewpoint} from "./networkViewpoint";
+import {InterpolatedGhost} from "./interpolatedGhost";
+import {PredictedGhost} from "./predictedGhost";
 import {
     GHOST_SCHEMA_ENTRY,
+    INTERPOLATED_GHOST_SCHEMA_ENTRY,
     NETWORK_CONNECTION_SCHEMA_ENTRY,
     NETWORK_ID_SCHEMA_ENTRY,
     NETWORK_SETTINGS_SCHEMA_ENTRY,
     NETWORK_VIEWPOINT_SCHEMA_ENTRY,
+    PREDICTED_GHOST_SCHEMA_ENTRY,
 } from "./schemas";
 
 const TUNED_TIMEOUT_MS = 2500;
@@ -32,10 +40,20 @@ const EXPECTED_SNAPSHOTS_PER_SECOND = 20;
 const EXPECTED_INTERPOLATION_DELAY_SNAPSHOTS = 2;
 const EXACT_POSITIONS = 0;
 const TUNED_POSITION_STEP = 0.03125;
+const EXPECTED_CORRECTION_SMOOTHING_MS = 100;
+const EXPECTED_CORRECTION_SNAP_DISTANCE_UNITS = 10;
 
 function networkRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
-    registerSchemaEntries(registry, [NETWORK_SETTINGS_SCHEMA_ENTRY, NETWORK_CONNECTION_SCHEMA_ENTRY, GHOST_SCHEMA_ENTRY, NETWORK_ID_SCHEMA_ENTRY, NETWORK_VIEWPOINT_SCHEMA_ENTRY]);
+    registerSchemaEntries(registry, [
+        NETWORK_SETTINGS_SCHEMA_ENTRY,
+        NETWORK_CONNECTION_SCHEMA_ENTRY,
+        GHOST_SCHEMA_ENTRY,
+        NETWORK_ID_SCHEMA_ENTRY,
+        NETWORK_VIEWPOINT_SCHEMA_ENTRY,
+        INTERPOLATED_GHOST_SCHEMA_ENTRY,
+        PREDICTED_GHOST_SCHEMA_ENTRY,
+    ]);
     return registry;
 }
 
@@ -60,6 +78,13 @@ describe("NetworkSettings", () => {
         const settings = new NetworkSettings();
         settings.positionQuantizeStep = TUNED_POSITION_STEP;
         expect(positionQuantizeStepOf(settings)).toBe(TUNED_POSITION_STEP);
+    });
+
+    test("corrections blend out over 100 ms and snap beyond 10 units, and a world without the resource uses that too", () => {
+        const settings = new NetworkSettings();
+        expect([settings.correctionSmoothingMs, settings.correctionSnapDistanceUnits]).toEqual([EXPECTED_CORRECTION_SMOOTHING_MS, EXPECTED_CORRECTION_SNAP_DISTANCE_UNITS]);
+        expect(DEFAULT_PREDICTION_CORRECTION_SETTINGS).toEqual({correctionSmoothingMs: DEFAULT_CORRECTION_SMOOTHING_MS, correctionSnapDistanceUnits: DEFAULT_CORRECTION_SNAP_DISTANCE_UNITS});
+        expect(predictionCorrectionSettingsOf(new World({platform: new MemoryPlatform()}))).toBe(DEFAULT_PREDICTION_CORRECTION_SETTINGS);
     });
 
     test("relevancy and the snapshot budget default to off: no radius, every ghost relevant, no budget beyond the message cap", () => {
@@ -87,6 +112,8 @@ describe("NetworkSettings", () => {
                 "positionQuantizeStep",
                 "relevancyRadiusUnits",
                 "snapshotBudgetBytes",
+                "correctionSmoothingMs",
+                "correctionSnapDistanceUnits",
             ]);
         const connection = registry.byName("NetworkConnection");
         expect(connection?.ctor).toBe(NetworkConnection);
@@ -100,7 +127,7 @@ describe("NetworkSettings", () => {
         expect(ghost?.ctor).toBe(Ghost);
         expect(ghost?.persistence).toBe("fields");
         expect(ghost?.fields).toEqual([
-            {key: "mode", kind: "enum", members: [{name: "Interpolated", value: GhostMode.Interpolated}]},
+            {key: "mode", kind: "enum", members: [{name: "Interpolated", value: GhostMode.Interpolated}, {name: "OwnerPredicted", value: GhostMode.OwnerPredicted}]},
             {key: "importance", kind: "number", options: {min: 0}},
             {key: "alwaysRelevant", kind: "boolean"},
         ]);
@@ -119,5 +146,12 @@ describe("NetworkSettings", () => {
         expect(networkId?.persistence).toBe("implied");
         expect(networkId?.fields).toEqual([]);
         expect(new NetworkId().id).toBe(NO_NETWORK_ID);
+    });
+
+    test("the client's InterpolatedGhost and PredictedGhost tags are registered but never saved", () => {
+        const registry = networkRegistry();
+        const interpolated = registry.byName("InterpolatedGhost"), predicted = registry.byName("PredictedGhost");
+        expect([interpolated?.ctor, interpolated?.persistence, interpolated?.fields]).toEqual([InterpolatedGhost, "implied", []]);
+        expect([predicted?.ctor, predicted?.persistence, predicted?.fields]).toEqual([PredictedGhost, "implied", []]);
     });
 });

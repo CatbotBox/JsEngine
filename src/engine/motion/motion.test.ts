@@ -4,6 +4,7 @@ import {World} from "../core";
 import type {Entity} from "../core";
 import {Vec} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
+import {MovedOutsidePhysics} from "./externallyMoved";
 import {Lifetime} from "./lifetime";
 import {LifetimeSystem} from "./lifetimeSystem";
 import {MotionStep} from "./motionStep";
@@ -69,6 +70,14 @@ describe("MotionSystem", () => {
         const mover = world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(10, 0, 0)]);
         world.step(HALF_SECOND_MS);
         expect(positionOf(world, mover)).toEqual([1, 0, 0]);
+    });
+
+    test("leaves a position moved outside physics alone, even with a velocity", () => {
+        const world = newWorld();
+        world.getOrCreateSystem(MotionSystem);
+        const ghost = world.entityManager.createEntity("ghost", [new LocalPosition(1, 2, 3), velocityOf(2, -4, 8), new MovedOutsidePhysics()]);
+        world.step(HALF_SECOND_MS);
+        expect(positionOf(world, ghost)).toEqual([1, 2, 3]);
     });
 
     test("publishes the step it applied, in seconds, and the tick it applied it on", () => {

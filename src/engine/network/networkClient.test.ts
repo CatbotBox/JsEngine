@@ -13,8 +13,16 @@ import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {NetworkLink} from "./networkLink";
-import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
-import type {NetworkMessage} from "./networkMessages";
+import {inputCommandLayoutOf} from "./inputCommandLayout";
+import {
+    NETWORK_PROTOCOL_VERSION,
+    NetworkMessageCodec,
+    NetworkMessageKind,
+    NetworkRejectReason,
+    NO_REPORTED_INPUT_MARGIN_TICKS,
+    NO_REPORTED_INPUT_TICK,
+} from "./networkMessages";
+import type {NetworkMessage, SnapshotMessage} from "./networkMessages";
 import {replicationLayoutOf} from "./replicationLayout";
 import {SnapshotWriter} from "./snapshotCodec";
 
@@ -30,6 +38,17 @@ const FIRST_ID = 1;
 const SECOND_ID = 2;
 const SNAPSHOT_SERVER_TICK = 0x01020304;
 const SNAPSHOT_WAIT_STEPS = 20;
+const NO_LATE_INPUTS = 0;
+
+function snapshotMessage(body: number[]): SnapshotMessage {
+    return {
+        kind: NetworkMessageKind.Snapshot,
+        reportedInputTick: NO_REPORTED_INPUT_TICK,
+        inputMarginTicks: NO_REPORTED_INPUT_MARGIN_TICKS,
+        lateInputCount: NO_LATE_INPUTS,
+        payload: new Uint8Array(body),
+    };
+}
 
 function emptySnapshotBody(serverTick: number): number[] {
     const writer = new SnapshotWriter();
@@ -118,7 +137,12 @@ describe("NetworkClient", () => {
         sessions.run(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Handshaking);
         const serverLink = server.links[0];
-        expect(received(serverLink)).toEqual([{kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: replicationLayoutOf(undefined).hash}]);
+        expect(received(serverLink)).toEqual([{
+            kind: NetworkMessageKind.Hello,
+            protocolVersion: NETWORK_PROTOCOL_VERSION,
+            replicationHash: replicationLayoutOf(undefined).hash,
+            inputCommandHash: inputCommandLayoutOf(undefined, undefined).hash,
+        }]);
         serverLink.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Welcome, connectionId: SECOND_ID, scenePath: ""}));
         sessions.run(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Connected);
@@ -137,7 +161,7 @@ describe("NetworkClient", () => {
         serverLink.send(codec.encode({kind: NetworkMessageKind.Welcome, connectionId: FIRST_ID, scenePath: ""}));
         sessions.run(HANDSHAKE_MS);
         expect(player.client.receivedSnapshots.length).toBe(0);
-        serverLink.send(codec.encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(emptySnapshotBody(SNAPSHOT_SERVER_TICK))}));
+        serverLink.send(codec.encode(snapshotMessage(emptySnapshotBody(SNAPSHOT_SERVER_TICK))));
         expect(stepUntilSnapshot(sessions, player)).toEqual([emptySnapshotBody(SNAPSHOT_SERVER_TICK)]);
         sessions.run(NETWORK_SESSION_STEP_MS);
         expect(player.client.receivedSnapshots.length).toBe(0);
@@ -150,12 +174,27 @@ describe("NetworkClient", () => {
         const player = sessions.clientWorld();
         player.client.connect(server.url);
         sessions.run(HANDSHAKE_MS);
-        server.links[0].send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Snapshot, payload: new Uint8Array(emptySnapshotBody(SNAPSHOT_SERVER_TICK))}));
+        server.links[0].send(new NetworkMessageCodec().encode(snapshotMessage(emptySnapshotBody(SNAPSHOT_SERVER_TICK))));
         sessions.run(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Disconnected);
         expect(player.client.closeReason).toBe(NetworkCloseReason.MalformedMessage);
         expect(player.client.closeDetail).toBe("received Snapshot while handshaking");
         expect(player.client.receivedSnapshots.length).toBe(0);
+    });
+
+    test("InputCommands from the server closes the link with MalformedMessage", () => {
+        const sessions = new NetworkSessions();
+        const server = handDrivenServer(sessions);
+        const player = sessions.clientWorld();
+        player.client.connect(server.url);
+        sessions.run(HANDSHAKE_MS);
+        const codec = new NetworkMessageCodec();
+        server.links[0].send(codec.encode({kind: NetworkMessageKind.Welcome, connectionId: FIRST_ID, scenePath: ""}));
+        server.links[0].send(codec.encode({kind: NetworkMessageKind.InputCommands, payload: new Uint8Array(0)}));
+        sessions.run(HANDSHAKE_MS);
+        expect(player.client.state).toBe(NetworkClientState.Disconnected);
+        expect(player.client.closeReason).toBe(NetworkCloseReason.MalformedMessage);
+        expect(player.client.closeDetail).toBe("received InputCommands, which only clients send");
     });
 
     test("a Reject ends Disconnected with the reason and the server's detail", () => {

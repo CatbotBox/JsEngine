@@ -1,5 +1,13 @@
-export const NETWORK_PROTOCOL_VERSION = 3;
+import {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
+import {MAX_VARINT, MIN_VARINT, unzigzagOf, varuintByteCount, zigzagOf} from "./networkBytes";
+
+export {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
+
+export const NETWORK_PROTOCOL_VERSION = 5;
 export const UNKNOWN_REPLICATION_HASH = 0;
+export const UNKNOWN_INPUT_COMMAND_HASH = 0;
+export const NO_REPORTED_INPUT_TICK = 0;
+export const NO_REPORTED_INPUT_MARGIN_TICKS = 0;
 
 export const NetworkMessageKind = {
     Hello: 1,
@@ -7,6 +15,7 @@ export const NetworkMessageKind = {
     Reject: 3,
     LoadScene: 4,
     Snapshot: 5,
+    InputCommands: 6,
 } as const;
 
 export type NetworkMessageKind = typeof NetworkMessageKind[keyof typeof NetworkMessageKind];
@@ -14,6 +23,7 @@ export type NetworkMessageKind = typeof NetworkMessageKind[keyof typeof NetworkM
 export const NetworkRejectReason = {
     ProtocolMismatch: 1,
     ReplicationMismatch: 2,
+    InputCommandMismatch: 3,
 } as const;
 
 export type NetworkRejectReason = typeof NetworkRejectReason[keyof typeof NetworkRejectReason];
@@ -22,6 +32,7 @@ export interface HelloMessage {
     readonly kind: typeof NetworkMessageKind.Hello;
     readonly protocolVersion: number;
     readonly replicationHash: number;
+    readonly inputCommandHash: number;
 }
 
 export interface WelcomeMessage {
@@ -43,14 +54,18 @@ export interface LoadSceneMessage {
 
 export interface SnapshotMessage {
     readonly kind: typeof NetworkMessageKind.Snapshot;
+    readonly reportedInputTick: number;
+    readonly inputMarginTicks: number;
+    readonly lateInputCount: number;
     readonly payload: Uint8Array;
 }
 
-export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage;
-
-export class MalformedNetworkMessageError extends Error {
-    public override readonly name = "MalformedNetworkMessageError";
+export interface InputCommandsMessage {
+    readonly kind: typeof NetworkMessageKind.InputCommands;
+    readonly payload: Uint8Array;
 }
+
+export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage;
 
 const KIND_OFFSET = 0;
 const KIND_BYTES = 1;
@@ -59,6 +74,11 @@ const U16_BYTES = 2;
 const U32_BYTES = 4;
 const MAX_U16 = 0xffff;
 const MAX_U32 = 0xffffffff;
+const NO_BYTES = 0;
+const VARUINT_RADIX = 0x80;
+const VARUINT_PAYLOAD_MASK = 0x7f;
+const VARUINT_CONTINUATION = 0x80;
+const MAX_VARUINT_BYTES = 8;
 const LITTLE_ENDIAN = true;
 const UTF8 = "utf-8";
 const FATAL_ON_INVALID_UTF8 = {fatal: true};
@@ -75,6 +95,8 @@ function kindName(kind: number): string {
             return "LoadScene";
         case NetworkMessageKind.Snapshot:
             return "Snapshot";
+        case NetworkMessageKind.InputCommands:
+            return "InputCommands";
         default:
             return `kind ${kind}`;
     }
@@ -84,6 +106,7 @@ function isRejectReason(value: number): value is NetworkRejectReason {
     switch (value) {
         case NetworkRejectReason.ProtocolMismatch:
         case NetworkRejectReason.ReplicationMismatch:
+        case NetworkRejectReason.InputCommandMismatch:
             return true;
         default:
             return false;
@@ -97,6 +120,11 @@ function rejectReasonOf(value: number): NetworkRejectReason {
 
 function requireUnsigned(value: number, max: number, field: string): number {
     if (!Number.isInteger(value) || value < 0 || value > max) throw new RangeError(`${field} must be an integer from 0 to ${max}, got ${value}`);
+    return value;
+}
+
+function requireVarint(value: number, field: string): number {
+    if (!Number.isInteger(value) || value < MIN_VARINT || value > MAX_VARINT) throw new RangeError(`${field} must be an integer from ${MIN_VARINT} to ${MAX_VARINT}, got ${value}`);
     return value;
 }
 
@@ -126,6 +154,16 @@ class PayloadWriter {
     public u32(value: number): this {
         this.view.setUint32(this.offset, value, LITTLE_ENDIAN);
         this.offset += U32_BYTES;
+        return this;
+    }
+
+    public varuint(value: number): this {
+        let remaining = value;
+        while (remaining >= VARUINT_RADIX) {
+            this.payload[this.offset++] = (remaining % VARUINT_RADIX) | VARUINT_CONTINUATION;
+            remaining = Math.floor(remaining / VARUINT_RADIX);
+        }
+        this.payload[this.offset++] = remaining;
         return this;
     }
 
@@ -174,6 +212,21 @@ class PayloadReader {
         return value;
     }
 
+    public varuint(field: string): number {
+        let value = 0;
+        let scale = 1;
+        for (let i = 0; i < MAX_VARUINT_BYTES; i++) {
+            const byte = this.u8(field);
+            value += (byte & VARUINT_PAYLOAD_MASK) * scale;
+            if (byte < VARUINT_CONTINUATION) {
+                if (!Number.isSafeInteger(value)) throw new MalformedNetworkMessageError(`a ${this.kind} message holds a number above the largest safe integer in ${field}`);
+                return value;
+            }
+            scale *= VARUINT_RADIX;
+        }
+        throw new MalformedNetworkMessageError(`a ${this.kind} message holds a number longer than ${MAX_VARUINT_BYTES} bytes in ${field}`);
+    }
+
     public string(field: string): string {
         const length = this.u32(`the length of ${field}`);
         this.require(length, field);
@@ -203,6 +256,18 @@ class PayloadReader {
     }
 }
 
+function encodeSnapshot(message: SnapshotMessage): Uint8Array {
+    const reportedInputTick = requireUnsigned(message.reportedInputTick, Number.MAX_SAFE_INTEGER, "Snapshot.reportedInputTick");
+    const lateInputCount = requireUnsigned(message.lateInputCount, Number.MAX_SAFE_INTEGER, "Snapshot.lateInputCount");
+    const isReported = reportedInputTick !== NO_REPORTED_INPUT_TICK;
+    const margin = isReported ? zigzagOf(requireVarint(message.inputMarginTicks, "Snapshot.inputMarginTicks")) : NO_REPORTED_INPUT_MARGIN_TICKS;
+    const marginBytes = isReported ? varuintByteCount(margin) : NO_BYTES;
+    const writer = new PayloadWriter(message.kind, varuintByteCount(reportedInputTick) + marginBytes + varuintByteCount(lateInputCount) + message.payload.length);
+    writer.varuint(reportedInputTick);
+    if (isReported) writer.varuint(margin);
+    return writer.varuint(lateInputCount).bytes(message.payload).payload;
+}
+
 export class NetworkMessageCodec {
     private readonly encoder = new TextEncoder();
     private readonly decoder = new TextDecoder(UTF8, FATAL_ON_INVALID_UTF8);
@@ -210,9 +275,10 @@ export class NetworkMessageCodec {
     public encode(message: NetworkMessage): Uint8Array {
         switch (message.kind) {
             case NetworkMessageKind.Hello:
-                return new PayloadWriter(message.kind, U16_BYTES + U32_BYTES)
+                return new PayloadWriter(message.kind, U16_BYTES + U32_BYTES + U32_BYTES)
                     .u16(requireUnsigned(message.protocolVersion, MAX_U16, "Hello.protocolVersion"))
-                    .u32(requireUnsigned(message.replicationHash, MAX_U32, "Hello.replicationHash")).payload;
+                    .u32(requireUnsigned(message.replicationHash, MAX_U32, "Hello.replicationHash"))
+                    .u32(requireUnsigned(message.inputCommandHash, MAX_U32, "Hello.inputCommandHash")).payload;
             case NetworkMessageKind.Welcome: {
                 const scenePath = this.encoder.encode(message.scenePath);
                 return new PayloadWriter(message.kind, U32_BYTES + stringBytes(scenePath))
@@ -227,6 +293,8 @@ export class NetworkMessageCodec {
                 return new PayloadWriter(message.kind, stringBytes(scenePath)).string(scenePath).payload;
             }
             case NetworkMessageKind.Snapshot:
+                return encodeSnapshot(message);
+            case NetworkMessageKind.InputCommands:
                 return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
         }
     }
@@ -245,9 +313,19 @@ export class NetworkMessageCodec {
         const protocolVersion = reader.u16("protocolVersion");
         if (protocolVersion !== NETWORK_PROTOCOL_VERSION) {
             reader.rest();
-            return {kind, protocolVersion, replicationHash: UNKNOWN_REPLICATION_HASH};
+            return {kind, protocolVersion, replicationHash: UNKNOWN_REPLICATION_HASH, inputCommandHash: UNKNOWN_INPUT_COMMAND_HASH};
         }
-        return {kind, protocolVersion, replicationHash: reader.u32("replicationHash")};
+        const replicationHash = reader.u32("replicationHash");
+        return {kind, protocolVersion, replicationHash, inputCommandHash: reader.u32("inputCommandHash")};
+    }
+
+    private decodeSnapshot(reader: PayloadReader): SnapshotMessage {
+        const kind = NetworkMessageKind.Snapshot;
+        const reportedInputTick = reader.varuint("reportedInputTick");
+        const isReported = reportedInputTick !== NO_REPORTED_INPUT_TICK;
+        const inputMarginTicks = isReported ? unzigzagOf(reader.varuint("inputMarginTicks")) : NO_REPORTED_INPUT_MARGIN_TICKS;
+        const lateInputCount = reader.varuint("lateInputCount");
+        return {kind, reportedInputTick, inputMarginTicks, lateInputCount, payload: reader.rest()};
     }
 
     private decodeBody(kind: number, reader: PayloadReader): NetworkMessage {
@@ -261,6 +339,8 @@ export class NetworkMessageCodec {
             case NetworkMessageKind.LoadScene:
                 return {kind, scenePath: reader.string("scenePath")};
             case NetworkMessageKind.Snapshot:
+                return this.decodeSnapshot(reader);
+            case NetworkMessageKind.InputCommands:
                 return {kind, payload: reader.rest()};
             default:
                 throw new MalformedNetworkMessageError(`received a message of unknown kind ${kind}`);

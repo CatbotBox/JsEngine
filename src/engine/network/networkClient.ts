@@ -2,13 +2,16 @@ import {Resource} from "../core/resource";
 import {NULL_ENTITY} from "../core/entity";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import type {InputMap} from "../input/inputMap";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {SceneLoader} from "../scene/sceneLoader";
+import {InputCommandLayoutCache} from "./inputCommandLayout";
+import type {InputCommandLayout} from "./inputCommandLayout";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
-import type {NetworkMessage, NetworkRejectReason} from "./networkMessages";
+import type {NetworkMessage, NetworkRejectReason, SnapshotMessage} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
 import {positionQuantizeStepOf} from "./networkSettings";
 import type {NetworkSettings} from "./networkSettings";
@@ -31,6 +34,7 @@ const NO_DETAIL = "";
 const DISCONNECTED_BEFORE_CONNECTING_DETAIL = "disconnected before the connection was made";
 const CLIENT_CONNECTION_ENTITY_NAME = "NetworkConnection";
 const NO_REGISTRY = undefined;
+const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
 const CONNECTED_COUNT = 1;
 const DISCONNECTED_COUNT = 0;
@@ -52,7 +56,10 @@ export class NetworkClient extends Resource {
     private readonly codec = new NetworkMessageCodec();
     private readonly layouts = new ReplicationLayoutCache();
     private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
+    private readonly inputLayouts = new InputCommandLayoutCache();
+    private inputLayout: InputCommandLayout = this.inputLayouts.layoutFor(NO_REGISTRY, NO_INPUT_MAP);
     private readonly snapshots: Uint8Array[] = [];
+    private readonly snapshotMessages: SnapshotMessage[] = [];
     private retiredSentBytes = NO_BYTES;
     private retiredReceivedBytes = NO_BYTES;
 
@@ -84,8 +91,16 @@ export class NetworkClient extends Resource {
         return this.layout;
     }
 
+    public get inputCommandLayout(): InputCommandLayout {
+        return this.inputLayout;
+    }
+
     public get receivedSnapshots(): readonly Uint8Array[] {
         return this.snapshots;
+    }
+
+    public get receivedSnapshotMessages(): readonly SnapshotMessage[] {
+        return this.snapshotMessages;
     }
 
     public get roundTripMs(): number {
@@ -125,9 +140,24 @@ export class NetworkClient extends Resource {
         this.link?.closeWith(NetworkCloseReason.MalformedMessage, detail);
     }
 
-    public update(commands: EntityCommandBuffer, settings: NetworkSettings | undefined, scenes: SceneLoader | undefined, registry: ComponentSchemaRegistry | undefined): void {
+    public sendInputCommands(body: Uint8Array): boolean {
+        const link = this.link;
+        if (this._state !== NetworkClientState.Connected || link === undefined || link.state !== NetworkLinkState.Open) return false;
+        link.send(this.codec.encode({kind: NetworkMessageKind.InputCommands, payload: body}));
+        return true;
+    }
+
+    public update(
+        commands: EntityCommandBuffer,
+        settings: NetworkSettings | undefined,
+        scenes: SceneLoader | undefined,
+        registry: ComponentSchemaRegistry | undefined,
+        inputMap: InputMap | undefined,
+    ): void {
         this.snapshots.length = 0;
+        this.snapshotMessages.length = 0;
         this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
+        this.inputLayout = this.inputLayouts.layoutFor(registry, inputMap);
         if (this.disconnectRequested) {
             this.disconnectRequested = false;
             this.closeLocally(commands);
@@ -143,7 +173,12 @@ export class NetworkClient extends Resource {
         if (link === undefined) return;
         link.update();
         if (this._state === NetworkClientState.Connecting && link.state === NetworkLinkState.Open) {
-            link.send(this.codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.layout.hash}));
+            link.send(this.codec.encode({
+                kind: NetworkMessageKind.Hello,
+                protocolVersion: NETWORK_PROTOCOL_VERSION,
+                replicationHash: this.layout.hash,
+                inputCommandHash: this.inputLayout.hash,
+            }));
             this._state = NetworkClientState.Handshaking;
         }
         this.receive(link, commands, scenes);
@@ -189,9 +224,12 @@ export class NetworkClient extends Resource {
             case NetworkMessageKind.Snapshot:
                 if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received Snapshot while ${this._state}`);
                 this.snapshots.push(message.payload);
+                this.snapshotMessages.push(message);
                 return true;
             case NetworkMessageKind.Hello:
                 return this.closeMalformed(link, "received Hello, which only clients send");
+            case NetworkMessageKind.InputCommands:
+                return this.closeMalformed(link, "received InputCommands, which only clients send");
         }
     }
 
@@ -220,6 +258,7 @@ export class NetworkClient extends Resource {
         }
         this.link = undefined;
         this.snapshots.length = 0;
+        this.snapshotMessages.length = 0;
         this._state = NetworkClientState.Disconnected;
         this._connectionId = NO_NETWORK_CONNECTION_ID;
         this._closeReason = reason;

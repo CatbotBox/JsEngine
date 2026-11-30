@@ -3,9 +3,10 @@ import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 
 const INTERPOLATED_MARK = {interpolate: true};
+const NO_REPLICATION_OPTIONS = {};
 
 describe("transform schemas", () => {
-    test("the engine replicates the local transform only, every part interpolated", () => {
+    test("the engine replicates the ghost owner and the local transform only, every transform part interpolated", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         const marked: Record<string, unknown> = {};
@@ -13,6 +14,7 @@ describe("transform schemas", () => {
             for (const field of schema.fields) if (field.replicated !== undefined) marked[`${schema.name}.${field.key}`] = field.replicated;
         }
         expect(marked).toEqual({
+            "GhostOwner.connectionId": NO_REPLICATION_OPTIONS,
             "LocalPosition.xyz": INTERPOLATED_MARK,
             "LocalRotation.xyzw": INTERPOLATED_MARK,
             "LocalScale.xyz": INTERPOLATED_MARK,

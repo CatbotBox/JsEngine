@@ -13,7 +13,7 @@ import {MalformedNetworkMessageError} from "./networkMessages";
 import {readReplicatedComponentWire, wireToReplicatedSlots} from "./replicatedFieldCodec";
 import {replicationLayoutOf} from "./replicationLayout";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
-import {SnapshotReader, SnapshotWriter} from "./snapshotCodec";
+import {NO_PREDICTED_SPAWN_ORDINAL, NO_PREDICTED_SPAWN_TICK, SnapshotReader, SnapshotWriter} from "./snapshotCodec";
 
 const SERVER_TICK = 0xfffffff0;
 const SHIP_PATH = "prefabs/ship.prefab.json";
@@ -42,6 +42,15 @@ const X_SLOT_MASK = 0b1;
 const PROBE_CHANGED_MASK = 0b10;
 const BOTH_CHANGED_MASK = 0b11;
 const DELTA_ENTRY_OFFSET = TICK_BYTES.length + EMPTY_SECTIONS_BEFORE_DELTAS.length + 1;
+const KEY_SERVER_TICK = 100;
+const KEY_SPAWN_TICK = 97;
+const KEY_ORDINAL = 2;
+const PREFAB_INDEX_FACTOR = 2;
+const KEY_FLAG = 1;
+const ROCK_ID_VARUINT = [0xac, 0x02];
+const SPAWN_SECTION_OFFSET = TICK_BYTES.length + 2;
+const EARLY_SERVER_TICK = 1;
+const TICKS_BEFORE_EARLY_SERVER_TICK = 5;
 
 class Probe extends Component {
     public amount = 0;
@@ -269,6 +278,56 @@ describe("snapshot codec", () => {
         expect(body.slice(TICK_BYTES.length + 3)).toEqual([2, SHIP_ID, 0, 0xa5, 0x02, 0, 1, SHIP_ID, 0]);
     });
 
+    test("a spawn record carries a predicted spawn key as a flag bit under the prefab index, then the ticks before the snapshot's tick and the ordinal", () => {
+        const writer = new SnapshotWriter();
+        writer.begin(KEY_SERVER_TICK);
+        writer.prefabDefinitions(0);
+        writer.despawnedGhosts(0);
+        writer.spawnedGhosts(2);
+        writer.spawnedGhost(SHIP_ID, ROCK_PREFAB);
+        writer.spawnedPredictedGhost(ROCK_ID, ROCK_PREFAB, KEY_SPAWN_TICK, KEY_ORDINAL);
+        writer.fullStates(0);
+        writer.deltas(0);
+        const body = writer.finish();
+        expect(Array.from(body.subarray(SPAWN_SECTION_OFFSET))).toEqual([
+            2, SHIP_ID, ROCK_PREFAB * PREFAB_INDEX_FACTOR,
+            ...ROCK_ID_VARUINT, ROCK_PREFAB * PREFAB_INDEX_FACTOR + KEY_FLAG, KEY_SERVER_TICK - KEY_SPAWN_TICK, KEY_ORDINAL,
+            0, 0,
+        ]);
+        const reader = new SnapshotReader();
+        reader.begin(body);
+        reader.prefabDefinitionCount();
+        reader.despawnedGhostCount();
+        const spawned: [number, number, boolean, number, number][] = [];
+        for (let i = reader.spawnedGhostCount(); i > 0; i--) {
+            reader.readSpawnedGhost();
+            spawned.push([reader.ghostId, reader.prefabIndex, reader.hasPredictedSpawnKey, reader.predictedSpawnTick, reader.predictedSpawnOrdinal]);
+        }
+        expect(spawned).toEqual([
+            [SHIP_ID, ROCK_PREFAB, false, NO_PREDICTED_SPAWN_TICK, NO_PREDICTED_SPAWN_ORDINAL],
+            [ROCK_ID, ROCK_PREFAB, true, KEY_SPAWN_TICK, KEY_ORDINAL],
+        ]);
+    });
+
+    test("a predicted spawn after the snapshot's tick cannot be written, and one before tick 0 is malformed", () => {
+        const writer = new SnapshotWriter();
+        writer.begin(EARLY_SERVER_TICK);
+        writer.prefabDefinitions(0);
+        writer.despawnedGhosts(0);
+        writer.spawnedGhosts(1);
+        expect(() => writer.spawnedPredictedGhost(SHIP_ID, SHIP_PREFAB, EARLY_SERVER_TICK + 1, KEY_ORDINAL)).toThrow(RangeError);
+        writer.spawnedGhost(SHIP_ID, SHIP_PREFAB);
+        writer.fullStates(0);
+        writer.deltas(0);
+        const body = new Uint8Array([EARLY_SERVER_TICK, 0, 0, 0, 0, 0, 1, SHIP_ID, SHIP_PREFAB * PREFAB_INDEX_FACTOR + KEY_FLAG, TICKS_BEFORE_EARLY_SERVER_TICK, KEY_ORDINAL, 0, 0]);
+        const reader = new SnapshotReader();
+        reader.begin(body);
+        reader.prefabDefinitionCount();
+        reader.despawnedGhostCount();
+        reader.spawnedGhostCount();
+        expect(() => reader.readSpawnedGhost()).toThrow(`a ${body.length}-byte Snapshot spawns ghost ${SHIP_ID} with a predicted spawn ${TICKS_BEFORE_EARLY_SERVER_TICK} ticks before server tick ${EARLY_SERVER_TICK}`);
+    });
+
     test("writing out of order, or fewer items than counted, throws", () => {
         const writer = new SnapshotWriter();
         expect(() => writer.prefabDefinitions(0)).toThrow("SnapshotWriter: prefabDefinitions() called after idle()");
@@ -292,7 +351,7 @@ describe("snapshot codec", () => {
         const layout = engineLayout();
         const reader = new SnapshotReader();
         reader.begin(new Uint8Array([1, 0, 0, 0, UNKNOWN_COMPONENT_INDEX]));
-        expect(() => reader.readComponentLayout(layout)).toThrow(`a 5-byte Snapshot names component index ${UNKNOWN_COMPONENT_INDEX}, but the layout has 3 replicated components`);
+        expect(() => reader.readComponentLayout(layout)).toThrow(`a 5-byte Snapshot names component index ${UNKNOWN_COMPONENT_INDEX}, but the layout has ${layout.components.length} replicated components`);
         const body = writeSample(new SnapshotWriter(), layout);
         expect(() => readAll(body.subarray(0, body.length - 1), layout)).toThrow(MalformedNetworkMessageError);
         const trailing = new Uint8Array(body.length + 1);

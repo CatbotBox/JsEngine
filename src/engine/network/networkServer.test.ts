@@ -18,6 +18,7 @@ import type {NetworkMessage} from "./networkMessages";
 import {NetworkServer, replicationHashText} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
+import {inputCommandLayoutOf} from "./inputCommandLayout";
 import {replicationLayoutOf} from "./replicationLayout";
 
 const HANDSHAKE_MS = 100;
@@ -38,7 +39,7 @@ const FIRST_PROTOCOL_VERSION = 1;
 const OTHER_REPLICATION_HASH = 0x12345678;
 const STARTING_HIT_POINTS = 3;
 const POSITION_STEP = 0.03125;
-const HELLO_PAYLOAD_BYTES = 7;
+const HELLO_PAYLOAD_BYTES = 11;
 const STATS_WINDOW_PASSED_MS = 1100;
 
 class Health extends Component {
@@ -47,6 +48,10 @@ class Health extends Component {
 
 function emptyLayoutHash(): number {
     return replicationLayoutOf(undefined).hash;
+}
+
+function emptyInputCommandHash(): number {
+    return inputCommandLayoutOf(undefined, undefined).hash;
 }
 
 function engineRegistry(): ComponentSchemaRegistry {
@@ -117,7 +122,12 @@ describe("NetworkServer", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld();
         const link = openRawLink(sessions, server.url);
-        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: OTHER_PROTOCOL_VERSION, replicationHash: emptyLayoutHash()}));
+        link.send(new NetworkMessageCodec().encode({
+            kind: NetworkMessageKind.Hello,
+            protocolVersion: OTHER_PROTOCOL_VERSION,
+            replicationHash: emptyLayoutHash(),
+            inputCommandHash: emptyInputCommandHash(),
+        }));
         sessions.run(HANDSHAKE_MS);
         link.update();
         expect(received(link)).toEqual([{
@@ -150,7 +160,12 @@ describe("NetworkServer", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld();
         const link = openRawLink(sessions, server.url);
-        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: OTHER_REPLICATION_HASH}));
+        link.send(new NetworkMessageCodec().encode({
+            kind: NetworkMessageKind.Hello,
+            protocolVersion: NETWORK_PROTOCOL_VERSION,
+            replicationHash: OTHER_REPLICATION_HASH,
+            inputCommandHash: emptyInputCommandHash(),
+        }));
         sessions.run(HANDSHAKE_MS);
         link.update();
         expect(received(link)).toEqual([{
@@ -243,7 +258,12 @@ describe("NetworkServer", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld();
         const link = openRawLink(sessions, server.url);
-        link.send(new NetworkMessageCodec().encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: emptyLayoutHash()}));
+        link.send(new NetworkMessageCodec().encode({
+            kind: NetworkMessageKind.Hello,
+            protocolVersion: NETWORK_PROTOCOL_VERSION,
+            replicationHash: emptyLayoutHash(),
+            inputCommandHash: emptyInputCommandHash(),
+        }));
         sessions.run(HANDSHAKE_MS);
         expect(connectionIdsIn(server.world)).toEqual([FIRST_ID]);
         const joined = server.server.connections[0].link;

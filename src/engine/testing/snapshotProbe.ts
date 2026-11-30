@@ -2,6 +2,7 @@ import {createSystems, NetworkRoles, System} from "../core";
 import {NO_NETWORK_CONNECTION_ID} from "../network/networkConnection";
 import {NetworkId} from "../network/networkId";
 import {NetworkLink, NetworkLinkState} from "../network/networkLink";
+import {inputCommandLayoutOf} from "../network/inputCommandLayout";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind} from "../network/networkMessages";
 import {wireToReplicatedSlots} from "../network/replicatedFieldCodec";
 import {replicationLayoutOf} from "../network/replicationLayout";
@@ -24,6 +25,7 @@ export interface ReceivedSnapshot {
     readonly prefabs: [number, string][];
     readonly despawned: number[];
     readonly spawned: [number, number][];
+    readonly predictedSpawnKeys: [number, number, number][];
     readonly fullStates: ReceivedGhostState[];
     readonly deltas: ReceivedGhostState[];
     readonly bytes: number;
@@ -49,7 +51,7 @@ export class SnapshotProbe {
     private readonly ghosts = new Map<number, ProbeGhost>();
     private helloSent = false;
 
-    public constructor(rig: ReplicationRig, private readonly layout: ReplicationLayout = probeLayout()) {
+    public constructor(rig: ReplicationRig, private readonly layout: ReplicationLayout = probeLayout(), private readonly inputCommandHash: number = probeInputCommandHash()) {
         this.link = new NetworkLink(rig.sessions.network.now);
         this.link.connect(rig.sessions.network.clientTransport, rig.server.url);
     }
@@ -58,7 +60,12 @@ export class SnapshotProbe {
         const link = this.link;
         if (link.state === NetworkLinkState.Open && !this.helloSent) {
             this.helloSent = true;
-            link.send(this.codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.layout.hash}));
+            link.send(this.codec.encode({
+                kind: NetworkMessageKind.Hello,
+                protocolVersion: NETWORK_PROTOCOL_VERSION,
+                replicationHash: this.layout.hash,
+                inputCommandHash: this.inputCommandHash,
+            }));
         }
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
             const message = this.codec.decode(payload);
@@ -81,6 +88,10 @@ export class SnapshotProbe {
 
     public spawnedIds(): number[] {
         return this.spawns().map(([id]) => id);
+    }
+
+    public predictedSpawnKeys(): [number, number, number][] {
+        return this.snapshots.flatMap(snapshot => snapshot.predictedSpawnKeys);
     }
 
     public despawns(): number[] {
@@ -114,9 +125,11 @@ export class SnapshotProbe {
             this.ghosts.delete(id);
         }
         const spawned: [number, number][] = [];
+        const predictedSpawnKeys: [number, number, number][] = [];
         for (let n = reader.spawnedGhostCount(); n > 0; n--) {
             reader.readSpawnedGhost();
             spawned.push([reader.ghostId, reader.prefabIndex]);
+            if (reader.hasPredictedSpawnKey) predictedSpawnKeys.push([reader.ghostId, reader.predictedSpawnTick, reader.predictedSpawnOrdinal]);
             this.ghosts.set(reader.ghostId, {carried: new Uint8Array(layout.components.length), wire: new Float64Array(layout.slotCount)});
         }
         const fullStates: ReceivedGhostState[] = [];
@@ -139,7 +152,7 @@ export class SnapshotProbe {
             deltas.push({id, components: this.decodedValues(ghost)});
         }
         reader.finish();
-        return {serverTick, prefabs, despawned, spawned, fullStates, deltas, bytes: body.length};
+        return {serverTick, prefabs, despawned, spawned, predictedSpawnKeys, fullStates, deltas, bytes: body.length};
     }
 
     private decodedValues(ghost: ProbeGhost): GhostValues {
@@ -180,6 +193,10 @@ export function ghostMoverOf(rig: ReplicationRig): GhostMover {
 
 export function probeLayout(): ReplicationLayout {
     return replicationLayoutOf(replicationRegistry());
+}
+
+export function probeInputCommandHash(): number {
+    return inputCommandLayoutOf(replicationRegistry(), undefined).hash;
 }
 
 export function serverGhostsOf(rig: ReplicationRig): ServerGhosts {

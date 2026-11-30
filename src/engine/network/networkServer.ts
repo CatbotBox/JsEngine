@@ -1,7 +1,13 @@
 import {Resource} from "../core/resource";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
+import type {InputMap} from "../input/inputMap";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import {ConnectionInputCommands} from "./connectionInputCommands";
+import {InputCommandReader} from "./inputCommandCodec";
+import {InputCommandLayoutCache} from "./inputCommandLayout";
+import type {InputCommandLayout} from "./inputCommandLayout";
+import {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkConnection} from "./networkConnection";
 import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
@@ -20,6 +26,7 @@ export interface NetworkServerConnection {
     readonly id: number;
     readonly link: NetworkLink;
     readonly entity: Entity;
+    readonly inputs: ConnectionInputCommands;
 }
 
 const FIRST_CONNECTION_ID = 1;
@@ -28,7 +35,9 @@ const UNSET_CLOCK_MS = 0;
 const HASH_RADIX = 16;
 const HASH_DIGITS = 8;
 const NO_REGISTRY = undefined;
+const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
+const NO_INPUTS = 0;
 
 function unsetClock(): number {
     return UNSET_CLOCK_MS;
@@ -53,11 +62,21 @@ export class NetworkServer extends Resource {
     private readonly codec = new NetworkMessageCodec();
     private readonly layouts = new ReplicationLayoutCache();
     private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
+    private readonly inputLayouts = new InputCommandLayoutCache();
+    private inputLayout: InputCommandLayout = this.inputLayouts.layoutFor(NO_REGISTRY, NO_INPUT_MAP);
+    private readonly inputReader = new InputCommandReader();
+    private readonly connectionsById = new Map<number, NetworkServerConnection>();
     private retiredSentBytes = NO_BYTES;
     private retiredReceivedBytes = NO_BYTES;
+    private retiredLateInputCount = NO_INPUTS;
+    private retiredEarlyInputCount = NO_INPUTS;
 
     public get replicationLayout(): ReplicationLayout {
         return this.layout;
+    }
+
+    public get inputCommandLayout(): InputCommandLayout {
+        return this.inputLayout;
     }
 
     public get sentPayloadBytes(): number {
@@ -97,6 +116,33 @@ export class NetworkServer extends Resource {
         return this.joined;
     }
 
+    public connectionWithId(id: number): NetworkServerConnection | undefined {
+        return this.connectionsById.get(id);
+    }
+
+    public get lateInputCount(): number {
+        let total = this.retiredLateInputCount;
+        for (let i = 0; i < this.joined.length; i++) total += this.joined[i].inputs.lateInputCount;
+        return total;
+    }
+
+    public get earlyInputCount(): number {
+        let total = this.retiredEarlyInputCount;
+        for (let i = 0; i < this.joined.length; i++) total += this.joined[i].inputs.earlyInputCount;
+        return total;
+    }
+
+    public get meanInputMarginTicks(): number {
+        let total = 0, measured = 0;
+        for (let i = 0; i < this.joined.length; i++) {
+            const marginTicks = this.joined[i].inputs.smoothedMarginTicks;
+            if (Number.isNaN(marginTicks)) continue;
+            total += marginTicks;
+            measured++;
+        }
+        return measured === 0 ? Number.NaN : total / measured;
+    }
+
     public get isListening(): boolean {
         return this.listener !== undefined;
     }
@@ -118,17 +164,28 @@ export class NetworkServer extends Resource {
         listener?.close();
     }
 
-    public update(commands: EntityCommandBuffer, activeScenePath: string, registry: ComponentSchemaRegistry | undefined, settings: NetworkSettings | undefined): void {
+    public update(
+        commands: EntityCommandBuffer,
+        activeScenePath: string,
+        registry: ComponentSchemaRegistry | undefined,
+        settings: NetworkSettings | undefined,
+        inputMap: InputMap | undefined,
+        tick: number,
+    ): void {
         this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
+        this.inputLayout = this.inputLayouts.layoutFor(registry, inputMap);
         this.announceScene(activeScenePath);
         this.updatePending(commands, activeScenePath);
-        this.updateJoined(commands);
+        this.updateJoined(commands, tick);
     }
 
     public updateStats(stats: NetworkStats): void {
         stats.roundTripMs = this.meanRoundTripMs;
         stats.connectionCount = this.joined.length;
         stats.recordTraffic(this.nowMs(), this.sentPayloadBytes, this.receivedPayloadBytes);
+        stats.inputMarginTicks = this.meanInputMarginTicks;
+        stats.lateInputCount = this.lateInputCount;
+        stats.earlyInputCount = this.earlyInputCount;
     }
 
     private accept(connection: NetworkTransportConnection): NetworkTransportHandlers {
@@ -188,9 +245,15 @@ export class NetworkServer extends Resource {
             return true;
         }
         const hash = this.layout.hash;
-        if (message.replicationHash === hash) return false;
-        this.reject(link, NetworkRejectReason.ReplicationMismatch,
-            `the client's replicated schemas hash to ${replicationHashText(message.replicationHash)}, this server's to ${replicationHashText(hash)}; both sides must register the same replicated components and fields`);
+        if (message.replicationHash !== hash) {
+            this.reject(link, NetworkRejectReason.ReplicationMismatch,
+                `the client's replicated schemas hash to ${replicationHashText(message.replicationHash)}, this server's to ${replicationHashText(hash)}; both sides must register the same replicated components and fields`);
+            return true;
+        }
+        const inputHash = this.inputLayout.hash;
+        if (message.inputCommandHash === inputHash) return false;
+        this.reject(link, NetworkRejectReason.InputCommandMismatch,
+            `the client's input commands hash to ${replicationHashText(message.inputCommandHash)}, this server's to ${replicationHashText(inputHash)}; both sides must register the same input-command components and load the same InputMap actions`);
         return true;
     }
 
@@ -203,30 +266,49 @@ export class NetworkServer extends Resource {
         const id = this.nextConnectionId++;
         link.send(this.codec.encode({kind: NetworkMessageKind.Welcome, connectionId: id, scenePath: activeScenePath}));
         const entity = commands.createEntity(connectionEntityName(id), [new NetworkConnection(id)]);
-        this.joined.push({id, link, entity});
+        const connection: NetworkServerConnection = {id, link, entity, inputs: new ConnectionInputCommands()};
+        this.joined.push(connection);
+        this.connectionsById.set(id, connection);
     }
 
-    private updateJoined(commands: EntityCommandBuffer): void {
+    private updateJoined(commands: EntityCommandBuffer, tick: number): void {
         const joined = this.joined;
         let kept = 0;
         for (let i = 0; i < joined.length; i++) {
             const connection = joined[i];
             const link = connection.link;
             link.update();
-            this.receiveFromJoined(link);
+            this.receiveFromJoined(connection, tick);
             if (link.state !== NetworkLinkState.Closed) {
                 joined[kept++] = connection;
                 continue;
             }
             this.retire(link);
+            this.retiredLateInputCount += connection.inputs.lateInputCount;
+            this.retiredEarlyInputCount += connection.inputs.earlyInputCount;
+            this.connectionsById.delete(connection.id);
             commands.destroyEntity(connection.entity);
         }
         joined.length = kept;
     }
 
-    private receiveFromJoined(link: NetworkLink): void {
+    private receiveFromJoined(connection: NetworkServerConnection, tick: number): void {
+        const link = connection.link;
         for (let payload = link.receive(); payload !== undefined && link.state === NetworkLinkState.Open; payload = link.receive()) {
-            if (decodedOrClosed(this.codec, link, payload) === undefined) return;
+            const message = decodedOrClosed(this.codec, link, payload);
+            if (message === undefined) return;
+            if (message.kind === NetworkMessageKind.InputCommands && !this.receivedInputCommands(connection, message.payload, tick)) return;
+        }
+    }
+
+    private receivedInputCommands(connection: NetworkServerConnection, body: Uint8Array, tick: number): boolean {
+        try {
+            connection.inputs.receive(body, tick, this.inputReader, this.inputLayout);
+            return true;
+        } catch (error) {
+            if (!(error instanceof MalformedNetworkMessageError)) throw error;
+            connection.link.closeWith(NetworkCloseReason.MalformedMessage, error.message);
+            return false;
         }
     }
 }
