@@ -1,0 +1,40 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "explosion",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/explosion.spriteanim.json"
+          },
+          "clip": "burst",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Lifetime": {
+          "durationMs": 240,
+          "remainingMs": 240
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

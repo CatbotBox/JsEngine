@@ -1,5 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
 import {commandEntry, menuItemsOf} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import {CommandRegistry, keyChordOf} from "./commandRegistry";
@@ -179,6 +180,7 @@ function fakeEditor(closeProject?: () => void): FakeEditor {
             duplicate: (paths: readonly string[]) => calls.push(`duplicate ${paths.join(",")}`),
             remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
             open: (path: string) => calls.push(`open ${path}`),
+            importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
         },
         dataAssets: {hasFocus: () => false, dirty: false},
     } as unknown as EditorCommandViews;
@@ -581,6 +583,23 @@ describe("editor context menus", () => {
         editor.workspace.openExternally = true;
         action(items(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in Editor").run();
         expect(editor.calls).toEqual(["open game.ts"]);
+    });
+
+    test("a .json file of no other kind offers Import Aseprite Animation, which the palette runs on the Project selection", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const json = items(projectItemMenu(editor.commands, {path: "art/hero.json", kind: "other"}));
+        expect(labels(json)).toEqual(["Open in Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        action(json, "Import Aseprite Animation").run();
+        expect(labels(items(projectItemMenu(editor.commands, {path: "art/hero.spriteanim.json", kind: "spriteAnimation"}))).includes("Import Aseprite Animation")).toBe(false);
+        expect(labels(items(projectItemMenu(editor.commands, {path: "notes.txt", kind: "other"}))).includes("Import Aseprite Animation")).toBe(false);
+        const command = editor.commands.assets.importAseprite;
+        expect(command.stateAlone().reason).toBe(NOTHING_SELECTED_IN_PROJECT_REASON);
+        editor.workspace.projectSelection = ["art/hero.png"];
+        expect(command.stateAlone().reason).toBe(NOT_IMPORTABLE_AS_ASEPRITE_REASON);
+        editor.workspace.projectSelection = ["art/hero.png", "art/walk.json"];
+        expect(command.runAlone()).toBe(true);
+        expect(editor.calls).toEqual(["importAsepriteAnimation art/hero.json", "importAsepriteAnimation art/walk.json"]);
     });
 
     test("project item menus act on the whole selection when the clicked item is in it, else on the clicked item", () => {

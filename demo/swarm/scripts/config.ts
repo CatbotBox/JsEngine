@@ -55,6 +55,10 @@ export class SparkConfig {
     public shipDestroyedReachUnits = 0;
 }
 
+export class ExplosionConfig {
+    public prefab: PrefabAsset | undefined = undefined;
+}
+
 export class EnemySpawn {
     public prefab: PrefabAsset | undefined = undefined;
     public spawnShare = new WaveCurve();
@@ -129,6 +133,7 @@ export class SwarmConfig extends Resource {
     public weapon = new WeaponConfig();
     public bomb = new BombConfig();
     public sparks = new SparkConfig();
+    public explosion = new ExplosionConfig();
     public waves = new WaveConfig();
     public hud = new SwarmHudConfig();
     public menu = new SettingsMenuConfig();

@@ -39,6 +39,8 @@ import {HemisphereLight} from "../rendering/3d/lighting/hemisphereLight";
 import {Lifetime} from "../motion/lifetime";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
+import {SpriteAnimator} from "../animation/spriteAnimator";
+import {TextSpriteAnimator} from "../animation/textSpriteAnimator";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {CapsuleCollider} from "../physics/capsuleCollider";
@@ -203,8 +205,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     spin.xRadiansPerSecond = 0.5;
     spin.yRadiansPerSecond = -1;
     spin.zRadiansPerSecond = 2;
+    const animator = new SpriteAnimator(undefined, "glow");
+    animator.speed = -0.5;
+    animator.playing = false;
+    animator.timeMs = 40;
     const moon = em.createEntity("moon", [
-        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin,
+        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin, animator,
     ]);
 
     const text = new TextSprite();
@@ -212,7 +218,11 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
+    const textAnimator = new TextSpriteAnimator(undefined, "wave");
+    textAnimator.speed = 2;
+    textAnimator.playing = false;
+    textAnimator.timeMs = 75;
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"]), textAnimator]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));

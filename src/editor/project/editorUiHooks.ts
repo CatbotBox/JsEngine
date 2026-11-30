@@ -51,6 +51,11 @@ export const SCENE_VIEWS_HOOK = "data-scene-views";
 export const SCENE_VIEWS_SEPARATOR = " ";
 export const SCENE_INFO_SOURCE_HOOK = "data-scene-info-source";
 export const SCENE_BOUNDS_HOOK = "data-scene-bounds";
+export const ANIMATION_PREVIEW_HOOK = "data-animation-preview";
+export const ANIMATION_CLIP_HOOK = "data-animation-clip";
+export const ANIMATION_FRAME_HOOK = "data-animation-frame";
+export const ANIMATION_PLAYBACK_HOOK = "data-animation-playback";
+export const ANIMATION_CLIP_CHOICE_HOOK = "data-animation-clip-choice";
 
 export type EditorMenuId = "file" | "edit" | "assets" | "entity" | "window" | "help";
 export type DropdownId = "snapSteps" | "gameTarget" | "gameViewAspect";
