@@ -9,8 +9,8 @@ import {nodePlatform} from "../src/hosts/terminal";
 import {SWARM_PROJECT} from "../tests/support/demoProjects";
 import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
-import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/components";
-import {SwarmPhase, SwarmState} from "../demo/swarm/resources";
+import {Bullet, Enemy, Ship, Spark} from "../demo/swarm/scripts/components";
+import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
 import {formatMs, median} from "./_harness";
 
 const SEED = 20261113;
