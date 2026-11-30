@@ -59,6 +59,10 @@ export abstract class System extends WorldSource {
         this._ownedQueries.push(query);
     }
 
+    public get ownedQueries(): readonly EntityQuery[] {
+        return this._ownedQueries;
+    }
+
     private disposeOwnedQueries(): void {
         const queries = this._ownedQueries;
         for (let i = 0; i < queries.length; i++) queries[i].dispose();

@@ -31,6 +31,14 @@ export class GameplaySystemGate {
         return live;
     }
 
+    public holds(system: System): boolean {
+        return this.enabledBeforeSuspend.has(system);
+    }
+
+    public enabledBeforeHold(system: System): boolean {
+        return this.enabledBeforeSuspend.get(system) ?? system.enabled;
+    }
+
     public suspend(): void {
         for (const system of this.gameplaySystems()) this.hold(system);
     }

@@ -31,6 +31,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     serializeEntities: "ends",
     instantiateEntities: "rejects",
     getPrefabOverrides: "keeps",
+    getEntitySystems: "keeps",
     revertPrefabInstance: "rejects",
     applyPrefabInstance: "rejects",
     updatePrefabInstances: "ends",

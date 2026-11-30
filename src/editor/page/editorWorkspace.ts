@@ -30,7 +30,7 @@ import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
 import {EditorClientClosedError} from "./editorClient";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
-import {EditorRefresh} from "./editorRefresh";
+import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
 import type {Vector3} from "./editorCameraMath";
 import type {EditorTool} from "./editorTools";
@@ -189,7 +189,8 @@ export class EditorWorkspace implements UndoContext {
     public assetTypes = new Map<string, EditorAssetTypeDescription>();
     public entities: readonly EditorEntitySummary[] = [];
     public selection: readonly Entity[] = [];
-    public selectionDetails: SelectionDetails = {details: [], overrides: undefined, overridesRoot: undefined};
+    public selectionDetails: SelectionDetails = EMPTY_SELECTION_DETAILS;
+    public entitySystemsShown = false;
     public drag: DragPayload | undefined;
     public entityClipboard: string | undefined;
     public componentClipboard: ComponentValuesClipboard | undefined;
@@ -226,6 +227,7 @@ export class EditorWorkspace implements UndoContext {
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,
+            wantsEntitySystems: () => this.entitySystemsShown,
             instanceRootOf: entity => prefabInstanceRootOf(entity, candidate => this.summaries.get(candidate)),
             showListing: listing => this.showListing(listing),
             showSelectionDetails: details => {
@@ -378,7 +380,7 @@ export class EditorWorkspace implements UndoContext {
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
         this.sendSelection();
-        this.selectionDetails = {details: [], overrides: undefined, overridesRoot: undefined};
+        this.selectionDetails = EMPTY_SELECTION_DETAILS;
         this.worldStoppedError = null;
         this.emit("selection");
         this.emit("state");
@@ -413,6 +415,12 @@ export class EditorWorkspace implements UndoContext {
         if (unique.length > 0) this.inspectFile(undefined);
         this.emit("selection");
         this.refresh.selectionChanged();
+    }
+
+    public showEntitySystems(shown: boolean): void {
+        if (shown === this.entitySystemsShown) return;
+        this.entitySystemsShown = shown;
+        if (shown) this.refresh.selectionChanged();
     }
 
     public inspectFile(entry: ProjectEntry | undefined): void {

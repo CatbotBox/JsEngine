@@ -177,7 +177,7 @@ export function componentTypeName(registry: ComponentSchemaRegistry, type: AnyCT
     return registry.byType(type)?.name ?? type.ctor.name;
 }
 
-function orderedComponentTypes(registry: ComponentSchemaRegistry, types: readonly AnyCT[]): AnyCT[] {
+export function orderedComponentTypes(registry: ComponentSchemaRegistry, types: readonly AnyCT[]): AnyCT[] {
     const registryOrder = (type: AnyCT) => registry.indexOf(registry.byType(type)!);
     const registered = types.filter(type => registry.byType(type) !== undefined).sort((a, b) => registryOrder(a) - registryOrder(b));
     const unregistered = types.filter(type => registry.byType(type) === undefined).sort((a, b) => a.ctor.name.localeCompare(b.ctor.name));

@@ -981,6 +981,77 @@ button.primary {
     color: var(--muted);
 }
 
+.entity-systems {
+    border-top: 1px solid var(--border);
+}
+
+.entity-system {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.entity-system:last-child {
+    border-bottom: 0;
+}
+
+.entity-system-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.entity-system-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entity-system.inactive .entity-system-name {
+    color: var(--muted);
+}
+
+.entity-system-state,
+.entity-system-group,
+.entity-system-note {
+    color: var(--muted);
+    font-size: 0.78em;
+}
+
+.entity-system.running .entity-system-state {
+    color: #6fd08c;
+}
+
+.entity-system-access {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.2rem;
+}
+
+.entity-system-component {
+    padding: 0 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.78em;
+    color: var(--muted);
+}
+
+.entity-system-component.read {
+    color: var(--text);
+}
+
+.entity-system-component.write {
+    border-color: var(--warning);
+    color: var(--warning);
+}
+
+.entity-system-component.optional {
+    border-style: dashed;
+}
+
 .field-row {
     display: grid;
     grid-template-columns: 6.5rem minmax(0, 1fr);
