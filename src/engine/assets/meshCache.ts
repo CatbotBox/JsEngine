@@ -1,12 +1,13 @@
 import type {Mesh} from "../rendering/3d/mesh";
 import type {FileSource} from "../platform";
-import {normalizePath} from "../platform/paths";
 
 export const MESH_CACHE_FORMAT_VERSION = 4;
 export const MESH_CACHE_EXTENSION = ".meshcache";
 export const MESH_CACHE_FOLDER = ".jsengine/cache/meshes";
 
 const PATH_SEPARATOR = "/";
+const ANY_PATH_SEPARATOR = /[\\/]/;
+const CURRENT_SEGMENT = ".";
 const PARENT_SEGMENT = "..";
 const DRIVE_LETTER = /^([a-zA-Z]):/;
 const DRIVE_COLON = ":";
@@ -52,17 +53,21 @@ interface CacheHeader extends GeometryHeader {
 }
 
 export function meshCachePathFor(objPath: string): string {
-    return `${MESH_CACHE_FOLDER}${PATH_SEPARATOR}${cacheRelativePathOf(normalizePath(objPath))}${MESH_CACHE_EXTENSION}`;
+    return `${MESH_CACHE_FOLDER}${PATH_SEPARATOR}${cacheRelativePathOf(objPath)}${MESH_CACHE_EXTENSION}`;
 }
 
 function cacheRelativePathOf(objPath: string): string {
     const driveLetter = DRIVE_LETTER.exec(objPath)?.[1];
     const withoutDrive = driveLetter === undefined ? objPath : objPath.slice(driveLetter.length + DRIVE_COLON.length);
-    const absolute = withoutDrive.startsWith(PATH_SEPARATOR);
-    const segments = withoutDrive.split(PATH_SEPARATOR).filter(segment => segment.length > 0);
+    const absolute = ANY_PATH_SEPARATOR.test(withoutDrive.charAt(0));
+    const inside: string[] = [];
     let parentCount = 0;
-    while (segments[parentCount] === PARENT_SEGMENT) parentCount++;
-    const inside = segments.slice(parentCount);
+    for (const segment of withoutDrive.split(ANY_PATH_SEPARATOR)) {
+        if (segment.length === 0 || segment === CURRENT_SEGMENT) continue;
+        if (segment !== PARENT_SEGMENT) inside.push(segment);
+        else if (inside.length > 0) inside.pop();
+        else if (!absolute) parentCount++;
+    }
     const markers: string[] = [];
     if (driveLetter !== undefined) markers.push(DRIVE_MARKER + driveLetter);
     if (absolute) markers.push(ROOT_MARKER);
