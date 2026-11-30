@@ -16,7 +16,7 @@ export const UNREADABLE_DATA_FILE_WARNING = "could not be read for its type name
 export interface ProjectSchemaSummary {
     readonly typeNames: readonly string[];
     readonly assetKinds: readonly string[];
-    readonly hasOwnSchemaClasses: boolean;
+    readonly mayNameAnyAssetKind: boolean;
 }
 
 export interface ProjectReachability {
@@ -119,7 +119,7 @@ class ReachabilityAnalysis {
         const codeNames: ReadonlySet<string> = this.codeNames();
         for (const name of codeNames) this.addCodeName(name);
         for (const kind of this.summary.assetKinds) this.names.add(kind);
-        if (this.summary.hasOwnSchemaClasses) this.addEveryEngineAssetKind();
+        if (this.summary.mayNameAnyAssetKind) this.addEveryEngineAssetKind();
         this.closeOverAssetKinds();
         const names: ReadonlySet<string> = this.names;
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
