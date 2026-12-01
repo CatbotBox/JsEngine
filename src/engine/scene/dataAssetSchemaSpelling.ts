@@ -1,16 +1,13 @@
 import {dataAssetLabel} from "./dataAssetDocument";
 import {SCHEMA_FIELD_KINDS} from "./dataAssetSchemaTypes";
 import type {DataAssetSchemaOptions, SchemaEnumType, SchemaField, SchemaFieldKind, SchemaNamedType, SchemaStructType, SchemaType} from "./dataAssetSchemaTypes";
-import type {EnumMember} from "./fieldSchema";
+import {parseEnumMembers, SCHEMA_IDENTIFIER} from "./dataAssetSchemaEnums";
 import {describeJson, isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
 const NULLABLE_SUFFIX = "?";
 const ASSET_SPELLING = /^asset<([^<>]*)>$/;
 const ENUM_SPELLING = /^enum<([^<>]*)>$/;
-const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const MEMBER_SEPARATOR = "|";
-const MEMBER_VALUE_SEPARATOR = "=";
 const LIST_ELEMENT_COUNT = 1;
 const FIELD_KINDS: ReadonlySet<string> = new Set(SCHEMA_FIELD_KINDS);
 const NULLABLE_KINDS: ReadonlySet<string> = new Set(["number", "integer", "string", "asset", "struct"]);
@@ -71,28 +68,20 @@ export class SchemaSpellingReader {
         }
         const enumSpelling = ENUM_SPELLING.exec(text);
         if (enumSpelling !== null) return this.enumOf(enumSpelling[1], keyPath, undefined);
-        if (!IDENTIFIER.test(text)) throw this.error(keyPath, `"${text}" is not a type spelling`);
+        if (!SCHEMA_IDENTIFIER.test(text)) throw this.error(keyPath, `"${text}" is not a type spelling`);
         if (this.rawTypes[text] === undefined) throw this.error(keyPath, `"${text}" is not a field kind and names no entry in types`);
         return this.named(text, keyPath);
     }
 
     private enumOf(spelledMembers: string, keyPath: string, typeName: string | undefined): SchemaEnumType {
-        const members: EnumMember[] = spelledMembers.split(MEMBER_SEPARATOR).map(spelled => {
-            const separatorAt = spelled.indexOf(MEMBER_VALUE_SEPARATOR);
-            const name = separatorAt < 0 ? spelled : spelled.slice(0, separatorAt);
-            const value = separatorAt < 0 ? spelled : spelled.slice(separatorAt + MEMBER_VALUE_SEPARATOR.length);
-            if (!IDENTIFIER.test(name) || value.length === 0) throw this.error(keyPath, `"${spelled}" is not an enum member; write Name=value or name`);
-            return {name, value};
-        });
-        const repeated = members.find((member, index) => members.findIndex(other => other.name === member.name || other.value === member.value) !== index);
-        if (repeated !== undefined) throw this.error(keyPath, `enum member "${repeated.name}" repeats a name or value`);
+        const members = parseEnumMembers(spelledMembers, problem => this.error(keyPath, problem));
         return {kind: "enum", members, ...(typeName === undefined ? {} : {typeName})};
     }
 
     private named(name: string, keyPath: string): SchemaNamedType {
         const known = this.resolved.get(name);
         if (known !== undefined) return known;
-        if (!IDENTIFIER.test(name) || FIELD_KINDS.has(name)) throw this.error(`types.${name}`, "a types name is an identifier other than a field kind");
+        if (!SCHEMA_IDENTIFIER.test(name) || FIELD_KINDS.has(name)) throw this.error(`types.${name}`, "a types name is an identifier other than a field kind");
         if (this.resolving.has(name)) throw this.error(keyPath, `"${name}" refers to itself`);
         this.resolving.add(name);
         const resolved = this.namedDefinition(name, this.rawTypes[name]);

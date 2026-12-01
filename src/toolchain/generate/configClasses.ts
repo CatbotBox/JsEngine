@@ -2,7 +2,8 @@ import {GENERATED_CONFIG_FILE} from "../projectLayout";
 import {projectConfigAssets} from "./configAssets";
 import {ConfigDeclarations} from "./configDeclarations";
 import type {ConfigClass, ConfigEnum} from "./configDeclarations";
-import {ConfigTypes, propertyKey, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configTypes";
+import {ConfigImports, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configImports";
+import {ConfigTypes, propertyKey} from "./configTypes";
 import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {GENERATED_INDENT, generatedText, importLines} from "./generatedModule";
@@ -29,15 +30,16 @@ function classLines(declaration: ConfigClass, heritage: string, types: ConfigTyp
 }
 
 function configSource(sources: ProjectSources, declarations: ConfigDeclarations): string {
-    const types = new ConfigTypes(declarations);
+    const imports = new ConfigImports();
+    const types = new ConfigTypes(declarations, imports);
     const body = [
         ...declarations.enums.flatMap(enumLines),
         ...declarations.structs.flatMap(declaration => classLines(declaration, "", types)),
-        ...declarations.resources.flatMap(declaration => classLines(declaration, ` extends ${types.use(RESOURCE_CLASS)}`, types)),
+        ...declarations.resources.flatMap(declaration => classLines(declaration, ` extends ${imports.use(RESOURCE_CLASS)}`, types)),
     ];
     return generatedText([
         CONFIG_GENERATED_HEADER,
-        ...importLines(sources, GENERATED_CONFIG_FILE, types.moduleImports(sources)),
+        ...importLines(sources, GENERATED_CONFIG_FILE, imports.moduleImports(sources)),
         "",
         ...body.slice(0, -1),
     ]);
