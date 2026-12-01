@@ -4,6 +4,7 @@ import type {DocumentMigrations} from "./documentMigrations";
 export const SCENE_DOCUMENT_FORMAT = "jsengine-scene";
 export const SCENE_DOCUMENT_VERSION = 3;
 export const FIRST_SCENE_ENTITY_ID = 1;
+export const COMPONENTS_MOVED_TO_RESOURCES: readonly string[] = [];
 
 const MAX_DESCRIBED_LENGTH = 60;
 const SCENE_TEXT_INDENT_SPACES = 2;
@@ -16,6 +17,9 @@ const SPRITE_PATTERN_ROWS_KEY = "rows";
 const SPRITE_PATTERN_PALETTE_KEY = "palette";
 const OVERRIDE_PATH_SEPARATOR = "/";
 const OVERRIDE_FIELD_SEPARATOR = ".";
+const PARENT_TYPE_NAME = "Parent";
+const PARENT_ENTITY_KEY = "entity";
+const COMPONENTS_OF_AN_EMPTY_ENTITY = ["LocalToWorld", "SceneInstance"];
 const FIRST_SCENE_DOCUMENT_VERSION = 1;
 const LAST_SPRITE_PATTERN_COMPONENT_VERSION = 2;
 
@@ -177,6 +181,66 @@ function documentError(label: string, path: string, expectation: string, actual:
     return new Error(`${label}: ${path} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
+function describeEntityJson(entity: SceneJsonObject, index: number): string {
+    if (typeof entity.name === "string" && entity.name.length > 0) return `entity "${entity.name}"`;
+    if (typeof entity.id === "number") return `entity ${entity.id}`;
+    return `entities[${index}]`;
+}
+
+function parentIdsOf(entities: readonly SceneJsonValue[]): Set<SceneJsonValue> {
+    const parentIds = new Set<SceneJsonValue>();
+    for (const entity of entities) {
+        if (!isSceneJsonObject(entity) || !isSceneJsonObject(entity.components)) continue;
+        const parent = entity.components[PARENT_TYPE_NAME];
+        if (isSceneJsonObject(parent) && parent[PARENT_ENTITY_KEY] !== undefined) parentIds.add(parent[PARENT_ENTITY_KEY]);
+    }
+    return parentIds;
+}
+
+function isEmptyEntity(components: SceneJsonObject): boolean {
+    return Object.keys(components).every(typeName => COMPONENTS_OF_AN_EMPTY_ENTITY.includes(typeName));
+}
+
+function withComponentsMovedToResources(document: SceneJsonObject, movedTypeNames: readonly string[], label: string): SceneJsonObject {
+    const entities = document.entities;
+    const existingResources = document.resources ?? {};
+    if (movedTypeNames.length === 0 || !Array.isArray(entities) || !isSceneJsonObject(existingResources)) return document;
+    const parentIds = parentIdsOf(entities);
+    const resources: SceneJsonObject = {...existingResources};
+    const sourceByTypeName = new Map<string, string>();
+    const keptEntities: SceneJsonValue[] = [];
+    entities.forEach((entity, index) => {
+        if (!isSceneJsonObject(entity) || !isSceneJsonObject(entity.components)) {
+            keptEntities.push(entity);
+            return;
+        }
+        const components = entity.components;
+        const movedHere = movedTypeNames.filter(typeName => Object.hasOwn(components, typeName));
+        if (movedHere.length === 0) {
+            keptEntities.push(entity);
+            return;
+        }
+        const source = describeEntityJson(entity, index);
+        for (const typeName of movedHere) {
+            const previousSource = sourceByTypeName.get(typeName);
+            if (previousSource !== undefined) {
+                throw new Error(`${label}: ${typeName} is now a resource, so only one entity may have it, but ${previousSource} and ${source} both do`);
+            }
+            if (Object.hasOwn(resources, typeName)) {
+                throw new Error(`${label}: ${typeName} is now a resource, but resources already has ${typeName} and ${source} has it as a component`);
+            }
+            resources[typeName] = components[typeName];
+            sourceByTypeName.set(typeName, source);
+        }
+        const remaining: SceneJsonObject = {};
+        for (const typeName of Object.keys(components)) if (!movedHere.includes(typeName)) remaining[typeName] = components[typeName];
+        if (isEmptyEntity(remaining) && !parentIds.has(entity.id)) return;
+        keptEntities.push({...entity, components: remaining});
+    });
+    if (sourceByTypeName.size === 0) return document;
+    return {...document, entities: keptEntities, resources};
+}
+
 function parseEntityRecord(value: unknown, path: string, label: string): SceneEntityRecord {
     if (!isSceneJsonObject(value)) throw documentError(label, path, "an object", value);
     const id = value.id;
@@ -206,14 +270,15 @@ function parseFieldValueGroups(groups: SceneJsonValue, path: string, label: stri
     return parsed;
 }
 
-export function migrateSceneJson(source: unknown, documentPath?: string): SceneJsonObject {
+export function migrateSceneJson(source: unknown, documentPath?: string, movedComponentTypeNames: readonly string[] = COMPONENTS_MOVED_TO_RESOURCES): SceneJsonObject {
     const label = documentLabel(documentPath);
     const value = typeof source === "string" ? JSON.parse(source) as unknown : source;
     if (!isSceneJsonObject(value)) throw documentError(label, "the document", "an object", value);
     if (value.format !== SCENE_DOCUMENT_FORMAT) throw documentError(label, "format", JSON.stringify(SCENE_DOCUMENT_FORMAT), value.format);
     const version = value.version;
     if (typeof version !== "number" || !Number.isSafeInteger(version)) throw documentError(label, "version", "a whole number", version);
-    return migrateDocumentJson(value, version, SCENE_DOCUMENT_MIGRATIONS, label);
+    const migrated = migrateDocumentJson(value, version, SCENE_DOCUMENT_MIGRATIONS, label);
+    return withComponentsMovedToResources(migrated, movedComponentTypeNames, label);
 }
 
 export function parseSceneDocument(source: unknown, documentPath?: string): SceneDocument {

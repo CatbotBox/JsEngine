@@ -6,6 +6,7 @@ import {UNPARENT_TARGET} from "../../../engine/ui/tree/hierarchyDrop";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
 import type {EditorSession} from "../../page/editorSession";
 import {EditorWorkspace} from "../../page/editorWorkspace";
+import {memoryWorkspaceServices} from "../../page/editorWorkspaceTestHarness";
 import {parentFolderOf} from "../../page/projectFiles";
 import {HOLDS_NO_ENTITIES} from "../../page/undoStack";
 import {ask, byName, disposeEditorWorlds, editorWorld} from "./editorServiceTestHarness";
@@ -103,12 +104,6 @@ class MemoryProjectFiles implements ProjectFileSystem {
     }
 }
 
-function pageDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
-    return {defaultView: {localStorage}, addEventListener: () => undefined, removeEventListener: () => undefined} as unknown as Document;
-}
-
 interface Page {
     readonly harnessed: Harnessed;
     readonly files: MemoryProjectFiles;
@@ -136,7 +131,7 @@ function editorPage(startScene: string | null = LEVEL_PATH): Page {
         files,
         project: {name: PROJECT_NAME, startScene},
     };
-    const workspace = new EditorWorkspace(session, pageDocument());
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     pages.push(workspace);
     return {harnessed, files, workspace};
 }

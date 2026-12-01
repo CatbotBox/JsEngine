@@ -1,7 +1,8 @@
 import {AUDIO_CLIP_PANE_HOOK, AUDIO_PRELOAD_HOOK} from "../project/editorUiHooks";
 import {createAudioPreviewButton} from "./audioPreviewButton";
 import {clipPreloads} from "./audioClipSettings";
-import {createElement, errorText} from "./dom";
+import {createElement} from "./dom";
+import {errorText} from "./errorText";
 import type {EditorWorkspace} from "./editorWorkspace";
 
 const PANE_CLASS = "audio-clip-pane";

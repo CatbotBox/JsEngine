@@ -29,6 +29,7 @@ const MISNAMED_TEXT_ANIMATION_PATH = "anim/other.textanim.json";
 const FRAME_SIZE = 8;
 const FRAME_MS = 100;
 const CURVE_PATH = "curves/hop.curve.json";
+const GPU_MESH_PASS_SETTINGS = "GpuMeshPassSettings";
 const MISNAMED_CURVE_PATH = "curves/other.curve.json";
 
 let root = "";
@@ -55,9 +56,9 @@ function readProjectFile(path: string): string {
     return readFileSync(join(root, path), "utf8");
 }
 
-async function failureOf(args: readonly string[]): Promise<CliError> {
+async function failureOf(args: readonly string[], movedComponentTypeNames: readonly string[] = []): Promise<CliError> {
     try {
-        await migrateCommand(args);
+        await migrateCommand(args, movedComponentTypeNames);
     } catch (error) {
         if (error instanceof CliError) return error;
         throw error;
@@ -67,7 +68,21 @@ async function failureOf(args: readonly string[]): Promise<CliError> {
 
 const OLD_SCENE_TEXT = formatted(sceneJson(OLD_SCENE_VERSION, "evictUnusedMeshAfterFrames"), CRLF, "");
 const MIGRATED_SCENE_TEXT = formatted(sceneJson(SCENE_DOCUMENT_VERSION, "evictUnusedAfterFrames"), CRLF, "");
-const CURRENT_PREFAB_TEXT = formatted({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []}, LF, LF);
+const MOVED_TYPE_NAMES = [GPU_MESH_PASS_SETTINGS];
+const MOVED_FIELDS = {evictUnusedAfterFrames: EVICT_AFTER_FRAMES, sampleCount: "single"};
+const MOVED_SCENE_TEXT = formatted({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [], resources: {[GPU_MESH_PASS_SETTINGS]: MOVED_FIELDS}}, CRLF, "");
+const SETTINGS_PREFAB_TEXT = formatted({
+    format: SCENE_DOCUMENT_FORMAT,
+    version: SCENE_DOCUMENT_VERSION,
+    entities: [{id: 1, name: "ship", enabled: true, components: {LocalPosition: {}, [GPU_MESH_PASS_SETTINGS]: MOVED_FIELDS}}],
+}, LF, LF);
+const MOVED_PREFAB_TEXT = formatted({
+    format: SCENE_DOCUMENT_FORMAT,
+    version: SCENE_DOCUMENT_VERSION,
+    entities: [{id: 1, name: "ship", enabled: true, components: {LocalPosition: {}}}],
+    resources: {[GPU_MESH_PASS_SETTINGS]: MOVED_FIELDS},
+}, LF, LF);
+const CURRENT_PREFAB_TEXT =formatted({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []}, LF, LF);
 const ASSET_TEXT = formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", fields: {}}, LF, LF);
 const GENERATED_SCENE_TEXT = formatted(sceneJson(OLD_SCENE_VERSION, "evictUnusedMeshAfterFrames"), LF, "");
 const PATTERN_TEXT = formatted({format: SPRITE_PATTERN_FILE_FORMAT, version: SPRITE_PATTERN_FILE_VERSION, rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]}, LF, LF);
@@ -117,6 +132,20 @@ describe("jsengine migrate", () => {
         expect(readProjectFile(GENERATED_SCENE_PATH)).toBe(GENERATED_SCENE_TEXT);
         expect(readProjectFile(PATTERN_PATH)).toBe(PATTERN_TEXT);
         expect(await migrateCommand(["--project", root, "--check"])).toBe(EXIT_SUCCESS);
+    });
+
+    test("a current scene or prefab whose components moved to resources is rewritten without a version change", async () => {
+        writeProjectFile(SCENE_PATH, MIGRATED_SCENE_TEXT);
+        writeProjectFile(PREFAB_PATH, SETTINGS_PREFAB_TEXT);
+        expect(await migrateCommand(["--project", root], [])).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(PREFAB_PATH)).toBe(SETTINGS_PREFAB_TEXT);
+        const failure = await failureOf(["--project", root, "--check"], MOVED_TYPE_NAMES);
+        expect(failure.details.length).toBe(2);
+        expect(failure.details[0].endsWith(`${PREFAB_PATH} (version ${SCENE_DOCUMENT_VERSION}, components moved to resources)`)).toBe(true);
+        expect(await migrateCommand(["--project", root], MOVED_TYPE_NAMES)).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(SCENE_PATH)).toBe(MOVED_SCENE_TEXT);
+        expect(readProjectFile(PREFAB_PATH)).toBe(MOVED_PREFAB_TEXT);
+        expect(await migrateCommand(["--project", root, "--check"], MOVED_TYPE_NAMES)).toBe(EXIT_SUCCESS);
     });
 
     test("sprite pattern files are checked too, and one it cannot read fails the run naming the file", async () => {

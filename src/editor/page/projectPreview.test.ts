@@ -4,6 +4,7 @@ import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem
 import type {EditorClient} from "./editorClient";
 import type {EditorEventSource, EditorSession} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
+import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
 import {MESH_PREVIEW_CLASS_NAME, MESH_PREVIEW_SIZE_PX} from "./meshPreview";
 import {ProjectFilePreview} from "./projectPreview";
 import {EMPTY_MESH_REASON, MAX_MESH_THUMBNAIL_BYTES} from "./projectThumbnails";
@@ -46,10 +47,8 @@ interface FakeElement {
 }
 
 function fakeDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
     const document = {
-        defaultView: {localStorage},
+        defaultView: {},
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
         createElement: (tagName: string): FakeElement => {
@@ -123,7 +122,7 @@ function previewOf(contents: ReadonlyMap<string, Uint8Array>): {preview: Project
     const client = {request: () => new Promise(() => undefined), close: () => undefined} as unknown as EditorClient;
     const session: EditorSession = {client, events, files, project: {name: PROJECT_NAME, startScene: NO_START_SCENE}};
     const document = fakeDocument();
-    const workspace = new EditorWorkspace(session, document);
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     workspaces.push(workspace);
     const preview = new ProjectFilePreview(document, workspace);
     return {preview, element: preview.element as unknown as FakeElement, reads};

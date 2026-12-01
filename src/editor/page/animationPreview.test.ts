@@ -10,6 +10,7 @@ import {ANIMATION_PREVIEW_CLASS_NAME, ANIMATION_PLAYBACK_CLASS_NAME, FLIP_X_MARK
 import type {EditorClient} from "./editorClient";
 import type {EditorEventSource, EditorSession} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
+import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
 import {ProjectFilePreview} from "./projectPreview";
 
 const PROJECT_NAME = "Animation preview fixture";
@@ -88,15 +89,13 @@ interface FakeAnimationFrames {
 }
 
 function fakeDocument(frames: FakeAnimationFrames | undefined): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
     const requestAnimationFrame = (callback: (stampMs: number) => void): number => {
         if (frames === undefined) throw new Error("no animation frames in this fake");
         frames.pending.push(callback);
         return ++frames.requested;
     };
     const document = {
-        defaultView: frames === undefined ? {localStorage} : {localStorage, requestAnimationFrame},
+        defaultView: frames === undefined ? {} : {requestAnimationFrame},
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
         createElement: (tagName: string): FakeElement => {
@@ -179,7 +178,7 @@ function previewOf(contents: ReadonlyMap<string, string>, frames: FakeAnimationF
     const client = {request: () => new Promise(() => undefined), close: () => undefined} as unknown as EditorClient;
     const session: EditorSession = {client, events, files, project: {name: PROJECT_NAME, startScene: NO_START_SCENE}};
     const document = fakeDocument(frames);
-    const workspace = new EditorWorkspace(session, document);
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     workspaces.push(workspace);
     const preview = new ProjectFilePreview(document, workspace);
     return {preview, element: preview.element as unknown as FakeElement};

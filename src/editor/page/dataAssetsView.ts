@@ -15,7 +15,8 @@ import {
     withDraftField,
 } from "./dataAssetDrafts";
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
-import {createButton, createElement, errorText, isDomNode, isFocusWithin} from "./dom";
+import {createButton, createElement, isDomNode, isFocusWithin} from "./dom";
+import {errorText} from "./errorText";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";

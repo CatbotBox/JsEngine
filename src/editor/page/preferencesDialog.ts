@@ -1,6 +1,7 @@
 import {openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
-import {createButton, createElement, errorText} from "./dom";
+import {createButton, createElement} from "./dom";
+import {errorText} from "./errorText";
 import {SNAP_KIND_LABELS, SNAP_KINDS, SNAP_STEP_PRESETS, snapStepText} from "./snapSteps";
 import type {SnapKind, SnapStepChoice, SnapSteps} from "./snapSteps";
 import {uiScaleChoices} from "./uiScale";
