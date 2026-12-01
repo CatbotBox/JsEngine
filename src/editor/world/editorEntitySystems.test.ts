@@ -3,8 +3,8 @@ import {Component, System} from "../../engine/core";
 import type {Entity, World} from "../../engine/core";
 import {LocalPosition} from "../../engine/translation/localPosition";
 import type {EditorEntitySystem} from "../editorProtocol";
-import {ask, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./editorServiceTestHarness";
-import type {Harnessed} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./service/editorServiceTestHarness";
+import type {Harnessed} from "./service/editorServiceTestHarness";
 
 const MISSING_ENTITY = 999_999 as Entity;
 
