@@ -122,6 +122,12 @@ describe("input map drafts", () => {
         expect(isInputMapDirty(draft, draft)).toBe(false);
     });
 
+    test("an input map with types and schema blocks keeps them on save", () => {
+        const typed = {...JSON.parse(INPUT_ASSET), types: {Pad: {button: "string"}}, schema: {actions: [{name: "string"}]}};
+        const saved = parseDataAssetDocument(inputMapText(withNewAction(opened(JSON.stringify(typed)))));
+        expect([saved.types, saved.schema]).toEqual([typed.types, typed.schema]);
+    });
+
     test("bindings read keys, then chords, then mouse buttons, then pad buttons and sticks, and print the way the Input Map shows them", () => {
         const quit = opened().actions[1];
         expect(quit.name).toBe("quit");

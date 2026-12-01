@@ -576,7 +576,7 @@ export class EditorWorkspace implements UndoContext {
     public async createDataAsset(typeName: string, path: string): Promise<boolean> {
         const created = await this.run(async () => {
             const {fields} = await this.request({op: "defaultResourceFields", typeName});
-            const text = dataAssetText(typeName, fields);
+            const text = dataAssetText({type: typeName}, fields);
             await this.files.write(path, text);
             this.record(new FileExistenceCommand(`Create ${typeName} Data Asset`, [newFileSnapshot(path, text)], true));
             this.reveal(path);
@@ -655,7 +655,7 @@ export class EditorWorkspace implements UndoContext {
     private async setDataAssetField(path: string, typeName: string, key: string, value: SceneJsonValue, coalesceKey: string | undefined): Promise<SetFieldResult> {
         const before = (await this.files.read(path)).slice();
         const document = parseDataAssetDocument(new TextDecoder().decode(before), path);
-        const after = new TextEncoder().encode(dataAssetText(document.type, {...document.fields, [key]: value}));
+        const after = new TextEncoder().encode(dataAssetText(document, {...document.fields, [key]: value}));
         await this.files.write(path, after);
         try {
             await this.request({op: "reloadDataAsset", path});

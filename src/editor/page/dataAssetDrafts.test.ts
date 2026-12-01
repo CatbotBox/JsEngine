@@ -28,8 +28,15 @@ const FOCUS: EditorResourceDescription = {typeName: "Focus", fields: [{key: "tar
 const TUNING_DEFAULTS = {speed: 1, spread: {min: 0, max: 1}, waves: []};
 const PATH = "assets/tuning.asset.json";
 
+const TUNING_TYPES = {Range: {min: "number", max: "number"}};
+const TUNING_SCHEMA = {speed: "number", spread: "Range", waves: [{count: "integer"}]};
+
 function fileText(type: string, fields: object): string {
     return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields});
+}
+
+function typedFileText(fields: object): string {
+    return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", types: TUNING_TYPES, schema: TUNING_SCHEMA, fields});
 }
 
 describe("data asset drafts", () => {
@@ -64,10 +71,23 @@ describe("data asset drafts", () => {
         expect(isDraftDirty(withDraftField(edited, "speed", 4))).toBe(false);
         expect(isDraftDirty(savedDraft(edited, edited.fields))).toBe(false);
         expect(isDraftDirty(savedDraft(withDraftField(edited, "speed", 8), edited.fields))).toBe(true);
-        const text = dataAssetText(edited.type, edited.fields);
+        const text = dataAssetText(edited, edited.fields);
         expect(text.endsWith("}\n")).toBe(true);
         expect(text.split("\n")[1]).toBe(`  "format": "${DATA_ASSET_FORMAT}",`);
         expect(parseDataAssetDocument(text).fields).toEqual({speed: 6, spread: {min: 0, max: 1}, waves: []});
+    });
+
+    test("saving a draft keeps the file's types and schema blocks", () => {
+        const opened = openDataAssetDraft(PATH, typedFileText({speed: 4, spread: {min: 0, max: 1}, waves: []}), TUNING, TUNING_DEFAULTS);
+        const saved = parseDataAssetDocument(dataAssetText(opened, withDraftField(opened, "speed", 6).fields));
+        expect([saved.types, saved.schema, saved.fields.speed]).toEqual([TUNING_TYPES, TUNING_SCHEMA, 6]);
+        const unregistered = openDataAssetDraft(PATH, typedFileText({speed: 4}), undefined, {});
+        expect(parseDataAssetDocument(dataAssetText(unregistered, unregistered.fields)).schema).toEqual(TUNING_SCHEMA);
+    });
+
+    test("a document without a schema block writes none", () => {
+        const text = dataAssetText({type: "Tuning"}, {speed: 1});
+        expect(Object.keys(JSON.parse(text))).toEqual(["format", "version", "type", "fields"]);
     });
 
     test("resource types holding entity fields cannot become data assets", () => {

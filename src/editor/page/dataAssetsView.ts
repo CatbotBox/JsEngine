@@ -155,7 +155,7 @@ export class DataAssetsView {
         }
         try {
             const fields = knownFields(description, draft.fields, await this.defaultsOf(draft.type));
-            await this.workspace.session.files.write(path, dataAssetText(draft.type, fields));
+            await this.workspace.session.files.write(path, dataAssetText(draft, fields));
             this.drafts.set(path, savedDraft(this.drafts.get(path) ?? draft, fields));
             this.changedOnDisk.delete(path);
             this.workspace.notice("info", `Saved the data asset ${path}`);
@@ -196,7 +196,7 @@ export class DataAssetsView {
 
     private async noteChangedOnDisk(path: string, draft: DataAssetDraft): Promise<void> {
         const text = await this.workspace.session.files.readText(path).catch(() => undefined);
-        if (text === dataAssetText(draft.type, draft.savedFields)) return;
+        if (text === dataAssetText(draft, draft.savedFields)) return;
         this.changedOnDisk.add(path);
         this.render();
     }
