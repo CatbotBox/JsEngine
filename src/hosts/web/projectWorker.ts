@@ -1,7 +1,6 @@
 import type {System, SystemCtor, World} from "../../engine/core";
 import {Input} from "../../engine/input";
 import {joinPath} from "../../engine/platform/paths";
-import {LaunchParameters} from "../../engine/project/launchParameters";
 import type {StartProject} from "../../engine/project/startGame";
 import {DataAssets} from "../../engine/scene/dataAssets";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
@@ -69,7 +68,6 @@ function ignore(): void {
 export async function runProjectInWorker(world: World, page: PageConnection, files: PreloadedFileSource, project: WorkerProject): Promise<void> {
     page.connectInput(world.resources.getOrCreate(Input));
     world.resources.insert(page.uiHost());
-    world.resources.insert(LaunchParameters.fromQuery(page.query));
     insertHostGlyphSource(world);
     const startup = startProjectInWorker(world, page, files, project);
     page.onReloadDataAssets(paths => void startup.then(() => reloadProjectDataAssets(world, files, project.directory, paths), ignore));

@@ -21,6 +21,7 @@
     "./web/worker": "./web/worker/index.ts",
     "./web/worker/gpu": "./web/worker/gpu/index.ts",
     "./web/worker/hostCommands": "./web/worker/hostCommands/index.ts",
+    "./web/worker/launchParameters": "./web/worker/launchParameters/index.ts",
     "./web/worker/network": "./web/worker/network/index.ts"
   },
   "dependencies": {

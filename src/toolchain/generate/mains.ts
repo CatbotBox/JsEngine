@@ -295,7 +295,7 @@ class MainsWriter {
 }
 
 export function mainsOf(sources: ProjectSources, table: readonly HostFeatureMain[]): GeneratorOutput {
-    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources).engineSystemLists);
+    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources));
     return {sources: new MainsWriter(sources, hostFeatures).all(), warnings: []};
 }
 

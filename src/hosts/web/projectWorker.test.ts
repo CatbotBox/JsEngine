@@ -5,15 +5,10 @@ import {ComponentSchemaRegistry} from "../../engine/scene/componentSchemaRegistr
 import {resourceSchema} from "../../engine/scene/componentSchemaBuilder";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {dataAssetsOf} from "../../engine/scene/dataAssets";
-import {LaunchParameters} from "../../engine/project/launchParameters";
-import {startGame} from "../../engine/project/startGame";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {FetchedFile} from "./preloadedFileSource";
-import {reloadProjectDataAssets, runProjectInWorker} from "./projectWorker";
+import {reloadProjectDataAssets} from "./projectWorker";
 import type {DataAssetReloadLog} from "./projectWorker";
-import {PROJECT_ASSET_MANIFEST_FILE} from "./webProjectAssets";
-import {PageConnection} from "./worldWorkerPlatform";
-import {FakeScope, INIT} from "./worldWorkerTestFixtures";
 
 const TUNING_PATH = "assets/tuning.asset.json";
 const OTHER_PATH = "assets/other.asset.json";
@@ -23,9 +18,6 @@ const SAVED_SPEED = 5;
 const EDITED_SPEED = 9;
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
-const EDITED_PROJECT = "demo/widgets";
-const PROJECT_PARAMETER = "project";
-const EMPTY_ASSET_MANIFEST = JSON.stringify({prefabs: [], files: []});
 
 class Tuning extends Resource {
     public static readonly schema = resourceSchema(Tuning, "Tuning").number("speed").build();
@@ -136,40 +128,5 @@ describe("reloadProjectDataAssets (the game worker's in-place data asset apply)"
         await reloadProjectDataAssets(world, {exists: () => true, refetch: async () => Promise.reject(new Error("offline"))}, PROJECT_DIRECTORY, [TUNING_PATH], logged);
         expect(logged.infos).toEqual([]);
         expect(logged.errors).toEqual([`Could not refetch the data assets ${TUNING_PATH}; the game keeps their previous values: offline`]);
-    });
-});
-
-async function fetchAssetManifestOnly(url: string): Promise<FetchedFile> {
-    return url.endsWith(PROJECT_ASSET_MANIFEST_FILE) ? fetched(HTTP_OK, EMPTY_ASSET_MANIFEST) : fetched(HTTP_NOT_FOUND);
-}
-
-async function projectParameterSeenWith(queryOrNone: string | undefined): Promise<string | undefined> {
-    const files = new PreloadedFileSource({fetch: fetchAssetManifestOnly});
-    const scope = new FakeScope();
-    const opening = PageConnection.open(scope, files);
-    scope.send(queryOrNone === undefined ? INIT : {...INIT, query: queryOrNone});
-    const page = await opening;
-    const world = new World({platform: page.platform});
-    let seen: string | undefined;
-    await runProjectInWorker(world, page, files, {
-        directory: PROJECT_DIRECTORY,
-        backendSystems: [],
-        hostSchemas: [],
-        startProject: async (starting, host) => {
-            seen = starting.resources.tryGet(LaunchParameters)?.get(PROJECT_PARAMETER);
-            return await startGame(starting, host ?? {});
-        },
-    });
-    world.stop();
-    return seen;
-}
-
-describe("runProjectInWorker", () => {
-    test("the project reads the page's query as LaunchParameters, inserted before it starts", async () => {
-        expect(await projectParameterSeenWith(`?${PROJECT_PARAMETER}=${encodeURIComponent(EDITED_PROJECT)}`)).toBe(EDITED_PROJECT);
-    });
-
-    test("a page that sent no query gives the project no parameters", async () => {
-        expect(await projectParameterSeenWith(undefined)).toBe(undefined);
     });
 });
