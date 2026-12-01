@@ -1,7 +1,7 @@
 import {buildWebSite} from "../build/webBuild";
 import {bundleMainProcess, electronEnvironment} from "../build/windowBuild";
-import {requireTargetFeatures} from "../build/featureDetection";
-import type {TargetFeatureReport} from "../build/featureDetection";
+import {requireTargetFeatures} from "../build/featureReport";
+import type {TargetFeatureReport} from "../build/featureReport";
 import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, WEB_DIST} from "../repoPaths";
 import type {HostTarget} from "../targets";

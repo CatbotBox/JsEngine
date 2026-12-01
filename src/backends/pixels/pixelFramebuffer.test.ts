@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {mixRgb, OPAQUE_ALPHA, PixelFramebuffer, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
+import {PixelFramebuffer} from "./pixelFramebuffer";
+import {mixRgb, OPAQUE_ALPHA, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelPacking";
 
 const SIZE = {widthPx: 4, heightPx: 3};
 const BACKGROUND_RGB = 0x102030;

@@ -6,7 +6,7 @@ import {ViewSpaceMesh} from "../src/engine/rendering/3d/viewSpaceMesh";
 import {SceneLights, VertexLighting} from "../src/engine/rendering/3d/lighting";
 import {MeshRasterizer} from "../src/engine/rendering/3d/software";
 import {CellResolveTarget} from "../src/backends/cells/3d/cellResolveTarget";
-import {ScreenBuffer} from "../src/backends/cells/cellGrid";
+import {ScreenBuffer} from "../src/backends/cells/screenBuffer";
 import type {CellBackgroundStyle} from "../src/backends/cells/cellFrame";
 import {TextColor} from "../src/engine/rendering/textColor";
 import {ScreenSize} from "../src/engine/rendering/screenSize";

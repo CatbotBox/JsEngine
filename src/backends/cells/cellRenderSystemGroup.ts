@@ -3,7 +3,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {CellCameraSizingSystem} from "./cellCameraSizingSystem";
 import {CellGrid} from "./cellGrid";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 import {CellRenderSettings} from "./cellRenderSettings";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";

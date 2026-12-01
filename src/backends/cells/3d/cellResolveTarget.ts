@@ -1,4 +1,4 @@
-import {ScreenBuffer} from "../cellGrid";
+import {ScreenBuffer} from "../screenBuffer";
 import type {RasterTarget, SubsampleLayers} from "../../../engine/rendering/3d/software";
 import {BLACK_RGB, PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
 
