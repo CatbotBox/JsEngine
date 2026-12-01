@@ -3,7 +3,7 @@ import type {CellPresenter} from "../../src/backends/cells";
 import type {PixelPresenter} from "../../src/backends/pixels";
 import {joinPath, normalizePath} from "../../src/engine/platform";
 import type {FileSource, FileStat} from "../../src/engine/platform";
-import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/config";
+import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/simulation";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";

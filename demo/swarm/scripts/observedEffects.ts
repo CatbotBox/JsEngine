@@ -6,7 +6,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy, Ship, UNSEEN_COUNT} from "./components";
 import {OBSERVED_EFFECTS_PRIORITY} from "./frameOrder";
 import {commandBufferOf, HIDDEN_OPACITY} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {spawnExplosionAt, spawnShockwave, spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";
 import {playBombSound, playHitSounds} from "./sounds";

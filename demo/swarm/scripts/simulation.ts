@@ -4,9 +4,11 @@ import {WorldViewRect} from "@jsengine/engine/rendering";
 import {LocalPosition} from "@jsengine/engine/translation";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Random} from "@jsengine/engine/math";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isNetworked} from "./session";
 
+export const MS_PER_SECOND = 1000;
+export const SWARM_CONFIG_FILE = "assets/config.asset.json";
 export const HALF = 0.5;
 export const POSITION_STRIDE = LocalPosition.f32Width;
 export const POSITION_X = 0;

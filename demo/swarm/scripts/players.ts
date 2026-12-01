@@ -7,8 +7,8 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "./components";
 import {PLAYER_SHIPS_PRIORITY, SCENE_SHIP_REMOVAL_PRIORITY} from "./frameOrder";
 import {commandBufferOf, requirePrefab} from "./simulation";
-import {SwarmConfig} from "./config";
-import type {CoopConfig, ShipSpawnPoint} from "./config";
+import {SwarmConfig} from "../generated/config";
+import type {CoopConfig, ShipSpawnPoint} from "../generated/config";
 import {isNetworked} from "./session";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};

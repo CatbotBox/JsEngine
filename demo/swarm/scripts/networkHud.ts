@@ -6,7 +6,7 @@ import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
 import {NETWORK_HUD_PRIORITY} from "./frameOrder";
 import {commandBufferOf} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isConnectedClient} from "./session";
 
 const NETWORK_LINE_NAME = "swarmNetwork";

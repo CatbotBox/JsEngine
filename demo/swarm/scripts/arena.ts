@@ -4,7 +4,7 @@ import {LocalToWorld} from "@jsengine/engine/translation";
 import {Vec} from "@jsengine/engine/math";
 import {ARENA_PRIORITY} from "./frameOrder";
 import {HALF, SwarmArena} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isNetworked} from "./session";
 
 const ORIGIN = 0;

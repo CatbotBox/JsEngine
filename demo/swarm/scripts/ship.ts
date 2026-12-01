@@ -23,7 +23,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {
     commandBufferOf,
     HALF,
@@ -34,8 +34,8 @@ import {
     SwarmArena,
     VISIBLE_OPACITY,
 } from "./simulation";
-import {MS_PER_SECOND, SwarmConfig} from "./config";
-import type {ShipConfig, WeaponConfig} from "./config";
+import {MS_PER_SECOND} from "./simulation";
+import type {ShipConfig, WeaponConfig} from "../generated/config";
 import {isNetworked, presentsPredictedEffects, snappedTo} from "./session";
 import {playShootSound} from "./sounds";
 

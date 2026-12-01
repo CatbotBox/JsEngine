@@ -9,9 +9,8 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, requirePrefab} from "./simulation";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import {SWARM_CONFIG_FILE, commandBufferOf, requirePrefab} from "./simulation";
 import {settingOf} from "./settingRows";
 import {SettingValues} from "./settingValues";
 

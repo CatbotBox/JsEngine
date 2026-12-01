@@ -96,7 +96,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/audio/scripts/audioDemo.ts": "one demo system driving hum, beep, bus volume and readout, plus column specs and helpers",
     "demo/swarm/scripts/combat.ts": "spawn-effect helpers plus four combat systems: spark fade, bullet hits, bombs, ship contact",
     "demo/swarm/scripts/components.ts": "all swarm demo components and setting enums: 12 small data classes, data not logic",
-    "demo/swarm/scripts/config.ts": "swarm config resource and its 18 nested config classes, data shape not logic",
     "demo/swarm/scripts/gameFlow.ts": "two systems: control input and the game flow state machine (solo, host, restart, scene load)",
     "demo/swarm/scripts/hud.ts": "one HUD system: status, stats and title/wave/game-over banners plus line formatting helpers",
     "demo/swarm/scripts/observedEffects.ts": "two client-side presentation systems: enemy look and ship event effects",
