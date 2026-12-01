@@ -378,6 +378,12 @@ function sourceExportOf(modules: readonly SourceModule[], value: unknown, label:
     throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
 }
 
+function namedSourceExport(modules: readonly SourceModule[], name: string): SourceExport {
+    const module = modules.find(candidate => Object.keys(candidate.exports).includes(name));
+    if (module === undefined) throw new Error(`no engine entry point exports ${name}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return {entryPoint: module.entryPoint, name};
+}
+
 function collectAssetKinds(type: FieldType, kinds: Set<string>): void {
     switch (type.kind) {
         case "asset":
@@ -477,6 +483,9 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
 }
 
 const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+
+export const ENGINE_ASSET_VALUE_SOURCES: ReadonlyMap<string, SourceExport> = new Map(ENGINE_SCHEMAS.flatMap(entry =>
+    entry.kind === "assetType" ? [[entry.type.name, namedSourceExport(ENGINE_SCHEMA_MODULES, entry.type.valueName)] as const] : []));
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
     const list = catalogSystemList(rule);
