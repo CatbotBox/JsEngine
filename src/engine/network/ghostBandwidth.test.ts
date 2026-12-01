@@ -24,7 +24,7 @@ import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {NetworkViewpoint} from "./networkViewpoint";
-import {ServerGhost} from "./serverGhosts";
+import {ServerGhost} from "./serverGhost";
 
 const RADIUS_UNITS = 10;
 const INSIDE_X = 5;

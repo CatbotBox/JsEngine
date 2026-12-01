@@ -23,7 +23,8 @@ import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink, NetworkLinkState} from "./networkLink";
-import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import {NetworkMessageCodec} from "./networkMessageCodec";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import {NetworkStats} from "./networkStats";
 
 interface PilotInput {

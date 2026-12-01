@@ -15,8 +15,8 @@ export {
     WEBSOCKET_MESSAGE_TOO_BIG_CODE,
     WEBSOCKET_NORMAL_CLOSURE_CODE,
     webSocketCloseDetail,
-    WebSocketClientTransport,
-} from "./webSocketClientTransport";
+} from "./webSocketClose";
+export {WebSocketClientTransport} from "./webSocketClientTransport";
 export type {
     WebSocketCloseEvent,
     WebSocketConstructor,
@@ -24,10 +24,10 @@ export type {
     WebSocketLike,
     WebSocketMessageEvent,
 } from "./webSocketClientTransport";
+export {NetworkMessageCodec} from "./networkMessageCodec";
 export {
     MalformedNetworkMessageError,
     NETWORK_PROTOCOL_VERSION,
-    NetworkMessageCodec,
     NetworkMessageKind,
     NetworkRejectReason,
     NO_REPORTED_INPUT_MARGIN_TICKS,
@@ -60,7 +60,8 @@ export {
     predictionCorrectionSettingsOf,
 } from "./networkSettings";
 export type {PredictionCorrectionSettings, SnapshotBandwidthSettings} from "./networkSettings";
-export {ByteRateWindow, formatNetworkStats, NETWORK_STATS_WINDOW_MS, NetworkStats} from "./networkStats";
+export {ByteRateWindow, NETWORK_STATS_WINDOW_MS} from "./byteRateWindow";
+export {formatNetworkStats, NetworkStats} from "./networkStats";
 export {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 export {
     DEFAULT_GHOST_IMPORTANCE,
@@ -97,14 +98,8 @@ export {
 export {InputMapActionOrder} from "./inputMapActionOrder";
 export {FIRST_INPUT_TICK, impliedActionValue, InputCommandReader, InputCommandWriter} from "./inputCommandCodec";
 export type {InputCommandSink} from "./inputCommandCodec";
-export {
-    InputCommandStage,
-    NO_STAGED_TICK,
-    StagedActionInput,
-    StagedComponentInput,
-    writeStagedActionInput,
-    writeStagedComponentInput,
-} from "./inputCommandStage";
+export {InputCommandStage, NO_STAGED_TICK} from "./inputCommandStage";
+export {StagedActionInput, StagedComponentInput, writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 export {ConnectionInputCommands, INPUT_BUFFER_CAPACITY_TICKS, NO_INPUT_TICK, SERVER_INPUT_MARGIN_SMOOTHING} from "./connectionInputCommands";
 export {
     CATCH_UP_TICKS_ADVANCED,
@@ -145,16 +140,11 @@ export {
     PREDICTED_GHOST_SCHEMA_ENTRY,
 } from "./schemas";
 export {MAX_VARINT, MIN_VARINT, NetworkByteReader, NetworkByteWriter, unzigzagOf, varuintByteCount, zigzagOf} from "./networkBytes";
-export {
-    fnv1a32,
-    NO_QUANTIZE_STEP,
-    ReplicatedFieldEncoding,
-    ReplicatedSlotBlend,
-    ReplicationLayout,
-    ReplicationLayoutCache,
-    replicationLayoutOf,
-} from "./replicationLayout";
-export type {ReplicatedComponentLayout, ReplicatedFieldLayout} from "./replicationLayout";
+export {fnv1a32} from "./fnv1a32";
+export {NO_QUANTIZE_STEP, ReplicatedFieldEncoding, ReplicatedSlotBlend} from "./replicatedFieldLayout";
+export type {ReplicatedFieldLayout} from "./replicatedFieldLayout";
+export {ReplicationLayout, ReplicationLayoutCache, replicationLayoutOf} from "./replicationLayout";
+export type {ReplicatedComponentLayout} from "./replicationLayout";
 export {
     decodeReplicatedComponent,
     decodeReplicatedComponentSlots,
@@ -163,15 +153,11 @@ export {
     encodeReplicatedComponent,
     encodeReplicatedComponentWire,
     encodeReplicatedSlotDelta,
-    interpolateReplicatedComponentSlots,
-    readReplicatedComponentSlots,
     readReplicatedComponentWire,
-    replicatedComponentDiffers,
-    replicatedSlotDiffers,
-    replicatedValuesDiffer,
     wireToReplicatedSlots,
-    writeReplicatedComponentSlots,
 } from "./replicatedFieldCodec";
+export {interpolateReplicatedComponentSlots, readReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
+export {replicatedComponentDiffers, replicatedSlotDiffers, replicatedValuesDiffer} from "./replicatedValueDiff";
 export {changeMaskBytes, NO_PREDICTED_SPAWN_ORDINAL, NO_PREDICTED_SPAWN_TICK, NO_STRAY_MASK_BIT, SnapshotReader, SnapshotWriter} from "./snapshotCodec";
 export {NetworkServer, replicationHashText} from "./networkServer";
 export type {NetworkServerConnection} from "./networkServer";
@@ -192,19 +178,19 @@ export {
     PREDICTION_CORRECTION_RESTORE_PRIORITY,
 } from "./networkPriorities";
 export {interpolationDelaySnapshotsOf, ticksPerSnapshot, ticksPerSnapshotOf} from "./snapshotCadence";
-export {ConnectionGhost, EMPTY_COMPONENT_SET_VERSION, FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhost, ServerGhosts} from "./serverGhosts";
-export {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate, SnapshotCandidates} from "./snapshotCandidates";
+export {EMPTY_COMPONENT_SET_VERSION, ServerGhost} from "./serverGhost";
+export {ConnectionGhost} from "./connectionGhost";
+export {FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
+export {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate} from "./snapshotCandidate";
+export {SnapshotCandidates} from "./snapshotCandidates";
 export {GhostSendSystem} from "./ghostSendSystem";
 export {GHOST_SAMPLE_CAPACITY, GhostSamples} from "./ghostSamples";
 export type {SampleBracket} from "./ghostSamples";
+export {ClientGhost, ClientGhostMode, NO_DESPAWN_TICK, NO_SAMPLED_TICK} from "./clientGhost";
 export {
-    ClientGhost,
-    ClientGhostMode,
     ClientGhosts,
     FIRST_PROVISIONAL_GHOST_ID,
     isProvisionalGhostId,
-    NO_DESPAWN_TICK,
-    NO_SAMPLED_TICK,
     PREDICTED_SPAWN_FIRST_SEND_TICKS,
     PREDICTED_SPAWN_GRACE_TICKS,
     PREDICTED_SPAWN_MISS_MARGIN_TICKS,

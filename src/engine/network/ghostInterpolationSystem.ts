@@ -11,7 +11,7 @@ import {NetworkClient} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {GHOST_INTERPOLATION_PRIORITY} from "./networkPriorities";
 import {PredictedGhost} from "./predictedGhost";
-import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedFieldCodec";
+import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCadence";
 
