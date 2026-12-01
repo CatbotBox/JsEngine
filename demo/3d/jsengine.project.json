@@ -17,6 +17,10 @@
     {
       "type": "FrameLoopSettings",
       "path": "assets/frameLoop.asset.json"
+    },
+    {
+      "type": "MeshRenderSettings",
+      "path": "assets/meshRender.asset.json"
     }
   ],
   "schemas": {

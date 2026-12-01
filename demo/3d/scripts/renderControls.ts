@@ -4,7 +4,6 @@ import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
 import {Demo3dState, stateOf} from "./session";
 import {Demo3dConfig} from "./config";
-import {INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
@@ -14,7 +13,6 @@ const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
 
 export class Demo3dRenderControlsSystem extends System {
-    private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: ProjectInputActions;
 
     override priority(): number {
@@ -43,7 +41,8 @@ export class Demo3dRenderControlsSystem extends System {
     }
 
     private changeMeshSettings(change: (settings: MeshRenderSettings) => void): void {
-        this._meshSettings.stream({write: {settings: MeshRenderSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(MeshRenderSettings);
+        if (settings !== undefined) change(settings);
     }
 
     private changeLodBias(levels: number): void {

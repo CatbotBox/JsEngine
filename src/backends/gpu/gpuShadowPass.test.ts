@@ -537,8 +537,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(world);
         addShadowSettings(world, {mapSize: MIN_SHADOW_MAP_SIZE});
         const mesh = meshWithLods();
-        const meshSettings = Object.assign(new MeshRenderSettings(), {lod: true});
-        world.entityManager.createEntity("mesh settings", [meshSettings]);
+        const meshSettings = world.resources.insert(Object.assign(new MeshRenderSettings(), {lod: true}));
         addQuadAt(world, mesh, 0, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         const coarsest = mesh.lods[mesh.lods.length - 1];

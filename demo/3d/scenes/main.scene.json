@@ -7,11 +7,6 @@
       "name": "settings",
       "enabled": true,
       "components": {
-        "MeshRenderSettings": {
-          "textures": true,
-          "lod": true,
-          "lodBias": 0
-        },
         "CellRenderSettings": {
           "backgroundGlyph": " ",
           "backgroundGlyphColor": {

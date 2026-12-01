@@ -91,7 +91,6 @@ export class GpuMeshPassSystem extends System {
     private readonly _drawn = new GpuDrawCounts();
 
     private _settingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
-    private _meshSettingsQuery = this.createEntityQuery([MeshRenderSettings]);
     private _shadowSettingsQuery = this.createEntityQuery([GpuShadowSettings]);
     private _postProcessSettingsQuery = this.createEntityQuery([GpuPostProcessSettings]);
     private _renderSettingsQuery = this.createEntityQuery([PixelRenderSettings]);
@@ -186,7 +185,7 @@ export class GpuMeshPassSystem extends System {
         if (framebuffer === undefined || framebuffer.widthPx === 0 || framebuffer.heightPx === 0) return;
         if (!this.readSingleCamera()) return;
         const settings = this._settingsQuery.tryGetSingleton({settings: GpuMeshPassSettings})?.settings ?? this._defaultSettings;
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: MeshRenderSettings})?.settings ?? this._defaultMeshSettings;
+        const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         this._settings = settings;
         this._meshSettings = meshSettings;
         const sampleCount: GpuSampleCount = settings.sampleCount > SINGLE_SAMPLE_COUNT ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;

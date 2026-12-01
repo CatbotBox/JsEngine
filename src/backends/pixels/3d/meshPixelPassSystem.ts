@@ -24,7 +24,6 @@ export class MeshPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "meshes";
 
     private _settingsQuery = this.createEntityQuery([MeshPixelPassSettings]);
-    private _meshSettingsQuery = this.createEntityQuery([MeshRenderSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld, FieldOfView]);
     private _alwaysRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _selectiveRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -63,7 +62,7 @@ export class MeshPixelPassSystem extends System {
 
     private draw(): void {
         const settings = this._settingsQuery.getSingleton({settings: MeshPixelPassSettings}).settings;
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: MeshRenderSettings})?.settings ?? this._defaultMeshSettings;
+        const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;
 
