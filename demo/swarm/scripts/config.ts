@@ -5,7 +5,6 @@ import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
 import {UI_GLYPH_SOURCES} from "@jsengine/engine/ui";
 import type {UiGlyphSourceKind} from "@jsengine/engine/ui";
 
-export const MS_PER_SECOND = 1000;
 export const SWARM_CONFIG_FILE = "assets/config.asset.json";
 
 const UNCAPPED = Number.POSITIVE_INFINITY;

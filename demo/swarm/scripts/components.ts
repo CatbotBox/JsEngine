@@ -5,6 +5,8 @@ import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, Rgb, TextLines} from "@jsengine/engine/scene";
 import {SwarmPhase} from "./resources";
 
+export const HIDDEN_OPACITY = 0;
+
 const SWARM_CATEGORY = "Swarm";
 const NO_STEER_COS = 1;
 const NO_STEER_SIN = 0;

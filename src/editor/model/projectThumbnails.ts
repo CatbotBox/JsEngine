@@ -1,4 +1,5 @@
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
+import {LruCache} from "../../engine/datatypes/lruCache";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {decodeProjectImage} from "./projectImages";
@@ -57,59 +58,50 @@ interface CachedThumbnail<T> {
 }
 
 export class ThumbnailCache<T> {
-    private readonly byKey = new Map<string, CachedThumbnail<T>>();
+    private readonly thumbnails: LruCache<string, CachedThumbnail<T>>;
     private readonly keyOfPath = new Map<string, string>();
 
-    public constructor(private readonly limit: number = MAX_CACHED_THUMBNAILS) {
+    public constructor(limit: number = MAX_CACHED_THUMBNAILS) {
+        this.thumbnails = new LruCache(limit, evictedKey => this.forgetPathOf(evictedKey));
     }
 
     public get size(): number {
-        return this.byKey.size;
+        return this.thumbnails.size;
     }
 
     public has(entry: ThumbnailSource): boolean {
-        return this.byKey.has(thumbnailKey(entry));
+        return this.thumbnails.has(thumbnailKey(entry));
     }
 
     public peek(entry: ThumbnailSource): T | undefined {
-        return this.byKey.get(thumbnailKey(entry))?.value;
+        return this.thumbnails.peek(thumbnailKey(entry))?.value;
     }
 
     public get(entry: ThumbnailSource, make: () => Promise<T>): Promise<T> {
         const key = thumbnailKey(entry);
         const path = normalizeProjectPath(entry.path);
-        const cached = this.byKey.get(key);
-        if (cached !== undefined) {
-            this.byKey.delete(key);
-            this.byKey.set(key, cached);
-            return cached.made;
-        }
+        const cached = this.thumbnails.get(key);
+        if (cached !== undefined) return cached.made;
         const stale = this.keyOfPath.get(path);
-        if (stale !== undefined) this.byKey.delete(stale);
+        if (stale !== undefined) this.thumbnails.delete(stale);
         const made = make();
         const created: CachedThumbnail<T> = {made};
-        void made.then(value => created.value = value, () => this.byKey.get(key) === created && this.byKey.delete(key));
-        this.byKey.set(key, created);
+        void made.then(value => created.value = value, () => this.thumbnails.peek(key) === created && this.thumbnails.delete(key));
         this.keyOfPath.set(path, key);
-        this.evictPastLimit();
+        this.thumbnails.set(key, created);
         return made;
     }
 
     public clear(): void {
-        this.byKey.clear();
+        this.thumbnails.clear();
         this.keyOfPath.clear();
     }
 
-    private evictPastLimit(): void {
-        while (this.byKey.size > this.limit) {
-            const oldest = this.byKey.keys().next().value;
-            if (oldest === undefined) return;
-            this.byKey.delete(oldest);
-            for (const [path, key] of this.keyOfPath) {
-                if (key !== oldest) continue;
-                this.keyOfPath.delete(path);
-                break;
-            }
+    private forgetPathOf(evictedKey: string): void {
+        for (const [path, key] of this.keyOfPath) {
+            if (key !== evictedKey) continue;
+            this.keyOfPath.delete(path);
+            return;
         }
     }
 }

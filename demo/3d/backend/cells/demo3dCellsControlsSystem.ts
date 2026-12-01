@@ -1,10 +1,9 @@
-import {System} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {Demo3dConfig} from "../../scripts/config";
-import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
