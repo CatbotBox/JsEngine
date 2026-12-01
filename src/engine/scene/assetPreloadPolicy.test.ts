@@ -7,8 +7,9 @@ import {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {resourceSchema, structFields} from "./componentSchemaBuilder";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
-import {assetReferencePreloads, assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
-import type {SceneAssetReference} from "./sceneAssets";
+import {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";
+import {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, sceneAssetPaths} from "./sceneAssetReferences";
+import type {SceneAssetReference} from "./sceneAssetReferences";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues} from "./sceneDocument";
 

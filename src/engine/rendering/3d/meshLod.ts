@@ -83,21 +83,6 @@ function resolutionToward(resolution: number, triangleCount: number, target: num
     return Math.max(1, Math.min(maxResolution, scaled));
 }
 
-export function selectLodLevel(lods: readonly {readonly triangleCount: number}[], projectedWidth: number, projectedHeight: number, trianglesPerSample: number, bias = 0): number {
-    const last = lods.length - 1;
-    if (last <= 0) return 0;
-    const budget = trianglesPerSample * projectedWidth * projectedHeight;
-    let level = last;
-    for (let i = 0; i <= last; i++) {
-        if (lods[i].triangleCount <= budget) {
-            level = i;
-            break;
-        }
-    }
-    level += Math.trunc(bias);
-    return level < 0 ? 0 : level > last ? last : level;
-}
-
 function hasUniformUvs(source: LodSourceMesh): boolean {
     const uvs = source.uvs.raw;
     const firstU = uvs[0], firstV = uvs[1];

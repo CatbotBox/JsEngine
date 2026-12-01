@@ -7,13 +7,15 @@ import {
     VEC3_FLOATS,
 } from "./sceneLights";
 import type {SceneLights} from "./sceneLights";
-
-export const AREA_LIGHT_WIDENING_DIVISOR = 3;
-export const ROUGHNESS_FROM_SHININESS = 2;
-export const SMALLEST_ROUGHNESS = 1e-4;
-export const SMALLEST_LIGHT_DISTANCE = 1e-4;
-export const SMALLEST_SEGMENT_RAY_SPREAD = 1e-6;
-export const SMALLEST_RAY_PLANE_COSINE = 1e-3;
+import {
+    clamp,
+    rangeFalloff,
+    saturate,
+    SMALLEST_RAY_PLANE_COSINE,
+    SMALLEST_SEGMENT_RAY_SPREAD,
+    unitSmoothstep,
+    widenedRoughness,
+} from "./shapedLightMath";
 
 export const SHAPED_DIFFUSE = 0;
 export const SHAPED_HIGHLIGHT_X = 1;
@@ -23,38 +25,9 @@ export const SHAPED_HIGHLIGHT_ATTENUATION = 4;
 const SHAPED_RESULT_FLOATS = 5;
 
 const REFLECTION_SCALE = 2;
-const SMOOTHSTEP_SQUARE_COEFFICIENT = 3;
-const SMOOTHSTEP_CUBE_COEFFICIENT = 2;
 
 export function isShapedLightKind(kind: number): boolean {
     return kind === LIGHT_KIND_SPOT || kind === LIGHT_KIND_SPHERE || kind === LIGHT_KIND_TUBE || kind === LIGHT_KIND_RECT;
-}
-
-export function roughnessOfShininess(shininess: number): number {
-    return Math.max(Math.sqrt(ROUGHNESS_FROM_SHININESS / (Math.max(shininess, 0) + ROUGHNESS_FROM_SHININESS)), SMALLEST_ROUGHNESS);
-}
-
-export function widenedRoughness(roughness: number, halfExtent: number, distance: number): number {
-    return saturate(roughness + halfExtent / (AREA_LIGHT_WIDENING_DIVISOR * Math.max(distance, SMALLEST_LIGHT_DISTANCE)));
-}
-
-export function rangeFalloff(distanceSquared: number, rangeSquared: number): number {
-    if (distanceSquared >= rangeSquared) return 0;
-    const falloff = 1 - distanceSquared / rangeSquared;
-    return falloff * falloff;
-}
-
-export function unitSmoothstep(value: number): number {
-    const t = saturate(value);
-    return t * t * (SMOOTHSTEP_SQUARE_COEFFICIENT - SMOOTHSTEP_CUBE_COEFFICIENT * t);
-}
-
-function saturate(value: number): number {
-    return Math.min(1, Math.max(0, value));
-}
-
-function clamp(value: number, low: number, high: number): number {
-    return Math.min(high, Math.max(low, value));
 }
 
 function rotateInto(out: Float64Array, offset: number, view: Float32Array, source: Float32Array, sourceOffset: number): void {
