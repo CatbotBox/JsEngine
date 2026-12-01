@@ -8,6 +8,7 @@ import {compareText, projectCompilerOptions} from "./projectSources";
 
 const SOURCE_FOLDER = resolve(__dirname, "..", "..");
 const ENGINE_SYSTEM_BASE_CLASS = "System";
+const TYPE_CHECKING_TEST_TIMEOUT_MS = 30_000;
 
 interface SystemClassesByAbstractness {
     readonly concrete: readonly string[];
@@ -189,5 +190,5 @@ describe("engine systems a project can include by name", () => {
         const exported = systemClassesExportedBy(entryPoints);
         expect([...ENGINE_SYSTEM_CLASSES.keys()].sort(compareText)).toEqual(exported.concrete);
         expect(exported.abstract).toEqual(["PresentationSystemGroup", "RerunSystem", "SystemGroup"]);
-    });
+    }, TYPE_CHECKING_TEST_TIMEOUT_MS);
 });
