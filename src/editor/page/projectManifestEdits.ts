@@ -1,4 +1,4 @@
-import {KEEP_MANIFEST_KEY, SCHEMAS_MANIFEST_KEY, SYSTEMS_MANIFEST_KEY, validateProjectManifest} from "../../engine/project/projectManifest";
+import {EXCLUDE_LIST_KEY, INCLUDE_LIST_KEY, KEEP_MANIFEST_KEY, SCHEMAS_MANIFEST_KEY, SYSTEMS_MANIFEST_KEY, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectResourceBinding} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGETS_MANIFEST_KEY} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
@@ -23,6 +23,7 @@ export interface ManifestDraft {
     readonly startScene: string;
     readonly targets: Readonly<Record<ProjectTarget, TargetDraft>>;
     readonly schemasExclude: readonly string[];
+    readonly systemsInclude: readonly string[];
     readonly systemsExclude: readonly string[];
     readonly keep: readonly string[];
 }
@@ -39,6 +40,7 @@ export type ManifestProblemArea =
     | "targets"
     | `targets.${ProjectTarget}`
     | "schemasExclude"
+    | "systemsInclude"
     | "systemsExclude"
     | "keep";
 
@@ -54,7 +56,6 @@ const NAME_KEY = "name";
 const ENTRY_KEY = "entry";
 const START_SCENE_KEY = "startScene";
 const RESOURCES_KEY = "resources";
-const EXCLUDE_KEY = "exclude";
 const WHOLE_NUMBER = /^\d+$/;
 const PROBLEM_PATH = /^"([A-Za-z]+)(?:[.[]([A-Za-z]+))?/;
 const NOT_AN_OBJECT_PROBLEM = "The project manifest must hold a JSON object";
@@ -67,6 +68,10 @@ const AREA_BY_KEY: Readonly<Record<string, ManifestProblemArea>> = {
     [SCHEMAS_MANIFEST_KEY]: "schemasExclude",
     [SYSTEMS_MANIFEST_KEY]: "systemsExclude",
     [KEEP_MANIFEST_KEY]: "keep",
+};
+
+const AREA_BY_LIST_MEMBER: Readonly<Record<string, Readonly<Record<string, ManifestProblemArea>>>> = {
+    [SYSTEMS_MANIFEST_KEY]: {[INCLUDE_LIST_KEY]: "systemsInclude", [EXCLUDE_LIST_KEY]: "systemsExclude"},
 };
 
 type ManifestObject = {[key: string]: unknown};
@@ -105,8 +110,8 @@ function namesOf(value: unknown): string[] {
     return Array.isArray(value) ? value.map(textOf) : [];
 }
 
-function excludeOf(value: unknown): string[] {
-    return isManifestObject(value) ? namesOf(value[EXCLUDE_KEY]) : [];
+function listMemberOf(value: unknown, member: string): string[] {
+    return isManifestObject(value) ? namesOf(value[member]) : [];
 }
 
 function targetDraftOf(targets: unknown, target: ProjectTarget): TargetDraft {
@@ -129,8 +134,9 @@ function draftOfObject(manifest: ManifestObject): ManifestDraft {
             window: targetDraftOf(targets, "window"),
             terminal: targetDraftOf(targets, "terminal"),
         },
-        schemasExclude: excludeOf(manifest[SCHEMAS_MANIFEST_KEY]),
-        systemsExclude: excludeOf(manifest[SYSTEMS_MANIFEST_KEY]),
+        schemasExclude: listMemberOf(manifest[SCHEMAS_MANIFEST_KEY], EXCLUDE_LIST_KEY),
+        systemsInclude: listMemberOf(manifest[SYSTEMS_MANIFEST_KEY], INCLUDE_LIST_KEY),
+        systemsExclude: listMemberOf(manifest[SYSTEMS_MANIFEST_KEY], EXCLUDE_LIST_KEY),
         keep: namesOf(manifest[KEEP_MANIFEST_KEY]),
     };
 }
@@ -176,11 +182,11 @@ function targetsValue(draft: ManifestDraft, original: ManifestObject): unknown {
     return value;
 }
 
-function excludeValue(names: readonly string[], original: unknown): unknown {
+function listMemberValue(member: string, names: readonly string[], original: unknown): unknown {
     const kept: ManifestObject = isManifestObject(original) ? {...original} : {};
-    const exclude = trimmedNames(names);
-    if (exclude.length > 0) kept[EXCLUDE_KEY] = exclude;
-    else delete kept[EXCLUDE_KEY];
+    const listed = trimmedNames(names);
+    if (listed.length > 0) kept[member] = listed;
+    else delete kept[member];
     return Object.keys(kept).length === 0 ? undefined : kept;
 }
 
@@ -194,8 +200,9 @@ const FIELD_WRITERS: Readonly<Record<DraftField, FieldWriter>> = {
     entry: {key: ENTRY_KEY, value: draft => draft.entry === null ? undefined : draft.entry.trim()},
     startScene: {key: START_SCENE_KEY, value: draft => optionalText(draft.startScene)},
     targets: {key: TARGETS_MANIFEST_KEY, value: targetsValue},
-    schemasExclude: {key: SCHEMAS_MANIFEST_KEY, value: (draft, original) => excludeValue(draft.schemasExclude, original[SCHEMAS_MANIFEST_KEY])},
-    systemsExclude: {key: SYSTEMS_MANIFEST_KEY, value: (draft, original) => excludeValue(draft.systemsExclude, original[SYSTEMS_MANIFEST_KEY])},
+    schemasExclude: {key: SCHEMAS_MANIFEST_KEY, value: (draft, original) => listMemberValue(EXCLUDE_LIST_KEY, draft.schemasExclude, original[SCHEMAS_MANIFEST_KEY])},
+    systemsInclude: {key: SYSTEMS_MANIFEST_KEY, value: (draft, original) => listMemberValue(INCLUDE_LIST_KEY, draft.systemsInclude, original[SYSTEMS_MANIFEST_KEY])},
+    systemsExclude: {key: SYSTEMS_MANIFEST_KEY, value: (draft, original) => listMemberValue(EXCLUDE_LIST_KEY, draft.systemsExclude, original[SYSTEMS_MANIFEST_KEY])},
     keep: {key: KEEP_MANIFEST_KEY, value: draft => {
         const keep = trimmedNames(draft.keep);
         return keep.length === 0 ? undefined : keep;
@@ -226,7 +233,7 @@ export function manifestTextWithDraft(text: string, draft: ManifestDraft): strin
     const edited: ManifestObject = {...original};
     for (const field of changed) {
         const writer = FIELD_WRITERS[field];
-        const value = writer.value(draft, original);
+        const value = writer.value(draft, edited);
         if (value === undefined) delete edited[writer.key];
         else edited[writer.key] = value;
     }
@@ -238,7 +245,7 @@ export function manifestProblemArea(problem: string): ManifestProblemArea {
     if (match === null) return "general";
     const [, key, member] = match;
     if (key === TARGETS_MANIFEST_KEY && isProjectTarget(member)) return `targets.${member}`;
-    return AREA_BY_KEY[key] ?? "general";
+    return AREA_BY_LIST_MEMBER[key]?.[member] ?? AREA_BY_KEY[key] ?? "general";
 }
 
 export function checkManifestDraft(text: string, draft: ManifestDraft, fileExists?: (path: string) => boolean): ManifestDraftCheck {

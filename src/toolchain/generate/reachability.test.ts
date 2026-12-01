@@ -191,6 +191,16 @@ describe("reachable engine system lists", () => {
         expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "Velocity", "PhysicsBody")})).toBe(false);
     });
 
+    test("PanCamera brings the pan camera systems and FlyCamera the fly camera systems, each only with its own component", () => {
+        const camerasListed = (files: FixtureFiles) => {
+            const shared = sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE);
+            return [listed(shared, "...PAN_CAMERA_SYSTEMS"), listed(shared, "...FLY_CAMERA_SYSTEMS")];
+        };
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera", "PanCamera")})).toEqual([true, false]);
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera", "FlyCamera")})).toEqual([false, true]);
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera")})).toEqual([false, false]);
+    });
+
     test("an interactable in a prefab brings the UI input systems", () => {
         expect(uiInputListed({[PREFAB_FILE]: sceneNaming("UiBox", "UiInteractable")})).toBe(true);
     });

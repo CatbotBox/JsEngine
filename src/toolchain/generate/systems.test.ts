@@ -5,8 +5,10 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {GeneratedSource, GeneratorOutput} from "./generatedHeader";
 import {isInside} from "./projectSources";
 import {generateProjectSystems, SYSTEMS_GENERATED_HEADER} from "./systems";
+import type {GenerateProjectSystemsOptions} from "./systems";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {SCRIPT_EXTENSION, scriptTemplate} from "../../editor/page/projectTemplates";
+import {CliError} from "../cliArguments";
 import {linkEnginePackages} from "../enginePackageLinks";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
@@ -18,11 +20,11 @@ const SHARED_LIST = "generated/systems.ts";
 const CELLS_LIST = "generated/systems.cells.ts";
 const PIXELS_LIST = "generated/systems.pixels.ts";
 const GPU_LIST = "generated/systems.gpu.ts";
-const NO_EXCLUDED_NAMES: readonly string[] = [];
+const NO_LIST_CHOICES: Omit<GenerateProjectSystemsOptions, "repoRoot"> = {};
 
 type FixtureFiles = Readonly<Record<string, string>>;
 
-function generateFixture(files: FixtureFiles, folderPrefix = OUTSIDE_REPO_FIXTURE_PREFIX, exclude = NO_EXCLUDED_NAMES): GeneratorOutput {
+function generateFixture(files: FixtureFiles, folderPrefix = OUTSIDE_REPO_FIXTURE_PREFIX, choices = NO_LIST_CHOICES): GeneratorOutput {
     const projectFolder = mkdtempSync(folderPrefix);
     try {
         if (!isInside(REPO_ROOT, projectFolder)) linkEnginePackages(projectFolder);
@@ -31,7 +33,7 @@ function generateFixture(files: FixtureFiles, folderPrefix = OUTSIDE_REPO_FIXTUR
             mkdirSync(dirname(target), {recursive: true});
             writeFileSync(target, text);
         }
-        return generateProjectSystems(projectFolder, {repoRoot: REPO_ROOT, exclude});
+        return generateProjectSystems(projectFolder, {repoRoot: REPO_ROOT, ...choices});
     } finally {
         rmSync(projectFolder, {recursive: true, force: true});
     }
@@ -174,11 +176,26 @@ describe("generateProjectSystems discovery", () => {
     });
 
     test("leaves out excluded class names and warns about an excluded name that matches no system", () => {
-        const output = generateFixture(DISCOVERY_FIXTURE, OUTSIDE_REPO_FIXTURE_PREFIX, ["MoveSystem", "ShaderSystem", "Renamed"]);
+        const output = generateFixture(DISCOVERY_FIXTURE, OUTSIDE_REPO_FIXTURE_PREFIX, {exclude: ["MoveSystem", "ShaderSystem", "Renamed"]});
         expect(entriesOf(output, SHARED_LIST).includes("MoveSystem")).toBe(false);
         expect(entriesOf(output, GPU_LIST)).toEqual(["GpuControlsSystem"]);
         expect(output.warnings.includes(`systems.exclude: "Renamed" matches no system; remove it from jsengine.project.json`)).toBe(true);
         expect(output.warnings.some(warning => warning.includes(`"MoveSystem"`) || warning.includes(`"ShaderSystem"`))).toBe(false);
+    });
+
+    test("warns about an empty subclass of an engine system and still lists it, pointing at systems.include or at the component that brings the base", () => {
+        const output = generateFixture({
+            "scripts/motion.ts": `import {MotionSystem} from "@jsengine/engine/motion";\nexport class GameMotionSystem extends MotionSystem {\n}\n`,
+            "scripts/camera.ts": `import {PanCameraSystem} from "@jsengine/engine/cameraControllers/2d";\nexport class GamePanCameraSystem extends PanCameraSystem {\n}\n`,
+            "scripts/tuned.ts": `import {MotionSystem} from "@jsengine/engine/motion";\nexport class TunedMotionSystem extends MotionSystem {\n    public readonly tuned = true;\n}\n`,
+            "scripts/grouped.ts": `import {SystemGroup} from "@jsengine/engine/core";\nexport class GameGroup extends SystemGroup {\n}\n`,
+            "scripts/twice.ts": `import {GameMotionSystem} from "./motion";\nexport class TwiceRemovedMotionSystem extends GameMotionSystem {\n}\n`,
+        });
+        expect(entriesOf(output, SHARED_LIST)).toEqual(["GamePanCameraSystem", "GameGroup", "GameMotionSystem", "TunedMotionSystem", "TwiceRemovedMotionSystem"]);
+        expect(output.warnings).toEqual([
+            "GamePanCameraSystem is an empty subclass of PanCameraSystem, which arrives with its component (PanCamera); delete it (scripts/camera.ts)",
+            `GameMotionSystem is an empty subclass of MotionSystem; add "MotionSystem" to systems.include in jsengine.project.json and delete it (scripts/motion.ts)`,
+        ]);
     });
 
     test("aliases a class name that collides with another file's", () => {
@@ -258,6 +275,55 @@ describe("generateProjectSystems output", () => {
             `import type {System, SystemCtor} from "@jsengine/engine/core";`,
             `import {InsideSystem} from "../inside";`,
         ]);
+    });
+
+    test("lists included engine systems by name after the engine lists the project reaches and before its own systems", () => {
+        const output = generateFixture({
+            "game.ts": `import {System} from "@jsengine/engine/core";\nexport class MoveSystem extends System {\n}\n`,
+            "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+                {id: 1, name: "ball", enabled: true, components: {SphereCollider: {}}},
+            ]}),
+        }, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["MotionSystem", "LifetimeSystem", "MotionSystem"]});
+        expect(entriesOf(output, SHARED_LIST)).toEqual(["...PHYSICS_SYSTEMS", "LifetimeSystem", "MotionSystem", "MoveSystem"]);
+        expect(sourceOf(output, SHARED_LIST).includes(`import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";`)).toBe(true);
+        expect([CELLS_LIST, PIXELS_LIST, GPU_LIST].filter(file => sourceOf(output, file).includes("MotionSystem"))).toEqual([]);
+        expect(output.warnings).toEqual([]);
+    });
+
+    test("an included name that is no exported engine system fails generation, naming it and its close matches", () => {
+        let failure: unknown;
+        try {
+            generateFixture({"empty.ts": "export const NOTHING = 0;\n"}, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["MotionSytem", "Nonsense", "SystemGroup"]});
+        } catch (error) {
+            failure = error;
+        }
+        expect(failure instanceof CliError).toBe(true);
+        if (failure instanceof CliError) {
+            expect(failure.message).toBe("jsengine.project.json names unknown engine systems under systems.include");
+            expect(failure.details).toEqual([
+                `systems.include: "MotionSytem" is not an exported, non-abstract engine system; close matches: MotionSystem`,
+                `systems.include: "Nonsense" is not an exported, non-abstract engine system; no engine system has a close name`,
+                `systems.include: "SystemGroup" is not an exported, non-abstract engine system; close matches: QuitSystemGroup, PhysicsSystemGroup, UiInputSystemGroup`,
+            ]);
+        }
+    });
+
+    test("including a system a reached component already brings lists it once and warns that the include is redundant", () => {
+        const output = generateFixture({
+            "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+                {id: 1, name: "camera", enabled: true, components: {Camera: {}, PanCamera: {}}},
+            ]}),
+        }, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["PanCameraSystem"]});
+        expect(entriesOf(output, SHARED_LIST)).toEqual(["...PAN_CAMERA_SYSTEMS"]);
+        expect(output.warnings).toEqual([
+            `systems.include: "PanCameraSystem" is redundant: the project already gets it with PAN_CAMERA_SYSTEMS (brought by PanCamera); remove it from jsengine.project.json`,
+        ]);
+    });
+
+    test("including a component-owned system the project does not reach lists it on its own without a warning", () => {
+        const output = generateFixture({"empty.ts": "export const NOTHING = 0;\n"}, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["PanCameraSystem"]});
+        expect(entriesOf(output, SHARED_LIST)).toEqual(["PanCameraSystem"]);
+        expect(output.warnings).toEqual([]);
     });
 
     test("is deterministic", () => {

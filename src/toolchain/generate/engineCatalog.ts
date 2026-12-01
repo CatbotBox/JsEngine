@@ -150,8 +150,14 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/assets", exports: assets},
 ];
 
+const ENGINE_SYSTEM_CLASS_MODULES: readonly SourceModule[] = [...ENGINE_SCHEMA_MODULES, ...IMAGE_DECODER_MODULES];
+
+const ABSTRACT_ENGINE_SYSTEMS: ReadonlySet<unknown> = new Set([core.System, core.SystemGroup, core.RerunSystem, core.PresentationSystemGroup]);
+
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
+    {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
+    {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
@@ -183,6 +189,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: motion.ANGULAR_MOTION_SYSTEMS,
         broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
     },
+    {systems: cameraControllers2d.PAN_CAMERA_SYSTEMS, broughtBy: [cameraControllers2d.PAN_CAMERA_SCHEMA_ENTRY]},
+    {systems: cameraControllers3d.FLY_CAMERA_SYSTEMS, broughtBy: [cameraControllers3d.FLY_CAMERA_SCHEMA_ENTRY]},
     {
         systems: ui.UI_INPUT_SYSTEMS,
         broughtBy: [
@@ -483,16 +491,50 @@ function catalogSystemList(rule: SystemListRule): CatalogSystemList {
 }
 
 const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+const engineSystemListsByClassName = new Map<string, CatalogSystemList[]>();
+const NO_SYSTEM_LISTS: readonly CatalogSystemList[] = [];
+
+function indexSystemList(rule: SystemListRule, list: CatalogSystemList): void {
+    catalogSystemListsBySystems.set(rule.systems, list);
+    for (const system of rule.systems) {
+        const lists = engineSystemListsByClassName.get(system.name);
+        if (lists === undefined) engineSystemListsByClassName.set(system.name, [list]);
+        else if (!lists.includes(list)) lists.push(list);
+    }
+}
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
     const list = catalogSystemList(rule);
-    catalogSystemListsBySystems.set(rule.systems, list);
+    indexSystemList(rule, list);
     return list;
 });
 
 export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
     return catalogSystemListsBySystems.get(systems);
 }
+
+export function engineSystemListsContaining(className: string): readonly CatalogSystemList[] {
+    return engineSystemListsByClassName.get(className) ?? NO_SYSTEM_LISTS;
+}
+
+function isConcreteSystemClass(value: unknown): boolean {
+    return typeof value === "function" && value.prototype instanceof core.System && !ABSTRACT_ENGINE_SYSTEMS.has(value);
+}
+
+function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
+    const classes = new Map<string, {readonly source: SourceExport, readonly value: unknown}>();
+    for (const module of ENGINE_SYSTEM_CLASS_MODULES) {
+        for (const [name, value] of Object.entries(module.exports)) {
+            if (!isConcreteSystemClass(value)) continue;
+            const known = classes.get(name);
+            if (known === undefined) classes.set(name, {source: {entryPoint: module.entryPoint, name}, value});
+            else if (known.value !== value) throw new Error(`engine entry points ${known.source.entryPoint} and ${module.entryPoint} export different system classes named ${name}; rename one so a project can name it in systems.include`);
+        }
+    }
+    return new Map([...classes].map(([name, known]) => [name, known.source]));
+}
+
+export const ENGINE_SYSTEM_CLASSES: ReadonlyMap<string, SourceExport> = engineSystemClasses();
 
 const CODE_EXPORT_LABEL = "a code export that brings a schema";
 

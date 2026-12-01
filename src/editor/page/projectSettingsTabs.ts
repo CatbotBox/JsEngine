@@ -100,7 +100,8 @@ const TARGETS_HINT = "Leaving every target ticked with no render settings keeps 
 const TYPE_NAME_PLACEHOLDER = "Type name";
 const SYSTEM_NAME_PLACEHOLDER = "System class name";
 const SCHEMAS_HINT = "Component and resource types the generated schema list leaves out.";
-const SYSTEMS_HINT = "System classes the generated system lists leave out.";
+const SYSTEMS_INCLUDE_HINT = "Engine system classes no component brings, such as MotionSystem, that the generated system list adds.";
+const SYSTEMS_EXCLUDE_HINT = "System classes the generated system lists leave out.";
 const KEEP_HINT = "Types only named at runtime (a prefab from a computed path, a lookup by name), kept when stripping a build.";
 const INPUT_MAP_UNBOUND_TEXT = "This project binds no InputMap resource, so its code cannot resolve input actions.";
 const MANIFEST_DIRTY_REASON = "Save or revert the manifest first";
@@ -267,7 +268,8 @@ export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSet
     };
     lists.append(
         listRow("Schemas: exclude", "schemasExclude", draft().schemasExclude, TYPE_NAME_PLACEHOLDER, SCHEMAS_HINT, next => current => ({...current, schemasExclude: next}), typeNames),
-        listRow("Systems: exclude", "systemsExclude", draft().systemsExclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_HINT, next => current => ({...current, systemsExclude: next})),
+        listRow("Systems: include", "systemsInclude", draft().systemsInclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_INCLUDE_HINT, next => current => ({...current, systemsInclude: next})),
+        listRow("Systems: exclude", "systemsExclude", draft().systemsExclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_EXCLUDE_HINT, next => current => ({...current, systemsExclude: next})),
         listRow("Keep", "keep", draft().keep, TYPE_NAME_PLACEHOLDER, KEEP_HINT, next => current => ({...current, keep: next}), typeNames),
     );
     element.append(typeNames, codeFiles, general, project, lists);

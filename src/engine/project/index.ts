@@ -4,7 +4,7 @@ export type {GameHost, GameOptions, ProjectHost, StartedGame, StartProject} from
 export {startGame} from "./startGame";
 export type {ProjectSchemaSources} from "./projectSchemas";
 export {createProjectSchemaRegistry} from "./projectSchemas";
-export type {GeneratedListSettings, ProjectManifest, ProjectManifestValidation, ProjectResourceBinding} from "./projectManifest";
+export type {GeneratedListSettings, ProjectManifest, ProjectManifestValidation, ProjectResourceBinding, SystemListSettings} from "./projectManifest";
 export {
     KEEP_MANIFEST_KEY,
     PROJECT_ENTRY_EXTENSIONS,

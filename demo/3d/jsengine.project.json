@@ -19,5 +19,10 @@
     "exclude": [
       "Demo3dSession"
     ]
+  },
+  "systems": {
+    "include": [
+      "MotionSystem"
+    ]
   }
 }

@@ -1,4 +1,5 @@
 import {System} from "../../core/system";
+import type {SystemCtor} from "../../core/system";
 import {Input} from "../../input/input";
 import type {InputEvent, KeyDownEvent} from "../../input/inputEvent";
 import {resolveInputActions} from "../../input/inputMap";
@@ -163,3 +164,5 @@ export class FlyCameraSystem extends System {
         });
     }
 }
+
+export const FLY_CAMERA_SYSTEMS: readonly SystemCtor<System>[] = [FlyCameraSystem];
