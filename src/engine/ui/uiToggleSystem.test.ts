@@ -14,6 +14,7 @@ import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiButton} from "./uiButton";
 import {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
+import {UiButtonTheme} from "./uiButtonTheme";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiEvents} from "./uiEvents";
@@ -23,10 +24,10 @@ import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {UiText} from "./uiText";
-import {UiTheme} from "./uiTheme";
 import {UiToggle} from "./uiToggle";
 import {TOGGLE_LABEL_GAP_COLUMNS} from "./uiToggleIndicator";
 import {UI_TOGGLE_SYSTEMS} from "./uiToggleSystems";
+import {UiToggleTheme} from "./uiToggleTheme";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -158,14 +159,14 @@ describe("UiToggleSystem", () => {
     });
 
     test("the theme's indicator colours and look apply until a toggle overrides them, and a theme edit restyles on the next frame", () => {
-        const theme = world.resources.insert(new UiTheme());
-        theme.toggle.onColor = TextColor.GREEN;
+        const theme = world.resources.insert(new UiToggleTheme());
+        theme.onColor = TextColor.GREEN;
         const themed = toggle(LABEL, {on: true});
         const own = toggle(LABEL, {on: true, onColor: TextColor.YELLOW, look: "checkbox"});
         const indicators = () => drawn().filter(text => text.text !== LABEL);
         expect(indicators().map(text => text.color)).toEqual([TextColor.GREEN, TextColor.YELLOW]);
-        theme.toggle.look = "switch";
-        theme.toggle.onColor = TextColor.CYAN;
+        theme.look = "switch";
+        theme.onColor = TextColor.CYAN;
         world.step();
         expect(indicators().map(text => [text.text, text.color])).toEqual([["( \u2588)", TextColor.CYAN], ["[x]", TextColor.YELLOW]]);
         expect(component(entityManager, themed, UiRect).width).toBe(SWITCH_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
@@ -178,10 +179,10 @@ describe("UiToggleSystem", () => {
     });
 
     test("a disabled toggle draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {
-        const theme = world.resources.insert(new UiTheme());
-        theme.toggle.onColor = TextColor.GREEN;
-        theme.toggle.disabledColor = TextColor.BRIGHT_BLACK;
-        theme.button.disabledForeground = TextColor.BLUE;
+        const theme = world.resources.insert(new UiToggleTheme());
+        theme.onColor = TextColor.GREEN;
+        theme.disabledColor = TextColor.BRIGHT_BLACK;
+        world.resources.insert(new UiButtonTheme()).disabledForeground = TextColor.BLUE;
         const sound = toggle(LABEL, {on: true});
         const colors = () => drawn().map(text => text.color);
         expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);

@@ -160,6 +160,18 @@ describe("project manifest drafts", () => {
         expect(isManifestDraftDirty(CRLF_MANIFEST, {...blankRow, keep: [""]})).toBe(false);
     });
 
+    test("the systems include and exclude lists open from the file and edit side by side in one systems object", () => {
+        const text = JSON.stringify({name: "Game", systems: {include: ["MotionSystem"], exclude: ["DebugSystem"]}}, null, 2);
+        expect([draftOf(text).systemsInclude, draftOf(text).systemsExclude]).toEqual([["MotionSystem"], ["DebugSystem"]]);
+        const both = edited(CRLF_MANIFEST, draft => ({...draft, systemsInclude: [" MotionSystem ", ""], systemsExclude: ["DebugSystem"]}));
+        expect(parsed(both).systems).toEqual({include: ["MotionSystem"], exclude: ["DebugSystem"]});
+        const includeCleared = edited(text, draft => ({...draft, systemsInclude: [], systemsExclude: ["DebugSystem", "CheatSystem"]}));
+        expect(parsed(includeCleared).systems).toEqual({exclude: ["DebugSystem", "CheatSystem"]});
+        const bothCleared = edited(text, draft => ({...draft, systemsInclude: [], systemsExclude: []}));
+        expect(Object.keys(parsed(bothCleared)).includes("systems")).toBe(false);
+        expect(isManifestDraftDirty(text, {...draftOf(text), systemsInclude: ["MotionSystem", " "]})).toBe(false);
+    });
+
     test("a field written in another form keeps that form until it is edited", () => {
         const text = "{\"name\": \"Game\", \"entry\": \"./src/game.ts\", \"keep\": [\"A\"]}";
         const renamed = edited(text, draft => ({...draft, name: "Other"}));
@@ -193,6 +205,10 @@ describe("project manifest drafts", () => {
     test("problem areas follow the quoted key a problem starts with", () => {
         expect(manifestProblemArea(`"schemas.exclude[0]" must be a non-empty type name, got ""`)).toBe("schemasExclude");
         expect(manifestProblemArea(`"keep[1]" must be a non-empty type name, got 3`)).toBe("keep");
+        expect(manifestProblemArea(`"systems.include[0]" must be a non-empty type name, got ""`)).toBe("systemsInclude");
+        expect(manifestProblemArea(`"systems.exclude[0]" must be a non-empty type name, got ""`)).toBe("systemsExclude");
+        expect(manifestProblemArea(`"systems" must be an object {"include": [type names], "exclude": [type names]} when present, got 3`)).toBe("systemsExclude");
+        expect(manifestProblemArea(`"schemas.include" is not a setting`)).toBe("schemasExclude");
         expect(manifestProblemArea(`"targets.mobile" is not a target; the targets are web, window, terminal`)).toBe("targets");
         expect(manifestProblemArea(`"resources[0].type" must name a registered resource type`)).toBe("general");
         expect(manifestProblemArea("jsengine.project.json is not valid JSON: Unexpected token")).toBe("general");

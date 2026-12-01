@@ -15,7 +15,7 @@ import {
 } from "./uiDropdownIndicator";
 import {NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
 import {UiDropdownState} from "./uiDropdownState";
-import {DEFAULT_DROPDOWN_INDICATOR, UiDropdownStyle} from "./uiDropdownStyle";
+import {DEFAULT_DROPDOWN_INDICATOR, UiDropdownTheme} from "./uiDropdownTheme";
 import {UiFocusable} from "./uiFocusable";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
@@ -51,17 +51,17 @@ describe("UiDropdown", () => {
     });
 
     test("the indicator takes a gap after a label, no gap without one, and its colour from the dropdown, then the theme, then the label", () => {
-        const style = new UiDropdownStyle();
+        const style = new UiDropdownTheme();
         expect([style.indicator, dropdownTrailingColumns(style, "high", NO_RESERVED_COLUMNS), dropdownTrailingColumns(style, "", NO_RESERVED_COLUMNS)])
             .toEqual([DEFAULT_DROPDOWN_INDICATOR, INDICATOR_COLUMNS + DROPDOWN_INDICATOR_GAP_COLUMNS, INDICATOR_COLUMNS]);
-        const themed = Object.assign(new UiDropdownStyle(), {indicatorColor: TextColor.CYAN});
+        const themed = Object.assign(new UiDropdownTheme(), {indicatorColor: TextColor.CYAN});
         const own = Object.assign(new UiDropdown(), {indicatorColor: TextColor.RED});
         expect([dropdownIndicatorColor(own, themed, TextColor.WHITE), dropdownIndicatorColor(new UiDropdown(), themed, TextColor.WHITE), dropdownIndicatorColor(new UiDropdown(), style, TextColor.WHITE)])
             .toEqual([TextColor.RED, TextColor.CYAN, TextColor.WHITE]);
     });
 
     test("the trailing columns pad a shorter label out to the widest option, so label, gap and indicator always span the same width", () => {
-        const style = new UiDropdownStyle();
+        const style = new UiDropdownTheme();
         const widest = widestDropdownLabelColumns(OPTIONS);
         const spanOf = (label: string) => label.length + dropdownTrailingColumns(style, label, widest);
         expect([widest, spanOf("low"), spanOf("high"), spanOf("")]).toEqual([4, 6, 6, 6]);

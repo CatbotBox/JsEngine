@@ -4,7 +4,7 @@ import {ASCII_PIXEL_FONT} from "../rendering/text/asciiPixelFont";
 import {lineColumns} from "./text/textColumns";
 import {UiToggle} from "./uiToggle";
 import {resolvedToggleLook, TOGGLE_LABEL_GAP_COLUMNS, toggleIndicatorColor, toggleIndicatorText, toggleLeadingColumns, UI_TOGGLE_INDICATORS} from "./uiToggleIndicator";
-import {UI_TOGGLE_LOOKS, UiToggleStyle} from "./uiToggleStyle";
+import {UI_TOGGLE_LOOKS, UiToggleTheme} from "./uiToggleTheme";
 
 const LOOKS = Object.values(UI_TOGGLE_LOOKS);
 const LABEL = "Sound";
@@ -15,8 +15,8 @@ function toggle(fields: Partial<UiToggle>): UiToggle {
     return Object.assign(new UiToggle(), fields);
 }
 
-function style(fields: Partial<UiToggleStyle>): UiToggleStyle {
-    return Object.assign(new UiToggleStyle(), fields);
+function style(fields: Partial<UiToggleTheme>): UiToggleTheme {
+    return Object.assign(new UiToggleTheme(), fields);
 }
 
 describe("toggle indicators", () => {

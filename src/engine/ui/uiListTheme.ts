@@ -1,4 +1,7 @@
+import {Resource} from "../core";
+import type {World} from "../core";
 import {TextColor} from "../rendering/textColor";
+import {UiThemeWatch} from "./uiThemeWatch";
 
 export type UiListRowColorKey =
     | "rowForeground"
@@ -11,19 +14,9 @@ export type UiListRowColorKey =
     | "cursorRowForeground"
     | "cursorRowBackground";
 
-export const UI_LIST_ROW_COLOR_KEYS: readonly UiListRowColorKey[] = [
-    "rowForeground",
-    "rowBackground",
-    "hoveredRowBackground",
-    "selectedRowForeground",
-    "selectedRowBackground",
-    "focusedSelectedRowForeground",
-    "focusedSelectedRowBackground",
-    "cursorRowForeground",
-    "cursorRowBackground",
-];
+export const UI_LIST_THEME_RESOURCE_NAME = "UiListTheme";
 
-export class UiListStyle {
+export class UiListTheme extends Resource {
     public rowForeground: TextColor = TextColor.DEFAULT;
     public rowBackground: TextColor = TextColor.DEFAULT;
     public hoveredRowBackground: TextColor = TextColor.BRIGHT_BLACK;
@@ -35,13 +28,18 @@ export class UiListStyle {
     public cursorRowBackground: TextColor = TextColor.DEFAULT;
 }
 
-export function sameListStyle(a: Readonly<UiListStyle>, b: Readonly<UiListStyle>): boolean {
-    for (const key of UI_LIST_ROW_COLOR_KEYS) {
-        if (a[key] !== b[key]) return false;
-    }
-    return true;
+let builtInListTheme: UiListTheme | undefined;
+
+export function builtInUiListTheme(): Readonly<UiListTheme> {
+    return builtInListTheme ??= new UiListTheme();
 }
 
-export function copyListStyle(target: UiListStyle, source: Readonly<UiListStyle>): void {
-    for (const key of UI_LIST_ROW_COLOR_KEYS) target[key] = source[key];
+export function listThemeOf(world: World): Readonly<UiListTheme> {
+    return world.resources.tryGet(UiListTheme) ?? builtInUiListTheme();
+}
+
+export class UiListThemeWatch extends UiThemeWatch<UiListTheme> {
+    public constructor() {
+        super(builtInUiListTheme());
+    }
 }

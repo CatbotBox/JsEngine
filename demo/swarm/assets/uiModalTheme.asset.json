@@ -1,0 +1,19 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiModalTheme",
+  "fields": {
+    "backdrop": "default",
+    "background": {
+      "palette": 0
+    },
+    "border": "double",
+    "borderColor": {
+      "palette": 14
+    },
+    "cornerRadius": 0,
+    "paddingX": 2,
+    "paddingY": 0,
+    "gap": 1
+  }
+}

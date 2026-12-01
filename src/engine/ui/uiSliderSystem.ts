@@ -14,9 +14,9 @@ import {pointerColumnsFrom} from "./uiPointerColumns";
 import {UiSlider} from "./uiSlider";
 import {UiSliderDrawer} from "./uiSliderDrawer";
 import {UiSliderKeys} from "./uiSliderKeys";
+import {sliderThemeOf} from "./uiSliderTheme";
 import {sliderStartColumns, sliderTrackColumns, sliderValueAtColumn, sliderWidthColumns} from "./uiSliderTrack";
 import {UI_SLIDER_PRIORITY} from "./uiSystemPriorities";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const DRAG_INTEREST_COMPONENTS = {read: {slider: UiSlider}, write: {interactable: UiInteractable}};
@@ -55,7 +55,7 @@ export class UiSliderSystem extends System {
 
     onUpdate() {
         this.syncDragInterest();
-        this._trackColumns = sliderTrackColumns((this.world.resources.tryGet(UiTheme) ?? builtInUiTheme()).slider);
+        this._trackColumns = sliderTrackColumns(sliderThemeOf(this.world));
         const events = this.world.resources.getOrCreate(UiEvents);
         const all = events.events;
         const count = all.length;

@@ -35,6 +35,7 @@ import {UiModal} from "./uiModal";
 import {closeUiModal, modalContaining} from "./uiModalClose";
 import {UiModalStack} from "./uiModalStack";
 import {UI_MODAL_SYSTEMS} from "./uiModalSystems";
+import {builtInUiModalTheme, UiModalTheme} from "./uiModalTheme";
 import {UiOffset} from "./uiOffset";
 import {UI_POPUP_SORT_ORDER} from "./uiPopup";
 import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
@@ -44,7 +45,6 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 40;
@@ -207,25 +207,21 @@ describe("UiModalSystem", () => {
         expect([dialog.x, dialog.y]).toEqual([(SCREEN_WIDTH - DIALOG_WIDTH) / 2, (SCREEN_HEIGHT - DIALOG_HEIGHT) / 2]);
         const tree = world.resources.get(UiTreeIndex);
         expect([component(entityManager, opened.modal, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, opened.modal]);
-        const style = builtInUiTheme().modal;
+        const style = builtInUiModalTheme();
         const box = component(entityManager, opened.dialog, UiBox), layout = component(entityManager, opened.dialog, UiLayout);
         expect([box.background, box.border, box.borderColor, layout.paddingLeft, layout.paddingTop, layout.gap]).toEqual([style.background, style.border, style.borderColor, style.paddingX, style.paddingY, style.gap]);
         expect(component(entityManager, opened.modal, UiBox).background).toBe(style.backdrop);
     });
 
     test("the theme styles the backdrop and dialog, and a modal's own fields beat the theme", () => {
-        const theme = new UiTheme();
-        Object.assign(theme.modal, {backdrop: TextColor.BRIGHT_BLACK, background: TextColor.BLUE, border: "thick", gap: 2});
-        world.resources.insert(theme);
+        world.resources.insert(Object.assign(new UiModalTheme(), {backdrop: TextColor.BRIGHT_BLACK, background: TextColor.BLUE, border: "thick", gap: 2}));
         const opened = openModal({border: "double", paddingX: 3});
         const box = component(entityManager, opened.dialog, UiBox), layout = component(entityManager, opened.dialog, UiLayout);
         expect([component(entityManager, opened.modal, UiBox).background, box.background, box.border, layout.paddingLeft, layout.gap]).toEqual([TextColor.BRIGHT_BLACK, TextColor.BLUE, "double", 3, 2]);
     });
 
     test("a modal that does not take its backdrop from the theme uses its own, so the default colour leaves it see-through", () => {
-        const theme = new UiTheme();
-        theme.modal.backdrop = TextColor.BRIGHT_BLACK;
-        world.resources.insert(theme);
+        world.resources.insert(new UiModalTheme()).backdrop = TextColor.BRIGHT_BLACK;
         const seeThrough = openModal({backdropFromTheme: false});
         const tinted = openModal({backdropFromTheme: false, backdrop: TextColor.BLUE}, [control("ok", DIALOG_BUTTON_WIDTH)], "tinted");
         const themed = openModal({}, [control("fine", DIALOG_BUTTON_WIDTH)], "themed");
@@ -281,7 +277,7 @@ describe("UiModalSystem", () => {
         expect(frame(pointer("pointerMove", listX, listY), {type: "wheel", delta: 1, x: listX, y: listY, ...NO_MODIFIERS})).toEqual(["pointerEnter list", "wheel list"]);
         frame(pointer("pointerMove", BACKDROP_X, BACKDROP_Y));
         openModal();
-        expect(TextColor.isDefault(builtInUiTheme().modal.backdrop)).toBe(true);
+        expect(TextColor.isDefault(builtInUiModalTheme().backdrop)).toBe(true);
         const [saveX, saveY] = centreOf(save);
         expect(pressAndRelease(saveX, saveY)).toEqual([]);
         expect(frame(pointer("pointerMove", listX, listY), {type: "wheel", delta: 1, x: listX, y: listY, ...NO_MODIFIERS})).toEqual([]);

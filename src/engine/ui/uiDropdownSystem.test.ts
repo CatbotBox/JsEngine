@@ -15,13 +15,14 @@ import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
 import {UiButton} from "./uiButton";
 import {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
+import {UiButtonTheme} from "./uiButtonTheme";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiDropdown} from "./uiDropdown";
 import {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
 import {UiDropdownState} from "./uiDropdownState";
-import {DEFAULT_DROPDOWN_INDICATOR} from "./uiDropdownStyle";
 import {UI_DROPDOWN_SYSTEMS} from "./uiDropdownSystems";
+import {DEFAULT_DROPDOWN_INDICATOR, UiDropdownTheme} from "./uiDropdownTheme";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
@@ -33,7 +34,6 @@ import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
-import {UiTheme} from "./uiTheme";
 import {UiTreeIndex} from "./uiTreeIndex";
 import {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 
@@ -171,8 +171,7 @@ describe("UiDropdownSystem", () => {
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS]);
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
-        const theme = world.resources.insert(new UiTheme());
-        theme.dropdown.maxVisibleRows = VISIBLE_ROWS;
+        world.resources.insert(new UiDropdownTheme()).maxVisibleRows = VISIBLE_ROWS;
         const camera = entityManager.createEntity("camera", [new Camera()]);
         const screenSize = component(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
@@ -212,10 +211,10 @@ describe("UiDropdownSystem", () => {
     });
 
     test("a disabled dropdown draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {
-        const theme = world.resources.get(UiTheme);
-        theme.dropdown.indicatorColor = TextColor.GREEN;
-        theme.dropdown.disabledColor = TextColor.BRIGHT_BLACK;
-        theme.button.disabledForeground = TextColor.BLUE;
+        const theme = world.resources.get(UiDropdownTheme);
+        theme.indicatorColor = TextColor.GREEN;
+        theme.disabledColor = TextColor.BRIGHT_BLACK;
+        world.resources.insert(new UiButtonTheme()).disabledForeground = TextColor.BLUE;
         world.step();
         const colors = () => drawn().filter(text => text.y === DROPDOWN_ROW_Y).map(text => text.color);
         expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
@@ -230,11 +229,11 @@ describe("UiDropdownSystem", () => {
     test("an open list takes a theme edit on the next frame: its box, border, row colours and visible rows", () => {
         openByClick();
         const popup = stateOf(fruit).popup;
-        const theme = world.resources.get(UiTheme);
-        theme.dropdown.popupBackground = TextColor.MAGENTA;
-        theme.dropdown.popupBorder = "none";
-        theme.dropdown.optionForeground = TextColor.YELLOW;
-        theme.dropdown.maxVisibleRows = VISIBLE_ROWS + 1;
+        const theme = world.resources.get(UiDropdownTheme);
+        theme.popupBackground = TextColor.MAGENTA;
+        theme.popupBorder = "none";
+        theme.optionForeground = TextColor.YELLOW;
+        theme.maxVisibleRows = VISIBLE_ROWS + 1;
         world.step();
         const box = component(entityManager, popup, UiBox);
         expect([box.background, box.border, component(entityManager, popup, UiSize).maxHeight]).toEqual([TextColor.MAGENTA, "none", VISIBLE_ROWS + 1]);
@@ -305,7 +304,7 @@ describe("UiDropdownSystem", () => {
         const popupRect = component(entityManager, popup, UiRect), fruitRect = component(entityManager, fruit, UiRect);
         expect([listFocused(), highlighted(), stateOf(fruit).optionRows.length]).toEqual([true, BANANA, FRUITS.length]);
         expect([popupRect.x, popupRect.y, popupRect.width >= fruitRect.width]).toEqual([fruitRect.x, fruitRect.y + fruitRect.height, true]);
-        const highlight = world.resources.get(UiTheme).dropdown.highlightBackground;
+        const highlight = world.resources.get(UiDropdownTheme).highlightBackground;
         expect(stateOf(fruit).optionRows.map(option => component(entityManager, option, UiBox).background === highlight)).toEqual(FRUITS.map((_, index) => index === BANANA));
     });
 
