@@ -32,7 +32,7 @@ import type {
     ListSettingsResult,
     SetResourceFieldRequest,
 } from "../editorProtocol";
-import {editorDecodeContext} from "./entityEditing";
+import {editorDecodeContext} from "./fieldEditing";
 import {componentTypeName, encodeEditorFieldValue, entitiesInCreationOrder} from "./entityInspection";
 
 export const SETTINGS_CATEGORY = ENGINE_COMPONENT_CATEGORIES.settings;
