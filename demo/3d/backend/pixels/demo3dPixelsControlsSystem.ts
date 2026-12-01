@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
@@ -6,7 +6,6 @@ import {Demo3dConfig} from "../../scripts/config";
 
 
 export class Demo3dPixelsControlsSystem extends System {
-    private _settings = this.createEntityQuery([MeshPixelPassSettings]);
     private _supersamplePresets!: SupersamplePresetKeys;
 
     protected override systemGroup() {
@@ -22,9 +21,9 @@ export class Demo3dPixelsControlsSystem extends System {
     onUpdate(): void {
         const preset = this._supersamplePresets.pressedPreset();
         if (preset === undefined) return;
-        this._settings.stream({write: {settings: MeshPixelPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
-            settings.supersampleX = preset.x;
-            settings.supersampleY = preset.y;
-        });
+        const settings = this.world.resources.tryGet(MeshPixelPassSettings);
+        if (settings === undefined) return;
+        settings.supersampleX = preset.x;
+        settings.supersampleY = preset.y;
     }
 }

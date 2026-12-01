@@ -26,7 +26,6 @@ const NOTHING_DRAWN = 0;
 export class SpritePixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _settingsQuery = this.createEntityQuery([SpritePixelPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
     private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
@@ -62,7 +61,7 @@ export class SpritePixelPassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAllForUpdate(this._settingsQuery);
+        this.requireResourceForUpdate(SpritePixelPassSettings);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._objectQuery);
 
@@ -75,7 +74,7 @@ export class SpritePixelPassSystem extends System {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (!framebuffer) return;
 
-        const settings = this._settingsQuery.getSingleton({settings: SpritePixelPassSettings}).settings;
+        const settings = this.world.resources.get(SpritePixelPassSettings);
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;
 

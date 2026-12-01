@@ -78,7 +78,6 @@ export class UiCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _spriteSettings = this.createEntityQuery([SpriteCellPassSettings]);
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _images = new UiCellImages();
@@ -127,7 +126,7 @@ export class UiCellPassSystem extends System {
     }
 
     private spriteSettings(): SpriteCellPassSettings | undefined {
-        return this._spriteSettings.tryGetSingleton({settings: SpriteCellPassSettings})?.settings;
+        return this.world.resources.tryGet(SpriteCellPassSettings);
     }
 
     private fill(screen: ScreenBuffer, rect: SnappedUiRect, color: TextColor): void {

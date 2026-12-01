@@ -40,7 +40,6 @@ function multipleCamerasError(cameraCount: number): string {
 export class CellRenderSystemGroup extends SystemGroup {
 
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize]);
-    private _settingsQuery = this.createEntityQuery([CellRenderSettings]);
 
     private _repaint: CellRepaint = "full";
     private _backgroundStyle: MutableBackgroundStyle = {...CellRenderSettings.DEFAULT_BACKGROUND_STYLE};
@@ -105,7 +104,7 @@ export class CellRenderSystemGroup extends SystemGroup {
 
     private refreshBackgroundStyle(): MutableBackgroundStyle {
         const style = this._backgroundStyle;
-        const settings = this._settingsQuery.tryGetSingleton({settings: CellRenderSettings})?.settings;
+        const settings = this.world.resources.tryGet(CellRenderSettings);
         if (settings === undefined) {
             const fallback = CellRenderSettings.DEFAULT_BACKGROUND_STYLE;
             style.glyph = fallback.glyph;

@@ -187,7 +187,7 @@ function softwareLodStats(mesh: Mesh, placements: readonly Placement[], {lod, lo
     const root = world.getOrCreateSystem(RootSystemGroup);
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     const settings = Object.assign(new MeshPixelPassSettings(), {framebufferPixelsPerRasterPixel: 1, lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL});
-    world.entityManager.createEntity("settings", [settings]);
+    world.resources.insert(settings);
     world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
     place(world, mesh, placements);
     world.getOrCreateSystem(MeshPixelPassSystem);
@@ -370,7 +370,7 @@ describe("GpuMeshPassSystem", () => {
     test("defaults without settings: 4x multisampling over the pixel background; a single sample count switches to one sample, and textures off", async () => {
         const rig = gpuWorld();
         const {world, device} = rig;
-        world.entityManager.createEntity("render settings", [Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND})]);
+        world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
         world.getOrCreateSystem(GpuMeshPassSystem);
         const material = new Material("textured");
         addQuads(world, quad(material), 1);

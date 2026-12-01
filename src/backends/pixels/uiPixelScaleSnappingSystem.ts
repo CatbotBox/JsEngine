@@ -35,7 +35,6 @@ export class WholePixelUiScaleRule implements UiScaleRule {
 
 export class UiPixelScaleSnappingSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _settings = this.createEntityQuery([PixelRenderSettings]);
     private _rulePixelsPerScreenUnitX = NO_RULE_INSTALLED;
 
     override systemGroup() {
@@ -60,7 +59,7 @@ export class UiPixelScaleSnappingSystem extends System {
     }
 
     private useCurrentUnit(): void {
-        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this._settings.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings));
         if (pixelsPerScreenUnitX === this._rulePixelsPerScreenUnitX) return;
         this._rulePixelsPerScreenUnitX = pixelsPerScreenUnitX;
         this.world.resources.getOrCreate(UiScaleSnapping).use(new WholePixelUiScaleRule(pixelsPerScreenUnitX));

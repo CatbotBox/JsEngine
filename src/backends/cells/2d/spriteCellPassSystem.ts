@@ -26,7 +26,6 @@ const NOTHING_DRAWN = 0;
 export class SpriteCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _settingsQuery = this.createEntityQuery([SpriteCellPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
     private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
@@ -62,7 +61,7 @@ export class SpriteCellPassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAllForUpdate(this._settingsQuery);
+        this.requireResourceForUpdate(SpriteCellPassSettings);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._objectQuery);
 
@@ -75,7 +74,7 @@ export class SpriteCellPassSystem extends System {
         const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
         if (!dualScreenBuffer) return;
 
-        const settings = this._settingsQuery.getSingleton({settings: SpriteCellPassSettings}).settings;
+        const settings = this.world.resources.get(SpriteCellPassSettings);
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;
 

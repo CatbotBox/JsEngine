@@ -385,8 +385,8 @@ describe("UiPixelPassSystem", () => {
 
     test("a changed pixelsPerScreenUnitX snaps the roots again before the next layout", () => {
         const settings = new PixelRenderSettings();
-        const {world} = render(em => {
-            em.createEntity("settings", [settings]);
+        const {world} = render((em, renderWorld) => {
+            renderWorld.resources.insert(settings);
             em.createEntity("root", [uiScale(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
         });
         expect(world.resources.get(UiDrawList).rootScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);

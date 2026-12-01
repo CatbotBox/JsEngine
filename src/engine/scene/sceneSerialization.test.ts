@@ -756,17 +756,17 @@ describe("scene serialization", () => {
     test("another backend's types are skipped silently under the throwing policy; an unknown type names the keep list as the fix", () => {
         const document = parseSceneDocument(JSON.stringify({
             format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-                {id: 1, name: "settings", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, SpriteCellPassSettings: {maxDepthFade: 3}}},
+                {id: 1, name: "settings", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, CellAspectRatio: {}}},
             ],
         }));
         const registry = engineRegistry();
-        registry.registerOtherBackendTypeNames(["SpriteCellPassSettings"]);
+        registry.registerOtherBackendTypeNames(["CellAspectRatio"]);
         const world = newWorld(memoryPlatform());
         const loaded = deserializeInto(world, registry, document);
         expect(loaded.report.skippedComponentTypes).toEqual([]);
         expect(Vec.toArray(world.entityManager.getComponent<LocalPosition>(loaded.entities[0], LocalPosition)!.xyz)).toEqual([1, 2, 3]);
         expect(() => deserializeInto(newWorld(memoryPlatform()), engineRegistry(), document))
-            .toThrow(`the component type "SpriteCellPassSettings" is not registered: register its schema, or, if only code names it, add "SpriteCellPassSettings" to "keep" in jsengine.project.json`);
+            .toThrow(`the component type "CellAspectRatio" is not registered: register its schema, or, if only code names it, add "CellAspectRatio" to "keep" in jsengine.project.json`);
     });
 
     test("bad field values and unknown fields throw naming the path, before touching the world", () => {

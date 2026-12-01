@@ -79,7 +79,8 @@ tickTimes(SETTLE_TICKS);
 expect(!output.text().includes(TRUECOLOR_BG), "3D pass is off while MeshCellPassSettings is absent");
 expect(Ansi.strip(output.text()).includes(UI_MARKER), "UI still renders without 3D settings");
 
-buffer.createEntity("render-settings", [new MeshCellPassSettings(), new CellRenderSettings()]);
+world.resources.insert(new MeshCellPassSettings());
+world.resources.insert(new CellRenderSettings());
 tickTimes(SETTLE_TICKS);
 
 expect(output.text().includes(TRUECOLOR_BG), "3D pass wrote truecolor cells");

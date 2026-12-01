@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {SpriteCellPassSettings} from "@jsengine/backends/cells/2d";
@@ -7,7 +7,6 @@ import type {ProjectInputActions} from "../../generated/inputActions";
 
 
 export class Demo2dCellsControlsSystem extends System {
-    private _settings = this.createEntityQuery([SpriteCellPassSettings]);
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -24,8 +23,7 @@ export class Demo2dCellsControlsSystem extends System {
     }
 
     private toggleHalfBlockCells(): void {
-        this._settings.stream({write: {settings: SpriteCellPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
-            settings.halfBlockCells = !settings.halfBlockCells;
-        });
+        const settings = this.world.resources.tryGet(SpriteCellPassSettings);
+        if (settings !== undefined) settings.halfBlockCells = !settings.halfBlockCells;
     }
 }

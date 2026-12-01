@@ -25,7 +25,6 @@ const CAMERA_SPEC = {camera: Camera, localToWorld: LocalToWorld, fov: FieldOfVie
 export class MeshPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "meshes";
 
-    private _settingsQuery = this.createEntityQuery([MeshPixelPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld, FieldOfView]);
     private _alwaysRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _selectiveRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -48,7 +47,7 @@ export class MeshPixelPassSystem extends System {
             meshesWithBounds: this._selectiveRenderQuery,
         }, this.world.platform.workers);
         this.world.resources.getOrCreate(MeshRenderStats);
-        this.requireAllForUpdate(this._settingsQuery);
+        this.requireResourceForUpdate(MeshPixelPassSettings);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._alwaysRenderQuery);
         this.requireAnyForUpdate(this._selectiveRenderQuery);
@@ -63,7 +62,7 @@ export class MeshPixelPassSystem extends System {
     }
 
     private draw(): void {
-        const settings = this._settingsQuery.getSingleton({settings: MeshPixelPassSettings}).settings;
+        const settings = this.world.resources.get(MeshPixelPassSettings);
         const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;

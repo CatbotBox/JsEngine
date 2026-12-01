@@ -77,7 +77,6 @@ export class UiPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _spriteSettings = this.createEntityQuery([SpritePixelPassSettings]);
     private readonly _images = new UiPixelImages();
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _glyphs: GlyphSource = this._pixelFontGlyphs;
@@ -134,7 +133,7 @@ export class UiPixelPassSystem extends System {
     }
 
     private spriteSettings(): SpritePixelPassSettings | undefined {
-        return this._spriteSettings.tryGetSingleton({settings: SpritePixelPassSettings})?.settings;
+        return this.world.resources.tryGet(SpritePixelPassSettings);
     }
 
     private selectedGlyphSource(): GlyphSource {
