@@ -10,7 +10,7 @@ import {SceneManager} from "../scene/sceneManager";
 import type {SceneActivation, SceneHandle, SceneLoadMode, ScenePreload} from "../scene/sceneManager";
 import type {SchemaChangePolicy} from "../scene/schemaChanges";
 import type {SchemaEntry} from "../scene/schemaEntries";
-import type {UnknownComponentTypePolicy} from "../scene/sceneSerialization";
+import type {UnknownComponentTypePolicy} from "../scene/sceneLoadPlan";
 import {AssetFiles} from "./assetFiles";
 import type {ProjectAssetFiles} from "./assetFiles";
 import type {ProjectResourceBinding} from "./projectManifest";

@@ -11,7 +11,7 @@ import {DataAssets} from "../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
 import {PrefabSpawner} from "../scene/prefabSpawner";
-import type {SpawnedPrefab} from "../scene/prefabSpawner";
+import type {SpawnedPrefab} from "../scene/prefabTemplate";
 import {FIRST_SCENE_ENTITY_ID, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
 import type {SceneFieldValues} from "../scene/sceneDocument";
 import {SceneManager} from "../scene/sceneManager";

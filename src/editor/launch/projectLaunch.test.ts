@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
+import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import {entityRemapOf, reloadNotices} from "./projectRunner";
 import {forgetRecentProject, MAX_RECENT_PROJECTS, readRecentProjects, RECENT_PROJECTS_KEY, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage} from "./recentProjects";

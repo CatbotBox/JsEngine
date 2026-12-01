@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
-import {preloadAssetReferences} from "./sceneAssets";
+import {preloadAssetReferences} from "./assetPreload";
 
 const ANIMATION_PATH = "anim/coin.spriteanim.json";
 const SHEET_PATH = "sprites/coin.png";

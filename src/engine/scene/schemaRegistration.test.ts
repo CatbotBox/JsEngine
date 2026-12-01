@@ -6,7 +6,7 @@ import {componentSchema, resourceSchema} from "./componentSchemaBuilder";
 import {DEFAULT_COMPONENT_CATEGORY} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
 import {inferComponentSchema} from "./inferredSchema";
-import {assignFieldValue} from "./fieldValueCodec";
+import {assignFieldValue} from "./fieldAssignment";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 
 class Spinner extends Component {
