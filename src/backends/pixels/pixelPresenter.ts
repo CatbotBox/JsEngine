@@ -5,6 +5,12 @@ export interface PixelPresenterSize {
     readonly heightPx: number;
 }
 
+const NO_PIXELS = 0;
+
+export function hasNoPixels(size: PixelPresenterSize): boolean {
+    return size.widthPx <= NO_PIXELS || size.heightPx <= NO_PIXELS;
+}
+
 export interface PixelPresenter {
     readonly overlaysScene?: boolean;
     size(): PixelPresenterSize;

@@ -21,7 +21,8 @@ import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
 import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, NETWORK_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
-import type {ClientViewSlot, EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
+import type {EditorNoticeLevel, EditorSession, EditorShell, EntityRemap} from "./editorSession";
+import type {ClientViewSlot, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "./editorViewWatchers";
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "./editorWorkspace";
@@ -52,7 +53,7 @@ import type {UiScale} from "./uiScale";
 import {RotationEulerCache} from "./rotationEulerCache";
 import {SceneTabsView} from "./sceneTabsView";
 import {SceneView} from "./sceneView";
-import {FollowedDocumentVisibility, isSceneViewVisible} from "./sceneViewVisibility";
+import {FollowedDocumentVisibility, isGameViewVisible, isSceneViewVisible} from "./sceneViewVisibility";
 import {SettingsView} from "./settingsView";
 import {showKeyboardShortcuts} from "./shortcutsDialog";
 import {UndoHistoryView} from "./undoHistoryView";
@@ -294,6 +295,10 @@ class EditorShellImplementation implements EditorShell {
     private preferences: PreferencesDialog | undefined;
     private readonly sceneViews = new Map<SceneViewId, SceneViewState>();
     private readonly sceneViewWatchers = new Set<SceneViewSlotWatcher>();
+    private readonly gameViewWatchers = new Set<GameViewWatcher>();
+    private readonly gameViewDocument = new FollowedDocumentVisibility(() => this.updateGameViewShown());
+    private gameViewPanelShown = NOT_SHOWN;
+    private gameViewShown = NOT_SHOWN;
     private readonly clientViews = new Map<ClientViewId, ClientViewState>();
     private activeSceneView: SceneViewId = FIRST_SCENE_VIEW;
     private shownMode: EditorMode | undefined;
@@ -321,6 +326,7 @@ class EditorShellImplementation implements EditorShell {
             state.document.follow(state.parts.panel.ownerDocument);
             state.viewportSize.follow();
         }
+        this.gameViewDocument.follow(this.viewport.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
         this.targetLabel = options.targetLabel ?? NO_TARGET_LABEL;
         this.editorCommands = registerEditorCommands(this.commands, this.commandHost());
@@ -417,6 +423,14 @@ class EditorShellImplementation implements EditorShell {
         for (const state of this.sceneViews.values()) watcher.opened(this.slotOf(state), state.shown);
         return () => {
             this.sceneViewWatchers.delete(watcher);
+        };
+    }
+
+    public watchGameView(watcher: GameViewWatcher): () => void {
+        this.gameViewWatchers.add(watcher);
+        watcher.shown(this.gameViewShown);
+        return () => {
+            this.gameViewWatchers.delete(watcher);
         };
     }
 
@@ -648,10 +662,15 @@ class EditorShellImplementation implements EditorShell {
         if (panel === SETTINGS_PANEL) this.mounted?.settings.setVisible(shown);
         else if (panel === ASSETS_PANEL) this.mounted?.dataAssets.setVisible(shown);
         else if (panel === NETWORK_PANEL) this.mounted?.network.setVisible(shown);
+        else if (panel === GAME_VIEW) {
+            this.gameViewPanelShown = shown;
+            this.updateGameViewShown();
+        }
     }
 
     private panelMoved(panel: DockPanelKind): void {
         if (panel !== GAME_VIEW) return;
+        this.gameViewDocument.follow(this.viewport.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
         dispatchResize(this.viewport);
         this.applyGameViewAspect();
@@ -701,6 +720,13 @@ class EditorShellImplementation implements EditorShell {
         state.shown = shown;
         state.controller?.setShown(shown);
         for (const watcher of [...this.sceneViewWatchers]) watcher.shown(state.view, shown);
+    }
+
+    private updateGameViewShown(): void {
+        const shown = isGameViewVisible({panelShown: this.gameViewPanelShown, documentVisible: this.gameViewDocument.visible});
+        if (shown === this.gameViewShown) return;
+        this.gameViewShown = shown;
+        for (const watcher of [...this.gameViewWatchers]) watcher.shown(shown);
     }
 
     private moveFocusWithMode(mode: EditorMode): void {

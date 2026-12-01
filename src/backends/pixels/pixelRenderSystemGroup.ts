@@ -7,6 +7,7 @@ import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, 
 import {TextColor} from "../../engine/rendering/textColor";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
 import {OPAQUE_ALPHA, PixelFramebuffer, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
+import {hasNoPixels} from "./pixelPresenter";
 import type {PixelPresenter} from "./pixelPresenter";
 import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResource";
 import type {PixelRenderTarget} from "./pixelPresenterResource";
@@ -74,11 +75,12 @@ export class PixelRenderSystemGroup extends SystemGroup {
         }
         this.leaveTargets();
         const presenter = PixelPresenterResource.presenterOf(this.world);
-        if (presenter.backlogged?.() === true) return;
+        const size = presenter.size();
+        if (presenter.backlogged?.() === true || hasNoPixels(size)) return;
         const framebuffer = this.world.resources.getOrCreate(PixelFramebuffer);
         const settings = this._settingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings;
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
-        framebuffer.beginFrame(presenter.size(), backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
+        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
 
         const cameraError = this.cameraError();
         if (cameraError === undefined) {
@@ -126,7 +128,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
     private renderTarget(target: PixelRenderTarget, settings: PixelRenderSettings | undefined): void {
         const presenter = target.presenter;
         const size = presenter.size();
-        if (presenter.backlogged?.() === true || size.widthPx <= 0 || size.heightPx <= 0) return;
+        if (presenter.backlogged?.() === true || hasNoPixels(size)) return;
         const camera = renderTargetCamera(target.camera, this._cameraQuery);
         const cameraCount = target.camera === undefined ? this._cameraQuery.enabledEntityCount() : SINGLE_CAMERA;
         const cameraLive = camera !== undefined && cameraComponentsOf(this.world, camera, CAMERA_SPEC) !== undefined;

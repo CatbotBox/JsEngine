@@ -19,8 +19,13 @@ import type {TerminalBytesSink} from "./terminalInputEncoder";
 
 export const NO_CELL_AREA: CellArea = {left: 0, top: 0, width: 0, height: 0, columns: 0, rows: 0};
 
+const NO_PIXELS = 0;
+
+export const HIDDEN_PIXEL_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: NO_PIXELS, heightPx: NO_PIXELS};
+
 const TERMINAL_TARGET: SimulatedTarget = "terminal";
 const VISIBLE = true;
+const SHOWN = true;
 
 export interface SessionDisplayEvents {
     failed(text: string): void;
@@ -52,10 +57,38 @@ export interface EditorViewport<Display = EditorSessionDisplay> {
 
     showError(text: string): void;
 
+    setShown(shown: boolean): void;
+
     dispose(): void;
 }
 
 export type SceneViewport = EditorViewport<SceneSessionDisplay>;
+
+class ViewportShown {
+    private current = SHOWN;
+    private readonly listeners = new Set<() => void>();
+
+    public set(shown: boolean): void {
+        if (shown === this.current) return;
+        this.current = shown;
+        for (const listener of [...this.listeners]) listener();
+    }
+
+    public surfaceOf(surfaceSize: () => PixelSurfaceSize): PixelSurfaceSize {
+        return this.current ? surfaceSize() : HIDDEN_PIXEL_SURFACE;
+    }
+
+    public onResize(watchResize: (listener: () => void) => () => void, listener: () => void): () => void {
+        const stopWatchingResize = watchResize(() => {
+            if (this.current) listener();
+        });
+        this.listeners.add(listener);
+        return () => {
+            stopWatchingResize();
+            this.listeners.delete(listener);
+        };
+    }
+}
 
 interface SharedDisplay<Surface> {
     surfaceSize(): Surface;
@@ -116,8 +149,16 @@ abstract class SharedSessionDisplay<Surface> implements SessionDisplayControls {
 }
 
 export class PixelSessionDisplay extends SharedSessionDisplay<PixelSurfaceSize> implements PixelWorldDisplay {
-    public constructor(private readonly display: SharedPixelDisplay, visible: boolean, events: SessionDisplayEvents) {
+    public constructor(private readonly display: SharedPixelDisplay, visible: boolean, events: SessionDisplayEvents, private readonly shown: ViewportShown) {
         super(display, visible, events);
+    }
+
+    public override surfaceSize(): PixelSurfaceSize {
+        return this.shown.surfaceOf(() => this.display.surfaceSize());
+    }
+
+    public override onResize(listener: () => void): () => void {
+        return this.shown.onResize(resized => this.display.onResize(resized), listener);
     }
 
     public presentPixels(frame: PixelFrame, onPresented: () => void): void {
@@ -149,11 +190,17 @@ export class BitmapSessionDisplay extends SharedSessionDisplay<PixelSurfaceSize>
 }
 
 export class PixelEditorViewport implements EditorViewport {
+    private readonly shown = new ViewportShown();
+
     public constructor(private readonly display: SharedPixelDisplay, public readonly gameTarget: GameTarget) {
     }
 
     public sessionDisplay(visible: boolean, events: SessionDisplayEvents): PixelSessionDisplay {
-        return new PixelSessionDisplay(this.display, visible, events);
+        return new PixelSessionDisplay(this.display, visible, events, this.shown);
+    }
+
+    public setShown(shown: boolean): void {
+        this.shown.set(shown);
     }
 
     public sessionInput(ports: SessionInputPorts): InputEventSink {
@@ -194,6 +241,9 @@ export class CellEditorViewport implements EditorViewport {
         this.display.showError(text);
     }
 
+    public setShown(_shown: boolean): void {
+    }
+
     public dispose(): void {
         this.display.dispose();
     }
@@ -219,6 +269,9 @@ export class BitmapEditorViewport implements SceneViewport {
         this.display.showError(text);
     }
 
+    public setShown(_shown: boolean): void {
+    }
+
     public dispose(): void {
         this.display.dispose();
     }
@@ -238,6 +291,7 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
         private visible: boolean,
         private readonly events: SessionDisplayEvents,
         private readonly host: GpuSessionHost,
+        private readonly shown: ViewportShown,
     ) {
     }
 
@@ -258,11 +312,11 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
     }
 
     public surfaceSize(): PixelSurfaceSize {
-        return this.canvas.surfaceSize();
+        return this.shown.surfaceOf(() => this.canvas.surfaceSize());
     }
 
     public onResize(listener: () => void): () => void {
-        return this.canvas.onResize(listener);
+        return this.shown.onResize(resized => this.canvas.onResize(resized), listener);
     }
 
     public transferCanvas(): OffscreenCanvas {
@@ -290,6 +344,7 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
 export class GpuEditorViewport implements EditorViewport {
     private current: SessionGpuCanvas | undefined;
     private focusHandedOver = false;
+    private readonly shown = new ViewportShown();
 
     private readonly host: GpuSessionHost = {
         shown: canvas => {
@@ -308,7 +363,7 @@ export class GpuEditorViewport implements EditorViewport {
     public sessionDisplay(visible: boolean, events: SessionDisplayEvents): EditorSessionDisplay {
         const canvas = this.createCanvas(visible);
         if (visible) this.current = canvas;
-        return new GpuSessionDisplay(canvas, visible, events, this.host);
+        return new GpuSessionDisplay(canvas, visible, events, this.host, this.shown);
     }
 
     public sessionInput(ports: SessionInputPorts): InputEventSink {
@@ -322,6 +377,10 @@ export class GpuEditorViewport implements EditorViewport {
     public showError(text: string): void {
         const canvas = this.current ??= this.createCanvas(VISIBLE);
         canvas.showError(text);
+    }
+
+    public setShown(shown: boolean): void {
+        this.shown.set(shown);
     }
 
     public dispose(): void {

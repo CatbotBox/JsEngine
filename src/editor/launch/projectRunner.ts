@@ -5,7 +5,8 @@ import {networkConditionsOf} from "../../engine/network/networkConditions";
 import {describeSchemaChange} from "../../engine/scene/schemaChanges";
 import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
 import type {EditorEvent} from "../editorProtocol";
-import type {ClientViewSlot, EditorNoticeLevel, EditorProject, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorSession";
+import type {EditorNoticeLevel, EditorProject, EditorSession, EditorShell, EntityRemap} from "../page/editorSession";
+import type {ClientViewSlot, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorViewWatchers";
 import {installDomInput} from "../../hosts/web/domInput";
 import type {CellArea} from "../../hosts/web/domInput";
 import {DEFAULT_NETWORK_PLAY_SETTINGS, sameGameTarget} from "../project/editorSettings";
@@ -61,6 +62,7 @@ const RELOADED_SUMMARY = "Reloaded the game code";
 const NO_SCENE_VIEWS: ReadonlyMap<SceneViewId, boolean> = new Map();
 const CANVAS_SELECTOR = "canvas";
 const NO_CLIENT_SLOTS: readonly ClientViewSlot[] = [];
+const GAME_VIEW_SHOWN = true;
 
 function nothingToStop(): void {
 }
@@ -136,6 +138,10 @@ export class ProjectRunner {
         closed: view => this.sceneViewClosed(view),
     };
 
+    public readonly gameView: GameViewWatcher = {
+        shown: shown => this.gameViewShown(shown),
+    };
+
     private readonly stackMapper = new BundleStackMapper(location.href);
     private readonly sceneSlots = new Map<SceneViewId, SceneSlotState>();
     private readonly networkPlay: NetworkPlaySessions<MessagePort>;
@@ -146,6 +152,7 @@ export class ProjectRunner {
     private queuedBuild: WorkerBuild | undefined;
     private stopped = false;
     private workerUrl = "";
+    private gameShown = GAME_VIEW_SHOWN;
     private clientSlots: readonly ClientViewSlot[] = NO_CLIENT_SLOTS;
     private stopWatchingPlay: () => void = nothingToStop;
 
@@ -260,6 +267,11 @@ export class ProjectRunner {
         else if (event.kind === "worldStopped") this.notice("error", `${start.label} stopped: ${event.error}`, event.stack);
     }
 
+    private gameViewShown(shown: boolean): void {
+        this.gameShown = shown;
+        this.viewports.game.setShown(shown);
+    }
+
     private sceneViewOpened(slot: SceneViewSlot, shown: boolean): void {
         if (this.sceneSlots.has(slot.view)) return;
         this.sceneSlots.set(slot.view, {slot, shown});
@@ -288,8 +300,10 @@ export class ProjectRunner {
 
     private hiddenViewports(gameTarget: GameTarget): EditorViewports {
         const {viewportFor, sceneViewportFor} = this.options;
+        const game = viewportFor(gameTarget, this.options.gameContainer, HIDDEN_VIEWPORT);
+        game.setShown(this.gameShown);
         return {
-            game: viewportFor(gameTarget, this.options.gameContainer, HIDDEN_VIEWPORT),
+            game,
             scenes: new Map([...this.sceneSlots].map(([view, state]) => [view, sceneViewportFor(gameTarget, state.slot.viewport, HIDDEN_VIEWPORT)])),
         };
     }

@@ -363,6 +363,7 @@ class EditorStart {
             focused: shell.viewport.contains(shell.viewport.ownerDocument.activeElement),
         });
         shell.watchSceneViews(runner.sceneViews);
+        shell.watchGameView(runner.gameView);
         window.addEventListener("pagehide", () => runner.exit());
         let desiredTarget = initialTarget;
         const switchTarget = async (gameTarget: GameTarget): Promise<void> => {
