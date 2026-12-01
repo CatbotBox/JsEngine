@@ -1,5 +1,5 @@
 import * as ts from "typescript";
-import {overlaidText, overlaySignature} from "./programOverlay";
+import {overlaidText, overlayHoldsDirectory, overlaySignature} from "./programOverlay";
 import type {ProgramOverlay} from "./programOverlay";
 import type {CacheableFileExtraction, ProjectProgramHost, ProjectSources} from "./projectSources";
 
@@ -248,7 +248,7 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
             getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) =>
                 this.sourceFiles.sourceFile(fileName, creation, onError, shouldCreateNewSourceFile, path => overlaidText(overlay, path) ?? ts.sys.readFile(path)),
             fileExists: path => overlaidText(overlay, path) !== undefined || probes.fileExists.read(path),
-            directoryExists: path => probes.directoryExists.read(path),
+            directoryExists: path => overlayHoldsDirectory(overlay, path) || probes.directoryExists.read(path),
             readFile: path => overlaidText(overlay, path) ?? probes.readFile.read(path),
             getDirectories: path => probes.directories.read(path),
             realpath: system.realpath === undefined ? undefined : path => probes.realpath.read(path),
