@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {bundleBaselineText, compareBundles, parseBundleBaseline} from "./bundleReport";
-import type {BundleRecord} from "./bundleReport";
+import {bundleBaselineText, parseBundleBaseline} from "./bundleBaseline";
+import type {BundleRecord} from "./bundleBaseline";
+import {compareBundles} from "./bundleComparison";
 
 const WORKER_KEY = "demo/swarm web pixels worker";
 const MAIN_KEY = "demo/swarm terminal cells main";

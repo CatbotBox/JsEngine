@@ -8,9 +8,10 @@ import {featureDefines} from "../targets";
 import type {RunTarget} from "../targets";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
-import {ENGINE_IMPORT_CHECK} from "./editorBuild";
-import {checkBundleFeatures, targetFeatureReport} from "./featureDetection";
-import type {TargetFeatureReport} from "./featureDetection";
+import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
+import {checkBundleFeatures} from "./featureDetection";
+import {targetFeatureReport} from "./featureReport";
+import type {TargetFeatureReport} from "./featureReport";
 
 const TERMINAL_TARGET: RunTarget = "terminal";
 

@@ -5,7 +5,7 @@ import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
 import type {CellFrame} from "../../backends/cells/cellFrame";
-import {ScreenBuffer} from "../../backends/cells/cellGrid";
+import {ScreenBuffer} from "../../backends/cells/screenBuffer";
 import {CellRenderSettings} from "../../backends/cells/cellRenderSettings";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {TextColor} from "../../engine/rendering/textColor";

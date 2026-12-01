@@ -7,8 +7,9 @@ export type {CellPresenter, CellPresenterSize, CellRepaint} from "./cellPresente
 export {CellPresenterResource} from "./cellPresenterResource";
 export {CellKind, NO_COLOR, cellFrameBuffers, copyCellFrame, isCellBackgroundStyle, isCellFrame} from "./cellFrame";
 export type {CellBackgroundStyle, CellFrame} from "./cellFrame";
-export {CellGrid, ScreenBuffer} from "./cellGrid";
-export type {BlittableText, CellGridSize} from "./cellGrid";
+export {CellGrid} from "./cellGrid";
+export {ScreenBuffer} from "./screenBuffer";
+export type {BlittableText, CellGridSize} from "./screenBuffer";
 
 export * as TwoD from "./2d";
 export {CellRenderSettings} from "./cellRenderSettings";

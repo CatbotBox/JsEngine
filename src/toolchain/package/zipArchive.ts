@@ -1,5 +1,4 @@
-import {closeSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, writeSync} from "fs";
-import {join} from "path";
+import {crc32} from "./crc32";
 
 export type DeflateRaw = (bytes: Uint8Array) => Uint8Array;
 export type ChunkSink = (chunk: Uint8Array) => void;
@@ -47,28 +46,6 @@ const NO_COMMENT_BYTES = 0;
 const DISK_ZERO = 0;
 const NO_INTERNAL_ATTRIBUTES = 0;
 const LITTLE_ENDIAN = true;
-const CRC32_POLYNOMIAL = 0xedb88320;
-const CRC32_INITIAL = 0xffffffff;
-const CRC32_FINAL_XOR = 0xffffffff;
-const BYTE_VALUES = 256;
-const BITS_PER_BYTE = 8;
-const LOW_BYTE_MASK = 0xff;
-
-const CRC32_TABLE = (() => {
-    const table = new Uint32Array(BYTE_VALUES);
-    for (let n = 0; n < BYTE_VALUES; n++) {
-        let c = n;
-        for (let bit = 0; bit < BITS_PER_BYTE; bit++) c = c & 1 ? CRC32_POLYNOMIAL ^ (c >>> 1) : c >>> 1;
-        table[n] = c >>> 0;
-    }
-    return table;
-})();
-
-export function crc32(bytes: Uint8Array): number {
-    let crc = CRC32_INITIAL;
-    for (let i = 0; i < bytes.length; i++) crc = CRC32_TABLE[(crc ^ bytes[i]) & LOW_BYTE_MASK] ^ (crc >>> BITS_PER_BYTE);
-    return (crc ^ CRC32_FINAL_XOR) >>> 0;
-}
 
 interface DosDateTime {
     readonly date: number;
@@ -233,32 +210,5 @@ export class ZipWriter {
             .u32(directoryOffset)
             .u16(NO_COMMENT_BYTES)
             .complete();
-    }
-}
-
-const NO_BYTES = new Uint8Array(0);
-
-function addTree(writer: ZipWriter, directory: string, archivePath: string): void {
-    const directoryStat = lstatSync(directory);
-    writer.add({path: archivePath + DIRECTORY_SUFFIX, bytes: NO_BYTES, modified: directoryStat.mtime, unixMode: directoryStat.mode});
-    const names = readdirSync(directory).sort();
-    for (const name of names) {
-        const source = join(directory, name);
-        const entryPath = `${archivePath}${DIRECTORY_SUFFIX}${name}`;
-        const stat = lstatSync(source);
-        if (stat.isDirectory()) addTree(writer, source, entryPath);
-        else if (stat.isSymbolicLink()) writer.add({path: entryPath, bytes: new TextEncoder().encode(readlinkSync(source)), modified: stat.mtime, unixMode: stat.mode});
-        else writer.add({path: entryPath, bytes: new Uint8Array(readFileSync(source)), modified: stat.mtime, unixMode: stat.mode});
-    }
-}
-
-export function zipDirectory(sourceDirectory: string, outputPath: string, rootFolderName: string, deflateRaw: DeflateRaw): void {
-    const descriptor = openSync(outputPath, "w");
-    try {
-        const writer = new ZipWriter(chunk => writeSync(descriptor, chunk), deflateRaw);
-        addTree(writer, sourceDirectory, rootFolderName);
-        writer.finish();
-    } finally {
-        closeSync(descriptor);
     }
 }

@@ -3,8 +3,10 @@ import {dirname, join, relative, resolve} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {REPO_ROOT, repoRelative, slashed, SOURCE_ROOT} from "../repoPaths";
 import type {RunTarget} from "../targets";
-import {checkBundleFeatures, featureProblemLine} from "./featureDetection";
-import type {BundleFeatureResult, FeatureCheckBundle} from "./featureDetection";
+import {checkBundleFeatures} from "./featureDetection";
+import type {FeatureCheckBundle} from "./featureDetection";
+import {featureProblemLine} from "./featureReport";
+import type {BundleFeatureResult} from "./featureReport";
 
 const FIXTURE_PARENT = join(REPO_ROOT, "dist");
 const FIXTURE_PREFIX = "featureDetection-fixture-";
