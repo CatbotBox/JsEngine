@@ -15,7 +15,7 @@ import {LocalPosition, LocalToWorld} from "../../engine/translation";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {PixelPresenterResource} from "./pixelPresenterResource";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
-import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
+import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import type {PixelFrame} from "./pixelFrame";
 import {TextSpritePixelPassSystem} from "./textSpritePixelPassSystem";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";

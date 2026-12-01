@@ -1,5 +1,5 @@
 import {EXIT_SUCCESS, parseOptions, usageError} from "../cliArguments";
-import {requireTargetFeatures} from "../build/featureDetection";
+import {requireTargetFeatures} from "../build/featureReport";
 import {buildWebSite} from "../build/webBuild";
 import {checkWindowPackageInputs, packageWindow} from "../package/windowPackage";
 import {declaredTargetDefaults, projectFolderOf} from "../project";

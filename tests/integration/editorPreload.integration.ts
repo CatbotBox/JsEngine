@@ -3,7 +3,7 @@ import {App} from "../../src/engine/core";
 import {MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Mesh} from "../../src/engine/rendering/3d";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
-import {RecordingFileSource} from "../../src/toolchain/build/projectAssets";
+import {RecordingFileSource} from "../../src/toolchain/build/recordingFileSource";
 import {DEMO_3D_PROJECT, startCellsDemo} from "../support/demoProjects";
 
 const ROOT = resolve(__dirname, "..", "..");
