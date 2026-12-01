@@ -3,7 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {randomRgb} from "./color";
 import {RandomizeTint} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {randomOf} from "./random";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED} from "./worldAccess";
 
