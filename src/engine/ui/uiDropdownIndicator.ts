@@ -3,7 +3,7 @@ import {UI_SIZE_MODES} from "./layout/flexStyle";
 import {lineColumns} from "./text/textColumns";
 import type {UiDropdown} from "./uiDropdown";
 import {isDropdownOption} from "./uiDropdownSelection";
-import type {UiDropdownStyle} from "./uiDropdownStyle";
+import type {UiDropdownTheme} from "./uiDropdownTheme";
 import type {UiSize} from "./uiSize";
 
 export const DROPDOWN_INDICATOR_GAP_COLUMNS = 1;
@@ -31,14 +31,14 @@ export function fitsWidestDropdownOption(size: Readonly<UiSize> | undefined): bo
     return size === undefined || size.widthMode === UI_SIZE_MODES.fit;
 }
 
-export function dropdownTrailingColumns(style: Readonly<UiDropdownStyle>, label: string, widestLabelColumns: number): number {
+export function dropdownTrailingColumns(style: Readonly<UiDropdownTheme>, label: string, widestLabelColumns: number): number {
     const labelColumns = lineColumns(label);
     const reservedColumns = Math.max(labelColumns, widestLabelColumns);
     const gap = reservedColumns === NO_LABEL_COLUMNS ? NO_LABEL_GAP_COLUMNS : DROPDOWN_INDICATOR_GAP_COLUMNS;
     return reservedColumns - labelColumns + gap + lineColumns(style.indicator);
 }
 
-export function dropdownIndicatorColor(dropdown: Readonly<Pick<UiDropdown, "indicatorColor">>, style: Readonly<UiDropdownStyle>, labelForeground: TextColor): TextColor {
+export function dropdownIndicatorColor(dropdown: Readonly<Pick<UiDropdown, "indicatorColor">>, style: Readonly<UiDropdownTheme>, labelForeground: TextColor): TextColor {
     if (!TextColor.isDefault(dropdown.indicatorColor)) return dropdown.indicatorColor;
     return TextColor.isDefault(style.indicatorColor) ? labelForeground : style.indicatorColor;
 }

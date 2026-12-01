@@ -2,7 +2,7 @@ import {FrameLoopSettings, INCLUDING_DISABLED, System} from "@jsengine/engine/co
 import {Input} from "@jsengine/engine/input";
 import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
-import {Demo3dSession, sessionOf} from "./session";
+import {Demo3dState, stateOf} from "./session";
 import {Demo3dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -23,7 +23,7 @@ export class Demo3dRenderControlsSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
-        this.requireResourceForUpdate(Demo3dSession);
+        this.requireResourceForUpdate(Demo3dState);
         this._actions = projectInputActionsOf(this.world);
     }
 
@@ -51,11 +51,11 @@ export class Demo3dRenderControlsSystem extends System {
     }
 
     private cycleRenderPacing(): void {
-        const session = sessionOf(this.world);
+        const state = stateOf(this.world);
         const presets = this.config().renderPacing;
         if (presets.length === 0) return;
-        session.renderPacingIndex = (session.renderPacingIndex + NEXT_INDEX_STEP) % presets.length;
-        const preset = presets[session.renderPacingIndex];
+        state.renderPacingIndex = (state.renderPacingIndex + NEXT_INDEX_STEP) % presets.length;
+        const preset = presets[state.renderPacingIndex];
         this._frameLoops.stream({write: {settings: FrameLoopSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
             settings.renderRate = preset.renderRate;
             settings.matchDisplay = preset.matchDisplay;

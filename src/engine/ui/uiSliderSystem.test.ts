@@ -24,11 +24,10 @@ import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {UiSlider} from "./uiSlider";
 import {SLIDER_PAGE_STEPS} from "./uiSliderKeys";
-import {DEFAULT_SLIDER_TRACK_COLUMNS} from "./uiSliderStyle";
+import {DEFAULT_SLIDER_TRACK_COLUMNS, UiSliderTheme} from "./uiSliderTheme";
 import {UI_SLIDER_SYSTEMS} from "./uiSliderSystems";
 import {SLIDER_LABEL_GAP_COLUMNS, sliderStartColumns} from "./uiSliderTrack";
 import {UiText} from "./uiText";
-import {UiTheme} from "./uiTheme";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -240,14 +239,14 @@ describe("UiSliderSystem", () => {
     });
 
     test("the theme's track width and colours apply until a slider overrides them, and a theme edit restyles on the next frame", () => {
-        const theme = world.resources.insert(new UiTheme());
-        theme.slider.fillColor = TextColor.GREEN;
+        const theme = world.resources.insert(new UiSliderTheme());
+        theme.fillColor = TextColor.GREEN;
         const themed = slider("", {min: 0, max: LAST_POSITION, value: 4});
         const own = slider("", {min: 0, max: LAST_POSITION, value: 4, fillColor: TextColor.YELLOW});
         const fills = () => drawn().filter(text => text.text === FILLED.repeat(4)).map(text => text.color);
         expect(fills()).toEqual([TextColor.GREEN, TextColor.YELLOW]);
-        theme.slider.trackColumns = NARROW_TRACK_COLUMNS;
-        theme.slider.fillColor = TextColor.CYAN;
+        theme.trackColumns = NARROW_TRACK_COLUMNS;
+        theme.fillColor = TextColor.CYAN;
         world.step();
         expect(drawn().filter(text => text.text.startsWith(FILLED) && text.text.length > 1).map(text => [text.text, text.color]))
             .toEqual([[FILLED.repeat(2), TextColor.CYAN], [FILLED.repeat(2), TextColor.YELLOW]]);
@@ -261,17 +260,17 @@ describe("UiSliderSystem", () => {
     });
 
     test("a disabled slider draws its whole track in the theme's disabled colour, and enabling restores the track colours", () => {
-        const theme = world.resources.insert(new UiTheme());
-        theme.slider.fillColor = TextColor.GREEN;
-        theme.slider.disabledColor = TextColor.BLUE;
+        const theme = world.resources.insert(new UiSliderTheme());
+        theme.fillColor = TextColor.GREEN;
+        theme.disabledColor = TextColor.BLUE;
         const volume = slider("", {min: 0, max: LAST_POSITION, value: 4});
         const trackColors = () => [...new Set(drawn().map(text => text.color))];
-        expect(trackColors()).toEqual([theme.slider.trackColor, TextColor.GREEN, theme.slider.thumbColor]);
+        expect(trackColors()).toEqual([theme.trackColor, TextColor.GREEN, theme.thumbColor]);
         component(entityManager, volume, UiInteractable).disabled = true;
         world.step();
         expect(trackColors()).toEqual([TextColor.BLUE]);
         component(entityManager, volume, UiInteractable).disabled = false;
         world.step();
-        expect(trackColors()).toEqual([theme.slider.trackColor, TextColor.GREEN, theme.slider.thumbColor]);
+        expect(trackColors()).toEqual([theme.trackColor, TextColor.GREEN, theme.thumbColor]);
     });
 });

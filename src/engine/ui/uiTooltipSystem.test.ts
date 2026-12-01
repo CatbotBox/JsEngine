@@ -30,10 +30,10 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 import {UiTreeIndex} from "./uiTreeIndex";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {UiTooltip} from "./uiTooltip";
 import {TOOLTIP_GRACE_MS} from "./uiTooltipSystem";
 import {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
+import {builtInUiTooltipTheme, UiTooltipTheme} from "./uiTooltipTheme";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -145,7 +145,7 @@ describe("UiTooltipSystem", () => {
     });
 
     test("hovering a node for the theme's delay shows its text below it, and leaving hides it", () => {
-        const delayMs = builtInUiTheme().tooltip.delaySeconds * MS_PER_SECOND;
+        const delayMs = builtInUiTooltipTheme().delaySeconds * MS_PER_SECOND;
         hover(help);
         elapse(delayMs - JUST_BEFORE_MS);
         elapse(NO_TIME_MS);
@@ -190,7 +190,7 @@ describe("UiTooltipSystem", () => {
         hover(help);
         waitOut(OWN_DELAY_SECONDS * MS_PER_SECOND);
         expect(shownTexts()).toEqual([HELP_TEXT]);
-        const style = builtInUiTheme().tooltip;
+        const style = builtInUiTooltipTheme();
         let colours: unknown[] = [];
         tooltips.stream({read: {popup: UiPopup, text: UiText, box: UiBox}}).forEach(({text, box}) => {
             colours = [box.background, text.foreground, box.border];
@@ -201,8 +201,8 @@ describe("UiTooltipSystem", () => {
     test("a theme edit while the tooltip shows restyles it on the next frame", () => {
         hover(help);
         waitOut(LONG_WAIT_MS);
-        const theme = world.resources.insert(new UiTheme());
-        Object.assign(theme.tooltip, {background: TextColor.BLUE, foreground: TextColor.WHITE, border: "single", paddingX: 0});
+        const theme = world.resources.insert(new UiTooltipTheme());
+        Object.assign(theme, {background: TextColor.BLUE, foreground: TextColor.WHITE, border: "single", paddingX: 0});
         elapse(NO_TIME_MS);
         let look: unknown[] = [];
         tooltips.stream({read: {popup: UiPopup, text: UiText, box: UiBox, layout: UiLayout}}).forEach(({text, box, layout}) => {
@@ -356,7 +356,7 @@ describe("UiTooltipSystem", () => {
         hover(help);
         waitOut(LONG_WAIT_MS);
         const [tip] = shown();
-        expect([tip.width, tip.height > 1]).toEqual([builtInUiTheme().tooltip.maxWidth, true]);
+        expect([tip.width, tip.height > 1]).toEqual([builtInUiTooltipTheme().maxWidth, true]);
     });
 
     test("leaving the node before the delay shows nothing", () => {

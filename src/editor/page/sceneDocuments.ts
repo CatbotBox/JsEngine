@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
-import type {EditorSceneRef, ListEntitiesResult} from "../editorProtocol";
+import type {EditorSceneRef, ListEntitiesResult, UnlistedResources} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {askForChoice, askForSavePath} from "./dialogs";
 import {readStorage, writeStorage} from "./dom";
@@ -47,6 +47,7 @@ export const PREFAB_TAB_SCENES_REASON = "A prefab tab holds only its prefab";
 const PREFABS_FOLDER = "prefabs";
 const DEFAULT_SCENE_STEM = "New Scene";
 const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
+const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 
 function entityRemap(before: readonly Entity[], after: readonly Entity[]): Map<Entity, Entity> {
@@ -425,7 +426,7 @@ export class SceneDocuments {
     private async restore(tab: EditorSceneTab): Promise<void> {
         const stash = tab.stash;
         if (stash === undefined) throw new Error(`The ${tab.name} tab has nothing to restore`);
-        const imported = await this.workspace.request({op: "importSnapshot", documentText: stash.documentText, mode: "edit"});
+        const imported = await this.workspace.request({op: "importSnapshot", documentText: stash.documentText, mode: "edit", unlistedResources: RESET_UNLISTED_RESOURCES});
         tab.history.refs.remap(entityRemap(stash.entities, imported.entities));
         tab.stash = undefined;
         await this.refreshWorldScenes();

@@ -133,22 +133,36 @@ describe("validateProjectManifest schemas", () => {
             `"schemas.exclude[2]" must be a non-empty type name, got 3`,
         ]);
     });
+
+    test("an include list is a problem, pointing at keep", () => {
+        expect(problemsOf(validateProjectManifest(JSON.stringify({...base, schemas: {include: ["Debug"]}}), EXISTING_ENTRY))).toEqual([
+            `"schemas.include" is not a setting: the schema list already holds every type the project reaches, and "keep" holds types only named at runtime`,
+        ]);
+    });
 });
 
 describe("validateProjectManifest systems", () => {
     const base = {name: "Game", entry: "src/game.ts"};
 
-    test("the exclude list comes back trimmed beside the schema list, and leaving it out is fine", () => {
-        expect(validateProjectManifest(JSON.stringify({...base, schemas: {exclude: ["Cheat"]}, systems: {exclude: [" DebugSystem "]}}), EXISTING_ENTRY))
-            .toEqual({ok: true, manifest: {...base, schemas: {exclude: ["Cheat"]}, systems: {exclude: ["DebugSystem"]}}});
-        expect(validateProjectManifest(JSON.stringify({...base, systems: {}}), EXISTING_ENTRY)).toEqual({ok: true, manifest: {...base, systems: {exclude: []}}});
+    test("the include and exclude lists come back trimmed beside the schema list, and leaving either out is fine", () => {
+        expect(validateProjectManifest(JSON.stringify({...base, schemas: {exclude: ["Cheat"]}, systems: {include: [" MotionSystem "], exclude: [" DebugSystem "]}}), EXISTING_ENTRY))
+            .toEqual({ok: true, manifest: {...base, schemas: {exclude: ["Cheat"]}, systems: {include: ["MotionSystem"], exclude: ["DebugSystem"]}}});
+        expect(validateProjectManifest(JSON.stringify({...base, systems: {include: ["MotionSystem"]}}), EXISTING_ENTRY))
+            .toEqual({ok: true, manifest: {...base, systems: {include: ["MotionSystem"], exclude: []}}});
+        expect(validateProjectManifest(JSON.stringify({...base, systems: {}}), EXISTING_ENTRY)).toEqual({ok: true, manifest: {...base, systems: {include: [], exclude: []}}});
         expect(validateProjectManifest(JSON.stringify(base), EXISTING_ENTRY)).toEqual({ok: true, manifest: base});
     });
 
     test("anything else is named under systems", () => {
         const problems = (systems: unknown) => problemsOf(validateProjectManifest(JSON.stringify({...base, systems}), EXISTING_ENTRY));
-        expect(problems("DebugSystem")).toEqual([`"systems" must be an object {"exclude": [type names]} when present, got "DebugSystem"`]);
+        expect(problems("DebugSystem")).toEqual([`"systems" must be an object {"include": [type names], "exclude": [type names]} when present, got "DebugSystem"`]);
         expect(problems({exclude: [""]})).toEqual([`"systems.exclude[0]" must be a non-empty type name, got ""`]);
+        expect(problems({include: "MotionSystem"})).toEqual([`"systems.include" must be an array of type names, got "MotionSystem"`]);
+        expect(problems({include: ["MotionSystem", " ", 3], exclude: [false]})).toEqual([
+            `"systems.include[1]" must be a non-empty type name, got " "`,
+            `"systems.include[2]" must be a non-empty type name, got 3`,
+            `"systems.exclude[0]" must be a non-empty type name, got false`,
+        ]);
     });
 });
 

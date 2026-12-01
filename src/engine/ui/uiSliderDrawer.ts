@@ -9,11 +9,11 @@ import type {UiDrawList} from "./uiDrawList";
 import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
 import {UiSlider} from "./uiSlider";
-import {copySliderStyle, sameSliderStyle, UiSliderStyle} from "./uiSliderStyle";
+import {builtInUiSliderTheme, sliderThemeOf, UiSliderThemeWatch} from "./uiSliderTheme";
+import type {UiSliderTheme} from "./uiSliderTheme";
 import {sliderFillColor, sliderThumbColor, sliderThumbColumn, sliderTrackColor, sliderTrackColumns, UI_SLIDER_GLYPHS} from "./uiSliderTrack";
 import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -46,8 +46,8 @@ export class UiSliderDrawer implements UiContentDrawer {
     private readonly _trackColors: TextColor[] = [];
     private readonly _thumbColors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _drawnTheme = new UiSliderStyle();
-    private _drawnThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiSliderThemeWatch();
+    private _theme: Readonly<UiSliderTheme> = builtInUiSliderTheme();
     private _trackColumns = 0;
 
     public constructor(private readonly _source: WorldSource) {
@@ -55,17 +55,15 @@ export class UiSliderDrawer implements UiContentDrawer {
     }
 
     public changedSince(stamp: number): boolean {
-        const theme = this.theme();
-        if (theme !== this._drawnThemeSource || !sameSliderStyle(theme.slider, this._drawnTheme)) return true;
+        if (this._themeWatch.differs(sliderThemeOf(this._source.world))) return true;
         return this._query.stream({read: SLIDER_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
     }
 
     public gather(index: UiTreeIndex): void {
-        const theme = this.theme();
-        this._drawnThemeSource = theme;
-        copySliderStyle(this._drawnTheme, theme.slider);
-        const style = theme.slider;
-        const trackColumns = sliderTrackColumns(style);
+        const theme = sliderThemeOf(this._source.world);
+        this._themeWatch.record(theme);
+        this._theme = theme;
+        const trackColumns = sliderTrackColumns(theme);
         this._trackColumns = trackColumns;
         const count = index.count;
         this._thumbs.length = count;
@@ -80,9 +78,9 @@ export class UiSliderDrawer implements UiContentDrawer {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             this._thumbs[node] = sliderThumbColumn(slider, trackColumns);
-            this._fillColors[node] = sliderFillColor(slider, style, text.foreground);
-            this._trackColors[node] = sliderTrackColor(slider, style, text.foreground);
-            this._thumbColors[node] = sliderThumbColor(slider, style, text.foreground);
+            this._fillColors[node] = sliderFillColor(slider, theme, text.foreground);
+            this._trackColors[node] = sliderTrackColor(slider, theme, text.foreground);
+            this._thumbColors[node] = sliderThumbColor(slider, theme, text.foreground);
             this._disabled[node] = interactable?.disabled === true;
         });
     }
@@ -93,7 +91,7 @@ export class UiSliderDrawer implements UiContentDrawer {
 
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const thumb = this._thumbs[node]!, top = content.top;
-        const disabled = drawsDisabled(this._disabled[node], stateBits), disabledColor = this._drawnTheme.disabledColor;
+        const disabled = drawsDisabled(this._disabled[node], stateBits), disabledColor = this._theme.disabledColor;
         const trackColor = disabledLookColor(this._trackColors[node], disabledColor, disabled);
         const fillColor = disabledLookColor(this._fillColors[node], disabledColor, disabled);
         const thumbColor = disabledLookColor(this._thumbColors[node], disabledColor, disabled);
@@ -102,9 +100,5 @@ export class UiSliderDrawer implements UiContentDrawer {
         x = emitGlyphRun(list, x, top, thumbColor, UI_SLIDER_GLYPHS.thumb, SINGLE_GLYPH);
         x = emitGlyphRun(list, x, top, trackColor, UI_SLIDER_GLYPHS.empty, this._trackColumns - thumb - SINGLE_GLYPH);
         emitGlyphRun(list, x, top, trackColor, UI_SLIDER_GLYPHS.end, SINGLE_GLYPH);
-    }
-
-    private theme(): Readonly<UiTheme> {
-        return this._source.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
     }
 }

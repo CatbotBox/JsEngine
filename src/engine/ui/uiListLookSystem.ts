@@ -5,12 +5,11 @@ import {TextColor} from "../rendering/textColor";
 import {UiBox} from "./uiBox";
 import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
-import {copyListStyle, sameListStyle, UiListStyle} from "./uiListStyle";
-import type {UiListRowColorKey} from "./uiListStyle";
+import {builtInUiListTheme, listThemeOf, UiListThemeWatch} from "./uiListTheme";
+import type {UiListRowColorKey, UiListTheme} from "./uiListTheme";
 import {resolvedColor} from "./uiStyleOverrides";
 import {UI_LIST_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
@@ -25,11 +24,10 @@ export class UiListLookSystem extends System {
     private readonly _boxRows = this.createEntityQuery([UiListRow, UiBox], [UiText]);
     private readonly _lists = this.createEntityQuery([UiList]);
     private readonly _listLookup = new ComponentLookup(this, UiList);
-    private readonly _appliedTheme = new UiListStyle();
+    private readonly _themeWatch = new UiListThemeWatch();
     private readonly _changedLists = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _changedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};
-    private _appliedThemeSource: Readonly<UiTheme> | undefined;
-    private _style: Readonly<UiListStyle> = this._appliedTheme;
+    private _style: Readonly<UiListTheme> = builtInUiListTheme();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -45,13 +43,10 @@ export class UiListLookSystem extends System {
     }
 
     onUpdate() {
-        const theme = this.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
-        const themeChanged = theme !== this._appliedThemeSource || !sameListStyle(theme.list, this._appliedTheme);
-        if (themeChanged) {
-            this._appliedThemeSource = theme;
-            copyListStyle(this._appliedTheme, theme.list);
-        }
-        this._style = theme.list;
+        const theme = listThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(theme);
+        if (themeChanged) this._themeWatch.record(theme);
+        this._style = theme;
         this._changedLists.filterLastUpdated = this.lastUpdateStamp;
         this._changedRows.filterLastUpdated = this.lastUpdateStamp;
         const restylesAll = themeChanged || this._lists.stream(LIST_COMPONENTS, this._changedLists).hasAny();

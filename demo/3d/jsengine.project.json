@@ -9,11 +9,20 @@
     {
       "type": "Demo3dConfig",
       "path": "assets/config.asset.json"
+    },
+    {
+      "type": "Demo3dState",
+      "path": "assets/state.asset.json"
     }
   ],
   "schemas": {
     "exclude": [
       "Demo3dSession"
+    ]
+  },
+  "systems": {
+    "include": [
+      "MotionSystem"
     ]
   }
 }

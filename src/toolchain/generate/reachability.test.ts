@@ -21,7 +21,7 @@ const SCENE_FILE = "scenes/main.scene.json";
 const PREFAB_FILE = "prefabs/label.prefab.json";
 const DATA_ASSET_FILE = "assets/random.asset.json";
 const INPUT_MAP_FILE = "assets/input.asset.json";
-const THEME_ASSET_FILE = "assets/uiTheme.asset.json";
+const THEME_ASSET_FILE = "assets/uiButtonTheme.asset.json";
 const CODE_FILE = "game.ts";
 const KEY_ACTION = {name: "quit", keys: ["Escape"], chords: [], buttons: []};
 const HALF_DEFLECTION = 0.5;
@@ -189,6 +189,16 @@ describe("reachable engine system lists", () => {
         const angularListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...ANGULAR_MOTION_SYSTEMS");
         expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "AngularVelocity")})).toBe(true);
         expect(angularListed({[PREFAB_FILE]: sceneNaming("LocalRotation", "Velocity", "PhysicsBody")})).toBe(false);
+    });
+
+    test("PanCamera brings the pan camera systems and FlyCamera the fly camera systems, each only with its own component", () => {
+        const camerasListed = (files: FixtureFiles) => {
+            const shared = sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE);
+            return [listed(shared, "...PAN_CAMERA_SYSTEMS"), listed(shared, "...FLY_CAMERA_SYSTEMS")];
+        };
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera", "PanCamera")})).toEqual([true, false]);
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera", "FlyCamera")})).toEqual([false, true]);
+        expect(camerasListed({[SCENE_FILE]: sceneNaming("Camera")})).toEqual([false, false]);
     });
 
     test("an interactable in a prefab brings the UI input systems", () => {
@@ -360,10 +370,10 @@ export function openMenu(world: World, owner: Entity): Entity {
         expect(itemsOnly.includes("UI_MENU_SYSTEMS")).toBe(false);
     });
 
-    test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
-        const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
-        expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);
-        const bound = generate({}, {name: "Reach", resources: [{type: "UiTheme", path: THEME_ASSET_FILE}]});
-        expect(listed(sourceOf(bound.schemas, GENERATED_SCHEMAS_FILE), "UI_THEME_SCHEMA_ENTRY")).toBe(true);
+    test("a widget theme is reachable only when the project's data names it, not when code uses it", () => {
+        const code = `import {UiButtonTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiButtonTheme();\n`;
+        expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_BUTTON_THEME_SCHEMA_ENTRY")).toBe(false);
+        const bound = generate({}, {name: "Reach", resources: [{type: "UiButtonTheme", path: THEME_ASSET_FILE}]});
+        expect(listed(sourceOf(bound.schemas, GENERATED_SCHEMAS_FILE), "UI_BUTTON_THEME_SCHEMA_ENTRY")).toBe(true);
     });
 });

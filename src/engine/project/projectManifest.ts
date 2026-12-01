@@ -10,6 +10,8 @@ export const SCENE_FILE_SUFFIX = ".scene.json";
 export const SCHEMAS_MANIFEST_KEY = "schemas";
 export const SYSTEMS_MANIFEST_KEY = "systems";
 export const KEEP_MANIFEST_KEY = "keep";
+export const INCLUDE_LIST_KEY = "include";
+export const EXCLUDE_LIST_KEY = "exclude";
 
 const PROJECT_DATA_DOCUMENT_SUFFIXES: readonly string[] = [SCENE_FILE_SUFFIX, PREFAB_FILE_SUFFIX, DATA_ASSET_FILE_SUFFIX];
 
@@ -27,13 +29,17 @@ export interface GeneratedListSettings {
     readonly exclude: readonly string[];
 }
 
+export interface SystemListSettings extends GeneratedListSettings {
+    readonly include: readonly string[];
+}
+
 export interface ProjectManifest {
     readonly name: string;
     readonly entry?: string;
     readonly startScene?: string;
     readonly resources?: readonly ProjectResourceBinding[];
     readonly schemas?: GeneratedListSettings;
-    readonly systems?: GeneratedListSettings;
+    readonly systems?: SystemListSettings;
     readonly keep?: readonly string[];
     readonly targets?: ProjectTargets;
     readonly editorExtensions?: string;
@@ -128,10 +134,9 @@ function typeNameListProblems(label: string, value: unknown): {readonly names?: 
     return problems.length > 0 ? {problems} : {names: names as string[], problems};
 }
 
-function excludeListProblems(key: string, value: unknown): {readonly exclude?: readonly string[], readonly problems: string[]} {
-    if (value === undefined) return {exclude: [], problems: []};
-    const checked = typeNameListProblems(`${key}.exclude`, value);
-    return {exclude: checked.names, problems: checked.problems};
+function listMemberProblems(key: string, member: string, value: unknown): {readonly names?: readonly string[], readonly problems: string[]} {
+    if (value === undefined) return {names: [], problems: []};
+    return typeNameListProblems(`${key}.${member}`, value);
 }
 
 function keepListProblems(value: unknown): {readonly keep?: readonly string[], readonly problems: string[]} {
@@ -140,11 +145,26 @@ function keepListProblems(value: unknown): {readonly keep?: readonly string[], r
     return {keep: checked.names, problems: checked.problems};
 }
 
-function generatedListProblems(key: string, value: unknown): {readonly settings?: GeneratedListSettings, readonly problems: string[]} {
+function schemaListProblems(value: unknown): {readonly settings?: GeneratedListSettings, readonly problems: string[]} {
     if (value === undefined) return {problems: []};
-    if (!isManifestObject(value)) return {problems: [`"${key}" must be an object {"exclude": [type names]} when present, got ${JSON.stringify(value)}`]};
-    const checked = excludeListProblems(key, value.exclude);
-    return checked.exclude === undefined ? {problems: checked.problems} : {settings: {exclude: checked.exclude}, problems: []};
+    if (!isManifestObject(value)) return {problems: [`"${SCHEMAS_MANIFEST_KEY}" must be an object {"${EXCLUDE_LIST_KEY}": [type names]} when present, got ${JSON.stringify(value)}`]};
+    const exclude = listMemberProblems(SCHEMAS_MANIFEST_KEY, EXCLUDE_LIST_KEY, value[EXCLUDE_LIST_KEY]);
+    const includeProblems = value[INCLUDE_LIST_KEY] === undefined ? [] : [
+        `"${SCHEMAS_MANIFEST_KEY}.${INCLUDE_LIST_KEY}" is not a setting: the schema list already holds every type the project reaches, and "${KEEP_MANIFEST_KEY}" holds types only named at runtime`,
+    ];
+    const problems = [...includeProblems, ...exclude.problems];
+    return problems.length > 0 ? {problems} : {settings: {exclude: exclude.names!}, problems};
+}
+
+function systemListProblems(value: unknown): {readonly settings?: SystemListSettings, readonly problems: string[]} {
+    if (value === undefined) return {problems: []};
+    if (!isManifestObject(value)) {
+        return {problems: [`"${SYSTEMS_MANIFEST_KEY}" must be an object {"${INCLUDE_LIST_KEY}": [type names], "${EXCLUDE_LIST_KEY}": [type names]} when present, got ${JSON.stringify(value)}`]};
+    }
+    const include = listMemberProblems(SYSTEMS_MANIFEST_KEY, INCLUDE_LIST_KEY, value[INCLUDE_LIST_KEY]);
+    const exclude = listMemberProblems(SYSTEMS_MANIFEST_KEY, EXCLUDE_LIST_KEY, value[EXCLUDE_LIST_KEY]);
+    const problems = [...include.problems, ...exclude.problems];
+    return problems.length > 0 ? {problems} : {settings: {include: include.names!, exclude: exclude.names!}, problems};
 }
 
 export function validateProjectManifest(text: string | undefined, entryExists?: (path: string) => boolean): ProjectManifestValidation {
@@ -163,8 +183,8 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const entry = entryProblems(parsed.entry, entryExists);
     const startScene = startSceneProblems(parsed.startScene);
     const resources = resourcesProblems(parsed.resources);
-    const schemas = generatedListProblems(SCHEMAS_MANIFEST_KEY, parsed.schemas);
-    const systems = generatedListProblems(SYSTEMS_MANIFEST_KEY, parsed.systems);
+    const schemas = schemaListProblems(parsed[SCHEMAS_MANIFEST_KEY]);
+    const systems = systemListProblems(parsed[SYSTEMS_MANIFEST_KEY]);
     const keep = keepListProblems(parsed[KEEP_MANIFEST_KEY]);
     const targets = targetsProblems(parsed[TARGETS_MANIFEST_KEY]);
     const editorExtensions = editorExtensionsProblems(parsed.editorExtensions, entryExists);

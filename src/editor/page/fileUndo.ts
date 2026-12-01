@@ -184,7 +184,7 @@ export class FileMoveCommand implements UndoCommand {
 }
 
 export class FileContentsCommand implements UndoCommand {
-    public constructor(public readonly label: string, public readonly path: string, private readonly before: Uint8Array, private readonly after: Uint8Array) {
+    public constructor(public readonly label: string, public readonly path: string, public readonly before: Uint8Array, public readonly after: Uint8Array) {
     }
 
     public undo(context: UndoContext): Promise<void> {

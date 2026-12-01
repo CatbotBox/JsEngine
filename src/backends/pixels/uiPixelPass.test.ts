@@ -38,14 +38,16 @@ import {UiSlider} from "../../engine/ui/uiSlider";
 import {UI_SLIDER_SYSTEMS} from "../../engine/ui/uiSliderSystems";
 import {UiModal} from "../../engine/ui/uiModal";
 import {UI_MODAL_SYSTEMS} from "../../engine/ui/uiModalSystems";
+import {builtInUiModalTheme} from "../../engine/ui/uiModalTheme";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
-import {builtInUiTheme} from "../../engine/ui/uiTheme";
 import {UiTooltip} from "../../engine/ui/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
+import {builtInUiTooltipTheme} from "../../engine/ui/uiTooltipTheme";
 import {UiList} from "../../engine/ui/uiList";
 import {UiListRow} from "../../engine/ui/uiListRow";
 import {selectListRows} from "../../engine/ui/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/uiListSystems";
+import {builtInUiListTheme} from "../../engine/ui/uiListTheme";
 import {UiTreeSources} from "../../engine/ui/uiTreeSources";
 import type {UiTreeSource} from "../../engine/ui/uiTreeSources";
 import {UiTreeTheme} from "../../engine/ui/uiTreeTheme";
@@ -670,7 +672,7 @@ describe("UiPixelPassSystem modals and tooltips", () => {
     }
 
     test("a modal draws its dialog centred over a see-through backdrop, and a coloured backdrop covers the roots below", () => {
-        const dialogRgb = resolveTextColorRgb(builtInUiTheme().modal.background, BACKGROUND_RGB);
+        const dialogRgb = resolveTextColorRgb(builtInUiModalTheme().background, BACKGROUND_RGB);
         const clear = renderModal({});
         expect(glyphMatchesFont(clear, "b", 0, 0, YELLOW_RGB, BACKGROUND_RGB)).toBe(true);
         expect(glyphMatchesFont(clear, "S", QUESTION_COLUMN * UNIT_WIDTH_PX, QUESTION_ROW * UNIT_HEIGHT_PX, WHITE_RGB, dialogRgb)).toBe(true);
@@ -694,7 +696,7 @@ describe("UiPixelPassSystem modals and tooltips", () => {
         world.step(NO_TIME_MS);
         world.step(WAIT_MS);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step(NO_TIME_MS);
-        const style = builtInUiTheme().tooltip;
+        const style = builtInUiTooltipTheme();
         const backgroundRgb = resolveTextColorRgb(style.background, BACKGROUND_RGB), foregroundRgb = resolveTextColorRgb(style.foreground, BACKGROUND_RGB);
         expect(glyphMatchesFont(presenter.lastFrame!, "O", TIP_TEXT_COLUMN * UNIT_WIDTH_PX, TIP_ROW * UNIT_HEIGHT_PX, foregroundRgb, backgroundRgb)).toBe(true);
     });
@@ -737,7 +739,7 @@ describe("UiPixelPassSystem lists", () => {
         world.resources.getOrCreate(UiFocus).focus(list);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         const frame = presenter.lastFrame!;
-        const style = builtInUiTheme().list;
+        const style = builtInUiListTheme();
         const selectedRgb = resolveTextColorRgb(style.focusedSelectedRowBackground, BACKGROUND_RGB);
         const cursorRgb = resolveTextColorRgb(style.cursorRowForeground, BACKGROUND_RGB);
         const selectedTop = (SELECTED - FIRST_SHOWN) * UNIT_HEIGHT_PX;

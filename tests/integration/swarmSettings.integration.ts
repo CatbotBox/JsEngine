@@ -29,11 +29,12 @@ import {
     UiScaleSnapping,
     UiScroll,
     UiSlider,
+    UiSliderTheme,
     UiState,
     UiText,
     UiTextField,
-    UiTheme,
     UiTooltip,
+    UiTooltipTheme,
     UiTreeIndex,
 } from "../../src/engine/ui";
 import type {UiGlyphSourceKind} from "../../src/engine/ui";
@@ -246,7 +247,7 @@ class SettingsDriver {
     }
 
     public tooltipDelayFrames(): number {
-        return Math.ceil(this.world.resources.get(UiTheme).tooltip.delaySeconds * MS_PER_SECOND / FRAME_MS);
+        return Math.ceil(this.world.resources.get(UiTooltipTheme).delaySeconds * MS_PER_SECOND / FRAME_MS);
     }
 
     public hover(entity: Entity): void {
@@ -275,7 +276,7 @@ class SettingsDriver {
     public trackPositionOf(field: string, value: number): number {
         const setting = this.settingOf(this.valueOf(field));
         if (setting === undefined) throw new Error(`the ${field} value sits in no settings row`);
-        const lastPosition = this.world.resources.get(UiTheme).slider.trackColumns - 1;
+        const lastPosition = this.world.resources.get(UiSliderTheme).trackColumns - 1;
         return Math.round((value - setting.min) / (setting.max - setting.min) * lastPosition);
     }
 
@@ -370,7 +371,7 @@ class SettingsDriver {
 
     public drawnTrack(field: string, value: number): string {
         const position = this.trackPositionOf(field, value);
-        const trackColumns = this.world.resources.get(UiTheme).slider.trackColumns;
+        const trackColumns = this.world.resources.get(UiSliderTheme).trackColumns;
         const glyphs = UI_SLIDER_GLYPHS;
         return glyphs.start + glyphs.filled.repeat(position) + glyphs.thumb + glyphs.empty.repeat(trackColumns - position - 1) + glyphs.end;
     }
