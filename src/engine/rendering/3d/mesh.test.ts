@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import {Vec} from "../../math/types/vec";
-import {Mesh, MeshBuilder} from "./mesh";
+import {Mesh} from "./mesh";
+import {MeshBuilder} from "./meshBuilder";
 import {Material, multiplyPackedRgb, packRgb} from "./material";
 import {parseMtl} from "../../assets/mtlParser";
 import {inflate} from "../../assets/image/inflate";

@@ -2,7 +2,7 @@ import {LIGHT_KIND_DIRECTIONAL, LIGHT_KIND_RECT, LIGHT_KIND_SPOT, VEC3_FLOATS} f
 import type {SceneLights} from "../../engine/rendering/3d/lighting/sceneLights";
 import type {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
-import {selectLodLevel} from "../../engine/rendering/3d/meshLod";
+import {selectLodLevel} from "../../engine/rendering/3d/meshLodSelection";
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../engine/datatypes/aabb";
 import {MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {asGpuBufferSource, GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
