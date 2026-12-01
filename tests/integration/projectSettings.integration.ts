@@ -11,7 +11,7 @@ import {EditorClient} from "../../src/editor/page/editorClient";
 import type {EditorChannel} from "../../src/editor/page/editorClient";
 import type {EditorRequest, EditorResultOf} from "../../src/editor/editorProtocol";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit} from "../../src/editor/project/httpProjectFileSystem";
+import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {serveProjectFiles} from "../../src/editor/project/projectFileServing";
 import type {ProjectFileServing, ProjectFilesPort} from "../../src/editor/project/projectFileServing";
 import {ServerEventStream} from "../../src/editor/project/serverEvents";
@@ -26,7 +26,7 @@ import {
 } from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, RebuiltEvent} from "../../src/editor/project/projectServerApi";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
-import {entityRemapOf} from "../../src/editor/launch/projectRunner";
+import {entityRemapOf} from "../../src/editor/launch/reloadNotices";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/page/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/page/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/page/editorSession";

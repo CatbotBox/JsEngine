@@ -8,7 +8,7 @@ import {RenderingSystemGroup} from "../../../engine/rendering/renderingSystemGro
 import {encodePpm} from "../../../engine/assets/image/ppm";
 import {registerBuiltinImageDecoders} from "../../../engine/assets/image/builtinDecoders";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas} from "../../../engine/scene";
-import {isEditorEventMessage} from "../../editorProtocol";
+import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorEntityDetails, EditorEntitySummary, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {EditorClient, EditorRequestError} from "../../page/editorClient";
 import type {EditorNetworkServerHost} from "../editorNetworkServer";

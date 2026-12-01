@@ -3,7 +3,8 @@ import {Component, NULL_ENTITY} from "../../engine/core";
 import type {Entity} from "../../engine/core";
 import {componentSchema, ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, structFields} from "../../engine/scene";
 import type {SceneDocument, SceneEntityRecord} from "../../engine/scene";
-import {diffPrefabOverrides, documentTree, subtreeDocument} from "./prefabOverrides";
+import {diffPrefabOverrides} from "./prefabOverrides";
+import {documentTree, subtreeDocument} from "./prefabDocumentTree";
 
 const TENTH = 0.1;
 

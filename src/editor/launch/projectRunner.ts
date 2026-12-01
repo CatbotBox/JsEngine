@@ -1,9 +1,6 @@
-import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import {networkConditionsOf} from "../../engine/network/networkConditions";
-import {describeSchemaChange} from "../../engine/scene/schemaChanges";
-import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import type {EditorEvent} from "../editorProtocol";
 import type {ClientViewSlot, EditorNoticeLevel, EditorProject, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorSession";
 import {installDomInput} from "../../hosts/web/domInput";
@@ -21,13 +18,9 @@ import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from 
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
+import {entityRemapOf, RELOADED_SUMMARY, reloadNotices, switchedTargetSummary} from "./reloadNotices";
 
 export const RELOAD_WORKER_START_TIMEOUT_MS = 120_000;
-
-export interface ReloadNotice {
-    readonly level: EditorNoticeLevel;
-    readonly text: string;
-}
 
 export interface WorkerBuild {
     readonly workerUrl: string;
@@ -57,7 +50,6 @@ const VISIBLE: SessionVisibility = {visible: true};
 const HIDDEN: SessionVisibility = {visible: false};
 const VISIBLE_VIEWPORT = true;
 const HIDDEN_VIEWPORT = false;
-const RELOADED_SUMMARY = "Reloaded the game code";
 const NO_SCENE_VIEWS: ReadonlyMap<SceneViewId, boolean> = new Map();
 const CANVAS_SELECTOR = "canvas";
 const NO_CLIENT_SLOTS: readonly ClientViewSlot[] = [];
@@ -71,35 +63,6 @@ function isPlayStopped(event: EditorEvent): boolean {
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-export function entityRemapOf(before: readonly Entity[], after: readonly Entity[]): Map<Entity, Entity> {
-    const remap = new Map<Entity, Entity>();
-    const count = Math.min(before.length, after.length);
-    for (let index = 0; index < count; index++) remap.set(before[index], after[index]);
-    return remap;
-}
-
-function listed(names: readonly string[]): string {
-    return names.join(", ");
-}
-
-export function switchedTargetSummary(gameTarget: GameTarget): string {
-    return `Switched to ${gameTargetLabelText(gameTarget)}`;
-}
-
-export function reloadNotices(report: SceneLoadReport, entityCount: number, summary: string = RELOADED_SUMMARY): ReloadNotice[] {
-    const notices: ReloadNotice[] = [{level: "info", text: `${summary} (${entityCount} entities carried over)`}];
-    for (const change of report.changedSchemas) notices.push({level: "warn", text: describeSchemaChange(change)});
-    for (const skipped of report.skippedComponentTypes) {
-        notices.push({level: "warn", text: `${skipped.typeName} was dropped from ${skipped.entityCount} entities: it has no registered schema in the new code`});
-    }
-    for (const name of report.skippedResourceTypes) {
-        notices.push({level: "warn", text: `Resource ${name} was reset: it has no registered schema in the new code`});
-    }
-    if (report.droppedComponents.length > 0) notices.push({level: "warn", text: `Dropped components: ${listed(report.droppedComponents)}`});
-    if (report.danglingEntityRefs.length > 0) notices.push({level: "warn", text: `References to missing entities were cleared: ${listed(report.danglingEntityRefs)}`});
-    return notices;
 }
 
 interface SceneSlotState {
