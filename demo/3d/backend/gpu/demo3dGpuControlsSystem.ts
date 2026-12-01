@@ -12,8 +12,8 @@ import {
     SINGLE_SAMPLE_COUNT,
 } from "@jsengine/backends/gpu";
 import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../scripts/config";
-import type {SupersamplePreset} from "../../scripts/config";
+import {Demo3dConfig} from "../../generated/config";
+import type {SupersamplePreset} from "../../generated/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../scripts/worldAccess";

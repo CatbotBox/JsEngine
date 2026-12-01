@@ -11,7 +11,7 @@ import {ModelGrid, ModelGridSlot} from "./components";
 import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
-import {Demo3dConfig} from "./config";
+import {Demo3dConfig} from "../generated/config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 

@@ -3,7 +3,7 @@ import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
-import {Demo3dConfig} from "../../scripts/config";
+import {Demo3dConfig} from "../../generated/config";
 import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";

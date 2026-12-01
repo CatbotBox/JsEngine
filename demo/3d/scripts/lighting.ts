@@ -3,8 +3,8 @@ import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@
 import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
-import {Demo3dSession, Demo3dState, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
-import {Demo3dConfig} from "./config";
+import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
+import {Demo3dConfig, Demo3dState} from "../generated/config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
