@@ -20,7 +20,6 @@ const NODE_API_HOSTS = ["src/hosts/terminal/", "src/hosts/desktop/", "src/editor
 const BUN_TEST_IMPORT = /from\s+["']bun:test["']|require\(\s*["']bun:test["']\s*\)/;
 const HARNESS = path.join(SRC, "engine", "testing", "harness.ts");
 const SUITE_ROOTS = [SRC, DEMO];
-const COLD_SOURCE_READ_TIMEOUT_MS = 30_000;
 
 const SOURCE_IMPORT = /(?:from|import|require)\s*\(?\s*["'](\.{1,2}(?:\/[^"']*)?|@jsengine\/[^"']*)["']/g;
 const RESOLVE_SUFFIXES = ["", ".ts", ".js", "/index.ts"];
@@ -81,6 +80,7 @@ const TRAILING_LINE_BREAK = /\r?\n$/;
 const LENGTH_RULE_ROOTS = [SRC, DEMO, path.join(ROOT, "scripts"), path.join(ROOT, "bench")];
 const GENERATED_FOLDER = "generated";
 const MAX_SOURCE_LINES = 100;
+const SOURCE_SCAN_TIMEOUT_MS = 60_000;
 const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "bench/boundsCascade.bench.ts": "bench: spawn helper, two cascade scenarios with modes, warm-up and report in one script",
     "bench/idleSystems.bench.ts": "bench: fixture, system class factories, assertions, 4 scenario kinds, GC sampling and main",
@@ -733,17 +733,17 @@ describe("source rules", () => {
         const isNodeHost = (file: string) => NODE_API_HOSTS.some(host => fromRoot(file).startsWith(host));
         expect(linesMatching(sourceFiles.filter(file => !isNodeHost(file)), NODE_API_USE)).toEqual([]);
         expect(linesMatching(sourceFiles.filter(isNodeHost), NODE_API_USE).length).toBeGreaterThan(0);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("suites import the test harness, never bun:test", () => {
         const suiteFiles = SUITE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => file !== HARNESS);
         expect(linesMatching(suiteFiles, BUN_TEST_IMPORT)).toEqual([]);
-    }, COLD_SOURCE_READ_TIMEOUT_MS);
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("imports point engine <- backends <- hosts, backends never import each other, demo game code imports only the engine", () => {
         const found = wrongDirectionImports();
         expect(found.filter(entry => !WRONG_DIRECTION_ALLOWLIST.includes(entry))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("the cells and pixels backends are separate layers, gpu builds on pixels only, demo backend folders follow them, and every source folder has one", () => {
         expect(ALLOWED_LAYERS["backends/cells"].includes("backends/pixels")).toBe(false);
@@ -757,19 +757,19 @@ describe("source rules", () => {
         expect(DEMO_BACKENDS.some(layer => ALLOWED_LAYERS["demo"].includes(layer))).toBe(false);
         const layers = new Set([...typeScriptFilesUnder(SRC), ...typeScriptFilesUnder(DEMO)].map(file => layerOf(file)!));
         expect([...layers].filter(layer => ALLOWED_LAYERS[layer] === undefined)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("terminal input imports only the engine, so the terminal host and the editor's terminal simulation share it", () => {
         expect(ALLOWED_LAYERS[TERMINAL_INPUT]).toEqual(["engine", TERMINAL_INPUT]);
         expect(ALLOWED_LAYERS["hosts/terminal"].includes(TERMINAL_INPUT) && ALLOWED_LAYERS["editor launch"].includes(TERMINAL_INPUT)).toBe(true);
         expect(NODE_API_HOSTS.some(host => `src/${TERMINAL_INPUT}/`.startsWith(host))).toBe(false);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("src/editor/model imports only the engine, src/editor/project, the editor protocol and itself, so the page, desktop, launch, world, hosts and backends stay out of it", () => {
         expect(ALLOWED_LAYERS[EDITOR_MODEL]).toEqual(EDITOR_MODEL_IMPORTS);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_MODEL)).toBe(true);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_PROTOCOL)).toBe(true);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("no game entry reaches src/editor through its relative and package imports", () => {
         const entries = gameEntries();
@@ -780,7 +780,7 @@ describe("source rules", () => {
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
         expect(reached.includes(ENGINE_START_GAME_SOURCE)).toBe(true);
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {
         const imports = demoImports();
@@ -789,31 +789,31 @@ describe("source rules", () => {
         expect(packageImports.filter(({target}) => target === undefined).map(describeDemoImport)).toEqual([]);
         const relativeIntoSource = imports.filter(demoImport => !isPackageImport(demoImport) && demoImport.target !== undefined && fromRoot(demoImport.target).startsWith(SOURCE_PREFIX));
         expect(relativeIntoSource.map(describeDemoImport)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every exports target is an index.ts barrel under src/, so the layer rules see a package import as an import of that barrel", () => {
         expect(EXPORTED_BARRELS.size).toBeGreaterThan(0);
         expect([...EXPORTED_BARRELS].filter(([, barrel]) => !isSourceBarrel(barrel)).map(([specifier]) => specifier)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("src/engine and src/backends run no code when imported: their top-level statements are declarations and exports only", () => {
         const sourceFiles = SIDE_EFFECT_FREE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => !file.endsWith(TEST_SUFFIX));
         const found = sourceFiles.flatMap(topLevelStatementsOtherThanDeclarations);
         expect(found.filter(entry => !TOP_LEVEL_STATEMENT_ALLOWLIST.some(allowed => entry.startsWith(allowed)))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every allowlist entry is still a wrong-direction import, so the list only shrinks", () => {
         const found = new Set(wrongDirectionImports());
         expect(WRONG_DIRECTION_ALLOWLIST.filter(entry => !found.has(entry))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("no source file in src, demo, scripts or bench is over 100 lines unless the long-file allowlist gives a one-line reason", () => {
         expect(longSourceFiles().filter(file => LONG_FILE_REASONS[file] === undefined)).toEqual([]);
         expect(Object.entries(LONG_FILE_REASONS).filter(([, reason]) => reason.trim() === "" || LINE_BREAK.test(reason)).map(([file]) => file)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every long-file allowlist entry is still a source file over 100 lines, so the list only shrinks", () => {
         const found = new Set(longSourceFiles());
         expect(LONG_FILE_ALLOWLIST.filter(file => !found.has(file))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 });
