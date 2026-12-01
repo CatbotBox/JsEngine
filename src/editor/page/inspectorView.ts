@@ -11,6 +11,7 @@ import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "./fieldValueText";
+import {EntitySystemsView} from "./entitySystemsView";
 import type {ImageFieldTarget} from "./imageExtraction";
 import type {Command} from "./commandRegistry";
 import {fieldValuesOf, missingInSome, sharedBoolean, sharedComponents} from "./multiSelection";
@@ -156,6 +157,7 @@ export class InspectorView {
     private readonly addButton: HTMLButtonElement;
     private readonly addHost: HTMLElement;
     private readonly requiredForm: HTMLElement;
+    private readonly systemsView: EntitySystemsView;
     private readonly collapsedTypes = new Set<string>();
     private views = new Map<string, ComponentView>();
     private shownKey: string | undefined;
@@ -220,7 +222,8 @@ export class InspectorView {
         this.requiredForm = createElement(document, "div", "required-values");
         this.requiredForm.hidden = true;
         addArea.append(this.addButton, this.addHost, this.requiredForm);
-        this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea);
+        this.systemsView = new EntitySystemsView(document, workspace.entitySystemsShown, shown => workspace.showEntitySystems(shown));
+        this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea, this.systemsView.element);
         this.showTweenPreviewButton();
         this.filePreview = new ProjectFilePreview(document, workspace);
         container.replaceChildren(this.placeholder);
@@ -298,7 +301,7 @@ export class InspectorView {
 
     private render(): void {
         if (this.workspace.inspectedFile !== undefined) return;
-        const {details, overrides, overridesRoot} = this.workspace.selectionDetails;
+        const {details, overrides, overridesRoot, systems} = this.workspace.selectionDetails;
         if (details.length === 0) {
             if (this.workspace.selection.length === 0) this.showPlaceholder(NO_SELECTION_TEXT);
             return;
@@ -323,6 +326,8 @@ export class InspectorView {
         if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
         this.showHeader(details, overrides?.sourcePath);
         this.showComponents(this.inspected);
+        this.systemsView.element.hidden = details.length !== 1;
+        this.systemsView.show(systems);
         this.showTweenPreviewButton();
     }
 

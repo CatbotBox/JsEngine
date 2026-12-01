@@ -71,6 +71,8 @@ import type {
 import {editorNetworkStatsOf} from "./editorNetworkServer";
 import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
+import {entitySystems} from "./entitySystems";
+import {QueryAccessRecorder} from "./systemIntrospection";
 import {describeSchemas, entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
 import {SceneMembership, serializeSceneRoots} from "./sceneMembership";
 import {
@@ -188,6 +190,7 @@ export class EditorWorldService {
     private readonly prefabs: PrefabLibrary;
     private readonly consoleForwarder: ConsoleForwarder;
     private readonly errorReporter = new EditorErrorReporter();
+    private readonly queryAccess: QueryAccessRecorder;
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
 
@@ -206,6 +209,7 @@ export class EditorWorldService {
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
         this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event));
         this.firstFrameListener = options.onFirstFrame;
+        this.queryAccess = new QueryAccessRecorder(world);
     }
 
     public get mode(): EditorMode {
@@ -243,6 +247,7 @@ export class EditorWorldService {
     public attach(): void {
         this.world.pause();
         this.gate.suspend();
+        this.queryAccess.attach();
         this.world.onStopped.add(this.onWorldStopped);
         this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
@@ -260,6 +265,7 @@ export class EditorWorldService {
         this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
+        this.queryAccess.detach();
         this.views.dispose();
         this.world.pause();
         this.gate.resume();
@@ -433,6 +439,8 @@ export class EditorWorldService {
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":
                 return this.prefabs.overridesOf(request.entity);
+            case "getEntitySystems":
+                return entitySystems(world, registry, this.queryAccess, this.gate, request.entity);
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
                 const reverted = this.prefabs.revert(request.entity, request.paths);

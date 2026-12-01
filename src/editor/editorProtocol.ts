@@ -146,6 +146,11 @@ export interface GetPrefabOverridesRequest {
     readonly entity: Entity;
 }
 
+export interface GetEntitySystemsRequest {
+    readonly op: "getEntitySystems";
+    readonly entity: Entity;
+}
+
 export interface RevertPrefabInstanceRequest {
     readonly op: "revertPrefabInstance";
     readonly entity: Entity;
@@ -307,6 +312,7 @@ export type EditorRequest =
     | SerializeEntitiesRequest
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
+    | GetEntitySystemsRequest
     | RevertPrefabInstanceRequest
     | ApplyPrefabInstanceRequest
     | UpdatePrefabInstancesRequest
@@ -552,6 +558,27 @@ export interface PrefabOverridesResult {
     readonly overrides: readonly string[];
 }
 
+export type EditorComponentAccess = "write" | "read" | "optional" | "required";
+
+export interface EditorSystemComponentAccess {
+    readonly typeName: string;
+    readonly access: EditorComponentAccess;
+}
+
+export interface EditorEntitySystem {
+    readonly name: string;
+    readonly groupPath: readonly string[];
+    readonly enabled: boolean;
+    readonly running: boolean;
+    readonly suspendedWhileEditing: boolean;
+    readonly accessRecorded: boolean;
+    readonly components: readonly EditorSystemComponentAccess[];
+}
+
+export interface EntitySystemsResult {
+    readonly systems: readonly EditorEntitySystem[];
+}
+
 export interface ApplyPrefabInstanceResult {
     readonly documentText: string;
 }
@@ -689,6 +716,7 @@ export interface EditorResultByOp {
     readonly serializeEntities: SerializeEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
+    readonly getEntitySystems: EntitySystemsResult;
     readonly revertPrefabInstance: PrefabOverridesResult;
     readonly applyPrefabInstance: ApplyPrefabInstanceResult;
     readonly updatePrefabInstances: UpdatePrefabInstancesResult;
@@ -886,6 +914,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getEntity":
         case "destroyEntity":
         case "getPrefabOverrides":
+        case "getEntitySystems":
         case "applyPrefabInstance":
             return isEntityHandle(value.entity);
         case "getField":
