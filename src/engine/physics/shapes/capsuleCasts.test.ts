@@ -3,7 +3,8 @@ import {Mulberry32Random} from "../../math/randomSource";
 import {ShapeRecords} from "../shapeRecords";
 import {setCapsule} from "./capsule";
 import {capsuleCastDistance, writeCapsuleCastContact} from "./capsuleCasts";
-import {CONTACT_FLOATS, CONTACT_NORMAL_X, CONTACT_POINT_X, NO_HIT, sphereDistance} from "./rayCasts";
+import {NO_HIT, sphereDistance} from "./rayCasts";
+import {CONTACT_FLOATS, CONTACT_NORMAL_X, CONTACT_POINT_X} from "./rayContacts";
 
 const ONE = 1, FIRST = 0;
 const RAY = 0;
