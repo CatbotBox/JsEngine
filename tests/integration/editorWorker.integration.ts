@@ -465,6 +465,15 @@ async function verifyColliderGizmo(page: EditorPage, label: string, entity: Enti
         `${label}: the Scene view info carries the sphere collider of ${name} (${JSON.stringify(info.colliders)})`);
 }
 
+async function verifyEntitySystems(page: EditorPage, label: string, entity: Entity, name: string): Promise<void> {
+    const {systems} = await page.ask({op: "getEntitySystems", entity});
+    const localToWorld = systems.find(system => system.name === "LocalToWorldSystem");
+    const access = Object.fromEntries(localToWorld?.components.map(component => [component.typeName, component.access]) ?? []);
+    expect(localToWorld !== undefined && localToWorld.running && localToWorld.groupPath.includes("TranslationSystemGroup")
+        && access.LocalPosition === "read" && access.LocalToWorld === "write",
+        `${label}: getEntitySystems shows LocalToWorldSystem reading LocalPosition and writing LocalToWorld of ${name} (${JSON.stringify(localToWorld)})`);
+}
+
 async function verifyMoving(page: EditorPage, label: string, name: string): Promise<void> {
     const target = await page.entityNamed(name);
     if (target === undefined) return;
@@ -623,6 +632,7 @@ async function verify2d(project: BuiltProject): Promise<void> {
         expect(await page.framesPass(EDIT_FRAMES_AFTER_KEY), `${label}: ${EDIT_FRAMES_AFTER_KEY} edit frames passed after pressing Right`);
         const editX = (await page.fieldOf(player.entity, "LocalPosition", "xyz") as number[])[X_COMPONENT];
         expect(editX === PLAYER_EDITED_XYZ[X_COMPONENT], `${label}: an arrow key does not move the player in edit mode (x ${editX})`);
+        await verifyEntitySystems(page, label, player.entity, PLAYER_NAME);
 
         const playing = await page.ask({op: "setMode", mode: "play"});
         expect(playing.mode === "play", `${label}: setMode play`);
