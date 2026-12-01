@@ -1,10 +1,10 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {HttpProjectFileSystem, responseFailure} from "../project/httpProjectFileSystem";
-import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../project/httpProjectFileSystem";
-import {ServerEventStream} from "../project/serverEvents";
-import type {StreamingFetch} from "../project/serverEvents";
-import {editorSettingsOf} from "../project/editorSettings";
-import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import {HttpProjectFileSystem, responseFailure} from "./httpProjectFileSystem";
+import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpProjectFileSystem";
+import {ServerEventStream} from "./serverEvents";
+import type {StreamingFetch} from "./serverEvents";
+import {editorSettingsOf} from "./editorSettings";
+import type {EditorSettings, GameTarget} from "./editorSettings";
 import {
     EDITOR_SETTINGS_UPDATE_METHOD,
     isGenerateProjectReport,
@@ -16,7 +16,7 @@ import {
     PROJECT_TARGET_REPORT_ROUTE,
     projectApiError,
     projectApiUrl,
-} from "../project/projectServerApi";
+} from "./projectServerApi";
 import type {
     BrowseResult,
     BuildProjectRequest,
@@ -30,7 +30,7 @@ import type {
     ProjectCapabilities,
     TargetReportRequest,
     TargetReportResult,
-} from "../project/projectServerApi";
+} from "./projectServerApi";
 
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const NO_STORE: RequestCache = "no-store";

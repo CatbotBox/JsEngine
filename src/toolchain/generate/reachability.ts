@@ -22,6 +22,7 @@ export interface ProjectSchemaSummary {
 export interface ProjectReachability {
     readonly engineSchemas: readonly CatalogSchema[];
     readonly engineSystemLists: readonly CatalogSystemList[];
+    readonly engineCodeNames: ReadonlySet<string>;
     readonly imageDecoders: readonly CatalogImageDecoder[];
     readonly warnings: readonly string[];
 
@@ -130,6 +131,7 @@ class ReachabilityAnalysis {
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
             engineSystemLists: ENGINE_SYSTEM_LISTS.filter(isBrought),
+            engineCodeNames: codeNames,
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
             hostSchemas: kind => BACKEND_CATALOG[kind].hostSchemas.filter(isReachable),

@@ -10,7 +10,6 @@ import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, 
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../project/editorExtensions";
 import {createProjectFiles} from "../project/projectTemplate";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
 import {
@@ -25,6 +24,7 @@ import {
 } from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
+    EDITOR_EXTENSIONS_BUNDLE_FILE,
     EDITOR_SETTINGS_UPDATE_METHOD,
     isBuildSuccess,
     isGenerateProjectReport,

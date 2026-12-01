@@ -5,8 +5,6 @@ import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
 import {closedDockPanels, parseEditorDockLayout} from "../model/editorDockLayout";
 import {
     BOTTOM_HEIGHT_PX,
-    BOTTOM_PANELS,
-    DEFAULT_BOTTOM_PANEL,
     defaultDockLayout,
     DOCK_PANEL_HOMES,
     dockPanelMinimumOf,
@@ -14,7 +12,7 @@ import {
     INSPECTOR_WIDTH_PX,
     REFERENCE_DOCK_AREA,
 } from "./editorPanels";
-import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
+import {BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL, DOCK_PANEL_KINDS} from "../project/dockPanelIds";
 
 const TOLERANCE_PX = 1;
 
