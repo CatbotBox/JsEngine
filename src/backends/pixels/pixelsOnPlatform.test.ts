@@ -128,7 +128,7 @@ describe("PixelRenderSystemGroup frames", () => {
         }
     });
 
-    test("the background and screen unit come from the PixelRenderSettings singleton", () => {
+    test("the background and screen unit come from the PixelRenderSettings resource", () => {
         const presenter = new MemoryPixelPresenter({widthPx: 12, heightPx: 12});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
@@ -137,7 +137,7 @@ describe("PixelRenderSystemGroup frames", () => {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = BACKGROUND_RGB;
         settings.pixelsPerScreenUnitX = 3.7;
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         const group = world.getOrCreateSystem(PixelRenderSystemGroup);
         try {
             root.update();
@@ -459,7 +459,7 @@ describe("PixelCameraSizingSystem", () => {
         const camera = em.createEntity("camera");
         em.addComponent(camera, new Camera());
         const settings = new PixelRenderSettings();
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         root.update();
         const size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
         expect([size.x, size.y]).toEqual([40, 10]);

@@ -93,7 +93,6 @@ export class GpuMeshPassSystem extends System {
     private _settingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
     private _shadowSettingsQuery = this.createEntityQuery([GpuShadowSettings]);
     private _postProcessSettingsQuery = this.createEntityQuery([GpuPostProcessSettings]);
-    private _renderSettingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld]);
     private _unboundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _boundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -215,7 +214,7 @@ export class GpuMeshPassSystem extends System {
         this.uploadLights(device);
         const frameBindGroup = this.frameBindGroup(device);
 
-        const background = backgroundColorOf(this._renderSettingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
         const library = this.world.resources.getOrCreate(GpuShaderLibrary);
         const frame = this.presentedFrame();
         const postProcess = this._postProcessSettingsQuery.tryGetSingleton({settings: GpuPostProcessSettings})?.settings;

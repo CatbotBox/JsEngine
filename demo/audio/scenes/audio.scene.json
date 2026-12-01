@@ -3,16 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "spriteSettings",
-      "enabled": true,
-      "components": {
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "camera",
       "enabled": true,
@@ -146,6 +136,9 @@
       "maxDepthFade": "Infinity",
       "backgroundColor": "#000000",
       "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
     }
   }
 }

@@ -122,8 +122,8 @@ function postRig(postProcess: GpuPostProcessSettings | undefined, debug: boolean
     world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(surface, gpu, ignore)));
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     const meshSettings = Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES});
-    const renderSettings = Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND});
-    const settingsEntity = world.entityManager.createEntity("settings", postProcess === undefined ? [meshSettings, renderSettings] : [meshSettings, renderSettings, postProcess]);
+    world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
+    const settingsEntity = world.entityManager.createEntity("settings", postProcess === undefined ? [meshSettings] : [meshSettings, postProcess]);
     const mesh = quad();
     for (let i = 0; i < QUADS; i++) world.entityManager.createEntity("quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE)]);
     world.getOrCreateSystem(GpuMeshPassSystem);

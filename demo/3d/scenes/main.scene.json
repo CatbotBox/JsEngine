@@ -7,18 +7,6 @@
       "name": "settings",
       "enabled": true,
       "components": {
-        "PixelRenderSettings": {
-          "backgroundColor": "#000000",
-          "pixelsPerScreenUnitX": 8
-        },
-        "MeshPixelPassSettings": {
-          "maxDepthFade": "Infinity",
-          "supersampleX": 2,
-          "supersampleY": 2,
-          "threadTriangleThreshold": 2048,
-          "threadAreaThreshold": 50000,
-          "lodTrianglesPerPixel": 0.25
-        },
         "GpuMeshPassSettings": {
           "textureFiltering": "nearest",
           "sampleCount": "multisample4",
@@ -370,6 +358,18 @@
       "threadAreaThreshold": 50000,
       "halfBlockCells": true,
       "lodTrianglesPerCell": 32
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#000000",
+      "pixelsPerScreenUnitX": 8
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity",
+      "supersampleX": 2,
+      "supersampleY": 2,
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "lodTrianglesPerPixel": 0.25
     }
   }
 }

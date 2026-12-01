@@ -3,16 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "swarmRenderSettings",
-      "enabled": true,
-      "components": {
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "camera",
       "enabled": true,
@@ -182,6 +172,9 @@
       "colorQuantMask": 16579836,
       "backgroundColor": "#000000",
       "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
     }
   }
 }

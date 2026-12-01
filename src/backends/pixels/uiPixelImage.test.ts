@@ -117,7 +117,7 @@ function render(build: (entityManager: EntityManager) => void): Rendered {
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
-    world.entityManager.createEntity("settings", [new SpritePixelPassSettings()]);
+    world.resources.insert(new SpritePixelPassSettings());
     build(world.entityManager);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return {frame: presenter.lastFrame!, world};
