@@ -66,6 +66,7 @@ const PLAYER_NAME = "cross1";
 const CAMERA_NAME = "cameraEntity";
 const MESH_RENDER_SETTINGS_RESOURCE = "MeshRenderSettings";
 const MESH_RENDER_SETTINGS_PATH = "assets/meshRender.asset.json";
+const CELL_RENDER_SETTINGS_RESOURCE = "CellRenderSettings";
 const PLAYER_EDITED_XYZ = [2, 1, 0];
 const PLAYER_MOVED_X = 3;
 const CAMERA_EDITED_XYZ = [0, 1, -12];
@@ -617,7 +618,9 @@ async function verify2d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 2D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "TweenSpriteTint", "Player"]);
+        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "TweenSpriteTint", "Player"]);
+        const {resources} = await page.ask({op: "describeSchemas"});
+        expect(resources.some(resource => resource.typeName === CELL_RENDER_SETTINGS_RESOURCE), `${label}: describeSchemas lists the ${CELL_RENDER_SETTINGS_RESOURCE} resource`);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         const player = await page.entityNamed(PLAYER_NAME);

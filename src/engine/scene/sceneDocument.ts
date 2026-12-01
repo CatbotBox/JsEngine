@@ -4,7 +4,7 @@ import type {DocumentMigrations} from "./documentMigrations";
 export const SCENE_DOCUMENT_FORMAT = "jsengine-scene";
 export const SCENE_DOCUMENT_VERSION = 3;
 export const FIRST_SCENE_ENTITY_ID = 1;
-export const COMPONENTS_MOVED_TO_RESOURCES: readonly string[] = ["FrameLoopSettings", "MeshRenderSettings", "UiDisplaySettings"];
+export const COMPONENTS_MOVED_TO_RESOURCES: readonly string[] = ["FrameLoopSettings", "MeshRenderSettings", "UiDisplaySettings", "CellRenderSettings", "MeshCellPassSettings", "SpriteCellPassSettings"];
 
 const MAX_DESCRIBED_LENGTH = 60;
 const SCENE_TEXT_INDENT_SPACES = 2;

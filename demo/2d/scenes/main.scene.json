@@ -7,12 +7,6 @@
       "name": "2dRenderSettings",
       "enabled": true,
       "components": {
-        "SpriteCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "backgroundColor": "#000000",
-          "halfBlockCells": true
-        },
         "SpritePixelPassSettings": {
           "maxDepthFade": "Infinity"
         }
@@ -323,5 +317,13 @@
         }
       }
     }
-  ]
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    }
+  }
 }
