@@ -175,14 +175,17 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
     const editorMain = join(folder, editorWorkerMainFile(simulation.backend));
     const bundlePath = join(directory, editorWorkerBundleFile(simulation));
     let warnings: readonly string[];
+    let typeDiagnostics: {readonly typeDiagnostics?: readonly string[]};
     try {
-        warnings = generate(folder).warnings;
+        const generated = generate(folder);
+        warnings = generated.warnings;
+        typeDiagnostics = generated.typeDiagnostics === undefined ? {} : {typeDiagnostics: generated.typeDiagnostics};
     } catch (error) {
         return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${describeError(error)}`], generatedFiles};
     }
     const worker = await bundle(editorMain, bundlePath, featureDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};
-    if (manifest.editorExtensions === undefined) return {ok: true, bundlePath, inputs: worker.inputs, warnings, generatedFiles};
+    if (manifest.editorExtensions === undefined) return {ok: true, bundlePath, inputs: worker.inputs, warnings, ...typeDiagnostics, generatedFiles};
     const extensionsPath = join(directory, EDITOR_EXTENSIONS_BUNDLE_FILE);
     const extensions = await bundleEditorExtensions(folder, resolve(folder, manifest.editorExtensions), extensionsPath);
     return {
@@ -191,6 +194,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         ...(extensions.ok ? {editorExtensionsPath: extensionsPath} : {}),
         inputs: [...worker.inputs, ...extensions.inputs],
         warnings: extensions.warning === undefined ? warnings : [...warnings, extensions.warning],
+        ...typeDiagnostics,
         generatedFiles,
     };
 }

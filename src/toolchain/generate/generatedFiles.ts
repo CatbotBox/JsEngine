@@ -28,7 +28,10 @@ export interface GeneratedFile {
 export interface GeneratedFiles {
     readonly files: readonly GeneratedFile[];
     readonly warnings: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
 }
+
+export type SourcesInspection = (sources: ProjectSources) => readonly string[];
 
 export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
 
@@ -63,7 +66,7 @@ function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator
         .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
 }
 
-export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): GeneratedFiles {
+export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
     const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
     const files: GeneratedFile[] = [];
     const warnings: string[] = [];
@@ -74,11 +77,11 @@ export function checkGeneratedFiles(projectFolder: string, programHost: ProjectP
         for (const generated of output.sources) files.push(checkGeneratedSource(sources.folder, generator, generated));
         files.push(...unusedGeneratedFiles(sources.folder, generator, output.sources));
     }
-    return {files, warnings};
+    return inspectTypes === undefined ? {files, warnings} : {files, warnings, typeDiagnostics: inspectTypes(sources)};
 }
 
-export function writeGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): GeneratedFiles {
-    const generated = checkGeneratedFiles(projectFolder, programHost);
+export function writeGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
+    const generated = checkGeneratedFiles(projectFolder, programHost, inspectTypes);
     for (const file of generated.files.filter(each => each.state !== "upToDate")) {
         if (file.state === "unused") {
             rmSync(file.path);
