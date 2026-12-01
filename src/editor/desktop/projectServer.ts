@@ -100,6 +100,7 @@ export type ProjectWorkerBuildReport =
         readonly editorExtensionsPath?: string;
         readonly inputs: readonly string[];
         readonly warnings: readonly string[];
+        readonly typeDiagnostics?: readonly string[];
         readonly generatedFiles: readonly string[];
     }
     | {readonly ok: false; readonly errors: readonly string[]; readonly generatedFiles: readonly string[]};
@@ -287,10 +288,11 @@ function isStringArray(value: unknown): value is readonly string[] {
 
 function isBuildReport(value: unknown): value is ProjectWorkerBuildReport {
     if (typeof value !== "object" || value === null) return false;
-    const report = value as {ok?: unknown, bundlePath?: unknown, editorExtensionsPath?: unknown, inputs?: unknown, warnings?: unknown, errors?: unknown, generatedFiles?: unknown};
+    const report = value as {ok?: unknown, bundlePath?: unknown, editorExtensionsPath?: unknown, inputs?: unknown, warnings?: unknown, typeDiagnostics?: unknown, errors?: unknown, generatedFiles?: unknown};
     if (!isStringArray(report.generatedFiles)) return false;
     const extensionsPathValid = report.editorExtensionsPath === undefined || typeof report.editorExtensionsPath === "string";
-    const succeeded = report.ok === true && typeof report.bundlePath === "string" && extensionsPathValid && isStringArray(report.inputs) && isStringArray(report.warnings);
+    const diagnosticsValid = report.typeDiagnostics === undefined || isStringArray(report.typeDiagnostics);
+    const succeeded = report.ok === true && typeof report.bundlePath === "string" && extensionsPathValid && diagnosticsValid && isStringArray(report.inputs) && isStringArray(report.warnings);
     return succeeded || (report.ok === false && isStringArray(report.errors));
 }
 
@@ -926,7 +928,7 @@ export class ProjectServer {
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
         const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings};
+        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
     }
 
     private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {

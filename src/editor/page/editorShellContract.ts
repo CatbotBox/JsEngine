@@ -31,6 +31,8 @@ export interface EditorShell {
 
     notice(level: EditorNoticeLevel, text: string, stack?: string): void;
 
+    showTypeDiagnostics(lines: readonly string[]): void;
+
     showTargetLabel(text: string): void;
 
     setGameTargetMenu(entries: readonly MenuEntry[]): void;

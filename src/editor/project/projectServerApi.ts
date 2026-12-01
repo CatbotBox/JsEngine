@@ -70,6 +70,7 @@ export interface BuiltProject {
     readonly gameTarget: GameTarget;
     readonly editorExtensionsUrl?: string;
     readonly warnings: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
 }
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};
@@ -210,7 +211,8 @@ export function isRebuiltEvent(value: unknown): value is RebuiltEvent {
     if (!isRecord(value)) return false;
     const editorExtensionsUrl = value.editorExtensionsUrl;
     return typeof value.workerUrl === "string" && isGameTarget(value.gameTarget) && isStringList(value.warnings)
-        && (editorExtensionsUrl === undefined || typeof editorExtensionsUrl === "string");
+        && (editorExtensionsUrl === undefined || typeof editorExtensionsUrl === "string")
+        && (value.typeDiagnostics === undefined || isStringList(value.typeDiagnostics));
 }
 
 export function isBuildFailedEvent(value: unknown): value is BuildFailedEvent {
