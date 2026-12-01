@@ -75,7 +75,8 @@ import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
-import {AudioClipPreview, createBrowserPreviewContext} from "./audioClipPreview";
+import {AudioClipPreview} from "./audioClipPreview";
+import type {PreviewAudioContextFactory} from "./audioClipPreview";
 import {writeClipPreload} from "./audioClipSettings";
 import {GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText, isLayoutMaximized, parseGameViewOptions, withGameViewOption} from "./gameViewOptions";
 import type {GameViewOptionChoice, GameViewOptions} from "./gameViewOptions";
@@ -189,6 +190,7 @@ export function safeFileStem(name: string): string {
 export interface EditorWorkspaceServices {
     readonly storage: EditorStorage;
     readonly prompts: EditorPrompts;
+    readonly createPreviewAudioContext: PreviewAudioContextFactory;
 }
 
 export class EditorWorkspace implements UndoContext {
@@ -245,7 +247,7 @@ export class EditorWorkspace implements UndoContext {
             removed: path => this.scenes.pathDeleted(path),
             changed: () => this.emit("files"),
         });
-        this.clipPreview = new AudioClipPreview(createBrowserPreviewContext, this.files);
+        this.clipPreview = new AudioClipPreview(services.createPreviewAudioContext, this.files);
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,

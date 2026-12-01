@@ -8,14 +8,14 @@ import type {ListSelection, SelectionModifiers} from "../../engine/ui/selection/
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ITEM_HOOK} from "../project/editorUiHooks";
-import {importAsepriteAnimation} from "./asepriteImport";
+import {importAsepriteAnimation} from "../model/asepriteImport";
 import {askForChoice, askForText} from "./dialogs";
 import {commandButton} from "./commandButtons";
 import {showCommandMenu} from "./commandMenus";
 import {createButton, createElement} from "./dom";
 import type {EditorCommands} from "./editorCommands";
 import {projectFolderMenu, projectItemMenu} from "./editorMenus";
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import {
     captureFileTree,
     FileExistenceCommand,
@@ -26,8 +26,8 @@ import {
     restoreFileTree,
     topmostPaths,
     treeSizeBytes,
-} from "./fileUndo";
-import type {FileMove, FileTreeSnapshot} from "./fileUndo";
+} from "../model/fileUndo";
+import type {FileMove, FileTreeSnapshot} from "../model/fileUndo";
 import {
     allProjectPaths,
     baseNameOf,
@@ -48,13 +48,13 @@ import {
     ROOT_FOLDER_PATH,
     SCENE_EXTENSION,
     uniqueChildPath,
-} from "./projectFiles";
-import type {ProjectFileKind, ProjectFolder, ProjectItemKind, ProjectItemRef} from "./projectFiles";
+} from "../model/projectFiles";
+import type {ProjectFileKind, ProjectFolder, ProjectItemKind, ProjectItemRef} from "../model/projectFiles";
 import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectPreview";
-import {isProjectSearchActive, PROJECT_SEARCH_PLACEHOLDER, projectSearchResults} from "./projectSearch";
-import {DEFAULT_PREFAB_NAME, DEFAULT_SCRIPT_NAME, prefabTemplateText, SCRIPT_EXTENSION, scriptTemplate} from "./projectTemplates";
-import {hasThumbnail, makeThumbnail, ThumbnailCache} from "./projectThumbnails";
-import type {Thumbnail} from "./projectThumbnails";
+import {isProjectSearchActive, PROJECT_SEARCH_PLACEHOLDER, projectSearchResults} from "../model/projectSearch";
+import {DEFAULT_PREFAB_NAME, DEFAULT_SCRIPT_NAME, prefabTemplateText, SCRIPT_EXTENSION, scriptTemplate} from "../model/projectTemplates";
+import {hasThumbnail, makeThumbnail, ThumbnailCache} from "../model/projectThumbnails";
+import type {Thumbnail} from "../model/projectThumbnails";
 
 export interface ProjectViewOptions {
     readonly rebuildsOnCodeChange: boolean;

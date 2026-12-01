@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {choiceEntries, commandEntry, commandEntryFor, menuItemsOf, submenuEntry} from "./commandMenus";
-import {CommandRegistry} from "./commandRegistry";
+import {CommandRegistry} from "../model/commandRegistry";
 import {MENU_SEPARATOR} from "./popupMenu";
 import type {MenuAction, MenuItem, MenuSubmenu} from "./popupMenu";
 

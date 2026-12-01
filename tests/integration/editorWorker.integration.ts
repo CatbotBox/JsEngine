@@ -8,8 +8,8 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Entity} from "../../src/engine/core";
 import type {SceneJsonValue} from "../../src/engine/scene";
-import {EditorClient} from "../../src/editor/page/editorClient";
-import type {EditorChannel} from "../../src/editor/page/editorClient";
+import {EditorClient} from "../../src/editor/model/editorClient";
+import type {EditorChannel} from "../../src/editor/model/editorClient";
 import {isEditorEventMessage} from "../../src/editor/editorProtocol";
 import type {
     EditorEntityDetails,

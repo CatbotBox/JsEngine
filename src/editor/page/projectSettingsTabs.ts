@@ -38,13 +38,13 @@ import {
     withNewAction,
     withoutAction,
     withoutBinding,
-} from "./inputMapDraft";
-import type {InputBinding, InputMapDraft} from "./inputMapDraft";
-import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "./networkPlayDraft";
-import type {NetworkPlayDraft, NetworkPlayField} from "./networkPlayDraft";
-import {projectFileKind} from "./projectFiles";
-import {DEFAULT_TARGET_SETTING} from "./projectManifestEdits";
-import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "./projectManifestEdits";
+} from "../model/inputMapDraft";
+import type {InputBinding, InputMapDraft} from "../model/inputMapDraft";
+import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "../model/networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayField} from "../model/networkPlayDraft";
+import {projectFileKind} from "../model/projectFiles";
+import {DEFAULT_TARGET_SETTING} from "../model/projectManifestEdits";
+import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "../model/projectManifestEdits";
 import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
 import type {ProjectSettingsModel} from "./projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";

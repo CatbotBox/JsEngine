@@ -1,6 +1,6 @@
 import {AUDIO_PREVIEW_HOOK} from "../project/editorUiHooks";
 import type {AudioPreviewState} from "../project/editorUiHooks";
-import type {AudioClipPreview} from "./audioClipPreview";
+import type {AudioClipPreview} from "../model/audioClipPreview";
 import {createButton} from "./dom";
 
 export interface AudioPreviewButton {

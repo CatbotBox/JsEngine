@@ -16,9 +16,9 @@ import {
     ANIMATION_PREVIEW_HOOK,
 } from "../project/editorUiHooks";
 import {createButton, createElement} from "./dom";
-import {errorText} from "./errorText";
+import {errorText} from "../model/errorText";
 import {paintImage} from "./meshPreview";
-import {decodeProjectImage} from "./projectImages";
+import {decodeProjectImage} from "../model/projectImages";
 
 export type AnimationPreviewFact = readonly [label: string, value: string];
 
