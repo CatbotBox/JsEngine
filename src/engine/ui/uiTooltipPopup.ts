@@ -6,18 +6,13 @@ import {UiLayout} from "./uiLayout";
 import {UI_POPUP_PLACEMENTS, UiPopup} from "./uiPopup";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
-import type {UiTooltipStyle} from "./uiTooltipStyle";
+import type {UiTooltipTheme} from "./uiTooltipTheme";
 
 const UNNAMED_NODE = "node";
 const TOOLTIP_NAME_SUFFIX = ".tooltip";
 const WRAPS_WORDS = "word";
 
-export function tooltipStyleOf(world: World): Readonly<UiTooltipStyle> {
-    return (world.resources.tryGet(UiTheme) ?? builtInUiTheme()).tooltip;
-}
-
-function applyTooltipLook(box: UiBox, text: UiText, layout: UiLayout, size: UiSize, style: Readonly<UiTooltipStyle>): void {
+function applyTooltipLook(box: UiBox, text: UiText, layout: UiLayout, size: UiSize, style: Readonly<UiTooltipTheme>): void {
     if (box.background !== style.background) box.background = style.background;
     if (box.border !== style.border) box.border = style.border;
     if (box.borderColor !== style.borderColor) box.borderColor = style.borderColor;
@@ -33,14 +28,14 @@ function applyTooltipLook(box: UiBox, text: UiText, layout: UiLayout, size: UiSi
     if (size.maxWidth !== style.maxWidth) size.maxWidth = style.maxWidth;
 }
 
-export function restyleTooltipPopup(world: World, popup: Entity, style: Readonly<UiTooltipStyle>): void {
+export function restyleTooltipPopup(world: World, popup: Entity, style: Readonly<UiTooltipTheme>): void {
     const entityManager = world.entityManager;
     const box = entityManager.getComponent<UiBox>(popup, UiBox), text = entityManager.getComponent<UiText>(popup, UiText);
     const layout = entityManager.getComponent<UiLayout>(popup, UiLayout), size = entityManager.getComponent<UiSize>(popup, UiSize);
     if (box !== undefined && text !== undefined && layout !== undefined && size !== undefined) applyTooltipLook(box, text, layout, size, style);
 }
 
-export function openTooltipPopup(world: World, anchor: Entity, label: string, style: Readonly<UiTooltipStyle>): Entity {
+export function openTooltipPopup(world: World, anchor: Entity, label: string, style: Readonly<UiTooltipTheme>): Entity {
     const popup = new UiPopup();
     popup.anchor = anchor;
     popup.placement = UI_POPUP_PLACEMENTS.below;

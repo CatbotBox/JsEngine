@@ -1,18 +1,16 @@
 import {System, Unchanged} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiSlider} from "./uiSlider";
-import {copySliderStyle, sameSliderStyle, UiSliderStyle} from "./uiSliderStyle";
+import {sliderThemeOf, UiSliderThemeWatch} from "./uiSliderTheme";
 import {sliderLeadingColumns, sliderTrackColumns} from "./uiSliderTrack";
 import {UI_SLIDER_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 
 export class UiSliderLookSystem extends System {
     private readonly _sliders = this.createEntityQuery([UiSlider, UiText]);
-    private readonly _appliedTheme = new UiSliderStyle();
-    private _appliedThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiSliderThemeWatch();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -27,13 +25,10 @@ export class UiSliderLookSystem extends System {
     }
 
     onUpdate() {
-        const theme = this.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
-        const themeChanged = theme !== this._appliedThemeSource || !sameSliderStyle(theme.slider, this._appliedTheme);
-        if (themeChanged) {
-            this._appliedThemeSource = theme;
-            copySliderStyle(this._appliedTheme, theme.slider);
-        }
-        const trackColumns = sliderTrackColumns(theme.slider);
+        const theme = sliderThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(theme);
+        if (themeChanged) this._themeWatch.record(theme);
+        const trackColumns = sliderTrackColumns(theme);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};

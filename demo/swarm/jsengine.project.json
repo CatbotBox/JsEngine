@@ -15,8 +15,28 @@
       "path": "assets/state.asset.json"
     },
     {
-      "type": "UiTheme",
-      "path": "assets/uiTheme.asset.json"
+      "type": "UiButtonTheme",
+      "path": "assets/uiButtonTheme.asset.json"
+    },
+    {
+      "type": "UiToggleTheme",
+      "path": "assets/uiToggleTheme.asset.json"
+    },
+    {
+      "type": "UiSliderTheme",
+      "path": "assets/uiSliderTheme.asset.json"
+    },
+    {
+      "type": "UiDropdownTheme",
+      "path": "assets/uiDropdownTheme.asset.json"
+    },
+    {
+      "type": "UiModalTheme",
+      "path": "assets/uiModalTheme.asset.json"
+    },
+    {
+      "type": "UiTooltipTheme",
+      "path": "assets/uiTooltipTheme.asset.json"
     },
     {
       "type": "PhysicsSettings",
