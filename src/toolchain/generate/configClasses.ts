@@ -1,9 +1,8 @@
 import {GENERATED_CONFIG_FILE} from "../projectLayout";
 import {projectConfigAssets} from "./configAssets";
 import {ConfigDeclarations} from "./configDeclarations";
-import type {ConfigEnum, ConfigResource, ConfigStruct} from "./configDeclarations";
-import {ConfigTypes, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configTypes";
-import {ConfigValues, propertyKey} from "./configValues";
+import type {ConfigClass, ConfigEnum} from "./configDeclarations";
+import {ConfigTypes, propertyKey, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configTypes";
 import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {GENERATED_INDENT, generatedText, importLines} from "./generatedModule";
@@ -24,26 +23,17 @@ function enumLines(declaration: ConfigEnum): string[] {
     ];
 }
 
-function structLines(declaration: ConfigStruct, types: ConfigTypes): string[] {
+function classLines(declaration: ConfigClass, heritage: string, types: ConfigTypes): string[] {
     const fields = declaration.fields.map(field => `${GENERATED_INDENT}public ${propertyKey(field.key)}: ${types.typeText(field)} = ${types.defaultValue(field)};`);
-    return [`export class ${declaration.name} {`, ...fields, "}", ""];
-}
-
-function resourceLines(declaration: ConfigResource, declarations: ConfigDeclarations, types: ConfigTypes): string[] {
-    const values = new ConfigValues(declaration.path, declarations, types);
-    const fields = declaration.fields.map(field => {
-        const value = values.valueOf(field, declaration.values[field.key], field.key, GENERATED_INDENT);
-        return `${GENERATED_INDENT}public ${propertyKey(field.key)}: ${types.typeText(field)} = ${value};`;
-    });
-    return [`export class ${declaration.name} extends ${types.use(RESOURCE_CLASS)} {`, ...fields, "}", ""];
+    return [`export class ${declaration.name}${heritage} {`, ...fields, "}", ""];
 }
 
 function configSource(sources: ProjectSources, declarations: ConfigDeclarations): string {
     const types = new ConfigTypes(declarations);
     const body = [
         ...declarations.enums.flatMap(enumLines),
-        ...declarations.structs.flatMap(declaration => structLines(declaration, types)),
-        ...declarations.resources.flatMap(declaration => resourceLines(declaration, declarations, types)),
+        ...declarations.structs.flatMap(declaration => classLines(declaration, "", types)),
+        ...declarations.resources.flatMap(declaration => classLines(declaration, ` extends ${types.use(RESOURCE_CLASS)}`, types)),
     ];
     return generatedText([
         CONFIG_GENERATED_HEADER,

@@ -18,6 +18,7 @@ const ENGINE_SCENE = "engine/scene";
 const NULLABLE_SUFFIX = " | undefined";
 const UNDEFINED_VALUE = "undefined";
 const IDENTITY_ROTATION = "Vec4.alloc(0, 0, 0, 1)";
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 export const RESOURCE_CLASS = "Resource";
 
@@ -47,6 +48,10 @@ const KIND_DEFAULTS: Readonly<Record<string, string>> = {
 };
 
 const KIND_DEFAULT_ENGINE_NAMES: Readonly<Record<string, string>> = {vec2: "Vec2", vec3: "Vec3", rotation: "Vec4", textColor: "TextColor"};
+
+export function propertyKey(key: string): string {
+    return IDENTIFIER.test(key) ? key : JSON.stringify(key);
+}
 
 export class ConfigTypes {
     private readonly used = new Set<string>();

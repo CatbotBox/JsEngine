@@ -1,6 +1,5 @@
 import type {SchemaEnumType, SchemaField, SchemaNamedType, SchemaStructType, SchemaType} from "../../engine/scene/dataAssetSchemaTypes";
 import type {EnumMember} from "../../engine/scene/fieldSchema";
-import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 import {CliError} from "../cliArguments";
 import type {ConfigAsset} from "./configAssets";
 
@@ -9,16 +8,9 @@ export interface ConfigEnum {
     readonly members: readonly EnumMember[];
 }
 
-export interface ConfigStruct {
+export interface ConfigClass {
     readonly name: string;
     readonly fields: readonly SchemaField[];
-}
-
-export interface ConfigResource {
-    readonly name: string;
-    readonly path: string;
-    readonly fields: readonly SchemaField[];
-    readonly values: SceneJsonObject;
 }
 
 const ENGINE_DECLARER = "the engine";
@@ -34,8 +26,8 @@ function isInlineNamedType(type: SchemaType): type is SchemaNamedType {
 
 export class ConfigDeclarations {
     public readonly enums: ConfigEnum[] = [];
-    public readonly structs: ConfigStruct[] = [];
-    public readonly resources: ConfigResource[] = [];
+    public readonly structs: ConfigClass[] = [];
+    public readonly resources: ConfigClass[] = [];
     private readonly inlineNames = new Map<SchemaType, string>();
     private readonly declarers = new Map<string, string>();
 
@@ -54,7 +46,7 @@ export class ConfigDeclarations {
         for (const [name, named] of types) this.declareNamed(name, named, asset.path);
         this.declare(type, asset.path);
         this.declareFields(fields, type, asset.path);
-        this.resources.push({name: type, path: asset.path, fields, values: asset.fields});
+        this.resources.push({name: type, fields});
     }
 
     private declare(name: string, path: string): void {

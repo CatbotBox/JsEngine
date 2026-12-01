@@ -185,21 +185,21 @@ describe("incremental generation", () => {
         });
     }, GENERATOR_TEST_TIMEOUT_MS);
 
-    test("editing a typed config asset regenerates its classes and the schema entries derived from them", () => {
+    test("editing a typed config asset's schema regenerates its classes and their schema entries, and a value-only edit changes nothing", () => {
         withFixture(fixture => {
             fixture.write(PROJECT_MANIFEST_FILE, JSON.stringify({...MANIFEST, resources: [{type: "Tuning", path: TUNING_FILE}]}));
             fixture.write(TUNING_FILE, tuningAsset({speed: "number"}, {speed: 1}));
             const first = fixture.regenerate();
-            expect(sourceOf(first, GENERATED_CONFIG_FILE).includes("    public speed: number = 1;")).toBe(true);
+            expect(sourceOf(first, GENERATED_CONFIG_FILE).includes("    public speed: number = 0;")).toBe(true);
             expect(sourceOf(first, GENERATED_SCHEMAS_FILE).includes(`{kind: "resource", ctor: Tuning, name: "Tuning", fields: [`)).toBe(true);
             fixture.write(TUNING_FILE, tuningAsset({speed: "number", lives: "integer"}, {speed: 1, lives: 2}));
-            fixture.regenerate();
+            const retyped = fixture.regenerate();
+            expect(sourceOf(retyped, GENERATED_CONFIG_FILE).includes("    public lives: Int = 0;")).toBe(true);
+            expect(sourceOf(retyped, GENERATED_SCHEMAS_FILE).includes(`{key: "lives", kind: "integer"},`)).toBe(true);
             fixture.write(TUNING_FILE, tuningAsset({speed: "number", lives: "integer"}, {speed: 2, lives: 3}));
-            const edited = fixture.regenerate();
-            expect([fixture.parsedFiles, fixture.reusedPrograms]).toEqual([1, 1]);
-            expect(fixture.extractedFiles()).toEqual([GENERATED_CONFIG_FILE]);
-            expect(sourceOf(edited, GENERATED_CONFIG_FILE).includes("    public lives: Int = 3;")).toBe(true);
-            expect(sourceOf(edited, GENERATED_SCHEMAS_FILE).includes(`{key: "lives", kind: "integer"},`)).toBe(true);
+            const revalued = fixture.regenerate();
+            expect(revalued.files.filter(file => file.state !== "upToDate")).toEqual([]);
+            expect([fixture.parsedFiles, fixture.reusedPrograms, fixture.extractedFiles().length]).toEqual([0, 1, 0]);
         });
     }, GENERATOR_TEST_TIMEOUT_MS);
 

@@ -4,7 +4,6 @@ import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
 import type {DataAssetDocument} from "../../engine/scene/dataAssetDocument";
 import {parseDataAssetSchema} from "../../engine/scene/dataAssetSchema";
 import type {DataAssetSchema} from "../../engine/scene/dataAssetSchemaTypes";
-import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 import {CliError} from "../cliArguments";
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
 import type {ProjectSources} from "./projectSources";
@@ -14,7 +13,6 @@ export const UNREADABLE_CONFIG_ASSET_WARNING = "could not be read for a config s
 export interface ConfigAsset {
     readonly path: string;
     readonly schema: DataAssetSchema;
-    readonly fields: SceneJsonObject;
 }
 
 export interface ConfigAssets {
@@ -52,7 +50,7 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
 
 function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>): ConfigAsset {
     try {
-        return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes})!, fields: typed.document.fields};
+        return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes})!};
     } catch (error) {
         throw new CliError(messageOf(error));
     }

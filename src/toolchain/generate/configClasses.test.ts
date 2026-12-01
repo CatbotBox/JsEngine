@@ -91,7 +91,7 @@ const EVERY_KIND_FIELDS = {
 };
 
 describe("config generator", () => {
-    test("emits enums, struct classes with kind defaults and the resource class initialised from the asset fields", () => {
+    test("emits enums, then struct and resource classes whose fields start at their kind defaults", () => {
         expect(configLines(configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES))).toEqual([
             CONFIG_GENERATED_HEADER,
             'import {Resource} from "@jsengine/engine/core";',
@@ -131,47 +131,30 @@ describe("config generator", () => {
             "",
             "export class GameConfig extends Resource {",
             "    public seed: Int | undefined = undefined;",
-            "    public speed: number = 1.5;",
-            "    public limit: number = Number.POSITIVE_INFINITY;",
-            "    public lives: Int = 3;",
-            "    public visible: boolean = true;",
-            "    public title: string = \"Swarm \\\"X\\\"\";",
+            "    public speed: number = 0;",
+            "    public limit: number = 0;",
+            "    public lives: Int = 0;",
+            "    public visible: boolean = false;",
+            "    public title: string = \"\";",
             "    public note: string | undefined = undefined;",
-            "    public lines: TextLines = [\"a\", \"b\"];",
-            "    public offset: Vec2 = Vec2.alloc(1, 2);",
-            "    public spawn: Vec3 = Vec3.alloc(0, -1, 2.5);",
+            "    public lines: TextLines = [];",
+            "    public offset: Vec2 = Vec2.alloc();",
+            "    public spawn: Vec3 = Vec3.alloc();",
             "    public facing: Quat = Vec4.alloc(0, 0, 0, 1);",
-            "    public tint: Rgb = 0xff8000;",
+            "    public tint: Rgb = 0;",
             "    public ink: TextColor = TextColor.DEFAULT;",
-            "    public glow: TextColor = TextColor.palette(4);",
-            "    public shade: TextColor = TextColor.packedRgb(0x102030);",
-            "    public phase: Phase = Phase.Playing;",
-            "    public mode: GameConfigMode = GameConfigMode.hard;",
+            "    public glow: TextColor = TextColor.DEFAULT;",
+            "    public shade: TextColor = TextColor.DEFAULT;",
+            "    public phase: Phase = Phase.Title;",
+            "    public mode: GameConfigMode = GameConfigMode.easy;",
             "    public prefab: PrefabAsset | undefined = undefined;",
             "    public mesh: Mesh | undefined = undefined;",
-            "    public curve: Curve = Object.assign(new Curve(), {",
-            "        base: 1,",
-            "        max: undefined,",
-            "    });",
+            "    public curve: Curve = new Curve();",
             "    public spare: Curve | undefined = undefined;",
-            "    public hud: GameConfigHud = Object.assign(new GameConfigHud(), {",
-            "        label: \"HUD\",",
-            "        size: 2,",
-            "    });",
-            "    public tints: Rgb[] = [0x000001];",
-            "    public waves: GameConfigWaves[] = [",
-            "        Object.assign(new GameConfigWaves(), {",
-            "            count: 4,",
-            "            curve: Object.assign(new Curve(), {",
-            "                base: 2,",
-            "                max: 9,",
-            "            }),",
-            "        }),",
-            "    ];",
-            "    public grid: (Int | undefined)[][] = [",
-            "        [1, undefined],",
-            "        [],",
-            "    ];",
+            "    public hud: GameConfigHud = new GameConfigHud();",
+            "    public tints: Rgb[] = [];",
+            "    public waves: GameConfigWaves[] = [];",
+            "    public grid: (Int | undefined)[][] = [];",
             "}",
             "",
         ]);
@@ -198,7 +181,7 @@ describe("config generator", () => {
         expect(generateFixture(configProject(undefined, {count: 1})).sources).toEqual([]);
     });
 
-    test("an unreadable bound asset is a warning; a bad schema, a mismatched binding, a clashing name or a bad value is an error", () => {
+    test("an unreadable bound asset is a warning; a bad schema, a mismatched binding or a clashing name is an error", () => {
         const unreadable = generateFixture({[PROJECT_MANIFEST_FILE]: manifest([{type: "GameConfig", path: CONFIG_PATH}]), [CONFIG_PATH]: "{"});
         expect(unreadable.sources).toEqual([]);
         expect(unreadable.warnings.length).toBe(1);
@@ -209,13 +192,12 @@ describe("config generator", () => {
         expect(failureOf(configProject({spawn: "Vec3"}, {spawn: {x: 1}}, {Vec3: {x: "number"}}))).toBe(`${CONFIG_PATH} declares the config type Vec3, which the engine already declares`);
         expect(failureOf(configProject({hud: {size: "integer"}}, {hud: {size: 1}}, {GameConfigHud: {size: "integer"}})))
             .toBe(`${CONFIG_PATH} declares the config type GameConfigHud, which ${CONFIG_PATH} already declares`);
-        expect(failureOf(configProject({lives: "integer"}, {lives: 1.5}))).toBe(`${CONFIG_PATH}: fields.lives must be a whole number, got 1.5`);
-        expect(failureOf(configProject({phase: "enum<a|b>"}, {phase: "c"}))).toBe(`${CONFIG_PATH}: fields.phase must be one of a, b, got "c"`);
     });
 
-    test("the same asset generates byte-identical output", () => {
+    test("the same schema generates byte-identical output whatever the field values", () => {
         const files = configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES);
-        expect(configLines(files)).toEqual(configLines(files));
+        const revalued = configProject(EVERY_KIND_SCHEMA, {...EVERY_KIND_FIELDS, speed: 9, lives: 7, title: "Other", phase: "Title", hud: {label: "", size: 5}, waves: []}, EVERY_KIND_TYPES);
+        expect(configLines(revalued)).toEqual(configLines(files));
     });
 });
 
