@@ -4,8 +4,8 @@ import {requestedRasterWorkersFromQuery} from "../../hosts/web/worldWorkerProtoc
 import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import {isEditorEventMessage} from "../editorProtocol";
 import type {EditorEvent, EditorViewInfo} from "../editorProtocol";
-import {EditorClient} from "../page/editorClient";
-import type {EditorEventSource, SceneFrameSource} from "../page/editorSession";
+import {EditorClient} from "../model/editorClient";
+import type {EditorEventSource, SceneFrameSource} from "../model/editorSession";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";

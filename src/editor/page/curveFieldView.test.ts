@@ -5,12 +5,12 @@ import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {CURVE_ACTION_HOOK, CURVE_EDITOR_HOOK, CURVE_PRESET_HOOK} from "../project/editorUiHooks";
 import type {CurveAction} from "../project/editorUiHooks";
-import {curveGraphGeometry, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, keyPointPx, LINEAR_PRESET_NAME, readCurveFieldValue} from "./curveEditing";
+import {curveGraphGeometry, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, keyPointPx, LINEAR_PRESET_NAME, readCurveFieldValue} from "../model/curveEditing";
 import {CANVAS_HEIGHT_PX, CANVAS_WIDTH_PX, dispatch, elementOfClass, elementWith, fakeDocument} from "./curveEditorTestHarness";
 import type {FakeElement} from "./curveEditorTestHarness";
 import {CurveFieldView, LOADING_CURVE_TEXT, MIXED_CURVES_TEXT} from "./curveFieldView";
 import type {FieldEditorServices} from "./fieldEditorBase";
-import {LINEAR_CURVE_VALUE} from "./tweenCurveCompanions";
+import {LINEAR_CURVE_VALUE} from "../model/tweenCurveCompanions";
 
 const FIELD_LABEL = "TweenSpriteTintCurve.curve";
 const HOP_PATH = "curves/hop.curve.json";

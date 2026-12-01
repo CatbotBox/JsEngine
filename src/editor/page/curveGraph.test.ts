@@ -9,8 +9,8 @@ import {
     keyPointPx,
     LINEAR_PRESET_NAME,
     tangentHandlePointPx,
-} from "./curveEditing";
-import type {CurveGraphPoint} from "./curveEditing";
+} from "../model/curveEditing";
+import type {CurveGraphPoint} from "../model/curveEditing";
 import {CANVAS_HEIGHT_PX, CANVAS_PIXEL_RATIO, CANVAS_WIDTH_PX, dispatch, elementOfClass, elementWith, fakeDocument} from "./curveEditorTestHarness";
 import type {FakeElement, FakeEvent} from "./curveEditorTestHarness";
 import {ADD_KEY_LABEL, CurveGraph, DELETE_KEY_LABEL, EDIT_TANGENT_LABEL, MOVE_KEY_LABEL} from "./curveGraph";

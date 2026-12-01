@@ -1,6 +1,6 @@
 import {clampedScreenBounds, DOCK_WINDOW_URL, dockWindowFeatures, dockWindowName} from "../project/dockWindows";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
-import type {DockWindowMetrics} from "./dockScreenGeometry";
+import type {DockWindowMetrics} from "../model/dockScreenGeometry";
 import {createElement} from "./dom";
 import {appliedPageUiScale, applyPageUiScale} from "./uiScale";
 

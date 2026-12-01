@@ -7,7 +7,7 @@ import {GAME_TARGETS, sameGameTarget, SIMULATED_TARGETS} from "../project/editor
 import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
 import {commandEntryFor, submenuEntry} from "../page/commandMenus";
 import type {MenuEntry} from "../page/commandMenus";
-import type {Command, CommandRegistry} from "../page/commandRegistry";
+import type {Command, CommandRegistry} from "../model/commandRegistry";
 
 export const RENDER_BACKEND_LABELS: Readonly<Record<RenderBackendKind, string>> = {
     cells: "Cells",

@@ -1,7 +1,7 @@
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
-import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
+import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
 import {clientOfView, clientViewId, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
 import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPanelIds";

@@ -13,7 +13,7 @@ import {
     movePanel,
 } from "../../engine/ui/dock/dockLayout";
 import type {DockBounds, DockLayout, DockNode} from "../../engine/ui/dock/dockLayout";
-import {addableDockPanels, closedDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout, releasedDockPanels} from "./editorDockLayout";
+import {addableDockPanels, closedDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout, releasedDockPanels} from "../model/editorDockLayout";
 import {dockPanelHomesOf, dockPanelTitleOf} from "./editorPanels";
 import {clientViewId, dockPanelKindOf, FIRST_CLIENT, isClientViewId, isDockPanelId, isFirstDockPanelInstance} from "../project/dockPanelIds";
 import type {DockPanelId} from "../project/dockPanelIds";
