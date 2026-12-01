@@ -17,7 +17,8 @@ import {
     structFields,
 } from "../../engine/scene";
 import type {FieldTypeDefinition, PrefabAsset} from "../../engine/scene";
-import {describeSchemas, entityDetails} from "./entityInspection";
+import {entityDetails} from "./entityInspection";
+import {describeSchemas} from "./schemaDescription";
 
 class Range {
     public min = 0;

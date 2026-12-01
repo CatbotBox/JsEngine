@@ -1,7 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {errorFrames} from "../../engine/debugging/errorStack";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
-import type {HttpFetch, HttpRequestInit, HttpResponseLike, ProjectEventSource} from "./httpProjectFileSystem";
+import type {ProjectEventSource} from "./httpProjectFileSystem";
+import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import type {ProjectFileChange} from "./projectFileSystem";
 
 interface RecordedRequest {

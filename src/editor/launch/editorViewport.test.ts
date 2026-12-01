@@ -15,7 +15,7 @@ import {displayBackendOf} from "../../hosts/web/worldWorkerPage";
 import type {CellSurfaceSize, PixelSurfaceSize} from "../../hosts/web/worldWorkerProtocol";
 import type {GameTarget} from "../project/editorSettings";
 import {BitmapEditorViewport, CellEditorViewport, GpuEditorViewport, NO_CELL_AREA, PixelEditorViewport} from "./editorViewport";
-import type {SessionDisplayEvents, SessionGpuCanvas, SharedBitmapDisplay, SharedCellDisplay, SharedPixelDisplay} from "./editorViewport";
+import type {SessionDisplayEvents, SessionGpuCanvas, SharedBitmapDisplay, SharedCellDisplay, SharedPixelDisplay} from "./sessionDisplays";
 import {TerminalInputChannel, terminalInputMessage} from "./terminalInputChannel";
 import type {TerminalInputPort} from "./terminalInputChannel";
 

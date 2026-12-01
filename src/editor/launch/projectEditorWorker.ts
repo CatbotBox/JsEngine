@@ -2,8 +2,6 @@ import {registerBuiltinImageDecoders} from "../../engine/assets/image/builtinDec
 import {App, NetworkRoles} from "../../engine/core";
 import type {DebugWorld, RequestedQuitHandling, System, SystemCtor} from "../../engine/core";
 import {NetworkClient} from "../../engine/network/networkClient";
-import type {Platform} from "../../engine/platform/platform";
-import {Mesh} from "../../engine/rendering/3d/mesh";
 import {activeRenderBackend} from "../../engine/rendering/renderBackend";
 import {Input} from "../../engine/input";
 import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelPresenter";
@@ -25,12 +23,7 @@ import type {EditorServiceScope, EditorWorldService} from "../world/editorWorldS
 import {ProjectFileSource} from "../project/projectFileSource";
 import type {StartProject} from "../../engine/project/startGame";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
-import type {
-    ProjectAssetFile,
-    ProjectAssetFiles,
-    ProjectLoadProgress,
-    ProjectLoadProgressListener,
-} from "../../engine/project/assetFiles";
+import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
 
 type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope;
 type SystemList = readonly SystemCtor<System>[];
@@ -46,70 +39,11 @@ export interface EditorBackend {
 
 export type EditorBackendInstaller = (world: DebugWorld, page: PageConnection) => Promise<EditorBackend | void>;
 
-const MESH_EXTENSION = ".obj";
-const BYTES_PER_MB = 1024 * 1024;
-const MB_DECIMALS = 1;
 const SKIPPED_UNKNOWN_TYPES = "skip";
 const TERMINAL_MOUSE_REPORTING = true;
 const TERMINAL_KEY_REPORTING: KeyReporting = "legacy";
 const REPORTED_SCHEMA_CHANGES = "report";
 const QUIT_WITHOUT_EDITOR: RequestedQuitHandling = "proceed";
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
-function progressLine(progress: ProjectLoadProgress): string {
-    const loaded = (progress.loadedBytes / BYTES_PER_MB).toFixed(MB_DECIMALS);
-    const total = (progress.totalBytes / BYTES_PER_MB).toFixed(MB_DECIMALS);
-    return `Loading project files: ${progress.loadedFiles}/${progress.totalFiles} files, ${loaded}/${total} MB`;
-}
-
-class SetupStatusAssetFiles implements ProjectAssetFiles {
-    private reporting = true;
-    private shown = "";
-
-    public constructor(private readonly files: ProjectFileSource, private readonly page: PageConnection) {
-    }
-
-    public stopReporting(): void {
-        this.reporting = false;
-    }
-
-    public list(): readonly ProjectAssetFile[] {
-        return this.files.list();
-    }
-
-    public ensureLoaded(paths: readonly string[], onProgress?: ProjectLoadProgressListener): Promise<void> {
-        return this.files.ensureLoaded(paths, this.reported(onProgress));
-    }
-
-    public loadFetchingAsNeeded<T>(load: () => T, onProgress?: ProjectLoadProgressListener): Promise<T> {
-        return this.files.loadFetchingAsNeeded(load, this.reported(onProgress));
-    }
-
-    private reported(onProgress: ProjectLoadProgressListener | undefined): ProjectLoadProgressListener {
-        return progress => {
-            onProgress?.(progress);
-            if (!this.reporting) return;
-            const line = progressLine(progress);
-            if (line === this.shown) return;
-            this.shown = line;
-            this.page.showStatus(line);
-        };
-    }
-}
-
-export async function preloadProjectAssets(files: ProjectFileSource, platform: Platform, paths: readonly string[]): Promise<void> {
-    for (const path of new Set(paths)) {
-        try {
-            if (path.toLowerCase().endsWith(MESH_EXTENSION)) await files.loadFetchingAsNeeded(() => Mesh.fromFile(path, {files, inflate: platform.inflate}));
-            else await files.ensureLoaded([path]);
-        } catch (error) {
-            console.warn(`Could not preload ${path}: ${describeError(error)}`);
-        }
-    }
-}
 
 async function startProjectWorld(
     scope: ProjectEditorWorkerScope,

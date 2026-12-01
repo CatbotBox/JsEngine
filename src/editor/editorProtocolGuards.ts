@@ -1,0 +1,250 @@
+import type {Entity} from "../engine/core";
+import {isSceneViewId} from "./project/dockPanelIds";
+import {
+    EDITOR_CONSOLE_LEVELS,
+    EDITOR_MESSAGE_TYPE,
+    EDITOR_MODES,
+    ENTITY_HANDLE_LIMIT,
+    GAME_VIEW,
+    MAX_FIELD_OF_VIEW_DEGREES,
+    UNLISTED_RESOURCE_POLICIES,
+} from "./editorProtocol";
+import type {
+    EditorConsoleLevel,
+    EditorEvent,
+    EditorEventMessage,
+    EditorMode,
+    EditorRequest,
+    EditorRequestMessage,
+    EditorResponseMessage,
+    EditorView,
+} from "./editorProtocol";
+
+const VEC3_LENGTH = 3;
+const QUATERNION_LENGTH = 4;
+
+type MessageFields = {readonly [key: string]: unknown};
+
+function isRecord(value: unknown): value is MessageFields {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isRequestId(value: unknown): value is number {
+    return typeof value === "number" && Number.isSafeInteger(value);
+}
+
+function isEntityHandle(value: unknown): value is Entity {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < ENTITY_HANDLE_LIMIT;
+}
+
+function isNullableEntityHandle(value: unknown): boolean {
+    return value === null || isEntityHandle(value);
+}
+
+function isEntityList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isEntityHandle);
+}
+
+function isEditorMode(value: unknown): value is EditorMode {
+    return EDITOR_MODES.some(mode => mode === value);
+}
+
+function isEditorView(value: unknown): value is EditorView {
+    return value === GAME_VIEW || isSceneViewId(value);
+}
+
+function isConsoleLevel(value: unknown): value is EditorConsoleLevel {
+    return EDITOR_CONSOLE_LEVELS.some(level => level === value);
+}
+
+function isString(value: unknown): value is string {
+    return typeof value === "string";
+}
+
+function isStringList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isString);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value);
+}
+
+function isWholeNumber(value: unknown): value is number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isRecordIndexList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(index => typeof index === "number" && Number.isSafeInteger(index) && index >= -1);
+}
+
+function isFiniteTuple(value: unknown, length: number): boolean {
+    return Array.isArray(value) && value.length === length && value.every(isFiniteNumber);
+}
+
+function isFieldOfViewDegrees(value: unknown): boolean {
+    return isFiniteNumber(value) && value > 0 && value < MAX_FIELD_OF_VIEW_DEGREES;
+}
+
+function isAbsentOr(value: unknown, guard: (present: unknown) => boolean): boolean {
+    return value === undefined || guard(value);
+}
+
+function targetsComponent(request: MessageFields): boolean {
+    return isEntityHandle(request.entity) && isString(request.typeName);
+}
+
+function isFieldEdit(value: unknown): boolean {
+    return isRecord(value) && targetsComponent(value) && isString(value.key) && value.value !== undefined;
+}
+
+function isComponentValues(value: unknown): boolean {
+    return isRecord(value) && Object.values(value).every(isRecord);
+}
+
+function isSceneRef(value: unknown): boolean {
+    return isRecord(value) && isWholeNumber(value.id) && (value.path === null || isString(value.path));
+}
+
+function isBoolean(value: unknown): boolean {
+    return typeof value === "boolean";
+}
+
+function isUnlistedResources(value: unknown): boolean {
+    return UNLISTED_RESOURCE_POLICIES.some(policy => policy === value);
+}
+
+export function isEditorRequest(value: unknown): value is EditorRequest {
+    if (!isRecord(value)) return false;
+    switch (value.op) {
+        case "describeSchemas":
+        case "listEntities":
+        case "exportSnapshot":
+        case "step":
+        case "describeAssetTypes":
+        case "getTickStats":
+        case "listSettings":
+        case "stopTweenPreview":
+        case "startNetworkServer":
+        case "getNetworkStats":
+            return true;
+        case "getEntity":
+        case "destroyEntity":
+        case "getPrefabOverrides":
+        case "getEntitySystems":
+        case "applyPrefabInstance":
+            return isEntityHandle(value.entity);
+        case "getField":
+            return targetsComponent(value) && isString(value.key);
+        case "setField":
+            return isFieldEdit(value);
+        case "setFields":
+            return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
+        case "addComponent":
+            return targetsComponent(value) && isAbsentOr(value.values, isRecord);
+        case "removeComponent":
+            return targetsComponent(value);
+        case "createEntity":
+            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues);
+        case "setEnabled":
+            return isEntityHandle(value.entity) && typeof value.enabled === "boolean";
+        case "renameEntity":
+            return isEntityHandle(value.entity) && (value.name === null || isString(value.name));
+        case "setParent":
+            return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber);
+        case "duplicateEntities":
+        case "serializeEntities":
+        case "setSelection":
+        case "startTweenPreview":
+            return isEntityList(value.entities);
+        case "instantiateEntities":
+            return isString(value.documentText)
+                && isAbsentOr(value.parent, isNullableEntityHandle)
+                && isAbsentOr(value.siblingIndex, isWholeNumber)
+                && isAbsentOr(value.prefabSourcePath, isString)
+                && isAbsentOr(value.scene, isSceneRef);
+        case "revertPrefabInstance":
+            return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList);
+        case "updatePrefabInstances":
+            return isString(value.sourcePath) && isString(value.documentText);
+        case "pickEntities":
+            return isFiniteNumber(value.x) && isFiniteNumber(value.y) && isEditorView(value.view);
+        case "setEditorCamera":
+            return isSceneViewId(value.view)
+                && isFiniteTuple(value.position, VEC3_LENGTH)
+                && isFiniteTuple(value.rotation, QUATERNION_LENGTH)
+                && isAbsentOr(value.fieldOfViewDegrees, isFieldOfViewDegrees);
+        case "getViewInfo":
+            return isEditorView(value.view) && isAbsentOr(value.entities, isEntityList);
+        case "saveScene":
+            return isAbsentOr(value.scene, isSceneRef);
+        case "loadScene":
+            return isString(value.sceneText) && isAbsentOr(value.path, isString) && isAbsentOr(value.additive, isBoolean);
+        case "unloadScene":
+            return isWholeNumber(value.sceneId);
+        case "setActiveScene":
+            return isSceneRef(value.scene);
+        case "importSnapshot":
+            return isString(value.documentText)
+                && isEditorMode(value.mode)
+                && isAbsentOr(value.editSnapshotText, isString)
+                && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
+                && isAbsentOr(value.gameplayTicks, isWholeNumber)
+                && isAbsentOr(value.unlistedResources, isUnlistedResources);
+        case "setMode":
+            return isEditorMode(value.mode);
+        case "getResource":
+        case "defaultResourceFields":
+        case "removeResource":
+            return isString(value.typeName);
+        case "addResource":
+            return isString(value.typeName) && isAbsentOr(value.fields, isRecord);
+        case "reloadDataAsset":
+        case "reloadPrefab":
+            return isString(value.path);
+        case "setResourceField":
+            return isString(value.typeName) && isString(value.key) && value.value !== undefined;
+        default:
+            return false;
+    }
+}
+
+export function isEditorEvent(value: unknown): value is EditorEvent {
+    if (!isRecord(value)) return false;
+    switch (value.kind) {
+        case "console":
+            return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString);
+        case "worldStopped":
+            return isString(value.error) && isAbsentOr(value.stack, isString);
+        case "modeChanged":
+            return isEditorMode(value.mode) && isWholeNumber(value.gameplayTicks);
+        case "gameCameraChanged":
+            return isBoolean(value.present);
+        case "tweenPreviewChanged":
+            return isBoolean(value.previewing);
+        default:
+            return false;
+    }
+}
+
+function isEditorMessage(message: unknown): message is MessageFields {
+    return isRecord(message) && message.type === EDITOR_MESSAGE_TYPE && isRequestId(message.requestId);
+}
+
+export function isEditorRequestMessage(message: unknown): message is EditorRequestMessage {
+    return isEditorMessage(message) && isEditorRequest(message.request);
+}
+
+export function isEditorResponseMessage(message: unknown): message is EditorResponseMessage {
+    if (!isEditorMessage(message)) return false;
+    if (message.ok === true) return "result" in message;
+    return message.ok === false && isString(message.error) && isAbsentOr(message.stack, isString);
+}
+
+export function isEditorEventMessage(message: unknown): message is EditorEventMessage {
+    return isRecord(message) && message.type === EDITOR_MESSAGE_TYPE && !("requestId" in message) && isEditorEvent(message.event);
+}
+
+export function requestIdOfMalformedEditorRequest(message: unknown): number | undefined {
+    if (!isEditorMessage(message) || "ok" in message || isEditorRequest(message.request)) return undefined;
+    return message.requestId as number;
+}
