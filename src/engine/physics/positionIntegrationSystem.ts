@@ -3,6 +3,7 @@ import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import {AngularVelocity} from "../motion/angularVelocity";
+import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionStep} from "../motion/motionStep";
 import {turnRotationAt} from "../motion/turnRotation";
 import {Velocity} from "../motion/velocity";
@@ -36,8 +37,8 @@ type MoveSpan = ColumnSpan<"body" | "velocity" | "position">;
 type TurnSpan = ColumnSpan<"body" | "angular" | "rotation">;
 
 export class PositionIntegrationSystem extends System {
-    private readonly moving = this.createEntityQuery([PhysicsBody, Velocity, LocalPosition]);
-    private readonly turning = this.createEntityQuery([PhysicsBody, AngularVelocity, LocalRotation]);
+    private readonly moving = this.createEntityQuery([PhysicsBody, Velocity, LocalPosition], [MovedOutsidePhysics]);
+    private readonly turning = this.createEntityQuery([PhysicsBody, AngularVelocity, LocalRotation], [MovedOutsidePhysics]);
     private readonly bodiesMoved = new BodiesMoved();
     private stepSeconds = NO_STEP_SECONDS;
     private halfStepSeconds = NO_STEP_SECONDS;

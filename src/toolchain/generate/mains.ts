@@ -1,5 +1,5 @@
-import {targetSettingsOf} from "../../engine/project/projectTargets";
-import type {ProjectTarget, ProjectTargetSettings} from "../../engine/project/projectTargets";
+import {serverPortOf, serverTargetOf, targetSettingsOf} from "../../engine/project/projectTargets";
+import type {ProjectTarget, ProjectTargetSettings, ServerTargetSettings} from "../../engine/project/projectTargets";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {
@@ -13,6 +13,7 @@ import {
     generatedBackendSystemsExport,
     generatedBackendSystemsFile,
     projectSlug,
+    SERVER_MAIN_FILE,
     START_PROJECT_EXPORT,
     TERMINAL_MAIN_FILE,
     WEB_PAGE_BOOTSTRAP_FILE,
@@ -30,7 +31,8 @@ import type {ModuleExport, ModuleImport} from "./generatedModule";
 import {HOST_FEATURE_MAINS, reachableHostFeatureMains} from "./hostFeatureMains";
 import type {HostFeatureMain} from "./hostFeatureMains";
 import type {ProjectSources} from "./projectSources";
-import {projectReachabilityOf} from "./schemas";
+import {backendTypeNames} from "./reachability";
+import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
 export const MAINS_GENERATOR_VERSION = 7;
@@ -49,12 +51,16 @@ interface BackendMain {
 
 const TERMINAL_BACKEND: RenderBackendKind = "cells";
 const PROJECT_DIRECTORY_CONSTANT = "PROJECT_DIRECTORY";
+const SERVER_HOST_SCHEMAS_CONSTANT = "SERVER_HOST_SCHEMAS";
 const TERMINAL_PROJECT_DIRECTORY = "`${__dirname}/..`";
 const PRESENTER_FROM_PAGE = "presenter";
 const WEB_TARGET: ProjectTarget = "web";
 const PAGE_DEFAULT_BACKEND_FUNCTION = "pageDefaultRenderBackend";
 const ENGINE_CORE_ENTRY_POINT = "engine/core";
+const ENGINE_SCENE_ENTRY_POINT = "engine/scene";
 const TERMINAL_HOST_ENTRY_POINT = "hosts/terminal";
+const SERVER_HOST_ENTRY_POINT = "hosts/server";
+const SERVER_ROLES_EXPRESSION = "NetworkRoles.Server";
 const WEB_PAGE_ENTRY_POINT = "hosts/web";
 const WEB_BOOTSTRAP_ENTRY_POINT = "hosts/web/bootstrap";
 const WEB_WORKER_ENTRY_POINT = "hosts/web/worker";
@@ -107,12 +113,14 @@ class MainsWriter {
     private readonly gameName: string;
     private readonly entryModule: string;
     private readonly webSettings: ProjectTargetSettings;
+    private readonly serverSettings: ServerTargetSettings | undefined;
 
     public constructor(private readonly sources: ProjectSources, private readonly hostFeatures: readonly HostFeatureMain[]) {
         this.slug = projectSlug(sources.folder);
         this.gameName = sources.manifest?.name ?? this.slug;
         this.entryModule = sources.projectModule(sources.manifest?.entry ?? DEFAULT_ENTRY_FILE);
         this.webSettings = targetSettingsOf(sources.manifest?.targets, WEB_TARGET);
+        this.serverSettings = serverTargetOf(sources.manifest?.targets);
     }
 
     public all(): GeneratedSource[] {
@@ -121,6 +129,7 @@ class MainsWriter {
             this.webPageBootstrap(),
             ...RENDER_BACKEND_KINDS.flatMap(kind => [this.webPageMain(kind), this.webWorkerMain(kind)]),
             ...RENDER_BACKEND_KINDS.map(kind => this.editorWorkerMain(kind)),
+            ...(this.serverSettings === undefined ? [] : [this.serverMain(this.serverSettings)]),
         ];
     }
 
@@ -184,6 +193,22 @@ class MainsWriter {
             ...this.hostFeatureInstallLines(TERMINAL_FEATURE, WORLD_ARGUMENT),
             `${GENERATED_INDENT}await ${START_PROJECT_EXPORT}(world, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${this.backendHostOptions(TERMINAL_BACKEND)}});`,
             "});",
+        ]);
+    }
+
+    private serverMain(settings: ServerTargetSettings): GeneratedSource {
+        return this.source(SERVER_MAIN_FILE, [
+            {names: ["NetworkRoles"], module: this.sources.entryPointModule(ENGINE_CORE_ENTRY_POINT)},
+            {names: ["SchemaEntry"], module: this.sources.entryPointModule(ENGINE_SCENE_ENTRY_POINT), typeOnly: true},
+            {names: ["runGameServer"], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)},
+            {names: ["nodePlatform"], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
+            this.startProjectImport(),
+        ], [
+            `const ${PROJECT_DIRECTORY_CONSTANT} = ${TERMINAL_PROJECT_DIRECTORY};`,
+            `const ${SERVER_HOST_SCHEMAS_CONSTANT}: readonly SchemaEntry[] = [${otherBackendTypesEntryText(backendTypeNames())}];`,
+            "",
+            `void runGameServer(nodePlatform(), ${JSON.stringify(this.gameName)}, {defaultPort: ${serverPortOf(settings)}}, world => ${START_PROJECT_EXPORT}(world, `
+                + `{directory: ${PROJECT_DIRECTORY_CONSTANT}, networkRoles: ${SERVER_ROLES_EXPRESSION}, hostSchemas: ${SERVER_HOST_SCHEMAS_CONSTANT}}));`,
         ]);
     }
 
@@ -282,6 +307,7 @@ export const MAINS_GENERATOR: ProjectGenerator = {
         WEB_PAGE_BOOTSTRAP_FILE,
         ...RENDER_BACKEND_KINDS.flatMap(kind => [webPageMainFile(kind), webWorkerMainFile(kind)]),
         ...RENDER_BACKEND_KINDS.map(editorWorkerMainFile),
+        SERVER_MAIN_FILE,
     ],
     generate: sources => mainsOf(sources, HOST_FEATURE_MAINS),
 };

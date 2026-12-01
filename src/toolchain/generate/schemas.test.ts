@@ -776,3 +776,31 @@ describe("generateProjectSchemas conventions", () => {
         expect(result.warnings.some(warning => warning.includes(`"DebugOverlay"`) || warning.includes(`"Count"`))).toBe(false);
     });
 });
+
+function ownSchemaFixture(builders: string): FixtureFiles {
+    return {
+        "owned.ts": `
+import {Component} from "@jsengine/engine/core";
+import {componentSchema} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset} from "@jsengine/engine/scene";
+
+export class Owned extends Component {
+    public static readonly schema = componentSchema(Owned, "Owned")${builders}.build();
+    public count: Int = 0;
+    public prefab: PrefabAsset | undefined = undefined;
+}
+`,
+    };
+}
+
+describe("generateProjectSchemas asset types of own static schemas", () => {
+    test("an own static schema built only from asset-free fields brings no engine asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").replicated().category("Game")`)).source;
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
+    });
+
+    test("an own static schema with an asset field brings every engine asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").prefab("prefab")`)).source;
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(true);
+    });
+});

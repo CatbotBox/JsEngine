@@ -7,6 +7,7 @@ export const ENGINE_COMPONENT_CATEGORIES = {
     lighting: "Lighting",
     motion: "Motion",
     animation: "Animation",
+    network: "Network",
     physics: "Physics",
     prefab: "Prefab",
     scene: "Scene",

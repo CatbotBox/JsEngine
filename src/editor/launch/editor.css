@@ -2724,3 +2724,22 @@ button.primary {
     margin-right: auto;
     color: var(--muted);
 }
+
+.network-sessions {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0.4rem 0.75rem;
+}
+
+.network-session {
+    margin: 0 0 0.3rem;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+
+.network-session[data-network-connected="false"] {
+    color: var(--muted);
+}

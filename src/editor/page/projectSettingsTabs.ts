@@ -8,11 +8,13 @@ import {
     targetDrawsPixels,
 } from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
 import {
     INPUT_MAP_ACTION_HOOK,
     INPUT_MAP_ADD_HOOK,
     INPUT_MAP_BINDING_HOOK,
     INPUT_MAP_PATH_HOOK,
+    NETWORK_SETTING_HOOK,
 } from "../project/editorUiHooks";
 import type {InputMapAddKind} from "../project/editorUiHooks";
 import {createButton, createElement, isFocusWithin} from "./dom";
@@ -38,6 +40,8 @@ import {
     withoutBinding,
 } from "./inputMapDraft";
 import type {InputBinding, InputMapDraft} from "./inputMapDraft";
+import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "./networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayField} from "./networkPlayDraft";
 import {projectFileKind} from "./projectFiles";
 import {DEFAULT_TARGET_SETTING} from "./projectManifestEdits";
 import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "./projectManifestEdits";
@@ -45,7 +49,7 @@ import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
 import type {ProjectSettingsModel} from "./projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";
 
-export type ProjectSettingsTabName = "manifest" | "inputMap" | "render";
+export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
 
 export type UncapturedInputReason = "noEngineName" | "padWithoutStandardLayout";
 
@@ -72,8 +76,8 @@ export interface ProjectSettingsTab {
     showState(): void;
 }
 
-export const PROJECT_SETTINGS_TAB_LABELS: Readonly<Record<ProjectSettingsTabName, string>> = {manifest: "Manifest", inputMap: "Input Map", render: "Render"};
-export const PROJECT_SETTINGS_TABS: readonly ProjectSettingsTabName[] = ["manifest", "inputMap", "render"];
+export const PROJECT_SETTINGS_TAB_LABELS: Readonly<Record<ProjectSettingsTabName, string>> = {manifest: "Manifest", inputMap: "Input Map", render: "Render", network: "Network"};
+export const PROJECT_SETTINGS_TABS: readonly ProjectSettingsTabName[] = ["manifest", "inputMap", "render", "network"];
 
 const TARGET_LABELS: Readonly<Record<ProjectTarget, string>> = {web: "Web", window: "Window", terminal: "Terminal"};
 const TARGET_BACKEND_HINTS: Readonly<Record<ProjectTarget, string>> = {
@@ -125,6 +129,19 @@ const WITH_MODIFIERS = true;
 const CAPTURE: AddEventListenerOptions = {capture: true};
 const ACTION_NAME_CLASS = "input-map-name";
 const UNSUPPORTED_SUFFIX = " (not supported)";
+const NETWORK_UNAVAILABLE_TEXT = "This editor has nowhere to keep network play settings for the project.";
+const CLIENT_COUNT_HINT = `Client sessions Play starts beside the server (${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}), each in its own Game panel; ${NO_PLAY_CLIENTS} plays single-player. During a multiplayer Play the edited world is the server and the Game view shows it.`;
+const CONDITIONS_NOTE = "Each client's link to the server, both ways: a message arrives after the one-way latency plus up to the jitter; a lost one (loss is its chance) arrives the retransmit delay later and holds back everything sent after it. Saved conditions apply to running clients at once.";
+const NETWORK_FIELD_LABELS: Readonly<Record<NetworkPlayField, string>> = {
+    clientCount: "Clients",
+    oneWayLatencyMs: "One-way latency (ms)",
+    jitterMs: "Jitter (ms)",
+    lossFraction: "Loss (0 to 1)",
+    retransmitDelayMs: "Retransmit delay (ms)",
+};
+const CLIENT_COUNT_FIELD: NetworkPlayField = "clientCount";
+const WHOLE_NUMBER_INPUT_MODE = "numeric";
+const FRACTION_INPUT_MODE = "decimal";
 
 function section(document: Document, title: string): HTMLElement {
     const element = createElement(document, "section", "settings-section");
@@ -302,6 +319,39 @@ export function buildRenderTab(context: ProjectSettingsTabContext): ProjectSetti
     }
     element.append(createElement(document, "p", "settings-form-hint", PASS_SETTINGS_NOTE));
     return {element, showState: () => slots.show(model.manifestCheck()?.problems ?? new Map())};
+}
+
+export function buildNetworkTab(context: ProjectSettingsTabContext): ProjectSettingsTab {
+    const {document, model} = context;
+    if (model.manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    const network = model.network;
+    if (network.kind === "unavailable") return loadingTab(document, NETWORK_UNAVAILABLE_TEXT);
+    const draft = (): NetworkPlayDraft => model.network.kind === "loaded" ? model.network.draft : network.draft;
+    const element = createElement(document, "div", "project-settings-tab");
+    const play = section(document, "Multiplayer Play");
+    const conditions = section(document, "Simulated network");
+    const problemSlots = new Map<NetworkPlayField, HTMLElement>();
+    for (const field of NETWORK_PLAY_FIELDS) {
+        const clientCount = field === CLIENT_COUNT_FIELD;
+        const input = textInput(document, draft()[field], value => model.setNetworkDraft(withNetworkPlayField(draft(), field, value)));
+        input.inputMode = clientCount ? WHOLE_NUMBER_INPUT_MODE : FRACTION_INPUT_MODE;
+        input.setAttribute(NETWORK_SETTING_HOOK, field);
+        const row = formRow(document, NETWORK_FIELD_LABELS[field], input, clientCount ? CLIENT_COUNT_HINT : undefined);
+        problemSlots.set(field, row.problem);
+        (clientCount ? play : conditions).append(row.row);
+    }
+    conditions.append(createElement(document, "p", "settings-form-hint", CONDITIONS_NOTE));
+    element.append(play, conditions);
+    return {
+        element,
+        showState: () => {
+            const problems = model.networkProblems();
+            for (const [field, slot] of problemSlots) {
+                const problem = problems.get(field);
+                showProblems(slot, problem === undefined ? undefined : [problem]);
+            }
+        },
+    };
 }
 
 export function padCaptureSink(captured: (binding: InputBinding) => void, uncaptured: (reason: UncapturedInputReason) => void): InputEventSink {

@@ -25,6 +25,7 @@ export type {
     PlainFieldKind,
     PlainFieldSchema,
     PlainFieldType,
+    ReplicatedFieldOptions,
     ResourceSchema,
     StringFieldSchema,
     StringFieldType,
@@ -97,7 +98,7 @@ export {AssetPreloadPolicy} from "./assetPreloadPolicy";
 export {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 export {PrefabAsset} from "./prefabAsset";
 export {PrefabSpawner, prefabSpawnerOf, PrefabTemplate, SpawnedPrefab} from "./prefabSpawner";
-export type {PrefabSpawnerSettings} from "./prefabSpawner";
+export type {PrefabSourcePathReceiver, PrefabSpawnerSettings} from "./prefabSpawner";
 export {
     DATA_ASSET_FILE_SUFFIX,
     DATA_ASSET_FORMAT,

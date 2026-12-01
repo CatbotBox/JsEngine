@@ -48,6 +48,11 @@
         },
         "SphereCollider": {
           "radiusUnits": 2
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": false
         }
       }
     }

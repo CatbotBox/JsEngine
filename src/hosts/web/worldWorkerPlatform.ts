@@ -32,6 +32,7 @@ const MAX_FRAMES_IN_FLIGHT = 2;
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
 const PAGE_SENDS_CLIPBOARD_EVENTS = true;
+const NO_QUERY = "";
 
 function copiedScreenRect(rect: UiScreenRect): UiScreenRect {
     return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
@@ -49,6 +50,7 @@ function missingCanvas(): Error {
 
 export class PageConnection {
     public readonly platform: Platform;
+    public readonly query: string;
 
     private surface: SurfaceSize;
     private readonly canvas: OffscreenCanvas | undefined;
@@ -67,6 +69,7 @@ export class PageConnection {
     private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource) {
         this.surface = init.surface;
         this.canvas = init.canvas;
+        this.query = init.query ?? NO_QUERY;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
         const canvasDrivesDisplayFrames = init.canvas !== undefined;

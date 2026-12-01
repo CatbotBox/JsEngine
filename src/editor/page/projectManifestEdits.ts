@@ -1,6 +1,6 @@
 import {KEEP_MANIFEST_KEY, SCHEMAS_MANIFEST_KEY, SYSTEMS_MANIFEST_KEY, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectResourceBinding} from "../../engine/project/projectManifest";
-import {isProjectTarget, PROJECT_TARGETS, TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGETS_MANIFEST_KEY} from "../../engine/project/projectTargets";
+import {isProjectTarget, PROJECT_TARGETS, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGETS_MANIFEST_KEY} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneJsonValue} from "../../engine/scene";
@@ -155,9 +155,15 @@ function hasTargetSettings(target: TargetDraft): boolean {
     return target.backend.trim().length > 0 || target.pixelScale.trim().length > 0;
 }
 
-function targetsValue(draft: ManifestDraft): unknown {
+function serverTargetValue(original: ManifestObject): unknown {
+    const targets = original[TARGETS_MANIFEST_KEY];
+    return isManifestObject(targets) ? targets[SERVER_TARGET] : undefined;
+}
+
+function targetsValue(draft: ManifestDraft, original: ManifestObject): unknown {
     const entries = PROJECT_TARGETS.map(target => [target, draft.targets[target]] as const);
-    if (entries.every(([, target]) => target.declared && !hasTargetSettings(target))) return undefined;
+    const server = serverTargetValue(original);
+    if (server === undefined && entries.every(([, target]) => target.declared && !hasTargetSettings(target))) return undefined;
     const value: ManifestObject = {};
     for (const [name, target] of entries) {
         if (!target.declared) continue;
@@ -166,6 +172,7 @@ function targetsValue(draft: ManifestDraft): unknown {
         if (target.pixelScale.trim().length > 0) settings[TARGET_PIXEL_SCALE_KEY] = pixelScaleValue(target.pixelScale);
         value[name] = settings;
     }
+    if (server !== undefined) value[SERVER_TARGET] = server;
     return value;
 }
 

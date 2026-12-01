@@ -88,7 +88,7 @@ function sceneNamingEveryCatalogType(): string {
 
 function fixtureFiles(): FixtureFiles {
     return {
-        [PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Entry points", startScene: SCENE_FILE}),
+        [PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Entry points", startScene: SCENE_FILE, targets: {web: {}, window: {}, terminal: {}, server: {}}}),
         [SCENE_FILE]: sceneNamingEveryCatalogType(),
         [GAME_FILE]: `import {Component, System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class Spin extends Component {\n    speed = 1;\n}\nexport class SpinSystem extends System {\n}\n`,
         [GPU_BACKEND_FILE]: `import {System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class GlowSystem extends System {\n}\n`,
