@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../../engine/scene";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import type {EditorResourceDescription} from "../editorProtocol";
 import {
     dataAssetFieldChanges,
@@ -74,15 +75,15 @@ describe("data asset drafts", () => {
         const text = dataAssetText(edited, edited.fields);
         expect(text.endsWith("}\n")).toBe(true);
         expect(text.split("\n")[1]).toBe(`  "format": "${DATA_ASSET_FORMAT}",`);
-        expect(parseDataAssetDocument(text).fields).toEqual({speed: 6, spread: {min: 0, max: 1}, waves: []});
+        expect(parseDataAssetDocumentWithSchema(text).fields).toEqual({speed: 6, spread: {min: 0, max: 1}, waves: []});
     });
 
     test("saving a draft keeps the file's types and schema blocks", () => {
         const opened = openDataAssetDraft(PATH, typedFileText({speed: 4, spread: {min: 0, max: 1}, waves: []}), TUNING, TUNING_DEFAULTS);
-        const saved = parseDataAssetDocument(dataAssetText(opened, withDraftField(opened, "speed", 6).fields));
+        const saved = parseDataAssetDocumentWithSchema(dataAssetText(opened, withDraftField(opened, "speed", 6).fields));
         expect([saved.types, saved.schema, saved.fields.speed]).toEqual([TUNING_TYPES, TUNING_SCHEMA, 6]);
         const unregistered = openDataAssetDraft(PATH, typedFileText({speed: 4}), undefined, {});
-        expect(parseDataAssetDocument(dataAssetText(unregistered, unregistered.fields)).schema).toEqual(TUNING_SCHEMA);
+        expect(parseDataAssetDocumentWithSchema(dataAssetText(unregistered, unregistered.fields)).schema).toEqual(TUNING_SCHEMA);
     });
 
     test("a document without a schema block writes none", () => {

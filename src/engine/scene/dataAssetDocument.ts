@@ -16,21 +16,10 @@ const DATA_ASSET_TEXT_END = "\n";
 
 export const DATA_ASSET_MIGRATIONS: DocumentMigrations = {currentVersion: DATA_ASSET_VERSION, steps: []};
 
-export interface DataAssetSchemaBlocks {
-    readonly types?: SceneJsonObject;
-    readonly schema?: SceneJsonObject;
-}
-
-export interface DataAssetHeader extends DataAssetSchemaBlocks {
-    readonly type: string;
-}
-
 export interface DataAssetDocument {
     format: typeof DATA_ASSET_FORMAT;
     version: typeof DATA_ASSET_VERSION;
     type: string;
-    types?: SceneJsonObject;
-    schema?: SceneJsonObject;
     fields: SceneFieldValues;
 }
 
@@ -48,7 +37,7 @@ export function dataAssetLabel(path: string | undefined): string {
     return path === undefined ? "Data asset" : `Data asset "${path}"`;
 }
 
-function documentError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
+export function dataAssetDocumentError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
     return new Error(`${dataAssetLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
@@ -59,37 +48,28 @@ export function migrateDataAssetJson(source: unknown, path?: string): SceneJsonO
     } catch (error) {
         throw new Error(`${dataAssetLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (!isSceneJsonObject(value)) throw documentError(path, "the document", "an object", value);
-    if (value.format !== DATA_ASSET_FORMAT) throw documentError(path, "format", JSON.stringify(DATA_ASSET_FORMAT), value.format);
+    if (!isSceneJsonObject(value)) throw dataAssetDocumentError(path, "the document", "an object", value);
+    if (value.format !== DATA_ASSET_FORMAT) throw dataAssetDocumentError(path, "format", JSON.stringify(DATA_ASSET_FORMAT), value.format);
     const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw documentError(path, "version", "a whole number", version);
+    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw dataAssetDocumentError(path, "version", "a whole number", version);
     return migrateDocumentJson(value, version, DATA_ASSET_MIGRATIONS, dataAssetLabel(path));
 }
 
 export function parseDataAssetDocument(source: unknown, path?: string): DataAssetDocument {
     const value = migrateDataAssetJson(source, path);
     const type = value.type;
-    if (typeof type !== "string" || type.length === 0) throw documentError(path, "type", "a resource type name", type);
+    if (typeof type !== "string" || type.length === 0) throw dataAssetDocumentError(path, "type", "a resource type name", type);
     const fields = value.fields ?? {};
-    if (!isSceneJsonObject(fields)) throw documentError(path, "fields", "an object of field values", fields);
-    const {types, schema} = value;
-    if (types !== undefined && !isSceneJsonObject(types)) throw documentError(path, "types", "an object of named types", types);
-    if (schema !== undefined && !isSceneJsonObject(schema)) throw documentError(path, "schema", "an object of field types", schema);
-    return dataAssetDocumentWithFields({type, types, schema}, fields);
+    if (!isSceneJsonObject(fields)) throw dataAssetDocumentError(path, "fields", "an object of field values", fields);
+    return {format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields};
 }
 
 export function dataAssetDocumentText(document: DataAssetDocument | SceneJsonObject): string {
     return JSON.stringify(document, null, DATA_ASSET_TEXT_INDENT_SPACES) + DATA_ASSET_TEXT_END;
 }
 
-export function dataAssetDocumentWithFields(header: DataAssetHeader, fields: SceneFieldValues): DataAssetDocument {
-    const types = header.types === undefined ? {} : {types: header.types};
-    const schema = header.schema === undefined ? {} : {schema: header.schema};
-    return {format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: header.type, ...types, ...schema, fields};
-}
-
 export function newDataAssetDocument(type: string, fields: SceneFieldValues): DataAssetDocument {
-    return dataAssetDocumentWithFields({type}, fields);
+    return {format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields};
 }
 
 export function dataAssetType(schema: ResourceSchema): AssetType<Resource> {

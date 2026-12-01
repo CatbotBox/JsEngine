@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
 import {Key} from "../../engine/input/key";
-import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import {
     bindingOfCapturedKey,
     bindingOfPadAxis,
@@ -112,7 +112,7 @@ function opened(text: string = INPUT_ASSET): InputMapDraft {
 }
 
 function actionsOf(draft: InputMapDraft): unknown {
-    return parseDataAssetDocument(inputMapText(draft)).fields.actions;
+    return parseDataAssetDocumentWithSchema(inputMapText(draft)).fields.actions;
 }
 
 describe("input map drafts", () => {
@@ -124,7 +124,7 @@ describe("input map drafts", () => {
 
     test("an input map with types and schema blocks keeps them on save", () => {
         const typed = {...JSON.parse(INPUT_ASSET), types: {Pad: {button: "string"}}, schema: {actions: [{name: "string"}]}};
-        const saved = parseDataAssetDocument(inputMapText(withNewAction(opened(JSON.stringify(typed)))));
+        const saved = parseDataAssetDocumentWithSchema(inputMapText(withNewAction(opened(JSON.stringify(typed)))));
         expect([saved.types, saved.schema]).toEqual([typed.types, typed.schema]);
     });
 

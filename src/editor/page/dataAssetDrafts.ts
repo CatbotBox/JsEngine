@@ -1,5 +1,6 @@
-import {DATA_ASSET_FILE_SUFFIX, dataAssetDocumentText, dataAssetDocumentWithFields, parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
-import type {DataAssetHeader} from "../../engine/scene/dataAssetDocument";
+import {DATA_ASSET_FILE_SUFFIX, dataAssetDocumentText} from "../../engine/scene/dataAssetDocument";
+import {dataAssetDocumentWithFields, parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
+import type {DataAssetHeader} from "../../engine/scene/dataAssetSchemaDocument";
 import {isSceneJsonObject, sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldDescription, EditorFieldTypeDescription, EditorResourceDescription} from "../editorProtocol";
@@ -97,7 +98,7 @@ export function knownFields(description: EditorResourceDescription, values: Scen
 }
 
 export function openDataAssetDraft(path: string, text: string, description: EditorResourceDescription | undefined, defaults: SceneJsonObject): DataAssetDraft {
-    const document = parseDataAssetDocument(text, path);
+    const document = parseDataAssetDocumentWithSchema(text, path);
     const header: DataAssetHeader = {type: document.type, types: document.types, schema: document.schema};
     if (description === undefined) return {...header, path, savedFields: document.fields, fields: document.fields, changes: NO_CHANGES};
     const changes = dataAssetFieldChanges(description.fields, document.fields);

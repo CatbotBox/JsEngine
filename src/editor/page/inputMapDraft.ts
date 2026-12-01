@@ -1,7 +1,7 @@
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD, INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import type {Key} from "../../engine/input/key";
-import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
-import type {DataAssetDocument, DataAssetSchemaBlocks} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
+import type {DataAssetSchemaBlocks, TypedDataAssetDocument} from "../../engine/scene/dataAssetSchemaDocument";
 import {
     GAMEPAD_AXIS_DIRECTION_FIELD_TYPE,
     GAMEPAD_AXIS_FIELD_TYPE,
@@ -161,9 +161,9 @@ function actionOf(value: unknown, index: number): {readonly action?: InputAction
 }
 
 export function openInputMapDraft(text: string, path?: string): InputMapOpening {
-    let document: DataAssetDocument;
+    let document: TypedDataAssetDocument;
     try {
-        document = parseDataAssetDocument(text, path);
+        document = parseDataAssetDocumentWithSchema(text, path);
     } catch (error) {
         return {ok: false, problems: [error instanceof Error ? error.message : String(error)]};
     }

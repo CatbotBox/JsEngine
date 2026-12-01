@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "./dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "./dataAssetSchemaDocument";
 import {parseDataAssetSchema} from "./dataAssetSchema";
 import type {DataAssetSchema} from "./dataAssetSchemaTypes";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
@@ -9,7 +10,7 @@ const ASSET_TYPES: ReadonlySet<string> = new Set(["prefab", "mesh"]);
 const LABEL = `Data asset "${PATH}"`;
 
 function schemaOf(schema: SceneJsonObject, fields: SceneJsonObject, types?: SceneJsonObject): DataAssetSchema | undefined {
-    const document = parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", ...(types === undefined ? {} : {types}), schema, fields}, PATH);
+    const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", ...(types === undefined ? {} : {types}), schema, fields}, PATH);
     return parseDataAssetSchema(document, {path: PATH, assetTypes: ASSET_TYPES});
 }
 
@@ -30,17 +31,17 @@ function failureOf(schema: SceneJsonObject, fields: SceneJsonObject, types?: Sce
 
 describe("data asset schema documents", () => {
     test("the types and schema blocks are kept, and a document without them reads as before", () => {
-        const document = parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, schema: {range: "Range"}, fields: {range: {min: 1}}});
+        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, schema: {range: "Range"}, fields: {range: {min: 1}}});
         expect([document.types, document.schema]).toEqual([{Range: {min: "number"}}, {range: "Range"}]);
-        const plain = parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", fields: {}});
+        const plain = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", fields: {}});
         expect(Object.keys(plain)).toEqual(["format", "version", "type", "fields"]);
         expect(parseDataAssetSchema(plain, {assetTypes: ASSET_TYPES})).toBeUndefined();
     });
 
     test("types and schema blocks that are not objects are refused", () => {
-        expect(() => parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", schema: "number"}, PATH))
+        expect(() => parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", schema: "number"}, PATH))
             .toThrow(`${LABEL}: schema must be an object of field types, got "number"`);
-        expect(() => parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: []}, PATH))
+        expect(() => parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: []}, PATH))
             .toThrow(`${LABEL}: types must be an object of named types, got []`);
     });
 });
@@ -120,7 +121,7 @@ describe("data asset schema errors", () => {
     });
 
     test("a types block without a schema block", () => {
-        const document = parseDataAssetDocument({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, fields: {}}, PATH);
+        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, fields: {}}, PATH);
         expect(() => parseDataAssetSchema(document, {path: PATH, assetTypes: ASSET_TYPES})).toThrow(`${LABEL}: types: is read only alongside a schema block`);
     });
 

@@ -1,4 +1,4 @@
-import type {DataAssetDocument} from "./dataAssetDocument";
+import type {TypedDataAssetDocument} from "./dataAssetSchemaDocument";
 import {schemaError, SchemaSpellingReader} from "./dataAssetSchemaSpelling";
 import type {DataAssetSchema, DataAssetSchemaOptions, SchemaField, SchemaType} from "./dataAssetSchemaTypes";
 import {isSceneJsonObject} from "./sceneDocument";
@@ -30,7 +30,7 @@ function checkValue(type: SchemaType, value: SceneJsonValue, keyPath: string, op
     }
 }
 
-export function parseDataAssetSchema(document: DataAssetDocument, options: DataAssetSchemaOptions): DataAssetSchema | undefined {
+export function parseDataAssetSchema(document: TypedDataAssetDocument, options: DataAssetSchemaOptions): DataAssetSchema | undefined {
     if (document.schema === undefined) {
         if (document.types !== undefined) throw schemaError(options.path, "types", "is read only alongside a schema block");
         return undefined;

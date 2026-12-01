@@ -1,7 +1,7 @@
 import {existsSync, readFileSync} from "fs";
 import {join} from "path";
-import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
-import type {DataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
+import type {TypedDataAssetDocument} from "../../engine/scene/dataAssetSchemaDocument";
 import {parseDataAssetSchema} from "../../engine/scene/dataAssetSchema";
 import type {DataAssetSchema} from "../../engine/scene/dataAssetSchemaTypes";
 import {CliError} from "../cliArguments";
@@ -22,7 +22,7 @@ export interface ConfigAssets {
 
 interface TypedDocument {
     readonly path: string;
-    readonly document: DataAssetDocument;
+    readonly document: TypedDataAssetDocument;
 }
 
 function messageOf(error: unknown): string {
@@ -34,9 +34,9 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
     for (const binding of sources.manifest?.resources ?? []) {
         const file = join(sources.folder, binding.path);
         if (!existsSync(file)) continue;
-        let document: DataAssetDocument;
+        let document: TypedDataAssetDocument;
         try {
-            document = parseDataAssetDocument(readFileSync(file, "utf8"), binding.path);
+            document = parseDataAssetDocumentWithSchema(readFileSync(file, "utf8"), binding.path);
         } catch (error) {
             warnings.push(`${binding.path} ${UNREADABLE_CONFIG_ASSET_WARNING}: ${messageOf(error)}`);
             continue;

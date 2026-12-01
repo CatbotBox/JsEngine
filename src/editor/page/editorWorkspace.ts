@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {DATA_ASSET_FILE_SUFFIX, parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
@@ -654,7 +655,7 @@ export class EditorWorkspace implements UndoContext {
 
     private async setDataAssetField(path: string, typeName: string, key: string, value: SceneJsonValue, coalesceKey: string | undefined): Promise<SetFieldResult> {
         const before = (await this.files.read(path)).slice();
-        const document = parseDataAssetDocument(new TextDecoder().decode(before), path);
+        const document = parseDataAssetDocumentWithSchema(new TextDecoder().decode(before), path);
         const after = new TextEncoder().encode(dataAssetText(document, {...document.fields, [key]: value}));
         await this.files.write(path, after);
         try {
