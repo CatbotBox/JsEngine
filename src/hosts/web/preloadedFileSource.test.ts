@@ -3,7 +3,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {PreloadProgress} from "./preloadedFileSource";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
-import type {FetchedFile} from "./preloadedFileSource";
+import type {FetchedFile} from "./fetchedByteStreams";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {meshCachePathFor, readMeshCache} from "../../engine/assets/meshCache";
 import {inflate} from "../../engine/assets/image/inflate";

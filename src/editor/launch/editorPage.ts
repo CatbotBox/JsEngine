@@ -1,5 +1,6 @@
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {installDomInput, keyOf} from "../../hosts/web/domInput";
+import {installDomInput} from "../../hosts/web/domInput";
+import {keyOf} from "../../hosts/web/domKeys";
 import {installGamepadInput} from "../../hosts/web/gamepadInput";
 import {webGpuUsable} from "../../hosts/web/renderBackendBootstrap";
 import {askForText} from "../page/dialogs";

@@ -1,6 +1,6 @@
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
-import {requestedRasterWorkersFromQuery} from "../../hosts/web/worldWorkerProtocol";
+import {requestedRasterWorkersFromQuery} from "../../hosts/web/pageQueryParameters";
 import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import {isEditorEventMessage} from "../editorProtocol";
 import type {EditorEvent, EditorViewInfo} from "../editorProtocol";

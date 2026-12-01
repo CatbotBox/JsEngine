@@ -1,4 +1,4 @@
-import {renderBackendFromQuery} from "./worldWorkerProtocol";
+import {renderBackendFromQuery} from "./pageQueryParameters";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 

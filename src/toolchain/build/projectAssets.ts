@@ -17,7 +17,7 @@ import {
 import type {ComponentSchemaRegistry, SceneAssetReference, SceneDocument, SchemaEntry} from "../../engine/scene";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
-import type {AssetManifestFile, AssetManifestPrefab, ProjectAssetManifest} from "../../hosts/web/webProjectAssets";
+import type {AssetManifestFile, AssetManifestPrefab, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {documentPathsUnder, isSceneOrPrefab} from "../projectDocuments";
 import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {compareText} from "../generate/projectSources";

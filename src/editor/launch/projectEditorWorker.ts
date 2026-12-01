@@ -10,7 +10,7 @@ import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelP
 import {TerminalInput} from "../../hosts/terminalInput/terminalInput";
 import type {KeyReporting} from "../../hosts/terminalInput/terminalInput";
 import {insertHostGlyphSource} from "../../hosts/web/canvasGlyphSource";
-import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortNetwork";
+import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortClientTransport";
 import {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../hosts/web/worldWorkerPlatform";
 import {TerminalInputChannel} from "./terminalInputChannel";

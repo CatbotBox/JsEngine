@@ -6,9 +6,11 @@ import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings} from "../../engine/input/gamepadSettings";
 import type {GamepadConnectedEvent, InputEvent} from "../../engine/input/inputEvent";
 import type {GamepadRumbleEffect} from "../../hosts/web/gamepadCommandPlayer";
-import type {GamepadInputTarget, GamepadSource, GamepadWindow} from "../../hosts/web/gamepadInput";
+import type {GamepadInputTarget} from "../../hosts/web/gamepadInput";
+import type {GamepadSource, GamepadWindow} from "../../hosts/web/gamepadSource";
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
-import type {CellWorldDisplay, PageTransferable, WorldWorker, WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
+import type {PageTransferable, WorldWorker, WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
+import type {CellWorldDisplay} from "../../hosts/web/worldDisplay";
 import type {CellSurfaceSize, PageToWorldMessage} from "../../hosts/web/worldWorkerProtocol";
 import {EditorGamepads} from "./editorGamepads";
 

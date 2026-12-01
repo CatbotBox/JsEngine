@@ -1,6 +1,6 @@
 import type {GamepadCommand} from "../../engine/input/gamepadCommandDecoding";
 import {ANY_PAD, GAMEPAD_SLOT_LIMIT} from "../../engine/input/inputEvent";
-import type {GamepadNavigator, GamepadSource} from "./gamepadInput";
+import type {GamepadNavigator, GamepadSource} from "./gamepadSource";
 
 export interface GamepadRumbleEffect {
     readonly duration: number;
