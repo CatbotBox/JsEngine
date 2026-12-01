@@ -297,10 +297,10 @@ describe("ComponentSchemaRegistry field types", () => {
             .toThrow(`field "targets" does not fit kind "list": Scene field Mover.targets[0]: expected a string`);
     });
 
-    test("the engine registers FrameLoopSettings as a Settings component with uncapped rates", () => {
+    test("the engine registers FrameLoopSettings as a Settings resource with uncapped rates", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
-        const schema = registry.byType(ComponentType.of(FrameLoopSettings))!;
+        const schema = registry.resourceByCtor(FrameLoopSettings)!;
         expect(schema.category).toBe("Settings");
         expect(schema.fields).toEqual([
             {key: "simulationTickRate", kind: "number"},

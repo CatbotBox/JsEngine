@@ -1,17 +1,17 @@
 import type {Entity} from "../../engine/core";
-import type {AudioClipPreview} from "./audioClipPreview";
+import type {AudioClipPreview} from "../model/audioClipPreview";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorEntitySummary, EditorFieldDescription, EditorFieldValue} from "../editorProtocol";
 import {capturePointer, createElement} from "./dom";
-import {numberOfWire} from "./fieldValueText";
-import type {ParsedFieldText} from "./fieldValueText";
-import type {ImageFieldTarget} from "./imageExtraction";
-import {LatestOnly} from "./latestOnly";
-import {fieldValuesEqual} from "./multiSelection";
-import type {ProjectFileKind} from "./projectFiles";
-import type {RotationEulerCache} from "./rotationEulerCache";
-import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "./scrubMath";
-import type {ScrubKind, StepDirection, StepModifiers} from "./scrubMath";
+import {numberOfWire} from "../model/fieldValueText";
+import type {ParsedFieldText} from "../model/fieldValueText";
+import type {ImageFieldTarget} from "../model/imageExtraction";
+import {LatestOnly} from "../model/latestOnly";
+import {fieldValuesEqual} from "../model/multiSelection";
+import type {ProjectFileKind} from "../model/projectFiles";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
+import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "../model/scrubMath";
+import type {ScrubKind, StepDirection, StepModifiers} from "../model/scrubMath";
 import {FIELD_INPUT_HOOK} from "../project/editorUiHooks";
 import type {FieldInputKind} from "../project/editorUiHooks";
 

@@ -1,4 +1,4 @@
-import type {CommandRegistry, RegisteredCommand} from "./commandRegistry";
+import type {CommandRegistry, RegisteredCommand} from "../model/commandRegistry";
 import {COMMAND_HOOK, COMMAND_PALETTE_HOOK, COMMAND_PALETTE_SEARCH_HOOK} from "../project/editorUiHooks";
 import {createElement, isDomNode, isHtmlElement} from "./dom";
 import {closePopupMenu} from "./popupMenu";

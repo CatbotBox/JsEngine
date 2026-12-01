@@ -2,8 +2,8 @@ import {capturePointer, createElement, releasePointer, visualScaleOf} from "./do
 import {EMPTY_PLACEMENT, placeDock, resizedLengths, sharesOf} from "../../engine/ui/dock/dockGeometry";
 import type {DockDrop, DockDropArea, DockMinimumOf, DockPlacement, DockRect, DockStackArea} from "../../engine/ui/dock/dockGeometry";
 import type {DockNode, DockStack} from "../../engine/ui/dock/dockLayout";
-import {SPLITTER_THICKNESS_PX} from "./dockScreenGeometry";
-import type {DockPoint} from "./dockScreenGeometry";
+import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
+import type {DockPoint} from "../model/dockScreenGeometry";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_STACK_HOOK, DOCK_WINDOW_HOOK} from "../project/editorUiHooks";
 

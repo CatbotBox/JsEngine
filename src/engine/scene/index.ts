@@ -178,6 +178,7 @@ export type {SiblingOrder} from "./sceneHierarchy";
 export {assignFieldValue, decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
 export type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 export {
+    COMPONENTS_MOVED_TO_RESOURCES,
     FIRST_SCENE_ENTITY_ID,
     SCENE_DOCUMENT_FORMAT,
     SCENE_DOCUMENT_MIGRATIONS,

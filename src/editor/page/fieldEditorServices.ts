@@ -1,6 +1,6 @@
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import type {FieldEditorServices} from "./fieldEditorBase";
-import type {RotationEulerCache} from "./rotationEulerCache";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
 
 const ALWAYS_EDITABLE = (): boolean => false;
 

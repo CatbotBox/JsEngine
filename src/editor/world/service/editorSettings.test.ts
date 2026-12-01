@@ -70,7 +70,7 @@ async function editedSceneIds(harnessed: Harnessed): Promise<{readonly active: n
 
 function settingsWorld(): Harnessed {
     const harnessed = editorWorld(world => {
-        world.entityManager.createEntity("loop", [new FrameLoopSettings(), new AudioSettings()]);
+        world.entityManager.createEntity("audio", [new AudioSettings()]);
         world.entityManager.createEntity("player", [new LocalPosition()]);
         const score = new Score();
         score.points = START_SCORE;
@@ -91,7 +91,7 @@ describe("editor settings and resources", () => {
         const harnessed = settingsWorld();
         const listed = await ask(harnessed, {op: "listSettings"});
         expect(listed.entities.map(entry => [entry.name, entry.enabled, entry.settingsComponentTypeNames])).toEqual([
-            ["loop", true, ["AudioSettings", "FrameLoopSettings"]],
+            ["audio", true, ["AudioSettings"]],
         ]);
         expect(listed.resources).toEqual([
             {typeName: "ActiveScene", dataAssetPath: null},
@@ -146,13 +146,13 @@ describe("editor settings and resources", () => {
     test("FrameLoopSettings describes its rates as uncapped numbers and accepts Infinity", async () => {
         const harnessed = settingsWorld();
         const described = await ask(harnessed, {op: "describeSchemas"});
-        const loop = described.components.find(component => component.typeName === "FrameLoopSettings")!;
+        const loop = described.resources.find(resource => resource.typeName === "FrameLoopSettings")!;
         expect(loop.category).toBe("Settings");
         expect(loop.fields.filter(field => field.kind === "number" && field.uncapped === true).map(field => field.key)).toEqual(["renderRate", "cpuRenderRateLimit"]);
-        const entity = (await ask(harnessed, {op: "listSettings"})).entities[0].entity;
-        const {value} = await ask(harnessed, {op: "setField", entity, typeName: "FrameLoopSettings", key: "renderRate", value: "Infinity"});
+        const settings = harnessed.world.resources.insert(new FrameLoopSettings());
+        const {value} = await ask(harnessed, {op: "setResourceField", typeName: "FrameLoopSettings", key: "renderRate", value: "Infinity"});
         expect(value).toBe("Infinity");
-        expect(harnessed.world.entityManager.getComponent<FrameLoopSettings>(entity, FrameLoopSettings)?.renderRate).toBe(UNCAPPED_RENDER_RATE);
+        expect(settings.renderRate).toBe(UNCAPPED_RENDER_RATE);
     });
 });
 

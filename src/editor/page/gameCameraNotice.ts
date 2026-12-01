@@ -1,5 +1,5 @@
 import {createElement} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 
 export const NO_GAME_CAMERA_TEXT = "No camera in scene";
 export const NO_GAME_CAMERA_HINT = "Add an entity with a Camera component to see the game here";
