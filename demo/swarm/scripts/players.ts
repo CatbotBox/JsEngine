@@ -1,4 +1,4 @@
-import {commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
@@ -14,7 +14,6 @@ const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
 const NO_SPAWN_POINTS_REASON = "SwarmConfig.coop.spawnPoints is empty: list at least one point to spawn players at";
 const NOT_FOUND = -1;
-const WITH_ENTITY_INCLUDING_DISABLED = {includeEntity: true, includeDisabled: true} as const;
 
 function shipNameOf(connectionId: number): string {
     return `ship ${connectionId}`;
@@ -48,7 +47,7 @@ export class PlayerShipSystem extends System {
         this._owners.length = 0;
         this._spawnXs.length = 0;
         this._spawnYs.length = 0;
-        this._ships.stream(OWNED_SHIP_ROWS, WITH_ENTITY_INCLUDING_DISABLED).consume(({entity, ship, owner}) => {
+        this._ships.stream(OWNED_SHIP_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, ship, owner}) => {
             if (!this.isConnected(owner.connectionId)) {
                 this._buffer.destroyEntity(entity);
                 this._shipNames.delete(owner.connectionId);

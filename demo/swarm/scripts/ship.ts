@@ -1,5 +1,5 @@
-import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {EntityCommandBuffer, EntityStreamOptions} from "@jsengine/engine/core";
+import {commandBufferOf, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {
     ActionInput,
@@ -42,7 +42,6 @@ const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
 const NO_AIM = 0;
 const NEXT_PRESS = 1;
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwner}};
 const SHIP_ROWS = {read: {input: ActionInput, sprite: Sprite}, write: {ship: Ship, position: LocalPosition}};
 const WEAPON_ROWS = {read: {input: ActionInput, command: ShipCommand}, write: {ship: Ship}, optional: {owner: GhostOwner}};
