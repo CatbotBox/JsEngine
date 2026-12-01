@@ -97,10 +97,14 @@ export function knownFields(description: EditorResourceDescription, values: Scen
     return known;
 }
 
+export function fieldsToSave(draft: DataAssetDraft, description: EditorResourceDescription, defaults: SceneJsonObject): SceneJsonObject {
+    return draft.schema === undefined ? knownFields(description, draft.fields, defaults) : draft.fields;
+}
+
 export function openDataAssetDraft(path: string, text: string, description: EditorResourceDescription | undefined, defaults: SceneJsonObject): DataAssetDraft {
     const document = parseDataAssetDocumentWithSchema(text, path);
     const header: DataAssetHeader = {type: document.type, types: document.types, schema: document.schema};
-    if (description === undefined) return {...header, path, savedFields: document.fields, fields: document.fields, changes: NO_CHANGES};
+    if (description === undefined || header.schema !== undefined) return {...header, path, savedFields: document.fields, fields: document.fields, changes: NO_CHANGES};
     const changes = dataAssetFieldChanges(description.fields, document.fields);
     const fields = knownFields(description, document.fields, defaults);
     return {...header, path, savedFields: fields, fields, changes};
