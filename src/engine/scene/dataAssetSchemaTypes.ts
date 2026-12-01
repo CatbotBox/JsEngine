@@ -19,6 +19,7 @@ export interface SchemaEnumType {
     readonly kind: "enum";
     readonly members: readonly EnumMember[];
     readonly typeName?: string;
+    readonly definedBy?: "engine";
 }
 
 export interface SchemaStructType {
@@ -47,5 +48,6 @@ export interface DataAssetSchema {
 
 export interface DataAssetSchemaOptions {
     readonly assetTypes: ReadonlySet<string>;
+    readonly engineEnumMembers?: (typeName: string) => readonly EnumMember[] | undefined;
     readonly path?: string;
 }

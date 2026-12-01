@@ -30,7 +30,7 @@ function classLines(declaration: ConfigClass, heritage: string, types: ConfigTyp
 }
 
 function configSource(sources: ProjectSources, declarations: ConfigDeclarations): string {
-    const imports = new ConfigImports();
+    const imports = new ConfigImports(sources.repoRoot);
     const types = new ConfigTypes(declarations, imports);
     const body = [
         ...declarations.enums.flatMap(enumLines),

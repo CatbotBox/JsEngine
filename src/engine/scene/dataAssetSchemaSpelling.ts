@@ -1,7 +1,6 @@
-import {dataAssetLabel} from "./dataAssetDocument";
 import {SCHEMA_FIELD_KINDS} from "./dataAssetSchemaTypes";
 import type {DataAssetSchemaOptions, SchemaEnumType, SchemaField, SchemaFieldKind, SchemaNamedType, SchemaStructType, SchemaType} from "./dataAssetSchemaTypes";
-import {parseEnumMembers, SCHEMA_IDENTIFIER} from "./dataAssetSchemaEnums";
+import {parseEnumMembers, SCHEMA_IDENTIFIER, schemaError} from "./dataAssetSchemaSyntax";
 import {describeJson, isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
@@ -11,10 +10,6 @@ const ENUM_SPELLING = /^enum<([^<>]*)>$/;
 const LIST_ELEMENT_COUNT = 1;
 const FIELD_KINDS: ReadonlySet<string> = new Set(SCHEMA_FIELD_KINDS);
 const NULLABLE_KINDS: ReadonlySet<string> = new Set(["number", "integer", "string", "asset", "struct"]);
-
-export function schemaError(path: string | undefined, keyPath: string, problem: string): Error {
-    return new Error(`${dataAssetLabel(path)}: ${keyPath}: ${problem}`);
-}
 
 export class SchemaSpellingReader {
     private readonly resolved = new Map<string, SchemaNamedType>();
@@ -69,8 +64,10 @@ export class SchemaSpellingReader {
         const enumSpelling = ENUM_SPELLING.exec(text);
         if (enumSpelling !== null) return this.enumOf(enumSpelling[1], keyPath, undefined);
         if (!SCHEMA_IDENTIFIER.test(text)) throw this.error(keyPath, `"${text}" is not a type spelling`);
-        if (this.rawTypes[text] === undefined) throw this.error(keyPath, `"${text}" is not a field kind and names no entry in types`);
-        return this.named(text, keyPath);
+        if (this.rawTypes[text] !== undefined) return this.named(text, keyPath);
+        const engineMembers = this.options.engineEnumMembers?.(text);
+        if (engineMembers === undefined) throw this.error(keyPath, `"${text}" is not a field kind, names no entry in types and is no engine enum`);
+        return {kind: "enum", members: engineMembers, typeName: text, definedBy: "engine"};
     }
 
     private enumOf(spelledMembers: string, keyPath: string, typeName: string | undefined): SchemaEnumType {

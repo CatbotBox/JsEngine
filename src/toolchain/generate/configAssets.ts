@@ -6,6 +6,7 @@ import {parseDataAssetSchema} from "../../engine/scene/dataAssetSchema";
 import type {DataAssetSchema} from "../../engine/scene/dataAssetSchemaTypes";
 import {CliError} from "../cliArguments";
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
+import {engineEnumAlias} from "./engineEnumAliases";
 import type {ProjectSources} from "./projectSources";
 
 export const UNREADABLE_CONFIG_ASSET_WARNING = "could not be read for a config schema";
@@ -48,9 +49,10 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
     return typed;
 }
 
-function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>): ConfigAsset {
+function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, repoRoot: string): ConfigAsset {
+    const engineEnumMembers = (typeName: string) => engineEnumAlias(repoRoot, typeName)?.members;
     try {
-        return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes})!};
+        return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes, engineEnumMembers})!};
     } catch (error) {
         throw new CliError(messageOf(error));
     }
@@ -60,5 +62,5 @@ export function projectConfigAssets(sources: ProjectSources): ConfigAssets {
     const warnings: string[] = [];
     const typed = typedDocuments(sources, warnings);
     const assetTypes = new Set([...ENGINE_ASSET_VALUE_SOURCES.keys(), ...typed.map(each => each.document.type)]);
-    return {assets: typed.map(each => configAssetOf(each, assetTypes)), warnings};
+    return {assets: typed.map(each => configAssetOf(each, assetTypes, sources.repoRoot)), warnings};
 }

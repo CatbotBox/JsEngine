@@ -1,4 +1,5 @@
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
+import {engineEnumAlias} from "./engineEnumAliases";
 import type {ModuleImport} from "./generatedModule";
 import type {ProjectSources} from "./projectSources";
 
@@ -32,17 +33,25 @@ const ENGINE_NAMES: ReadonlyMap<string, EngineName> = new Map<string, EngineName
 export const RESERVED_CONFIG_NAMES: readonly string[] = [...ENGINE_NAMES.keys(), "Object", "Number"];
 
 export class ConfigImports {
-    private readonly used = new Set<string>();
+    private readonly used = new Map<string, EngineName>();
+
+    public constructor(private readonly repoRoot: string) {
+    }
 
     public use(name: string): string {
-        if (ENGINE_NAMES.has(name)) this.used.add(name);
+        const engineName = ENGINE_NAMES.get(name);
+        if (engineName !== undefined) this.used.set(name, engineName);
+        return name;
+    }
+
+    public useEngineEnum(name: string): string {
+        const alias = engineEnumAlias(this.repoRoot, name);
+        if (alias === undefined) throw new Error(`${name} is not an engine enum`);
+        this.used.set(name, {entryPoint: alias.entryPoint, mode: "type"});
         return name;
     }
 
     public moduleImports(sources: ProjectSources): ModuleImport[] {
-        return [...this.used].map(name => {
-            const {entryPoint, mode} = ENGINE_NAMES.get(name)!;
-            return {names: [name], module: sources.entryPointModule(entryPoint), typeOnly: mode === "type"};
-        });
+        return [...this.used].map(([name, {entryPoint, mode}]) => ({names: [name], module: sources.entryPointModule(entryPoint), typeOnly: mode === "type"}));
     }
 }

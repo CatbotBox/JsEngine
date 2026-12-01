@@ -80,13 +80,13 @@ const EVERY_KIND_TYPES = {Curve: {base: "number", max: "number?"}, Phase: "enum<
 const EVERY_KIND_SCHEMA = {
     seed: "integer?", speed: "number", limit: "number", lives: "integer", visible: "boolean", title: "string", note: "string?",
     lines: "textLines", offset: "vec2", spawn: "vec3", facing: "rotation", tint: "rgb", ink: "textColor", glow: "textColor", shade: "textColor",
-    phase: "Phase", mode: "enum<easy|hard>", prefab: "asset<prefab>?", mesh: "asset<mesh>",
+    phase: "Phase", mode: "enum<easy|hard>", prefab: "asset<prefab>?", mesh: "asset<mesh>", glyph: "UiGlyphSourceKind", lights: ["asset<prefab>"], spares: ["asset<prefab>?"],
     curve: "Curve", spare: "Curve?", hud: {label: "string", size: "integer"}, tints: ["rgb"], waves: [{count: "integer", curve: "Curve"}], grid: [["integer?"]],
 };
 const EVERY_KIND_FIELDS = {
     seed: null, speed: 1.5, limit: "Infinity", lives: 3, visible: true, title: "Swarm \"X\"", note: null,
     lines: ["a", "b"], offset: [1, 2], spawn: [0, -1, 2.5], facing: [0, 0, 0, 1], tint: "#FF8000", ink: "default", glow: {palette: 4}, shade: "#102030",
-    phase: "Playing", mode: "hard", prefab: {path: "prefabs/ship.prefab.json"}, mesh: null,
+    phase: "Playing", mode: "hard", prefab: {path: "prefabs/ship.prefab.json"}, mesh: null, glyph: "host", lights: [{path: "prefabs/lamp.prefab.json"}], spares: [null],
     curve: {base: 1, max: null}, spare: null, hud: {label: "HUD", size: 2}, tints: ["#000001"], waves: [{count: 4, curve: {base: 2, max: 9}}], grid: [[1, null], []],
 };
 
@@ -99,6 +99,7 @@ describe("config generator", () => {
             'import {TextColor} from "@jsengine/engine/rendering";',
             'import type {Mesh} from "@jsengine/engine/rendering/3d";',
             'import type {Int, PrefabAsset, Quat, Rgb, TextLines} from "@jsengine/engine/scene";',
+            'import type {UiGlyphSourceKind} from "@jsengine/engine/ui";',
             "",
             "export const Phase = {",
             '    Title: "title",',
@@ -149,6 +150,9 @@ describe("config generator", () => {
             "    public mode: GameConfigMode = GameConfigMode.easy;",
             "    public prefab: PrefabAsset | undefined = undefined;",
             "    public mesh: Mesh | undefined = undefined;",
+            "    public glyph: UiGlyphSourceKind = \"pixelFont\";",
+            "    public lights: PrefabAsset[] = [];",
+            "    public spares: (PrefabAsset | undefined)[] = [];",
             "    public curve: Curve = new Curve();",
             "    public spare: Curve | undefined = undefined;",
             "    public hud: GameConfigHud = new GameConfigHud();",
@@ -186,9 +190,10 @@ describe("config generator", () => {
         expect(unreadable.sources).toEqual([]);
         expect(unreadable.warnings.length).toBe(1);
         expect(unreadable.warnings[0].startsWith(`${CONFIG_PATH} ${UNREADABLE_CONFIG_ASSET_WARNING}: `)).toBe(true);
-        expect(failureOf(configProject({speed: "flaot"}, {speed: 1}))).toBe(`Data asset "${CONFIG_PATH}": schema.speed: "flaot" is not a field kind and names no entry in types`);
+        expect(failureOf(configProject({speed: "flaot"}, {speed: 1}))).toBe(`Data asset "${CONFIG_PATH}": schema.speed: "flaot" is not a field kind, names no entry in types and is no engine enum`);
         expect(failureOf({...configProject({speed: "number"}, {speed: 1}), [CONFIG_PATH]: asset("Other", {speed: "number"}, {speed: 1})}))
             .toBe(`${CONFIG_PATH} holds a Other, but the project manifest binds it as GameConfig`);
+        expect(failureOf(configProject({display: "UiDisplaySettings"}, {display: {}}))).toBe(`Data asset "${CONFIG_PATH}": schema.display: "UiDisplaySettings" is not a field kind, names no entry in types and is no engine enum`);
         expect(failureOf(configProject({spawn: "Vec3"}, {spawn: {x: 1}}, {Vec3: {x: "number"}}))).toBe(`${CONFIG_PATH} declares the config type Vec3, which the engine already declares`);
         expect(failureOf(configProject({hud: {size: "integer"}}, {hud: {size: 1}}, {GameConfigHud: {size: "integer"}})))
             .toBe(`${CONFIG_PATH} declares the config type GameConfigHud, which ${CONFIG_PATH} already declares`);

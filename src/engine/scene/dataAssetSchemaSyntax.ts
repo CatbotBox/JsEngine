@@ -1,9 +1,14 @@
+import {dataAssetLabel} from "./dataAssetDocument";
 import type {EnumMember} from "./fieldSchema";
 
 export const SCHEMA_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 const MEMBER_SEPARATOR = "|";
 const MEMBER_VALUE_SEPARATOR = "=";
+
+export function schemaError(path: string | undefined, keyPath: string, problem: string): Error {
+    return new Error(`${dataAssetLabel(path)}: ${keyPath}: ${problem}`);
+}
 
 function memberOf(spelled: string, fail: (problem: string) => Error): EnumMember {
     const separatorAt = spelled.indexOf(MEMBER_VALUE_SEPARATOR);

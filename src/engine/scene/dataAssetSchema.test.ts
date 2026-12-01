@@ -78,6 +78,15 @@ describe("data asset schema spellings", () => {
         expect(fieldTypeOf("enum<low|high>", "low")).toEqual({kind: "enum", members: [{name: "low", value: "low"}, {name: "high", value: "high"}]});
     });
 
+    test("a name that is neither a field kind nor in types is looked up as an engine enum, and types win", () => {
+        const engineEnumMembers = (typeName: string) => typeName === "Glyphs" ? [{name: "host", value: "host"}] : undefined;
+        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", schema: {glyph: "Glyphs"}, fields: {glyph: "host"}});
+        expect(parseDataAssetSchema(document, {assetTypes: ASSET_TYPES, engineEnumMembers})!.fields[0])
+            .toEqual({key: "glyph", kind: "enum", members: [{name: "host", value: "host"}], typeName: "Glyphs", definedBy: "engine"});
+        const shadowed = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Glyphs: "enum<own>"}, schema: {glyph: "Glyphs"}, fields: {glyph: "own"}});
+        expect(parseDataAssetSchema(shadowed, {assetTypes: ASSET_TYPES, engineEnumMembers})!.fields[0]).toEqual({key: "glyph", kind: "enum", members: [{name: "own", value: "own"}], typeName: "Glyphs"});
+    });
+
     test("a name from types is a shared struct or enum, resolved once wherever it is used", () => {
         const types = {Curve: {base: "number", max: "number"}, Phase: "enum<Title=title|Over=over>", Wave: {curve: "Curve", phase: "Phase"}};
         const schema = schemaOf({first: "Curve", waves: ["Wave"]}, {first: {base: 1, max: 2}, waves: [{curve: {base: 0, max: 1}, phase: "Over"}]}, types)!;
@@ -96,8 +105,8 @@ describe("data asset schema errors", () => {
     });
 
     test("an unknown types name", () => {
-        expect(failureOf({curve: "WaveCurv"}, {curve: {}}, {WaveCurve: {base: "number"}})).toBe(`${LABEL}: schema.curve: "WaveCurv" is not a field kind and names no entry in types`);
-        expect(failureOf({speed: "flaot"}, {speed: 1})).toBe(`${LABEL}: schema.speed: "flaot" is not a field kind and names no entry in types`);
+        expect(failureOf({curve: "WaveCurv"}, {curve: {}}, {WaveCurve: {base: "number"}})).toBe(`${LABEL}: schema.curve: "WaveCurv" is not a field kind, names no entry in types and is no engine enum`);
+        expect(failureOf({speed: "flaot"}, {speed: 1})).toBe(`${LABEL}: schema.speed: "flaot" is not a field kind, names no entry in types and is no engine enum`);
     });
 
     test("bad spellings", () => {

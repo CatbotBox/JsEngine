@@ -1,4 +1,4 @@
-import type {SchemaType} from "../../engine/scene/dataAssetSchemaTypes";
+import type {SchemaAssetType, SchemaType} from "../../engine/scene/dataAssetSchemaTypes";
 import type {ConfigDeclarations} from "./configDeclarations";
 import type {ConfigImports} from "./configImports";
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
@@ -32,13 +32,14 @@ export class ConfigTypes {
         const nullable = "nullable" in type && type.nullable ? NULLABLE_SUFFIX : "";
         switch (type.kind) {
             case "asset":
-                return this.imports.use(ENGINE_ASSET_VALUE_SOURCES.get(type.assetType)?.name ?? type.assetType) + NULLABLE_SUFFIX;
+                return this.assetTypeText(type) + NULLABLE_SUFFIX;
             case "enum":
-                return this.declarations.nameOf(type);
+                return type.definedBy === "engine" ? this.imports.useEngineEnum(type.typeName!) : this.declarations.nameOf(type);
             case "struct":
                 return this.declarations.nameOf(type) + nullable;
             case "list": {
-                const element = this.typeText(type.element);
+                const isRequiredAsset = type.element.kind === "asset" && !type.element.nullable;
+                const element = isRequiredAsset ? this.assetTypeText(type.element as SchemaAssetType) : this.typeText(type.element);
                 const isUnion = type.element.kind !== "list" && element.endsWith(NULLABLE_SUFFIX);
                 return isUnion ? `(${element})[]` : `${element}[]`;
             }
@@ -47,12 +48,16 @@ export class ConfigTypes {
         }
     }
 
+    private assetTypeText(type: SchemaAssetType): string {
+        return this.imports.use(ENGINE_ASSET_VALUE_SOURCES.get(type.assetType)?.name ?? type.assetType);
+    }
+
     public defaultValue(type: SchemaType): string {
         const isNullable = "nullable" in type && type.nullable;
         if (isNullable || type.kind === "asset") return UNDEFINED_VALUE;
         switch (type.kind) {
             case "enum":
-                return `${this.declarations.nameOf(type)}.${type.members[0].name}`;
+                return type.definedBy === "engine" ? JSON.stringify(type.members[0].value) : `${this.declarations.nameOf(type)}.${type.members[0].name}`;
             case "struct":
                 return `new ${this.declarations.nameOf(type)}()`;
             case "list":

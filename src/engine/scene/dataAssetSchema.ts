@@ -1,5 +1,6 @@
 import type {TypedDataAssetDocument} from "./dataAssetSchemaDocument";
-import {schemaError, SchemaSpellingReader} from "./dataAssetSchemaSpelling";
+import {SchemaSpellingReader} from "./dataAssetSchemaSpelling";
+import {schemaError} from "./dataAssetSchemaSyntax";
 import type {DataAssetSchema, DataAssetSchemaOptions, SchemaField, SchemaType} from "./dataAssetSchemaTypes";
 import {isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
