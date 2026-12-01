@@ -200,6 +200,7 @@ describe("mains generator", () => {
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
         expectLine(gpu, `    const device = await requestGpuDevice(page);`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
+        expectLine(gpu, `import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";`);
         expectLine(gpu, `    return {canvasPresenter: gpuCanvasPresenterFactory(device)};`);
         const pixels = linesOf(output, editorWorkerMainFile("pixels"));
         expectLine(pixels, `    installPixelsBackend(world, presenter, PIXELS_STANDARD_PASSES);`);

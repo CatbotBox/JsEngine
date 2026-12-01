@@ -1,7 +1,6 @@
 import {describe, expect, test} from "../../../../engine/testing/harness";
 import {FLOAT_BYTES} from "../../gpuLightPacking";
 import {GPU_SHADER_STAGE} from "../../gpuTypes";
-import {wgslFloat} from "../../shaders/wgsl";
 import {SPRITE_ATLAS_OFFSET, SPRITE_COLOR_OFFSET, SPRITE_DEPTH_OFFSET, SPRITE_INSTANCE_FLOATS, SPRITE_RECT_OFFSET} from "../gpuSpriteInstances";
 import {
     SPRITE,
@@ -73,7 +72,7 @@ describe("sprite WGSL", () => {
 
     test("takes its depth extent from the TypeScript side and maps clamped depth onto 0..1", () => {
         const code = SPRITE.code;
-        expect(code.includes(`const DEPTH_EXTENT: f32 = ${wgslFloat(SPRITE_DEPTH_EXTENT)};`)).toBe(true);
+        expect(code.includes(`const DEPTH_EXTENT: f32 = f32(${SPRITE_DEPTH_EXTENT});`)).toBe(true);
         expect(code.includes("(clamp(instance.depth, -DEPTH_EXTENT, DEPTH_EXTENT) + DEPTH_EXTENT) / (2.0 * DEPTH_EXTENT)")).toBe(true);
         expect(code.includes("${")).toBe(false);
     });
