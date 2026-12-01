@@ -1,3 +1,5 @@
+import {isNetworkConditions, MAX_LOSS_FRACTION, MAX_SIMULATED_DELAY_MS, networkConditionsOf, PERFECT_NETWORK_CONDITIONS} from "../../engine/network/networkConditions";
+import type {NetworkConditions} from "../../engine/network/networkConditions";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 
@@ -8,9 +10,19 @@ export interface GameTarget {
     readonly backend: RenderBackendKind;
 }
 
+export interface NetworkPlaySettings extends NetworkConditions {
+    readonly clientCount: number;
+}
+
 export interface EditorSettings {
     readonly gameTarget?: GameTarget;
+    readonly network?: NetworkPlaySettings;
 }
+
+export const NO_PLAY_CLIENTS = 0;
+export const MAX_PLAY_CLIENTS = 4;
+
+export const DEFAULT_NETWORK_PLAY_SETTINGS: NetworkPlaySettings = {clientCount: NO_PLAY_CLIENTS, ...PERFECT_NETWORK_CONDITIONS};
 
 export const EDITOR_SETTINGS_FILE = ".jsengine/editor.json";
 
@@ -54,10 +66,30 @@ export function gameTargetProblem(value: unknown): string {
     return `"gameTarget" must be one of ${GAME_TARGETS.map(gameTargetText).join(", ")} as {"target", "backend"}; got ${JSON.stringify(value)}`;
 }
 
+export function isPlayClientCount(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value) && value >= NO_PLAY_CLIENTS && value <= MAX_PLAY_CLIENTS;
+}
+
+export function isNetworkPlaySettings(value: unknown): value is NetworkPlaySettings {
+    return isRecord(value) && isPlayClientCount(value.clientCount) && isNetworkConditions(value);
+}
+
+export function networkPlaySettingsProblem(value: unknown): string {
+    return `"network" must be {"clientCount": ${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}, "oneWayLatencyMs", "jitterMs" and "retransmitDelayMs": 0 to ${MAX_SIMULATED_DELAY_MS}, "lossFraction": 0 to ${MAX_LOSS_FRACTION}}; got ${JSON.stringify(value)}`;
+}
+
+export function networkPlaySettingsOf(settings: NetworkPlaySettings): NetworkPlaySettings {
+    return {clientCount: settings.clientCount, ...networkConditionsOf(settings)};
+}
+
 export function editorSettingsOf(value: unknown): EditorSettings {
     if (!isRecord(value)) return {};
     const gameTarget = value.gameTarget;
-    return isGameTarget(gameTarget) ? {gameTarget: {target: gameTarget.target, backend: gameTarget.backend}} : {};
+    const network = value.network;
+    return {
+        ...(isGameTarget(gameTarget) ? {gameTarget: {target: gameTarget.target, backend: gameTarget.backend}} : {}),
+        ...(isNetworkPlaySettings(network) ? {network: networkPlaySettingsOf(network)} : {}),
+    };
 }
 
 export function parseEditorSettings(text: string | undefined): EditorSettings {

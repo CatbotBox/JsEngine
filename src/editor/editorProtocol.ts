@@ -286,6 +286,14 @@ export interface StopTweenPreviewRequest {
     readonly op: "stopTweenPreview";
 }
 
+export interface StartNetworkServerRequest {
+    readonly op: "startNetworkServer";
+}
+
+export interface GetNetworkStatsRequest {
+    readonly op: "getNetworkStats";
+}
+
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
@@ -329,7 +337,9 @@ export type EditorRequest =
     | ReloadPrefabRequest
     | DefaultResourceFieldsRequest
     | StartTweenPreviewRequest
-    | StopTweenPreviewRequest;
+    | StopTweenPreviewRequest
+    | StartNetworkServerRequest
+    | GetNetworkStatsRequest;
 
 export type EditorOp = EditorRequest["op"];
 
@@ -664,6 +674,30 @@ export interface TweenPreviewState {
     readonly previewing: boolean;
 }
 
+export interface NetworkServerState {
+    readonly listening: boolean;
+}
+
+export interface EditorNetworkStats {
+    readonly roundTripMs: number;
+    readonly bytesSentPerSecond: number;
+    readonly bytesReceivedPerSecond: number;
+    readonly lastSnapshotBytes: number;
+    readonly ghostCount: number;
+    readonly deferredGhostCount: number;
+    readonly connectionCount: number;
+    readonly inputMarginTicks: number;
+    readonly lateInputCount: number;
+    readonly earlyInputCount: number;
+    readonly mispredictionCount: number;
+    readonly resimulatedTickCount: number;
+    readonly predictedSpawnMissCount: number;
+}
+
+export interface NetworkStatsResult {
+    readonly stats: EditorNetworkStats | null;
+}
+
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
@@ -708,6 +742,8 @@ export interface EditorResultByOp {
     readonly defaultResourceFields: DefaultResourceFieldsResult;
     readonly startTweenPreview: TweenPreviewState;
     readonly stopTweenPreview: TweenPreviewState;
+    readonly startNetworkServer: NetworkServerState;
+    readonly getNetworkStats: NetworkStatsResult;
 }
 
 export type EditorResultOf<R extends EditorRequest> = EditorResultByOp[R["op"]];
@@ -872,6 +908,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getTickStats":
         case "listSettings":
         case "stopTweenPreview":
+        case "startNetworkServer":
+        case "getNetworkStats":
             return true;
         case "getEntity":
         case "destroyEntity":

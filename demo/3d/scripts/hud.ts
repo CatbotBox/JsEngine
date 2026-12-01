@@ -3,10 +3,10 @@ import type {Entity} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
 import type {ResolvedInputActions} from "@jsengine/engine/input";
 import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
-import {MeshRenderStats} from "@jsengine/engine/rendering/3d";
+import {MeshRenderStats, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
-import {Demo3dHud, ModelGrid} from "./components";
+import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
@@ -55,6 +55,7 @@ function renderPacingOf(config: Demo3dConfig, session: Demo3dSession): RenderPac
 export class Demo3dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo3dHud]);
     private _grids = this.createEntityQuery([ModelGrid]);
+    private _placed = this.createEntityQuery([ModelGridSlot, RenderMesh]);
     private _rateWindow!: RateWindow;
     private readonly _frames = new WindowedCount();
     private readonly _ticks = new WindowedCount();
@@ -78,7 +79,6 @@ export class Demo3dHudSystem extends System {
         const config = this.world.resources.get(Demo3dConfig);
         const hud = this._hud.tryGetSingleton({hud: Demo3dHud}, INCLUDING_DISABLED)?.hud;
         if (this.world.resources.get(Input).actionPressed(this._actions.ToggleHud)) this.toggleHud(hud?.hud ?? NULL_ENTITY);
-        session.placedModels.sync();
         this.refreshPreview(hud?.preview ?? NULL_ENTITY, session, config.hud);
         this.measureRates(config.hud.rateWindowMs);
         const pacing = renderPacingOf(config, session);
@@ -94,7 +94,7 @@ export class Demo3dHudSystem extends System {
         const statsLines = formatHudLines(config.hud.statsLines, {
             entities: this.world.enabledEntityCount,
             drawn: formatCompact(stats === undefined ? 0 : stats.trianglesDrawn),
-            source: formatCompact(session.placedModels.sourceTriangles()),
+            source: formatCompact(this.placedSourceTriangles()),
             lodLevels,
         });
         if (activeRenderBackend(this.world) !== "gpu") {
@@ -129,13 +129,21 @@ export class Demo3dHudSystem extends System {
 
     private refreshPreview(preview: Entity, session: Demo3dSession, hud: Demo3dHudConfig): void {
         const catalog = session.catalog;
-        const spawned = session.placedModels.count;
+        const spawned = this._placed.entityCountIncludingDisabled();
         const lines = [...catalog.downloads].map(([path, progress]) => this.downloadLine(catalog.modelFrom(path)?.name ?? path, progress, hud));
         const selected = this.selectedModel(session);
         lines.push(selected === undefined
             ? formatHudText(hud.noModelsFormat, {spawned})
             : formatHudText(hud.nextModelFormat, {model: selected.name, spawned}));
         this.showText(preview, lines.join(LINE_SEPARATOR));
+    }
+
+    private placedSourceTriangles(): number {
+        let triangles = 0;
+        this._placed.stream({read: {renderMesh: RenderMesh}}, INCLUDING_DISABLED).consume(({renderMesh}) => {
+            triangles += renderMesh.mesh?.triangleCount ?? 0;
+        });
+        return triangles;
     }
 
     private selectedModel(session: Demo3dSession): CatalogModel | undefined {

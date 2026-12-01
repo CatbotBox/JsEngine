@@ -57,6 +57,8 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     defaultResourceFields: "keeps",
     startTweenPreview: "ends",
     stopTweenPreview: "ends",
+    startNetworkServer: "ends",
+    getNetworkStats: "keeps",
 };
 
 interface TweenRow {

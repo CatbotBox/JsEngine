@@ -13,7 +13,7 @@ import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
 import type {FeatureCheckBundle} from "./featureDetection";
 
-export const BUNDLE_BASELINE_FILE = join(REPO_ROOT, "tests", "bundles.baseline.txt");
+export const BUNDLE_BASELINE_FILE = join(REPO_ROOT, "tests", "baselines", "bundles.baseline.txt");
 
 type BundleTarget = Extract<RunTarget, "terminal" | "web">;
 type BundleBackend = RenderBackendKind | typeof ANY_BACKEND;

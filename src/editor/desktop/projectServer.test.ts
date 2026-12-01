@@ -7,7 +7,7 @@ import type {ProjectServer, ToolchainOutput} from "./projectServer";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
-import type {GameTarget} from "../project/editorSettings";
+import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
@@ -30,6 +30,9 @@ const HTTP_INTERNAL_ERROR = 500;
 const SERVER_SOURCE = "projectServer.ts:";
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WINDOW_GPU: GameTarget = {target: "window", backend: "gpu"};
+const TWO_CLIENTS_ON_A_SLOW_LINK: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 75, jitterMs: 10, lossFraction: 0.02, retransmitDelayMs: 200};
+const TOO_MANY_PLAY_CLIENTS = 5;
+const LOSS_ABOVE_ONE = 1.5;
 const BUN_STUB = "bun-stub";
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
@@ -433,6 +436,22 @@ describe("project server", () => {
         expect(await (await request(route)).json()).toEqual({});
         fs.writeFileSync(path.join(folder, EDITOR_SETTINGS_FILE), JSON.stringify({gameTarget: {target: "terminal", backend: "gpu"}}));
         expect(await (await request(route)).json()).toEqual({});
+    });
+
+    test("editor settings keep the network play settings beside the target and refuse ones out of range", async () => {
+        const {id} = await opened(folder);
+        const route = `${id}/editor-settings`;
+        const settingsFile = path.join(folder, EDITOR_SETTINGS_FILE);
+        expect((await patch(route, {gameTarget: TERMINAL})).status).toBe(HTTP_OK);
+        const saved = await patch(route, {network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        expect(saved.status).toBe(HTTP_OK);
+        expect(await saved.json()).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        expect(JSON.parse(fs.readFileSync(settingsFile, "utf8"))).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        const tooMany = await patch(route, {network: {...TWO_CLIENTS_ON_A_SLOW_LINK, clientCount: TOO_MANY_PLAY_CLIENTS}});
+        expect(tooMany.status).toBe(HTTP_BAD_REQUEST);
+        expect((await tooMany.json()).error.includes("clientCount")).toBe(true);
+        expect((await patch(route, {network: {...TWO_CLIENTS_ON_A_SLOW_LINK, lossFraction: LOSS_ABOVE_ONE}})).status).toBe(HTTP_BAD_REQUEST);
+        expect(await (await request(route)).json()).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
     });
 
     test("browse lists folders and drive or root shortcuts", async () => {

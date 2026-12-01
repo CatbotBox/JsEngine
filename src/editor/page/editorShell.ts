@@ -8,19 +8,20 @@ import type {RegisteredCommand} from "./commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
-import {dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
+import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
 import type {DockPanel, DockViewHome} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
-import {parseEditorDockLayout} from "./editorDockLayout";
+import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
-import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf} from "./editorPanels";
+import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, NETWORK_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
-import type {EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
+import type {ClientViewSlot, EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
+import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "./editorWorkspace";
 import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "./gameViewAspect";
@@ -30,6 +31,7 @@ import {GameStatsOverlay} from "./gameStatsOverlay";
 import {DEFAULT_HANDLE_MODES} from "./handleModes";
 import {HierarchyView} from "./hierarchyView";
 import type {Key} from "../../engine/input/key";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport, PackageResult, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
@@ -53,8 +55,8 @@ import {SettingsView} from "./settingsView";
 import {showKeyboardShortcuts} from "./shortcutsDialog";
 import {UndoHistoryView} from "./undoHistoryView";
 import {EDITOR_VIEWPORT_HOOK, PREFAB_BREADCRUMB_HOOK, SCENE_OVERLAY_HOOK, TOOLBAR_HOOK} from "../project/editorUiHooks";
-import {DOCK_PANEL_KINDS, FIRST_SCENE_VIEW, GAME_VIEW_ID, isSceneViewId, SCENE_VIEW_KIND} from "../project/dockPanelIds";
-import type {DockPanelId, DockPanelKind, SceneViewId} from "../project/dockPanelIds";
+import {clientViewId, DOCK_PANEL_KINDS, FIRST_CLIENT, FIRST_SCENE_VIEW, GAME_VIEW_ID, isClientViewId, isSceneViewId, SCENE_VIEW_KIND} from "../project/dockPanelIds";
+import type {ClientViewId, DockPanelId, DockPanelKind, SceneViewId} from "../project/dockPanelIds";
 
 export const EDITOR_VIEWPORT_ID = "viewport";
 export const UNSAVED_CHANGES_PROMPT = "A scene, a data asset or the project settings have unsaved changes.";
@@ -69,6 +71,7 @@ const NOT_DISPLAYED = "none";
 const CONNECTING_TEXT = "Waiting for the game…";
 const ASPECT_FRAMED_CLASS = "aspect-framed";
 const GAME_HEADER_TITLE = "The Game view: the game's own camera, input and aspect";
+const CLIENT_HEADER_TITLE = "A client session of the multiplayer Play: its own world, joined to the server the Game view shows; keys go to the focused client";
 const GAME_HEADER_MENU_HINT = "; right-click it to pick the target the Scene and Game views simulate";
 const SCENE_HEADER_TITLE = "The Scene view: the editor camera, picking and gizmos";
 const NO_TARGET_LABEL = "";
@@ -108,6 +111,7 @@ export interface EditorShellOptions {
     readonly projectBuild?: ProjectBuildServices;
     readonly keyOfEvent?: (event: KeyboardEvent) => Key | undefined;
     readonly installGamepadInput?: GamepadInputInstaller;
+    readonly networkPlay?: NetworkPlaySettingsStore;
 }
 
 interface ShellLayout {
@@ -128,7 +132,19 @@ interface ShellLayout {
     readonly historyPanel: HTMLElement;
     readonly settingsPanel: HTMLElement;
     readonly assetsPanel: HTMLElement;
+    readonly networkPanel: HTMLElement;
     readonly panels: Readonly<Record<DockPanelKind, HTMLElement>>;
+}
+
+interface ClientViewParts {
+    readonly panel: HTMLElement;
+    readonly viewport: HTMLElement;
+}
+
+interface ClientViewState {
+    readonly view: ClientViewId;
+    readonly parts: ClientViewParts;
+    readonly viewportSize: FollowedElementSize;
 }
 
 interface SceneViewParts {
@@ -155,6 +171,7 @@ interface MountedViews {
     readonly project: ProjectView;
     readonly settings: SettingsView;
     readonly dataAssets: DataAssetsView;
+    readonly network: NetworkSessionsView;
     readonly rotations: RotationEulerCache;
 }
 
@@ -174,6 +191,20 @@ function buildSceneViewParts(document: Document, view: SceneViewId): SceneViewPa
     const scenePanel = panel(document, "section", "editor-view scene-view", `${dockPanelTitleOf(view)} view`);
     scenePanel.append(stage);
     return {panel: scenePanel, stage, viewport, overlay};
+}
+
+function buildClientViewParts(document: Document, view: ClientViewId): ClientViewParts {
+    const stage = createElement(document, "div", "editor-stage game-stage");
+    const viewport = panel(document, "main", "editor-viewport game-viewport", `${dockPanelTitleOf(view)} viewport`);
+    viewport.setAttribute(EDITOR_VIEWPORT_HOOK, view);
+    stage.append(viewport);
+    const clientPanel = panel(document, "section", "editor-view game-view client-view", `${dockPanelTitleOf(view)} view`);
+    clientPanel.append(stage);
+    return {panel: clientPanel, viewport};
+}
+
+function withoutClientViews(layout: DockLayout<DockPanelId>): DockLayout<DockPanelId> {
+    return openDockPanels(layout).filter(isClientViewId).reduce((current, view) => closePanel(current, view, EDITOR_DOCK_RULES), layout);
 }
 
 function buildLayout(body: HTMLElement): ShellLayout {
@@ -209,15 +240,17 @@ function buildLayout(body: HTMLElement): ShellLayout {
     const historyPanel = panel(document, "div", "undo-history-panel", "History");
     const settingsPanel = panel(document, "div", "settings-panel", "Settings");
     const assetsPanel = panel(document, "div", "data-assets-panel", "Data Assets");
+    const networkPanel = panel(document, "div", "network-panel", "Network");
     root.append(menuRow, toolbar, dock);
-    for (const element of [hierarchy, inspector, projectPanel, historyPanel, settingsPanel, assetsPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
+    for (const element of [hierarchy, inspector, projectPanel, historyPanel, settingsPanel, assetsPanel, networkPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
     body.append(root);
     const panels: Readonly<Record<DockPanelKind, HTMLElement>> = {
         hierarchy, inspector, scene: firstScene.panel, game: gamePanel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
+        network: networkPanel,
     };
     return {
         root, menuRow, menuStatus, toolbar, dock, hierarchy, sceneTabs, prefabBreadcrumb, firstScene, stage, viewport,
-        inspector, projectPanel, consolePanel, historyPanel, settingsPanel, assetsPanel, panels,
+        inspector, projectPanel, consolePanel, historyPanel, settingsPanel, assetsPanel, networkPanel, panels,
     };
 }
 
@@ -259,6 +292,7 @@ class EditorShellImplementation implements EditorShell {
     private preferences: PreferencesDialog | undefined;
     private readonly sceneViews = new Map<SceneViewId, SceneViewState>();
     private readonly sceneViewWatchers = new Set<SceneViewSlotWatcher>();
+    private readonly clientViews = new Map<ClientViewId, ClientViewState>();
     private activeSceneView: SceneViewId = FIRST_SCENE_VIEW;
     private shownMode: EditorMode | undefined;
     private screenScale = DEFAULT_SCREEN_SCALE;
@@ -274,7 +308,7 @@ class EditorShellImplementation implements EditorShell {
         applyPageUiScale(this.document.documentElement, storedPageUiScale(window));
         this.followScreenScale(window);
         this.gameViewAspectId = gameViewAspectOf(readStorage(window, GAME_VIEW_ASPECT_STORAGE_KEY)).id;
-        const layout = parseEditorDockLayout(readStorage(window, DOCK_LAYOUT_STORAGE_KEY)) ?? defaultDockLayout(this.dockArea());
+        const layout = withoutClientViews(parseEditorDockLayout(readStorage(window, DOCK_LAYOUT_STORAGE_KEY)) ?? defaultDockLayout(this.dockArea()));
         this.gameViewSizes = [observeViewportSize(this.viewport), new FollowedElementSize(this.layout.stage, () => this.applyGameViewAspect())];
         this.registerSceneView(FIRST_SCENE_VIEW, this.layout.firstScene);
         for (const panel of openDockPanels(layout)) {
@@ -322,12 +356,14 @@ class EditorShellImplementation implements EditorShell {
         this.layout.stage.append(new GameStatsOverlay(this.document, workspace, this.viewport, () => this.targetLabel).element);
         const settings = new SettingsView(this.layout.settingsPanel, workspace, rotations);
         const dataAssets = new DataAssetsView(this.layout.assetsPanel, workspace, rotations);
+        const network = new NetworkSessionsView(this.layout.networkPanel, workspace);
         const activeScene = (): SceneView => this.activeSceneController();
-        this.mounted = {workspace, hierarchy, project, settings, dataAssets, rotations, get scene() {
+        this.mounted = {workspace, hierarchy, project, settings, dataAssets, network, rotations, get scene() {
             return activeScene();
         }};
         settings.setVisible(this.dock.isShown(SETTINGS_PANEL));
         dataAssets.setVisible(this.dock.isShown(ASSETS_PANEL));
+        network.setVisible(this.dock.isShown(NETWORK_PANEL));
         dataAssets.onDirtyChanged(() => this.showDataAssetsTitle(dataAssets));
         workspace.on("openDataAsset", () => this.revealPanel(ASSETS_PANEL));
         workspace.on("state", () => this.stateChanged(workspace));
@@ -378,6 +414,27 @@ class EditorShellImplementation implements EditorShell {
         return () => {
             this.sceneViewWatchers.delete(watcher);
         };
+    }
+
+    public openClientViews(count: number): readonly ClientViewSlot[] {
+        this.closeClientViews();
+        const slots: ClientViewSlot[] = [];
+        for (let client = FIRST_CLIENT; client < FIRST_CLIENT + count; client++) {
+            const view = clientViewId(client);
+            const parts = buildClientViewParts(this.document, view);
+            const state: ClientViewState = {view, parts, viewportSize: observeViewportSize(parts.viewport)};
+            this.clientViews.set(view, state);
+            this.dock.addPanel({id: view, title: dockPanelTitleOf(view), element: parts.panel, onMoved: () => this.clientViewMoved(state)});
+            this.dock.setTabTooltip(view, CLIENT_HEADER_TITLE);
+            this.dock.revealPanel(view, dockPanelHomesOf(view));
+            state.viewportSize.follow();
+            slots.push({client, viewport: parts.viewport});
+        }
+        return slots;
+    }
+
+    public closeClientViews(): void {
+        for (const view of [...this.clientViews.keys()]) this.dock.closePanel(view);
     }
 
     private commandHost(): EditorCommandHost {
@@ -523,7 +580,27 @@ class EditorShellImplementation implements EditorShell {
         return beside !== view && this.dock.isOpen(beside) ? [{withPanel: beside}, ...homes] : [...homes];
     }
 
+    private clientViewMoved(state: ClientViewState): void {
+        state.viewportSize.follow();
+        dispatchResize(state.parts.viewport);
+    }
+
+    private clientViewReleased(view: ClientViewId): void {
+        const state = this.clientViews.get(view);
+        if (state === undefined) return;
+        this.clientViews.delete(view);
+        state.viewportSize.dispose();
+    }
+
+    private isGameInputElement(element: Element): boolean {
+        return this.viewport.contains(element) || [...this.clientViews.values()].some(state => state.parts.viewport.contains(element));
+    }
+
     private panelReleased(panel: DockPanelId): void {
+        if (isClientViewId(panel)) {
+            this.clientViewReleased(panel);
+            return;
+        }
         if (!isSceneViewId(panel)) return;
         const state = this.sceneViews.get(panel);
         if (state === undefined) return;
@@ -565,6 +642,7 @@ class EditorShellImplementation implements EditorShell {
     private panelShown(panel: DockPanelKind, shown: boolean): void {
         if (panel === SETTINGS_PANEL) this.mounted?.settings.setVisible(shown);
         else if (panel === ASSETS_PANEL) this.mounted?.dataAssets.setVisible(shown);
+        else if (panel === NETWORK_PANEL) this.mounted?.network.setVisible(shown);
     }
 
     private panelMoved(panel: DockPanelKind): void {
@@ -721,6 +799,7 @@ class EditorShellImplementation implements EditorShell {
             return;
         }
         const generate = this.options.generate;
+        const networkPlay = this.options.networkPlay;
         this.projectSettings = ProjectSettingsWindow.open({
             document: this.document,
             services: {
@@ -728,6 +807,7 @@ class EditorShellImplementation implements EditorShell {
                 report: (level, text) => workspace.notice(level, text),
                 manifestSaved: () => workspace.scenes.manifestChanged(),
                 ...(generate === undefined ? {} : {generate}),
+                ...(networkPlay === undefined ? {} : {networkPlay}),
             },
             typeNames: () => [...workspace.schemas.keys(), ...workspace.resourceSchemas.keys()].sort((a, b) => a.localeCompare(b)),
             ...(this.options.keyOfEvent === undefined ? {} : {keyOfEvent: this.options.keyOfEvent}),
@@ -811,6 +891,7 @@ class EditorShellImplementation implements EditorShell {
     private stopObservingSizes(): void {
         for (const size of this.gameViewSizes) size.dispose();
         for (const state of this.sceneViews.values()) state.viewportSize.dispose();
+        for (const state of this.clientViews.values()) state.viewportSize.dispose();
     }
 
     private installWindowInput(document: Document): void {
@@ -851,7 +932,7 @@ class EditorShellImplementation implements EditorShell {
     private onKeyDown(event: KeyboardEvent, document: Document): void {
         if (event.defaultPrevented) return;
         const active = document.activeElement;
-        if (active !== null && this.viewport.contains(active)) return;
+        if (active !== null && this.isGameInputElement(active)) return;
         this.keyDocument = document;
         try {
             const resolution = this.commands.resolveKey(keyChordOf(event), {

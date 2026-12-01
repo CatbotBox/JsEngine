@@ -54,6 +54,7 @@ import type {
     ImportSnapshotRequest,
     ImportSnapshotResult,
     InstantiateEntitiesRequest,
+    NetworkServerState,
     InstantiateEntitiesResult,
     ListEntitiesResult,
     LoadSceneRequest,
@@ -67,6 +68,8 @@ import type {
     TweenPreviewState,
     UnloadSceneResult,
 } from "../editorProtocol";
+import {editorNetworkStatsOf} from "./editorNetworkServer";
+import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
 import {entitySystems} from "./entitySystems";
 import {QueryAccessRecorder} from "./systemIntrospection";
@@ -117,6 +120,7 @@ export interface EditorWorldServiceOptions {
     readonly scenes?: SceneManager;
     readonly refetchFiles?: (paths: readonly string[]) => Promise<void>;
     readonly onFirstFrame?: () => void;
+    readonly networkServer?: EditorNetworkServerHost;
 }
 
 const SCENE_TEXT_INDENT_SPACES = 2;
@@ -137,6 +141,8 @@ const GAME_CAMERA_ASSUMED_PRESENT = true;
 const WORLD_STOPS_ON_SYSTEM_ERRORS: SystemErrorHandler | undefined = undefined;
 const PREVIEWING: TweenPreviewState = {previewing: true};
 const NOT_PREVIEWING: TweenPreviewState = {previewing: false};
+const NOT_LISTENING = false;
+const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -496,7 +502,17 @@ export class EditorWorldService {
                 return this.startTweenPreview(request.entities);
             case "stopTweenPreview":
                 return NOT_PREVIEWING;
+            case "startNetworkServer":
+                return this.startNetworkServer();
+            case "getNetworkStats":
+                return {stats: editorNetworkStatsOf(world)};
         }
+    }
+
+    private startNetworkServer(): NetworkServerState {
+        if (this._mode === "edit") throw new Error(HOST_WHILE_EDITING_TEXT);
+        this.requireRunningWorld("host a network session");
+        return {listening: this.options.networkServer?.listen() ?? NOT_LISTENING};
     }
 
     private settleTweenPreviewFor(op: EditorOp): void {
@@ -799,6 +815,7 @@ export class EditorWorldService {
         if (this._mode === "edit") return;
         this.scenes.cancelPendingLoads();
         this.gate.suspend();
+        this.options.networkServer?.close();
         this.discardPendingCommands();
         this.world.resources.getOrCreate(PlaySessions).end();
         this._mode = "edit";

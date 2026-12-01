@@ -13,6 +13,8 @@ import {targetRenderDefaults} from "../../engine/project/projectTargets";
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {EDITOR_SETTINGS_FILE, gameTargetKey, parseEditorSettings, sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import {CachedNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {
     isBuildFailedEvent,
@@ -80,6 +82,7 @@ interface ProjectLaunch {
     readonly launchWarnings?: readonly string[];
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly projectBuild?: ProjectBuildServices;
+    readonly networkPlay: NetworkPlaySettingsStore;
 }
 
 interface DirectoryPickerWindow {
@@ -259,7 +262,13 @@ class EditorStart {
             packageProject: () => server.packageProject(opened.id),
             ...(unavailableReason === undefined ? {} : {unavailableReason}),
         };
-        await this.launch({manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild});
+        const networkPlay = new CachedNetworkPlaySettings({
+            read: async () => (await server.editorSettings(opened.id)).network,
+            write: async settings => (await server.updateEditorSettings(opened.id, {network: settings})).network ?? settings,
+        });
+        await this.launch({
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
+        });
     }
 
     private async openWithDirectoryPicker(): Promise<void> {
@@ -293,7 +302,8 @@ class EditorStart {
             return;
         }
         const editorExtensionsUrl = code.editorExtensions === undefined ? {} : {editorExtensionsUrl: scriptUrlOf(code.editorExtensions)};
-        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, ...editorExtensionsUrl});
+        const networkPlay = new CachedNetworkPlaySettings(storageNetworkPlaySettings(this.storage, validation.manifest.name));
+        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, ...editorExtensionsUrl});
     }
 
     private async launch(launch: ProjectLaunch): Promise<void> {
@@ -306,6 +316,7 @@ class EditorStart {
             closeProject: () => location.assign(addressKeepingBackendOverride(location.pathname, location.search)),
             keyOfEvent: keyOf,
             installGamepadInput,
+            networkPlay: launch.networkPlay,
             ...(launch.generate === undefined ? {} : {generate: launch.generate}),
             ...(launch.projectBuild === undefined ? {} : {projectBuild: launch.projectBuild}),
         });
@@ -344,6 +355,7 @@ class EditorStart {
             onReady: () => setPageState("ready"),
             onStopped: () => setPageState("stopped"),
             gamepads,
+            networkPlay: launch.networkPlay,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
         gamepads.install(shell.viewport, {

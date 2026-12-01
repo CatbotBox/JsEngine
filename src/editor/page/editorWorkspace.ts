@@ -607,11 +607,19 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async setMode(mode: EditorMode): Promise<void> {
-        await this.run(async () => this.applyServiceState(await this.request({op: "setMode", mode})));
+        await this.run(async () => {
+            const playSessions = this.currentSession.playSessions;
+            if (mode === "edit") await playSessions?.leavingPlay();
+            this.applyServiceState(await this.request({op: "setMode", mode}));
+            await playSessions?.modeApplied(this.mode);
+        });
     }
 
     public async step(): Promise<void> {
-        await this.run(async () => this.applyServiceState(await this.request({op: "step"})));
+        await this.run(async () => {
+            this.applyServiceState(await this.request({op: "step"}));
+            await this.currentSession.playSessions?.stepped();
+        });
     }
 
     public async toggleTweenPreview(): Promise<void> {

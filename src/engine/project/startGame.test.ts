@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {decodeImageFile} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
-import {Component, EntityCommandBufferSystem, Resource, System, World} from "../core";
+import {Component, EntityCommandBufferSystem, NetworkRoles, Resource, System, World} from "../core";
 import {Input, InputMap, Key, NO_MODIFIERS, resolveInputActions} from "../input";
 import {INPUT_MAP_SCHEMA_ENTRY} from "../input/schemas";
 import {LocalPosition} from "../translation/localPosition";
@@ -100,6 +100,19 @@ class JumpResolvingSystem extends System {
     }
 }
 
+class ClientOnlySystem extends System {
+    public override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected onCreate(): void {
+        steps.push("create client-only");
+    }
+
+    public onUpdate(): void {
+    }
+}
+
 function worldWith(files: Readonly<Record<string, string>>): World {
     steps.length = 0;
     return new World({platform: new MemoryPlatform({files})});
@@ -159,6 +172,16 @@ describe("startGame", () => {
         expect(steps).toEqual(["create"]);
         expect(game.scenes.loaded()).toEqual([]);
         expect(namesIn(world)).toEqual(["Systems"]);
+    });
+
+    test("creates only the systems whose network roles overlap the host's", async () => {
+        const server = projectWorld();
+        await startGame(server, options({systems: [ClientOnlySystem, RecordingSystem], networkRoles: NetworkRoles.Server}));
+        expect(steps).toEqual(["create"]);
+        expect(server.hasSystem(ClientOnlySystem)).toBe(false);
+        const offline = projectWorld();
+        await startGame(offline, options({systems: [ClientOnlySystem, RecordingSystem]}));
+        expect(steps).toEqual(["create client-only", "create"]);
     });
 
     test("loads the resources into the world before the systems and the start scene", async () => {

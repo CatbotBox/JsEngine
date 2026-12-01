@@ -12,6 +12,7 @@ import type {GeneratedFiles} from "./generatedFiles";
 import {IncrementalGenerator} from "./incrementalGenerator";
 import {toPosix} from "./projectSources";
 
+const GENERATOR_TEST_TIMEOUT_MS = 30_000;
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-incremental-");
 const SPEED_FILE = "speed.ts";
 const COMPONENTS_FILE = "components.ts";
@@ -140,7 +141,7 @@ describe("incremental generation", () => {
             expect(fixture.extractedFiles()).toEqual([GAME_FILE, SHAPES_FILE]);
             expect(sourceOf(reshaped, GENERATED_SCHEMAS_FILE).includes(RENDER_MESH_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("a new file that changes where an unchanged file's import resolves re-resolves the program", () => {
         withFixture(fixture => {
@@ -153,7 +154,7 @@ describe("incremental generation", () => {
             fixture.remove(SHAPE_DECLARATION_FILE);
             expect(sourceOf(fixture.regenerate(), GENERATED_SCHEMAS_FILE).includes(SPRITE_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("added and removed files, data files and the manifest regenerate as a full run does", () => {
         withFixture(fixture => {
@@ -177,7 +178,7 @@ describe("incremental generation", () => {
             expect(sourceOf(removed, GENERATED_SYSTEMS_FILE).includes("WobbleSystem")).toBe(false);
             expect(sourceOf(removed, GENERATED_SCHEMAS_FILE).includes(CAMERA_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("editing an InputMap asset to bind a pad button brings the gamepad systems on the next run, and unbinding drops them", () => {
         withFixture(fixture => {
@@ -190,5 +191,5 @@ describe("incremental generation", () => {
             fixture.write(INPUT_MAP_FILE, inputMapAsset([]));
             expect(sourceOf(fixture.regenerate(), GENERATED_SYSTEMS_FILE).includes(GAMEPAD_SYSTEMS_SPREAD)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 });

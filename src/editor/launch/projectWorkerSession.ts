@@ -11,8 +11,10 @@ import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
 import type {SceneViewId} from "../project/dockPanelIds";
 import type {InputEventSink} from "../../engine/input/inputEvent";
+import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorSessionDisplay, EditorViewport, SceneSessionDisplay, SceneViewport, SessionDisplayEvents} from "./editorViewport";
 import type {SessionGamepadRoute} from "./editorGamepads";
+import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
@@ -34,6 +36,11 @@ export interface EditorViewports {
     readonly scenes: Map<SceneViewId, SceneViewport>;
 }
 
+export interface WorkerNetworkJoin {
+    readonly port: MessagePort;
+    readonly conditions: NetworkConditions;
+}
+
 export interface ProjectWorkerSessionOptions {
     readonly workerUrl: string;
     readonly viewports: EditorViewports;
@@ -45,6 +52,7 @@ export interface ProjectWorkerSessionOptions {
     readonly visibility: SessionVisibility;
     readonly onQuit: () => void;
     readonly gamepads?: SessionGamepadRoute;
+    readonly network?: WorkerNetworkJoin;
 }
 
 export class WorkerEditorEvents implements EditorEventSource {
@@ -144,6 +152,8 @@ export class ProjectWorkerSession {
 
     public static start(options: ProjectWorkerSessionOptions): Promise<ProjectWorkerSession> {
         const worker = new Worker(options.workerUrl, MODULE_WORKER);
+        const network = options.network;
+        if (network !== undefined) worker.postMessage(joinNetworkSessionMessage(network.port, network.conditions), [network.port]);
         const events = new WorkerEditorEvents(worker);
         const opening: SceneViewOpening = {worker, name: options.name, frames: new SceneFrameListeners()};
         const fileServing = serveProjectFiles(worker, options.files);
@@ -234,6 +244,15 @@ export class ProjectWorkerSession {
 
     public exit(): void {
         this.page.exit();
+    }
+
+    public acceptNetworkPort(port: MessagePort): void {
+        if (this.disposed) port.close();
+        else this.opening.worker.postMessage(acceptNetworkPortMessage(port), [port]);
+    }
+
+    public setNetworkConditions(conditions: NetworkConditions): void {
+        if (!this.disposed) this.opening.worker.postMessage(networkConditionsMessage(conditions));
     }
 
     private sendTerminalBytes(data: string): void {

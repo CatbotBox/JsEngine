@@ -9,8 +9,8 @@
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
-      "fallbackWidthUnits": 80,
-      "fallbackHeightUnits": 24
+      "fallbackScreenColumns": 80,
+      "fallbackScreenRows": 24
     },
     "ship": {
       "startLives": 3,
@@ -219,6 +219,34 @@
       "durationMs": 200,
       "strongMagnitude": 0.6,
       "weakMagnitude": 1
+    },
+    "coop": {
+      "ship": {
+        "path": "prefabs/ship.prefab.json"
+      },
+      "scoreboard": {
+        "path": "prefabs/scoreboard.prefab.json"
+      },
+      "spawnPoints": [
+        {
+          "xUnits": -8,
+          "yUnits": 0
+        },
+        {
+          "xUnits": 8,
+          "yUnits": 0
+        },
+        {
+          "xUnits": 0,
+          "yUnits": -8
+        },
+        {
+          "xUnits": 0,
+          "yUnits": 8
+        }
+      ],
+      "arenaWidthUnits": 80,
+      "arenaHeightUnits": 46
     }
   }
 }

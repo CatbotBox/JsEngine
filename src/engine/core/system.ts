@@ -11,8 +11,11 @@ import type {OccupancyWatcher} from "./entityArchetype";
 import type {Resource, ResourceCtor} from "./resource";
 import type {ResourceListener} from "./resourceManager";
 import {QueryOrResourceRequirement} from "./queryOrResourceRequirement";
+import type {NetworkRoles} from "./networkRoles";
 
 export type SystemCtor<T extends System> = new () => T;
+
+export const CLIENT_AND_SERVER_ROLES: NetworkRoles = 3;
 
 const CREATE_GROUP_IF_MISSING = true;
 const EXISTING_GROUP_ONLY = false;
@@ -71,6 +74,10 @@ export abstract class System extends WorldSource {
 
     public priority(): number {
         return 0;
+    }
+
+    public networkRoles(): NetworkRoles {
+        return CLIENT_AND_SERVER_ROLES;
     }
 
     protected systemGroup(): (new () => SystemGroup) | undefined {

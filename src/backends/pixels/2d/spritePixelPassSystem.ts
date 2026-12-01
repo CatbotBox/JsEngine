@@ -14,7 +14,7 @@ import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4La
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./spritePixelPassSettings";
-import {SpritePixelRasterizer, spriteHeightPx, spriteWidthPx} from "./spritePixelRasterizer";
+import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const CAMERA_DEPTH_EXTENT = 1000;
@@ -83,7 +83,7 @@ export class SpritePixelPassSystem extends System {
         const camXMin = view.xMin, camXMax = view.xMax;
         const camYMin = view.yMin, camYMax = view.yMax;
         const camZMin = -CAMERA_DEPTH_EXTENT, camZMax = CAMERA_DEPTH_EXTENT;
-        const unitPx = framebuffer.pixelsPerScreenUnitX, screenUnitHeightPx = framebuffer.pixelsPerScreenUnitY;
+        const unitPx = framebuffer.pixelsPerScreenUnitX;
 
         const rasterizer = this._rasterizer;
         rasterizer.beginFrame(framebuffer, settings.toRasterizerConfig());
@@ -114,8 +114,8 @@ export class SpritePixelPassSystem extends System {
                     image,
                     Math.floor((xMin - camXMin) * unitPx),
                     Math.floor((yMin - camYMin) * unitPx),
-                    spriteWidthPx(image.sizeX, unitPx),
-                    spriteHeightPx(image.sizeY, screenUnitHeightPx),
+                    spritePixelsToPx(image.sizeX, unitPx),
+                    spritePixelsToPx(image.sizeY, unitPx),
                     l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : 0,
                     sprite.tint,
                     sprite.opacity,

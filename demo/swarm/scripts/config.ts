@@ -80,8 +80,8 @@ export class WaveConfig {
 }
 
 export class ArenaConfig {
-    public fallbackWidthUnits = 0;
-    public fallbackHeightUnits = 0;
+    public fallbackScreenColumns = 0;
+    public fallbackScreenRows = 0;
 }
 
 export class ControlHint {
@@ -137,6 +137,19 @@ export class RumbleConfig {
     public weakMagnitude = 0;
 }
 
+export class ShipSpawnPoint {
+    public xUnits = 0;
+    public yUnits = 0;
+}
+
+export class CoopConfig {
+    public ship: PrefabAsset | undefined = undefined;
+    public scoreboard: PrefabAsset | undefined = undefined;
+    public spawnPoints: ShipSpawnPoint[] = [];
+    public arenaWidthUnits = 0;
+    public arenaHeightUnits = 0;
+}
+
 export class SwarmConfig extends Resource {
     public pilotName = "";
     public uiScale = 1;
@@ -155,4 +168,5 @@ export class SwarmConfig extends Resource {
     public sounds = new SoundConfig();
     public bombRumble = new RumbleConfig();
     public shipHitRumble = new RumbleConfig();
+    public coop = new CoopConfig();
 }

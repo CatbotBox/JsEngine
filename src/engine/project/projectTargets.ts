@@ -9,7 +9,15 @@ export interface ProjectTargetSettings {
     readonly pixelScale?: number;
 }
 
-export type ProjectTargets = Readonly<Partial<Record<ProjectTarget, ProjectTargetSettings>>>;
+export type ServerTarget = "server";
+
+export interface ServerTargetSettings {
+    readonly port?: number;
+}
+
+export type ProjectTargets = Readonly<Partial<Record<ProjectTarget, ProjectTargetSettings>>> & {
+    readonly server?: ServerTargetSettings;
+};
 
 export interface TargetRenderDefaults {
     readonly backend: RenderBackendKind;
@@ -20,6 +28,11 @@ export const TARGETS_MANIFEST_KEY = "targets";
 export const TARGET_BACKEND_KEY = "backend";
 export const TARGET_PIXEL_SCALE_KEY = "pixelScale";
 export const PROJECT_TARGETS: readonly ProjectTarget[] = ["web", "window", "terminal"];
+export const SERVER_TARGET: ServerTarget = "server";
+export const SERVER_PORT_KEY = "port";
+export const DEFAULT_GAME_SERVER_PORT = 7777;
+export const ANY_FREE_PORT = 0;
+export const MAX_PORT = 65535;
 export {PIXEL_SCALE_LIMITS};
 
 export const TARGET_RENDER_BACKENDS: Readonly<Record<ProjectTarget, readonly RenderBackendKind[]>> = {
@@ -36,6 +49,7 @@ export const TARGET_DEFAULT_BACKENDS: Readonly<Record<ProjectTarget, RenderBacke
 
 const CELLS_BACKEND: RenderBackendKind = "cells";
 const TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY];
+const SERVER_SETTING_KEYS: readonly string[] = [SERVER_PORT_KEY];
 const NO_SETTINGS: ProjectTargetSettings = {};
 
 type JsonFields = {readonly [key: string]: unknown};
@@ -52,6 +66,22 @@ export function isProjectTarget(value: unknown): value is ProjectTarget {
     return PROJECT_TARGETS.some(target => target === value);
 }
 
+function manifestTargetNames(): string[] {
+    return [...PROJECT_TARGETS, SERVER_TARGET];
+}
+
+export function isPort(value: unknown): value is number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= ANY_FREE_PORT && value <= MAX_PORT;
+}
+
+export function serverTargetOf(targets: ProjectTargets | undefined): ServerTargetSettings | undefined {
+    return targets?.server;
+}
+
+export function serverPortOf(settings: ServerTargetSettings): number {
+    return settings.port ?? DEFAULT_GAME_SERVER_PORT;
+}
+
 export function targetDrawsPixels(target: ProjectTarget): boolean {
     return TARGET_RENDER_BACKENDS[target].some(backend => backend !== CELLS_BACKEND);
 }
@@ -61,7 +91,8 @@ export function isPixelScale(value: unknown): value is number {
 }
 
 export function declaredTargets(targets: ProjectTargets | undefined): ProjectTarget[] {
-    return PROJECT_TARGETS.filter(target => targets === undefined || targets[target] !== undefined);
+    const namesRenderTargets = targets !== undefined && PROJECT_TARGETS.some(target => targets[target] !== undefined);
+    return PROJECT_TARGETS.filter(target => !namesRenderTargets || targets[target] !== undefined);
 }
 
 export function targetSettingsOf(targets: ProjectTargets | undefined, target: ProjectTarget): ProjectTargetSettings {
@@ -109,21 +140,40 @@ function targetSettingsProblems(target: ProjectTarget, value: unknown): {readonl
     };
 }
 
+function serverSettingsProblems(value: unknown): {readonly settings?: ServerTargetSettings, readonly problems: string[]} {
+    const label = `"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}"`;
+    if (!isJsonObject(value)) return {problems: [`${label} must be an object {"${SERVER_PORT_KEY}"?} ({} keeps the defaults), got ${JSON.stringify(value)}`]};
+    const problems = Object.keys(value)
+        .filter(key => !SERVER_SETTING_KEYS.includes(key))
+        .map(key => `"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}.${key}" is not a server setting; the settings are ${listed(SERVER_SETTING_KEYS)}`);
+    const port = value[SERVER_PORT_KEY];
+    if (port !== undefined && !isPort(port)) {
+        problems.push(`"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}.${SERVER_PORT_KEY}" must be a whole number from ${ANY_FREE_PORT} (any free port) to ${MAX_PORT}, got ${JSON.stringify(port)}`);
+    }
+    if (problems.length > 0) return {problems};
+    return {settings: port === undefined ? {} : {port: port as number}, problems};
+}
+
 export function targetsProblems(value: unknown): {readonly targets?: ProjectTargets, readonly problems: string[]} {
     if (value === undefined) return {problems: []};
-    const shape = `an object keyed by target (${listed(PROJECT_TARGETS)}), each holding that target's settings`;
+    const shape = `an object keyed by target (${listed(manifestTargetNames())}), each holding that target's settings`;
     if (!isJsonObject(value)) return {problems: [`"${TARGETS_MANIFEST_KEY}" must be ${shape} when present, got ${JSON.stringify(value)}`]};
     const keys = Object.keys(value);
-    if (keys.length === 0) return {problems: [`"${TARGETS_MANIFEST_KEY}" lists no target; name at least one of ${listed(PROJECT_TARGETS)}, or remove it to build for every target`]};
+    if (keys.length === 0) return {problems: [`"${TARGETS_MANIFEST_KEY}" lists no target; name at least one of ${listed(manifestTargetNames())}, or remove it to build for every render target`]};
     const problems = keys
-        .filter(key => !isProjectTarget(key))
-        .map(key => `"${TARGETS_MANIFEST_KEY}.${key}" is not a target; the targets are ${listed(PROJECT_TARGETS)}`);
-    const targets: Partial<Record<ProjectTarget, ProjectTargetSettings>> = {};
+        .filter(key => !manifestTargetNames().includes(key))
+        .map(key => `"${TARGETS_MANIFEST_KEY}.${key}" is not a target; the targets are ${listed(manifestTargetNames())}`);
+    const targets: Partial<Record<ProjectTarget, ProjectTargetSettings>> & {server?: ServerTargetSettings} = {};
     for (const target of PROJECT_TARGETS) {
         if (!(target in value)) continue;
         const checked = targetSettingsProblems(target, value[target]);
         problems.push(...checked.problems);
         if (checked.settings !== undefined) targets[target] = checked.settings;
+    }
+    if (SERVER_TARGET in value) {
+        const checked = serverSettingsProblems(value[SERVER_TARGET]);
+        problems.push(...checked.problems);
+        if (checked.settings !== undefined) targets.server = checked.settings;
     }
     return problems.length > 0 ? {problems} : {targets, problems};
 }

@@ -67,7 +67,9 @@ describe("mesh cache", () => {
         expect(meshCachePathFor("models/cube/cube.obj")).toBe(`${MESH_CACHE_FOLDER}/models/cube/cube.obj.meshcache`);
         expect(cacheOf("./models//cube/./cube.obj")).toBe("models/cube/cube.obj.meshcache");
         expect(cacheOf("models\\cube\\cube.obj")).toBe("models/cube/cube.obj.meshcache");
+        expect(cacheOf("models/../props/rock.obj")).toBe("props/rock.obj.meshcache");
         expect(cacheOf("../../shared/rock.obj")).toBe("@up-2/shared/rock.obj.meshcache");
+        expect(cacheOf("/../srv/rock.obj")).toBe("@root/srv/rock.obj.meshcache");
         expect(cacheOf("/srv/models/rock.obj")).toBe("@root/srv/models/rock.obj.meshcache");
         expect(cacheOf("C:\\models\\rock.obj")).toBe("@drive-C-root/models/rock.obj.meshcache");
         expect(cacheOf("C:rock.obj")).toBe("@drive-C/rock.obj.meshcache");
