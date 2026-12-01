@@ -69,6 +69,8 @@ import {
     PROJECT_SETTINGS_ACTION_HOOK,
     PROJECT_SETTINGS_TAB_HOOK,
     RECENT_PROJECT_HOOK,
+    SCHEMA_ACTION_HOOK,
+    SCHEMA_KEY_HOOK,
     SCENE_BOUNDS_HOOK,
     SCENE_CAMERA_HOOK,
     SCENE_FRAMES_HOOK,
@@ -84,7 +86,7 @@ import {
     SUBMENU_HOOK,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
-import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource, SettingsAction} from "../project/editorUiHooks";
+import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource, SchemaAction, SettingsAction} from "../project/editorUiHooks";
 import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {PROJECT_API_PREFIX, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
@@ -226,6 +228,7 @@ const COMMANDS = {
     closeProject: "file.closeProject",
     createEmpty: "entity.createEmpty",
     createDataAsset: "assets.createDataAsset",
+    createConfigAsset: "assets.createConfigAsset",
     createScript: "assets.createScript",
     openAsset: "assets.open",
     projectSettings: "file.projectSettings",
@@ -256,6 +259,13 @@ const CREATED_ASSETS: readonly {readonly command: string, readonly name: string,
 const CREATED_DATA_ASSET_NAME = "Smoke Data";
 const CREATED_DATA_ASSET_PATH = "Smoke Data.asset.json";
 const CREATED_SCRIPT_NAME = "SmokeSpin";
+const CONFIG_ASSET_TYPE = "SmokeConfig";
+const CONFIG_ASSET_PATH = "assets/smokeConfig.asset.json";
+const CONFIG_ASSET_KEY = "speed";
+const CONFIG_PATH_PROMPT_TITLE = `New ${CONFIG_ASSET_TYPE} config asset`;
+const GENERATED_CONFIG_FILE = "generated/config.ts";
+const GENERATED_CONFIG_DECLARATIONS: readonly string[] = [`export class ${CONFIG_ASSET_TYPE} extends Resource {`, `public ${CONFIG_ASSET_KEY}: number = 0;`];
+const ARIA_LABEL = "aria-label";
 const RECOVERY_ESCAPES = 3;
 const AUDIO_GALLERY_NAME = "Audio gallery";
 const SOUNDS_FOLDER = "sounds";
@@ -613,6 +623,38 @@ async function answerTextPrompt(ui: SmokeUi, text: string): Promise<void> {
     await ui.type(text);
     await ui.press(ENTER_CHORD);
     await ui.waitForNone(modal("text"), "the name prompt");
+}
+
+async function answerChainedTextPrompt(ui: SmokeUi, text: string, nextTitle: string): Promise<void> {
+    const input = `${modal("text")} ${hookSelector(MODAL_INPUT_HOOK)}`;
+    await ui.waitForVisible(modal("text"), "the first prompt");
+    await ui.waitForFocus(input, "the first prompt's field");
+    await ui.press(SELECT_ALL_CHORD);
+    await ui.type(text);
+    await ui.press(ENTER_CHORD);
+    await ui.waitForAttribute(modal("text"), ARIA_LABEL, nextTitle, "the next prompt");
+}
+
+async function answerSchemaKeyPrompt(ui: SmokeUi, key: string): Promise<void> {
+    const input = `${modal("schemaKey")} ${hookSelector(MODAL_INPUT_HOOK)}`;
+    await ui.waitForVisible(modal("schemaKey"), "the schema key dialog");
+    await ui.waitForFocus(input, "the schema key dialog's name field");
+    await ui.type(key);
+    await ui.press(ENTER_CHORD);
+    await ui.waitForNone(modal("schemaKey"), "the schema key dialog");
+}
+
+function schemaAction(action: SchemaAction, keyPath: string): string {
+    return `${dockPanel("assets")} ${hookSelector(SCHEMA_ACTION_HOOK, action)}${hookSelector(SCHEMA_KEY_HOOK, keyPath)}`;
+}
+
+async function fileHolds(host: SmokeHost, path: string, texts: readonly string[]): Promise<boolean> {
+    try {
+        const text = await host.readTextFile(path);
+        return texts.every(each => text.includes(each));
+    } catch {
+        return false;
+    }
 }
 
 async function createFromTemplate(ui: SmokeUi, template: TemplateCommand, rowsBefore: number): Promise<void> {
@@ -2416,6 +2458,31 @@ function projectFlows(): SmokeFlow[] {
             ui.expect(await ui.visibleCount(settingsResource(removed)) === 0, `${removed} is back after reopening the project`);
         },
     };
+    const configAssets: SmokeFlow = {
+        name: "configAssets",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder} = created();
+            await showDockTab(ui, "project");
+            await runFromMenu(ui, "assets", COMMANDS.createConfigAsset, [CREATE_SUBMENU]);
+            await answerChainedTextPrompt(ui, CONFIG_ASSET_TYPE, CONFIG_PATH_PROMPT_TITLE);
+            await answerTextPrompt(ui, CONFIG_ASSET_PATH);
+            await ui.waitForAttribute(dockTab("assets"), ARIA_SELECTED, TRUE_TEXT, "the data assets tab showing the new config asset");
+            await ui.waitForAttribute(`${dockPanel("assets")} ${hookSelector(DATA_ASSET_HOOK, CONFIG_ASSET_PATH)}`, ARIA_SELECTED, TRUE_TEXT, `${CONFIG_ASSET_PATH} in the Data Assets panel`);
+            const binding = JSON.stringify({type: CONFIG_ASSET_TYPE, path: CONFIG_ASSET_PATH});
+            const manifest = JSON.parse(await host.readTextFile(join(folder, PROJECT_MANIFEST_FILE))) as {readonly resources?: readonly object[]};
+            ui.expect((manifest.resources ?? []).some(each => JSON.stringify(each) === binding), `${PROJECT_MANIFEST_FILE} does not bind ${binding}`);
+            await ui.click(schemaAction("addKey", "schema"), "the schema's Add Key button");
+            await answerSchemaKeyPrompt(ui, CONFIG_ASSET_KEY);
+            await ui.waitForVisible(`${dockPanel("assets")} ${hookSelector(SCHEMA_KEY_HOOK, `schema.${CONFIG_ASSET_KEY}`)}`, `the ${CONFIG_ASSET_KEY} row in the Schema section`);
+            const asset = JSON.parse(await host.readTextFile(join(folder, CONFIG_ASSET_PATH))) as {readonly schema?: object, readonly fields?: object};
+            ui.expect(JSON.stringify([asset.schema, asset.fields]) === JSON.stringify([{[CONFIG_ASSET_KEY]: "number"}, {[CONFIG_ASSET_KEY]: 0}]), `${CONFIG_ASSET_PATH} holds ${JSON.stringify(asset)}`);
+            await ui.waitFor(`${GENERATED_CONFIG_FILE} to declare ${CONFIG_ASSET_TYPE}.${CONFIG_ASSET_KEY}`, () => fileHolds(host, join(folder, GENERATED_CONFIG_FILE), GENERATED_CONFIG_DECLARATIONS), PROJECT_OPEN_TIMEOUT_MS);
+            const valueField = `${dockPanel("assets")} ${hookSelector(DATA_ASSET_FIELDS_HOOK, CONFIG_ASSET_PATH)} ${ENABLED_NUMBER_FIELD}`;
+            await ui.waitForVisible(valueField, `the ${CONFIG_ASSET_TYPE}.${CONFIG_ASSET_KEY} value field once the rebuilt game registers ${CONFIG_ASSET_TYPE}`, PROJECT_OPEN_TIMEOUT_MS);
+        },
+    };
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -2434,7 +2501,7 @@ function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, settingsResources, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, settingsResources, configAssets, openProject];
 }
 
 export function editorSmokeFlows(): SmokeFlow[] {
