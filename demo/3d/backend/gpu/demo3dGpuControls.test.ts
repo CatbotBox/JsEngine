@@ -9,7 +9,6 @@ import {projectInputActionNames} from "../../generated/inputActions";
 
 const TUNED_STRENGTH = 0.4;
 const TUNED_EXPOSURE = 1.6;
-const STEPS_FOR_COMMANDS = 2;
 const NOT_REPEATED = false;
 
 function demoWorld(): World {
@@ -26,16 +25,12 @@ function demoWorld(): World {
     return world;
 }
 
-function step(world: World, times: number = 1): void {
-    for (let i = 0; i < times; i++) world.step();
-}
-
 function tap(world: World, key: Key): void {
     const input = world.resources.get(Input);
     input.enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
-    step(world, STEPS_FOR_COMMANDS);
+    world.step();
     input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
-    step(world);
+    world.step();
 }
 
 describe("Demo3dGpuControlsSystem shadow toggle", () => {
@@ -45,7 +40,7 @@ describe("Demo3dGpuControlsSystem shadow toggle", () => {
         world.resources.insert(new GpuMeshPassSettings());
         world.resources.insert(tuning);
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.U);
         expect(world.resources.tryGet(GpuShadowSettings)).toBe(undefined);
         expect(world.resources.tryGet(GpuMeshPassSettings)).not.toBe(undefined);
@@ -57,7 +52,7 @@ describe("Demo3dGpuControlsSystem shadow toggle", () => {
         const world = demoWorld();
         world.resources.insert(new GpuMeshPassSettings());
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.U);
         expect(world.resources.tryGet(GpuShadowSettings)?.mapSize).toBe(new GpuShadowSettings().mapSize);
     });
@@ -71,7 +66,7 @@ describe("Demo3dGpuControlsSystem post-processing toggle", () => {
         world.resources.insert(new GpuShadowSettings());
         world.resources.insert(tuning);
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.C);
         expect(world.resources.tryGet(GpuPostProcessSettings)).toBe(undefined);
         expect(world.resources.tryGet(GpuShadowSettings)).not.toBe(undefined);
@@ -84,7 +79,7 @@ describe("Demo3dGpuControlsSystem post-processing toggle", () => {
         const world = demoWorld();
         world.resources.insert(new GpuMeshPassSettings());
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.C);
         expect(world.resources.tryGet(GpuPostProcessSettings)?.bloomMipLevels).toBe(new GpuPostProcessSettings().bloomMipLevels);
         expect(world.resources.tryGet(GpuShadowSettings)).toBe(undefined);

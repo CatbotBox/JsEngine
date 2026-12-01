@@ -305,7 +305,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/core/entityManager.ts": "one class with the full entity and component CRUD API, about 20 methods",
     "src/engine/core/entityQuery.ts": "one query class: archetype matching, caching, occupancy watchers and counts",
     "src/engine/core/entityQueryStream.ts": "one class iterating query rows and column spans with read/write plans",
-    "src/engine/core/frameLoopSettings.ts": "frame loop settings component plus timing resolution logic and its resolver class",
+    "src/engine/core/frameLoopSettings.ts": "frame loop settings resource plus timing resolution logic and its resolver class",
     "src/engine/core/frameRunner.ts": "one class running the fixed-tick frame loop with retiming",
     "src/engine/core/ownership.ts": "entity handle allocation plus about 10 small owner, row, name accessors over shared tables",
     "src/engine/core/rootSystemGroup.ts": "one class splitting root updates into simulation and presentation phases",
