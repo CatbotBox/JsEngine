@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
-import {ScreenBuffer} from "../cellGrid";
+import {ScreenBuffer} from "../screenBuffer";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {CellRenderSettings} from "../cellRenderSettings";
 import {BlittableSpriteImage, SpriteCellRasterizer, SpriteCellRasterizerConfig} from "./spriteCellRasterizer";

@@ -7,7 +7,7 @@ import {PROJECT_MANIFEST_FILE} from "../engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../engine/scene/sceneDocument";
 import {scriptTemplate} from "../editor/page/projectTemplates";
 import {createProjectFiles} from "../editor/project/projectTemplate";
-import {engineImportError} from "./build/editorBuild";
+import {engineImportError} from "./build/engineImportCheck";
 import {linkEnginePackages} from "./enginePackageLinks";
 import {ALL_CATALOG_SCHEMAS} from "./generate/engineCatalog";
 import type {GeneratedSource} from "./generate/generatedHeader";
