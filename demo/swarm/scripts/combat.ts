@@ -7,13 +7,12 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {asFloat32Array, FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
-import {Bullet, Enemy, Ship, ShipCommand, Spark} from "./components";
+import {Bullet, Enemy, HIDDEN_OPACITY, Ship, ShipCommand, Spark} from "./components";
 import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {HIDDEN_OPACITY, simulationStepMs} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
-import {isServerHost, presentsEffects} from "./session";
+import {isServerHost, presentsEffects, simulationStepMs} from "./session";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 

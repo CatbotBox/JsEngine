@@ -23,23 +23,19 @@ import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {Bullet, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
+import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {
-    HIDDEN_OPACITY,
-    NO_EXTENT,
-    simulationStepMs,
-    SwarmArena,
-    VISIBLE_OPACITY,
-} from "./simulation";
+import {SwarmArena} from "./arena";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {ShipConfig, WeaponConfig} from "./config";
-import {isNetworked, presentsPredictedEffects, snappedTo} from "./session";
+import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo} from "./session";
 import {playShootSound} from "./sounds";
 
 const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
+const VISIBLE_OPACITY = 1;
+const NO_EXTENT = 0;
 const NO_AIM = 0;
 const NEXT_PRESS = 1;
 const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwner}};

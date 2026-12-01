@@ -6,19 +6,16 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Enemy, Ship} from "./components";
 import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {
-    ENEMY_PREFAB_FIELD,
-    fullExtentOf,
-    POSITION_STRIDE,
-    POSITION_X,
-    POSITION_Y,
-    simulationStepMs,
-    SwarmArena,
-} from "./simulation";
+import {fullExtentOf, SwarmArena} from "./arena";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
-import {presentsEffects} from "./session";
+import {presentsEffects, simulationStepMs} from "./session";
 import {playWaveStartSound} from "./sounds";
+
+const POSITION_STRIDE = LocalPosition.f32Width;
+const POSITION_X = 0;
+const POSITION_Y = 1;
+const ENEMY_PREFAB_FIELD = "SwarmConfig.waves.enemies[].prefab";
 
 const UNSCALED = 1;
 const SHIP_COORDINATES = 2;
