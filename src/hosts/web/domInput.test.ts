@@ -4,8 +4,8 @@ import {PointerButton} from "../../engine/input/pointerButton";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent, KeyDownEvent, Modifiers} from "../../engine/input/inputEvent";
 import {installDomInput} from "./domInput";
+import type {CellArea} from "./cellArea";
 import type {
-    CellArea,
     DomClipboardEvent,
     DomCompositionEvent,
     DomDataTransfer,
@@ -14,7 +14,7 @@ import type {
     DomListenerOptions,
     DomPointerEvent,
     DomWheelEvent,
-} from "./domInput";
+} from "./domInputEvents";
 
 const AREA: CellArea = {left: 10, top: 20, width: 800, height: 400, columns: 80, rows: 20};
 const POINTER_ID = 7;

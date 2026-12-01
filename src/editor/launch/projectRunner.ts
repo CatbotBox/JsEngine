@@ -7,7 +7,7 @@ import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
 import type {EditorEvent} from "../editorProtocol";
 import type {ClientViewSlot, EditorNoticeLevel, EditorProject, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorSession";
 import {installDomInput} from "../../hosts/web/domInput";
-import type {CellArea} from "../../hosts/web/domInput";
+import type {CellArea} from "../../hosts/web/cellArea";
 import {DEFAULT_NETWORK_PLAY_SETTINGS, sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";

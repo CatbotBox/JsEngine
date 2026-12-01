@@ -3,7 +3,8 @@ import {ScreenBuffer} from "../../../backends/cells/cellGrid";
 import type {CellBackgroundStyle} from "../../../backends/cells/cellFrame";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {TextColor} from "../../../engine/rendering/textColor";
-import {AnsiCellEncoder, glyphText} from "./ansiCellEncoder";
+import {AnsiCellEncoder} from "./ansiCellEncoder";
+import {glyphText} from "./glyphText";
 
 const WIDTH = 4, HEIGHT = 1;
 const FG = (c: number) => `\x1b[38;2;${(c >> 16) & 255};${(c >> 8) & 255};${c & 255}m`;

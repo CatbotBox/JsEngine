@@ -6,7 +6,8 @@ import type {PageHostContext} from "./pageHostFeature";
 import {audioRecord, capturedConsole, FakeAudioContext} from "../../engine/testing/webAudioFakes";
 import {createWebAudioPageFeature} from "./webAudioPageFeature";
 import {connectWorldWorker} from "./worldWorkerPage";
-import type {CellWorldDisplay, PageTransferable, WorldWorker, WorldWorkerPage} from "./worldWorkerPage";
+import type {PageTransferable, WorldWorker, WorldWorkerPage} from "./worldWorkerPage";
+import type {CellWorldDisplay} from "./worldDisplay";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 import type {CellSurfaceSize, HostCommandsMessage, PageToWorldMessage} from "./worldWorkerProtocol";
 
