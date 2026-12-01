@@ -3,7 +3,7 @@ import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import type {PageHostContext} from "../../hosts/web/pageHostFeature";
 import type {WebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import type {HostCommandsMessage} from "../../hosts/web/worldWorkerProtocol";
-import {isEditorEventMessage} from "../editorProtocol";
+import {isEditorEventMessage} from "../editorProtocolGuards";
 import type {EditorEvent} from "../editorProtocol";
 import type {EditorSessionAudio} from "../page/editorSession";
 import {AUDIO_COUNTS_HOOK} from "../project/editorUiHooks";

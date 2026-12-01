@@ -33,23 +33,25 @@ import type {PrefabOverridesResult} from "../editorProtocol";
 import {parentOf, requireSceneEntity} from "./entityInspection";
 import {destroyWithDescendants, renameEntity, setEntityEnabled} from "./entityEditing";
 import {
-    componentOverridePath,
     diffPrefabOverrides,
-    documentTree,
     ENTITY_ENABLED_PROPERTY,
     ENTITY_NAME_PROPERTY,
+    isComparedComponent,
+    PREFAB_INSTANCE_COMPONENT_NAME,
+    ROOT_DEFAULT_OVERRIDE_TYPES,
+} from "./prefabOverrides";
+import {
+    componentOverridePath,
+    documentTree,
     entityPathsOf,
     entityPropertyPath,
     fieldOverridePath,
     childEntityPath,
-    isComparedComponent,
-    PREFAB_INSTANCE_COMPONENT_NAME,
-    ROOT_DEFAULT_OVERRIDE_TYPES,
     ROOT_ENTITY_PATH,
     subtreeDocument,
     subtreeRecordIndices,
-} from "./prefabOverrides";
-import type {DocumentTree} from "./prefabOverrides";
+} from "./prefabDocumentTree";
+import type {DocumentTree} from "./prefabDocumentTree";
 import {childrenComponent} from "./hierarchyEditing";
 
 const SKIPPED_UNKNOWN_TYPES = "skip";

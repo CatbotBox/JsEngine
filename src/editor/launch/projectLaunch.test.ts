@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
-import {entityRemapOf, reloadNotices} from "./projectRunner";
+import {entityRemapOf, reloadNotices} from "./reloadNotices";
 import {forgetRecentProject, MAX_RECENT_PROJECTS, readRecentProjects, RECENT_PROJECTS_KEY, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage} from "./recentProjects";
-import {WorkerEditorEvents} from "./projectWorkerSession";
+import {WorkerEditorEvents} from "./workerEditorEvents";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorEvent} from "../editorProtocol";
 
