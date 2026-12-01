@@ -13,21 +13,16 @@ import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
 import type {GpuMeshCache} from "./gpuMeshCache";
 import {BASE_LOD_LEVEL, CULLED, GpuRowLevels, NO_ROW_LEVEL_OFFSET, visitMeshRuns} from "./gpuMeshRuns";
 import type {BoundedMeshSpan, MeshRunVisitor, MeshSpan, MeshSpanSource} from "./gpuMeshRuns";
-import {BASIS_FLOATS, GpuShadowFit, largestAxisScaleOf, writeLightBasis} from "./gpuShadowFit";
+import {BASIS_FLOATS, writeLightBasis} from "./gpuLightBasis";
+import {largestAxisScaleOf} from "./gpuMatrixMath";
+import {GpuShadowFit} from "./gpuShadowFit";
 import type {GpuShadowView} from "./gpuShadowFit";
-import {GpuShadowCube, GpuShadowFrustum} from "./gpuShadowFrustum";
+import {GpuShadowFrustum} from "./gpuShadowFrustum";
 import type {ShadowCasterView} from "./gpuShadowFrustum";
+import {GpuShadowCube} from "./gpuShadowCube";
 import {GpuShadowMapArray} from "./gpuShadowMapArray";
-import {
-    GpuShadowPacking,
-    packCubeShadowMap,
-    packDirectionalShadowMap,
-    packPerspectiveShadowMap,
-    packShadowsOff,
-    SHADOW_PROJECTION_CUBE,
-    SHADOW_PROJECTION_ORTHOGRAPHIC,
-    SHADOW_PROJECTION_PERSPECTIVE,
-} from "./gpuShadowPacking";
+import {GpuShadowPacking, SHADOW_PROJECTION_CUBE, SHADOW_PROJECTION_ORTHOGRAPHIC, SHADOW_PROJECTION_PERSPECTIVE} from "./gpuShadowPacking";
+import {packCubeShadowMap, packDirectionalShadowMap, packPerspectiveShadowMap, packShadowsOff} from "./gpuShadowMapPacking";
 import {
     CUBE_FACES,
     NO_SHADOW_MAP,
@@ -39,7 +34,8 @@ import {
     spotShadowMapSizeOf,
 } from "./gpuShadowSettings";
 import type {GpuShadowSettings} from "./gpuShadowSettings";
-import {GpuShadowSelection, shadowEmitterRadiusOf, shadowReachOf, usesCubeShadow} from "./gpuShadowSelection";
+import {GpuShadowSelection} from "./gpuShadowSelection";
+import {shadowEmitterRadiusOf, shadowReachOf, usesCubeShadow} from "./gpuLightShadowTraits";
 import {GpuShadowPipelineCache, SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
 import {INSTANCE_VERTEX_BUFFER_SLOT, MESH_VERTEX_BUFFER_SLOT, SHADOW_PCF_REACH_TAPS} from "./shaders/basicLitShader";
 import {
