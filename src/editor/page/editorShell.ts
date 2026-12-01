@@ -7,6 +7,7 @@ import {CommandRegistry, keyChordOf} from "./commandRegistry";
 import type {RegisteredCommand} from "./commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
+import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
 import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
@@ -24,6 +25,7 @@ import type {ClientViewSlot, EditorNoticeLevel, EditorSession, EditorShell, Enti
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "./editorWorkspace";
+import {LocalEditorStorage} from "./localEditorStorage";
 import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "./gameViewAspect";
 import {isLayoutMaximized} from "./gameViewOptions";
 import {GameCameraNotice} from "./gameCameraNotice";
@@ -340,8 +342,10 @@ class EditorShellImplementation implements EditorShell {
             await this.replaceSession(session, new Map(this.mounted.workspace.entities.map(summary => [summary.entity, summary.entity])));
             return;
         }
-        const workspace = new EditorWorkspace(session, this.document);
-        workspace.setDialogDocument(() => this.activeDocument());
+        const workspace = new EditorWorkspace(session, {
+            storage: new LocalEditorStorage(this.document.defaultView),
+            prompts: new DialogPrompts(() => this.activeDocument()),
+        });
         const rotations = new RotationEulerCache();
         new EditorStatusView(this.layout.menuStatus, workspace);
         new SceneTabsView(this.layout.sceneTabs, this.layout.prefabBreadcrumb, workspace, this.editorCommands);
@@ -534,6 +538,7 @@ class EditorShellImplementation implements EditorShell {
         const {stage, viewport, overlay} = state.parts;
         state.controller = new SceneView(stage, viewport, overlay, workspace, {
             view,
+            pageDocument: this.document,
             activated: () => this.activateSceneView(view),
             isFocusTarget: () => this.focusedSceneView().view === view,
         });

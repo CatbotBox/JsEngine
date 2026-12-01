@@ -181,6 +181,7 @@ export {decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValu
 export {assignFieldValue} from "./fieldAssignment";
 export type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 export {
+    COMPONENTS_MOVED_TO_RESOURCES,
     FIRST_SCENE_ENTITY_ID,
     SCENE_DOCUMENT_FORMAT,
     SCENE_DOCUMENT_MIGRATIONS,
