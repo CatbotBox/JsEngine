@@ -264,7 +264,7 @@ function renderPanel(border: UiBorderStyle = "single", scale: number = 1, corner
 function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): PixelFrame {
     return render((em, world) => {
         world.resources.insert(new HostGlyphSource(new SolidGlyphSource()));
-        em.createEntity("display", [Object.assign(new UiDisplaySettings(), {scale: displayScale, glyphSource: UI_GLYPH_SOURCES.host})]);
+        world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: displayScale, glyphSource: UI_GLYPH_SOURCES.host}));
         em.createEntity("fps", [text(LABEL, TextColor.RED), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
     }).frame;
 }
@@ -385,8 +385,8 @@ describe("UiPixelPassSystem", () => {
 
     test("a changed pixelsPerScreenUnitX snaps the roots again before the next layout", () => {
         const settings = new PixelRenderSettings();
-        const {world} = render(em => {
-            em.createEntity("settings", [settings]);
+        const {world} = render((em, renderWorld) => {
+            renderWorld.resources.insert(settings);
             em.createEntity("root", [uiScale(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
         });
         expect(world.resources.get(UiDrawList).rootScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);
@@ -497,7 +497,7 @@ describe("UiPixelPassSystem", () => {
         const settings = glyphSource === undefined ? undefined : Object.assign(new UiDisplaySettings(), {glyphSource});
         const rendered = render((em, world) => {
             if (withHostGlyphs) world.resources.insert(new HostGlyphSource(host));
-            if (settings !== undefined) em.createEntity("displaySettings", [settings]);
+            if (settings !== undefined) world.resources.insert(settings);
             em.createEntity("root", [uiScale(scale), text("A", TextColor.RED)]);
         });
         return {rendered, host, settings};
@@ -796,7 +796,7 @@ describe("UiPixelPassSystem tree views", () => {
             world.resources.insert(new HostGlyphSource(host));
             world.resources.getOrCreate(UiTreeSources).add(new NestedTreeSource());
             world.resources.insert(Object.assign(new UiTreeTheme(), {disclosureColor: TextColor.MAGENTA}));
-            em.createEntity("displaySettings", [Object.assign(new UiDisplaySettings(), {glyphSource: UI_GLYPH_SOURCES.host})]);
+            world.resources.insert(Object.assign(new UiDisplaySettings(), {glyphSource: UI_GLYPH_SOURCES.host}));
             const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
             const view = em.createEntity("tree", [uiScale(1), new UiTreeView(), Object.assign(new UiList(), {rowForeground: TextColor.YELLOW}), size]);
             for (let step = 0; step < SETTLE_STEPS; step++) world.step();

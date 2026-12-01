@@ -13,7 +13,6 @@ const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
 
 export class Demo3dRenderControlsSystem extends System {
-    private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: ProjectInputActions;
 
     override priority(): number {
@@ -42,7 +41,8 @@ export class Demo3dRenderControlsSystem extends System {
     }
 
     private changeMeshSettings(change: (settings: MeshRenderSettings) => void): void {
-        this._meshSettings.stream({write: {settings: MeshRenderSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(MeshRenderSettings);
+        if (settings !== undefined) change(settings);
     }
 
     private changeLodBias(levels: number): void {

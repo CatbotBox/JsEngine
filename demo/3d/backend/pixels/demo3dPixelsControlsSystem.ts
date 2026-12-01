@@ -1,4 +1,4 @@
-import {INCLUDING_DISABLED, System} from "@jsengine/engine/core";
+import {System} from "@jsengine/engine/core";
 import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
@@ -7,7 +7,6 @@ import {Demo3dConfig} from "../../scripts/config";
 const PIXELS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dPixelsControlsSystem extends System {
-    private _settings = this.createEntityQuery([MeshPixelPassSettings]);
     private _supersamplePresets!: SupersamplePresetKeys;
 
     override priority(): number {
@@ -23,9 +22,9 @@ export class Demo3dPixelsControlsSystem extends System {
     onUpdate(): void {
         const preset = this._supersamplePresets.pressedPreset();
         if (preset === undefined) return;
-        this._settings.stream({write: {settings: MeshPixelPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
-            settings.supersampleX = preset.x;
-            settings.supersampleY = preset.y;
-        });
+        const settings = this.world.resources.tryGet(MeshPixelPassSettings);
+        if (settings === undefined) return;
+        settings.supersampleX = preset.x;
+        settings.supersampleY = preset.y;
     }
 }

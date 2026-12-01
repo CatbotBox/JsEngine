@@ -91,10 +91,8 @@ export class GpuMeshPassSystem extends System {
     private readonly _drawn = new GpuDrawCounts();
 
     private _settingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
-    private _meshSettingsQuery = this.createEntityQuery([MeshRenderSettings]);
     private _shadowSettingsQuery = this.createEntityQuery([GpuShadowSettings]);
     private _postProcessSettingsQuery = this.createEntityQuery([GpuPostProcessSettings]);
-    private _renderSettingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld]);
     private _unboundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _boundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -186,7 +184,7 @@ export class GpuMeshPassSystem extends System {
         if (framebuffer === undefined || framebuffer.widthPx === 0 || framebuffer.heightPx === 0) return;
         if (!this.readSingleCamera()) return;
         const settings = this._settingsQuery.tryGetSingleton({settings: GpuMeshPassSettings})?.settings ?? this._defaultSettings;
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: MeshRenderSettings})?.settings ?? this._defaultMeshSettings;
+        const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         this._settings = settings;
         this._meshSettings = meshSettings;
         const sampleCount: GpuSampleCount = settings.sampleCount > SINGLE_SAMPLE_COUNT ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;
@@ -216,7 +214,7 @@ export class GpuMeshPassSystem extends System {
         this.uploadLights(device);
         const frameBindGroup = this.frameBindGroup(device);
 
-        const background = backgroundColorOf(this._renderSettingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
         const library = this.world.resources.getOrCreate(GpuShaderLibrary);
         const frame = this.presentedFrame();
         const postProcess = this._postProcessSettingsQuery.tryGetSingleton({settings: GpuPostProcessSettings})?.settings;

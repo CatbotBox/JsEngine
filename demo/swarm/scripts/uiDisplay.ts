@@ -4,8 +4,6 @@ import {SwarmConfig} from "./config";
 import {UI_DISPLAY_PRIORITY} from "./frameOrder";
 
 export class SwarmUiDisplaySystem extends System {
-    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
-
     override priority(): number {
         return UI_DISPLAY_PRIORITY;
     }
@@ -17,9 +15,8 @@ export class SwarmUiDisplaySystem extends System {
     onUpdate(): void {
         const config = this.world.resources.get(SwarmConfig);
         const glyphSource = config.glyphSource;
-        const row = this._displaySettings.tryGetSingleton({settings: UiDisplaySettings}, {includeEntity: true});
-        if (row === undefined || (row.settings.scale === config.uiScale && row.settings.glyphSource === glyphSource)) return;
-        const settings = this.world.entityManager.getComponent<UiDisplaySettings>(row.entity, UiDisplaySettings)!;
+        const settings = this.world.resources.tryGet(UiDisplaySettings);
+        if (settings === undefined || (settings.scale === config.uiScale && settings.glyphSource === glyphSource)) return;
         settings.scale = config.uiScale;
         settings.glyphSource = glyphSource;
     }
