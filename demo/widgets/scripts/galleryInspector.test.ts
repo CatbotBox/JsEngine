@@ -23,7 +23,7 @@ import {
     UiVectorFieldState,
 } from "@jsengine/engine/ui";
 import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
-import {galleryDockLayout, INSPECTOR_PANEL} from "./galleryDock";
+import {galleryDockLayout, INSPECTOR_PANEL} from "./galleryDockLayout";
 import {galleryColorStatus, galleryInspectorStatus, galleryVectorText, GalleryInspectorSystem} from "./galleryInspector";
 import {projectInputActionNames} from "../generated/inputActions";
 

@@ -5370,7 +5370,7 @@ demo/swarm web gpu worker: 577 modules, 681200 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 492 modules, 546464 bytes minified
+demo/widgets terminal cells main: 498 modules, 546484 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5379,12 +5379,18 @@ demo/widgets terminal cells main: 492 modules, 546464 bytes minified
   demo/widgets/generated/systems.cells.ts
   demo/widgets/generated/systems.ts
   demo/widgets/scripts/components.ts
-  demo/widgets/scripts/gallery.ts
   demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryControl.ts
   demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryDockLayout.ts
   demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenuBar.ts
   demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryNodeMenu.ts
+  demo/widgets/scripts/galleryRowLabels.ts
+  demo/widgets/scripts/galleryStatus.ts
   demo/widgets/scripts/galleryTree.ts
+  demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -5893,7 +5899,7 @@ demo/widgets web cells page: 23 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 480 modules, 537825 bytes minified
+demo/widgets web cells worker: 486 modules, 537849 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -5902,12 +5908,18 @@ demo/widgets web cells worker: 480 modules, 537825 bytes minified
   demo/widgets/generated/systems.cells.ts
   demo/widgets/generated/systems.ts
   demo/widgets/scripts/components.ts
-  demo/widgets/scripts/gallery.ts
   demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryControl.ts
   demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryDockLayout.ts
   demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenuBar.ts
   demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryNodeMenu.ts
+  demo/widgets/scripts/galleryRowLabels.ts
+  demo/widgets/scripts/galleryStatus.ts
   demo/widgets/scripts/galleryTree.ts
+  demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -6397,7 +6409,7 @@ demo/widgets web pixels page: 22 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 483 modules, 538000 bytes minified
+demo/widgets web pixels worker: 489 modules, 538024 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6406,12 +6418,18 @@ demo/widgets web pixels worker: 483 modules, 538000 bytes minified
   demo/widgets/generated/systems.pixels.ts
   demo/widgets/generated/systems.ts
   demo/widgets/scripts/components.ts
-  demo/widgets/scripts/gallery.ts
   demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryControl.ts
   demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryDockLayout.ts
   demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenuBar.ts
   demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryNodeMenu.ts
+  demo/widgets/scripts/galleryRowLabels.ts
+  demo/widgets/scripts/galleryStatus.ts
   demo/widgets/scripts/galleryTree.ts
+  demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -6903,7 +6921,7 @@ demo/widgets web gpu page: 21 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 513 modules, 589181 bytes minified
+demo/widgets web gpu worker: 519 modules, 589205 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -6912,12 +6930,18 @@ demo/widgets web gpu worker: 513 modules, 589181 bytes minified
   demo/widgets/generated/systems.gpu.ts
   demo/widgets/generated/systems.ts
   demo/widgets/scripts/components.ts
-  demo/widgets/scripts/gallery.ts
   demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryControl.ts
   demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryDockLayout.ts
   demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryMenuBar.ts
   demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryNodeMenu.ts
+  demo/widgets/scripts/galleryRowLabels.ts
+  demo/widgets/scripts/galleryStatus.ts
   demo/widgets/scripts/galleryTree.ts
+  demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
