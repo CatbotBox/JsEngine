@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {Component} from "../core";
 import {ComponentType} from "../core/componentType";
-import {inputMapOf} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
 import {Key} from "../input/key";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";

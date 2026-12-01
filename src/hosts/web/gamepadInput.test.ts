@@ -1,13 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {capturedConsole} from "../../engine/testing/webAudioFakes";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {HostCommands} from "../../engine/hostCommands/hostCommands";
-import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
 import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
 import {GamepadSettings} from "../../engine/input/gamepadSettings";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent} from "../../engine/input/inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "../../engine/input/inputEvent";
+import {isInputEvent} from "../../engine/input/inputEventValidation";
 import type {GamepadConnectedEvent, InputEvent} from "../../engine/input/inputEvent";
 import type {DomListenerOptions} from "./domInputEvents";
 import {CHROMIUM_MAX_RUMBLE_DURATION_MS, DUAL_RUMBLE_EFFECT} from "./gamepadCommandPlayer";

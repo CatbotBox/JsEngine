@@ -4,18 +4,12 @@ import type {Entity, World} from "../core";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, FIRST_SCENE_ENTITY_ID} from "../scene/sceneDocument";
 import {deserializeInto} from "../scene/sceneDeserialization";
 import {LocalPosition} from "../translation/localPosition";
-import {
-    Beacon,
-    consoleMessagesDuring,
-    DRONE_PREFAB_PATH,
-    networkIdsIn,
-    PREFAB_BEACON_LEVEL,
-    ReplicationRig,
-    replicationRegistry,
-    ROCK_PREFAB_PATH,
-    spawnPrefab,
-} from "../testing/replicationRig";
-import {ghostMoverOf, joinedProbe, NO_STEP, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
+import {networkIdsIn, ReplicationRig, spawnPrefab} from "../testing/replicationRig";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {Beacon, PREFAB_BEACON_LEVEL, replicationRegistry} from "../testing/replicationComponents";
+import {DRONE_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
+import {joinedProbe, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
+import {ghostMoverOf, NO_STEP} from "../testing/ghostMover";
 import {GhostSendSystem} from "./ghostSendSystem";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";

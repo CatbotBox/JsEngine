@@ -1,4 +1,4 @@
-import {isInputEvent} from "../../engine/input/inputEvent";
+import {isInputEvent} from "../../engine/input/inputEventValidation";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {isCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";

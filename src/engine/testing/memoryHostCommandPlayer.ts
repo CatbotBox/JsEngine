@@ -1,5 +1,5 @@
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
-import type {HostCommandBatch, HostCommandPlayer} from "../hostCommands/hostCommands";
+import type {HostCommandBatch, HostCommandPlayer} from "../hostCommands/hostCommandBatch";
 
 export interface PlayedHostCommand {
     readonly channel: string;

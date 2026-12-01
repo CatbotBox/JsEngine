@@ -1,6 +1,4 @@
-import {createSystems, NetworkRoles, System} from "../core";
 import {NO_NETWORK_CONNECTION_ID} from "../network/networkConnection";
-import {NetworkId} from "../network/networkId";
 import {NetworkLink, NetworkLinkState} from "../network/networkLink";
 import {inputCommandLayoutOf} from "../network/inputCommandLayout";
 import {NetworkMessageCodec} from "../network/networkMessageCodec";
@@ -10,8 +8,7 @@ import {replicationLayoutOf} from "../network/replicationLayout";
 import type {ReplicationLayout} from "../network/replicationLayout";
 import {ServerGhosts} from "../network/serverGhosts";
 import {SnapshotReader} from "../network/snapshotCodec";
-import {LocalPosition} from "../translation/localPosition";
-import {replicationRegistry} from "./replicationRig";
+import {replicationRegistry} from "./replicationComponents";
 import type {ReplicationRig} from "./replicationRig";
 
 export type GhostValues = Readonly<Record<string, number[]>>;
@@ -36,8 +33,6 @@ interface ProbeGhost {
     readonly carried: Uint8Array;
     readonly wire: Float64Array;
 }
-
-export const NO_STEP = 0;
 
 const PROBE_JOIN_TICKS = 20;
 const CARRIED = 1;
@@ -168,29 +163,6 @@ export class SnapshotProbe {
     }
 }
 
-export class GhostMover extends System {
-    public stepXUnits = NO_STEP;
-    public writesLeft = 0;
-    private readonly drones = this.createEntityQuery([NetworkId, LocalPosition]);
-
-    public override networkRoles(): NetworkRoles {
-        return NetworkRoles.Server;
-    }
-
-    public onUpdate(): void {
-        if (this.writesLeft === 0) return;
-        this.writesLeft--;
-        const step = this.stepXUnits;
-        this.drones.stream({write: {position: LocalPosition}}).consume(({position}) => {
-            position.x += step;
-        });
-    }
-}
-
-export function ghostMoverOf(rig: ReplicationRig): GhostMover {
-    createSystems(rig.server.world, [GhostMover], NetworkRoles.Server);
-    return rig.server.world.getOrCreateSystem(GhostMover);
-}
 
 export function probeLayout(): ReplicationLayout {
     return replicationLayoutOf(replicationRegistry());

@@ -1,5 +1,5 @@
 import type {System, SystemCtor, World} from "../../src/engine/core";
-import type {ProjectHost, StartedGame, StartProject} from "../../src/engine/project/startGame";
+import type {ProjectHost, StartedGame, StartProject} from "../../src/engine/project/startGameTypes";
 import type {RenderPassCtor} from "../../src/engine/rendering/renderPasses";
 import type {SchemaEntry} from "../../src/engine/scene/schemaEntries";
 import {installCellsBackend} from "../../src/backends/cells/cellsBackend";
