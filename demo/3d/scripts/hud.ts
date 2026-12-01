@@ -1,50 +1,23 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
 import {MeshRenderStats, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
-import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatCompact, formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
+import {BYTES_PER_KB, BYTES_PER_MB} from "@jsengine/engine/math";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
 import type {Demo3dHudConfig, RenderPacingPreset} from "./config";
-import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const HUD_PRIORITY = 20;
 const FIRST_MODEL = 0;
-const BYTES_PER_KB = 1024;
-const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB;
-const COMPACT_DIGITS = 3;
-const UNIT_STEP = 1000;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
-const COMPACT_UNITS: readonly (readonly [value: number, suffix: string])[] = [
-    [1e12, "T"],
-    [1e9, "B"],
-    [1e6, "M"],
-    [1e3, "k"],
-];
-
-function formatCompact(num: number): string {
-    const abs = Math.abs(num);
-    const sign = num < 0 ? "-" : "";
-    for (let i = 0; i < COMPACT_UNITS.length; i++) {
-        const [value, suffix] = COMPACT_UNITS[i];
-        if (abs < value) continue;
-        const scaled = Number((abs / value).toPrecision(COMPACT_DIGITS));
-        if (scaled >= UNIT_STEP && i > 0) {
-            const [nextValue, nextSuffix] = COMPACT_UNITS[i - 1];
-            return `${sign}${Number((abs / nextValue).toPrecision(COMPACT_DIGITS))}${nextSuffix}`;
-        }
-        return `${sign}${scaled}${suffix}`;
-    }
-    return `${sign}${abs}`;
-}
-
 function renderPacingOf(config: Demo3dConfig, session: Demo3dSession): RenderPacingPreset | undefined {
     return config.renderPacing[session.renderPacingIndex];
 }

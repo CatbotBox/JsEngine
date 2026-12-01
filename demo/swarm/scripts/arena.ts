@@ -1,9 +1,9 @@
 import {System} from "@jsengine/engine/core";
 import {Camera, ScreenSize, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
-import {Vec} from "@jsengine/engine/math";
+import {HALF, Vec} from "@jsengine/engine/math";
 import {ARENA_PRIORITY} from "./frameOrder";
-import {HALF, SwarmArena} from "./simulation";
+import {SwarmArena} from "./simulation";
 import {SwarmConfig} from "./config";
 import {isNetworked} from "./session";
 

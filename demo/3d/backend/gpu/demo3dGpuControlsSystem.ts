@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, EntityCommandBufferSystem, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
@@ -16,7 +16,6 @@ import {Demo3dConfig} from "../../scripts/config";
 import type {SupersamplePreset} from "../../scripts/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
-import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 

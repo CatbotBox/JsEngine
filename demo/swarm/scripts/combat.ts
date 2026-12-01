@@ -1,23 +1,22 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
-import {PrefabSpawner} from "@jsengine/engine/scene";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
-import {asFloat32Array} from "@jsengine/engine/math";
+import {asFloat32Array, FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
 import {Bullet, Enemy, Ship, ShipCommand, Spark} from "./components";
 import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab, simulationStepMs} from "./simulation";
-import {MS_PER_SECOND, SwarmConfig} from "./config";
+import {HIDDEN_OPACITY, simulationStepMs} from "./simulation";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
 import {isServerHost, presentsEffects} from "./session";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 
-const FULL_TURN_RAD = 2 * Math.PI;
 const DEFEATED_HIT_POINTS = 0;
 const SHIP_PLANE_Z = 0;
 const EXPIRY_MARGIN_TICKS = 1;
@@ -26,8 +25,8 @@ const BOMB_ROWS = {write: {ship: Ship, command: ShipCommand}};
 const CONTACT_ROWS = {read: {collider: SphereCollider}, write: {ship: Ship}};
 
 export function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkConfig, x: number, y: number, count: number, reachUnits: number): void {
-    const random = randomOf(world), spawner = world.resources.get(PrefabSpawner);
-    const prefab = requirePrefab(sparks.prefab, "sparks.prefab");
+    const random = seededRandomOf(world, world.resources.get(SwarmConfig).randomSeed), spawner = world.resources.get(PrefabSpawner);
+    const prefab = requirePrefab(sparks.prefab, "SwarmConfig.sparks.prefab", SWARM_CONFIG_FILE);
     const tints = sparks.tints;
     for (let i = 0; i < count; i++) {
         const angle = random.next() * FULL_TURN_RAD;
@@ -48,14 +47,14 @@ export function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: S
 }
 
 export function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
-    const prefab = requirePrefab(world.resources.get(SwarmConfig).bomb.shockwave, "bomb.shockwave");
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).bomb.shockwave, "SwarmConfig.bomb.shockwave", SWARM_CONFIG_FILE);
     const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
     position.x = x;
     position.y = y;
 }
 
 export function spawnExplosionAt(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
-    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "explosion.prefab");
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "SwarmConfig.explosion.prefab", SWARM_CONFIG_FILE);
     const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
     position.x = x;
     position.y = y;

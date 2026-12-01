@@ -1,4 +1,4 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, EntityStreamOptions} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {
@@ -19,22 +19,21 @@ import type {WorldPosition} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Velocity} from "@jsengine/engine/motion";
+import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {
-    commandBufferOf,
-    HALF,
     HIDDEN_OPACITY,
     NO_EXTENT,
-    requirePrefab,
     simulationStepMs,
     SwarmArena,
     VISIBLE_OPACITY,
 } from "./simulation";
-import {MS_PER_SECOND, SwarmConfig} from "./config";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {ShipConfig, WeaponConfig} from "./config";
 import {isNetworked, presentsPredictedEffects, snappedTo} from "./session";
 import {playShootSound} from "./sounds";
@@ -224,7 +223,7 @@ export class ShipWeaponSystem extends System {
     }
 
     private spawnBullet(weapon: WeaponConfig, ship: Ship, ownerId: number, speed: number, right: number, down: number): void {
-        const bullet = spawnGhost(this.world, this._buffer, requirePrefab(weapon.bullet, "weapon.bullet"));
+        const bullet = spawnGhost(this.world, this._buffer, requirePrefab(weapon.bullet, "SwarmConfig.weapon.bullet", SWARM_CONFIG_FILE));
         if (bullet === undefined) return;
         const xUnitsPerSecond = this.bulletSpeedOf(right * speed), yUnitsPerSecond = this.bulletSpeedOf(down * speed);
         const velocity = bullet.rootComponent(Velocity);

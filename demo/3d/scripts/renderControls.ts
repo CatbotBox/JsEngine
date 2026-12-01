@@ -1,10 +1,9 @@
-import {FrameLoopSettings, System} from "@jsengine/engine/core";
+import {FrameLoopSettings, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
-import {INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

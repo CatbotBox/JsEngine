@@ -610,7 +610,7 @@ export {MAX_UNDO_STEPS} from "./text/textEditHistory";
 export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
-export {formatHudLines, formatHudText} from "./text/hudText";
+export {formatCompact, formatHudLines, formatHudText} from "./text/hudText";
 export type {HudValues} from "./text/hudText";
 export {imageHeightUnits, imageWidthUnits} from "./layout/imageUnits";
 export {

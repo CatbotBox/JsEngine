@@ -1,4 +1,4 @@
-import {NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost} from "@jsengine/engine/network";
@@ -8,7 +8,6 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY, GAME_FLOW_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf} from "./simulation";
 import {SwarmConfig} from "./config";
 import {isServerHost} from "./session";
 

@@ -1,18 +1,17 @@
-import {NetworkRoles, System} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
-import {PrefabSpawner} from "@jsengine/engine/scene";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "./components";
 import {PLAYER_SHIPS_PRIORITY, SCENE_SHIP_REMOVAL_PRIORITY} from "./frameOrder";
-import {commandBufferOf, requirePrefab} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {CoopConfig, ShipSpawnPoint} from "./config";
 import {isNetworked} from "./session";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
-const SHIP_PREFAB_FIELD = "coop.ship";
+const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
 const NO_SPAWN_POINTS_REASON = "SwarmConfig.coop.spawnPoints is empty: list at least one point to spawn players at";
 const NOT_FOUND = -1;
 const WITH_ENTITY_INCLUDING_DISABLED = {includeEntity: true, includeDisabled: true} as const;
@@ -89,7 +88,7 @@ export class PlayerShipSystem extends System {
 
     private spawnShip(connectionId: number, coop: CoopConfig): void {
         const point = this.freeSpawnPoint(coop.spawnPoints);
-        const spawned = this.world.resources.get(PrefabSpawner).spawn(this._buffer, requirePrefab(coop.ship, SHIP_PREFAB_FIELD));
+        const spawned = this.world.resources.get(PrefabSpawner).spawn(this._buffer, requirePrefab(coop.ship, SHIP_PREFAB_FIELD, SWARM_CONFIG_FILE));
         spawned.rootComponent(GhostOwner).connectionId = connectionId;
         const ship = spawned.rootComponent(Ship);
         ship.spawnXUnits = point.xUnits;
