@@ -21,7 +21,7 @@ import {EDITOR_SCHEMAS} from "../world/editorSchemas";
 import {attachEditorWorldService} from "../world/editorWorldService";
 import type {EditorServiceScope, EditorWorldService} from "../world/editorWorldService";
 import {ProjectFileSource} from "../project/projectFileSource";
-import type {StartProject} from "../../engine/project/startGame";
+import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
 import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
 

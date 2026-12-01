@@ -7,7 +7,7 @@ import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {InputEvent} from "../input/inputEvent";
-import {inputMapOf} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
 import {InputSystem} from "../input/inputSystem";
 import {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
