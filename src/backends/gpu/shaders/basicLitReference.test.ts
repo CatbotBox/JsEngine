@@ -43,10 +43,10 @@ import {
     LIGHTS_HEADER_FLOATS,
     LIGHTS_HEMISPHERE_GRADIENT_OFFSET,
     MAT3_COLUMNS,
-    packSceneLights,
     VEC4_FLOATS,
 } from "../gpuLightPacking";
-import {packMaterial} from "../gpuMaterialCache";
+import {packSceneLights} from "../gpuSceneLightPacking";
+import {packMaterial} from "../gpuMaterialPacking";
 import {
     HIGHEST_NORMAL_DOT_HALF,
     MATERIAL_DIFFUSE_OFFSET,
