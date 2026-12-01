@@ -4,7 +4,6 @@ import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
 import {Demo3dState, stateOf} from "./session";
 import {Demo3dConfig} from "./config";
-import {INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
@@ -14,8 +13,6 @@ const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
 
 export class Demo3dRenderControlsSystem extends System {
-    private _frameLoops = this.createEntityQuery([FrameLoopSettings]);
-    private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -48,7 +45,8 @@ export class Demo3dRenderControlsSystem extends System {
     }
 
     private changeMeshSettings(change: (settings: MeshRenderSettings) => void): void {
-        this._meshSettings.stream({write: {settings: MeshRenderSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(MeshRenderSettings);
+        if (settings !== undefined) change(settings);
     }
 
     private changeLodBias(levels: number): void {
@@ -61,9 +59,9 @@ export class Demo3dRenderControlsSystem extends System {
         if (presets.length === 0) return;
         state.renderPacingIndex = (state.renderPacingIndex + NEXT_INDEX_STEP) % presets.length;
         const preset = presets[state.renderPacingIndex];
-        this._frameLoops.stream({write: {settings: FrameLoopSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
-            settings.renderRate = preset.renderRate;
-            settings.matchDisplay = preset.matchDisplay;
-        });
+        const settings = this.world.resources.tryGet(FrameLoopSettings);
+        if (settings === undefined) return;
+        settings.renderRate = preset.renderRate;
+        settings.matchDisplay = preset.matchDisplay;
     }
 }

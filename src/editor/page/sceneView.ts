@@ -3,7 +3,8 @@ import type {SceneJsonValue} from "../../engine/scene";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {isWithinSubtrees, parentLookupOf, topmostKeys, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntityDetails, EditorFieldValue, EditorViewInfo} from "../editorProtocol";
-import {capturePointer, errorText, hasCommandModifier, readStorage, releasePointer, visualScaleOf, writeStorage} from "./dom";
+import {capturePointer, hasCommandModifier, readStorage, releasePointer, visualScaleOf, writeStorage} from "./dom";
+import {errorText} from "../model/errorText";
 import {
     addVectors,
     degreesToRadians,
@@ -21,16 +22,16 @@ import {
     poseOfOrbitCamera,
     scaleVector,
     unionOfBounds,
-} from "./editorCameraMath";
-import type {CameraPose, Quaternion, Vector3} from "./editorCameraMath";
-import {colliderWireframe} from "./colliderGizmos";
-import type {EditorTool} from "./editorTools";
-import {MAX_SELECTION_BOUNDS} from "./editorWorkspace";
-import type {EditorWorkspace} from "./editorWorkspace";
-import {numberOfWire} from "./fieldValueText";
-import {LatestOnly} from "./latestOnly";
-import {isAssetKind} from "./projectFiles";
-import {SceneOverlayInfo} from "./sceneOverlayInfo";
+} from "../model/editorCameraMath";
+import type {CameraPose, Quaternion, Vector3} from "../model/editorCameraMath";
+import {colliderWireframe} from "../model/colliderGizmos";
+import type {EditorTool} from "../model/editorTools";
+import {MAX_SELECTION_BOUNDS} from "../model/editorWorkspace";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import {numberOfWire} from "../model/fieldValueText";
+import {LatestOnly} from "../model/latestOnly";
+import {isAssetKind} from "../model/projectFiles";
+import {SceneOverlayInfo} from "../model/sceneOverlayInfo";
 import {
     chainLinear,
     chainRotation,
@@ -48,16 +49,16 @@ import {
     twistRadians,
     UNIT_SCALE,
     WORLD_AXES,
-} from "./transformMath";
-import type {LocalTransform, Matrix3} from "./transformMath";
-import {snapsThisDrag} from "./snapSteps";
-import {SCENE_VIEW_CAMERAS_STORAGE_KEY, sceneViewCameraPose, sceneViewCameraText, storedSceneViewCamera, withoutSceneViewCamera, withSceneViewCamera} from "./sceneViewCameras";
-import type {SceneViewCamera} from "./sceneViewCameras";
+} from "../model/transformMath";
+import type {LocalTransform, Matrix3} from "../model/transformMath";
+import {snapsThisDrag} from "../model/snapSteps";
+import {SCENE_VIEW_CAMERAS_STORAGE_KEY, sceneViewCameraPose, sceneViewCameraText, storedSceneViewCamera, withoutSceneViewCamera, withSceneViewCamera} from "../model/sceneViewCameras";
+import type {SceneViewCamera} from "../model/sceneViewCameras";
 import {SCENE_BOUNDS_HOOK, SCENE_CAMERA_HOOK, SCENE_FRAMES_HOOK, SCENE_INFO_SOURCE_HOOK, SCENE_VIEWS_HOOK, SCENE_VIEWS_SEPARATOR} from "../project/editorUiHooks";
 import type {SceneInfoSource} from "../project/editorUiHooks";
 import type {SceneViewId} from "../project/dockPanelIds";
-import {HOLDS_NO_ENTITIES} from "./undoStack";
-import type {FieldChange} from "./undoStack";
+import {HOLDS_NO_ENTITIES} from "../model/undoStack";
+import type {FieldChange} from "../model/undoStack";
 import {
     amountAlongScreenAxis,
     distanceToSegmentPx,
@@ -79,8 +80,8 @@ import {
     viewPlaneDelta,
     viewRotationSign,
     wrapAngleRadians,
-} from "./viewProjection";
-import type {OverlayScale, ScreenPoint, ScreenSegment, ViewInfoGeometry} from "./viewProjection";
+} from "../model/viewProjection";
+import type {OverlayScale, ScreenPoint, ScreenSegment, ViewInfoGeometry} from "../model/viewProjection";
 
 export const CLICK_SLOP_PX = 4;
 export const HANDLE_LENGTH_PX = 72;
@@ -127,6 +128,7 @@ const FLY_KEYS: ReadonlySet<string> = new Set(["w", "a", "s", "d", "q", "e"]);
 
 export interface SceneViewOptions {
     readonly view: SceneViewId;
+    readonly pageDocument: Document;
 
     activated(): void;
 
@@ -355,7 +357,7 @@ export class SceneView {
     }
 
     private storageWindow(): (Window & typeof globalThis) | null {
-        return this.workspace.document.defaultView;
+        return this.options.pageDocument.defaultView;
     }
 
     private requestFrame(): void {

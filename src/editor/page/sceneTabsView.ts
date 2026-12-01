@@ -2,9 +2,9 @@ import {showCommandMenu} from "./commandMenus";
 import {createButton, createElement} from "./dom";
 import type {EditorCommands} from "./editorCommands";
 import {sceneTabMenu} from "./editorMenus";
-import type {EditorWorkspace} from "./editorWorkspace";
-import type {EditorSceneTab} from "./sceneDocuments";
-import {UNTITLED_SCENE_NAME} from "./sceneTabs";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import type {EditorSceneTab} from "../model/sceneDocuments";
+import {UNTITLED_SCENE_NAME} from "../model/sceneTabs";
 import {SCENE_TAB_CLOSE_HOOK, SCENE_TAB_HOOK} from "../project/editorUiHooks";
 
 const CLOSE_TEXT = "×";

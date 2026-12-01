@@ -3,32 +3,36 @@ import type {EditorMode} from "../editorProtocol";
 import {closeChoicePopup, showChoicePopup} from "./choicePopup";
 import type {MenuEntry} from "./commandMenus";
 import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./commandPalette";
-import {CommandRegistry, keyChordOf} from "./commandRegistry";
-import type {RegisteredCommand} from "./commandRegistry";
+import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
+import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
+import {createBrowserPreviewContext} from "./browserPreviewAudio";
+import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
 import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
 import type {DockPanel, DockViewHome} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
-import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
+import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
 import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, NETWORK_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
-import type {ClientViewSlot, EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
+import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
+import type {ClientViewSlot, EditorShell, SceneViewSlot, SceneViewSlotWatcher} from "./editorShellContract";
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
-import {EditorWorkspace} from "./editorWorkspace";
-import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "./gameViewAspect";
-import {isLayoutMaximized} from "./gameViewOptions";
+import {EditorWorkspace} from "../model/editorWorkspace";
+import {LocalEditorStorage} from "./localEditorStorage";
+import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "../model/gameViewAspect";
+import {isLayoutMaximized} from "../model/gameViewOptions";
 import {GameCameraNotice} from "./gameCameraNotice";
 import {GameStatsOverlay} from "./gameStatsOverlay";
-import {DEFAULT_HANDLE_MODES} from "./handleModes";
+import {DEFAULT_HANDLE_MODES} from "../model/handleModes";
 import {HierarchyView} from "./hierarchyView";
 import type {Key} from "../../engine/input/key";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
@@ -38,7 +42,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {InspectorView} from "./inspectorView";
 import {MenuBar} from "./menuBar";
 import {closePopupMenu} from "./popupMenu";
-import {sceneAndPrefabPaths} from "./projectFiles";
+import {sceneAndPrefabPaths} from "../model/projectFiles";
 import type {GamepadInputInstaller} from "./projectSettingsTabs";
 import {ProjectSettingsWindow} from "./projectSettingsWindow";
 import {openBuildWindow} from "./buildWindow";
@@ -47,7 +51,7 @@ import {PreferencesDialog} from "./preferencesDialog";
 import {ProjectView} from "./projectView";
 import {applyPageUiScale, pageUiScale, storedPageUiScale, windowUiScale} from "./uiScale";
 import type {UiScale} from "./uiScale";
-import {RotationEulerCache} from "./rotationEulerCache";
+import {RotationEulerCache} from "../model/rotationEulerCache";
 import {SceneTabsView} from "./sceneTabsView";
 import {SceneView} from "./sceneView";
 import {FollowedDocumentVisibility, isSceneViewVisible} from "./sceneViewVisibility";
@@ -340,8 +344,11 @@ class EditorShellImplementation implements EditorShell {
             await this.replaceSession(session, new Map(this.mounted.workspace.entities.map(summary => [summary.entity, summary.entity])));
             return;
         }
-        const workspace = new EditorWorkspace(session, this.document);
-        workspace.setDialogDocument(() => this.activeDocument());
+        const workspace = new EditorWorkspace(session, {
+            storage: new LocalEditorStorage(this.document.defaultView),
+            prompts: new DialogPrompts(() => this.activeDocument()),
+            createPreviewAudioContext: createBrowserPreviewContext,
+        });
         const rotations = new RotationEulerCache();
         new EditorStatusView(this.layout.menuStatus, workspace);
         new SceneTabsView(this.layout.sceneTabs, this.layout.prefabBreadcrumb, workspace, this.editorCommands);
@@ -534,6 +541,7 @@ class EditorShellImplementation implements EditorShell {
         const {stage, viewport, overlay} = state.parts;
         state.controller = new SceneView(stage, viewport, overlay, workspace, {
             view,
+            pageDocument: this.document,
             activated: () => this.activateSceneView(view),
             isFocusTarget: () => this.focusedSceneView().view === view,
         });

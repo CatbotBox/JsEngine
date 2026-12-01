@@ -8,8 +8,8 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Entity} from "../../src/engine/core";
 import type {SceneJsonValue} from "../../src/engine/scene";
-import {EditorClient} from "../../src/editor/page/editorClient";
-import type {EditorChannel} from "../../src/editor/page/editorClient";
+import {EditorClient} from "../../src/editor/model/editorClient";
+import type {EditorChannel} from "../../src/editor/model/editorClient";
 import {isEditorEventMessage} from "../../src/editor/editorProtocol";
 import type {
     EditorEntityDetails,
@@ -64,7 +64,8 @@ const SAVED_SCENE_PATH = "scenes/saved.scene.json";
 const EDIT_FRAMES_AFTER_KEY = 10;
 const PLAYER_NAME = "cross1";
 const CAMERA_NAME = "cameraEntity";
-const SETTINGS_NAME = "settings";
+const MESH_RENDER_SETTINGS_RESOURCE = "MeshRenderSettings";
+const MESH_RENDER_SETTINGS_PATH = "assets/meshRender.asset.json";
 const PLAYER_EDITED_XYZ = [2, 1, 0];
 const PLAYER_MOVED_X = 3;
 const CAMERA_EDITED_XYZ = [0, 1, -12];
@@ -682,9 +683,10 @@ async function verify3d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 3D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["RenderMesh", "DirectionalLight", "MeshPixelPassSettings", "MeshRenderSettings"]);
-        const settings = await page.entityNamed(SETTINGS_NAME);
-        expect(settings?.componentTypeNames.includes("MeshRenderSettings") === true, `${label}: the scene's ${SETTINGS_NAME} entity loaded its MeshRenderSettings`);
+        await verifySchemas(page, label, ["RenderMesh", "DirectionalLight", "MeshPixelPassSettings"]);
+        const meshSettings = await page.ask({op: "getResource", typeName: MESH_RENDER_SETTINGS_RESOURCE});
+        expect(meshSettings.dataAssetPath === MESH_RENDER_SETTINGS_PATH,
+            `${label}: ${MESH_RENDER_SETTINGS_RESOURCE} is loaded from ${MESH_RENDER_SETTINGS_PATH} (${meshSettings.dataAssetPath})`);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         expect(camera !== undefined, `${label}: listEntities has ${CAMERA_NAME}`);

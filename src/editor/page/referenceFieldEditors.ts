@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/audio/audioClip";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {AssetFieldDescription, EditorEntitySummary, EditorFieldDescription, EditorFieldValue, StructFieldDescription} from "../editorProtocol";
-import {matchesFileSuffix} from "./assetChoices";
+import {matchesFileSuffix} from "../model/assetChoices";
 import {assetValueViewFactory} from "./assetValueViews";
 import type {AssetValueView} from "./assetValueViews";
 import {showChoicePopup} from "./choicePopup";
@@ -32,10 +32,10 @@ import {
     NO_ENTITY_OPTION_VALUE,
     parseAssetPathText,
     parseEntityOptionValue,
-} from "./fieldValueText";
-import {imageFileFormatOf, patternFilePathOf} from "./imageExtraction";
-import type {ImageFieldTarget} from "./imageExtraction";
-import {mixedValueOf} from "./multiSelection";
+} from "../model/fieldValueText";
+import {imageFileFormatOf, patternFilePathOf} from "../model/imageExtraction";
+import type {ImageFieldTarget} from "../model/imageExtraction";
+import {mixedValueOf} from "../model/multiSelection";
 
 const NO_ENTITY_LABEL = "(none)";
 const NO_ASSET_LABEL = "(none)";

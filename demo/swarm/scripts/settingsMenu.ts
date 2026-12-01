@@ -1,7 +1,7 @@
-import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
-import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
 import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiModal, UiTreeIndex, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
@@ -10,13 +10,12 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, requirePrefab} from "./simulation";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import {settingOf} from "./settingRows";
 import {SettingValues} from "./settingValues";
 
-const SETTINGS_PREFAB_FIELD = "menu.settingsPrefab";
-const RESET_CONFIRM_PREFAB_FIELD = "menu.resetConfirmPrefab";
+const SETTINGS_PREFAB_FIELD = "SwarmConfig.menu.settingsPrefab";
+const RESET_CONFIRM_PREFAB_FIELD = "SwarmConfig.menu.resetConfirmPrefab";
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_CHILDREN: readonly Entity[] = [];
 
@@ -64,10 +63,10 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private openMenu(): void {
-        const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.settingsPrefab, SETTINGS_PREFAB_FIELD);
+        const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.settingsPrefab, SETTINGS_PREFAB_FIELD, SWARM_CONFIG_FILE);
         const spawner = this.world.resources.get(PrefabSpawner);
         if (spawner.templateOf(prefab).rootComponentDefaults(SwarmSettingsMenu) === undefined) {
-            throw new Error(`Prefab "${prefab.sourcePath}" (SwarmConfig.${SETTINGS_PREFAB_FIELD}) needs a SwarmSettingsMenu on its root entity`);
+            throw new Error(`Prefab "${prefab.sourcePath}" (${SETTINGS_PREFAB_FIELD}) needs a SwarmSettingsMenu on its root entity`);
         }
         spawner.spawn(commandBufferOf(this.world), prefab);
         this._focusPending = true;
@@ -140,10 +139,10 @@ export class SwarmSettingsMenuSystem extends System {
 
     private openResetConfirm(): void {
         if (this.resetConfirmOpen()) return;
-        const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD);
+        const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, SWARM_CONFIG_FILE);
         const spawner = this.world.resources.get(PrefabSpawner);
         if (spawner.templateOf(prefab).rootComponentDefaults(UiModal) === undefined) {
-            throw new Error(`Prefab "${prefab.sourcePath}" (SwarmConfig.${RESET_CONFIRM_PREFAB_FIELD}) needs a UiModal on its root entity`);
+            throw new Error(`Prefab "${prefab.sourcePath}" (${RESET_CONFIRM_PREFAB_FIELD}) needs a UiModal on its root entity`);
         }
         this._resetConfirm = spawner.spawn(commandBufferOf(this.world), prefab).root;
     }

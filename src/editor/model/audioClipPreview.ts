@@ -1,6 +1,6 @@
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext} from "../../engine/audio/webAudioContext";
 import type {AudioPreviewState} from "../project/editorUiHooks";
-import {errorText} from "./dom";
+import {errorText} from "./errorText";
 
 export type PreviewAudioContextFactory = () => WebAudioContext | undefined;
 
@@ -15,10 +15,6 @@ interface PreviewPlayback {
 }
 
 export const NO_WEB_AUDIO_TEXT = "This browser has no Web Audio (AudioContext), so clips cannot be previewed";
-
-export function createBrowserPreviewContext(): WebAudioContext | undefined {
-    return typeof AudioContext === "undefined" ? undefined : new AudioContext();
-}
 
 function ignoreRejection(): void {
 }

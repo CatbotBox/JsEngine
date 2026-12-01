@@ -86,7 +86,6 @@ export class UiLayoutSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _scrolls = this.createEntityQuery([UiScroll, UiRect]);
     private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
-    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
     private readonly _rootSettings = new UiRootSettingsWatch(this);
     private readonly _sceneRootOrder = new UiSceneRootOrderWatch();
     private readonly _flexLayout = new FlexLayout();
@@ -166,7 +165,7 @@ export class UiLayoutSystem extends System {
     }
 
     private displayScale(): number {
-        return this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.scale ?? DEFAULT_UI_SCALE;
+        return this.world.resources.tryGet(UiDisplaySettings)?.scale ?? DEFAULT_UI_SCALE;
     }
 
     private layoutInputsChanged(snapping: UiScaleSnapping, displayScale: number, screenWidth: number, screenHeight: number): boolean {

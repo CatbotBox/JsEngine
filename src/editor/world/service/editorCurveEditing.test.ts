@@ -9,13 +9,14 @@ import {Vec3} from "../../../engine/math/types/vec";
 import type {SceneJsonValue} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {assetValueViewFactory} from "../../page/assetValueViews";
-import {curveFileTextWithKeys, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, LINEAR_PRESET_NAME, withKeyMoved} from "../../page/curveEditing";
+import {curveFileTextWithKeys, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, LINEAR_PRESET_NAME, withKeyMoved} from "../../model/curveEditing";
 import {MOVE_KEY_LABEL} from "../../page/curveGraph";
-import type {EditorSession} from "../../page/editorSession";
-import {EditorWorkspace} from "../../page/editorWorkspace";
-import {LINEAR_CURVE_VALUE} from "../../page/tweenCurveCompanions";
-import {HOLDS_NO_ENTITIES} from "../../page/undoStack";
-import type {FieldChange} from "../../page/undoStack";
+import type {EditorSession} from "../../model/editorSession";
+import {EditorWorkspace} from "../../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
+import {LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
+import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
+import type {FieldChange} from "../../model/undoStack";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
 import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -102,12 +103,6 @@ afterEach(() => {
     disposeEditorWorlds();
 });
 
-function pageDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
-    return {defaultView: {localStorage}, addEventListener: () => undefined, removeEventListener: () => undefined} as unknown as Document;
-}
-
 async function curvePage(): Promise<CurvePage> {
     let entity = NULL_ENTITY;
     const harnessed = editorWorld(world => {
@@ -121,7 +116,7 @@ async function curvePage(): Promise<CurvePage> {
         files,
         project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
     };
-    const workspace = new EditorWorkspace(session, pageDocument());
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     pages.push(workspace);
     await workspace.loadSchemas();
     return {harnessed, workspace, files, entity};

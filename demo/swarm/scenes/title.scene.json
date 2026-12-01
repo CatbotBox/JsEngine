@@ -15,9 +15,6 @@
         },
         "SpritePixelPassSettings": {
           "maxDepthFade": "Infinity"
-        },
-        "UiDisplaySettings": {
-          "glyphSource": "host"
         }
       }
     },
@@ -185,4 +182,4 @@
       }
     }
   ]
-}
+}

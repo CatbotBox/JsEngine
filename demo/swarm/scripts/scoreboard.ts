@@ -1,18 +1,17 @@
-import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {NetworkClient, NetworkServer} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {PrefabSpawner} from "@jsengine/engine/scene";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship, SwarmScoreboard} from "./components";
 import {SCOREBOARD_MIRROR_PRIORITY, SCOREBOARD_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, requirePrefab} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import {spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";
 import {playGameOverSound, playWaveStartSound} from "./sounds";
 
-const SCOREBOARD_PREFAB_FIELD = "coop.scoreboard";
+const SCOREBOARD_PREFAB_FIELD = "SwarmConfig.coop.scoreboard";
 const NO_SCOREBOARDS = 0;
 const NO_INTERMISSION_MS = 0;
 const SCOREBOARD_ROWS = {write: {scoreboard: SwarmScoreboard}};
@@ -48,7 +47,7 @@ export class ScoreboardSystem extends System {
 
     onUpdate(): void {
         if (this._scoreboards.entityCountIncludingDisabled() === NO_SCOREBOARDS) {
-            const prefab = requirePrefab(this.world.resources.get(SwarmConfig).coop.scoreboard, SCOREBOARD_PREFAB_FIELD);
+            const prefab = requirePrefab(this.world.resources.get(SwarmConfig).coop.scoreboard, SCOREBOARD_PREFAB_FIELD, SWARM_CONFIG_FILE);
             this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab);
             return;
         }

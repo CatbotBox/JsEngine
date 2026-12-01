@@ -187,7 +187,8 @@ function softwareLodStats(mesh: Mesh, placements: readonly Placement[], {lod, lo
     const root = world.getOrCreateSystem(RootSystemGroup);
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     const settings = Object.assign(new MeshPixelPassSettings(), {framebufferPixelsPerRasterPixel: 1, lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL});
-    world.entityManager.createEntity("settings", [settings, Object.assign(new MeshRenderSettings(), {lod, lodBias})]);
+    world.entityManager.createEntity("settings", [settings]);
+    world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
     place(world, mesh, placements);
     world.getOrCreateSystem(MeshPixelPassSystem);
     for (let i = 0; i < SETTLE_STEPS; i++) root.update();
@@ -199,7 +200,8 @@ async function gpuLodPass(
 ): Promise<{stats: MeshRenderStats, device: FakeGpuDevice}> {
     const rig = gpuWorld();
     const settings = Object.assign(new GpuMeshPassSettings(), {lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL, renderScale});
-    rig.world.entityManager.createEntity("gpu settings", [settings, Object.assign(new MeshRenderSettings(), {lod, lodBias})]);
+    rig.world.entityManager.createEntity("gpu settings", [settings]);
+    rig.world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
     place(rig.world, mesh, placements);
     rig.world.getOrCreateSystem(GpuMeshPassSystem);
     await step(rig, SETTLE_STEPS);
@@ -379,7 +381,7 @@ describe("GpuMeshPassSystem", () => {
         expect(sampleCountOf(lastScenePass(device)!)).toBe(MULTISAMPLE_COUNT);
 
         world.entityManager.createEntity("gpu settings", [Object.assign(new GpuMeshPassSettings(), {sampleCount: SINGLE_SAMPLE_COUNT})]);
-        world.entityManager.createEntity("mesh settings", [Object.assign(new MeshRenderSettings(), {textures: false})]);
+        world.resources.insert(Object.assign(new MeshRenderSettings(), {textures: false}));
         await step(rig, SETTLE_STEPS);
         expect(sampleCountOf(lastScenePass(device)!)).toBe(SINGLE_SAMPLE_COUNT);
         const materialWrites = device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "material textured");

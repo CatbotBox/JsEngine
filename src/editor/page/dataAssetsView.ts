@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorResourceDescription} from "../editorProtocol";
-import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
+import {dataAssetTypeOf, filesWithSuffixes} from "../model/assetChoices";
 import {
     dataAssetText,
     describeFieldChanges,
@@ -13,16 +13,17 @@ import {
     openDataAssetDraft,
     savedDraft,
     withDraftField,
-} from "./dataAssetDrafts";
-import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
-import {createButton, createElement, errorText, isDomNode, isFocusWithin} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
+} from "../model/dataAssetDrafts";
+import type {DataAssetDraft, DataAssetListing} from "../model/dataAssetDrafts";
+import {createButton, createElement, isDomNode, isFocusWithin} from "./dom";
+import {errorText} from "../model/errorText";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
-import {baseNameOf, normalizeProjectPath, parentFolderOf} from "./projectFiles";
-import type {RotationEulerCache} from "./rotationEulerCache";
+import {baseNameOf, normalizeProjectPath, parentFolderOf} from "../model/projectFiles";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {DATA_ASSET_DIRTY_HOOK, DATA_ASSET_FIELDS_HOOK, DATA_ASSET_HOOK, DATA_ASSETS_ACTION_HOOK} from "../project/editorUiHooks";
 import type {DataAssetsAction} from "../project/editorUiHooks";
 

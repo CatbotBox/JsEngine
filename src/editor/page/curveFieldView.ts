@@ -4,13 +4,14 @@ import type {EditorFieldValue} from "../editorProtocol";
 import {CURVE_ACTION_HOOK, CURVE_EDITOR_HOOK} from "../project/editorUiHooks";
 import type {CurveAction, CurveEditorKind} from "../project/editorUiHooks";
 import type {AssetValueView, AssetValueViewHost} from "./assetValueViews";
-import {curveFileKeys, inlineCurveValue, readCurveFieldValue} from "./curveEditing";
-import type {CurveFieldReading} from "./curveEditing";
+import {curveFileKeys, inlineCurveValue, readCurveFieldValue} from "../model/curveEditing";
+import type {CurveFieldReading} from "../model/curveEditing";
 import {CurveGraph} from "./curveGraph";
-import {createButton, createElement, errorText} from "./dom";
-import {LatestOnly} from "./latestOnly";
-import {mixedValueOf} from "./multiSelection";
-import {LINEAR_CURVE_VALUE} from "./tweenCurveCompanions";
+import {createButton, createElement} from "./dom";
+import {errorText} from "../model/errorText";
+import {LatestOnly} from "../model/latestOnly";
+import {mixedValueOf} from "../model/multiSelection";
+import {LINEAR_CURVE_VALUE} from "../model/tweenCurveCompanions";
 
 type ShownCurve = CurveFieldReading | {readonly kind: "mixed"} | {readonly kind: "nothing"};
 

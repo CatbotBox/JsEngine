@@ -7,18 +7,6 @@
       "name": "settings",
       "enabled": true,
       "components": {
-        "FrameLoopSettings": {
-          "simulationTickRate": 60,
-          "renderRate": 60,
-          "matchDisplay": false,
-          "cpuRenderRateLimit": 60,
-          "maxCatchUpTicks": 5
-        },
-        "MeshRenderSettings": {
-          "textures": true,
-          "lod": true,
-          "lodBias": 0
-        },
         "CellRenderSettings": {
           "backgroundGlyph": " ",
           "backgroundGlyphColor": {

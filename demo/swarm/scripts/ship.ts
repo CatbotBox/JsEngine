@@ -1,5 +1,5 @@
-import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {EntityCommandBuffer, EntityStreamOptions} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {
     ActionInput,
@@ -19,31 +19,25 @@ import type {WorldPosition} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Velocity} from "@jsengine/engine/motion";
+import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {Bullet, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
+import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {
-    commandBufferOf,
-    HALF,
-    HIDDEN_OPACITY,
-    NO_EXTENT,
-    requirePrefab,
-    simulationStepMs,
-    SwarmArena,
-    VISIBLE_OPACITY,
-} from "./simulation";
-import {MS_PER_SECOND, SwarmConfig} from "./config";
+import {SwarmArena} from "./arena";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {ShipConfig, WeaponConfig} from "./config";
-import {isNetworked, presentsPredictedEffects, snappedTo} from "./session";
+import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo} from "./session";
 import {playShootSound} from "./sounds";
 
 const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
+const VISIBLE_OPACITY = 1;
+const NO_EXTENT = 0;
 const NO_AIM = 0;
 const NEXT_PRESS = 1;
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwner}};
 const SHIP_ROWS = {read: {input: ActionInput, sprite: Sprite}, write: {ship: Ship, position: LocalPosition}};
 const WEAPON_ROWS = {read: {input: ActionInput, command: ShipCommand}, write: {ship: Ship}, optional: {owner: GhostOwner}};
@@ -222,13 +216,14 @@ export class ShipWeaponSystem extends System {
         }
         if (ship.fireCooldownMs > 0) return;
         const weapon = this._weapon;
-        // Carry the overshoot into the next interval so the fire rate does not depend on frame timing.
-        ship.fireCooldownMs = Math.max(0, ship.fireCooldownMs + MS_PER_SECOND / weapon.fireRateShotsPerSecond);
+        const overshootMs = ship.fireCooldownMs;
+        const shotIntervalMs = MS_PER_SECOND / weapon.fireRateShotsPerSecond;
+        ship.fireCooldownMs = Math.max(0, shotIntervalMs + overshootMs);
         this.spawnBullet(weapon, ship, ownerId, weapon.bulletSpeedUnitsPerSecond / Math.hypot(right, down), right, down);
     }
 
     private spawnBullet(weapon: WeaponConfig, ship: Ship, ownerId: number, speed: number, right: number, down: number): void {
-        const bullet = spawnGhost(this.world, this._buffer, requirePrefab(weapon.bullet, "weapon.bullet"));
+        const bullet = spawnGhost(this.world, this._buffer, requirePrefab(weapon.bullet, "SwarmConfig.weapon.bullet", SWARM_CONFIG_FILE));
         if (bullet === undefined) return;
         const xUnitsPerSecond = this.bulletSpeedOf(right * speed), yUnitsPerSecond = this.bulletSpeedOf(down * speed);
         const velocity = bullet.rootComponent(Velocity);

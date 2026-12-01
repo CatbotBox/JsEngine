@@ -2,8 +2,8 @@ import {formatNetworkStats, NetworkStats} from "../../engine/network/networkStat
 import type {EditorNetworkStats} from "../editorProtocol";
 import {NETWORK_CONNECTED_HOOK, NETWORK_SESSION_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
-import type {EditorPlaySession, EditorPlaySessionRole, EditorPlaySessions} from "./editorSession";
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorPlaySession, EditorPlaySessionRole, EditorPlaySessions} from "../model/editorSession";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 
 export interface NetworkSessionLine {
     readonly role: EditorPlaySessionRole;

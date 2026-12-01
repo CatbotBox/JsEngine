@@ -11,8 +11,9 @@ import {LocalPosition} from "../../../engine/translation/localPosition";
 import {Parent} from "../../../engine/translation/parent";
 import {isEditorEventMessage} from "../../editorProtocol";
 import type {EditorEvent} from "../../editorProtocol";
-import type {EditorSession} from "../../page/editorSession";
-import {EditorWorkspace} from "../../page/editorWorkspace";
+import type {EditorSession} from "../../model/editorSession";
+import {EditorWorkspace} from "../../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, waitUntil} from "./editorServiceTestHarness";
 import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
@@ -258,12 +259,6 @@ describe("editor tween preview", () => {
     });
 });
 
-function pageDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
-    return {defaultView: {localStorage}, addEventListener: () => undefined, removeEventListener: () => undefined} as unknown as Document;
-}
-
 const pages: EditorWorkspace[] = [];
 
 afterEach(() => {
@@ -284,7 +279,7 @@ function pageOver(harnessed: Harnessed): EditorWorkspace {
         files: {} as ProjectFileSystem,
         project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
     };
-    const workspace = new EditorWorkspace(session, pageDocument());
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     pages.push(workspace);
     return workspace;
 }

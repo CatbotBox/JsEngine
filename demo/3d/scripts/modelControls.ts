@@ -1,10 +1,10 @@
-import {BeforeTranslationSystemGroup, getEntityCreationOrder, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
-import {Quaternions, Vec} from "@jsengine/engine/math";
+import {HALF, Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec3, Vec3} from "@jsengine/engine/math";
-import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabTemplate} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale} from "@jsengine/engine/translation";
 import {ModelGrid, ModelGridSlot} from "./components";
@@ -12,7 +12,6 @@ import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 
 const MODEL_CONTROLS_PRIORITY = -10;
@@ -21,7 +20,6 @@ const FIRST_MODEL = 0;
 const NEXT_INDEX_STEP = 1;
 const FIRST_SLOT = 0;
 const NEXT_SLOT_STEP = 1;
-const HALF = 0.5;
 
 interface ActionHandler {
     readonly action: InputAction;
@@ -78,7 +76,7 @@ function placeInCell(position: LocalPosition, rank: number, shape: GridShape): v
 }
 
 function createSession(world: World): Demo3dSession {
-    const spawner = requirePrefabSpawner(world);
+    const spawner = world.resources.get(PrefabSpawner);
     const session = new Demo3dSession(new ModelCatalog(spawner, assetModelFiles(world, spawner)));
     session.catalog.refresh(world.resources.get(Demo3dConfig).models);
     return session;

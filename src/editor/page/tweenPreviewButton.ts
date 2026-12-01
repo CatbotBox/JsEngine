@@ -1,6 +1,6 @@
 import type {EditorMode} from "../editorProtocol";
 import {commandTitle} from "./commandButtons";
-import type {CommandState} from "./commandRegistry";
+import type {CommandState} from "../model/commandRegistry";
 
 export const PREVIEW_BUTTON_TEXT = "Preview";
 export const STOP_PREVIEW_BUTTON_TEXT = "Stop Preview";

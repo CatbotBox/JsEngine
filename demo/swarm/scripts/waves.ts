@@ -1,26 +1,21 @@
-import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {PrefabSpawner} from "@jsengine/engine/scene";
+import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Enemy, Ship} from "./components";
 import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {
-    commandBufferOf,
-    ENEMY_PREFAB_FIELD,
-    fullExtentOf,
-    POSITION_STRIDE,
-    POSITION_X,
-    POSITION_Y,
-    randomOf,
-    requirePrefab,
-    simulationStepMs,
-    SwarmArena,
-} from "./simulation";
-import {MS_PER_SECOND, SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {fullExtentOf, SwarmArena} from "./arena";
+import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
-import {presentsEffects} from "./session";
+import {presentsEffects, simulationStepMs} from "./session";
 import {playWaveStartSound} from "./sounds";
+
+const POSITION_STRIDE = LocalPosition.f32Width;
+const POSITION_X = 0;
+const POSITION_Y = 1;
+const ENEMY_PREFAB_FIELD = "SwarmConfig.waves.enemies[].prefab";
 
 const UNSCALED = 1;
 const SHIP_COORDINATES = 2;
@@ -106,7 +101,7 @@ export class WaveSystem extends System {
     }
 
     private spawnEnemy(state: SwarmState, waves: WaveConfig, buffer: EntityCommandBuffer): void {
-        const random = randomOf(this.world), arena = this.world.resources.get(SwarmArena);
+        const random = seededRandomOf(this.world, this.world.resources.get(SwarmConfig).randomSeed), arena = this.world.resources.get(SwarmArena);
         const wavesAfterFirst = state.wave - waves.firstWave;
         const kind = enemySpawnFor(waves.enemies, wavesAfterFirst, random.next());
         const halfWidth = arena.halfWidthUnits + waves.spawnMarginUnits;
@@ -131,7 +126,7 @@ export class WaveSystem extends System {
         const speedMultiplier = waves.enemySpeedMultiplier.valueAt(wavesAfterFirst);
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
-        const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD));
+        const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));
         const enemy = spawned.rootComponent(Enemy);
         enemy.speedUnitsPerSecond = enemy.speedUnitsPerSecond * speedMultiplier * jitter;
         enemy.steerCos = Math.cos(steer);

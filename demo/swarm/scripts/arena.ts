@@ -1,13 +1,22 @@
-import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
-import {Camera, ScreenSize, worldViewRectInto} from "@jsengine/engine/rendering";
+import {BeforeTranslationSystemGroup, Resource, System} from "@jsengine/engine/core";
+import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
-import {Vec} from "@jsengine/engine/math";
+import {HALF, Vec} from "@jsengine/engine/math";
 import {ARENA_PRIORITY} from "./frameOrder";
-import {HALF, SwarmArena} from "./simulation";
 import {SwarmConfig} from "./config";
 import {isNetworked} from "./session";
 
 const ORIGIN = 0;
+
+export class SwarmArena extends Resource {
+    public readonly view = new WorldViewRect();
+    public halfWidthUnits = 0;
+    public halfHeightUnits = 0;
+}
+
+export function fullExtentOf(halfExtent: number): number {
+    return halfExtent / HALF;
+}
 
 export class SwarmArenaSystem extends System {
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
