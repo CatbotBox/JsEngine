@@ -4,10 +4,8 @@ import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import type {EditorSceneRef, ListEntitiesResult, UnlistedResources} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import {askForChoice, askForSavePath} from "./dialogs";
-import {readStorage, writeStorage} from "./dom";
 import {sceneLoadStatus, sceneSaveStatus} from "./editorToolbar";
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
 import {documentRootCount} from "./prefabInstancePaths";
 import {
     allProjectPaths,
@@ -62,7 +60,7 @@ export class SceneDocuments {
     public worldScenes: WorldScenes = NO_WORLD_SCENES;
     private start: string | null;
 
-    public constructor(private readonly workspace: EditorWorkspace, startScene: string | null, createHistory: () => TabHistory) {
+    public constructor(private readonly workspace: EditorWorkspace, private readonly services: EditorWorkspaceServices, startScene: string | null, createHistory: () => TabHistory) {
         this.tabs = new SceneTabs(createHistory);
         this.start = startScene === null ? null : normalizeProjectPath(startScene);
     }
@@ -95,11 +93,11 @@ export class SceneDocuments {
     }
 
     public recentScenes(): string[] {
-        return recentScenesOf(readStorage(this.window(), RECENT_SCENES_STORAGE_KEY), this.projectKey());
+        return recentScenesOf(this.services.storage.read(RECENT_SCENES_STORAGE_KEY), this.projectKey());
     }
 
     public clearRecentScenes(): void {
-        writeStorage(this.window(), RECENT_SCENES_STORAGE_KEY, withoutRecentScenes(readStorage(this.window(), RECENT_SCENES_STORAGE_KEY), this.projectKey()));
+        this.services.storage.write(RECENT_SCENES_STORAGE_KEY, withoutRecentScenes(this.services.storage.read(RECENT_SCENES_STORAGE_KEY), this.projectKey()));
     }
 
     public async openStartScene(): Promise<void> {
@@ -124,7 +122,7 @@ export class SceneDocuments {
         const normalized = normalizeProjectPath(path);
         const exists = await this.workspace.run(async () => allProjectPaths(await this.files().list()).has(normalized));
         if (exists === false) {
-            writeStorage(this.window(), RECENT_SCENES_STORAGE_KEY, withoutRecentScene(readStorage(this.window(), RECENT_SCENES_STORAGE_KEY), this.projectKey(), normalized));
+            this.services.storage.write(RECENT_SCENES_STORAGE_KEY, withoutRecentScene(this.services.storage.read(RECENT_SCENES_STORAGE_KEY), this.projectKey(), normalized));
             this.workspace.notice("warn", `${normalized} no longer exists, so it was taken off the recent scenes`);
             return;
         }
@@ -479,7 +477,7 @@ export class SceneDocuments {
         const existing = allProjectPaths(listed);
         const folder = entry.path === null ? (prefab ? PREFABS_FOLDER : SCENES_FOLDER) : parentFolderOf(entry.path);
         const pathOf = (chosenFolder: string, name: string) => joinProjectPath(chosenFolder, `${name.trim()}${extension}`);
-        const chosen = await askForSavePath(this.workspace.dialogDocument(), {
+        const chosen = await this.services.prompts.askForSavePath({
             title: prefab ? "Save prefab as" : "Save scene as",
             folders: projectFolderPaths(listed, [folder]),
             folder,
@@ -492,7 +490,7 @@ export class SceneDocuments {
         if (chosen === undefined) return undefined;
         const path = pathOf(chosen.folder, chosen.name);
         if (existing.has(path) && path !== entry.path) {
-            const replace = await askForChoice(this.workspace.dialogDocument(), {
+            const replace = await this.services.prompts.askForChoice({
                 title: "Replace file",
                 message: `${path} already exists. Replace it?`,
                 choices: [{label: "Replace", value: true, primary: true}],
@@ -527,7 +525,7 @@ export class SceneDocuments {
     }
 
     private askToSave(message: string): Promise<SaveChoice | undefined> {
-        return askForChoice<SaveChoice>(this.workspace.dialogDocument(), {title: "Unsaved changes", message, choices: SAVE_CHOICES});
+        return this.services.prompts.askForChoice<SaveChoice>({title: "Unsaved changes", message, choices: SAVE_CHOICES});
     }
 
     private requireEditing(action: string): boolean {
@@ -538,7 +536,7 @@ export class SceneDocuments {
     }
 
     private rememberRecent(path: string): void {
-        writeStorage(this.window(), RECENT_SCENES_STORAGE_KEY, withRecentScene(readStorage(this.window(), RECENT_SCENES_STORAGE_KEY), this.projectKey(), path));
+        this.services.storage.write(RECENT_SCENES_STORAGE_KEY, withRecentScene(this.services.storage.read(RECENT_SCENES_STORAGE_KEY), this.projectKey(), path));
     }
 
     private worldReplaced(): void {
@@ -552,10 +550,6 @@ export class SceneDocuments {
 
     private files(): ProjectFileSystem {
         return this.workspace.session.files;
-    }
-
-    private window(): Window | null {
-        return this.workspace.document.defaultView;
     }
 
     public projectKey(): string {

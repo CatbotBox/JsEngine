@@ -3,7 +3,7 @@ import {TextColor} from "../rendering/textColor";
 import {ASCII_PIXEL_FONT} from "../rendering/text/asciiPixelFont";
 import {lineColumns} from "./text/textColumns";
 import {UiSlider} from "./uiSlider";
-import {UiSliderStyle} from "./uiSliderStyle";
+import {UiSliderTheme} from "./uiSliderTheme";
 import {
     SLIDER_LABEL_GAP_COLUMNS,
     sliderFillColor,
@@ -29,8 +29,8 @@ function slider(fields: Partial<UiSlider>): UiSlider {
     return Object.assign(new UiSlider(), fields);
 }
 
-function style(fields: Partial<UiSliderStyle>): UiSliderStyle {
-    return Object.assign(new UiSliderStyle(), fields);
+function style(fields: Partial<UiSliderTheme>): UiSliderTheme {
+    return Object.assign(new UiSliderTheme(), fields);
 }
 
 describe("slider tracks", () => {

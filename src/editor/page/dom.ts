@@ -63,10 +63,6 @@ export function visualScaleOf(element: HTMLElement): number {
     return element.offsetWidth > 0 && visualWidth > 0 ? visualWidth / element.offsetWidth : 1;
 }
 
-export function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export function readStorage(window: Window | null, key: string): string | null {
     try {
         return window?.localStorage.getItem(key) ?? null;

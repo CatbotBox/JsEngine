@@ -39,8 +39,9 @@ import type {Vector3} from "./editorCameraMath";
 import type {EditorTool} from "./editorTools";
 import {ConsoleLog} from "./consoleLog";
 import type {ConsoleAppend} from "./consoleLog";
-import {askForText} from "./dialogs";
-import {errorText, readStorage, writeStorage} from "./dom";
+import type {EditorPrompts} from "./editorPrompts";
+import type {EditorStorage} from "./editorStorage";
+import {errorText} from "./errorText";
 import {ENTITY_TEMPLATE_NAMES, entityTemplateProblem, entityTemplateRequest, hasPerspectiveCamera} from "./entityTemplates";
 import type {EntityTemplate} from "./entityTemplates";
 import {entitySummaryLabel} from "./entityTree";
@@ -186,6 +187,11 @@ export function safeFileStem(name: string): string {
     return replaced.length === 0 || fileNameProblem(replaced) !== undefined ? DEFAULT_ENTITY_NAME : replaced;
 }
 
+export interface EditorWorkspaceServices {
+    readonly storage: EditorStorage;
+    readonly prompts: EditorPrompts;
+}
+
 export class EditorWorkspace implements UndoContext {
     public readonly consoleLog = new ConsoleLog();
     public readonly refresh: EditorRefresh;
@@ -228,14 +234,13 @@ export class EditorWorkspace implements UndoContext {
     private schemasRequested = false;
     private loadedSchemasKey: string | undefined;
     private entityPick: EntityPick | undefined;
-    private dialogDocumentOf: () => Document = () => this.document;
 
-    public constructor(private currentSession: EditorSession, public readonly document: Document) {
-        this.snapSteps = parseSnapSteps(readStorage(document.defaultView, SNAP_STEPS_STORAGE_KEY));
-        this.snapEnabled = parseSnapEnabled(readStorage(document.defaultView, SNAP_ENABLED_STORAGE_KEY));
-        this.handleModes = parseHandleModes(readStorage(document.defaultView, HANDLE_MODES_STORAGE_KEY));
-        this.gameViewOptions = parseGameViewOptions(readStorage(document.defaultView, GAME_VIEW_OPTIONS_STORAGE_KEY));
-        this.scenes = new SceneDocuments(this, currentSession.project.startScene, () => this.createHistory());
+    public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
+        this.snapSteps = parseSnapSteps(services.storage.read(SNAP_STEPS_STORAGE_KEY));
+        this.snapEnabled = parseSnapEnabled(services.storage.read(SNAP_ENABLED_STORAGE_KEY));
+        this.handleModes = parseHandleModes(services.storage.read(HANDLE_MODES_STORAGE_KEY));
+        this.gameViewOptions = parseGameViewOptions(services.storage.read(GAME_VIEW_OPTIONS_STORAGE_KEY));
+        this.scenes = new SceneDocuments(this, services, currentSession.project.startScene, () => this.createHistory());
         this.files = new ObservedProjectFiles(() => this.currentSession.files, {
             moved: (from, to) => this.scenes.pathRenamed(from, to),
             removed: path => this.scenes.pathDeleted(path),
@@ -460,25 +465,25 @@ export class EditorWorkspace implements UndoContext {
 
     public setSnapStep(choice: SnapStepChoice): void {
         this.snapSteps = withSnapStep(this.snapSteps, choice);
-        writeStorage(this.document.defaultView, SNAP_STEPS_STORAGE_KEY, snapStepsText(this.snapSteps));
+        this.services.storage.write(SNAP_STEPS_STORAGE_KEY, snapStepsText(this.snapSteps));
         this.emit("state");
     }
 
     public setSnapEnabled(enabled: boolean): void {
         this.snapEnabled = enabled;
-        writeStorage(this.document.defaultView, SNAP_ENABLED_STORAGE_KEY, String(enabled));
+        this.services.storage.write(SNAP_ENABLED_STORAGE_KEY, String(enabled));
         this.emit("state");
     }
 
     public setHandleModes(modes: HandleModes): void {
         this.handleModes = modes;
-        writeStorage(this.document.defaultView, HANDLE_MODES_STORAGE_KEY, handleModesText(modes));
+        this.services.storage.write(HANDLE_MODES_STORAGE_KEY, handleModesText(modes));
         this.emit("state");
     }
 
     public setGameViewOption(choice: GameViewOptionChoice): void {
         this.gameViewOptions = withGameViewOption(this.gameViewOptions, choice);
-        writeStorage(this.document.defaultView, GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText(this.gameViewOptions));
+        this.services.storage.write(GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText(this.gameViewOptions));
         this.emit("state");
     }
 
@@ -505,14 +510,6 @@ export class EditorWorkspace implements UndoContext {
         if (modeChanged && state.mode === "edit") this.refresh.refreshAll();
         if (state.mode === "play") this.cancelEntityPick();
         this.emit("state");
-    }
-
-    public setDialogDocument(documentOf: () => Document): void {
-        this.dialogDocumentOf = documentOf;
-    }
-
-    public dialogDocument(): Document {
-        return this.dialogDocumentOf();
     }
 
     public pickEntity(): Promise<Entity | undefined> {
@@ -590,7 +587,7 @@ export class EditorWorkspace implements UndoContext {
 
     public async askAndCreateDataAsset(typeName: string, folder: string = DATA_ASSETS_FOLDER): Promise<string | undefined> {
         const existing = allProjectPaths(await this.currentSession.files.list());
-        const path = await askForText(this.dialogDocument(), {
+        const path = await this.services.prompts.askForText({
             title: `New ${typeName} data asset`,
             label: "File path in the project",
             initialValue: uniqueChildPath(existing, folder, typeName, DATA_ASSET_FILE_SUFFIX),
@@ -979,9 +976,9 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             const files = this.currentSession.files;
             const serialized = await this.request({op: "serializeEntities", entities: [entity]});
-            const document = withoutSceneMembership(withoutPrefabInstances(parseSceneDocument(serialized.documentText)));
-            if (documentRootCount(document) !== 1) throw new Error("A prefab needs exactly one root entity");
-            const documentText = sceneDocumentText(document);
+            const prefabDocument = withoutSceneMembership(withoutPrefabInstances(parseSceneDocument(serialized.documentText)));
+            if (documentRootCount(prefabDocument) !== 1) throw new Error("A prefab needs exactly one root entity");
+            const documentText = sceneDocumentText(prefabDocument);
             const summary = this.summaries.get(entity);
             const stem = safeFileStem(summary === undefined ? DEFAULT_ENTITY_NAME : entitySummaryLabel(summary));
             const path = uniqueChildPath(allProjectPaths(await files.list()), folder, stem, PREFAB_EXTENSION);
@@ -1013,7 +1010,7 @@ export class EditorWorkspace implements UndoContext {
         }
         const summary = this.summaries.get(entity);
         const existing = allProjectPaths(await this.files.list());
-        const chosen = await askForText(this.dialogDocument(), {
+        const chosen = await this.services.prompts.askForText({
             title: `Extract ${typeName}.${key} to a ${format.title} file`,
             label: "File path in the project",
             initialValue: extractedImagePath(existing, safeFileStem(summary === undefined ? DEFAULT_ENTITY_NAME : entitySummaryLabel(summary)), format),

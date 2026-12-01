@@ -6,12 +6,12 @@ import {dropdownTrailingColumns, fitsWidestDropdownOption, selectedDropdownLabel
 import {optionBackground, optionForeground} from "./uiDropdownOptions";
 import {applyDropdownPopupLook} from "./uiDropdownPopup";
 import {UiDropdownState} from "./uiDropdownState";
-import {copyDropdownStyle, sameDropdownStyle, UiDropdownStyle} from "./uiDropdownStyle";
+import {dropdownThemeOf, UiDropdownThemeWatch} from "./uiDropdownTheme";
+import type {UiDropdownTheme} from "./uiDropdownTheme";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UI_DROPDOWN_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const NO_RESERVED_COLUMNS = 0;
@@ -20,8 +20,7 @@ const LABEL_COMPONENTS = {read: {dropdown: UiDropdown}, optional: {size: UiSize}
 export class UiDropdownLookSystem extends System {
     private readonly _labels = this.createEntityQuery([UiDropdown, UiText]);
     private readonly _lists = this.createEntityQuery([UiDropdownState]);
-    private readonly _appliedTheme = new UiDropdownStyle();
-    private _appliedThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiDropdownThemeWatch();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -36,13 +35,9 @@ export class UiDropdownLookSystem extends System {
     }
 
     onUpdate() {
-        const theme = this.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
-        const themeChanged = theme !== this._appliedThemeSource || !sameDropdownStyle(theme.dropdown, this._appliedTheme);
-        if (themeChanged) {
-            this._appliedThemeSource = theme;
-            copyDropdownStyle(this._appliedTheme, theme.dropdown);
-        }
-        const style = theme.dropdown;
+        const style = dropdownThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(style);
+        if (themeChanged) this._themeWatch.record(style);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
@@ -60,7 +55,7 @@ export class UiDropdownLookSystem extends System {
         });
     }
 
-    private paintOptions(state: Readonly<UiDropdownState>, style: Readonly<UiDropdownStyle>): void {
+    private paintOptions(state: Readonly<UiDropdownState>, style: Readonly<UiDropdownTheme>): void {
         const entityManager = this.entityManager;
         const rows = state.optionRows;
         const box = entityManager.getComponent<UiBox>(state.popup, UiBox);

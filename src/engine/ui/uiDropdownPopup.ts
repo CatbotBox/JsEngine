@@ -8,7 +8,8 @@ import {UiDropdown} from "./uiDropdown";
 import {OPTION_ROW_UNITS, optionBackground, optionForeground, revealedOptionScroll, visibleOptionRows} from "./uiDropdownOptions";
 import {FIRST_DROPDOWN_OPTION, isDropdownOption} from "./uiDropdownSelection";
 import {NO_OPTION_ROWS, UiDropdownState} from "./uiDropdownState";
-import type {UiDropdownStyle} from "./uiDropdownStyle";
+import {dropdownThemeOf} from "./uiDropdownTheme";
+import type {UiDropdownTheme} from "./uiDropdownTheme";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
@@ -21,7 +22,6 @@ import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {NO_TYPED_PREFIX} from "./uiTypeAhead";
 
 const UNNAMED_DROPDOWN = "dropdown";
@@ -31,11 +31,7 @@ const BORDER_SIDES = 2;
 const NO_WIDTH = 0;
 const TOP_SCROLL = 0;
 
-export function dropdownStyleOf(world: World): Readonly<UiDropdownStyle> {
-    return (world.resources.tryGet(UiTheme) ?? builtInUiTheme()).dropdown;
-}
-
-function optionRow(label: string, highlighted: boolean, style: Readonly<UiDropdownStyle>, root: Entity): Component[] {
+function optionRow(label: string, highlighted: boolean, style: Readonly<UiDropdownTheme>, root: Entity): Component[] {
     const box = new UiBox();
     box.background = optionBackground(highlighted, style);
     const text = new UiText();
@@ -47,7 +43,7 @@ function optionRow(label: string, highlighted: boolean, style: Readonly<UiDropdo
     return [box, text, layout, new UiInteractable(), new Parent(root)];
 }
 
-export function applyDropdownPopupLook(box: UiBox, size: UiSize, scroll: UiScroll, style: Readonly<UiDropdownStyle>, count: number): void {
+export function applyDropdownPopupLook(box: UiBox, size: UiSize, scroll: UiScroll, style: Readonly<UiDropdownTheme>, count: number): void {
     if (box.background !== style.popupBackground) box.background = style.popupBackground;
     if (box.border !== style.popupBorder) box.border = style.popupBorder;
     if (box.borderColor !== style.popupBorderColor) box.borderColor = style.popupBorderColor;
@@ -58,7 +54,7 @@ export function applyDropdownPopupLook(box: UiBox, size: UiSize, scroll: UiScrol
     if (scroll.scrollbar !== scrollbar) scroll.scrollbar = scrollbar;
 }
 
-function popupRoot(anchor: Entity, anchorWidth: number, highlighted: number, count: number, style: Readonly<UiDropdownStyle>, rows: readonly Entity[]): Component[] {
+function popupRoot(anchor: Entity, anchorWidth: number, highlighted: number, count: number, style: Readonly<UiDropdownTheme>, rows: readonly Entity[]): Component[] {
     const popup = new UiPopup();
     popup.anchor = anchor;
     popup.matchAnchorWidth = true;
@@ -79,7 +75,7 @@ export function openDropdownPopup(world: World, entity: Entity): void {
     if (dropdown === undefined || state === undefined || state.popup !== NULL_ENTITY) return;
     const options = dropdown.options, count = options.length;
     if (count === 0) return;
-    const style = dropdownStyleOf(world);
+    const style = dropdownThemeOf(world);
     const highlighted = isDropdownOption(dropdown.selected, count) ? dropdown.selected : FIRST_DROPDOWN_OPTION;
     const name = entityManager.nameOf(entity) ?? UNNAMED_DROPDOWN;
     const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
@@ -136,7 +132,7 @@ export function revealHighlightedOption(world: World, entity: Entity): void {
     if (dropdown === undefined || state === undefined || state.popup === NULL_ENTITY || !entityManager.exists(state.popup)) return;
     const scroll = entityManager.getComponent<UiScroll>(state.popup, UiScroll);
     if (scroll === undefined) return;
-    const scrollY = revealedOptionScroll(scroll.scrollY, state.highlighted, visibleOptionRows(dropdownStyleOf(world), dropdown.options.length));
+    const scrollY = revealedOptionScroll(scroll.scrollY, state.highlighted, visibleOptionRows(dropdownThemeOf(world), dropdown.options.length));
     if (scrollY !== scroll.scrollY) scroll.scrollY = scrollY;
 }
 

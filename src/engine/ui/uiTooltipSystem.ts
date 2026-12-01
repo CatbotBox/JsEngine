@@ -14,8 +14,8 @@ import {UiState} from "./uiState";
 import {UI_TOOLTIP_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTooltip} from "./uiTooltip";
-import {openTooltipPopup, restyleTooltipPopup, tooltipStyleOf} from "./uiTooltipPopup";
-import {copyTooltipStyle, sameTooltipStyle, UiTooltipStyle} from "./uiTooltipStyle";
+import {openTooltipPopup, restyleTooltipPopup} from "./uiTooltipPopup";
+import {tooltipThemeOf, UiTooltipThemeWatch} from "./uiTooltipTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 type TooltipTrigger = "none" | "hover" | "focus";
@@ -45,7 +45,7 @@ export class UiTooltipSystem extends System {
     private _popup: Entity = NULL_ENTITY;
     private _popupQueued = false;
     private _shownText = "";
-    private readonly _shownStyle = new UiTooltipStyle();
+    private readonly _themeWatch = new UiTooltipThemeWatch();
 
     override systemGroup() {
         return UiInputSystemGroup;
@@ -171,16 +171,16 @@ export class UiTooltipSystem extends System {
     }
 
     private delayMsOf(target: Entity): number {
-        const delaySeconds = this.entityManager.getComponent<UiTooltip>(target, UiTooltip)!.delaySeconds ?? tooltipStyleOf(this.world).delaySeconds;
+        const delaySeconds = this.entityManager.getComponent<UiTooltip>(target, UiTooltip)!.delaySeconds ?? tooltipThemeOf(this.world).delaySeconds;
         return Math.max(NO_DELAY_MS, delaySeconds * MS_PER_SECOND);
     }
 
     private show(): void {
         const text = this.entityManager.getComponent<UiTooltip>(this._target, UiTooltip)!.text;
         if (this._popup === NULL_ENTITY) {
-            const style = tooltipStyleOf(this.world);
-            this._popup = openTooltipPopup(this.world, this._target, text, style);
-            copyTooltipStyle(this._shownStyle, style);
+            const theme = tooltipThemeOf(this.world);
+            this._popup = openTooltipPopup(this.world, this._target, text, theme);
+            this._themeWatch.record(theme);
             this._popupQueued = true;
             this._shownText = text;
             return;
@@ -194,10 +194,10 @@ export class UiTooltipSystem extends System {
 
     private followStyle(): void {
         if (this._popup === NULL_ENTITY || this._popupQueued) return;
-        const style = tooltipStyleOf(this.world);
-        if (sameTooltipStyle(style, this._shownStyle)) return;
-        restyleTooltipPopup(this.world, this._popup, style);
-        copyTooltipStyle(this._shownStyle, style);
+        const theme = tooltipThemeOf(this.world);
+        if (!this._themeWatch.differs(theme)) return;
+        restyleTooltipPopup(this.world, this._popup, theme);
+        this._themeWatch.record(theme);
     }
 
     private hide(): void {
