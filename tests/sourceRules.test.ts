@@ -226,6 +226,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/page/projectThumbnails.ts": "thumbnail cache class plus a software mesh thumbnail rasterizer and image downscaling",
     "src/editor/page/projectView.ts": "one project browser class with ~50 methods: grid, breadcrumbs, thumbnails, file ops, drag",
     "src/editor/page/referenceFieldEditors.ts": "two field editor classes for entity and asset references with drop support",
+    "src/editor/page/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",
     "src/editor/page/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load and rename handling",
     "src/editor/page/sceneHierarchy.ts": "hierarchy row builder: scene grouping plus flattening entity trees into rows",
     "src/editor/page/sceneTabs.ts": "two generic classes, SceneTab and SceneTabs, plus scene entry path helpers",
