@@ -30,6 +30,13 @@ const DEMO_BACKENDS = ["demo backend cells", "demo backend pixels", "demo backen
 const EDITOR_PROTOCOL = "editor protocol";
 const EDITOR_MODEL = "editor model";
 const EDITOR_MODEL_IMPORTS = ["engine", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL];
+const DEMO_GENERATED = "demo generated";
+const DEMO_LAYER_PREFIX = /^demo\b/;
+const EDITOR_APP = "editor app";
+const EDITOR_APP_IMPORTS = ["engine", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, EDITOR_APP];
+const EDITOR_APP_BACKENDS = ["editor app backend cells", "editor app backend pixels", "editor app backend gpu"];
+const EDITOR_APP_GENERATED = "editor app generated";
+const EDITOR_APP_RELATIVE_IMPORT_LAYERS = [...EDITOR_APP_IMPORTS.filter(layer => layer !== "engine"), ...EDITOR_APP_BACKENDS, EDITOR_APP_GENERATED];
 
 const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "engine": ["engine"],
@@ -47,6 +54,11 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "editor": ["engine", ...BACKENDS, "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor"],
     "editor launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
     "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "editor desktop"],
+    [EDITOR_APP]: EDITOR_APP_IMPORTS,
+    "editor app backend cells": ["engine", "backends/cells", EDITOR_APP, "editor app backend cells"],
+    "editor app backend pixels": ["engine", "backends/pixels", EDITOR_APP, "editor app backend pixels"],
+    "editor app backend gpu": ["engine", "backends/pixels", "backends/gpu", EDITOR_APP, "editor app backend gpu"],
+    [EDITOR_APP_GENERATED]: ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "editor launch", EDITOR_APP, ...EDITOR_APP_BACKENDS, EDITOR_APP_GENERATED, "hosts/server"],
     "demo": ["engine", "demo"],
     "demo backend cells": ["engine", "backends/cells", "demo", "demo backend cells"],
     "demo backend pixels": ["engine", "backends/pixels", "demo", "demo backend pixels"],
@@ -63,13 +75,15 @@ const WRONG_DIRECTION_ALLOWLIST = Object.keys(WRONG_DIRECTION_ALLOWLIST_REMOVED_
 const DEMO_LAUNCH_ENTRY = "index.ts";
 const DEMO_BACKEND_FOLDER = "backend";
 const DEMO_GENERATED_FOLDER = "generated";
-const DEMO_GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
-const DEMO_GENERATED_CONFIG_FILE = "config.ts";
+const GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
+const GENERATED_CONFIG_FILE = "config.ts";
 const GENERATED_BACKEND_FILE = /\.(cells|pixels|gpu)\.ts$/;
 const EDITOR_LAUNCH_FOLDER = "launch";
 const EDITOR_PROJECT_FOLDER = "project";
 const EDITOR_DESKTOP_FOLDER = "desktop";
 const EDITOR_MODEL_FOLDER = "model";
+const EDITOR_APP_FOLDER = "app";
+const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
 const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
 const GENERATED_MAIN_PREFIX = "main.";
@@ -598,19 +612,26 @@ function linesMatching(files: readonly string[], pattern: RegExp): string[] {
         pattern.test(line) ? [`${fromRoot(file)}:${index + 1}: ${line.trim()}`] : []));
 }
 
+function editorAppLayerOf(folder: string | undefined, file: string | undefined): string {
+    if (folder !== GENERATED_FOLDER || file === undefined || file === GENERATED_INPUT_ACTIONS_FILE) return EDITOR_APP;
+    const generatedBackend = GENERATED_BACKEND_FILE.exec(file)?.[1];
+    return generatedBackend === undefined ? EDITOR_APP_GENERATED : `${EDITOR_APP} backend ${generatedBackend}`;
+}
+
 function layerOf(file: string): string | undefined {
-    const [top, second, third, fourth] = fromRoot(file).split("/");
+    const [top, second, third, fourth, fifth] = fromRoot(file).split("/");
     if (top === "src" && (second === "hosts" || second === "backends")) return `${second}/${third}`;
     if (top === "src" && second === "editor" && third === EDITOR_LAUNCH_FOLDER) return "editor launch";
     if (top === "src" && second === "editor" && third === EDITOR_PROJECT_FOLDER) return "editor project";
     if (top === "src" && second === "editor" && third === EDITOR_DESKTOP_FOLDER) return "editor desktop";
     if (top === "src" && second === "editor" && third === EDITOR_MODEL_FOLDER) return EDITOR_MODEL;
+    if (top === "src" && second === "editor" && third === EDITOR_APP_FOLDER) return editorAppLayerOf(fourth, fifth);
     if (top === "src" && second === "editor" && fourth === undefined && EDITOR_PROTOCOL_FILES.includes(third)) return EDITOR_PROTOCOL;
     if (top === "src") return second;
     if (top === "demo" && third === DEMO_BACKEND_FOLDER) return `demo backend ${fourth}`;
     const generatedBackend = top === "demo" && third === DEMO_GENERATED_FOLDER ? GENERATED_BACKEND_FILE.exec(fourth)?.[1] : undefined;
     if (generatedBackend !== undefined) return `demo backend ${generatedBackend}`;
-    const isGameGeneratedFile = fourth === DEMO_GENERATED_INPUT_ACTIONS_FILE || fourth === DEMO_GENERATED_CONFIG_FILE;
+    const isGameGeneratedFile = fourth === GENERATED_INPUT_ACTIONS_FILE || fourth === GENERATED_CONFIG_FILE;
     if (top === "demo" && third === DEMO_GENERATED_FOLDER && isGameGeneratedFile) return "demo";
     if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth !== undefined) return "demo generated";
     if (top === "demo") return third === DEMO_LAUNCH_ENTRY ? "demo launch" : "demo";
@@ -716,6 +737,13 @@ function gameEntries(): string[] {
     return [...demoNames.flatMap(generatedGameMains), ...handWrittenEntries];
 }
 
+function editorAppRelativeImportsOutsideTheEditor(): string[] {
+    return typeScriptFilesUnder(EDITOR_APP_ROOT).flatMap(importer => specifiersOf(importer).flatMap(specifier => {
+        const target = specifier.startsWith(PACKAGE_SCOPE) ? undefined : resolvedImport(importer, specifier);
+        return target === undefined || EDITOR_APP_RELATIVE_IMPORT_LAYERS.includes(layerOfTarget(target)) ? [] : [`${fromRoot(importer)} -> ${specifier}`];
+    }));
+}
+
 function lineCount(file: string): number {
     return sourceText(file).replace(TRAILING_LINE_BREAK, "").split(LINE_BREAK).length;
 }
@@ -770,6 +798,19 @@ describe("source rules", () => {
         expect(ALLOWED_LAYERS[EDITOR_MODEL]).toEqual(EDITOR_MODEL_IMPORTS);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_MODEL)).toBe(true);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_PROTOCOL)).toBe(true);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("src/editor/app imports only the engine, src/editor/model, src/editor/project, the editor protocol and itself, and its generated files import what a demo's generated files import", () => {
+        expect(ALLOWED_LAYERS[EDITOR_APP]).toEqual(EDITOR_APP_IMPORTS);
+        expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_APP)).toBe(true);
+        const asEditorAppLayer = (layer: string) => layer.replace(DEMO_LAYER_PREFIX, EDITOR_APP);
+        for (const demoLayer of [...DEMO_BACKENDS, DEMO_GENERATED]) {
+            expect(ALLOWED_LAYERS[asEditorAppLayer(demoLayer)]).toEqual(ALLOWED_LAYERS[demoLayer].map(asEditorAppLayer));
+        }
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("src/editor/app reaches the engine only through the packages a project imports, and the rest of src/ only in src/editor/model, src/editor/project and the editor protocol", () => {
+        expect(editorAppRelativeImportsOutsideTheEditor()).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("no game entry reaches src/editor through its relative and package imports", () => {

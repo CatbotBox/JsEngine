@@ -1,7 +1,7 @@
 import {runCli} from "../src/toolchain/cli";
 import {EXIT_SUCCESS, EXIT_USAGE} from "../src/toolchain/cliArguments";
 import type {CommandResult} from "../src/toolchain/commands/command";
-import {galleryProjectPaths, sampleProjectPaths} from "../src/toolchain/projectSites";
+import {sampleProjectPaths, separatelyBuiltProjectPaths} from "../src/toolchain/projectSites";
 
 type SmokeSuite = "window" | "editor";
 type SmokeBackend = "cells" | "pixels" | "gpu";
@@ -38,7 +38,7 @@ function windowRuns(projects: readonly string[], backend: SmokeBackend | undefin
 
 function windowBatches(backend: SmokeBackend | undefined): SmokeBatch[] {
     const samples: SmokeBatch = {build: SHOWCASE_WINDOW_BUILD, runs: windowRuns(sampleProjectPaths(), backend)};
-    return [...galleryProjectPaths().map(project => ({build: projectWindowBuild(project), runs: windowRuns([project], backend)})), samples];
+    return [...separatelyBuiltProjectPaths().map(project => ({build: projectWindowBuild(project), runs: windowRuns([project], backend)})), samples];
 }
 
 function failWith(exitCode: CommandResult): void {

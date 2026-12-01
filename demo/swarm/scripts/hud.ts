@@ -1,4 +1,4 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {FrameRate} from "@jsengine/engine/datatypes";
@@ -8,7 +8,6 @@ import {Enemy, SwarmHud} from "./components";
 import {HUD_PRIORITY} from "./frameOrder";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
-import {commandBufferOf} from "./simulation";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";

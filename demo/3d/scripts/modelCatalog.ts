@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {AssetFiles} from "@jsengine/engine/project";
-import {PARENT_COMPONENT_NAME} from "@jsengine/engine/scene";
+import {PARENT_COMPONENT_NAME, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset, PrefabSpawner, PrefabTemplate} from "@jsengine/engine/scene";
 import type {ModelEntry} from "../generated/config";
 
@@ -40,11 +40,6 @@ function prefabRootName(prefab: PrefabAsset): string {
     return root?.name ?? prefab.sourcePath;
 }
 
-function requireModelPrefab(entry: ModelEntry, index: number): PrefabAsset {
-    if (entry.prefab === undefined) throw new Error(`Demo3dConfig.models[${index}].prefab names no prefab: set it in ${DEMO_3D_CONFIG_FILE}`);
-    return entry.prefab;
-}
-
 export class CatalogModel {
     public template: PrefabTemplate | undefined = undefined;
 
@@ -69,7 +64,7 @@ export class ModelCatalog {
 
     public refresh(entries: readonly ModelEntry[]): void {
         this._models = entries.map((entry, index) => {
-            const prefab = requireModelPrefab(entry, index);
+            const prefab = requirePrefab(entry.prefab, `Demo3dConfig.models[${index}].prefab`, DEMO_3D_CONFIG_FILE);
             const model = new CatalogModel(prefab, prefabRootName(prefab), entry.loadOnDemand);
             if (this.isReady(prefab)) model.template = this.spawner.templateOf(prefab);
             return model;

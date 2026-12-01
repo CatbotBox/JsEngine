@@ -1,10 +1,9 @@
-import {System} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityQuery} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Player} from "./components";
 import {Demo2dConfig} from "../generated/config";
-import {INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

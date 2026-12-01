@@ -1,4 +1,5 @@
 import {Resource} from "../core/resource";
+import type {World} from "../core/world";
 import {randomSourceFor} from "./randomSource";
 import type {RandomSource} from "./randomSource";
 
@@ -37,4 +38,10 @@ export class Random extends Resource implements RandomSource {
     public indexBelow(length: number): number {
         return Math.floor(this.next() * length);
     }
+}
+
+export function seededRandomOf(world: World, seed: number | undefined): Random {
+    const random = world.resources.getOrCreate(Random);
+    random.reseedIfChanged(seed);
+    return random;
 }

@@ -4,14 +4,12 @@ import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {Demo3dConfig} from "../../generated/config";
-import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
 const CELLS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dCellsControlsSystem extends System {
-    private _settings = this.createEntityQuery([MeshCellPassSettings]);
     private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
 
@@ -39,6 +37,7 @@ export class Demo3dCellsControlsSystem extends System {
     }
 
     private changeSettings(change: (settings: MeshCellPassSettings) => void): void {
-        this._settings.stream({write: {settings: MeshCellPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(MeshCellPassSettings);
+        if (settings !== undefined) change(settings);
     }
 }

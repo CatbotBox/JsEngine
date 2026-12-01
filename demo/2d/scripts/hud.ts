@@ -1,18 +1,17 @@
 import {TweenSpriteTint, TweenSpriteTintSystem} from "@jsengine/engine/animation";
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PresentationStats} from "@jsengine/engine/rendering";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {BYTES_PER_KB} from "@jsengine/engine/math";
 import {Demo2dHud} from "./components";
 import {Demo2dConfig} from "../generated/config";
-import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const BYTES_PER_KB = 1024;
 const HUD_PRIORITY = 10;
 const LINE_SEPARATOR = "\n";
 

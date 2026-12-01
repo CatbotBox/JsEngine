@@ -156,7 +156,6 @@ class SettingsDriver {
     private readonly settings: EntityQuery<[typeof SwarmSetting]>;
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
-    private readonly displaySettings: EntityQuery<[typeof UiDisplaySettings]>;
     private readonly modals: EntityQuery<[typeof UiModal]>;
     private readonly tooltipPopups: EntityQuery<[typeof UiPopup, typeof UiHitTest, typeof UiText]>;
 
@@ -169,7 +168,6 @@ class SettingsDriver {
         this.settings = new EntityQuery(world, [SwarmSetting]);
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
-        this.displaySettings = new EntityQuery(world, [UiDisplaySettings]);
         this.modals = new EntityQuery(world, [UiModal]);
         this.tooltipPopups = new EntityQuery(world, [UiPopup, UiHitTest, UiText]);
     }
@@ -315,7 +313,7 @@ class SettingsDriver {
     }
 
     public glyphSource(): UiGlyphSourceKind | undefined {
-        return this.displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.glyphSource;
+        return this.world.resources.tryGet(UiDisplaySettings)?.glyphSource;
     }
 
     public lastRow(): Entity {

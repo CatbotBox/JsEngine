@@ -1,11 +1,11 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
+import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
 import {Demo3dConfig, Demo3dState} from "../generated/config";
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
@@ -83,7 +83,7 @@ export class Demo3dLightingControlsSystem extends System {
         const next = state.showcaseLightIndex + NEXT_INDEX_STEP;
         state.showcaseLightIndex = next < prefabs.length ? next : NO_SHOWCASE_LIGHT;
         const prefab = prefabs[state.showcaseLightIndex];
-        if (prefab !== undefined) session.showcaseLight = requirePrefabSpawner(this.world).spawn(buffer, prefab).root;
+        if (prefab !== undefined) session.showcaseLight = this.world.resources.get(PrefabSpawner).spawn(buffer, prefab).root;
     }
 
     private applyLightEnabledState(state: Demo3dState): void {

@@ -43,17 +43,21 @@ describe("cells component schemas", () => {
         meshes.workerCount = FIXED_WORKERS;
 
         const source = new World({platform: new MemoryPlatform()});
-        source.entityManager.createEntity("settings", [render, sprites, meshes, new CellAspectRatio()]);
+        source.entityManager.createEntity("camera", [new CellAspectRatio()]);
+        source.resources.insert(render);
+        source.resources.insert(sprites);
+        source.resources.insert(meshes);
         const saved = serializeWorld(source, registry);
-        const components = saved.document.entities[0].components;
-        expect(Object.keys(components)).toEqual(["CellRenderSettings", "SpriteCellPassSettings", "MeshCellPassSettings"]);
-        expect(components.CellRenderSettings).toEqual({backgroundGlyph: ".", backgroundGlyphColor: {palette: 12}, backgroundColor: "#0a141e"});
-        expect(components.MeshCellPassSettings.threadAreaThreshold).toBe("Infinity");
-        expect(components.MeshCellPassSettings.workerCount).toBeUndefined();
+        expect(saved.document.entities[0].components).toEqual({});
+        const resources = saved.document.resources!;
+        expect(Object.keys(resources).sort()).toEqual(["CellRenderSettings", "MeshCellPassSettings", "SpriteCellPassSettings"]);
+        expect(resources.CellRenderSettings).toEqual({backgroundGlyph: ".", backgroundGlyphColor: {palette: 12}, backgroundColor: "#0a141e"});
+        expect(resources.MeshCellPassSettings.threadAreaThreshold).toBe("Infinity");
+        expect(resources.MeshCellPassSettings.workerCount).toBeUndefined();
 
         const target = new World({platform: new MemoryPlatform()});
-        const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
-        const loadedMeshes = target.entityManager.getComponent<MeshCellPassSettings>(loaded.entities[0], MeshCellPassSettings)!;
+        deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
+        const loadedMeshes = target.resources.get(MeshCellPassSettings);
         expect([loadedMeshes.colorQuantMask, loadedMeshes.halfBlockCells, loadedMeshes.lodTrianglesPerCell]).toEqual([FIVE_BITS_PER_CHANNEL_MASK, false, LOD_TRIANGLES_PER_CELL]);
         expect([loadedMeshes.supersampleX, loadedMeshes.supersampleY]).toEqual([SUPERSAMPLE_X, SUPERSAMPLE_Y]);
         expect(loadedMeshes.workerCount).toBe("auto");
