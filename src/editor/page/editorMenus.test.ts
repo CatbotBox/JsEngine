@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
+import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "../model/asepriteImport";
 import {commandEntry} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import {
@@ -14,7 +14,7 @@ import {
 } from "./editorCommands";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
 import {componentMenu, dockTabMenu, hierarchyMenu, projectFolderMenu, projectItemMenu, sceneMenu, sceneTabMenu, snapMenu} from "./editorMenus";
-import {LAST_LOADED_SCENE_REASON} from "./sceneDocuments";
+import {LAST_LOADED_SCENE_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {MenuItem, MenuSubmenu} from "./popupMenu";
 

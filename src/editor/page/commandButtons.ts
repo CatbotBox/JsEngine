@@ -1,6 +1,6 @@
 import {showCommandMenu} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
-import type {CommandRegistry, CommandState, RegisteredCommand} from "./commandRegistry";
+import type {CommandRegistry, CommandState, RegisteredCommand} from "../model/commandRegistry";
 import {COMMAND_HOOK, DROPDOWN_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {closePopupMenu} from "./popupMenu";
