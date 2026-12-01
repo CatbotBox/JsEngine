@@ -3,7 +3,8 @@ import type {SceneJsonValue} from "../../engine/scene";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {isWithinSubtrees, parentLookupOf, topmostKeys, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntityDetails, EditorFieldValue, EditorViewInfo} from "../editorProtocol";
-import {capturePointer, errorText, hasCommandModifier, readStorage, releasePointer, visualScaleOf, writeStorage} from "./dom";
+import {capturePointer, hasCommandModifier, readStorage, releasePointer, visualScaleOf, writeStorage} from "./dom";
+import {errorText} from "./errorText";
 import {
     addVectors,
     degreesToRadians,
@@ -127,6 +128,7 @@ const FLY_KEYS: ReadonlySet<string> = new Set(["w", "a", "s", "d", "q", "e"]);
 
 export interface SceneViewOptions {
     readonly view: SceneViewId;
+    readonly pageDocument: Document;
 
     activated(): void;
 
@@ -355,7 +357,7 @@ export class SceneView {
     }
 
     private storageWindow(): (Window & typeof globalThis) | null {
-        return this.workspace.document.defaultView;
+        return this.options.pageDocument.defaultView;
     }
 
     private requestFrame(): void {

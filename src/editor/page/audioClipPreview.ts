@@ -1,6 +1,6 @@
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext} from "../../engine/audio/webAudioContext";
 import type {AudioPreviewState} from "../project/editorUiHooks";
-import {errorText} from "./dom";
+import {errorText} from "./errorText";
 
 export type PreviewAudioContextFactory = () => WebAudioContext | undefined;
 
