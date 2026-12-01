@@ -8,6 +8,7 @@ import {LocalPosition} from "../../../engine/translation/localPosition";
 import type {EditorEntityDetails} from "../../editorProtocol";
 import type {EditorSession} from "../../page/editorSession";
 import {EditorWorkspace} from "../../page/editorWorkspace";
+import {memoryWorkspaceServices} from "../../page/editorWorkspaceTestHarness";
 import {LINEAR_CURVE_COMPANION_VALUES} from "../../page/tweenCurveCompanions";
 import {HOLDS_NO_ENTITIES} from "../../page/undoStack";
 import type {FieldChange} from "../../page/undoStack";
@@ -38,12 +39,6 @@ afterEach(() => {
     disposeEditorWorlds();
 });
 
-function pageDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
-    return {defaultView: {localStorage}, addEventListener: () => undefined, removeEventListener: () => undefined} as unknown as Document;
-}
-
 async function curvePage(): Promise<CurvePage> {
     let entity = NULL_ENTITY;
     const harnessed = editorWorld(world => {
@@ -56,7 +51,7 @@ async function curvePage(): Promise<CurvePage> {
         files: {} as ProjectFileSystem,
         project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
     };
-    const workspace = new EditorWorkspace(session, pageDocument());
+    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     pages.push(workspace);
     await workspace.loadSchemas();
     return {harnessed, workspace, entity};
