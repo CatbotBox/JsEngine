@@ -30,16 +30,19 @@ import {UiSlider} from "../../engine/ui/uiSlider";
 import {UI_SLIDER_SYSTEMS} from "../../engine/ui/uiSliderSystems";
 import {UiDropdown} from "../../engine/ui/uiDropdown";
 import {UI_DROPDOWN_SYSTEMS} from "../../engine/ui/uiDropdownSystems";
+import {builtInUiDropdownTheme} from "../../engine/ui/uiDropdownTheme";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/uiPopupSystems";
-import {builtInUiTheme} from "../../engine/ui/uiTheme";
 import {UiModal} from "../../engine/ui/uiModal";
 import {UI_MODAL_SYSTEMS} from "../../engine/ui/uiModalSystems";
+import {builtInUiModalTheme} from "../../engine/ui/uiModalTheme";
 import {UiTooltip} from "../../engine/ui/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/uiTooltipSystems";
+import {builtInUiTooltipTheme} from "../../engine/ui/uiTooltipTheme";
 import {UiList} from "../../engine/ui/uiList";
 import {UiListRow} from "../../engine/ui/uiListRow";
 import {selectListRows} from "../../engine/ui/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/uiListSystems";
+import {builtInUiListTheme} from "../../engine/ui/uiListTheme";
 import {UiTreeSources} from "../../engine/ui/uiTreeSources";
 import type {UiTreeSource} from "../../engine/ui/uiTreeSources";
 import {UiTreeTheme} from "../../engine/ui/uiTreeTheme";
@@ -567,7 +570,7 @@ describe("UiCellPassSystem dropdowns", () => {
             "│ high   │",
             "└────────┘",
         ]);
-        const style = builtInUiTheme().dropdown;
+        const style = builtInUiDropdownTheme();
         const highlighted = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW), plain = cellAt(frame, LABEL_COLUMN, HIGHLIGHTED_ROW + 1);
         expect([highlighted.background, highlighted.foreground, plain.background]).toEqual([style.highlightBackground, style.highlightForeground, style.popupBackground]);
     });
@@ -613,7 +616,7 @@ describe("UiCellPassSystem modals and tooltips", () => {
             "│        │",
             "└────────┘",
         ]);
-        expect(cellAt(frame, DIALOG_LEFT + DIALOG_WIDTH - 2, DIALOG_TOP + 2).background).toBe(builtInUiTheme().modal.background);
+        expect(cellAt(frame, DIALOG_LEFT + DIALOG_WIDTH - 2, DIALOG_TOP + 2).background).toBe(builtInUiModalTheme().background);
     });
 
     test("a coloured backdrop covers every root below the modal", () => {
@@ -640,7 +643,7 @@ describe("UiCellPassSystem modals and tooltips", () => {
         for (let step = 0; step < SETTLE_STEPS; step++) world.step(NO_TIME_MS);
         const frame = presenter.lastFrame!;
         expect(screenRows(frame)[TIP_ROW].slice(0, HELP_TIP.length + 2)).toBe(` ${HELP_TIP} `);
-        const style = builtInUiTheme().tooltip;
+        const style = builtInUiTooltipTheme();
         const tipCell = cellAt(frame, 1, TIP_ROW);
         expect([tipCell.background, tipCell.foreground]).toEqual([style.background, style.foreground]);
     });
@@ -692,7 +695,7 @@ describe("UiCellPassSystem lists", () => {
         const rows = screenRows(frame);
         expect(rows.slice(1, 1 + SHOWN_ROWS).map(row => row.slice(1, SCROLLBAR_COLUMN))).toEqual([" row 10  ", " row 11  ", " row 12  ", " row 13  "]);
         expect(rows[0].slice(0, LIST_WIDTH)).toBe("┌──────────┐");
-        const style = builtInUiTheme().list;
+        const style = builtInUiListTheme();
         const selected = cellAt(frame, LABEL_COLUMN, 1 + SELECTED - FIRST_SHOWN), plain = cellAt(frame, LABEL_COLUMN, 1);
         expect([selected.background, selected.foreground, plain.background === style.focusedSelectedRowBackground]).toEqual([style.focusedSelectedRowBackground, style.cursorRowForeground, false]);
         const scroll = new UiScroll();

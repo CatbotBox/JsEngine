@@ -1,12 +1,12 @@
 import {TextColor} from "../rendering/textColor";
-import type {UiDropdownStyle} from "./uiDropdownStyle";
+import type {UiDropdownTheme} from "./uiDropdownTheme";
 
 export const OPTION_ROW_UNITS = 1;
 
 const MIN_VISIBLE_ROWS = 1;
 const TOP_SCROLL = 0;
 
-export function visibleOptionRows(style: Readonly<UiDropdownStyle>, count: number): number {
+export function visibleOptionRows(style: Readonly<UiDropdownTheme>, count: number): number {
     return Math.max(MIN_VISIBLE_ROWS, Math.min(count, Math.floor(style.maxVisibleRows)));
 }
 
@@ -19,10 +19,10 @@ export function revealedOptionScroll(scrollY: number, index: number, visibleRows
     return scrollY;
 }
 
-export function optionBackground(highlighted: boolean, style: Readonly<UiDropdownStyle>): TextColor {
+export function optionBackground(highlighted: boolean, style: Readonly<UiDropdownTheme>): TextColor {
     return highlighted ? style.highlightBackground : TextColor.DEFAULT;
 }
 
-export function optionForeground(highlighted: boolean, style: Readonly<UiDropdownStyle>): TextColor {
+export function optionForeground(highlighted: boolean, style: Readonly<UiDropdownTheme>): TextColor {
     return highlighted ? style.highlightForeground : style.optionForeground;
 }

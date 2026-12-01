@@ -34,6 +34,7 @@ import {scrollToListRow, selectListRow, selectListRows} from "./uiListSelecting"
 import {UiListSelection} from "./uiListSelection";
 import {UiListSpacer} from "./uiListSpacer";
 import {UI_LIST_SYSTEMS} from "./uiListSystems";
+import {builtInUiListTheme} from "./uiListTheme";
 import {UI_SCROLL_LAYOUT_SYSTEMS} from "./uiScrollLayoutSystems";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
@@ -42,7 +43,6 @@ import {UiSize} from "./uiSize";
 import {NO_UI_STATE, UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
-import {builtInUiTheme} from "./uiTheme";
 import {TYPE_AHEAD_RESET_MS} from "./uiTypeAhead";
 
 const SCREEN_WIDTH = 30;
@@ -527,7 +527,7 @@ describe("UiListSystem", () => {
         }
 
         test("selected rows take the theme's selection colours, brighter while the list has focus, and the focused cursor row its cursor colour", () => {
-            const style = builtInUiTheme().list;
+            const style = builtInUiListTheme();
             selectListRows(world, names, [1, 2]);
             settle();
             expect([backgroundOf(1), foregroundOf(1), backgroundOf(0)]).toEqual([style.selectedRowBackground, style.selectedRowForeground, style.rowBackground]);
@@ -564,7 +564,7 @@ describe("UiListSystem", () => {
             scrollOf().scrollY = 58;
             settle();
             expect(backgroundOf(60)).toBe(TextColor.GREEN);
-            expect(backgroundOf(59)).toBe(builtInUiTheme().list.rowBackground);
+            expect(backgroundOf(59)).toBe(builtInUiListTheme().rowBackground);
         });
     });
 

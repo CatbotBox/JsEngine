@@ -7,13 +7,13 @@ import type {UiContentBox} from "./uiContentBox";
 import type {UiContentDrawer} from "./uiContentDrawers";
 import {UiDropdown} from "./uiDropdown";
 import {dropdownIndicatorColor} from "./uiDropdownIndicator";
-import {copyDropdownStyle, sameDropdownStyle, UiDropdownStyle} from "./uiDropdownStyle";
+import {builtInUiDropdownTheme, dropdownThemeOf, UiDropdownThemeWatch} from "./uiDropdownTheme";
+import type {UiDropdownTheme} from "./uiDropdownTheme";
 import type {UiDrawList} from "./uiDrawList";
 import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
 import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 
@@ -28,8 +28,8 @@ export class UiDropdownDrawer implements UiContentDrawer {
     private readonly _drawn: boolean[] = [];
     private readonly _colors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _drawnTheme = new UiDropdownStyle();
-    private _drawnThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiDropdownThemeWatch();
+    private _theme: Readonly<UiDropdownTheme> = builtInUiDropdownTheme();
     private _indicator = "";
     private _indicatorColumns = NO_INDICATOR_COLUMNS;
 
@@ -38,18 +38,16 @@ export class UiDropdownDrawer implements UiContentDrawer {
     }
 
     public changedSince(stamp: number): boolean {
-        const theme = this.theme();
-        if (theme !== this._drawnThemeSource || !sameDropdownStyle(theme.dropdown, this._drawnTheme)) return true;
+        if (this._themeWatch.differs(dropdownThemeOf(this._source.world))) return true;
         return this._query.stream({read: DROPDOWN_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {filterLastUpdated: stamp, includeDisabled: INCLUDE_DISABLED}).hasAny();
     }
 
     public gather(index: UiTreeIndex): void {
-        const theme = this.theme();
-        this._drawnThemeSource = theme;
-        copyDropdownStyle(this._drawnTheme, theme.dropdown);
-        const style = theme.dropdown;
-        this._indicator = style.indicator;
-        this._indicatorColumns = lineColumns(style.indicator);
+        const theme = dropdownThemeOf(this._source.world);
+        this._themeWatch.record(theme);
+        this._theme = theme;
+        this._indicator = theme.indicator;
+        this._indicatorColumns = lineColumns(theme.indicator);
         const count = index.count;
         this._drawn.length = count;
         this._drawn.fill(false);
@@ -61,7 +59,7 @@ export class UiDropdownDrawer implements UiContentDrawer {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             this._drawn[node] = true;
-            this._colors[node] = dropdownIndicatorColor(dropdown, style, text.foreground);
+            this._colors[node] = dropdownIndicatorColor(dropdown, theme, text.foreground);
             this._disabled[node] = interactable?.disabled === true;
         });
     }
@@ -72,16 +70,12 @@ export class UiDropdownDrawer implements UiContentDrawer {
 
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const indicator = this._indicator;
-        const color = disabledLookColor(this._colors[node], this._drawnTheme.disabledColor, drawsDisabled(this._disabled[node], stateBits));
+        const color = disabledLookColor(this._colors[node], this._theme.disabledColor, drawsDisabled(this._disabled[node], stateBits));
         list.beginText(content.left + content.width - this._indicatorColumns, content.top, color);
         for (let i = 0; i < indicator.length;) {
             const codePoint = indicator.codePointAt(i)!;
             list.addGlyph(codePoint, glyphColumnsOf(codePoint));
             i += codeUnitLength(codePoint);
         }
-    }
-
-    private theme(): Readonly<UiTheme> {
-        return this._source.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
     }
 }

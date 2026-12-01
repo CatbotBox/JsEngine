@@ -6,11 +6,10 @@ import {TextColor} from "../rendering/textColor";
 import {UiBox} from "./uiBox";
 import {UiButton} from "./uiButton";
 import {UiButtonSystem} from "./uiButtonSystem";
-import {UiButtonStyle} from "./uiButtonStyle";
+import {builtInUiButtonTheme, UiButtonTheme} from "./uiButtonTheme";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const OVERRIDE_PADDING_X = 3;
 const THEME_PADDING_Y = 2;
@@ -26,10 +25,8 @@ function component<T extends Component>(entityManager: EntityManager, entity: En
     return found;
 }
 
-function themeWith(style: Partial<UiButtonStyle>): UiTheme {
-    const theme = new UiTheme();
-    Object.assign(theme.button, style);
-    return theme;
+function themeWith(fields: Partial<UiButtonTheme>): UiButtonTheme {
+    return Object.assign(new UiButtonTheme(), fields);
 }
 
 describe("UiButtonSystem", () => {
@@ -56,7 +53,7 @@ describe("UiButtonSystem", () => {
         world.step();
         const box = boxOf(ok), layout = component(entityManager, ok, UiLayout), text = component(entityManager, ok, UiText);
         expect([box.hoveredBackground, box.border, box.cornerRadius, text.foreground]).toEqual([TextColor.RED, "double", THEME_CORNER_RADIUS, TextColor.BRIGHT_CYAN]);
-        expect([layout.paddingLeft, layout.paddingRight, layout.paddingTop, layout.paddingBottom]).toEqual([builtInUiTheme().button.paddingX, builtInUiTheme().button.paddingX, THEME_PADDING_Y, THEME_PADDING_Y]);
+        expect([layout.paddingLeft, layout.paddingRight, layout.paddingTop, layout.paddingBottom]).toEqual([builtInUiButtonTheme().paddingX, builtInUiButtonTheme().paddingX, THEME_PADDING_Y, THEME_PADDING_Y]);
         expect(text.text).toBe("ok");
     });
 
@@ -72,7 +69,7 @@ describe("UiButtonSystem", () => {
     test("without a theme resource buttons take the built-in defaults", () => {
         const ok = button("ok");
         world.step();
-        const box = boxOf(ok), defaults = builtInUiTheme().button;
+        const box = boxOf(ok), defaults = builtInUiButtonTheme();
         expect([box.background, box.hoveredBackground, box.pressedBackground, box.focusedBackground, box.border, box.focusedBorderColor])
             .toEqual([defaults.background, defaults.hoveredBackground, defaults.pressedBackground, defaults.focusedBackground, defaults.border, defaults.focusedBorderColor]);
         expect(component(entityManager, ok, UiLayout).paddingLeft).toBe(defaults.paddingX);
@@ -101,10 +98,10 @@ describe("UiButtonSystem", () => {
     });
 
     test("editing the theme in place or replacing it restyles every button on the next frame", () => {
-        const theme = world.resources.insert(new UiTheme());
+        const theme = world.resources.insert(new UiButtonTheme());
         const first = button("first"), second = button("second", {hoveredBackground: TextColor.YELLOW});
         world.step();
-        theme.button.hoveredBackground = TextColor.RED;
+        theme.hoveredBackground = TextColor.RED;
         world.step();
         expect([boxOf(first).hoveredBackground, boxOf(second).hoveredBackground]).toEqual([TextColor.RED, TextColor.YELLOW]);
         world.resources.insert(themeWith({hoveredBackground: TextColor.GREEN, border: "thick"}));
@@ -122,7 +119,7 @@ describe("UiButtonSystem", () => {
     });
 
     test("frames where neither the theme nor any button changed write nothing", () => {
-        world.resources.insert(new UiTheme());
+        world.resources.insert(new UiButtonTheme());
         button("first");
         button("second");
         world.step();
