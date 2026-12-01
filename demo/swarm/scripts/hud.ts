@@ -1,19 +1,17 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
-import {AverageStat} from "@jsengine/engine/datatypes";
+import {FrameRate} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {Enemy, SwarmHud} from "./components";
 import {HUD_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {MS_PER_SECOND, SwarmConfig} from "./config";
+import {SwarmConfig} from "./config";
 import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "./config";
 import {commandBufferOf} from "./simulation";
 
 const UNSHOWN = -1;
-const NO_FPS_SAMPLES = 0;
-const REFRESH_ON_FIRST_FRAME_MS = Number.POSITIVE_INFINITY;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
 const BANNER_SHOWN = true;
@@ -53,8 +51,8 @@ export class SwarmHudSystem extends System {
     private _status: Entity = NULL_ENTITY;
     private _stats: Entity = NULL_ENTITY;
     private _banner: Entity = NULL_ENTITY;
-    private readonly _fps = new AverageStat(NO_FPS_SAMPLES);
-    private _sinceStatsRefreshMs = REFRESH_ON_FIRST_FRAME_MS;
+    private readonly _fps = new FrameRate();
+    private _statsShown = false;
     private _shownPhase: SwarmPhase | undefined;
     private _shownScore = UNSHOWN;
     private _shownWave = UNSHOWN;
@@ -92,7 +90,7 @@ export class SwarmHudSystem extends System {
         }
         if (stats !== this._stats) {
             this._stats = stats;
-            this._sinceStatsRefreshMs = REFRESH_ON_FIRST_FRAME_MS;
+            this._statsShown = false;
         }
         if (banner !== this._banner) {
             this._banner = banner;
@@ -113,13 +111,10 @@ export class SwarmHudSystem extends System {
     }
 
     private refreshStats(config: SwarmHudConfig): void {
-        this._fps.resetIfWindowSizeChanged(config.fpsAverageFrames);
-        const time = this.world.time;
-        if (time.frameDeltaTimeMs > 0) this._fps.add(MS_PER_SECOND / time.frameDeltaTimeMs);
-        this._sinceStatsRefreshMs += time.deltaTimeMs;
-        if (this._sinceStatsRefreshMs < config.statsRefreshMs) return;
-        this._sinceStatsRefreshMs = 0;
-        this.showText(this._stats, formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.getAvg())}));
+        const rateUpdated = this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.statsRefreshMs);
+        if (this._statsShown && !rateUpdated) return;
+        this._statsShown = true;
+        this.showText(this._stats, formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.perSecond)}));
     }
 
     private refreshBanner(state: SwarmState, config: SwarmHudConfig, pilot: string): void {

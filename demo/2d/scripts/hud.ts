@@ -3,7 +3,7 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PresentationStats} from "@jsengine/engine/rendering";
-import {AverageStat, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
+import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo2dHud} from "./components";
@@ -12,16 +12,14 @@ import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const MS_PER_SECOND = 1000;
 const BYTES_PER_KB = 1024;
-const NO_FPS_SAMPLES = 0;
 const HUD_PRIORITY = 10;
 const LINE_SEPARATOR = "\n";
 
 export class Demo2dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo2dHud]);
     private _fading = this.createEntityQuery([TweenSpriteTint, Sprite]);
-    private readonly _fps = new AverageStat(NO_FPS_SAMPLES);
+    private readonly _fps = new FrameRate();
     private _presentationWindow!: RateWindow;
     private readonly _submits = new WindowedCount();
     private readonly _uploadedBytes = new WindowedCount();
@@ -46,10 +44,8 @@ export class Demo2dHudSystem extends System {
         }
         if (!this._visible) return;
         const config = this.world.resources.get(Demo2dConfig).hud;
-        this._fps.resetIfWindowSizeChanged(config.fpsAverageFrames);
-        const frameDeltaMs = this.world.time.frameDeltaTimeMs;
-        if (frameDeltaMs > 0) this._fps.add(MS_PER_SECOND / frameDeltaMs);
-        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.getAvg().toFixed(config.fpsDecimals)}));
+        this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.fpsWindowMs);
+        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.perSecond.toFixed(config.fpsDecimals)}));
         const lines = [this.world.tryGetSystem(TweenSpriteTintSystem) === undefined
             ? config.fadeSystemInactiveText
             : formatHudText(config.fadingPixelsFormat, {fading: this._fading.enabledEntityCount()})];
