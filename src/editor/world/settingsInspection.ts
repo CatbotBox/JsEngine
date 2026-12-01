@@ -22,6 +22,7 @@ import type {
     SceneDocument,
     SceneFieldValues,
     SceneJsonObject,
+    SceneJsonValue,
 } from "../../engine/scene";
 import type {
     DescribeAssetTypesResult,
@@ -40,6 +41,11 @@ const NO_BUILT_IN_PATHS: readonly string[] = [];
 interface PresentResource {
     readonly schema: ResourceSchema;
     readonly resource: Resource;
+}
+
+interface DecodedResourceField {
+    readonly field: FieldSchema;
+    readonly value: unknown;
 }
 
 function fieldsOf(resource: Resource): Record<string, unknown> {
@@ -132,19 +138,47 @@ export function resourceDetails(world: World, registry: ComponentSchemaRegistry,
     return {typeName, dataAssetPath: dataAssetPathOrNull(present.resource), fields};
 }
 
-export function resourceFieldAssetReferences(registry: ComponentSchemaRegistry, request: SetResourceFieldRequest): SceneAssetReference[] {
-    const schema = registry.resourceByName(request.typeName);
-    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, {[request.key]: request.value});
+export function resourceAssetReferences(registry: ComponentSchemaRegistry, typeName: string, fields: SceneJsonObject): SceneAssetReference[] {
+    const schema = registry.resourceByName(typeName);
+    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, fields);
+}
+
+function decodedResourceField(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, schema: ResourceSchema, key: string, encoded: SceneJsonValue): DecodedResourceField {
+    const field = requireResourceField(schema, key);
+    const path = `${schema.name}.${key}`;
+    const value = decodeFieldValue(field, encoded, editorDecodeContext(world, registry, assets), path);
+    if (isEntityField(field) && !field.nullable && value === NULL_ENTITY) throw new Error(`${path} cannot be null`);
+    return {field, value};
 }
 
 export function assignResourceField(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, request: SetResourceFieldRequest): EditorFieldValue {
     const present = requirePresentResource(world, registry, request.typeName);
-    const field = requireResourceField(present.schema, request.key);
-    const path = `${request.typeName}.${request.key}`;
-    const value = decodeFieldValue(field, request.value, editorDecodeContext(world, registry, assets), path);
-    if (isEntityField(field) && !field.nullable && value === NULL_ENTITY) throw new Error(`${path} cannot be null`);
-    assignFieldValue(present.resource, field, value);
-    return encodedResourceField(world, registry, present, field);
+    const decoded = decodedResourceField(world, registry, assets, present.schema, request.key, request.value);
+    assignFieldValue(present.resource, decoded.field, decoded.value);
+    return encodedResourceField(world, registry, present, decoded.field);
+}
+
+export function dataAssetPathOfResource(world: World, registry: ComponentSchemaRegistry, typeName: string): string | undefined {
+    return dataAssetPathOf(requirePresentResource(world, registry, typeName).resource);
+}
+
+export function addResource(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string, fields: SceneJsonObject): EditorResourceDetails {
+    const schema = requireResourceSchema(registry, typeName);
+    if (world.resources.tryGet(schema.ctor) !== undefined) throw new Error(`The world already holds a ${typeName} resource`);
+    const decoded = Object.entries(fields).map(([key, value]) => decodedResourceField(world, registry, assets, schema, key, value));
+    const resource = schema.create();
+    for (const {field, value} of decoded) assignFieldValue(resource, field, value);
+    world.resources.insert(resource);
+    return resourceDetails(world, registry, typeName);
+}
+
+export function removeResource(world: World, registry: ComponentSchemaRegistry, typeName: string): EditorResourceDetails {
+    const removed = resourceDetails(world, registry, typeName);
+    if (removed.dataAssetPath !== null) {
+        throw new Error(`${typeName} is loaded from the data asset ${removed.dataAssetPath}; take it out of the project manifest's resources to remove it`);
+    }
+    world.resources.remove(requireResourceSchema(registry, typeName).ctor);
+    return removed;
 }
 
 export function withoutDataAssetResources(world: World, registry: ComponentSchemaRegistry, document: SceneDocument): SceneDocument {

@@ -33,6 +33,10 @@ export type EditorQuaternion = readonly [number, number, number, number];
 
 export type EditorComponentValues = {readonly [typeName: string]: SceneJsonObject};
 
+export type UnlistedResources = "keep" | "reset";
+
+export const UNLISTED_RESOURCE_POLICIES: readonly UnlistedResources[] = ["keep", "reset"];
+
 export interface DescribeSchemasRequest {
     readonly op: "describeSchemas";
 }
@@ -227,6 +231,7 @@ export interface ImportSnapshotRequest {
     readonly editSnapshotRecords?: readonly number[];
     readonly mode: EditorMode;
     readonly gameplayTicks?: number;
+    readonly unlistedResources?: UnlistedResources;
 }
 
 export interface SetModeRequest {
@@ -256,6 +261,17 @@ export interface SetResourceFieldRequest {
     readonly typeName: string;
     readonly key: string;
     readonly value: SceneJsonValue;
+}
+
+export interface AddResourceRequest {
+    readonly op: "addResource";
+    readonly typeName: string;
+    readonly fields?: SceneJsonObject;
+}
+
+export interface RemoveResourceRequest {
+    readonly op: "removeResource";
+    readonly typeName: string;
 }
 
 export interface ListSettingsRequest {
@@ -332,6 +348,8 @@ export type EditorRequest =
     | GetTickStatsRequest
     | GetResourceRequest
     | SetResourceFieldRequest
+    | AddResourceRequest
+    | RemoveResourceRequest
     | ListSettingsRequest
     | ReloadDataAssetRequest
     | ReloadPrefabRequest
@@ -736,6 +754,8 @@ export interface EditorResultByOp {
     readonly getTickStats: EditorTickStats;
     readonly getResource: EditorResourceDetails;
     readonly setResourceField: SetFieldResult;
+    readonly addResource: EditorResourceDetails;
+    readonly removeResource: EditorResourceDetails;
     readonly listSettings: ListSettingsResult;
     readonly reloadDataAsset: ReloadDataAssetResult;
     readonly reloadPrefab: ReloadPrefabResult;
@@ -897,6 +917,10 @@ function isBoolean(value: unknown): boolean {
     return typeof value === "boolean";
 }
 
+function isUnlistedResources(value: unknown): boolean {
+    return UNLISTED_RESOURCE_POLICIES.some(policy => policy === value);
+}
+
 export function isEditorRequest(value: unknown): value is EditorRequest {
     if (!isRecord(value)) return false;
     switch (value.op) {
@@ -972,12 +996,16 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isEditorMode(value.mode)
                 && isAbsentOr(value.editSnapshotText, isString)
                 && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
-                && isAbsentOr(value.gameplayTicks, isWholeNumber);
+                && isAbsentOr(value.gameplayTicks, isWholeNumber)
+                && isAbsentOr(value.unlistedResources, isUnlistedResources);
         case "setMode":
             return isEditorMode(value.mode);
         case "getResource":
         case "defaultResourceFields":
+        case "removeResource":
             return isString(value.typeName);
+        case "addResource":
+            return isString(value.typeName) && isAbsentOr(value.fields, isRecord);
         case "reloadDataAsset":
         case "reloadPrefab":
             return isString(value.path);
