@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorEntityDetails, EditorMode, EditorRequest, EditorResultOf, ListEntitiesResult, PrefabOverridesResult} from "../editorProtocol";
+import type {EditorEntityDetails, EditorMode, EditorRequest, EditorResultOf, EntitySystemsResult, ListEntitiesResult, PrefabOverridesResult} from "../editorProtocol";
 import {EditorClientClosedError, EditorRequestError} from "./editorClient";
 import type {EditorRequester} from "./undoStack";
 
@@ -7,12 +7,17 @@ export interface SelectionDetails {
     readonly details: readonly EditorEntityDetails[];
     readonly overrides: PrefabOverridesResult | undefined;
     readonly overridesRoot: Entity | undefined;
+    readonly systems: EntitySystemsResult | undefined;
 }
+
+export const EMPTY_SELECTION_DETAILS: SelectionDetails = {details: [], overrides: undefined, overridesRoot: undefined, systems: undefined};
 
 export interface EditorRefreshTarget {
     client(): EditorRequester;
 
     selection(): readonly Entity[];
+
+    wantsEntitySystems(): boolean;
 
     instanceRootOf(entity: Entity): Entity | undefined;
 
@@ -161,19 +166,34 @@ export class EditorRefresh {
         }
     }
 
+    private async systemsOf(entity: Entity | undefined): Promise<EntitySystemsResult | undefined> {
+        if (entity === undefined || !this.target.wantsEntitySystems()) return undefined;
+        try {
+            return await this.target.client().request({op: "getEntitySystems", entity});
+        } catch (error) {
+            if (error instanceof EditorRequestError) return undefined;
+            throw error;
+        }
+    }
+
     private async refreshSelected(): Promise<void> {
         if (this.stopped) return;
         const selection = this.target.selection().slice(0, MAX_INSPECTED_ENTITIES);
         const generation = this.editsStarted;
         const primary = selection[selection.length - 1];
-        const overridesRoot = selection.length === 1 && primary !== undefined ? this.target.instanceRootOf(primary) : undefined;
+        const single = selection.length === 1 ? primary : undefined;
+        const overridesRoot = single !== undefined ? this.target.instanceRootOf(single) : undefined;
         try {
-            const [found, overrides] = await Promise.all([Promise.all(selection.map(entity => this.detailsOf(entity))), this.overridesOf(overridesRoot)]);
+            const [found, overrides, systems] = await Promise.all([
+                Promise.all(selection.map(entity => this.detailsOf(entity))),
+                this.overridesOf(overridesRoot),
+                this.systemsOf(single),
+            ]);
             if (!this.isCurrent(generation) || !sameEntities(selection, this.target.selection().slice(0, MAX_INSPECTED_ENTITIES))) return;
             const missing = new Set(selection.filter((_, index) => found[index] === undefined));
             if (missing.size > 0) this.target.dropMissingFromSelection(missing);
             const details = found.filter((entry): entry is EditorEntityDetails => entry !== undefined);
-            this.target.showSelectionDetails({details, overrides, overridesRoot});
+            this.target.showSelectionDetails({details, overrides, overridesRoot, systems});
         } catch (error) {
             this.fail(error);
         }

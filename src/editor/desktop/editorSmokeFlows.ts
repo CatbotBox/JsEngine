@@ -55,6 +55,8 @@ import {
     INPUT_MAP_PATH_HOOK,
     INSPECTOR_COMPONENT_HOOK,
     INSPECTOR_FIELD_HOOK,
+    INSPECTOR_SYSTEM_HOOK,
+    INSPECTOR_SYSTEMS_TOGGLE_HOOK,
     MENU_HOOK,
     MODAL_HOOK,
     MODAL_INPUT_HOOK,
@@ -237,6 +239,8 @@ const ENTITY_TEMPLATES: readonly TemplateCommand[] = [
     {command: "entity.createPointLight", name: "Point Light"},
     {command: "entity.createAmbientLight", name: "Ambient Light"},
 ];
+const TRANSFORM_SYSTEM_NAME = "LocalToWorldSystem";
+const INSPECTOR_SYSTEMS_TOGGLE = `${dockPanel("inspector")} ${hookSelector(INSPECTOR_SYSTEMS_TOGGLE_HOOK)}`;
 const ROTATED_TEMPLATE: TemplateCommand = {command: "entity.createDirectionalLight", name: "Directional Light"};
 const SPRITE_TEMPLATE: TemplateCommand = {command: "entity.createSprite", name: "Sprite"};
 const EDITED_PATTERN_ROW = "#";
@@ -1477,6 +1481,39 @@ const spritePatternFlow: SmokeFlow = {
     },
 };
 
+async function createFirstOfferedTemplate(ui: SmokeUi, rowsBefore: number): Promise<TemplateCommand | undefined> {
+    for (const template of ENTITY_TEMPLATES) {
+        if (await menuCommandEnabled(ui, "entity", template.command)) {
+            await createFromTemplate(ui, template, rowsBefore);
+            return template;
+        }
+        await closeMenus(ui);
+    }
+    return undefined;
+}
+
+const inspectorSystemsFlow: SmokeFlow = {
+    name: "inspectorSystems",
+    async run({ui, note}) {
+        const rowsBefore = await ui.visibleCount(ENTITY_ROWS);
+        const template = await createFirstOfferedTemplate(ui, rowsBefore);
+        if (template === undefined) {
+            note("this game offers no entity template, so no entity's systems were listed");
+            return;
+        }
+        await ui.waitForVisible(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section of the inspector");
+        await ui.click(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section toggle");
+        await ui.waitForVisible(inspectorSystem(TRANSFORM_SYSTEM_NAME), `${TRANSFORM_SYSTEM_NAME} among the systems acting on the new ${template.name}`);
+        await ui.click(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section toggle again");
+        await ui.waitForNone(inspectorSystem(TRANSFORM_SYSTEM_NAME), "the collapsed Systems section to hide its rows");
+        await undoCreation(ui, rowsBefore);
+    },
+};
+
+function inspectorSystem(name: string): string {
+    return `${dockPanel("inspector")} ${hookSelector(INSPECTOR_SYSTEM_HOOK, name)}`;
+}
+
 function inspectorComponent(typeName: string): string {
     return `${dockPanel("inspector")} ${hookSelector(INSPECTOR_COMPONENT_HOOK, typeName)}`;
 }
@@ -2338,6 +2375,7 @@ export function editorSmokeFlows(): SmokeFlow[] {
         snapFlow,
         entityTemplatesFlow,
         spritePatternFlow,
+        inspectorSystemsFlow,
         tweenPreviewFlow,
         curveEditorFlow,
         localGlobalFlow,
