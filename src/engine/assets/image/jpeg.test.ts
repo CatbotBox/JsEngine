@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
-import {decodeJpeg, encodeJpeg, JpegEncodeOptions} from "./jpeg";
+import {decodeJpeg} from "./jpeg";
+import {encodeJpeg, JpegEncodeOptions} from "./jpegEncoder";
 import {decodeImageFile} from "./decodedImage";
 import {Texture} from "../../rendering/3d/texture";
 import {inflate} from "./inflate";

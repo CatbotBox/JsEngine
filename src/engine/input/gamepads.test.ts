@@ -13,7 +13,8 @@ import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} f
 import {GamepadSettings} from "./gamepadSettings";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
 import {Input} from "./input";
-import {inputMapOf, resolveInputActions} from "./inputMap";
+import {inputMapOf} from "./inputMapDefinitions";
+import {resolveInputActions} from "./inputActionResolution";
 import type {
     GamepadAxisEvent,
     GamepadButtonEvent,

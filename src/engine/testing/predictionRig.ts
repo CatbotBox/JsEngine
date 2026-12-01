@@ -1,7 +1,7 @@
 import {createSystems, NetworkRoles, System} from "../core";
 import type {World} from "../core";
-import {resolveInputActions} from "../input/inputMap";
-import type {ResolvedInputActions} from "../input/inputMap";
+import {resolveInputActions} from "../input/inputActionResolution";
+import type {ResolvedInputActions} from "../input/inputActionResolution";
 import {ActionInput, actionInputAxis} from "../network/actionInput";
 import {localGhostOwnerOf} from "../network/actionInputSystem";
 import {ClientInputCommands} from "../network/clientInputCommands";
@@ -20,7 +20,9 @@ import type {DeepReadonly} from "../util/tokenUtils";
 import {PILOT_ACTIONS, pilotInputMap} from "./inputCommandRig";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
 import type {ClientSession} from "./networkSessions";
-import {Aim, ReplicationRig, SHIP_PREFAB_PATH, spawnPrefab} from "./replicationRig";
+import {ReplicationRig, spawnPrefab} from "./replicationRig";
+import {Aim} from "./replicationComponents";
+import {SHIP_PREFAB_PATH} from "./replicationPrefabs";
 
 export const SHIP_UNITS_PER_TICK = 0.5;
 export const AIM_ANGLE_PER_TICK = 0.0173;
