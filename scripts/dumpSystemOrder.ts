@@ -1,24 +1,20 @@
 import {writeFileSync} from "fs";
 import {resolve} from "path";
-import {App, SystemGroup} from "../src/engine/core";
-import type {System} from "../src/engine/core";
+import {App} from "../src/engine/core";
 import {Input} from "../src/engine/input";
-import {MemoryPlatform, MemoryTerminal} from "../src/engine/testing/memoryPlatform";
-import type {PixelPresenter, PixelPresenterSize} from "../src/backends/pixels";
-import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
+import {MemoryPlatform} from "../src/engine/testing/memoryPlatform";
+import {nodePlatform} from "../src/hosts/terminal";
 import {demoFrameHashFiles, startDemoForFrameHashes} from "../tests/support/demoFrameHashLaunch";
-import type {HashedBackend, HashedDemo, HashedOutput} from "../tests/support/demoFrameHashLaunch";
+import type {HashedBackend, HashedDemo} from "../tests/support/demoFrameHashLaunch";
 import {DEMO_FRAME_HASH_SCRIPTS, pendingWorkSettled, ScriptedInput} from "../tests/support/demoFrameHashScripts";
 import {DeterministicRuntime} from "../tests/support/deterministicRuntime";
+import {discardingOutput} from "../tests/support/discardingOutput";
+import {CaseDump} from "./systemOrderText";
 
 const ROOT = resolve(__dirname, "..");
 const OUT_FLAG = "--out";
 const FRAME_MS = 1000 / 60;
 const RANDOM_SEED = 20261116;
-const CELL_SIZE = {columns: 120, rows: 40};
-const PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
-const INDENT = "  ";
-const ROOT_DEPTH = 0;
 const BOOT_DUMP_POINT = "boot";
 
 interface DumpCase {
@@ -36,77 +32,6 @@ const CASES: readonly DumpCase[] = [
     {demo: "widgets", backend: "cells"},
     {demo: "widgets", backend: "pixels"},
 ];
-
-class DiscardingPixelPresenter implements PixelPresenter {
-    public constructor(private readonly pixelSize: PixelPresenterSize) {
-    }
-
-    public size(): PixelPresenterSize {
-        return this.pixelSize;
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(): void {
-    }
-}
-
-interface DiscardingOutput {
-    readonly output: HashedOutput;
-    readonly endTick: () => void;
-}
-
-function discardingOutput(backend: HashedBackend): DiscardingOutput {
-    if (backend === "cells") {
-        const terminal = new MemoryTerminal(CELL_SIZE);
-        return {output: {backend, presenter: new AnsiCellPresenter(terminal)}, endTick: () => terminal.clear()};
-    }
-    return {output: {backend, presenter: new DiscardingPixelPresenter(PIXEL_SIZE)}, endTick: () => undefined};
-}
-
-function systemOrderLines(group: SystemGroup, depth: number, lines: string[]): string[] {
-    for (const system of group.systems) {
-        lines.push(systemLine(system, depth));
-        if (system instanceof SystemGroup) systemOrderLines(system, depth + 1, lines);
-    }
-    return lines;
-}
-
-function systemLine(system: System, depth: number): string {
-    const disabledMarker = system.enabled ? "" : " [disabled]";
-    return `${INDENT.repeat(depth)}${system.constructor.name}${disabledMarker}`;
-}
-
-class CaseDump {
-    private readonly lines: string[] = [];
-    private previous: string | undefined;
-
-    public constructor(dumpCase: DumpCase) {
-        this.lines.push(`== ${dumpCase.demo} ${dumpCase.backend}`);
-    }
-
-    public record(point: string, root: SystemGroup): void {
-        const order = systemOrderLines(root, ROOT_DEPTH, []).join("\n");
-        if (order === this.previous) {
-            this.lines.push(`unchanged after ${point}`);
-            return;
-        }
-        this.previous = order;
-        this.lines.push(`-- after ${point}`, order);
-    }
-
-    public text(): string {
-        return this.lines.join("\n");
-    }
-}
 
 async function dumpCase(dumpCase: DumpCase, runtime: DeterministicRuntime): Promise<string> {
     runtime.install(RANDOM_SEED);

@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
+import {DATA_ASSET_FILE_SUFFIX, parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
 import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
@@ -14,10 +14,12 @@ import type {
     EditorEntityDetails,
     EditorEntitySummary,
     EditorEvent,
+    EditorFieldDescription,
     EditorFieldValue,
     EditorMode,
     EditorRequest,
     EditorResourceDescription,
+    EditorResourceDetails,
     EditorResultOf,
     EditorServiceState,
     EditorViewInfo,
@@ -71,6 +73,7 @@ import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
 import {AudioClipPreview, createBrowserPreviewContext} from "./audioClipPreview";
 import {writeClipPreload} from "./audioClipSettings";
 import {GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText, isLayoutMaximized, parseGameViewOptions, withGameViewOption} from "./gameViewOptions";
@@ -139,6 +142,7 @@ const NO_VALUES: SceneJsonObject = {};
 const ENTITY_PICK_HINT = "Click an entity in the Scene view to pick it (Esc cancels)";
 const ENTITY_PICK_SCENE_VIEW_HINT = "The Scene view is hidden while the game view is maximized: stop the game and click an entity in the Scene view to pick it (Esc cancels)";
 const DATA_ASSETS_FOLDER = "assets";
+const NO_FIELDS: readonly EditorFieldDescription[] = [];
 
 interface EntityPick {
     finish(entity: Entity | undefined): void;
@@ -161,6 +165,19 @@ function samePosition(a: SceneJsonValue, b: Vector3): boolean {
 
 function sendableValue(value: EditorFieldValue): SceneJsonValue | undefined {
     return isInlineAssetSummary(value) ? undefined : value as SceneJsonValue;
+}
+
+function sendableValues(fields: {readonly [key: string]: EditorFieldValue}): Record<string, SceneJsonValue> {
+    const values: Record<string, SceneJsonValue> = {};
+    for (const [key, value] of Object.entries(fields)) {
+        const sendable = sendableValue(value);
+        if (sendable !== undefined) values[key] = sendable;
+    }
+    return values;
+}
+
+function valueShapesOf(fields: readonly EditorFieldDescription[]): Map<string, EntityValueShape> {
+    return new Map(fields.map(field => [field.key, entityValueShapeOf(field)]));
 }
 
 export function safeFileStem(name: string): string {
@@ -602,8 +619,53 @@ export class EditorWorkspace implements UndoContext {
         }
     }
 
-    public setResourceField(typeName: string, key: string, value: SceneJsonValue): Promise<SetFieldResult | undefined> {
-        return this.run(() => this.request({op: "setResourceField", typeName, key, value}));
+    public setResourceField(typeName: string, key: string, value: SceneJsonValue, coalesceKey?: string): Promise<SetFieldResult | undefined> {
+        return this.run(async () => {
+            if (!this.recording) return this.request({op: "setResourceField", typeName, key, value});
+            const current = await this.request({op: "getResource", typeName});
+            if (current.dataAssetPath !== null) return this.setDataAssetField(current.dataAssetPath, typeName, key, value, coalesceKey);
+            const result = await this.request({op: "setResourceField", typeName, key, value});
+            const before = current.fields[key];
+            if (before !== undefined && !isInlineAssetSummary(before)) {
+                const entityShape = this.resourceValueShapes(typeName).get(key) ?? HOLDS_NO_ENTITIES;
+                this.record(ResourceFieldCommand.record(this.refs, `Edit ${typeName}.${key}`, {typeName, key, before: before as SceneJsonValue, after: value, entityShape}), coalesceKey);
+            }
+            return result;
+        });
+    }
+
+    public async addResource(typeName: string): Promise<boolean> {
+        const added = await this.run(async () => {
+            const details = await this.request({op: "addResource", typeName});
+            this.record(new ResourcePresenceCommand(`Add ${typeName}`, typeName, this.storedResourceFields(details), true));
+            return true;
+        });
+        return added === true;
+    }
+
+    public async removeResource(typeName: string): Promise<boolean> {
+        const removed = await this.run(async () => {
+            const details = await this.request({op: "removeResource", typeName});
+            this.record(new ResourcePresenceCommand(`Remove ${typeName}`, typeName, this.storedResourceFields(details), false));
+            return true;
+        });
+        return removed === true;
+    }
+
+    private async setDataAssetField(path: string, typeName: string, key: string, value: SceneJsonValue, coalesceKey: string | undefined): Promise<SetFieldResult> {
+        const before = (await this.files.read(path)).slice();
+        const document = parseDataAssetDocument(new TextDecoder().decode(before), path);
+        const after = new TextEncoder().encode(dataAssetText(document.type, {...document.fields, [key]: value}));
+        await this.files.write(path, after);
+        try {
+            await this.request({op: "reloadDataAsset", path});
+        } catch (error) {
+            await this.files.write(path, before);
+            throw error;
+        }
+        this.record(new DataAssetContentsCommand(new FileContentsCommand(`Edit ${typeName}.${key}`, path, before, after)), coalesceKey);
+        const reloaded = await this.request({op: "getResource", typeName});
+        return {value: reloaded.fields[key] ?? value};
     }
 
     public async setMode(mode: EditorMode): Promise<void> {
@@ -857,12 +919,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public copyComponentValues(component: EditorComponentDetails): void {
-        const values: SceneJsonObject = {};
-        for (const [key, value] of Object.entries(component.fields)) {
-            const sendable = sendableValue(value);
-            if (sendable !== undefined) values[key] = sendable;
-        }
-        this.componentClipboard = {typeName: component.typeName, values};
+        this.componentClipboard = {typeName: component.typeName, values: sendableValues(component.fields)};
         this.notice("info", `Copied the values of ${component.typeName}`);
     }
 
@@ -1061,8 +1118,11 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public entityValueShapes(typeName: string): Map<string, EntityValueShape> {
-        const schema = this.schemas.get(typeName);
-        return new Map((schema?.fields ?? []).map(field => [field.key, entityValueShapeOf(field)]));
+        return valueShapesOf(this.schemas.get(typeName)?.fields ?? NO_FIELDS);
+    }
+
+    public resourceValueShapes(typeName: string): Map<string, EntityValueShape> {
+        return valueShapesOf(this.resourceSchemas.get(typeName)?.fields ?? NO_FIELDS);
     }
 
     private createHistory(): TabHistory {
@@ -1135,14 +1195,12 @@ export class EditorWorkspace implements UndoContext {
     }
 
     private storedComponentValues(component: EditorComponentDetails | undefined): StoredValues {
-        const values: Record<string, SceneJsonValue> = {};
-        if (component !== undefined && component.inspectable) {
-            for (const [key, value] of Object.entries(component.fields)) {
-                const sendable = sendableValue(value);
-                if (sendable !== undefined) values[key] = sendable;
-            }
-        }
+        const values = component !== undefined && component.inspectable ? sendableValues(component.fields) : {};
         return storedValuesOf(this.refs, values, component === undefined ? new Map() : this.entityValueShapes(component.typeName));
+    }
+
+    private storedResourceFields(details: EditorResourceDetails): StoredValues {
+        return storedValuesOf(this.refs, sendableValues(details.fields), this.resourceValueShapes(details.typeName));
     }
 
     private async freshLinks(): Promise<HierarchyLink<Entity>[]> {

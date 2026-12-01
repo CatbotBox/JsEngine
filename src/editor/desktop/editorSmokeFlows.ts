@@ -77,12 +77,15 @@ import {
     SCENE_VIEWS_HOOK,
     SCENE_TAB_CLOSE_HOOK,
     SCENE_TAB_HOOK,
+    SETTINGS_ACTION_HOOK,
+    SETTINGS_RESOURCE_HOOK,
     START_ACTION_HOOK,
     START_MESSAGE_ACTION_HOOK,
     SUBMENU_HOOK,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
-import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource} from "../project/editorUiHooks";
+import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource, SettingsAction} from "../project/editorUiHooks";
+import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {PROJECT_API_PREFIX, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
 import {clientViewId, FIRST_CLIENT, FIRST_SCENE_VIEW} from "../project/dockPanelIds";
@@ -218,6 +221,7 @@ const COMMANDS = {
     pause: "play.pause",
     newScene: "file.newScene",
     openScene: "file.openScene",
+    save: "file.save",
     build: "file.build",
     closeProject: "file.closeProject",
     createEmpty: "entity.createEmpty",
@@ -492,6 +496,9 @@ const LAST_CURVE_KEY_VALUE_INDEX = 5;
 const LINEAR_CURVE_END_VALUE = 1;
 const CURVE_KEY_DRAG_DOWN_FRACTION = 0.3;
 const MAX_CURVE_DRAG_END_FRACTION = 0.95;
+const ADDABLE_RESOURCE_CANDIDATES: readonly string[] = ["PhysicsSettings", "NetworkSettings", "GamepadSettings"];
+const RESOURCE_CHOICES = `${CHOICE_POPUP} ${hookSelector(CHOICE_VALUE_HOOK)}`;
+const RESOURCE_CHOICE_VALUES_SCRIPT = `[...document.querySelectorAll(${JSON.stringify(RESOURCE_CHOICES)})].map(item => item.getAttribute(${JSON.stringify(CHOICE_VALUE_HOOK)}))`;
 
 function pauseScript(ms: number): string {
     return `new Promise(resolve => setTimeout(() => resolve(true), ${ms}))`;
@@ -2205,6 +2212,35 @@ async function chooseAnimatorClip(ui: SmokeUi, host: SmokeHost, folder: string):
     await closeSceneTabDiscarding(ui, sceneKey, tabsBefore);
 }
 
+function settingsResource(typeName: string): string {
+    return `${dockPanel("settings")} ${hookSelector(SETTINGS_RESOURCE_HOOK, typeName)}`;
+}
+
+function settingsAction(action: SettingsAction): string {
+    return `${dockPanel("settings")} ${hookSelector(SETTINGS_ACTION_HOOK, action)}`;
+}
+
+async function addSettingsResource(ui: SmokeUi, candidates: readonly string[]): Promise<string> {
+    await ui.click(settingsAction("add"), "the Settings panel's Add Resource button");
+    await ui.waitForVisible(CHOICE_POPUP, "the resource chooser");
+    await ui.waitFor("the resource chooser to list resources", async () => await ui.visibleCount(RESOURCE_CHOICES) > 0);
+    const offered = await ui.read<string[]>(RESOURCE_CHOICE_VALUES_SCRIPT);
+    const typeName = candidates.find(candidate => offered.includes(candidate));
+    if (typeName === undefined) throw new SmokeFailure(`the resource chooser offers none of ${candidates.join(", ")}; it offers ${offered.join(", ")}`);
+    await ui.click(`${CHOICE_POPUP} ${hookSelector(CHOICE_VALUE_HOOK, typeName)}`, `${typeName} in the resource chooser`);
+    await ui.waitForVisible(settingsResource(typeName), `the added ${typeName} resource`);
+    return typeName;
+}
+
+async function savedSceneResourceNames(host: SmokeHost, path: string): Promise<readonly string[]> {
+    try {
+        const document = JSON.parse(await host.readTextFile(path)) as {readonly resources?: object};
+        return Object.keys(document.resources ?? {});
+    } catch {
+        return [];
+    }
+}
+
 function projectFlows(): SmokeFlow[] {
     let project: SmokeProject | undefined;
     const created = (): SmokeProject => {
@@ -2341,6 +2377,45 @@ function projectFlows(): SmokeFlow[] {
             await ui.waitForVisible(inspectorClipRow(ASEPRITE_CLIP), `the imported ${ASEPRITE_CLIP} clip row`);
         },
     };
+    const settingsResources: SmokeFlow = {
+        name: "settingsResources",
+        requires: [newProject.name],
+        budgetMs: PROJECT_BUDGET_MS,
+        async run({ui, host}) {
+            const {folder, name} = created();
+            await showDockTab(ui, "settings");
+            const kept = await addSettingsResource(ui, ADDABLE_RESOURCE_CANDIDATES);
+            const removed = await addSettingsResource(ui, ADDABLE_RESOURCE_CANDIDATES.filter(candidate => candidate !== kept));
+            const field = `${settingsResource(kept)} ${ENABLED_NUMBER_FIELD}`;
+            const valueScript = `document.querySelector(${JSON.stringify(field)})?.value ?? null`;
+            const fieldValue = (): Promise<string | null> => ui.read<string | null>(valueScript);
+            const added = await fieldValue();
+            await ui.click(field, `the first number field of ${kept}`);
+            await ui.waitForFocus(field, `the first number field of ${kept}`);
+            await ui.press(STEP_UP_CHORD);
+            await ui.waitFor(`the ${kept} field to step up`, async () => await fieldValue() !== added);
+            const stepped = await fieldValue();
+            await runFromMenu(ui, "edit", COMMANDS.undo);
+            await ui.waitFor(`Undo to restore the ${kept} field`, async () => await fieldValue() === added);
+            await runFromMenu(ui, "edit", COMMANDS.redo);
+            await ui.waitFor(`Redo to step the ${kept} field again`, async () => await fieldValue() === stepped);
+            await ui.click(`${settingsResource(removed)} ${hookSelector(SETTINGS_ACTION_HOOK, "remove" satisfies SettingsAction)}`, `the Remove button of ${removed}`);
+            await ui.waitForNone(settingsResource(removed), `the removed ${removed} resource`);
+            await runFromMenu(ui, "file", COMMANDS.save);
+            const scenePath = join(folder, STARTER_SCENE_FILE);
+            await ui.waitFor(`${STARTER_SCENE_FILE} to save ${kept} without ${removed}`, async () => {
+                const saved = await savedSceneResourceNames(host, scenePath);
+                return saved.includes(kept) && !saved.includes(removed);
+            });
+            await closeProject(ui);
+            await ui.waitForVisible(RECENT_PROJECTS, "the recent projects list");
+            await ui.click(RECENT_PROJECTS, "the most recent project");
+            await waitForProject(ui, name);
+            await showDockTab(ui, "settings");
+            await ui.waitFor(`the reopened ${kept} field to show the saved value ${String(stepped)}`, async () => await fieldValue() === stepped);
+            ui.expect(await ui.visibleCount(settingsResource(removed)) === 0, `${removed} is back after reopening the project`);
+        },
+    };
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -2359,7 +2434,7 @@ function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, settingsResources, openProject];
 }
 
 export function editorSmokeFlows(): SmokeFlow[] {

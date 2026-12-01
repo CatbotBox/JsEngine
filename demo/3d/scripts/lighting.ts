@@ -3,7 +3,7 @@ import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@
 import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
-import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf} from "./session";
+import {Demo3dSession, Demo3dState, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
 import {Demo3dConfig} from "./config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -35,6 +35,7 @@ export class Demo3dLightingControlsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
         this.requireResourceForUpdate(Demo3dSession);
+        this.requireResourceForUpdate(Demo3dState);
         this._actions = projectInputActionsOf(this.world);
     }
 
@@ -65,33 +66,34 @@ export class Demo3dLightingControlsSystem extends System {
     }
 
     private toggleLights(): void {
-        const session = sessionOf(this.world);
-        session.lightsOn = !session.lightsOn;
-        this.applyLightEnabledState(session);
+        const state = stateOf(this.world);
+        state.lightsOn = !state.lightsOn;
+        this.applyLightEnabledState(state);
     }
 
     private toggleLamp(): void {
-        const session = sessionOf(this.world);
-        session.lampOn = !session.lampOn;
-        this.applyLightEnabledState(session);
+        const state = stateOf(this.world);
+        state.lampOn = !state.lampOn;
+        this.applyLightEnabledState(state);
     }
 
     private cycleShowcaseLight(): void {
         const session = sessionOf(this.world);
+        const state = stateOf(this.world);
         const buffer = commandBufferOf(this.world);
         if (session.showcaseLight !== NULL_ENTITY && this.world.entityManager.exists(session.showcaseLight)) buffer.destroyEntity(session.showcaseLight);
         session.showcaseLight = NULL_ENTITY;
         const prefabs = this.config().showcaseLights;
-        const next = session.showcaseLightIndex + NEXT_INDEX_STEP;
-        session.showcaseLightIndex = next < prefabs.length ? next : NO_SHOWCASE_LIGHT;
-        const prefab = prefabs[session.showcaseLightIndex];
+        const next = state.showcaseLightIndex + NEXT_INDEX_STEP;
+        state.showcaseLightIndex = next < prefabs.length ? next : NO_SHOWCASE_LIGHT;
+        const prefab = prefabs[state.showcaseLightIndex];
         if (prefab !== undefined) session.showcaseLight = requirePrefabSpawner(this.world).spawn(buffer, prefab).root;
     }
 
-    private applyLightEnabledState(session: Demo3dSession): void {
+    private applyLightEnabledState(state: Demo3dState): void {
         const buffer = commandBufferOf(this.world);
-        setEnabledStateOf(this._directionalLights, session.lightsOn, buffer);
-        setEnabledStateOf(this._ambientLights, session.lightsOn, buffer);
-        setEnabledStateOf(this._pointLights, session.lightsOn && session.lampOn, buffer);
+        setEnabledStateOf(this._directionalLights, state.lightsOn, buffer);
+        setEnabledStateOf(this._ambientLights, state.lightsOn, buffer);
+        setEnabledStateOf(this._pointLights, state.lightsOn && state.lampOn, buffer);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "Demo3dState",
+  "fields": {
+    "lightsOn": true,
+    "lampOn": true,
+    "renderPacingIndex": 0,
+    "showcaseLightIndex": -1
+  }
+}

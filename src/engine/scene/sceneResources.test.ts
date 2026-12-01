@@ -15,6 +15,7 @@ import {platformSceneAssetLoader, sceneAssetPaths} from "./sceneAssets";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument} from "./sceneDocument";
 import {applySceneInPlace, deserializeInto, serializeWorld} from "./sceneSerialization";
+import {SceneManager} from "./sceneManager";
 
 const BACKDROP_PATH = "sprites/backdrop.ppm";
 const SAVED_WAVE = 7;
@@ -87,6 +88,18 @@ describe("scene resources", () => {
         expect(existing.wave).toBe(SAVED_WAVE);
         expect(loadedWorld.resources.get(Focus).target).toBe(loaded.entities[0]);
         expect(serializeWorld(loadedWorld, registry()).document).toEqual(parseSceneDocument(text));
+    });
+
+    test("a runtime load never removes or resets a resource the document does not list", () => {
+        const world = new World({platform: platform()});
+        const scenes = new SceneManager(world, registry());
+        scenes.loadDocument(document([], {Scoreboard: {wave: SAVED_WAVE, title: "first"}}));
+        const scoreboard = world.resources.get(Scoreboard);
+        scenes.loadDocument(document([]), {mode: "single"});
+        expect(world.resources.get(Scoreboard)).toBe(scoreboard);
+        expect([scoreboard.wave, scoreboard.title]).toEqual([SAVED_WAVE, "first"]);
+        scenes.loadDocument(document([], {Focus: {target: null}}), {mode: "single"});
+        expect(world.resources.get(Scoreboard).wave).toBe(SAVED_WAVE);
     });
 
     test("applySceneInPlace restores resource fields", () => {

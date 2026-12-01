@@ -1,12 +1,11 @@
 ﻿import {System, SystemCtor} from "./system";
 import {RunningList} from "./runningList";
+import {resolveOrder, throwIfOrderedFromOutside} from "./systemOrder";
+import type {OrderScope} from "./systemOrder";
 
 const FIRST_INDEX = 0;
 const NOT_FOUND = -1;
-const NO_PREDECESSORS = 0;
 const NO_SYSTEM_RAN_YET = false;
-const CYCLE_ARROW = " -> ";
-const NOT_PLACED = false;
 
 export abstract class SystemGroup extends System {
     public get systems(): System[] {
@@ -19,6 +18,12 @@ export abstract class SystemGroup extends System {
     private _orderChanged = false;
     private _removedWhileUpdating = false;
     private readonly _running: RunningList = new RunningList(this);
+    private readonly orderScope: OrderScope = {
+        group: this,
+        members: this._registered,
+        systemOrUndefined: ctor => this.world.tryGetSystem(ctor),
+        groupContainingOrNull: system => this.groupContainingOrNull(system),
+    };
 
     protected get runningList(): RunningList {
         return this._running;
@@ -144,8 +149,8 @@ export abstract class SystemGroup extends System {
         const registered = this._registered;
         registered.push(systemInstance);
         try {
-            this.throwIfOrderedFromOutside(systemInstance);
-            this.resolveOrder();
+            throwIfOrderedFromOutside(this.orderScope, systemInstance, this.world.systems());
+            this.reorderSystems();
         } catch (error) {
             registered.pop();
             throw error;
@@ -163,7 +168,7 @@ export abstract class SystemGroup extends System {
         const index = this._registered.indexOf(systemInstance);
         if (index == NOT_FOUND) throw new Error("Can't remove system instance because it does not exist in System Group");
         this._registered.splice(index, 1);
-        this.resolveOrder();
+        this.reorderSystems();
         this._orderChanged = true;
         this.leaveUpdateOrder(systemInstance);
         systemInstance.destroy();
@@ -178,76 +183,11 @@ export abstract class SystemGroup extends System {
         this._removedWhileUpdating = true;
     }
 
-    private resolveOrder(): void {
-        const members = this._registered;
-        const count = members.length;
-        const positions = new Map<System, number>();
-        const predecessors: number[][] = [];
-        const successors: number[][] = [];
-        const priorities: number[] = [];
-        for (let index = FIRST_INDEX; index < count; index++) {
-            positions.set(members[index], index);
-            predecessors.push([]);
-            successors.push([]);
-            priorities.push(members[index].priority());
-        }
-        const addEdge = (from: number, to: number): void => {
-            successors[from].push(to);
-            predecessors[to].push(from);
-        };
-        for (let index = FIRST_INDEX; index < count; index++) {
-            const system = members[index];
-            for (const ctor of system.updateAfter()) {
-                const other = this.memberPositionOrNull(system, ctor, positions);
-                if (other !== null) addEdge(other, index);
-            }
-            for (const ctor of system.updateBefore()) {
-                const other = this.memberPositionOrNull(system, ctor, positions);
-                if (other !== null) addEdge(index, other);
-            }
-        }
-        const waiting = predecessors.map(list => list.length);
-        const placed = new Array<boolean>(count).fill(NOT_PLACED);
-        const resolved: System[] = [];
-        while (resolved.length < count) {
-            let next = NOT_FOUND;
-            for (let index = FIRST_INDEX; index < count; index++) {
-                if (placed[index] || waiting[index] !== NO_PREDECESSORS) continue;
-                if (next === NOT_FOUND || priorities[index] < priorities[next]) next = index;
-            }
-            if (next === NOT_FOUND) throw new Error(`System order cycle in ${this.constructor.name}: ${this.describeCycle(placed, predecessors)}`);
-            placed[next] = true;
-            resolved.push(members[next]);
-            for (const successor of successors[next]) waiting[successor]--;
-        }
+    private reorderSystems(): void {
+        const resolved = resolveOrder(this.orderScope);
         const systems = this._systems;
         systems.length = 0;
         for (const system of resolved) systems.push(system);
-    }
-
-    private memberPositionOrNull(system: System, ctor: SystemCtor<System>, positions: ReadonlyMap<System, number>): number | null {
-        const other = this.world.tryGetSystem(ctor);
-        if (other === undefined) return null;
-        const position = positions.get(other);
-        if (position !== undefined) return position;
-        const otherGroup = this.groupContainingOrNull(other);
-        if (otherGroup !== null) throw crossGroupEdgeError(system, this, other, otherGroup);
-        return null;
-    }
-
-    private throwIfOrderedFromOutside(systemInstance: System): void {
-        for (const other of this.world.systems()) {
-            if (this._registered.includes(other) || !this.namesSystem(other, systemInstance)) continue;
-            const otherGroup = this.groupContainingOrNull(other);
-            if (otherGroup !== null) throw crossGroupEdgeError(other, otherGroup, systemInstance, this);
-        }
-    }
-
-    private namesSystem(system: System, target: System): boolean {
-        const world = this.world;
-        for (const ctor of system.updateAfter()) if (world.tryGetSystem(ctor) === target) return true;
-        for (const ctor of system.updateBefore()) if (world.tryGetSystem(ctor) === target) return true;
-        return false;
     }
 
     private groupContainingOrNull(system: System): SystemGroup | null {
@@ -256,22 +196,4 @@ export abstract class SystemGroup extends System {
         }
         return null;
     }
-
-    private describeCycle(placed: readonly boolean[], predecessors: readonly number[][]): string {
-        const path: number[] = [];
-        let current = placed.indexOf(NOT_PLACED);
-        while (!path.includes(current)) {
-            path.push(current);
-            current = predecessors[current].find(predecessor => !placed[predecessor])!;
-        }
-        const reversed = path.slice(path.indexOf(current)).reverse();
-        const start = reversed.indexOf(Math.min(...reversed));
-        const cycle = [...reversed.slice(start), ...reversed.slice(FIRST_INDEX, start)];
-        cycle.push(cycle[FIRST_INDEX]);
-        return cycle.map(index => this._registered[index].constructor.name).join(CYCLE_ARROW);
-    }
-}
-
-function crossGroupEdgeError(system: System, group: SystemGroup, other: System, otherGroup: SystemGroup): Error {
-    return new Error(`${system.constructor.name} in ${group.constructor.name} is ordered against ${other.constructor.name} in ${otherGroup.constructor.name}; update order edges must stay within one group`);
 }

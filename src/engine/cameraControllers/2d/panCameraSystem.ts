@@ -1,5 +1,6 @@
 import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {System} from "../../core/system";
+import type {SystemCtor} from "../../core/system";
 import {actionStepWithoutKeyDown} from "../../input/actionStepWithoutKeyDown";
 import {Input} from "../../input/input";
 import {resolveInputActions} from "../../input/inputMap";
@@ -61,3 +62,5 @@ export class PanCameraSystem extends System {
         });
     }
 }
+
+export const PAN_CAMERA_SYSTEMS: readonly SystemCtor<System>[] = [PanCameraSystem];

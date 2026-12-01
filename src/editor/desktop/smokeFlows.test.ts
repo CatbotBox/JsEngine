@@ -32,6 +32,7 @@ const NO_HOST: SmokeHost = {
     answerFolderPick: () => undefined,
     fileExists: async () => false,
     writeFile: async () => undefined,
+    readTextFile: async () => "",
     floatingWindows: () => [],
     reloadPage: async () => undefined,
     viewports: async () => [],

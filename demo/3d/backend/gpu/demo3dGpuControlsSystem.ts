@@ -2,40 +2,22 @@ import {BeforeTranslationSystemGroup, EntityCommandBufferSystem, System} from "@
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
-import {
-    GpuMeshPassSettings,
-    GpuPostProcessSettings,
-    GpuShadowSettings,
-    LINEAR_TEXTURE_FILTERING,
-    MULTISAMPLE_COUNT,
-    NEAREST_TEXTURE_FILTERING,
-    SINGLE_SAMPLE_COUNT,
-} from "@jsengine/backends/gpu";
-import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
+import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
 import {Demo3dConfig} from "../../scripts/config";
-import type {SupersamplePreset} from "../../scripts/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
+import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
 const GPU_CONTROLS_PRIORITY = -20;
-const SINGLE_SAMPLE_PER_PIXEL = 1;
 const SHADOW_SETTINGS_ENTITY_NAME = "gpu shadow settings";
 const POST_PROCESS_SETTINGS_ENTITY_NAME = "gpu post-process settings";
 
 interface PlacedSettings<T extends Component> {
     readonly entity: Entity;
     readonly settings: T;
-}
-
-function otherTextureFiltering(filtering: GpuTextureFiltering): GpuTextureFiltering {
-    return filtering === LINEAR_TEXTURE_FILTERING ? NEAREST_TEXTURE_FILTERING : LINEAR_TEXTURE_FILTERING;
-}
-
-function sampleCountOf(preset: SupersamplePreset): GpuSampleCount {
-    return preset.x * preset.y > SINGLE_SAMPLE_PER_PIXEL ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;
 }
 
 export class Demo3dGpuControlsSystem extends System {

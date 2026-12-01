@@ -1,7 +1,7 @@
 import {TextColor} from "../rendering/textColor";
 import {UiButton} from "./uiButton";
 import {UiNodeComponent} from "./uiNodeComponent";
-import type {UiToggleLook} from "./uiToggleStyle";
+import type {UiToggleLook} from "./uiToggleTheme";
 
 export const INHERIT_THEME_LOOK = "inherit";
 

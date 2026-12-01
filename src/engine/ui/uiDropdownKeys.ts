@@ -7,13 +7,13 @@ import {visibleOptionRows} from "./uiDropdownOptions";
 import {
     chooseDropdownOption,
     closeDropdownPopup,
-    dropdownStyleOf,
     highlightDropdownOption,
     openDropdownPopup,
     revealHighlightedOption,
 } from "./uiDropdownPopup";
 import {UiDropdownState} from "./uiDropdownState";
 import {dropdownOf} from "./uiDropdownTarget";
+import {dropdownThemeOf} from "./uiDropdownTheme";
 import {acceptsUiInput} from "./uiInputTarget";
 import type {UiKeyHandler} from "./uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
@@ -125,6 +125,6 @@ export class UiDropdownKeys implements UiKeyHandler {
     }
 
     private pageRows(dropdown: Readonly<UiDropdown>): number {
-        return visibleOptionRows(dropdownStyleOf(this._world), dropdown.options.length);
+        return visibleOptionRows(dropdownThemeOf(this._world), dropdown.options.length);
     }
 }

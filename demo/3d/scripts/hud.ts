@@ -7,7 +7,7 @@ import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
-import {Demo3dSession, sessionOf} from "./session";
+import {Demo3dSession, Demo3dState, sessionOf, stateOf} from "./session";
 import {Demo3dConfig} from "./config";
 import type {Demo3dHudConfig, RenderPacingPreset} from "./config";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
@@ -45,8 +45,8 @@ function formatCompact(num: number): string {
     return `${sign}${abs}`;
 }
 
-function renderPacingOf(config: Demo3dConfig, session: Demo3dSession): RenderPacingPreset | undefined {
-    return config.renderPacing[session.renderPacingIndex];
+function renderPacingOf(config: Demo3dConfig, state: Demo3dState): RenderPacingPreset | undefined {
+    return config.renderPacing[state.renderPacingIndex];
 }
 
 export class Demo3dHudSystem extends System {
@@ -67,6 +67,7 @@ export class Demo3dHudSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
         this.requireResourceForUpdate(Demo3dSession);
+        this.requireResourceForUpdate(Demo3dState);
         this._actions = projectInputActionsOf(this.world);
         this._rateWindow = new RateWindow(this.world.time.elapsedTimeMs);
     }
@@ -79,7 +80,7 @@ export class Demo3dHudSystem extends System {
         this.refreshPreview(hud?.preview ?? NULL_ENTITY, session, config.hud);
         this.measureRates(config.hud.rateWindowMs);
         this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.hud.rateWindowMs);
-        const pacing = renderPacingOf(config, session);
+        const pacing = renderPacingOf(config, stateOf(this.world));
         this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudLines(config.hud.fpsLines, {
             fps: this._fps.perSecond.toFixed(config.hud.rateDecimals),
             ticks: this._ticks.perSecond.toFixed(config.hud.rateDecimals),

@@ -59,7 +59,7 @@ export class AngularMotionSystem extends System {
     };
 
     private throwMissingMotion(entity: Entity): never {
-        throw new Error(`${entityLabel(this.world, entity)} has AngularVelocity but no motion system to turn it: create a MotionSystem (or a subclass of it, which the generator lists), or remove AngularVelocity`);
+        throw new Error(`${entityLabel(this.world, entity)} has AngularVelocity but no motion system to turn it: add "MotionSystem" to systems.include in jsengine.project.json (or create it or a subclass of it), or remove AngularVelocity`);
     }
 }
 
