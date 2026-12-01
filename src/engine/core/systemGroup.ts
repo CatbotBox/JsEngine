@@ -2,14 +2,19 @@
 import {RunningList} from "./runningList";
 
 const FIRST_INDEX = 0;
+const NOT_FOUND = -1;
+const NO_PREDECESSORS = 0;
 const NO_SYSTEM_RAN_YET = false;
+const CYCLE_ARROW = " -> ";
+const NOT_PLACED = false;
 
 export abstract class SystemGroup extends System {
     public get systems(): System[] {
         return this._systems;
     }
 
-    private _systems: System[] = [];
+    private readonly _systems: System[] = [];
+    private readonly _registered: System[] = [];
     private readonly _order: System[] = [];
     private _orderChanged = false;
     private _removedWhileUpdating = false;
@@ -95,12 +100,18 @@ export abstract class SystemGroup extends System {
 
     public joinNow(system: System): void {
         const order = this._order;
-        if (order.includes(system) || !this._systems.includes(system)) return;
-        const priority = system.priority();
+        const position = this._systems.indexOf(system);
+        if (order.includes(system) || position === NOT_FOUND) return;
         let index = order.length;
-        while (index > FIRST_INDEX && order[index - 1].priority() > priority) index--;
+        while (index > FIRST_INDEX && !this.resolvesBefore(order[index - 1], position)) index--;
+        while (index < order.length && !this._systems.includes(order[index])) index++;
         order.splice(index, 0, system);
         this.joinedNow(system);
+    }
+
+    private resolvesBefore(system: System, position: number): boolean {
+        const systemPosition = this._systems.indexOf(system);
+        return systemPosition !== NOT_FOUND && systemPosition < position;
     }
 
     protected joinedNow(system: System): void {
@@ -130,8 +141,15 @@ export abstract class SystemGroup extends System {
     }
 
     public addSystemInstance(systemInstance: System): void {
-        this._systems.push(systemInstance);
-        this._systems.sort((a, b) => a.priority() - b.priority());
+        const registered = this._registered;
+        registered.push(systemInstance);
+        try {
+            this.throwIfOrderedFromOutside(systemInstance);
+            this.resolveOrder();
+        } catch (error) {
+            registered.pop();
+            throw error;
+        }
         this._orderChanged = true;
     }
 
@@ -142,9 +160,10 @@ export abstract class SystemGroup extends System {
     }
 
     public removeSystemInstance(systemInstance: System): void {
-        const index = this._systems.findIndex((t) => t === systemInstance);
-        if (index == -1) throw new Error("Can't remove system instance because it does not exist in System Group");
-        this._systems.splice(index, 1);
+        const index = this._registered.indexOf(systemInstance);
+        if (index == NOT_FOUND) throw new Error("Can't remove system instance because it does not exist in System Group");
+        this._registered.splice(index, 1);
+        this.resolveOrder();
         this._orderChanged = true;
         this.leaveUpdateOrder(systemInstance);
         systemInstance.destroy();
@@ -158,4 +177,101 @@ export abstract class SystemGroup extends System {
         this.runningListOf(systemInstance)?.remove(systemInstance);
         this._removedWhileUpdating = true;
     }
+
+    private resolveOrder(): void {
+        const members = this._registered;
+        const count = members.length;
+        const positions = new Map<System, number>();
+        const predecessors: number[][] = [];
+        const successors: number[][] = [];
+        const priorities: number[] = [];
+        for (let index = FIRST_INDEX; index < count; index++) {
+            positions.set(members[index], index);
+            predecessors.push([]);
+            successors.push([]);
+            priorities.push(members[index].priority());
+        }
+        const addEdge = (from: number, to: number): void => {
+            successors[from].push(to);
+            predecessors[to].push(from);
+        };
+        for (let index = FIRST_INDEX; index < count; index++) {
+            const system = members[index];
+            for (const ctor of system.updateAfter()) {
+                const other = this.memberPositionOrNull(system, ctor, positions);
+                if (other !== null) addEdge(other, index);
+            }
+            for (const ctor of system.updateBefore()) {
+                const other = this.memberPositionOrNull(system, ctor, positions);
+                if (other !== null) addEdge(index, other);
+            }
+        }
+        const waiting = predecessors.map(list => list.length);
+        const placed = new Array<boolean>(count).fill(NOT_PLACED);
+        const resolved: System[] = [];
+        while (resolved.length < count) {
+            let next = NOT_FOUND;
+            for (let index = FIRST_INDEX; index < count; index++) {
+                if (placed[index] || waiting[index] !== NO_PREDECESSORS) continue;
+                if (next === NOT_FOUND || priorities[index] < priorities[next]) next = index;
+            }
+            if (next === NOT_FOUND) throw new Error(`System order cycle in ${this.constructor.name}: ${this.describeCycle(placed, predecessors)}`);
+            placed[next] = true;
+            resolved.push(members[next]);
+            for (const successor of successors[next]) waiting[successor]--;
+        }
+        const systems = this._systems;
+        systems.length = 0;
+        for (const system of resolved) systems.push(system);
+    }
+
+    private memberPositionOrNull(system: System, ctor: SystemCtor<System>, positions: ReadonlyMap<System, number>): number | null {
+        const other = this.world.tryGetSystem(ctor);
+        if (other === undefined) return null;
+        const position = positions.get(other);
+        if (position !== undefined) return position;
+        const otherGroup = this.groupContainingOrNull(other);
+        if (otherGroup !== null) throw crossGroupEdgeError(system, this, other, otherGroup);
+        return null;
+    }
+
+    private throwIfOrderedFromOutside(systemInstance: System): void {
+        for (const other of this.world.systems()) {
+            if (this._registered.includes(other) || !this.namesSystem(other, systemInstance)) continue;
+            const otherGroup = this.groupContainingOrNull(other);
+            if (otherGroup !== null) throw crossGroupEdgeError(other, otherGroup, systemInstance, this);
+        }
+    }
+
+    private namesSystem(system: System, target: System): boolean {
+        const world = this.world;
+        for (const ctor of system.updateAfter()) if (world.tryGetSystem(ctor) === target) return true;
+        for (const ctor of system.updateBefore()) if (world.tryGetSystem(ctor) === target) return true;
+        return false;
+    }
+
+    private groupContainingOrNull(system: System): SystemGroup | null {
+        for (const candidate of this.world.systems()) {
+            if (candidate instanceof SystemGroup && candidate._registered.includes(system)) return candidate;
+        }
+        return null;
+    }
+
+    private describeCycle(placed: readonly boolean[], predecessors: readonly number[][]): string {
+        const path: number[] = [];
+        let current = placed.indexOf(NOT_PLACED);
+        while (!path.includes(current)) {
+            path.push(current);
+            current = predecessors[current].find(predecessor => !placed[predecessor])!;
+        }
+        const reversed = path.slice(path.indexOf(current)).reverse();
+        const start = reversed.indexOf(Math.min(...reversed));
+        const cycle = [...reversed.slice(start), ...reversed.slice(FIRST_INDEX, start)];
+        cycle.push(cycle[FIRST_INDEX]);
+        return cycle.map(index => this._registered[index].constructor.name).join(CYCLE_ARROW);
+    }
+}
+
+function crossGroupEdgeError(system: System, group: SystemGroup, other: System, otherGroup: SystemGroup): Error {
+    return new Error(`${system.constructor.name} in ${group.constructor.name} is ordered against ${other.constructor.name} in ${otherGroup.constructor.name}; update order edges must stay within one group`);
 }
