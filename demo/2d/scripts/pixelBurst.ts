@@ -10,10 +10,11 @@ import {Player} from "./components";
 import {Demo2dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {RandomizeTintSystem} from "./tint";
+import type {SystemCtor} from "@jsengine/engine/core";
 
 const CONFIG_FILE = "assets/config.asset.json";
 const PIXEL_PREFAB_FIELD = "Demo2dConfig.pixelPrefab";
-const PIXEL_BURST_PRIORITY = -10;
 const NO_OFFSET = 0;
 
 export class Demo2dPixelBurstSystem extends System {
@@ -24,8 +25,8 @@ export class Demo2dPixelBurstSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return PIXEL_BURST_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [RandomizeTintSystem];
     }
 
     protected onCreate(): void {

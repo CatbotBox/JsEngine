@@ -2,7 +2,6 @@ import {BeforeTranslationSystemGroup, Resource, System} from "@jsengine/engine/c
 import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
-import {ARENA_PRIORITY} from "./frameOrder";
 import {SwarmConfig} from "./config";
 import {isNetworked} from "./session";
 
@@ -23,10 +22,6 @@ export class SwarmArenaSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return ARENA_PRIORITY;
     }
 
     protected onCreate(): void {

@@ -7,7 +7,6 @@ import {Demo2dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const PLAYER_MOVEMENT_PRIORITY = -10;
 const NO_STEP = 0;
 
 function translate<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, dx: number, dy: number): void {
@@ -23,10 +22,6 @@ export class Demo2dPlayerMovementSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return PLAYER_MOVEMENT_PRIORITY;
     }
 
     protected onCreate(): void {

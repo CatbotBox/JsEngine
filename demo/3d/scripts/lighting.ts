@@ -9,7 +9,6 @@ import {Demo3dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const LIGHTING_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
 const NEXT_INDEX_STEP = 1;
 
@@ -26,10 +25,6 @@ export class Demo3dLightingControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return LIGHTING_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

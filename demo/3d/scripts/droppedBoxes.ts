@@ -13,7 +13,6 @@ import type {ProjectInputActions} from "../generated/inputActions";
 const NO_TURN_RAD = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_Y = 1;
-const DROP_BOX_PRIORITY = -10;
 const DROPPED_BOX_PREFAB_FIELD = "Demo3dConfig.droppedBoxes.prefab";
 
 type FallenSpan = ColumnSpan<"position">;
@@ -34,10 +33,6 @@ export class Demo3dDropBoxSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return DROP_BOX_PRIORITY;
     }
 
     protected onCreate(): void {

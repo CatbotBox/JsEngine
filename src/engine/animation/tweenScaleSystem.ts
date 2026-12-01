@@ -8,9 +8,9 @@ import {LocalScale} from "../translation/localScale";
 import type {TweenKind} from "./tweenClock";
 import {TweenScale} from "./tweenScale";
 import {TweenScaleCurve} from "./tweenScaleCurve";
-import {TWEEN_PRIORITY} from "./tweenPriority";
 import {advanceVec3TweenSpan} from "./tweenVec3Span";
 import type {Vec3TweenSpan} from "./tweenVec3Span";
+import {LifetimeSystem} from "../motion/lifetimeSystem";
 
 const NO_STEP_MS = 0;
 
@@ -24,8 +24,8 @@ export class TweenScaleSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return TWEEN_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [LifetimeSystem];
     }
 
     protected onCreate(): void {

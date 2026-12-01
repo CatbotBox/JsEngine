@@ -1,16 +1,16 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
-import type {EntityCommandBuffer} from "@jsengine/engine/core";
+import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Enemy, Ship} from "./components";
-import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {fullExtentOf, SwarmArena} from "./arena";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
 import {presentsEffects, simulationStepMs} from "./session";
 import {playWaveStartSound} from "./sounds";
+import {SceneShipRemovalSystem} from "./players";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -47,8 +47,8 @@ export class WaveSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return WAVE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SceneShipRemovalSystem];
     }
 
     protected onCreate(): void {
@@ -151,8 +151,8 @@ export class EnemySeekSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return SEEK_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SceneShipRemovalSystem, WaveSystem];
     }
 
     protected onCreate(): void {

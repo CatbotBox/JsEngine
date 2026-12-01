@@ -1,13 +1,14 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
-import {NETWORK_HUD_PRIORITY} from "./frameOrder";
 import {SwarmConfig} from "./config";
 import {isConnectedClient} from "./session";
+import {ScoreboardSystem} from "./scoreboard";
+import {SwarmHudSystem} from "./hud";
 
 const NETWORK_LINE_NAME = "swarmNetwork";
 const LEFT_EDGE = 0;
@@ -27,8 +28,8 @@ export class NetworkStatsHudSystem extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return NETWORK_HUD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmHudSystem, ScoreboardSystem];
     }
 
     protected onCreate(): void {

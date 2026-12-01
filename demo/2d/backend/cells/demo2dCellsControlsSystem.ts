@@ -5,7 +5,6 @@ import {SpriteCellPassSettings} from "@jsengine/backends/cells/2d";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
-const CELLS_CONTROLS_PRIORITY = -20;
 
 export class Demo2dCellsControlsSystem extends System {
     private _settings = this.createEntityQuery([SpriteCellPassSettings]);
@@ -13,10 +12,6 @@ export class Demo2dCellsControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return CELLS_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

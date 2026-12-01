@@ -25,7 +25,6 @@ const FRAME_MS = 4;
 const QUARTER_TICK = 0.25;
 const HALF_TICK = 0.5;
 const THREE_QUARTER_TICK = 0.75;
-const BEFORE_TRANSLATION_PRIORITY = -50;
 const LONG_WORK_MS = 20;
 const SLOW_TICK = 2;
 const STEP_X = 10;
@@ -93,10 +92,6 @@ class MoveSystem extends System {
 
     override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return BEFORE_TRANSLATION_PRIORITY;
     }
 
     public onUpdate(): void {

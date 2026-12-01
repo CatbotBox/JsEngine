@@ -14,7 +14,6 @@ import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 
-const MODEL_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
 const FIRST_MODEL = 0;
 const NEXT_INDEX_STEP = 1;
@@ -93,10 +92,6 @@ export class Demo3dModelControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return MODEL_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

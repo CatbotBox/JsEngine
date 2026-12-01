@@ -29,7 +29,6 @@ const SWEEP_STEPS = 97;
 const SWEEP_COLOURS = [0x000000, 0xffffff, 0xffb7ce, 0x123456, 0xfe01a7, 0x7f8081, 0x00ff00];
 const OVERSHOOT_T = 1.5;
 const UNDERSHOOT_T = -0.5;
-const GAME_LOGIC_PRIORITY = 0;
 const OVERSHOOT_STEPS = 4;
 const MID_GREY_TO_MAGENTA_AT_UNDERSHOOT = 0x41c041;
 const QUARTER = 0.25;
@@ -57,10 +56,6 @@ function referenceInterpolateRgb(from: number, to: number, progress: number): nu
 
 class GameTintSystem extends System {
     private readonly sprites = this.createEntityQuery([Sprite]);
-
-    override priority(): number {
-        return GAME_LOGIC_PRIORITY;
-    }
 
     onUpdate(): void {
         this.sprites.stream({write: {sprite: Sprite}}).consume(({sprite}) => {

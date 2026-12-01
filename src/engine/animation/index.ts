@@ -64,7 +64,6 @@ export {isTweenComplete, tweenProgress} from "./tweenTiming";
 export {TweenPosition} from "./tweenPosition";
 export {TweenScale} from "./tweenScale";
 export {TweenRotation} from "./tweenRotation";
-export {TWEEN_PRIORITY} from "./tweenPriority";
 export {TWEEN_POSITION_SYSTEMS, TweenPositionSystem} from "./tweenPositionSystem";
 export {TWEEN_SCALE_SYSTEMS, TweenScaleSystem} from "./tweenScaleSystem";
 export {TWEEN_ROTATION_SYSTEMS, TweenRotationSystem} from "./tweenRotationSystem";

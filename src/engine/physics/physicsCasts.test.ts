@@ -22,7 +22,6 @@ import type {OwnerSnapshot} from "./ownerSnapshot";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -35,8 +34,6 @@ import {NO_HIT, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} f
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
-const BEFORE_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY - 1;
 const IGNORE_Z = true, KEEP_Z = false;
 const DISABLED = false;
 const RAY = 0;
@@ -69,10 +66,6 @@ class Caster extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
-    }
-
     onUpdate(): void {
     }
 }
@@ -82,10 +75,6 @@ class EnemyCaster extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
     }
 
     onUpdate(): void {
@@ -99,10 +88,6 @@ class SolidCaster extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
-    }
-
     onUpdate(): void {
     }
 }
@@ -111,10 +96,6 @@ class EarlyCaster extends System {
     public readonly casts = new PhysicsCasts(this);
     public found = true;
     public count = -1;
-
-    override priority(): number {
-        return BEFORE_PHYSICS_PRIORITY;
-    }
 
     onUpdate(): void {
         this.found = this.casts.raycast(ORIGIN, PLUS_X, Infinity);

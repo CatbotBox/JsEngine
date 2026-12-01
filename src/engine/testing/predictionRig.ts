@@ -29,6 +29,7 @@ import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from 
 import {SimulationSystemGroup} from "../core/simulationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
+import {PredictedMotionSystem} from "../network/predictedMotionSystem";
 
 export const SHIP_UNITS_PER_TICK = 0.5;
 export const AIM_ANGLE_PER_TICK = 0.0173;
@@ -82,8 +83,6 @@ const SHIP_ROWS = {read: {input: ActionInput}, write: {position: LocalPosition},
 const OWNED_AIM_ROWS = {read: {owner: GhostOwner}, write: {aim: Aim}};
 const DRAWN_ROWS = {read: {position: LocalPosition, localToWorld: LocalToWorld}};
 const INCLUDING_DISABLED = {includeDisabled: true};
-const SHIP_PUSH_PRIORITY = -1;
-const AIM_WRITER_PRIORITY = -700;
 const NO_TICK = 0;
 const NO_PUSH_UNITS = 0;
 const NO_AIM = 0;
@@ -98,6 +97,10 @@ export class ShipMoveSystem extends System {
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedMotionSystem];
     }
 
     protected override onCreate(): void {
@@ -143,8 +146,8 @@ export class ShipPusher extends System {
         return PredictedSimulationGroup;
     }
 
-    public override priority(): number {
-        return SHIP_PUSH_PRIORITY;
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [ShipMoveSystem, PredictedMotionSystem];
     }
 
     public onUpdate(): void {
@@ -186,8 +189,8 @@ export class AimWriter extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    public override priority(): number {
-        return AIM_WRITER_PRIORITY;
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
     }
 
     public onUpdate(): void {

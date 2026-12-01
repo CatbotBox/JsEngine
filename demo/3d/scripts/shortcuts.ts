@@ -5,17 +5,12 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const DEMO_NAME = "The 3D demo";
-const SHORTCUTS_PRIORITY = -10;
 
 export class Demo3dShortcutsSystem extends System {
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return SHORTCUTS_PRIORITY;
     }
 
     protected onCreate(): void {

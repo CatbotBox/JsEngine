@@ -12,8 +12,9 @@ import {FieldOfView} from "../../rendering/3d/fieldOfView";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../rendering/screenUnits";
 import {LocalPosition} from "../../translation/localPosition";
 import {LocalRotation} from "../../translation/localRotation";
-import {CAMERA_CONTROLLER_PRIORITY} from "../cameraControllerPriority";
 import {FlyCamera} from "./flyCamera";
+import {AngularMotionSystem} from "../../motion/angularMotionSystem";
+import {MotionSystem} from "../../motion/motionSystem";
 
 export const FlyCameraAction = {
     MoveForward: "flyCameraForward",
@@ -78,8 +79,8 @@ export class FlyCameraSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return CAMERA_CONTROLLER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MotionSystem, AngularMotionSystem];
     }
 
     protected onCreate(): void {

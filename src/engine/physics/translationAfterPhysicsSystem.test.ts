@@ -50,7 +50,6 @@ const SINK_UNITS = 0.01;
 const NOT_MOVED_UNITS = 0;
 const MAX_SLEEP_TICKS = 300;
 const ONE_PASS = 1, TWO_PASSES = 2;
-const BETWEEN_PHYSICS_AND_RERUN_PRIORITY = 100.5;
 const BLOCK_ROWS = 128;
 const BODY_ROWS = 2 * BLOCK_ROWS, STILL_ROWS = 3 * BLOCK_ROWS;
 const MOVING_ROW = BLOCK_ROWS + 72;
@@ -81,8 +80,8 @@ class StampBeforeRerun extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return BETWEEN_PHYSICS_AND_RERUN_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TranslationAfterPhysicsSystem];
     }
 
     onUpdate(): void {

@@ -6,7 +6,6 @@ import {Input} from "../../input/input";
 import {resolveInputActions} from "../../input/inputMap";
 import type {ResolvedInputActions} from "../../input/inputMap";
 import {LocalPosition} from "../../translation/localPosition";
-import {CAMERA_CONTROLLER_PRIORITY} from "../cameraControllerPriority";
 import {PanCamera} from "./panCamera";
 
 export const PanCameraAction = {
@@ -29,10 +28,6 @@ export class PanCameraSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return CAMERA_CONTROLLER_PRIORITY;
     }
 
     protected onCreate(): void {

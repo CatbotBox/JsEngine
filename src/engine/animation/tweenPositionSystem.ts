@@ -8,9 +8,10 @@ import {LocalPosition} from "../translation/localPosition";
 import type {TweenKind} from "./tweenClock";
 import {TweenPosition} from "./tweenPosition";
 import {TweenPositionCurve} from "./tweenPositionCurve";
-import {TWEEN_PRIORITY} from "./tweenPriority";
 import {advanceVec3TweenSpan} from "./tweenVec3Span";
 import type {Vec3TweenSpan} from "./tweenVec3Span";
+import {LifetimeSystem} from "../motion/lifetimeSystem";
+import {MotionSystem} from "../motion/motionSystem";
 
 const NO_STEP_MS = 0;
 
@@ -24,8 +25,12 @@ export class TweenPositionSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return TWEEN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MotionSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [LifetimeSystem];
     }
 
     protected onCreate(): void {

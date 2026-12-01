@@ -6,7 +6,6 @@ import {randomRgb} from "./color";
 import {RandomizeTint} from "./components";
 import {Demo2dConfig} from "./config";
 
-const RANDOMIZE_TINT_PRIORITY = -30;
 
 function byCreationOrder(a: Entity, b: Entity): number {
     return getEntityCreationOrder(a)! - getEntityCreationOrder(b)!;
@@ -17,10 +16,6 @@ export class RandomizeTintSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return RANDOMIZE_TINT_PRIORITY;
     }
 
     protected onCreate(): void {

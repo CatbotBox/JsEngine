@@ -16,13 +16,8 @@ import {RootSystemGroup} from "./rootSystemGroup";
 import {Mulberry32Random} from "../math/randomSource";
 import type {RandomSource} from "../math/randomSource";
 import {DISABLED, ENABLED} from "./coreTestFixtures";
-import {FIRST, FOURTH, FRAME_MS, loggedWorld, Marker, Position, probe, rootProbe, SECOND, THIRD, Velocity} from "./runningListTestFixtures";
+import {FRAME_MS, loggedWorld, Marker, Position, probe, rootProbe, Velocity} from "./runningListTestFixtures";
 import type {GroupCtor, Types} from "./runningListTestFixtures";
-
-const SAME_PRIORITY = 5;
-const MIDDLE_PRIORITY = 5;
-const BEFORE_MIDDLE_PRIORITY = 1;
-const AFTER_MIDDLE_PRIORITY = 9;
 
 let world: World;
 let em: EntityManager;
@@ -54,39 +49,36 @@ describe("running list: changes during a walk", () => {
     test("a system that idles and becomes runnable again during its own update runs once, and the next one still runs", () => {
         em.createEntity("p", [new Position()]);
         world.createSystem(probe(log, "self", {
-            priority: FIRST,
             all: [[Position]],
             run: () => {
                 em.destroyEntity(onlyEntityWith(Position));
                 em.createEntity("p", [new Position()]);
             },
         }));
-        world.createSystem(probe(log, "next", {priority: SECOND}));
+        world.createSystem(probe(log, "next"));
         expect(stepLog()).toEqual(["self", "next"]);
         expect(stepLog()).toEqual(["self", "next"]);
     });
 
     test("an earlier idle system made runnable while the current one idles waits for the next pass", () => {
         em.createEntity("p", [new Position()]);
-        world.createSystem(probe(log, "previous", {priority: FIRST}));
-        world.createSystem(probe(log, "earlier", {priority: SECOND, all: [[Velocity]]}));
+        world.createSystem(probe(log, "previous"));
+        world.createSystem(probe(log, "earlier", {all: [[Velocity]]}));
         world.createSystem(probe(log, "current", {
-            priority: THIRD,
             all: [[Position]],
             run: () => {
                 em.destroyEntity(onlyEntityWith(Position));
                 em.createEntity("v", [new Velocity()]);
             },
         }));
-        world.createSystem(probe(log, "later", {priority: FOURTH}));
+        world.createSystem(probe(log, "later"));
         expect(stepLog()).toEqual(["previous", "current", "later"]);
         expect(stepLog()).toEqual(["previous", "earlier", "later"]);
     });
 
     test("an earlier idle system made runnable by the current one waits for the next pass", () => {
-        world.createSystem(probe(log, "earlier", {priority: FIRST, all: [[Marker]]}));
+        world.createSystem(probe(log, "earlier", {all: [[Marker]]}));
         world.createSystem(probe(log, "current", {
-            priority: SECOND,
             run: current => {
                 if (current.time.tickCount === 1) em.createEntity("m", [new Marker()]);
             },
@@ -99,23 +91,21 @@ describe("running list: changes during a walk", () => {
         const v = em.createEntity("v", [new Velocity()]);
         const m = em.createEntity("m", [new Marker()]);
         world.createSystem(probe(log, "toggler", {
-            priority: FIRST,
             run: () => {
                 em.setEnabledState(v, DISABLED);
                 em.setEnabledState(v, ENABLED);
                 em.destroyEntity(m);
             },
         }));
-        world.createSystem(probe(log, "flipped", {priority: SECOND, all: [[Velocity]]}));
-        world.createSystem(probe(log, "idled", {priority: THIRD, all: [[Marker]]}));
+        world.createSystem(probe(log, "flipped", {all: [[Velocity]]}));
+        world.createSystem(probe(log, "idled", {all: [[Marker]]}));
         expect(stepLog()).toEqual(["toggler", "flipped"]);
     });
 
     test("a system disabling and re-enabling a later one, or disabling an earlier one, keeps the walk in order", () => {
-        const earlier = world.createSystem(probe(log, "earlier", {priority: FIRST}));
+        const earlier = world.createSystem(probe(log, "earlier"));
         let later: System | undefined;
         world.createSystem(probe(log, "toggler", {
-            priority: SECOND,
             run: () => {
                 earlier.enabled = false;
                 earlier.enabled = true;
@@ -123,47 +113,46 @@ describe("running list: changes during a walk", () => {
                 later!.enabled = true;
             },
         }));
-        later = world.createSystem(probe(log, "later", {priority: THIRD}));
+        later = world.createSystem(probe(log, "later"));
         expect(stepLog()).toEqual(["earlier", "toggler", "later"]);
     });
 
     test("removing the system being updated does not skip the next one", () => {
         let selfCtor: SystemCtor<System> | undefined;
-        selfCtor = probe(log, "removed", {priority: FIRST, run: current => current.removeSystem(selfCtor!)});
+        selfCtor = probe(log, "removed", {run: current => current.removeSystem(selfCtor!)});
         world.createSystem(selfCtor);
-        world.createSystem(probe(log, "next", {priority: SECOND}));
+        world.createSystem(probe(log, "next"));
         expect(stepLog()).toEqual(["removed", "next"]);
         expect(stepLog()).toEqual(["next"]);
     });
 
     test("a system that removes itself and then makes a later idle system runnable lets that one run in the same pass", () => {
         let selfCtor: SystemCtor<System> | undefined;
-        world.createSystem(probe(log, "previous", {priority: FIRST}));
+        world.createSystem(probe(log, "previous"));
         selfCtor = probe(log, "removed", {
-            priority: SECOND,
             run: current => {
                 current.removeSystem(selfCtor!);
                 em.createEntity("m", [new Marker()]);
             },
         });
         world.createSystem(selfCtor);
-        world.createSystem(probe(log, "woken", {priority: THIRD, all: [[Marker]]}));
+        world.createSystem(probe(log, "woken", {all: [[Marker]]}));
         expect(stepLog()).toEqual(["previous", "removed", "woken"]);
     });
 
     function replacingWorld(create: (current: World, replacement: SystemCtor<System>) => void): void {
         let selfCtor: SystemCtor<System> | undefined;
-        const replacement = probe(log, "replacement", {priority: SECOND});
-        world.createSystem(probe(log, "previous", {priority: FIRST}));
+        const next = probe(log, "next");
+        const replacement = probe(log, "replacement", {before: () => [next]});
+        world.createSystem(probe(log, "previous"));
         selfCtor = probe(log, "replaced", {
-            priority: SECOND,
             run: current => {
                 current.removeSystem(selfCtor!);
                 create(current, replacement);
             },
         });
         world.createSystem(selfCtor);
-        world.createSystem(probe(log, "next", {priority: THIRD}));
+        world.createSystem(next);
     }
 
     test("a system that removes itself and creates its replacement lets the replacement join from the next pass", () => {
@@ -179,29 +168,29 @@ describe("running list: changes during a walk", () => {
     });
 
     test("removing an earlier system during an update neither repeats nor skips the next one", () => {
-        const earlierCtor = probe(log, "earlier", {priority: FIRST});
+        const earlierCtor = probe(log, "earlier");
         world.createSystem(earlierCtor);
-        world.createSystem(probe(log, "remover", {priority: SECOND, run: current => current.removeSystem(earlierCtor)}));
-        world.createSystem(probe(log, "next", {priority: THIRD}));
+        world.createSystem(probe(log, "remover", {run: current => current.removeSystem(earlierCtor)}));
+        world.createSystem(probe(log, "next"));
         expect(stepLog()).toEqual(["earlier", "remover", "next"]);
         expect(stepLog()).toEqual(["remover", "next"]);
     });
 
     function creatingWorld(create: (current: World, created: SystemCtor<System>) => void): System[] {
-        const createdCtors = [
-            probe(log, "created before", {priority: BEFORE_MIDDLE_PRIORITY}),
-            probe(log, "created tie", {priority: MIDDLE_PRIORITY}),
-            probe(log, "created after", {priority: AFTER_MIDDLE_PRIORITY}),
-        ];
         const created: System[] = [];
-        world.createSystem(probe(log, "creator", {
-            priority: MIDDLE_PRIORITY,
+        const creator: SystemCtor<System> = probe(log, "creator", {
             run: current => {
                 if (created.length > 0) return;
                 for (const ctor of createdCtors) create(current, ctor);
                 for (const ctor of createdCtors) created.push(current.tryGetSystem(ctor)!);
             },
-        }));
+        });
+        const createdCtors = [
+            probe(log, "created before", {before: () => [creator]}),
+            probe(log, "created unordered"),
+            probe(log, "created after", {after: () => [creator]}),
+        ];
+        world.createSystem(creator);
         return created;
     }
 
@@ -210,17 +199,17 @@ describe("running list: changes during a walk", () => {
         expect(stepLog()).toEqual(["creator"]);
         expect(created.length).toBe(3);
         expect(created.every(system => world.simulationSystemGroup!.systems.includes(system))).toBe(true);
-        expect(stepLog()).toEqual(["created before", "creator", "created tie", "created after"]);
+        expect(stepLog()).toEqual(["created before", "creator", "created unordered", "created after"]);
     });
 
     test("a system created with createSystemNow during an update runs in that pass when it sorts after the current one, otherwise from the next", () => {
         creatingWorld((current, ctor) => current.createSystemNow(ctor));
-        expect(stepLog()).toEqual(["creator", "created tie", "created after"]);
-        expect(stepLog()).toEqual(["created before", "creator", "created tie", "created after"]);
+        expect(stepLog()).toEqual(["creator", "created unordered", "created after"]);
+        expect(stepLog()).toEqual(["created before", "creator", "created unordered", "created after"]);
     });
 
-    test("equal priorities run in creation order, also after being disabled and enabled in another order", () => {
-        const systems = ["a", "b", "c", "d"].map(name => world.createSystem(probe(log, name, {priority: SAME_PRIORITY})));
+    test("systems without edges run in creation order, also after being disabled and enabled in another order", () => {
+        const systems = ["a", "b", "c", "d"].map(name => world.createSystem(probe(log, name)));
         expect(stepLog()).toEqual(["a", "b", "c", "d"]);
         for (const system of systems) system.enabled = false;
         for (const system of [...systems].reverse()) system.enabled = true;
@@ -233,9 +222,9 @@ const EQUIVALENCE_SYSTEM_COUNT = 20;
 const ALWAYS_RUNNING_SYSTEM_COUNT = 3;
 const INITIAL_ENTITY_COUNT = 8;
 const EQUIVALENCE_TICKS = 600;
-const EQUIVALENCE_PRIORITIES = [0, 1, 2, 3];
-const GROUP_PRIORITY = 1;
-const SCENARIO_PRESENTATION_PRIORITY = 2;
+const EQUIVALENCE_RANKS = [0, 1, 2, 3];
+const GROUP_RANK = 1;
+const PRESENTATION_RANK = 2;
 const ROOT_SHARE = 0.6;
 const GROUP_SHARE = 0.25;
 const ANY_QUERY_CHANCE = 0.45;
@@ -288,11 +277,16 @@ interface RootEdges {
 
 interface ScenarioSystemSpec {
     readonly name: string;
-    readonly priority: number;
+    readonly rank: number;
     readonly placement: Placement;
     readonly toggleable: boolean;
     readonly any: readonly QuerySpec[];
     readonly all: readonly QuerySpec[];
+}
+
+interface RankedSystem {
+    readonly spec: ScenarioSystemSpec;
+    readonly ctor: SystemCtor<System>;
 }
 
 interface ScenarioSpec {
@@ -334,11 +328,11 @@ function placementOf(random: RandomSource): Placement {
 function scenarioSpec(seed: number): ScenarioSpec {
     const random = new Mulberry32Random(seed);
     const systems = Array.from({length: EQUIVALENCE_SYSTEM_COUNT}, (_, index): ScenarioSystemSpec => {
-        const priority = pick(random, EQUIVALENCE_PRIORITIES);
-        if (index < ALWAYS_RUNNING_SYSTEM_COUNT) return {name: `s${index}`, priority, placement: "root", toggleable: ALWAYS_ENABLED, any: NO_REQUIREMENTS, all: NO_REQUIREMENTS};
+        const rank = pick(random, EQUIVALENCE_RANKS);
+        if (index < ALWAYS_RUNNING_SYSTEM_COUNT) return {name: `s${index}`, rank, placement: "root", toggleable: ALWAYS_ENABLED, any: NO_REQUIREMENTS, all: NO_REQUIREMENTS};
         return {
             name: `s${index}`,
-            priority,
+            rank,
             placement: placementOf(random),
             toggleable: TOGGLEABLE,
             any: querySpecs(random, ANY_QUERY_CHANCE),
@@ -524,8 +518,8 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
     scenario.getOrCreateSystem(ScenarioPresentation);
 
     function rootEdges(systemSpec: ScenarioSystemSpec): RootEdges {
-        if (systemSpec.priority < GROUP_PRIORITY) return {after: NO_SYSTEMS, before: [ScenarioGroup, ScenarioPresentation, EntityCommandBufferSystem]};
-        if (systemSpec.priority < SCENARIO_PRESENTATION_PRIORITY) return {after: [ScenarioGroup], before: [ScenarioPresentation, EntityCommandBufferSystem]};
+        if (systemSpec.rank < GROUP_RANK) return {after: NO_SYSTEMS, before: [ScenarioGroup, ScenarioPresentation, EntityCommandBufferSystem]};
+        if (systemSpec.rank < PRESENTATION_RANK) return {after: [ScenarioGroup], before: [ScenarioPresentation, EntityCommandBufferSystem]};
         return {after: [ScenarioGroup, ScenarioPresentation], before: [EntityCommandBufferSystem]};
     }
 
@@ -570,17 +564,22 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
             };
         }
         return class extends ScenarioSystem {
-            override priority(): number {
-                return systemSpec.priority;
-            }
-
             override systemGroup(): GroupCtor {
                 return groupOf[placement];
+            }
+
+            override updateAfter(): readonly SystemCtor<System>[] {
+                return ranked.filter(other => other.spec.placement === placement && other.spec.rank < systemSpec.rank).map(other => other.ctor);
             }
         };
     }
 
-    for (const systemSpec of spec.systems) scenario.createSystem(scenarioSystem(systemSpec));
+    const ranked: RankedSystem[] = [];
+    for (const systemSpec of spec.systems) {
+        const ctor = scenarioSystem(systemSpec);
+        ranked.push({spec: systemSpec, ctor});
+        scenario.createSystem(ctor);
+    }
     return runtime;
 }
 

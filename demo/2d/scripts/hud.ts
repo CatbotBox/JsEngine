@@ -12,7 +12,6 @@ import {Demo2dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const HUD_PRIORITY = 10;
 const LINE_SEPARATOR = "\n";
 
 export class Demo2dHudSystem extends System {
@@ -24,10 +23,6 @@ export class Demo2dHudSystem extends System {
     private readonly _uploadedBytes = new WindowedCount();
     private _visible = true;
     private _actions!: ProjectInputActions;
-
-    override priority(): number {
-        return HUD_PRIORITY;
-    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo2dConfig);

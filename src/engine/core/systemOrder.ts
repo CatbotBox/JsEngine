@@ -1,7 +1,6 @@
 import type {System, SystemCtor} from "./system";
 
 const FIRST_INDEX = 0;
-const NOT_FOUND = -1;
 const NO_PREDECESSORS = 0;
 const CYCLE_ARROW = " -> ";
 const PLACED = true;
@@ -22,7 +21,6 @@ export function resolveOrder(scope: OrderScope): System[] {
     const positions = new Map(members.map((system, index): [System, number] => [system, index]));
     const predecessors: number[][] = members.map(() => []);
     const successors: number[][] = members.map(() => []);
-    const priorities = members.map(system => system.priority());
     const addEdge = (from: number, to: number): void => {
         successors[from].push(to);
         predecessors[to].push(from);
@@ -42,12 +40,9 @@ export function resolveOrder(scope: OrderScope): System[] {
     const placed = new Array<boolean>(count).fill(NOT_PLACED);
     const resolved: System[] = [];
     while (resolved.length < count) {
-        let next = NOT_FOUND;
-        for (let index = FIRST_INDEX; index < count; index++) {
-            if (placed[index] || waiting[index] !== NO_PREDECESSORS) continue;
-            if (next === NOT_FOUND || priorities[index] < priorities[next]) next = index;
-        }
-        if (next === NOT_FOUND) throw new Error(`System order cycle in ${scope.group.constructor.name}: ${describeCycle(members, placed, predecessors)}`);
+        let next = FIRST_INDEX;
+        while (next < count && (placed[next] || waiting[next] !== NO_PREDECESSORS)) next++;
+        if (next === count) throw new Error(`System order cycle in ${scope.group.constructor.name}: ${describeCycle(members, placed, predecessors)}`);
         placed[next] = PLACED;
         resolved.push(members[next]);
         for (const successor of successors[next]) waiting[successor]--;

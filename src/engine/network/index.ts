@@ -180,10 +180,6 @@ export {NetworkClient, NetworkClientState} from "./networkClient";
 export {NETWORK_SYSTEMS, NetworkClientSystem, NetworkServerSystem, replicationRegistryOf} from "./networkSystems";
 export {restrictToNetworkRoles} from "./networkRoleRestriction";
 export {JOIN_QUERY_PARAMETER, joinServer, joinUrlProblem} from "./joinServer";
-export {
-    PREDICTED_MOTION_PRIORITY,
-    PREDICTED_SIMULATION_PRIORITY,
-} from "./networkPriorities";
 export {interpolationDelaySnapshotsOf, ticksPerSnapshot, ticksPerSnapshotOf} from "./snapshotCadence";
 export {ConnectionGhost, EMPTY_COMPONENT_SET_VERSION, FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhost, ServerGhosts} from "./serverGhosts";
 export {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate, SnapshotCandidates} from "./snapshotCandidates";

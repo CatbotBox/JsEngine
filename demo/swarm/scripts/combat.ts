@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
@@ -8,7 +8,6 @@ import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {asFloat32Array, FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
 import {Bullet, Enemy, HIDDEN_OPACITY, Ship, ShipCommand, Spark} from "./components";
-import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
@@ -110,10 +109,6 @@ export class SparkFadeSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return SPARK_FADE_PRIORITY;
-    }
-
     protected onCreate(): void {
         this.requireAnyForUpdate(this._fading);
     }
@@ -135,10 +130,6 @@ export class BulletHitSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return BULLET_HIT_PRIORITY;
     }
 
     protected onCreate(): void {
@@ -203,8 +194,8 @@ export class BombSystem extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return BOMB_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BulletHitSystem];
     }
 
     protected onCreate(): void {
@@ -262,8 +253,8 @@ export class ShipContactSystem extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return SHIP_CONTACT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BombSystem];
     }
 
     protected onCreate(): void {

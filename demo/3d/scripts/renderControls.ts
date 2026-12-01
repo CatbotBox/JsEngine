@@ -7,7 +7,6 @@ import {Demo3dConfig} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const RENDER_CONTROLS_PRIORITY = -10;
 const LESS_DETAIL_SIGN = 1;
 const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
@@ -17,10 +16,6 @@ export class Demo3dRenderControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return RENDER_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

@@ -7,7 +7,6 @@ import {Demo3dConfig} from "../../scripts/config";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
-const CELLS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dCellsControlsSystem extends System {
     private _settings = this.createEntityQuery([MeshCellPassSettings]);
@@ -16,10 +15,6 @@ export class Demo3dCellsControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return CELLS_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

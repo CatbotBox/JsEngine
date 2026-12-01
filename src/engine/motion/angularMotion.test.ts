@@ -13,10 +13,10 @@ import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
 import {LocalRotation} from "../translation/localRotation";
-import {ANGULAR_MOTION_PRIORITY, ANGULAR_MOTION_SYSTEMS} from "./angularMotionSystem";
+import {ANGULAR_MOTION_SYSTEMS} from "./angularMotionSystem";
 import {AngularVelocity} from "./angularVelocity";
 import {MotionStep} from "./motionStep";
-import {MOTION_PRIORITY, MotionSystem} from "./motionSystem";
+import {MotionSystem} from "./motionSystem";
 
 const HALF_SECOND_MS = 500;
 const CLAMPED_STEP_MS = 100;
@@ -35,6 +35,7 @@ const NO_MOTION_SYSTEM = null;
 const X_AXIS = Vec.alloc3(1, 0, 0);
 const Y_AXIS = Vec.alloc3(0, 1, 0);
 const MOTION_CATEGORY = "Motion";
+const NEXT_INDEX = 1;
 
 class ClampedMotionSystem extends MotionSystem {
     protected override stepMs(): number {
@@ -81,12 +82,11 @@ function expectCloseTo(actual: readonly number[], expected: readonly number[], d
 }
 
 describe("AngularMotionSystem", () => {
-    test("runs right after MotionSystem in the before-translation group", () => {
-        const world = newWorld();
-        const group = world.tryGetSystem(BeforeTranslationSystemGroup)!;
-        expect(ANGULAR_MOTION_PRIORITY).toBe(MOTION_PRIORITY + 1);
-        expect(group.systems.includes(world.tryGetSystem(MotionSystem)!)).toBe(true);
-        expect(group.systems.includes(world.tryGetSystem(ANGULAR_MOTION_SYSTEMS[0])!)).toBe(true);
+    test("runs right after MotionSystem in the before-translation group, also when it is created first", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        createSystems(world, [...ANGULAR_MOTION_SYSTEMS, MotionSystem]);
+        const systems = world.tryGetSystem(BeforeTranslationSystemGroup)!.systems;
+        expect(systems.indexOf(world.tryGetSystem(ANGULAR_MOTION_SYSTEMS[0])!)).toBe(systems.indexOf(world.tryGetSystem(MotionSystem)!) + NEXT_INDEX);
     });
 
     test("one step turns the rotation by q + step / 2 * (angular velocity * q), normalised", () => {

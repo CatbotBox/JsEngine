@@ -30,10 +30,6 @@ export {PhysicsCasts} from "./physicsCasts";
 export type {CastFilter, CastHit} from "./physicsCasts";
 export {ContactList} from "./contactList";
 export type {ReadonlyContactList} from "./contactList";
-export {
-    PHYSICS_SYSTEM_GROUP_PRIORITY,
-    TRANSLATION_AFTER_PHYSICS_PRIORITY,
-} from "./physicsPriorities";
 export {ClusteredBvh, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "./bvh/clusteredBvh";
 export {PairList} from "./bvh/pairList";
 export type {ReadonlyPairList} from "./bvh/pairList";

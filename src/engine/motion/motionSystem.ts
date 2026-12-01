@@ -9,8 +9,6 @@ import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
 
-export const MOTION_PRIORITY = -30;
-
 const MS_PER_SECOND = 1000;
 const NO_STEP_SECONDS = 0;
 const STILL_UNITS_PER_SECOND = 0;
@@ -30,10 +28,6 @@ export class MotionSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return MOTION_PRIORITY;
     }
 
     protected onCreate(): void {

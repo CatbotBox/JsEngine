@@ -14,14 +14,12 @@ import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {ColliderOwners} from "./colliderOwners";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
 const EVERYWHERE_UNITS = 1e6;
 const STEP_MS = 100;
 
@@ -30,10 +28,6 @@ class OverlapReaction extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
     }
 
     onUpdate(): void {

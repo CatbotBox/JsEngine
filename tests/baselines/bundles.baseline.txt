@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 280 modules, 320952 bytes minified
+demo/2d terminal cells main: 280 modules, 320699 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -50,7 +50,6 @@ demo/2d terminal cells main: 280 modules, 320952 bytes minified
   src/engine/assets/image/png.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -128,6 +127,7 @@ demo/2d terminal cells main: 280 modules, 320952 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -322,7 +322,7 @@ demo/2d web cells page: 30 modules, 38901 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 277 modules, 312491 bytes minified
+demo/2d web cells worker: 277 modules, 312239 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -374,7 +374,6 @@ demo/2d web cells worker: 277 modules, 312491 bytes minified
   src/engine/assets/image/png.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -449,6 +448,7 @@ demo/2d web cells worker: 277 modules, 312491 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -629,7 +629,7 @@ demo/2d web pixels page: 28 modules, 31010 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 279 modules, 312167 bytes minified
+demo/2d web pixels worker: 279 modules, 311947 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-pixels.worker.ts
@@ -682,7 +682,6 @@ demo/2d web pixels worker: 279 modules, 312167 bytes minified
   src/engine/assets/image/png.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -757,6 +756,7 @@ demo/2d web pixels worker: 279 modules, 312167 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -938,7 +938,7 @@ demo/2d web gpu page: 28 modules, 30524 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 308 modules, 363098 bytes minified
+demo/2d web gpu worker: 308 modules, 362877 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-gpu.worker.ts
@@ -1017,7 +1017,6 @@ demo/2d web gpu worker: 308 modules, 363098 bytes minified
   src/engine/assets/image/png.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -1092,6 +1091,7 @@ demo/2d web gpu worker: 308 modules, 363098 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -1247,7 +1247,7 @@ demo/2d web gpu worker: 308 modules, 363098 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 381 modules, 495639 bytes minified
+demo/3d terminal cells main: 379 modules, 495283 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -1295,7 +1295,6 @@ demo/3d terminal cells main: 381 modules, 495639 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -1409,7 +1408,6 @@ demo/3d terminal cells main: 381 modules, 495639 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -1662,7 +1660,7 @@ demo/3d web cells page: 21 modules, 32241 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 377 modules, 486884 bytes minified
+demo/3d web cells worker: 375 modules, 486528 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -1711,7 +1709,6 @@ demo/3d web cells worker: 377 modules, 486884 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -1822,7 +1819,6 @@ demo/3d web cells worker: 377 modules, 486884 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2060,7 +2056,7 @@ demo/3d web pixels page: 19 modules, 24361 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 379 modules, 486175 bytes minified
+demo/3d web pixels worker: 377 modules, 485819 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -2110,7 +2106,6 @@ demo/3d web pixels worker: 379 modules, 486175 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -2221,7 +2216,6 @@ demo/3d web pixels worker: 379 modules, 486175 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2460,7 +2454,7 @@ demo/3d web gpu page: 19 modules, 23874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 414 modules, 562682 bytes minified
+demo/3d web gpu worker: 412 modules, 562365 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2549,7 +2543,6 @@ demo/3d web gpu worker: 414 modules, 562682 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
@@ -2660,7 +2653,6 @@ demo/3d web gpu worker: 414 modules, 562682 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2875,7 +2867,7 @@ demo/3d web gpu worker: 414 modules, 562682 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 522 modules, 643378 bytes minified
+demo/swarm terminal cells main: 519 modules, 643091 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.terminal.ts
@@ -2887,7 +2879,6 @@ demo/swarm terminal cells main: 522 modules, 643378 bytes minified
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/config.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3069,7 +3060,6 @@ demo/swarm terminal cells main: 522 modules, 643378 bytes minified
   src/engine/network/networkLink.ts
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -3112,7 +3102,6 @@ demo/swarm terminal cells main: 522 modules, 643378 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -3444,7 +3433,7 @@ demo/swarm web cells page: 34 modules, 46763 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 519 modules, 634262 bytes minified
+demo/swarm web cells worker: 516 modules, 633975 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-cells.worker.ts
@@ -3456,7 +3445,6 @@ demo/swarm web cells worker: 519 modules, 634262 bytes minified
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/config.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3636,7 +3624,6 @@ demo/swarm web cells worker: 519 modules, 634262 bytes minified
   src/engine/network/networkLink.ts
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -3679,7 +3666,6 @@ demo/swarm web cells worker: 519 modules, 634262 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -3997,7 +3983,7 @@ demo/swarm web pixels page: 32 modules, 38874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 522 modules, 634434 bytes minified
+demo/swarm web pixels worker: 519 modules, 634147 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-pixels.worker.ts
@@ -4009,7 +3995,6 @@ demo/swarm web pixels worker: 522 modules, 634434 bytes minified
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/config.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4191,7 +4176,6 @@ demo/swarm web pixels worker: 522 modules, 634434 bytes minified
   src/engine/network/networkLink.ts
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -4234,7 +4218,6 @@ demo/swarm web pixels worker: 522 modules, 634434 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -4553,7 +4536,7 @@ demo/swarm web gpu page: 32 modules, 38388 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 552 modules, 686161 bytes minified
+demo/swarm web gpu worker: 549 modules, 685888 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-gpu.worker.ts
@@ -4565,7 +4548,6 @@ demo/swarm web gpu worker: 552 modules, 686161 bytes minified
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/config.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4773,7 +4755,6 @@ demo/swarm web gpu worker: 552 modules, 686161 bytes minified
   src/engine/network/networkLink.ts
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -4816,7 +4797,6 @@ demo/swarm web gpu worker: 552 modules, 686161 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -5106,7 +5086,7 @@ demo/swarm web gpu worker: 552 modules, 686161 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 471 modules, 550298 bytes minified
+demo/widgets terminal cells main: 472 modules, 550240 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5219,6 +5199,7 @@ demo/widgets terminal cells main: 471 modules, 550298 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -5611,7 +5592,7 @@ demo/widgets web cells page: 21 modules, 32245 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 467 modules, 541754 bytes minified
+demo/widgets web cells worker: 468 modules, 541684 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -5722,6 +5703,7 @@ demo/widgets web cells worker: 467 modules, 541754 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -6099,7 +6081,7 @@ demo/widgets web pixels page: 19 modules, 24365 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 470 modules, 541876 bytes minified
+demo/widgets web pixels worker: 471 modules, 541806 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6212,6 +6194,7 @@ demo/widgets web pixels worker: 470 modules, 541876 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -6590,7 +6573,7 @@ demo/widgets web gpu page: 19 modules, 23878 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 500 modules, 593215 bytes minified
+demo/widgets web gpu worker: 501 modules, 593145 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -6729,6 +6712,7 @@ demo/widgets web gpu worker: 500 modules, 593215 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -7091,7 +7075,7 @@ demo/widgets web gpu worker: 500 modules, 593215 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 250 modules, 312577 bytes minified
+demo/audio terminal cells main: 250 modules, 312487 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -7382,7 +7366,7 @@ demo/audio web cells page: 28 modules, 42046 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 247 modules, 304167 bytes minified
+demo/audio web cells worker: 247 modules, 304077 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -7657,7 +7641,7 @@ demo/audio web pixels page: 26 modules, 34156 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 250 modules, 304277 bytes minified
+demo/audio web pixels worker: 250 modules, 304187 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -7935,7 +7919,7 @@ demo/audio web gpu page: 26 modules, 33670 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 280 modules, 355435 bytes minified
+demo/audio web gpu worker: 280 modules, 355345 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -8216,7 +8200,7 @@ demo/audio web gpu worker: 280 modules, 355435 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 331 modules, 397756 bytes minified
+src/editor/app terminal cells main: 331 modules, 397666 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8581,7 +8565,7 @@ src/editor/app web cells page: 21 modules, 32232 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 327 modules, 389207 bytes minified
+src/editor/app web cells worker: 327 modules, 389117 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8929,7 +8913,7 @@ src/editor/app web pixels page: 19 modules, 24352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 330 modules, 389425 bytes minified
+src/editor/app web pixels worker: 330 modules, 389335 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -9280,7 +9264,7 @@ src/editor/app web gpu page: 19 modules, 23865 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 360 modules, 440608 bytes minified
+src/editor/app web gpu worker: 360 modules, 440518 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts

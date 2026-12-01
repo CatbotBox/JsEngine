@@ -49,7 +49,6 @@ const GREEN_RGB = 0x00FF00;
 const DISABLED = false;
 const THROWING_WORLD_SOURCE = "entityInspection.ts:";
 const PAGE_CLIENT_SOURCE = "editorClient.ts:";
-const BEFORE_TRANSLATION_PRIORITY = -50;
 const MOVER_STEP_X = 10;
 const PLAYED_TICKS = 3;
 const RESTORED_X = 0;
@@ -62,10 +61,6 @@ class StepMoverSystem extends System {
 
     override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return BEFORE_TRANSLATION_PRIORITY;
     }
 
     public onUpdate(): void {

@@ -1,15 +1,15 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {EntityCommandBuffer} from "@jsengine/engine/core";
+import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NetworkId, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy, HIDDEN_OPACITY, Ship, UNSEEN_COUNT} from "./components";
-import {OBSERVED_EFFECTS_PRIORITY} from "./frameOrder";
 import {SwarmConfig} from "./config";
 import {spawnExplosionAt, spawnShockwave, spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";
 import {playBombSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
+import {ShipLookSystem} from "./ship";
 
 const NO_HITS = 0;
 const ENEMY_ROWS = {read: {position: LocalPosition}, write: {enemy: Enemy, sprite: Sprite}};
@@ -28,8 +28,8 @@ export class EnemyLookSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return OBSERVED_EFFECTS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipLookSystem];
     }
 
     protected onCreate(): void {
@@ -78,8 +78,8 @@ export class ShipEventEffectsSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return OBSERVED_EFFECTS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipLookSystem, EnemyLookSystem];
     }
 
     protected onCreate(): void {

@@ -9,10 +9,6 @@ import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
 
-export const FIRST = 1;
-export const SECOND = 2;
-export const THIRD = 3;
-export const FOURTH = 4;
 export const FRAME_MS = 16;
 
 export class Position extends Component {
@@ -35,7 +31,6 @@ type Systems = readonly SystemCtor<System>[];
 const NO_SYSTEMS: Systems = [];
 
 export interface ProbeOptions {
-    readonly priority?: number;
     readonly group?: () => GroupCtor;
     readonly after?: () => Systems;
     readonly before?: () => Systems;
@@ -109,12 +104,16 @@ export function rootProbeGroup(log: string[], name: string, options: ProbeOption
 
 export function probe(log: string[], name: string, options: ProbeOptions = {}): SystemCtor<System> {
     return class extends System {
-        override priority(): number {
-            return options.priority ?? FIRST;
-        }
-
         override systemGroup(): GroupCtor | undefined {
             return options.group?.();
+        }
+
+        override updateAfter(): Systems {
+            return systemsAfter(options);
+        }
+
+        override updateBefore(): Systems {
+            return systemsBefore(options);
         }
 
         protected override onCreate(): void {
@@ -130,12 +129,16 @@ export function probe(log: string[], name: string, options: ProbeOptions = {}): 
 
 export function probeGroup(log: string[], name: string, options: ProbeOptions = {}): GroupCtor {
     return class extends SystemGroup {
-        override priority(): number {
-            return options.priority ?? FIRST;
-        }
-
         override systemGroup(): GroupCtor | undefined {
             return options.group?.();
+        }
+
+        override updateAfter(): Systems {
+            return systemsAfter(options);
+        }
+
+        override updateBefore(): Systems {
+            return systemsBefore(options);
         }
 
         protected override onCreate(): void {

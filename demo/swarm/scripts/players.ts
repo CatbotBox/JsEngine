@@ -1,14 +1,16 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "./components";
-import {PLAYER_SHIPS_PRIORITY, SCENE_SHIP_REMOVAL_PRIORITY} from "./frameOrder";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import type {CoopConfig, ShipSpawnPoint} from "./config";
 import {isNetworked} from "./session";
+import {EnemyLookSystem, ShipEventEffectsSystem} from "./observedEffects";
+import {ShipCommandSystem, ShipLookSystem} from "./ship";
+import {SwarmUiDisplaySystem} from "./uiDisplay";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
@@ -36,8 +38,8 @@ export class PlayerShipSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return PLAYER_SHIPS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmUiDisplaySystem, ShipCommandSystem];
     }
 
     protected onCreate(): void {
@@ -128,8 +130,8 @@ export class SceneShipRemovalSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return SCENE_SHIP_REMOVAL_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipLookSystem, EnemyLookSystem, ShipEventEffectsSystem];
     }
 
     protected onCreate(): void {

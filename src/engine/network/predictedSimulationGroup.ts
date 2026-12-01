@@ -2,8 +2,10 @@ import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup
 import {SystemGroup} from "../core/systemGroup";
 import {ClientPrediction} from "./clientPrediction";
 import {NetworkClient, NetworkClientState} from "./networkClient";
-import {PREDICTED_SIMULATION_PRIORITY} from "./networkPriorities";
 import {PredictionTick} from "./predictionTick";
+import {LifetimeSystem} from "../motion/lifetimeSystem";
+import {MotionSystem} from "../motion/motionSystem";
+import type {System, SystemCtor} from "../core/system";
 
 const NOT_RESIMULATING = false;
 const BLOCKS_PRESENTATION = true;
@@ -15,8 +17,8 @@ export class PredictedSimulationGroup extends SystemGroup {
         return BeforeTranslationSystemGroup;
     }
 
-    public override priority(): number {
-        return PREDICTED_SIMULATION_PRIORITY;
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [MotionSystem, LifetimeSystem];
     }
 
     protected override blocksPresentation(): boolean {

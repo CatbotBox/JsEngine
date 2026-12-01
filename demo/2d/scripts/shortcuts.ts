@@ -6,7 +6,6 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const DEMO_NAME = "The 2D demo";
-const SHORTCUTS_PRIORITY = -10;
 
 function toggle(system: System | undefined): void {
     if (system) system.enabled = !system.enabled;
@@ -17,10 +16,6 @@ export class Demo2dShortcutsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return SHORTCUTS_PRIORITY;
     }
 
     protected onCreate(): void {

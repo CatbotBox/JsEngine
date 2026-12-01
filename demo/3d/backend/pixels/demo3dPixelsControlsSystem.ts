@@ -4,7 +4,6 @@ import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {Demo3dConfig} from "../../scripts/config";
 
-const PIXELS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dPixelsControlsSystem extends System {
     private _settings = this.createEntityQuery([MeshPixelPassSettings]);
@@ -12,10 +11,6 @@ export class Demo3dPixelsControlsSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return PIXELS_CONTROLS_PRIORITY;
     }
 
     protected onCreate(): void {

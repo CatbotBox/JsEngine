@@ -72,7 +72,7 @@ describe("installGpuBackend", () => {
         expect(activeRenderBackend(world)).toBe("gpu");
     });
 
-    test("creates the passes in the order given, which decides equal priorities", () => {
+    test("creates the passes in the order given, which orders the passes no edge orders", () => {
         for (const passes of [[...GPU_MESH_PASSES, ...PIXELS_SPRITE_PASSES], [...PIXELS_SPRITE_PASSES, ...GPU_MESH_PASSES]]) {
             const world = newWorld();
             const gpu = fakeGpu();

@@ -381,17 +381,13 @@ describe("Gamepads.directedAxis", () => {
 class GamepadProbeSystem extends System {
     public seenHeld: boolean[] = [];
 
-    override priority(): number {
-        return 0;
-    }
-
     onUpdate(): void {
         this.seenHeld.push(this.world.resources.getOrCreate(Gamepads).buttonHeld(ANY_PAD, GamepadButton.South));
     }
 }
 
 describe("GamepadInputSystem", () => {
-    test("pad events enqueued on Input reach Gamepads in the same tick, before a game system at priority 0", () => {
+    test("pad events enqueued on Input reach Gamepads in the same tick, before a simulation system", () => {
         const world = new World({platform: new MemoryPlatform()});
         createSystems(world, GAMEPAD_SYSTEMS);
         const probe = world.getOrCreateSystem(GamepadProbeSystem);

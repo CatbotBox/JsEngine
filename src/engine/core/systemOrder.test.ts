@@ -5,8 +5,6 @@ import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {World} from "./world";
 
-const EARLY_PRIORITY = -1;
-
 class OrderedGroup extends SystemGroup {
     public get updateOrder(): readonly System[] {
         return this.order;
@@ -40,12 +38,6 @@ class RunsAfterSecondSystem extends OrderedSystem {
 class RunsBeforeFirstSystem extends OrderedSystem {
     public override updateBefore(): readonly SystemCtor<System>[] {
         return [FirstSystem];
-    }
-}
-
-class EarlyPrioritySystem extends OrderedSystem {
-    public override priority(): number {
-        return EARLY_PRIORITY;
     }
 }
 
@@ -161,10 +153,5 @@ describe("system order edges", () => {
         group.update();
         world.createSystemNow(RunsBeforeFirstSystem);
         expect(group.updateOrder.map(system => system.constructor.name)).toEqual(["RunsBeforeFirstSystem", "FirstSystem"]);
-    });
-
-    test("priority breaks ties among ready systems until priority is removed", () => {
-        const world = worldWith([FirstSystem, EarlyPrioritySystem]);
-        expect(orderedNames(world)).toEqual(["EarlyPrioritySystem", "FirstSystem"]);
     });
 });

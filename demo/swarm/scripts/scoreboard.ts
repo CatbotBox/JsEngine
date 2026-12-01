@@ -4,12 +4,14 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship, SwarmScoreboard} from "./components";
-import {SCOREBOARD_MIRROR_PRIORITY, SCOREBOARD_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 import {spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";
 import {playGameOverSound, playWaveStartSound} from "./sounds";
+import {SwarmArenaSystem} from "./arena";
+import {SwarmHudSystem} from "./hud";
+import type {SystemCtor} from "@jsengine/engine/core";
 
 const SCOREBOARD_PREFAB_FIELD = "SwarmConfig.coop.scoreboard";
 const NO_SCOREBOARDS = 0;
@@ -35,8 +37,8 @@ export class ScoreboardSystem extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return SCOREBOARD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmHudSystem];
     }
 
     protected onCreate(): void {
@@ -82,8 +84,8 @@ export class ScoreboardMirrorSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return SCOREBOARD_MIRROR_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmArenaSystem];
     }
 
     protected onCreate(): void {

@@ -22,14 +22,12 @@ import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {ContactEvents} from "./contactEvents";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
 const RADIUS_UNITS = 0.5, HALF_HEIGHT_UNITS = 1;
 const POINT = 0;
 const CLOSE_DIGITS = 9, FLOAT32_DIGITS = 6;
@@ -51,10 +49,6 @@ class ProbeContacts extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
-    }
-
     onUpdate(): void {
         this.contacts.update();
         this.entered += this.contacts.entered.count;
@@ -66,10 +60,6 @@ class Caster extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
     }
 
     onUpdate(): void {

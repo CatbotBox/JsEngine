@@ -14,15 +14,12 @@ import {BodyMotionType} from "./bodyMotionType";
 import {ContactEvents} from "./contactEvents";
 import type {ReadonlyContactList} from "./contactList";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
-const BEFORE_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY - 1;
 const RADIUS = 1;
 const TOUCHING_X = 1, APART_X = 5;
 const ENABLED = true, DISABLED = false;
@@ -46,10 +43,6 @@ class PlayerContacts extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
-    }
-
     onUpdate(): void {
         this.contacts.update();
     }
@@ -57,10 +50,6 @@ class PlayerContacts extends System {
 
 class EarlyPlayerContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
-
-    override priority(): number {
-        return BEFORE_PHYSICS_PRIORITY;
-    }
 
     onUpdate(): void {
         this.contacts.update();
@@ -72,10 +61,6 @@ class PickupContacts extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
     }
 
     onUpdate(): void {
@@ -91,10 +76,6 @@ class OwnQueryContacts extends System {
         return AfterPhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
-    }
-
     onUpdate(): void {
         this.contacts.update();
     }
@@ -106,10 +87,6 @@ class OverlapThenContacts extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
     }
 
     onUpdate(): void {

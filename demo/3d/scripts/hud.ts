@@ -14,7 +14,6 @@ import type {Demo3dHudConfig, RenderPacingPreset} from "./config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const HUD_PRIORITY = 20;
 const FIRST_MODEL = 0;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
@@ -32,10 +31,6 @@ export class Demo3dHudSystem extends System {
     private readonly _submits = new WindowedCount();
     private readonly _uploadedBytes = new WindowedCount();
     private _actions!: ProjectInputActions;
-
-    override priority(): number {
-        return HUD_PRIORITY;
-    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);

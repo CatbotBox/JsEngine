@@ -10,8 +10,7 @@ import {AngularVelocity} from "./angularVelocity";
 import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {turnRotationAt} from "./turnRotation";
-
-export const ANGULAR_MOTION_PRIORITY = -29;
+import {MotionSystem} from "./motionSystem";
 
 const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
@@ -28,8 +27,8 @@ export class AngularMotionSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return ANGULAR_MOTION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MotionSystem];
     }
 
     protected onCreate(): void {

@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, ENTITIES_INCLUDING_DISABLED, EntityCommandBufferSystem, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
-import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
+import type {Component, ComponentCtor, Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
@@ -9,8 +9,10 @@ import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
+import {Demo3dDropBoxSystem} from "../../scripts/droppedBoxes";
+import {Demo3dLightingControlsSystem} from "../../scripts/lighting";
+import {Demo3dModelControlsSystem} from "../../scripts/modelControls";
 
-const GPU_CONTROLS_PRIORITY = -20;
 const SHADOW_SETTINGS_ENTITY_NAME = "gpu shadow settings";
 const POST_PROCESS_SETTINGS_ENTITY_NAME = "gpu post-process settings";
 
@@ -32,8 +34,8 @@ export class Demo3dGpuControlsSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
-    override priority(): number {
-        return GPU_CONTROLS_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [Demo3dDropBoxSystem, Demo3dLightingControlsSystem, Demo3dModelControlsSystem];
     }
 
     protected onCreate(): void {
