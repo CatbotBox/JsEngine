@@ -13,6 +13,10 @@
     {
       "type": "Demo3dState",
       "path": "assets/state.asset.json"
+    },
+    {
+      "type": "FrameLoopSettings",
+      "path": "assets/frameLoop.asset.json"
     }
   ],
   "schemas": {

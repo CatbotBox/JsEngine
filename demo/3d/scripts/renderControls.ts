@@ -14,7 +14,6 @@ const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
 
 export class Demo3dRenderControlsSystem extends System {
-    private _frameLoops = this.createEntityQuery([FrameLoopSettings]);
     private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: ProjectInputActions;
 
@@ -57,9 +56,9 @@ export class Demo3dRenderControlsSystem extends System {
         if (presets.length === 0) return;
         state.renderPacingIndex = (state.renderPacingIndex + NEXT_INDEX_STEP) % presets.length;
         const preset = presets[state.renderPacingIndex];
-        this._frameLoops.stream({write: {settings: FrameLoopSettings}}, INCLUDING_DISABLED).consume(({settings}) => {
-            settings.renderRate = preset.renderRate;
-            settings.matchDisplay = preset.matchDisplay;
-        });
+        const settings = this.world.resources.tryGet(FrameLoopSettings);
+        if (settings === undefined) return;
+        settings.renderRate = preset.renderRate;
+        settings.matchDisplay = preset.matchDisplay;
     }
 }
