@@ -1,4 +1,4 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
@@ -26,6 +26,10 @@ export class SwarmSettingsMenuSystem extends System {
     private _values!: SettingValues;
     private _focusPending = false;
     private _resetConfirm: Entity = NULL_ENTITY;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return SETTINGS_MENU_PRIORITY;

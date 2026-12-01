@@ -11,6 +11,7 @@ export {PhysicsWorld} from "./physicsWorld";
 export type {ColliderGather} from "./colliderGather";
 export {ColliderOwners} from "./colliderOwners";
 export {PhysicsSystemGroup} from "./physicsSystemGroup";
+export {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 export {BodyMembershipSystem} from "./bodyMembershipSystem";
 export {ColliderGatherSystem} from "./colliderGatherSystem";
 export {BroadphaseSystem} from "./broadphaseSystem";
@@ -30,6 +31,7 @@ export type {CastFilter, CastHit} from "./physicsCasts";
 export {ContactList} from "./contactList";
 export type {ReadonlyContactList} from "./contactList";
 export {
+    AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY,
     BODY_MEMBERSHIP_PRIORITY,
     BROADPHASE_PRIORITY,
     COLLIDER_GATHER_PRIORITY,

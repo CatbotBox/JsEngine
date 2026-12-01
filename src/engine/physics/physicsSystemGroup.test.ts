@@ -10,6 +10,7 @@ import {RENDERING_SYSTEM_GROUP_PRIORITY} from "../rendering/renderingSystemGroup
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {ColliderOwners} from "./colliderOwners";
 import {PhysicsBody} from "./physicsBody";
@@ -26,6 +27,10 @@ const STEP_MS = 100;
 
 class OverlapReaction extends System {
     public hitsSeen = 0;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
@@ -47,8 +52,10 @@ describe("PhysicsSystemGroup", () => {
     test("it sits in the root group, after translation and before rendering, and brings LocalToWorldSystem", () => {
         const world = newWorldWithPhysics();
         const group = world.tryGetSystem(PhysicsSystemGroup)!;
+        const simulation = world.simulationSystemGroup!;
         expect(world.rootSystemGroup!.systems.includes(group)).toBe(true);
-        expect(group.priority()).toBeGreaterThan(world.getOrCreateSystem(TranslationSystemGroup).priority());
+        expect(simulation.systems.includes(world.getOrCreateSystem(TranslationSystemGroup))).toBe(true);
+        expect(group.priority()).toBeGreaterThan(simulation.priority());
         expect(group.priority()).toBeLessThan(RENDERING_SYSTEM_GROUP_PRIORITY);
         expect(world.tryGetSystem(LocalToWorldSystem)).toBeDefined();
     });

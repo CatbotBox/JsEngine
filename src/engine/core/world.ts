@@ -4,6 +4,7 @@ import {EntityManager} from "./entityManager";
 import {Entity} from "./entity";
 import {SystemGroup} from "./systemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
+import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Time} from "./time";
 import {PresentationBarriers} from "./presentationBarriers";
 import {ActiveRenderers} from "./activeRenderers";
@@ -43,6 +44,7 @@ export class World extends WorldSource {
     private _resources: ResourceManager = new ResourceManager();
     protected _systems: Map<SystemCtor<System>, System> = new Map();
     protected _rootSystemGroup: RootSystemGroup;
+    protected _simulationSystemGroup: SimulationSystemGroup;
     private _entityManager: EntityManager | undefined;
     public time: Time = new Time();
     public readonly presentationBarriers: PresentationBarriers = new PresentationBarriers();
@@ -65,6 +67,10 @@ export class World extends WorldSource {
         return this._rootSystemGroup;
     }
 
+    get simulationSystemGroup(): SystemGroup | undefined {
+        return this._simulationSystemGroup;
+    }
+
     private _frames: FrameRunner | undefined;
     private readonly _frameLoopSettingsQuery = new EntityQuery(this, [FrameLoopSettings]);
     private readonly _defaultFrameLoopSettings = new FrameLoopSettings();
@@ -76,6 +82,7 @@ export class World extends WorldSource {
         this.platform = options.platform;
         this.app = options.app;
         this._rootSystemGroup = this.createSystem(RootSystemGroup)
+        this._simulationSystemGroup = this.createSystem(SimulationSystemGroup)
         this.ensureSystemExists(GcSystem)
         this.ensureSystemExists(InputSystem)
         options.app?.addWorld(this);

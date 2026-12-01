@@ -1,5 +1,6 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {FrameRate} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
@@ -62,6 +63,10 @@ export class SwarmHudSystem extends System {
     private _shownBanner: BannerKind | undefined;
     private _shownBannerWave = UNSHOWN;
     private _shownBannerPilot: string | undefined;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return HUD_PRIORITY;

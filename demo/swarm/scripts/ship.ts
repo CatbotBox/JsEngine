@@ -1,4 +1,4 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, EntityStreamOptions} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {
@@ -61,6 +61,10 @@ export class ShipCommandSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {
@@ -280,6 +284,10 @@ export class ShipLookSystem extends System {
     private _ships = this.createEntityQuery([Ship, Sprite]);
     private _playing = false;
     private _blinkIntervalMs = 0;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return SHIP_LOOK_PRIORITY;

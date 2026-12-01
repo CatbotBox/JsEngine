@@ -6,6 +6,7 @@ import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NO_ENDED_PLAY_SESSIONS, PlaySessions} from "../core/playSessions";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MAT4_ELEMENT} from "../math/mat4Layout";
 import type {ReadonlyVec16} from "../math/types/vec";
@@ -78,6 +79,10 @@ export class AudioSystem extends System {
     private sourcesForgotten = false;
     private _playback: AudioPlayback | undefined;
     private _commandBuffer: EntityCommandBuffer | undefined;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return AUDIO_SYSTEM_PRIORITY;

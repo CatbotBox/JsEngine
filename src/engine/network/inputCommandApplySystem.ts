@@ -4,6 +4,7 @@ import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {Input} from "../input/input";
 import {InputMap} from "../input/inputMap";
@@ -57,6 +58,10 @@ export class InputCommandApplySystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

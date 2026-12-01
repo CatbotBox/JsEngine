@@ -17,6 +17,7 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {ContactEvents} from "./contactEvents";
@@ -135,6 +136,10 @@ class CrateContacts extends System {
     public entered = 0;
     public exited = 0;
     public stayed = 0;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;

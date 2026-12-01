@@ -1,5 +1,6 @@
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import type {World} from "../core/world";
@@ -39,6 +40,10 @@ export class NetworkServerSystem extends System {
         return NetworkRoles.Server;
     }
 
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
+
     public override priority(): number {
         return NETWORK_RECEIVE_PRIORITY;
     }
@@ -61,6 +66,10 @@ export class NetworkClientSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

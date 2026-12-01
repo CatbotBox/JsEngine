@@ -1,4 +1,4 @@
-import {NetworkRoles, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
@@ -46,6 +46,10 @@ export class WaveSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {
@@ -146,6 +150,10 @@ export class EnemySeekSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {

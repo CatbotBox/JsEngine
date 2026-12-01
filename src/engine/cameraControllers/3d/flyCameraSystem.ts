@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {System} from "../../core/system";
 import {Input} from "../../input/input";
 import type {InputEvent, KeyDownEvent} from "../../input/inputEvent";
@@ -71,6 +72,10 @@ export class FlyCameraSystem extends System {
     private _lastPointerX = 0;
     private _lastPointerY = 0;
     private _looking = false;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return CAMERA_CONTROLLER_PRIORITY;

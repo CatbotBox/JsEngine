@@ -14,6 +14,7 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
+import {RootSystemGroup} from "./rootSystemGroup";
 import {Mulberry32Random} from "../math/randomSource";
 import type {RandomSource} from "../math/randomSource";
 
@@ -47,6 +48,8 @@ class Lens extends Component {
 
 type Types = readonly ComponentCtor<Component>[];
 type GroupCtor = SystemCtor<SystemGroup>;
+
+const rootGroup = (): GroupCtor => RootSystemGroup;
 
 interface ProbeOptions {
     readonly priority?: number;
@@ -105,6 +108,10 @@ function probeGroup(log: string[], name: string, options: ProbeOptions = {}): Gr
 
 function probePresentationGroup(log: string[], name: string, options: ProbeOptions = {}): GroupCtor {
     return class extends PresentationSystemGroup {
+        override systemGroup() {
+            return RootSystemGroup;
+        }
+
         override priority(): number {
             return options.priority ?? PRESENTATION_PRIORITY;
         }
@@ -166,6 +173,10 @@ function countBoundaries(): () => number {
         boundaries = 0;
         return counted;
     };
+}
+
+function runningCount(group: SystemGroup): number {
+    return group.systems.filter(system => system.enabled && system.requirementsMet).length;
 }
 
 function onlyEntityWith(type: ComponentCtor<Component>): Entity {
@@ -537,37 +548,39 @@ describe("running list: groups", () => {
     });
 
     test("a group whose camera-like requirement is empty leaves its parent's walk and pays no boundary", () => {
-        const Outer = probeGroup(log, "outer", {priority: FIRST});
+        const Outer = probeGroup(log, "outer", {group: rootGroup, priority: FIRST});
         const Render = probeGroup(log, "render", {group: () => Outer, priority: FIRST, all: [[Lens]]});
         world.createSystem(probe(log, "drawn", {group: () => Render}));
         world.createSystem(probe(log, "sibling", {group: () => Outer, priority: SECOND}));
         const render = world.tryGetSystem(Render)!;
         const boundaries = countBoundaries();
-        const rootRunning = world.rootSystemGroup!.systems.filter(system => system.enabled && system.requirementsMet).length;
+        const rootRunning = runningCount(world.rootSystemGroup!);
+        const simulationRunning = runningCount(world.simulationSystemGroup!);
 
         expect(render.requirementsMet).toBe(false);
         expect(simulationLog()).toEqual(["outer", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1);
+        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1);
 
         em.createEntity("lens", [new Lens()]);
         expect(simulationLog()).toEqual(["outer", "render", "drawn", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1 + 1);
+        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1 + 1);
     });
 
     test("atSystemBoundary runs once between each pair of systems that run, never for idle ones", () => {
-        const Group = probeGroup(log, "group", {priority: THIRD});
-        world.createSystem(probe(log, "a", {priority: FIRST}));
-        world.createSystem(probe(log, "idle root", {priority: SECOND, all: [[Marker]]}));
+        const Group = probeGroup(log, "group", {group: rootGroup, priority: THIRD});
+        world.createSystem(probe(log, "a", {group: rootGroup, priority: FIRST}));
+        world.createSystem(probe(log, "idle root", {group: rootGroup, priority: SECOND, all: [[Marker]]}));
         world.createSystem(probe(log, "x", {group: () => Group, priority: FIRST}));
         world.createSystem(probe(log, "idle child", {group: () => Group, priority: SECOND, any: [[Marker]]}));
         world.createSystem(probe(log, "y", {group: () => Group, priority: THIRD}));
         world.createSystem(probe(log, "z", {group: () => Group, priority: FOURTH}));
         const boundaries = countBoundaries();
-        const rootRunning = world.rootSystemGroup!.systems.filter(system => system.enabled && system.requirementsMet).length;
+        const rootRunning = runningCount(world.rootSystemGroup!);
+        const simulationRunning = runningCount(world.simulationSystemGroup!);
         const groupRunning = 3;
 
         expect(simulationLog()).toEqual(["a", "group", "x", "y", "z"]);
-        expect(boundaries()).toBe(rootRunning - 1 + groupRunning - 1);
+        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1 + groupRunning - 1);
     });
 
     test("updating a group from inside its own walk throws and the group still walks afterwards", () => {
@@ -593,7 +606,7 @@ describe("running list: changes during a walk", () => {
                 if (current.time.tickCount === 1) current.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
             },
         }));
-        world.createSystem(probe(log, "after playback", {priority: LAST_PRIORITY, all: [[Marker]]}));
+        world.createSystem(probe(log, "after playback", {group: rootGroup, priority: LAST_PRIORITY, all: [[Marker]]}));
         expect(stepLog()).toEqual(["spawner", "after playback"]);
     });
 
@@ -755,7 +768,7 @@ describe("running list: changes during a walk", () => {
         const created = creatingWorld((current, ctor) => current.ensureSystemExists(ctor));
         expect(stepLog()).toEqual(["creator"]);
         expect(created.length).toBe(3);
-        expect(created.every(system => world.rootSystemGroup!.systems.includes(system))).toBe(true);
+        expect(created.every(system => world.simulationSystemGroup!.systems.includes(system))).toBe(true);
         expect(stepLog()).toEqual(["created before", "creator", "created tie", "created after"]);
     });
 
@@ -776,8 +789,8 @@ describe("running list: changes during a walk", () => {
 
 describe("running list: root presentation slot", () => {
     function slotWorld(presentation: ProbeOptions | undefined): GroupCtor | undefined {
-        world.createSystem(probe(log, "before", {priority: FIRST}));
-        world.createSystem(probe(log, "after", {priority: AFTER_PRESENTATION_PRIORITY}));
+        world.createSystem(probe(log, "before", {group: rootGroup, priority: FIRST}));
+        world.createSystem(probe(log, "after", {group: rootGroup, priority: AFTER_PRESENTATION_PRIORITY}));
         if (presentation === undefined) return undefined;
         const Presentation = probePresentationGroup(log, "presentation", presentation);
         world.createSystem(probe(log, "presented", {group: () => Presentation}));
@@ -807,9 +820,9 @@ describe("running list: root presentation slot", () => {
     test("a presentation group created during a root walk leaves this pass's split alone and joins on the next root update", () => {
         const Presentation = probePresentationGroup(log, "presentation");
         const presented = probe(log, "presented", {group: () => Presentation});
-        world.createSystem(probe(log, "creator", {priority: FIRST, run: current => current.ensureSystemExists(presented)}));
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
-        world.createSystem(probe(log, "after", {priority: AFTER_PRESENTATION_PRIORITY}));
+        world.createSystem(probe(log, "creator", {group: rootGroup, priority: FIRST, run: current => current.ensureSystemExists(presented)}));
+        world.createSystem(probe(log, "middle", {group: rootGroup, priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
+        world.createSystem(probe(log, "after", {group: rootGroup, priority: AFTER_PRESENTATION_PRIORITY}));
 
         expect(simulationLog()).toEqual(["creator", "middle", "after"]);
         expect(world.tryGetSystem(Presentation)).toBeDefined();
@@ -821,6 +834,7 @@ describe("running list: root presentation slot", () => {
         const Presentation = probePresentationGroup(log, "presentation");
         const presented = probe(log, "presented", {group: () => Presentation});
         world.createSystem(probe(log, "creator", {
+            group: rootGroup,
             priority: FIRST,
             run: current => {
                 if (current.hasSystem(Presentation)) return;
@@ -828,7 +842,7 @@ describe("running list: root presentation slot", () => {
                 current.createSystemNow(presented);
             },
         }));
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
+        world.createSystem(probe(log, "middle", {group: rootGroup, priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
 
         expect(stepLog()).toEqual(["creator", "presentation", "presented", "middle"]);
         expect(stepLog()).toEqual(["creator", "presentation", "presented", "middle"]);
@@ -836,8 +850,9 @@ describe("running list: root presentation slot", () => {
 
     test("a presentation group destroyed during a root walk leaves this pass's split alone and leaves on the next root update", () => {
         const Presentation = slotWorld({})!;
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
+        world.createSystem(probe(log, "middle", {group: rootGroup, priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
         world.createSystem(probe(log, "destroyer", {
+            group: rootGroup,
             priority: SECOND,
             run: current => {
                 if (current.hasSystem(Presentation)) current.removeSystem(Presentation);
@@ -853,7 +868,7 @@ describe("running list: root presentation slot", () => {
     test("systems made runnable after the slot during a simulation tick run in it; ones before it run in the same tick after it", () => {
         world.getOrCreateSystem(EntityCommandBufferSystem);
         slotWorld({});
-        world.createSystem(probe(log, "marked before", {priority: SECOND, all: [[Marker]]}));
+        world.createSystem(probe(log, "marked before", {group: rootGroup, priority: SECOND, all: [[Marker]]}));
         world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
         expect(simulationLog()).toEqual(["after", "before", "marked before"]);
     });
@@ -1088,6 +1103,10 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
     class ScenarioGroup extends SystemGroup implements Requirer {
         private reference: ReferenceGate | undefined;
 
+        override systemGroup() {
+            return RootSystemGroup;
+        }
+
         override priority(): number {
             return GROUP_PRIORITY;
         }
@@ -1114,6 +1133,10 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
     class ScenarioPresentation extends PresentationSystemGroup implements Requirer {
         private reference: ReferenceGate | undefined;
 
+        override systemGroup() {
+            return RootSystemGroup;
+        }
+
         override priority(): number {
             return SCENARIO_PRESENTATION_PRIORITY;
         }
@@ -1137,7 +1160,7 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
         }
     }
 
-    const groupOf: Record<Placement, GroupCtor | undefined> = {root: undefined, group: ScenarioGroup, presentation: ScenarioPresentation};
+    const groupOf: Record<Placement, GroupCtor> = {root: RootSystemGroup, group: ScenarioGroup, presentation: ScenarioPresentation};
     const scenario = runtime.world;
     scenario.getOrCreateSystem(EntityCommandBufferSystem);
     scenario.getOrCreateSystem(ScenarioGroup);

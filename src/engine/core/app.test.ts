@@ -11,6 +11,7 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
+import {RootSystemGroup} from "./rootSystemGroup";
 import {Resource} from "./resource";
 import {Component} from "./component";
 
@@ -63,6 +64,10 @@ class FailingGameplay extends System {
 }
 
 class Screen extends PresentationSystemGroup {
+    override systemGroup() {
+        return RootSystemGroup;
+    }
+
     override priority(): number {
         return PRESENTATION_PRIORITY;
     }
@@ -320,7 +325,7 @@ describe("App quit", () => {
         quitGroup.enabled = false;
         quitGroup.enabled = true;
         world.step();
-        expect(world.rootSystemGroup!.systems.includes(quitGroup)).toBe(true);
+        expect(world.simulationSystemGroup!.systems.includes(quitGroup)).toBe(true);
         expect(entries).toEqual([]);
 
         world.requestQuit();

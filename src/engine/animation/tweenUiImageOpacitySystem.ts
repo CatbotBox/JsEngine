@@ -3,6 +3,7 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {UiImage} from "../ui/uiImage";
@@ -29,6 +30,10 @@ export class TweenUiImageOpacitySystem extends System {
     private readonly kind: TweenKind<TweenUiImageOpacity> = {tweenType: TweenUiImageOpacity, tweenName: "TweenUiImageOpacity", curveType: TweenUiImageOpacityCurve, curveName: "TweenUiImageOpacityCurve"};
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return UI_TWEEN_PRIORITY;

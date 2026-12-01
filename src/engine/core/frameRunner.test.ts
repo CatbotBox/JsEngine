@@ -6,6 +6,7 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
+import {RootSystemGroup} from "./rootSystemGroup";
 import {Resource} from "./resource";
 import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
@@ -118,6 +119,10 @@ function plainGroup(priority: number, parent: () => GroupCtor): GroupCtor {
 }
 
 class FramePresentation extends PresentationSystemGroup {
+    override systemGroup() {
+        return RootSystemGroup;
+    }
+
     override priority(): number {
         return LATE_PRESENTATION_PRIORITY;
     }

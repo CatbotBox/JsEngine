@@ -36,12 +36,20 @@ class SimulationProbe extends System {
 }
 
 class ProbePresentationGroup extends PresentationSystemGroup {
+    override systemGroup() {
+        return RootSystemGroup;
+    }
+
     override priority(): number {
         return LATE_PRESENTATION_PRIORITY;
     }
 }
 
 class AfterPresentationProbe extends System {
+    override systemGroup() {
+        return RootSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PRESENTATION_PRIORITY;
     }

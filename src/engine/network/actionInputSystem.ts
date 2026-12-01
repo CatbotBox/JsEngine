@@ -1,6 +1,7 @@
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {World} from "../core/world";
 import {Input} from "../input/input";
@@ -37,6 +38,10 @@ export class ActionInputSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

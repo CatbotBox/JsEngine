@@ -9,6 +9,7 @@ import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {ContactEvents} from "./contactEvents";
 import type {ReadonlyContactList} from "./contactList";
@@ -41,6 +42,10 @@ class Spent extends Component {
 class PlayerContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -65,6 +70,10 @@ class EarlyPlayerContacts extends System {
 class PickupContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player], {others: [Pickup], othersWithout: [Spent]});
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -78,6 +87,10 @@ class OwnQueryContacts extends System {
     private readonly players = this.createEntityQuery([Player]);
     public readonly contacts = new ContactEvents(this, this.players);
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -90,6 +103,10 @@ class OwnQueryContacts extends System {
 class OverlapThenContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
     public readonly seen: Entity[] = [];
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;

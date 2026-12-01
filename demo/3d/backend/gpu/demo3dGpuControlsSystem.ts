@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, EntityCommandBufferSystem, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
@@ -46,6 +46,10 @@ export class Demo3dGpuControlsSystem extends System {
     private _supersamplePresets!: SupersamplePresetKeys;
     private _parkedShadowSettings: GpuShadowSettings | undefined;
     private _parkedPostProcessSettings: GpuPostProcessSettings | undefined;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return GPU_CONTROLS_PRIORITY;

@@ -1,10 +1,14 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {UiDisplaySettings} from "@jsengine/engine/ui";
 import {SwarmConfig} from "./config";
 import {UI_DISPLAY_PRIORITY} from "./frameOrder";
 
 export class SwarmUiDisplaySystem extends System {
     private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return UI_DISPLAY_PRIORITY;

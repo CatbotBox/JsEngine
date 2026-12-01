@@ -1,3 +1,4 @@
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {applyGamepadActions} from "./gamepadActions";
@@ -13,6 +14,10 @@ const AFTER_INPUT_BEFORE_GAME_PRIORITY = -1e308;
 export class GamepadInputSystem extends System {
     private readonly defaultSettings = new GamepadSettings();
     private lastSentPollIntervalMs = DEFAULT_GAMEPAD_POLL_INTERVAL_MS;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_INPUT_BEFORE_GAME_PRIORITY;

@@ -1,5 +1,5 @@
 import {TweenSpriteTint} from "@jsengine/engine/animation";
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
@@ -27,6 +27,10 @@ function requirePixelPrefab(config: Demo2dConfig): PrefabAsset {
 export class Demo2dPixelBurstSystem extends System {
     private _playerTransforms = this.createEntityQuery([Player, LocalToWorld]);
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return PIXEL_BURST_PRIORITY;

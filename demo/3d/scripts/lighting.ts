@@ -1,4 +1,4 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
@@ -23,6 +23,10 @@ export class Demo3dLightingControlsSystem extends System {
     private _ambientLights = this.createEntityQuery([AmbientLight]);
     private _pointLights = this.createEntityQuery([PointLight]);
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return LIGHTING_CONTROLS_PRIORITY;

@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {errorFrames} from "../../../engine/debugging/errorStack";
-import {Component, FrameLoopSettings, NULL_ENTITY, System, SystemGroup, World} from "../../../engine/core";
+import {BeforeTranslationSystemGroup, Component, FrameLoopSettings, NULL_ENTITY, System, SystemGroup, World} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {intervalPacing} from "../../../engine/platform";
 import {Children} from "../../../engine/translation/children";
@@ -59,6 +59,10 @@ class UnregisteredTag extends Component {
 
 class StepMoverSystem extends System {
     private readonly movers = this.createEntityQuery([InterpolatedTransform, LocalPosition]);
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return BEFORE_TRANSLATION_PRIORITY;

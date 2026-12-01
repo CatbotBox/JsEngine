@@ -1,4 +1,4 @@
-import {FrameLoopSettings, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, FrameLoopSettings, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
@@ -17,6 +17,10 @@ export class Demo3dRenderControlsSystem extends System {
     private _frameLoops = this.createEntityQuery([FrameLoopSettings]);
     private _meshSettings = this.createEntityQuery([MeshRenderSettings]);
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return RENDER_CONTROLS_PRIORITY;

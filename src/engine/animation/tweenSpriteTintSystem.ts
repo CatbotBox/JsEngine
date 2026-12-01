@@ -3,6 +3,7 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
@@ -29,6 +30,10 @@ export class TweenSpriteTintSystem extends System {
     private readonly kind: TweenKind<TweenSpriteTint> = {tweenType: TweenSpriteTint, tweenName: "TweenSpriteTint", curveType: TweenSpriteTintCurve, curveName: "TweenSpriteTintCurve"};
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return SPRITE_TWEEN_PRIORITY;

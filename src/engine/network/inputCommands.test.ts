@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {createSystems, NetworkRoles, System} from "../core";
 import type {World} from "../core";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {Input} from "../input/input";
 import {inputMapOf, resolveInputActions} from "../input/inputMap";
 import type {InputMap, ResolvedInputActions} from "../input/inputMap";
@@ -171,6 +172,10 @@ class SentInputLog extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

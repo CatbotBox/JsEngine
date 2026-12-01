@@ -2,6 +2,7 @@ import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {DataAssets} from "../scene/dataAssets";
@@ -42,6 +43,10 @@ export class GhostReceiveSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

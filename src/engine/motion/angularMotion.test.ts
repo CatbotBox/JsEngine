@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import type {System, SystemCtor} from "../core/system";
@@ -80,10 +81,12 @@ function expectCloseTo(actual: readonly number[], expected: readonly number[], d
 }
 
 describe("AngularMotionSystem", () => {
-    test("runs right after MotionSystem in the root group", () => {
+    test("runs right after MotionSystem in the before-translation group", () => {
         const world = newWorld();
+        const group = world.tryGetSystem(BeforeTranslationSystemGroup)!;
         expect(ANGULAR_MOTION_PRIORITY).toBe(MOTION_PRIORITY + 1);
-        expect(world.rootSystemGroup!.systems.includes(world.tryGetSystem(ANGULAR_MOTION_SYSTEMS[0])!)).toBe(true);
+        expect(group.systems.includes(world.tryGetSystem(MotionSystem)!)).toBe(true);
+        expect(group.systems.includes(world.tryGetSystem(ANGULAR_MOTION_SYSTEMS[0])!)).toBe(true);
     });
 
     test("one step turns the rotation by q + step / 2 * (angular velocity * q), normalised", () => {

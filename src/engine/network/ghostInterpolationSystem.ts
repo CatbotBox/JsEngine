@@ -5,6 +5,7 @@ import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
@@ -31,6 +32,10 @@ export class GhostInterpolationSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

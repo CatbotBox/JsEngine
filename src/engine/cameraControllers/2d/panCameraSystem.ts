@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {System} from "../../core/system";
 import {actionStepWithoutKeyDown} from "../../input/actionStepWithoutKeyDown";
 import {Input} from "../../input/input";
@@ -24,6 +25,10 @@ const INCLUDING_DISABLED = {includeDisabled: true} as const;
 export class PanCameraSystem extends System {
     private _cameras = this.createEntityQuery([PanCamera, LocalPosition]);
     private _actions!: PanCameraActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return CAMERA_CONTROLLER_PRIORITY;

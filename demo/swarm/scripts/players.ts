@@ -1,4 +1,4 @@
-import {NetworkRoles, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
@@ -32,6 +32,10 @@ export class PlayerShipSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {
@@ -121,6 +125,10 @@ export class PlayerShipSystem extends System {
 
 export class SceneShipRemovalSystem extends System {
     private _sceneShips = this.createEntityQuery([Ship], [Ghost]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return SCENE_SHIP_REMOVAL_PRIORITY;

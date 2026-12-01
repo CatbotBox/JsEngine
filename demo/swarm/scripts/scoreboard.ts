@@ -1,5 +1,6 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {NetworkClient, NetworkServer} from "@jsengine/engine/network";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship, SwarmScoreboard} from "./components";
@@ -29,6 +30,10 @@ export class ScoreboardSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     override priority(): number {
@@ -72,6 +77,10 @@ export class ScoreboardMirrorSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {

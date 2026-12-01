@@ -11,6 +11,7 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMembershipSystem} from "./bodyMembershipSystem";
 import {BodyMotionType} from "./bodyMotionType";
 import {BroadphaseSystem} from "./broadphaseSystem";
@@ -46,6 +47,10 @@ class ProbeContacts extends System {
     public readonly contacts = new ContactEvents(this, [Probe]);
     public entered = 0;
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -58,6 +63,10 @@ class ProbeContacts extends System {
 
 class Caster extends System {
     public readonly casts = new PhysicsCasts(this);
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;

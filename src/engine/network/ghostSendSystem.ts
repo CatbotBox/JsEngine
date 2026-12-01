@@ -6,6 +6,7 @@ import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -50,6 +51,10 @@ export class GhostSendSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

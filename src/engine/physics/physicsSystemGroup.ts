@@ -1,3 +1,4 @@
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {SystemGroup} from "../core/systemGroup";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
@@ -13,6 +14,10 @@ export class PhysicsSystemGroup extends SystemGroup {
     private readonly aabbs = this.createEntityQuery([AABBCollider, LocalToWorld]);
     private readonly boxes = this.createEntityQuery([BoxCollider, LocalToWorld]);
     private readonly bodies = this.createEntityQuery([PhysicsBody]);
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return PHYSICS_SYSTEM_GROUP_PRIORITY;

@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {SystemGroup} from "../core/systemGroup";
 import {ClientPrediction} from "./clientPrediction";
 import {NetworkClient, NetworkClientState} from "./networkClient";
@@ -9,6 +10,10 @@ const BLOCKS_PRESENTATION = true;
 
 export class PredictedSimulationGroup extends SystemGroup {
     private prediction: ClientPrediction | undefined;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     public override priority(): number {
         return PREDICTED_SIMULATION_PRIORITY;

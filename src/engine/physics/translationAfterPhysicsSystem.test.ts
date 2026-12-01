@@ -20,12 +20,13 @@ import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {Parent} from "../translation/parent";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY, TRANSLATION_AFTER_PHYSICS_PRIORITY} from "./physicsPriorities";
+import {AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -73,6 +74,10 @@ class TranslationPassCounter extends System {
 
 class StampBeforeRerun extends System {
     public stamp = 0;
+
+    override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return BETWEEN_PHYSICS_AND_RERUN_PRIORITY;
@@ -152,14 +157,16 @@ function timingSamplesOf(debugWorld: DebugWorld, system: System): number {
 }
 
 describe("TranslationAfterPhysicsSystem", () => {
-    test("it sits in the root group right after the physics group and before interpolation capture", () => {
+    test("it sits in the after-physics group, which the root runs right after the physics group and before interpolation capture", () => {
         const world = newWorld();
         world.getOrCreateSystem(RenderingSystemGroup);
         const order = world.rootSystemGroup!.systems.map(system => system.constructor);
         const physicsAt = order.indexOf(PhysicsSystemGroup);
-        expect(TRANSLATION_AFTER_PHYSICS_PRIORITY).toBeGreaterThan(PHYSICS_SYSTEM_GROUP_PRIORITY);
+        const afterPhysics = world.tryGetSystem(AfterPhysicsSystemGroup)!;
+        expect(AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY).toBeGreaterThan(PHYSICS_SYSTEM_GROUP_PRIORITY);
         expect(physicsAt).not.toBe(NOT_FOUND);
-        expect(order[physicsAt + 1]).toBe(TranslationAfterPhysicsSystem);
+        expect(order[physicsAt + 1]).toBe(AfterPhysicsSystemGroup);
+        expect(afterPhysics.systems.includes(world.tryGetSystem(TranslationAfterPhysicsSystem)!)).toBe(true);
         expect(order.indexOf(TransformInterpolationCaptureSystem)).toBeGreaterThan(physicsAt + 1);
     });
 

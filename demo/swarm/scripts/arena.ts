@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Camera, ScreenSize, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {Vec} from "@jsengine/engine/math";
@@ -11,6 +11,10 @@ const ORIGIN = 0;
 
 export class SwarmArenaSystem extends System {
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return ARENA_PRIORITY;

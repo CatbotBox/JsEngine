@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
@@ -26,6 +27,10 @@ export class MotionSystem extends System {
     private _spinning = this.createEntityQuery([AngularVelocity, LocalRotation]);
     private _moved = this.createEntityQuery([Velocity, LocalPosition], [ExternallyMoved, MovedOutsidePhysics]);
     private stepSeconds = NO_STEP_SECONDS;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return MOTION_PRIORITY;

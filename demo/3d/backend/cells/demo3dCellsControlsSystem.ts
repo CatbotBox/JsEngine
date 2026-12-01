@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
@@ -14,6 +14,10 @@ export class Demo3dCellsControlsSystem extends System {
     private _settings = this.createEntityQuery([MeshCellPassSettings]);
     private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return CELLS_CONTROLS_PRIORITY;

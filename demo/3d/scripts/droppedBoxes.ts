@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, EntityCommandBufferSystem, System} from "@jsengine/engine/core";
 import type {ColumnSpan, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Quaternions, Random, Vec} from "@jsengine/engine/math";
 import type {PrefabAsset, PrefabSpawner} from "@jsengine/engine/scene";
@@ -44,6 +44,10 @@ export function dropBox(world: World, buffer: EntityCommandBuffer, spawner: Pref
 
 export class Demo3dDropBoxSystem extends System {
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return DROP_BOX_PRIORITY;

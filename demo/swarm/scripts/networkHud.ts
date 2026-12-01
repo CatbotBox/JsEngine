@@ -1,6 +1,7 @@
 import {NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
@@ -21,6 +22,10 @@ export class NetworkStatsHudSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     override priority(): number {

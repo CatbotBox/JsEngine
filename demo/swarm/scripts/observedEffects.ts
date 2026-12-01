@@ -1,4 +1,4 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NetworkId, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
@@ -23,6 +23,10 @@ export class EnemyLookSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {
@@ -69,6 +73,10 @@ export class ShipEventEffectsSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {

@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
 import {RootSystemGroup} from "../core/rootSystemGroup";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import {Vec2} from "../math/types/vec";
 import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
@@ -396,7 +397,8 @@ describe("GamepadInputSystem", () => {
         const probe = world.getOrCreateSystem(GamepadProbeSystem);
         const root = world.getOrCreateSystem(RootSystemGroup);
         const order = root.systems.map(system => system.constructor);
-        expect(order.indexOf(GamepadInputSystem)).toBeLessThan(order.indexOf(GamepadProbeSystem));
+        expect(order.indexOf(GamepadInputSystem)).toBeLessThan(order.indexOf(SimulationSystemGroup));
+        expect(world.simulationSystemGroup!.systems.includes(probe)).toBe(true);
 
         const input = world.resources.getOrCreate(Input);
         input.enqueue(connected(PAD_0));

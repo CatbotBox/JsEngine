@@ -3,6 +3,7 @@ import type {ComponentType} from "../core/componentType";
 import type {EntityQuery} from "../core/entityQuery";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {Input} from "../input/input";
 import {InputMap} from "../input/inputMap";
@@ -59,6 +60,10 @@ export class InputCommandSendSystem extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

@@ -1,7 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
-import {Component, EntityCommandBufferSystem, Resource, System, World} from "../core";
+import {BeforeTranslationSystemGroup, Component, EntityCommandBufferSystem, Resource, System, World} from "../core";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import type {Entity} from "../core";
 import {asFloat32Array, Vec3} from "../math/types/vec";
 import {MAT4_TRANSLATION_X} from "../math/mat4Layout";
@@ -80,6 +81,10 @@ class MoveSystem extends System {
     private readonly movers = this.createEntityQuery([Probed, LocalPosition]);
     private readonly snappers = this.createEntityQuery([Probed, InterpolatedTransform]);
 
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     override priority(): number {
         return BEFORE_TRANSLATION_PRIORITY;
     }
@@ -108,6 +113,10 @@ class MoveSystem extends System {
 }
 
 class SlowSecondTickSystem extends System {
+    override systemGroup() {
+        return RootSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_TRANSLATION_PRIORITY;
     }

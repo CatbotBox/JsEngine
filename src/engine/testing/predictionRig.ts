@@ -1,5 +1,6 @@
-import {createSystems, NetworkRoles, System} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
 import type {World} from "../core";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {resolveInputActions} from "../input/inputMap";
 import type {ResolvedInputActions} from "../input/inputMap";
 import {ActionInput, actionInputAxis} from "../network/actionInput";
@@ -175,6 +176,10 @@ export class AimWriter extends System {
         return NetworkRoles.Client;
     }
 
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     public override priority(): number {
         return AIM_WRITER_PRIORITY;
     }
@@ -193,6 +198,10 @@ export class AdvanceLog extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     public override priority(): number {

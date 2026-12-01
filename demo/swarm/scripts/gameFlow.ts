@@ -1,4 +1,4 @@
-import {NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost} from "@jsengine/engine/network";
@@ -35,6 +35,10 @@ export class SwarmControlSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return CONTROL_PRIORITY;
@@ -76,6 +80,10 @@ export class SwarmGameFlowSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     override priority(): number {

@@ -1,5 +1,5 @@
 import * as os from "node:os";
-import {Component, EntityQuery, System, World} from "../src/engine/core";
+import {Component, EntityQuery, System, SystemGroup, World} from "../src/engine/core";
 import type {ComponentCtor} from "../src/engine/core";
 import type {SystemCtor} from "../src/engine/core/system";
 import {formatMs, median} from "./_harness";
@@ -127,17 +127,22 @@ function installBoundaryListener(fixture: Fixture) {
     });
 }
 
-function rootSystemCount(fixture: Fixture): number {
-    return fixture.world.rootSystemGroup!.systems.length;
+function simulationSystemCount(fixture: Fixture): number {
+    return fixture.world.simulationSystemGroup!.systems.length;
 }
 
-function runningRootSystemCount(fixture: Fixture): number {
-    return fixture.world.rootSystemGroup!.systems.filter(system => system.enabled && system.requirementsMet).length;
+function runningSystemCount(group: SystemGroup): number {
+    return group.systems.filter(system => system.enabled && system.requirementsMet).length;
 }
 
-function expectRootSystemCount(fixture: Fixture, expected: number, label: string) {
-    const actual = rootSystemCount(fixture);
-    if (actual !== expected) throw new Error(`${label}: expected ${expected} systems in root group, found ${actual}`);
+function boundariesPerTick(fixture: Fixture): number {
+    const world = fixture.world;
+    return runningSystemCount(world.rootSystemGroup!) - 1 + runningSystemCount(world.simulationSystemGroup!) - 1;
+}
+
+function expectSimulationSystemCount(fixture: Fixture, expected: number, label: string) {
+    const actual = simulationSystemCount(fixture);
+    if (actual !== expected) throw new Error(`${label}: expected ${expected} systems in the simulation group, found ${actual}`);
 }
 
 function expectUpdateCounts(fixture: Fixture, expected: number, label: string) {
@@ -176,15 +181,14 @@ function tickScenario(kind: string, systemClasses: SystemCtor<CountingSystem>[],
         setup: fixture => {
             for (let i = 0; i < systemCount; i++) fixture.systems.push(fixture.world.createSystem(systemClasses[i]));
             if (withBoundaryListener) installBoundaryListener(fixture);
-            fixture.systemCountBeforeRun = rootSystemCount(fixture);
+            fixture.systemCountBeforeRun = simulationSystemCount(fixture);
         },
         run: fixture => stepTicks(fixture, ticks),
         verify: fixture => {
-            expectRootSystemCount(fixture, fixture.systemCountBeforeRun, label);
-            if (fixture.systemCountBeforeRun < systemCount) throw new Error(`${label}: systems missing from root group`);
+            expectSimulationSystemCount(fixture, fixture.systemCountBeforeRun, label);
+            if (fixture.systemCountBeforeRun < systemCount) throw new Error(`${label}: systems missing from the simulation group`);
             expectUpdateCounts(fixture, ticks * updatesPerTick, label);
-            const boundariesPerTick = runningRootSystemCount(fixture) - 1;
-            expectBoundaryCalls(fixture, withBoundaryListener ? ticks * boundariesPerTick : 0, label);
+            expectBoundaryCalls(fixture, withBoundaryListener ? ticks * boundariesPerTick(fixture) : 0, label);
         },
     };
 }

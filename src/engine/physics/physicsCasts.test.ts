@@ -15,6 +15,7 @@ import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import type {OwnerSnapshot} from "./ownerSnapshot";
@@ -64,6 +65,10 @@ class Spent extends Component {
 class Caster extends System {
     public readonly casts = new PhysicsCasts(this);
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -75,6 +80,10 @@ class Caster extends System {
 class EnemyCaster extends System {
     public readonly casts = new PhysicsCasts(this, {targets: [Enemy], targetsWithout: [Spent]});
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;
     }
@@ -85,6 +94,10 @@ class EnemyCaster extends System {
 
 class SolidCaster extends System {
     public readonly casts = new PhysicsCasts(this, {targetsWithout: [Trigger]});
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
 
     override priority(): number {
         return AFTER_PHYSICS_PRIORITY;

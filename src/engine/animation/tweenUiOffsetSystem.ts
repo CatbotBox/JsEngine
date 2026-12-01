@@ -3,6 +3,7 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {asFloat32Array} from "../math/types/vec";
@@ -32,6 +33,10 @@ export class TweenUiOffsetSystem extends System {
     private readonly kind: TweenKind<TweenUiOffset> = {tweenType: TweenUiOffset, tweenName: "TweenUiOffset", curveType: TweenUiOffsetCurve, curveName: "TweenUiOffsetCurve"};
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return UI_TWEEN_PRIORITY;

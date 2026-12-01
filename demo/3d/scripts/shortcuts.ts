@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
 import {DEMO_NAME} from "./worldAccess";
@@ -9,6 +9,10 @@ const SHORTCUTS_PRIORITY = -10;
 
 export class Demo3dShortcutsSystem extends System {
     private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return SHORTCUTS_PRIORITY;

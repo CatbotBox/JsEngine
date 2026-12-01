@@ -1,6 +1,7 @@
 import type {Entity} from "../core/entity";
 import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {TextSprite} from "../rendering/textSprite";
@@ -26,6 +27,10 @@ export class TextSpriteAnimationSystem extends System {
     private readonly animated = this.createEntityQuery([TextSpriteAnimator, TextSprite]);
     private readonly untexted = this.createEntityQuery([TextSpriteAnimator], [TextSprite]);
     private updateStepMs = NO_STEP_MS;
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return FRAME_ANIMATION_PRIORITY;

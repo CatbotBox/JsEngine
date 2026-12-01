@@ -1,4 +1,4 @@
-import {getEntityCreationOrder, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, getEntityCreationOrder, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {randomRgb} from "./color";
@@ -15,6 +15,10 @@ function byCreationOrder(a: Entity, b: Entity): number {
 
 export class RandomizeTintSystem extends System {
     private _tintRequests = this.createEntityQuery([RandomizeTint, Sprite]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return RANDOMIZE_TINT_PRIORITY;

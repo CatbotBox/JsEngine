@@ -1,4 +1,4 @@
-import {getEntityCreationOrder, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, getEntityCreationOrder, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
@@ -92,6 +92,10 @@ export class Demo3dModelControlsSystem extends System {
     private _pressHandlers: readonly ActionHandler[] = [];
     private _scaleFactor: Vec3 = Vec.alloc3();
     private _scaleStep = Number.NaN;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return MODEL_CONTROLS_PRIORITY;

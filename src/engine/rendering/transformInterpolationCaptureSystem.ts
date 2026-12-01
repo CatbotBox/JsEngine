@@ -3,6 +3,7 @@ import {InterpolatedTransform, InterpolatedTransformSnap} from "../translation/i
 import {LocalToWorld} from "../translation/localToWorld";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
 import {RENDERING_SYSTEM_GROUP_PRIORITY} from "./renderingSystemGroupPriority";
+import {RootSystemGroup} from "../core/rootSystemGroup";
 
 const PRIORITY_STEP = 1;
 const PRIORITY_BEFORE_PRESENTATION = RENDERING_SYSTEM_GROUP_PRIORITY - PRIORITY_STEP;
@@ -11,6 +12,10 @@ const INTERPOLATED_TRANSFORM_FLOATS = InterpolatedTransform.f32Width;
 export class TransformInterpolationCaptureSystem extends System {
     private readonly _interpolated = this.createEntityQuery([InterpolatedTransform, LocalToWorld]);
     private readonly _snaps = this.createEntityQuery([InterpolatedTransformSnap]);
+
+    protected override systemGroup() {
+        return RootSystemGroup;
+    }
 
     override priority(): number {
         return PRIORITY_BEFORE_PRESENTATION;

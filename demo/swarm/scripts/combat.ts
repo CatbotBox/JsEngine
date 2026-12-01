@@ -1,6 +1,6 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
-import {PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
+import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
@@ -105,6 +105,10 @@ function scoreEnemy(state: SwarmState, enemy: Enemy): void {
 export class SparkFadeSystem extends System {
     private _fading = this.createEntityQuery([Spark, Lifetime, Sprite]);
 
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     override priority(): number {
         return SPARK_FADE_PRIORITY;
     }
@@ -126,6 +130,10 @@ export class BulletHitSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     override priority(): number {
@@ -190,6 +198,10 @@ export class BombSystem extends System {
         return NetworkRoles.Server;
     }
 
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
     override priority(): number {
         return BOMB_PRIORITY;
     }
@@ -243,6 +255,10 @@ export class ShipContactSystem extends System {
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     override priority(): number {

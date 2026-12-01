@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
@@ -18,6 +19,10 @@ export class TweenScaleSystem extends System {
     private readonly kind: TweenKind<TweenScale> = {tweenType: TweenScale, tweenName: "TweenScale", curveType: TweenScaleCurve, curveName: "TweenScaleCurve"};
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     override priority(): number {
         return TWEEN_PRIORITY;
