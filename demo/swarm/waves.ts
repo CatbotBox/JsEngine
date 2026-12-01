@@ -2,9 +2,11 @@ import {System} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
-import {Enemy} from "./components";
+import {Enemy, Scatter, SteersItself} from "./components";
+import {desyncEnemy} from "./enemies";
 import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
+import {offerAugments} from "./augments";
+import {ShipLoadout, SwarmPhase, SwarmState} from "./resources";
 import {
     commandBufferOf,
     ENEMY_PREFAB_FIELD,
@@ -18,16 +20,14 @@ import {
     SwarmArena,
     WIDTH_UNITS_PER_SCREEN_UNIT_Y,
 } from "./simulation";
-import {MS_PER_SECOND, SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {MS_PER_SECOND, SWARM_CONFIG_FILE, SwarmConfig, UNSCALED} from "./config";
 import type {EnemySpawn, WaveConfig} from "./config";
 
-const UNSCALED = 1;
-
-function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, roll: number): EnemySpawn {
+function enemySpawnFor(enemies: readonly EnemySpawn[], wave: number, roll: number): EnemySpawn {
     if (enemies.length === 0) throw new Error(`SwarmConfig.waves.enemies is empty: list at least one enemy prefab in ${SWARM_CONFIG_FILE}`);
     let cumulativeShare = 0;
     for (const enemy of enemies) {
-        cumulativeShare += enemy.spawnShare.valueAt(wavesAfterFirst);
+        cumulativeShare += enemy.shareAt(wave);
         if (roll < cumulativeShare) return enemy;
     }
     return enemies[enemies.length - 1];
@@ -44,6 +44,7 @@ export class WaveSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this.requireResourceForUpdate(SwarmArena);
+        this.world.resources.getOrCreate(ShipLoadout);
     }
 
     onUpdate(): void {
@@ -78,7 +79,8 @@ export class WaveSystem extends System {
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {
         const clearedWave = state.wave;
-        const earnedBomb = clearedWave % config.bomb.earnedEveryWaves === 0 && state.bombs < config.bomb.maxBombs;
+        const loadout = this.world.resources.get(ShipLoadout);
+        const earnedBomb = clearedWave % loadout.bombEarnedEveryWaves === 0 && state.bombs < loadout.maxBombs;
         if (earnedBomb) state.bombs++;
         state.lastClearEarnedBomb = earnedBomb;
         state.wave = clearedWave + 1;
@@ -86,12 +88,13 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = 0;
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
+        if (clearedWave % config.augments.everyWaves === 0) offerAugments(this.world, state);
     }
 
     private spawnEnemy(state: SwarmState, waves: WaveConfig, buffer: EntityCommandBuffer): void {
         const random = randomOf(this.world), arena = this.world.resources.get(SwarmArena);
         const wavesAfterFirst = state.wave - waves.firstWave;
-        const kind = enemySpawnFor(waves.enemies, wavesAfterFirst, random.next());
+        const kind = enemySpawnFor(waves.enemies, state.wave, random.next());
         const halfWidth = arena.halfWidthUnits + waves.spawnMarginUnits;
         const halfHeight = arena.halfHeightUnits * WIDTH_UNITS_PER_SCREEN_UNIT_Y + waves.spawnMarginUnits;
         const width = fullExtentOf(halfWidth), height = fullExtentOf(halfHeight);
@@ -111,10 +114,12 @@ export class WaveSystem extends System {
             x = -halfWidth;
             y = halfHeight - (along - bottomEnd);
         }
-        const speedMultiplier = waves.enemySpeedMultiplier.valueAt(wavesAfterFirst);
+        const speedMultiplier = waves.enemySpeedMultiplier.valueAt(wavesAfterFirst) * this.world.resources.get(ShipLoadout).enemySpeedMultiplier;
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
-        const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD));
+        const template = this.world.resources.get(PrefabSpawner).templateOf(requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD));
+        const spawned = template.spawn(buffer);
+        desyncEnemy(spawned, template, random);
         const enemy = spawned.rootComponent(Enemy);
         enemy.speedUnitsPerSecond = enemy.speedUnitsPerSecond * speedMultiplier * jitter;
         enemy.steerCos = Math.cos(steer);
@@ -126,7 +131,7 @@ export class WaveSystem extends System {
 }
 
 export class EnemySeekSystem extends System {
-    private _enemies = this.createEntityQuery([Enemy, LocalPosition]);
+    private _enemies = this.createEntityQuery([Enemy, LocalPosition], [SteersItself, Scatter]);
 
     override priority(): number {
         return SEEK_PRIORITY;

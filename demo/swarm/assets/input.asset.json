@@ -123,6 +123,30 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "chooseFirstAugment",
+        "keys": [
+          "Num1"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "chooseSecondAugment",
+        "keys": [
+          "Num2"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "chooseThirdAugment",
+        "keys": [
+          "Num3"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }

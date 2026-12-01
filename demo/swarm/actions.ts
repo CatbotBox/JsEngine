@@ -17,12 +17,19 @@ export const SwarmAction = {
     Restart: "restart",
     Quit: "quit",
     ToggleHud: "toggleHud",
+    ChooseFirstAugment: "chooseFirstAugment",
+    ChooseSecondAugment: "chooseSecondAugment",
+    ChooseThirdAugment: "chooseThirdAugment",
 } as const;
 
 export type SwarmActions = ResolvedInputActions<typeof SwarmAction>;
 
 export function swarmActionsOf(world: World): SwarmActions {
     return resolveInputActions(world, SwarmAction);
+}
+
+export function augmentChoiceActionsOf(actions: SwarmActions): readonly InputAction[] {
+    return [actions.ChooseFirstAugment, actions.ChooseSecondAugment, actions.ChooseThirdAugment];
 }
 
 export function axis(input: Input, positive: InputAction, negative: InputAction): number {

@@ -1,0 +1,117 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "explosion",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "SpriteAnimation": {
+          "frames": [
+            {
+              "rows": [
+                "       ",
+                "       ",
+                "  YWY  ",
+                "  WWW  ",
+                "  YWY  ",
+                "       ",
+                "       "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "       ",
+                "  GYG  ",
+                " GYWYG ",
+                " YWWWY ",
+                " GYWYG ",
+                "  GYG  ",
+                "       "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "  OGO  ",
+                " O   O ",
+                "O     O",
+                "G     G",
+                "O     O",
+                " O   O ",
+                "  OGO  "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                }
+              ]
+            },
+            {
+              "rows": [
+                " R   R ",
+                "R     R",
+                "       ",
+                "       ",
+                "       ",
+                "R     R",
+                " R   R "
+              ],
+              "palette": [
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                }
+              ]
+            }
+          ],
+          "frameDurationMs": 50,
+          "elapsedMs": 0
+        }
+      }
+    }
+  ]
+}

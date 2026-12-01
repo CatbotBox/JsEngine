@@ -1,0 +1,134 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "magazineFull",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "SpriteAnimation": {
+          "frames": [
+            {
+              "rows": [
+                "             ",
+                "             ",
+                "             ",
+                "             ",
+                "      W      ",
+                "     WWW     ",
+                "    WW WW    ",
+                "     WWW     ",
+                "      W      ",
+                "             ",
+                "             ",
+                "             ",
+                "             "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "             ",
+                "             ",
+                "             ",
+                "     WWW     ",
+                "    W   W    ",
+                "   W  C  W   ",
+                "   W CCC W   ",
+                "   W  C  W   ",
+                "    W   W    ",
+                "     WWW     ",
+                "             ",
+                "             ",
+                "             "
+              ],
+              "palette": [
+                {
+                  "char": "C",
+                  "rgb": "#40e0ff"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "             ",
+                "      C      ",
+                "   CCCCCCC   ",
+                "  CC     CC  ",
+                "  C   c   C  ",
+                "  C   c   C  ",
+                " CC ccccc CC ",
+                "  C   c   C  ",
+                "  C   c   C  ",
+                "  CC     CC  ",
+                "   CCCCCCC   ",
+                "      C      ",
+                "             "
+              ],
+              "palette": [
+                {
+                  "char": "C",
+                  "rgb": "#40e0ff"
+                },
+                {
+                  "char": "c",
+                  "rgb": "#2088a8"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "    ccccc    ",
+                "  cc     cc  ",
+                " cc       cc ",
+                " c         c ",
+                "c           c",
+                "c           c",
+                "c           c",
+                "c           c",
+                "c           c",
+                " c         c ",
+                " cc       cc ",
+                "  cc     cc  ",
+                "    ccccc    "
+              ],
+              "palette": [
+                {
+                  "char": "c",
+                  "rgb": "#2088a8"
+                }
+              ]
+            }
+          ],
+          "frameDurationMs": 45,
+          "elapsedMs": 0
+        },
+        "FollowsShip": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,528 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "bomb25",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "SpriteAnimation": {
+          "frames": [
+            {
+              "rows": [
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                       WWWWW                       ",
+                "                      WWYYYWW                      ",
+                "                     WWYYWYYWW                     ",
+                "                     WYYWWWYYW                     ",
+                "                     WYWW WWYW                     ",
+                "                     WYYWWWYYW                     ",
+                "                     WWYYWYYWW                     ",
+                "                      WWYYYWW                      ",
+                "                       WWWWW                       ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                       WWWWW                       ",
+                "                     WWWWYWWWW                     ",
+                "                   WWYYYYYYYYYWW                   ",
+                "                  WWYYGGGGGGGYYWW                  ",
+                "                 WWYGGG O  OGGGYWW                 ",
+                "                 WYGGO OO OO OGGYW                 ",
+                "                WYYGO       OO GYYW                ",
+                "                WYGG          OGGYW                ",
+                "               WWYGOO         OOGYWW               ",
+                "               WWYG O           GYWW               ",
+                "               WYYG O         OOGYYW               ",
+                "               WWYGOO         OOGYWW               ",
+                "               WWYGO          O GYWW               ",
+                "                WYGGOO         GGYW                ",
+                "                WYYGOOO     O OGYYW                ",
+                "                 WYGG OOOOO OOGGYW                 ",
+                "                 WWYGGGOOOO GGGYWW                 ",
+                "                  WWYYGGGGGGGYYWW                  ",
+                "                   WWYYYYYYYYYWW                   ",
+                "                     WWWWYWWWW                     ",
+                "                       WWWWW                       ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                     WWWWWWWWW                     ",
+                "                  WWWYYYYYYYYYWWW                  ",
+                "                 WWYYYGGGGG GYYYWW                 ",
+                "               WWYYYG  GGGG GGGYYYWW               ",
+                "              WWYYGGGO OOOOO  GGGYYWW              ",
+                "             WWYYGGO O O OOOOO OGGYYWW             ",
+                "             WYYGGOO   R      OOOG YYW             ",
+                "            WYYGGOOO        R  OO GGYYW            ",
+                "           WWYGG O R               GGYWW           ",
+                "           WYY  O  R              OOGYYW           ",
+                "           WYGG OR                O GGYW           ",
+                "          WYYGO                    O GYYW          ",
+                "          WYGG O                 R  OGGYW          ",
+                "          WYGG OR                    G YW          ",
+                "          WYGG                    R  G YW          ",
+                "          WYGGO                   ROOGGYW          ",
+                "          WYG OOR                 ROOGGYW          ",
+                "          WYGG                      OGGYW          ",
+                "          WYGG O                 R   GGYW          ",
+                "          WYY O                    OOGYYW          ",
+                "           WYGGOOR                O GGYW           ",
+                "           WYYGO                  OOGYYW           ",
+                "           WWYGGO   R              GGYWW           ",
+                "            WYYGGO O             OGGYYW            ",
+                "             WYYGGO           O  GGYYW             ",
+                "             WWYYGGOO         OO GYYWW             ",
+                "              WWYYGGG   O    OGG YYWW              ",
+                "               WWYYYGGGGGGGGGGGYYYWW               ",
+                "                 WWYYYGGGGGGGYYYWW                 ",
+                "                  WWWYYYYYYYYYWWW                  ",
+                "                     WWWWWWWWW                     ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                    WWWWWWWWWWW                    ",
+                "                 WWWWYYYYYYYYYWWWW                 ",
+                "               WWWYYYY  OOOO YYYYWWW               ",
+                "              WWYYYO  OOOO OOOOOYYYWW              ",
+                "            WWYYYO ORR RR   R  OOOYYYWW            ",
+                "           WWYYOOO   R    RR     O OYYWW           ",
+                "          WWYY  R  R        R R R ROOYYWW          ",
+                "         WWYYOORRR R               R OYYWW         ",
+                "         WYYO  R                 RRRROOYYW         ",
+                "        WYYOO  R                   R  OOYYW        ",
+                "       WWYO   R                      R OOYWW       ",
+                "       WYY   R                        R OYYW       ",
+                "      WWYOORRR                        R O YWW      ",
+                "      WYY  RR                         R  OYYW      ",
+                "      WYOO R                           R OOYW      ",
+                "     WWYO  R                             ROYWW     ",
+                "     WYYO RR                            R OYYW     ",
+                "     WYOO                              R   OYW     ",
+                "     WY O                                 OOYW     ",
+                "     WYOOR                                OOYW     ",
+                "     WYOO                                ROOYW     ",
+                "     WYOO R                                OYW     ",
+                "     WYOO                                 OOYW     ",
+                "     WYOO                              RR OOYW     ",
+                "     WYY  RR                           R ROYYW     ",
+                "     WWYOR                               R YWW     ",
+                "      WY O RR                            OOYW      ",
+                "      WYYO                            R ROYYW      ",
+                "      WWYOO                           RR OYWW      ",
+                "       WYY  RR                       R ROYYW       ",
+                "       WWYOO                         RR OYWW       ",
+                "        WYY O                       RROOYYW        ",
+                "         WYYOO                    RR OOYYW         ",
+                "         WWYYOO   RR             RR OOYYWW         ",
+                "          WWYYO   R            R RR  YYWW          ",
+                "           WWYYOOO   RR    R    ROOOYYWW           ",
+                "            WWYYYOOOR RRR RRRR O  YYYWW            ",
+                "              WWYYYOOOOO  OOOO OYYYWW              ",
+                "               WWWYYYYOOOO OOYYYYWWW               ",
+                "                 WWWWYYYYYYYYYWWWW                 ",
+                "                    WWWWWWWWWWW                    ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   ",
+                "                                                   "
+              ],
+              "palette": [
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                         Y                         ",
+                "                  YYYYYYYYYYYYYYY                  ",
+                "                YYYGGGGGGGGGGGGGYYY                ",
+                "              YYGGGGOO  OO O O GGGGYY              ",
+                "            YYGGGOO OO  OO   O   OGGGYY            ",
+                "          YYYGG  OO        R  R  OOOGGYYY          ",
+                "         YYGGOO             R R   OOO GGYY         ",
+                "        YYGG  O        RR      R  R O  GGYY        ",
+                "       YYGG                      R    O GGYY       ",
+                "      YYGGOOR                           OGGYY      ",
+                "     YYGGOOR R                     R   ROOGGYY     ",
+                "     YGGOO                               OOGGY     ",
+                "    YYG OR                            RR ROOGYY    ",
+                "    YG   R                              R    GY    ",
+                "   YGG OR                                   OGGY   ",
+                "   YG O                                     OOGY   ",
+                "  YGG OR R                               R RO GGY  ",
+                "  YGO                                     R  OOGY  ",
+                " YYG O                                     R OOGYY ",
+                " YGGO  R                                      OGGY ",
+                " YG O                                        RO GY ",
+                " YGOO                                      R   OGY ",
+                " YGO   R                                      OOGY ",
+                " YGO   R                                       OGY ",
+                " YGOO                                        R OGY ",
+                "YYG O                                         O GYY",
+                " YGOO R                                     R   GY ",
+                " YGO                                           OGY ",
+                " YGOO                                          OGY ",
+                " YGO   R                                       OGY ",
+                " YG O  R                                    R   GY ",
+                " YGGO  RR                                  R R GGY ",
+                " YYGOORR                                     OOGYY ",
+                "  YGOO R                                     OOGY  ",
+                "  YGGOO R                                 R   GGY  ",
+                "   YGOORRRR                              RRRO GY   ",
+                "   YGG                                       GGY   ",
+                "    YGO R                                    GY    ",
+                "    YYG                                R  O GYY    ",
+                "     YGGOO                               OOGGY     ",
+                "     YYGGO    R                    R    OOGGYY     ",
+                "      YYGGO  RR                      RRO GGYY      ",
+                "       YYGG     R              R     ROOGGYY       ",
+                "        YYGGOO  R    R      R   R   O OGGYY        ",
+                "         YYGGOOOORR      R  RR    O   GGYY         ",
+                "          YYYGG  O  R      RR  R O OGGYYY          ",
+                "            YYGGG OO OOOO  O O  OOGGGYY            ",
+                "              YYGGGG O OO OO O GGGGYY              ",
+                "                YYYGGGGGGGGGGGGGYYY                ",
+                "                  YYYYYYYYYYYYYYY                  ",
+                "                         Y                         "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                    OOOOOOOOOOO                    ",
+                "                 OOOOOOR R ROOOOOO                 ",
+                "              OOOOR R RR  RRR    OOOO              ",
+                "             OOR   DDD        D  RR OO             ",
+                "           OOOR  D       D          ROOO           ",
+                "          OO R      D              D RROO          ",
+                "        OOOR    DD                  DD ROOO        ",
+                "       OOR   D                       D  RROO       ",
+                "      OORR                                 OO      ",
+                "      ORRD                                RRO      ",
+                "     OOR                                   ROO     ",
+                "    OORDD                               D  DROO    ",
+                "    ORR                                     RRO    ",
+                "   OOR                                       ROO   ",
+                "  OOR                                          OO  ",
+                "  O R                                       DDRRO  ",
+                "  OR D                                         RO  ",
+                " OOR DD                                        ROO ",
+                " OR  D                                         RRO ",
+                " OR  D                                          RO ",
+                "OOR                                           D ROO",
+                "OO                                            DDROO",
+                "OOR                                           D ROO",
+                "ORR D                                           RRO",
+                "ORRD                                           DRRO",
+                "ORR                                             R O",
+                "ORR                                              RO",
+                "ORR                                              RO",
+                "OOR                                              OO",
+                "OORD                                            ROO",
+                "OOR                                             ROO",
+                " OR D                                            O ",
+                " ORR                                         D  RO ",
+                " OOR  D                                        ROO ",
+                "  O   D                                      D RO  ",
+                "  ORR                                      D DRRO  ",
+                "  OO D D                                       OO  ",
+                "   OO                                         OO   ",
+                "    ORRD D                                  RRO    ",
+                "    OO  D D                                 ROO    ",
+                "     OO                                     OO     ",
+                "      OR D  D                              RO      ",
+                "      OOR   D                            RROO      ",
+                "       OORR   DD                    DD  RROO       ",
+                "        OOORR D                       R OOO        ",
+                "          OO   D                   D RROO          ",
+                "           OOO    D  D D D          ROOO           ",
+                "             OO RRR            DRRRROO             ",
+                "              OOOORR   RRRRRRRRRROOOO              ",
+                "                 OOOOOORRRRROOOOOO                 ",
+                "                    OOOOOOOOOOO                    "
+              ],
+              "palette": [
+                {
+                  "char": "D",
+                  "rgb": "#a02010"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                    R R R    RR                    ",
+                "                  R  RR  D     RRR                 ",
+                "              R RR       D    D  RR                ",
+                "              R  D               D  R              ",
+                "           R    D                                  ",
+                "          RRD                        D  R          ",
+                "         R                            D RRR        ",
+                "       R DDD                           D DRR       ",
+                "      RR                                 D  R      ",
+                "      R                                   D R      ",
+                "     RRDD                                   R      ",
+                "    RRD                                            ",
+                "                                            D      ",
+                "   RR                                              ",
+                "  R  D                                        DRR  ",
+                "  RD                                               ",
+                "  R                                                ",
+                " RR                                             RR ",
+                " R                                               R ",
+                " R D                                             R ",
+                "RR                                              DRR",
+                " R                                               R ",
+                "R                                                RR",
+                "RD                                                R",
+                "  D                                               R",
+                "R D                                               R",
+                "R                                                  ",
+                "                                                  R",
+                "R                                               D  ",
+                " RD                                              RR",
+                " R                                              DRR",
+                " RD                                             D  ",
+                " R D                                           D R ",
+                "  R                                              R ",
+                "  R                                           D R  ",
+                "    D                                           R  ",
+                "  RRD                                         D    ",
+                "    R                                        D     ",
+                "    R                                              ",
+                "     R                                      DRR    ",
+                "     R                                       R     ",
+                "      RDD                                 DD       ",
+                "        DD                                  R      ",
+                "       RR                               DDR        ",
+                "        RRR                            D           ",
+                "           RD                          RR          ",
+                "              D                     DR R           ",
+                "             R   D D               DR              ",
+                "              RRR  DD   D         RR               ",
+                "                  R RRR D   R    R                 ",
+                "                    RR R R R RR                    "
+              ],
+              "palette": [
+                {
+                  "char": "D",
+                  "rgb": "#a02010"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                }
+              ]
+            }
+          ],
+          "frameDurationMs": 60,
+          "elapsedMs": 0
+        }
+      }
+    }
+  ]
+}

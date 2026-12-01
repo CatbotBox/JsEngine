@@ -11,11 +11,14 @@
     "bombs": 0,
     "invulnerableRemainingMs": 0,
     "fireCooldownMs": 0,
+    "magazineShots": 0,
     "intermissionRemainingMs": 0,
     "waveEnemyTarget": 0,
     "waveEnemiesSpawned": 0,
     "spawnBudget": 0,
     "lastClearEarnedBomb": false,
+    "augmentChoices": [],
+    "augmentPicks": [],
     "shipX": 0,
     "shipY": 0
   }

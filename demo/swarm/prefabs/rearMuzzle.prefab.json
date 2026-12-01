@@ -1,0 +1,86 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "rearMuzzle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "SpriteAnimation": {
+          "frames": [
+            {
+              "rows": [
+                "     ",
+                "  W  ",
+                " WWW ",
+                "  W  ",
+                "     "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "  Y  ",
+                " YWY ",
+                "YWWWY",
+                " YWY ",
+                "  Y  "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "  O  ",
+                " G G ",
+                "O   O",
+                " G G ",
+                "  O  "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                }
+              ]
+            }
+          ],
+          "frameDurationMs": 40,
+          "elapsedMs": 0
+        }
+      }
+    }
+  ]
+}

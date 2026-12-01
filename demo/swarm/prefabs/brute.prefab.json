@@ -43,6 +43,7 @@
           "radiusUnits": 2,
           "speedUnitsPerSecond": 6.5,
           "points": 50,
+          "armour": 0,
           "woundedTint": "#ff7070",
           "steerCos": 1,
           "steerSin": 0

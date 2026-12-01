@@ -6,7 +6,8 @@ import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from 
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
-import {Bullet, Enemy, Spark} from "./components";
+import {startShipLoadout} from "./augments";
+import {Bullet, Enemy, EnemyShot, SpriteAnimation} from "./components";
 import {ARENA_PRIORITY, CONTROL_PRIORITY, LIFETIME_PRIORITY, MOTION_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, HALF, simulationStepMs, SwarmArena} from "./simulation";
@@ -23,7 +24,7 @@ function startNewGame(world: World, state: SwarmState): void {
     const config = world.resources.get(SwarmConfig);
     state.phase = SwarmPhase.Playing;
     state.wave = config.waves.firstWave;
-    state.lives = config.ship.startLives;
+    startShipLoadout(world, state);
     state.bombs = config.bomb.startBombs;
     state.invulnerableRemainingMs = config.ship.startInvulnerabilityMs;
     state.intermissionRemainingMs = config.waves.intermissionMs;
@@ -55,7 +56,8 @@ export class SwarmArenaSystem extends System {
 export class SwarmControlSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
     private _bullets = this.createEntityQuery([Bullet]);
-    private _sparks = this.createEntityQuery([Spark]);
+    private _effects = this.createEntityQuery([SpriteAnimation]);
+    private _enemyShots = this.createEntityQuery([EnemyShot]);
     private _actions!: SwarmActions;
     private _gameplaySceneLoading = false;
 
@@ -109,7 +111,8 @@ export class SwarmControlSystem extends System {
         const buffer = commandBufferOf(this.world);
         buffer.destroyQuery(this._enemies);
         buffer.destroyQuery(this._bullets);
-        buffer.destroyQuery(this._sparks);
+        buffer.destroyQuery(this._effects);
+        buffer.destroyQuery(this._enemyShots);
         state.phase = SwarmPhase.Starting;
     }
 }

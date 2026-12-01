@@ -1,0 +1,405 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "shipDestroyed",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "SpriteAnimation": {
+          "frames": [
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "             Y             ",
+                "            YWY            ",
+                "           YWWWY           ",
+                "          YWWWWWY          ",
+                "          YWYYYWY          ",
+                "           Y   Y           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "             C             ",
+                "            GCG            ",
+                "           GYYYG           ",
+                "          GYWWWYG          ",
+                "          GYWWWYG          ",
+                "          GYWWWYG          ",
+                "         CCGYYYGCC         ",
+                "         C  GGG  C         ",
+                "            CC C           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "C",
+                  "rgb": "#40e0ff"
+                },
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "             C             ",
+                "           OOCOO           ",
+                "          OGGGGGO          ",
+                "         OGGYYYGGO         ",
+                "        OGGYYWYYGGO        ",
+                "        OGYYWWWYYGO        ",
+                "        OGYWWWWWYGO        ",
+                "        OGYYWWWYYGO        ",
+                "        OGGYYWYYGGO        ",
+                "         OGGYYYGGO         ",
+                "      CC  OGGGGGO  CC      ",
+                "      C    OOOOO    C      ",
+                "           CC   C          ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "C",
+                  "rgb": "#40e0ff"
+                },
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "W",
+                  "rgb": "#ffffff"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "             C             ",
+                "           RRC             ",
+                "         RR OOORR          ",
+                "         R OOOOOORR        ",
+                "       RROOGGGGGOO R       ",
+                "       ROOGGGGGGGOO        ",
+                "      RROGGGYYYGGGOR       ",
+                "       OOGGYYYYYGGOOR      ",
+                "       OOGGYYYYYGGOOR      ",
+                "        OGGYYYYYGGOO       ",
+                "      RROGGGYYYGGG RR      ",
+                "       ROOGGGGGGGOO        ",
+                "       RROOGGGGGO RR       ",
+                "     CC R OOOOOOORR CC     ",
+                "     C    RROOORRR   C     ",
+                "           R R R           ",
+                "          CC    C          ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "C",
+                  "rgb": "#40e0ff"
+                },
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "Y",
+                  "rgb": "#fff080"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "                           ",
+                "             c             ",
+                "             c             ",
+                "          RRRR R           ",
+                "        R RR OR   R        ",
+                "        R OOO OOORRR       ",
+                "      R ROOOO  OOO RR      ",
+                "      R OOGGGGGGGOO R      ",
+                "      ROOGGGGGG GGOOR      ",
+                "     R OOGG    G GO  R     ",
+                "      ROOGG      GOORR     ",
+                "     ROOGGG OO   G  OR     ",
+                "     R OOGGOOOOOGGOORR     ",
+                "      R OG G OOGGG ORR     ",
+                "      ROOGGGGG  GGOOR      ",
+                "      R O G GGGG OO R      ",
+                "      RR OOOO O OORRR      ",
+                "    cc RRROOOOOOO RR  cc   ",
+                "    c   RRRRRO R  R    c   ",
+                "           RRR  R          ",
+                "                 c         ",
+                "          cc               ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "G",
+                  "rgb": "#ffd040"
+                },
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "c",
+                  "rgb": "#2088a8"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "                           ",
+                "             c             ",
+                "             c             ",
+                "           R R   R         ",
+                "       RR    RR  R R       ",
+                "      R RRR   OORR RR      ",
+                "     R R    OO     RRR     ",
+                "      RR O O       R R     ",
+                "        OO        OOR      ",
+                "    RR              R      ",
+                "     R OO           OR     ",
+                "      OO           O RR    ",
+                "   R RO         R OO  RR   ",
+                "    R OO          O ORR    ",
+                "    R   O            R     ",
+                "     RR             RR     ",
+                "     RROOO   R    O   R    ",
+                "     R R O        O  R     ",
+                "   ccRRR OO O OO     Rcc   ",
+                "   c  R   R O OO RRRR  c   ",
+                "         R    R RR         ",
+                "            RR             ",
+                "         cc      c         ",
+                "                           ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "O",
+                  "rgb": "#ff8020"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "c",
+                  "rgb": "#2088a8"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "             c             ",
+                "           D c  D          ",
+                "                 D         ",
+                "          R     R   D      ",
+                "     DD  R  R  R  R DD     ",
+                "                   R       ",
+                "       R R D     R         ",
+                "     RRR            R  D   ",
+                "    D               R  D   ",
+                "  D R R              R D   ",
+                "  D   R  D     D           ",
+                "  D           D  D     D   ",
+                "    R    D       D    R    ",
+                "     R   D           R D   ",
+                "  DD                 RRDD  ",
+                "                        D  ",
+                "      R       D            ",
+                "    D       D              ",
+                "             D    R R      ",
+                "  cc          R     DDDcc  ",
+                "  c  D       R    RD    c  ",
+                "      D D       R  DD      ",
+                "            DDDDDDD        ",
+                "         cc       c        ",
+                "                           ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "D",
+                  "rgb": "#a02010"
+                },
+                {
+                  "char": "R",
+                  "rgb": "#ff4040"
+                },
+                {
+                  "char": "c",
+                  "rgb": "#2088a8"
+                }
+              ]
+            },
+            {
+              "rows": [
+                "                           ",
+                "            D D            ",
+                "         D        D        ",
+                "                D          ",
+                "         D       D D D     ",
+                "                           ",
+                "                     D     ",
+                "    D                  D   ",
+                "  DD    D            D  D  ",
+                "                      D    ",
+                "    D                      ",
+                "                     D     ",
+                "  D D                      ",
+                "     D        D          D ",
+                "                         D ",
+                "              D D D        ",
+                "                D          ",
+                "         D          D      ",
+                "                      DD   ",
+                "                      D    ",
+                "     D    D                ",
+                "       D       D    D      ",
+                "                           ",
+                "       DD    D     D       ",
+                "            DD D           ",
+                "             D             ",
+                "                           "
+              ],
+              "palette": [
+                {
+                  "char": "D",
+                  "rgb": "#a02010"
+                }
+              ]
+            }
+          ],
+          "frameDurationMs": 90,
+          "elapsedMs": 0
+        }
+      }
+    }
+  ]
+}

@@ -767,7 +767,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the Swarm editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "Spark", "SwarmHud", "Sprite", "SpritePixelPassSettings"]);
+        await verifySchemas(page, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "SpriteAnimation", "SwarmHud", "Sprite", "SpritePixelPassSettings"]);
         const {resources} = await page.ask({op: "describeSchemas"});
         for (const typeName of [SWARM_STATE_RESOURCE, SWARM_CONFIG_RESOURCE]) {
             expect(resources.some(resource => resource.typeName === typeName), `${label}: describeSchemas lists the ${typeName} resource`);

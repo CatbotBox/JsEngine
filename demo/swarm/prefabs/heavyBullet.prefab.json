@@ -4,24 +4,30 @@
   "entities": [
     {
       "id": 1,
-      "name": "spark",
+      "name": "heavyBullet",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
             0,
             0,
-            2
+            1
           ]
         },
         "Sprite": {
           "image": {
             "rows": [
-              "#"
+              " # ",
+              "#o#",
+              " # "
             ],
             "palette": [
               {
                 "char": "#",
+                "rgb": "#ff6020"
+              },
+              {
+                "char": "o",
                 "rgb": "#ffffff"
               }
             ]
@@ -31,11 +37,14 @@
         },
         "LocalToWorld": {},
         "RenderBounds": {},
-        "Lifetime": {
-          "durationMs": 450,
-          "remainingMs": 450
+        "Bullet": {
+          "remainingDamage": 3,
+          "radiusUnits": 0.5
         },
-        "Spark": {},
+        "Lifetime": {
+          "durationMs": 900,
+          "remainingMs": 900
+        },
         "Velocity": {
           "xUnitsPerSecond": 0,
           "yUnitsPerSecond": 0,

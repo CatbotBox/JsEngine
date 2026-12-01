@@ -1,0 +1,51 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "needleBullet",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#",
+              "#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#a0f0ff"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Bullet": {
+          "remainingDamage": 3,
+          "radiusUnits": 0.5
+        },
+        "Lifetime": {
+          "durationMs": 900,
+          "remainingMs": 900
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        }
+      }
+    }
+  ]
+}

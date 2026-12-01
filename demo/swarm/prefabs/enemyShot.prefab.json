@@ -1,0 +1,54 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "enemyShot",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#o",
+              "o#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#a0ff30"
+              },
+              {
+                "char": "o",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "EnemyShot": {
+          "radiusUnits": 0.8
+        },
+        "Lifetime": {
+          "durationMs": 4500,
+          "remainingMs": 4500
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        }
+      }
+    }
+  ]
+}

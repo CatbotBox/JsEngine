@@ -1,0 +1,55 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "armoured",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            3
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "####",
+              "#oo#",
+              "#oo#",
+              "####"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#a0a8c0"
+              },
+              {
+                "char": "o",
+                "rgb": "#6070a0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Enemy": {
+          "steerCos": 1,
+          "steerSin": 0,
+          "hitPoints": 8,
+          "radiusUnits": 2,
+          "speedUnitsPerSecond": 4,
+          "points": 80,
+          "armour": 2,
+          "woundedTint": "#ff7070"
+        },
+        "DeathPop": {}
+      }
+    }
+  ]
+}
