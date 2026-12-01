@@ -3,8 +3,8 @@ import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost} from "@jsengine/engine/network";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
-import {swarmActionsOf} from "./actions";
-import type {SwarmActions} from "./actions";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY, GAME_FLOW_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
@@ -34,24 +34,24 @@ function startNewGame(world: World, state: SwarmState): void {
 export class SwarmControlSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return CONTROL_PRIORITY;
     }
 
     protected onCreate(): void {
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        const settingsClosing = this._settingsMenus.hasEntity() && input.actionPressed(this._actions.CloseSettings);
-        if (!settingsClosing && input.actionPressed(this._actions.Quit)) {
+        const settingsClosing = this._settingsMenus.hasEntity() && input.actionPressed(this._actions.closeSettings);
+        if (!settingsClosing && input.actionPressed(this._actions.quit)) {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.ToggleHud)) this.toggleHud();
+        if (input.actionPressed(this._actions.toggleHud)) this.toggleHud();
     }
 
     private toggleHud(): void {
@@ -69,7 +69,7 @@ export class SwarmGameFlowSystem extends System {
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
     private _players = this.createEntityQuery([Ship, Ghost]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _gameplaySceneLoading = false;
     private _restartRequested = false;
     private _startInvulnerabilityMs = 0;
@@ -85,7 +85,7 @@ export class SwarmGameFlowSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
@@ -107,7 +107,7 @@ export class SwarmGameFlowSystem extends System {
             if (this.gameplaySceneReady()) this.startNewGame(state);
             return;
         }
-        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && this.world.resources.get(Input).actionPressed(this._actions.Start)) {
+        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && this.world.resources.get(Input).actionPressed(this._actions.start)) {
             this.clearField(state);
             this.loadGameplayScene();
             return;

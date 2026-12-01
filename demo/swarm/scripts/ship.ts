@@ -19,8 +19,8 @@ import type {WorldPosition} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Velocity} from "@jsengine/engine/motion";
-import {swarmActionsOf} from "./actions";
-import type {SwarmActions} from "./actions";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
@@ -52,7 +52,7 @@ const BULLET_VELOCITY_ROWS = {read: {bullet: Bullet}, write: {velocity: Velocity
 
 export class ShipCommandSystem extends System {
     private _ships = this.createEntityQuery([Ship, ShipCommand], [InterpolatedGhost]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _pointer: WorldPosition = {x: 0, y: 0};
     private _localOwner = NO_GHOST_OWNER;
     private _aimsAtPointer = false;
@@ -71,14 +71,14 @@ export class ShipCommandSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmArena);
         this.requireAnyForUpdate(this._ships);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input), phase = this.world.resources.get(SwarmState).phase, actions = this._actions;
-        this._aimsAtPointer = input.actionHeld(actions.FireAtPointer);
-        this._bombPressed = phase === SwarmPhase.Playing && input.actionPressed(actions.Bomb);
-        this._restartPressed = phase === SwarmPhase.GameOver && input.actionPressed(actions.Restart);
+        this._aimsAtPointer = input.actionHeld(actions.fireAtPointer);
+        this._bombPressed = phase === SwarmPhase.Playing && input.actionPressed(actions.bomb);
+        this._restartPressed = phase === SwarmPhase.GameOver && input.actionPressed(actions.restart);
         if (!this._aimsAtPointer && !this._bombPressed && !this._restartPressed) return;
         if (this._aimsAtPointer) pointerWorldPositionInto(this._pointer, this.world.resources.get(SwarmArena).view, input.pointerX, input.pointerY);
         this._localOwner = localGhostOwnerOf(this.world);
@@ -99,7 +99,7 @@ export class ShipCommandSystem extends System {
 
 export class ShipSystem extends System {
     private _ships = this.createEntityQuery([Ship, ActionInput, LocalPosition, Sprite], [InterpolatedGhost]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _playing = false;
     private _snapsToNetworkSteps = false;
     private _stepMs = 0;
@@ -119,7 +119,7 @@ export class ShipSystem extends System {
         this.requireResourceForUpdate(SwarmConfig);
         this.requireResourceForUpdate(SwarmArena);
         this.requireAnyForUpdate(this._ships);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
@@ -147,8 +147,8 @@ export class ShipSystem extends System {
 
     private steer(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship): void {
         const actions = this._actions;
-        const right = actionInputAxis(input, actions.MoveRight, actions.MoveLeft);
-        const down = actionInputAxis(input, actions.MoveDown, actions.MoveUp);
+        const right = actionInputAxis(input, actions.moveRight, actions.moveLeft);
+        const down = actionInputAxis(input, actions.moveDown, actions.moveUp);
         if (right !== 0 || down !== 0) {
             const deflection = Math.hypot(right, down);
             const distance = this._shipConfig.speedUnitsPerSecond * this._stepMs / MS_PER_SECOND * Math.min(FULL_DEFLECTION, deflection) / deflection;
@@ -165,7 +165,7 @@ export class ShipSystem extends System {
 
 export class ShipWeaponSystem extends System {
     private _ships = this.createEntityQuery([Ship, ActionInput, ShipCommand], [InterpolatedGhost]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _snapsToNetworkSteps = false;
     private _presentsEffects = false;
     private _stepMs = 0;
@@ -184,7 +184,7 @@ export class ShipWeaponSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this.requireAnyForUpdate(this._ships);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
@@ -203,11 +203,11 @@ export class ShipWeaponSystem extends System {
 
     private updateCooldown(input: ReadonlyActionInput, aimXUnits: number, aimYUnits: number, ship: Ship, ownerId: number): void {
         const actions = this._actions;
-        const aiming = actionInputHeld(input, actions.FireRight) || actionInputHeld(input, actions.FireLeft)
-            || actionInputHeld(input, actions.FireDown) || actionInputHeld(input, actions.FireUp);
-        let right = aiming ? actionInputAxis(input, actions.FireRight, actions.FireLeft) : NO_AIM;
-        let down = aiming ? actionInputAxis(input, actions.FireDown, actions.FireUp) : NO_AIM;
-        if (actionInputHeld(input, actions.FireAtPointer)) {
+        const aiming = actionInputHeld(input, actions.fireRight) || actionInputHeld(input, actions.fireLeft)
+            || actionInputHeld(input, actions.fireDown) || actionInputHeld(input, actions.fireUp);
+        let right = aiming ? actionInputAxis(input, actions.fireRight, actions.fireLeft) : NO_AIM;
+        let down = aiming ? actionInputAxis(input, actions.fireDown, actions.fireUp) : NO_AIM;
+        if (actionInputHeld(input, actions.fireAtPointer)) {
             right = aimXUnits - ship.xUnits;
             down = aimYUnits - ship.yUnits;
         }

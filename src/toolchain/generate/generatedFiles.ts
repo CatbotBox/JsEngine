@@ -6,11 +6,12 @@ import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
 import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
 import {GAME_GENERATOR} from "./gameModule";
+import {INPUT_ACTIONS_GENERATOR} from "./inputActions";
 import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";

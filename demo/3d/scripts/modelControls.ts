@@ -1,7 +1,7 @@
 import {getEntityCreationOrder, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {InputAction, ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
+import type {InputAction} from "@jsengine/engine/input";
 import {Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec3, Vec3} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
@@ -13,6 +13,7 @@ import type {CatalogModel} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
 
 const MODEL_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
@@ -21,19 +22,6 @@ const NEXT_INDEX_STEP = 1;
 const FIRST_SLOT = 0;
 const NEXT_SLOT_STEP = 1;
 const HALF = 0.5;
-
-const ModelControlsAction = {
-    RotateModelsUp: "rotateModelsUp",
-    RotateModelsDown: "rotateModelsDown",
-    RotateModelsLeft: "rotateModelsLeft",
-    RotateModelsRight: "rotateModelsRight",
-    ShrinkModels: "shrinkModels",
-    GrowModels: "growModels",
-    SpawnModel: "spawnModel",
-    DespawnModel: "despawnModel",
-    NextModel: "nextModel",
-    ReloadModels: "reloadModels",
-} as const;
 
 interface ActionHandler {
     readonly action: InputAction;
@@ -100,9 +88,8 @@ export class Demo3dModelControlsSystem extends System {
     private _grids = this.createEntityQuery([ModelGrid]);
     private _placed = this.createEntityQuery([ModelGridSlot, LocalPosition, LocalRotation, LocalScale]);
     private _placementRequests: PlacementRequest[] = [];
-    private _actions!: ResolvedInputActions<typeof ModelControlsAction>;
-    private _keyDownHandlers: readonly ActionHandler[] = [];
-    private _keyPressHandlers: readonly ActionHandler[] = [];
+    private _repeatingHandlers: readonly ActionHandler[] = [];
+    private _pressHandlers: readonly ActionHandler[] = [];
     private _scaleFactor: Vec3 = Vec.alloc3();
     private _scaleStep = Number.NaN;
 
@@ -114,21 +101,20 @@ export class Demo3dModelControlsSystem extends System {
         this.requireResourceForUpdate(Demo3dConfig);
         const session = this.world.resources.insert(createSession(this.world));
         this.downloadModelsLoadedUpFront(session);
-        const actions = resolveInputActions(this.world, ModelControlsAction);
-        this._actions = actions;
-        this._keyDownHandlers = [
-            {action: actions.RotateModelsUp, run: () => this.rotateModels(this.config().modelControls.rotateStepRad, NO_TURN_RAD)},
-            {action: actions.RotateModelsDown, run: () => this.rotateModels(-this.config().modelControls.rotateStepRad, NO_TURN_RAD)},
-            {action: actions.RotateModelsLeft, run: () => this.rotateModels(NO_TURN_RAD, -this.config().modelControls.rotateStepRad)},
-            {action: actions.RotateModelsRight, run: () => this.rotateModels(NO_TURN_RAD, this.config().modelControls.rotateStepRad)},
-            {action: actions.ShrinkModels, run: () => this.scaleModels(Vec.divInto)},
-            {action: actions.GrowModels, run: () => this.scaleModels(Vec.mulInto)},
+        const actions = projectInputActionsOf(this.world);
+        this._repeatingHandlers = [
+            {action: actions.rotateModelsUp, run: () => this.rotateModels(this.config().modelControls.rotateStepRad, NO_TURN_RAD)},
+            {action: actions.rotateModelsDown, run: () => this.rotateModels(-this.config().modelControls.rotateStepRad, NO_TURN_RAD)},
+            {action: actions.rotateModelsLeft, run: () => this.rotateModels(NO_TURN_RAD, -this.config().modelControls.rotateStepRad)},
+            {action: actions.rotateModelsRight, run: () => this.rotateModels(NO_TURN_RAD, this.config().modelControls.rotateStepRad)},
+            {action: actions.shrinkModels, run: () => this.scaleModels(Vec.divInto)},
+            {action: actions.growModels, run: () => this.scaleModels(Vec.mulInto)},
         ];
-        this._keyPressHandlers = [
-            {action: actions.SpawnModel, run: () => this.spawnSelected()},
-            {action: actions.DespawnModel, run: () => this.despawnLast()},
-            {action: actions.NextModel, run: () => this.selectNextModel()},
-            {action: actions.ReloadModels, run: () => this.reloadModels()},
+        this._pressHandlers = [
+            {action: actions.reloadModels, run: () => this.reloadModels()},
+            {action: actions.nextModel, run: () => this.selectNextModel()},
+            {action: actions.spawnModel, run: () => this.spawnSelected()},
+            {action: actions.despawnModel, run: () => this.despawnLast()},
         ];
     }
 
@@ -137,10 +123,9 @@ export class Demo3dModelControlsSystem extends System {
         this.primeSelection(sessionOf(this.world));
         for (const event of input.events) {
             if (event.type !== "keyDown") continue;
-            for (const handler of this._keyDownHandlers) if (input.isActionEvent(event, handler.action)) handler.run();
-            if (event.repeat) continue;
-            for (const handler of this._keyPressHandlers) if (input.isActionEvent(event, handler.action)) handler.run();
+            for (const handler of this._repeatingHandlers) if (input.isActionEvent(event, handler.action)) handler.run();
         }
+        for (const handler of this._pressHandlers) if (input.actionPressed(handler.action)) handler.run();
         this.applyPlacementRequests();
     }
 

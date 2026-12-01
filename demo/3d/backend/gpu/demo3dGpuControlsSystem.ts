@@ -1,7 +1,6 @@
 import {EntityCommandBufferSystem, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {
     GpuMeshPassSettings,
@@ -18,18 +17,13 @@ import type {SupersamplePreset} from "../../scripts/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "../../scripts/worldAccess";
+import {projectInputActionsOf} from "../../generated/inputActions";
+import type {ProjectInputActions} from "../../generated/inputActions";
 
 const GPU_CONTROLS_PRIORITY = -20;
 const SINGLE_SAMPLE_PER_PIXEL = 1;
 const SHADOW_SETTINGS_ENTITY_NAME = "gpu shadow settings";
 const POST_PROCESS_SETTINGS_ENTITY_NAME = "gpu post-process settings";
-
-const Demo3dGpuAction = {
-    ToggleTextureFiltering: "toggleTextureFiltering",
-    CycleSurfaceShader: "cycleSurfaceShader",
-    ToggleShadows: "toggleShadows",
-    TogglePostProcessing: "togglePostProcessing",
-} as const;
 
 interface PlacedSettings<T extends Component> {
     readonly entity: Entity;
@@ -48,7 +42,7 @@ export class Demo3dGpuControlsSystem extends System {
     private _settings = this.createEntityQuery([GpuMeshPassSettings]);
     private _shadowSettings = this.createEntityQuery([GpuShadowSettings]);
     private _postProcessSettings = this.createEntityQuery([GpuPostProcessSettings]);
-    private _actions!: ResolvedInputActions<typeof Demo3dGpuAction>;
+    private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
     private _parkedShadowSettings: GpuShadowSettings | undefined;
     private _parkedPostProcessSettings: GpuPostProcessSettings | undefined;
@@ -60,18 +54,18 @@ export class Demo3dGpuControlsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(GpuRenderBackend);
         this.requireResourceForUpdate(Demo3dConfig);
-        this._actions = resolveInputActions(this.world, Demo3dGpuAction);
+        this._actions = projectInputActionsOf(this.world);
         this._supersamplePresets = new SupersamplePresetKeys(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        if (input.actionPressed(this._actions.ToggleTextureFiltering)) {
+        if (input.actionPressed(this._actions.toggleTextureFiltering)) {
             this.changeSettings(settings => settings.textureFiltering = otherTextureFiltering(settings.textureFiltering));
         }
-        if (input.actionPressed(this._actions.CycleSurfaceShader)) this.world.tryGetSystem(DemoSurfaceShaderSystem)?.cycle();
-        if (input.actionPressed(this._actions.ToggleShadows)) this.toggleShadows();
-        if (input.actionPressed(this._actions.TogglePostProcessing)) this.togglePostProcessing();
+        if (input.actionPressed(this._actions.cycleSurfaceShader)) this.world.tryGetSystem(DemoSurfaceShaderSystem)?.cycle();
+        if (input.actionPressed(this._actions.toggleShadows)) this.toggleShadows();
+        if (input.actionPressed(this._actions.togglePostProcessing)) this.togglePostProcessing();
         const preset = this._supersamplePresets.pressedPreset();
         if (preset === undefined) return;
         this.changeSettings(settings => settings.sampleCount = sampleCountOf(preset));

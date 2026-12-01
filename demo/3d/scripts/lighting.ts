@@ -1,26 +1,17 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
 import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf} from "./session";
 import {Demo3dConfig} from "./config";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, requirePrefabSpawner} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const LIGHTING_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
 const NEXT_INDEX_STEP = 1;
-
-const LightingAction = {
-    RotateSunUp: "rotateSunUp",
-    RotateSunDown: "rotateSunDown",
-    RotateSunLeft: "rotateSunLeft",
-    RotateSunRight: "rotateSunRight",
-    ToggleLights: "toggleLights",
-    ToggleLamp: "toggleLamp",
-    CycleShowcaseLight: "cycleShowcaseLight",
-} as const;
 
 function setEnabledStateOf<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, enabled: boolean, buffer: EntityCommandBuffer): void {
     query.stream({}, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => buffer.setEnabledState(entity, enabled));
@@ -31,7 +22,7 @@ export class Demo3dLightingControlsSystem extends System {
     private _directionalLights = this.createEntityQuery([DirectionalLight]);
     private _ambientLights = this.createEntityQuery([AmbientLight]);
     private _pointLights = this.createEntityQuery([PointLight]);
-    private _actions!: ResolvedInputActions<typeof LightingAction>;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return LIGHTING_CONTROLS_PRIORITY;
@@ -40,7 +31,7 @@ export class Demo3dLightingControlsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
         this.requireResourceForUpdate(Demo3dSession);
-        this._actions = resolveInputActions(this.world, LightingAction);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
@@ -49,14 +40,14 @@ export class Demo3dLightingControlsSystem extends System {
         const stepRad = this.config().sunRotateStepRad;
         for (const event of input.events) {
             if (event.type !== "keyDown") continue;
-            if (input.isActionEvent(event, actions.RotateSunUp)) this.rotateSun(stepRad, NO_TURN_RAD);
-            if (input.isActionEvent(event, actions.RotateSunDown)) this.rotateSun(-stepRad, NO_TURN_RAD);
-            if (input.isActionEvent(event, actions.RotateSunLeft)) this.rotateSun(NO_TURN_RAD, -stepRad);
-            if (input.isActionEvent(event, actions.RotateSunRight)) this.rotateSun(NO_TURN_RAD, stepRad);
+            if (input.isActionEvent(event, actions.rotateSunUp)) this.rotateSun(stepRad, NO_TURN_RAD);
+            if (input.isActionEvent(event, actions.rotateSunDown)) this.rotateSun(-stepRad, NO_TURN_RAD);
+            if (input.isActionEvent(event, actions.rotateSunLeft)) this.rotateSun(NO_TURN_RAD, -stepRad);
+            if (input.isActionEvent(event, actions.rotateSunRight)) this.rotateSun(NO_TURN_RAD, stepRad);
         }
-        if (input.actionPressed(actions.ToggleLights)) this.toggleLights();
-        if (input.actionPressed(actions.ToggleLamp)) this.toggleLamp();
-        if (input.actionPressed(actions.CycleShowcaseLight)) this.cycleShowcaseLight();
+        if (input.actionPressed(actions.toggleLights)) this.toggleLights();
+        if (input.actionPressed(actions.toggleLamp)) this.toggleLamp();
+        if (input.actionPressed(actions.cycleShowcaseLight)) this.cycleShowcaseLight();
     }
 
     private config(): Demo3dConfig {

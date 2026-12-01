@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Input, InputMap, InputMapAction, Key, NO_MODIFIERS} from "@jsengine/engine/input";
-import type {InputEvent} from "@jsengine/engine/input";
+import {Input, inputMapOf, Key, NO_MODIFIERS} from "@jsengine/engine/input";
+import type {InputEvent, InputMap} from "@jsengine/engine/input";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {
@@ -25,6 +25,7 @@ import {
 import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
 import {galleryDockLayout, INSPECTOR_PANEL} from "./galleryDock";
 import {galleryColorStatus, galleryInspectorStatus, galleryVectorText, GalleryInspectorSystem} from "./galleryInspector";
+import {projectInputActionNames} from "../generated/inputActions";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
@@ -38,8 +39,8 @@ function tap(key: Key): InputEvent[] {
 }
 
 function inspectorKeys(): InputMap {
-    const action = Object.assign(new InputMapAction(), {name: "inspector", keys: [Key.F4]});
-    return Object.assign(new InputMap(), {actions: [action]});
+    const unbound = Object.fromEntries(Object.values(projectInputActionNames).map(name => [name, {}]));
+    return inputMapOf({...unbound, inspector: {keys: [Key.F4]}});
 }
 
 describe("galleryVectorText", () => {

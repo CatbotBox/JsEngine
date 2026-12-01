@@ -58,6 +58,7 @@ const WRONG_DIRECTION_ALLOWLIST = Object.keys(WRONG_DIRECTION_ALLOWLIST_REMOVED_
 const DEMO_LAUNCH_ENTRY = "index.ts";
 const DEMO_BACKEND_FOLDER = "backend";
 const DEMO_GENERATED_FOLDER = "generated";
+const DEMO_GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
 const GENERATED_BACKEND_FILE = /\.(cells|pixels|gpu)\.ts$/;
 const EDITOR_LAUNCH_FOLDER = "launch";
 const EDITOR_PROJECT_FOLDER = "project";
@@ -150,6 +151,7 @@ function layerOf(file: string): string | undefined {
     if (top === "demo" && third === DEMO_BACKEND_FOLDER) return `demo backend ${fourth}`;
     const generatedBackend = top === "demo" && third === DEMO_GENERATED_FOLDER ? GENERATED_BACKEND_FILE.exec(fourth)?.[1] : undefined;
     if (generatedBackend !== undefined) return `demo backend ${generatedBackend}`;
+    if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth === DEMO_GENERATED_INPUT_ACTIONS_FILE) return "demo";
     if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth !== undefined) return "demo generated";
     if (top === "demo") return third === DEMO_LAUNCH_ENTRY ? "demo launch" : "demo";
     return undefined;

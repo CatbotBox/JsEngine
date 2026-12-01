@@ -1,10 +1,11 @@
 import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, NO_ROW_INDEX, NOT_IN_TREE, UiFocus, UiList, UiListLabels, UiListRow, UiListSelection, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {GalleryList} from "./components";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const ROW_NUMBER_DIGITS = 4;
 const ROW_NUMBER_PADDING = "0";
@@ -16,10 +17,6 @@ const STATUS_COMPONENTS = {read: {gallery: GalleryList, list: UiList, selection:
 const GALLERY_LISTS = {read: {gallery: GalleryList}};
 const WITH_ENTITY = {includeEntity: true as const};
 const FILLED_TEXT = [UiText];
-
-const GalleryAction = {
-    Quit: "quit",
-} as const;
 
 export function galleryRowNumber(index: number): string {
     return `Row ${String(index).padStart(ROW_NUMBER_DIGITS, ROW_NUMBER_PADDING)}`;
@@ -99,15 +96,15 @@ export class GalleryStatusSystem extends System {
 
 export class GalleryControlSystem extends System {
     private readonly _lists = this.createEntityQuery([GalleryList]);
-    private _actions!: ResolvedInputActions<typeof GalleryAction>;
+    private _actions!: ProjectInputActions;
     private _listFocused = false;
 
     protected onCreate(): void {
-        this._actions = resolveInputActions(this.world, GalleryAction);
+        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
-        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.Quit)) {
+        if (this.world.resources.getOrCreate(Input).actionPressed(this._actions.quit)) {
             this.world.requestQuit();
             return;
         }

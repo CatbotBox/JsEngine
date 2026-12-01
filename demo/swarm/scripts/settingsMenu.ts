@@ -5,8 +5,8 @@ import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene
 import {Children} from "@jsengine/engine/translation";
 import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiModal, UiTreeIndex, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
-import {swarmActionsOf} from "./actions";
-import type {SwarmActions} from "./actions";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
@@ -22,7 +22,7 @@ const NO_CHILDREN: readonly Entity[] = [];
 
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _actions!: SwarmActions;
+    private _actions!: ProjectInputActions;
     private _values!: SettingValues;
     private _focusPending = false;
     private _resetConfirm: Entity = NULL_ENTITY;
@@ -34,7 +34,7 @@ export class SwarmSettingsMenuSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
-        this._actions = swarmActionsOf(this.world);
+        this._actions = projectInputActionsOf(this.world);
         this._values = new SettingValues(this.world);
     }
 
@@ -46,7 +46,7 @@ export class SwarmSettingsMenuSystem extends System {
         }
         this._values.applySubmits();
         this._values.applyChanges();
-        if (input.actionPressed(this._actions.OpenSettings) || input.actionPressed(this._actions.CloseSettings) || this.applyClicks()) {
+        if (input.actionPressed(this._actions.openSettings) || input.actionPressed(this._actions.closeSettings) || this.applyClicks()) {
             this.closeMenu();
             return;
         }
@@ -56,7 +56,7 @@ export class SwarmSettingsMenuSystem extends System {
 
     private opensMenu(input: Input): boolean {
         if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title) return false;
-        return input.actionPressed(this._actions.OpenSettings) || this.clicked(SwarmSettingAction.Open);
+        return input.actionPressed(this._actions.openSettings) || this.clicked(SwarmSettingAction.Open);
     }
 
     private openMenu(): void {

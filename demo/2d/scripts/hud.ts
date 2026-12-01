@@ -1,8 +1,7 @@
 import {TweenSpriteTint, TweenSpriteTintSystem} from "@jsengine/engine/animation";
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import {PresentationStats} from "@jsengine/engine/rendering";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {Sprite} from "@jsengine/engine/rendering/2d";
@@ -10,14 +9,12 @@ import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {Demo2dHud} from "./components";
 import {Demo2dConfig} from "./config";
 import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
 
 const BYTES_PER_KB = 1024;
 const HUD_PRIORITY = 10;
 const LINE_SEPARATOR = "\n";
-
-const Demo2dHudAction = {
-    ToggleHud: "toggleHud",
-} as const;
 
 export class Demo2dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo2dHud]);
@@ -27,7 +24,7 @@ export class Demo2dHudSystem extends System {
     private readonly _submits = new WindowedCount();
     private readonly _uploadedBytes = new WindowedCount();
     private _visible = true;
-    private _actions!: ResolvedInputActions<typeof Demo2dHudAction>;
+    private _actions!: ProjectInputActions;
 
     override priority(): number {
         return HUD_PRIORITY;
@@ -35,13 +32,13 @@ export class Demo2dHudSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo2dConfig);
-        this._actions = resolveInputActions(this.world, Demo2dHudAction);
+        this._actions = projectInputActionsOf(this.world);
         this._presentationWindow = new RateWindow(this.world.time.elapsedTimeMs);
     }
 
     onUpdate(): void {
         const hud = this._hud.tryGetSingleton({hud: Demo2dHud}, INCLUDING_DISABLED)?.hud;
-        if (this.world.resources.get(Input).actionPressed(this._actions.ToggleHud)) {
+        if (this.world.resources.get(Input).actionPressed(this._actions.toggleHud)) {
             this._visible = !this._visible;
             if (hud !== undefined && hud.hud !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(hud.hud, this._visible);
         }
