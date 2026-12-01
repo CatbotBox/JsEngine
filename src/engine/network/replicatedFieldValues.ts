@@ -1,7 +1,7 @@
 import type {Component} from "../core/component";
 import type {EnumValue} from "../scene/fieldSchema";
-import {isNumberSlots} from "../scene/fieldValueCodec";
-import type {NumberSlots} from "../scene/fieldValueCodec";
+import {isNumberSlots} from "../scene/fieldAssignment";
+import type {NumberSlots} from "../scene/fieldAssignment";
 import {ReplicatedFieldEncoding} from "./replicatedFieldLayout";
 import type {ReplicatedFieldLayout} from "./replicatedFieldLayout";
 import type {ReplicatedComponentLayout} from "./replicationLayout";

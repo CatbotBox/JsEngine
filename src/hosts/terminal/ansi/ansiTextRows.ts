@@ -1,6 +1,7 @@
 import {TextColor} from "../../../engine/rendering/textColor";
-import {TextSprite, TRANSPARENT_GLYPH} from "../../../engine/rendering/textSprite";
-import type {TextCellRow} from "../../../engine/rendering/textSprite";
+import {TextSprite} from "../../../engine/rendering/textSprite";
+import {TRANSPARENT_GLYPH} from "../../../engine/rendering/textCellRow";
+import type {TextCellRow} from "../../../engine/rendering/textCellRow";
 
 export interface AnsiTextOptions {
     readonly transparentChar: string | undefined;

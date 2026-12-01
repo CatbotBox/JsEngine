@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 289 modules, 317106 bytes minified
+demo/2d terminal cells main: 302 modules, 317099 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -164,15 +164,17 @@ demo/2d terminal cells main: 289 modules, 317106 bytes minified
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -180,22 +182,33 @@ demo/2d terminal cells main: 289 modules, 317106 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -328,7 +341,7 @@ demo/2d web cells page: 32 modules, 38905 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 278 modules, 308615 bytes minified
+demo/2d web cells worker: 291 modules, 308608 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -493,15 +506,17 @@ demo/2d web cells worker: 278 modules, 308615 bytes minified
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -509,22 +524,33 @@ demo/2d web cells worker: 278 modules, 308615 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -639,7 +665,7 @@ demo/2d web pixels page: 31 modules, 31018 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 280 modules, 308376 bytes minified
+demo/2d web pixels worker: 293 modules, 308365 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-pixels.worker.ts
@@ -806,15 +832,17 @@ demo/2d web pixels worker: 280 modules, 308376 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -822,22 +850,33 @@ demo/2d web pixels worker: 280 modules, 308376 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -951,7 +990,7 @@ demo/2d web gpu page: 30 modules, 30528 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 309 modules, 359124 bytes minified
+demo/2d web gpu worker: 322 modules, 359117 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-gpu.worker.ts
@@ -1123,7 +1162,7 @@ demo/2d web gpu worker: 309 modules, 359124 bytes minified
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
-  src/engine/rendering/3d/lighting/shapedLights.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
@@ -1146,15 +1185,17 @@ demo/2d web gpu worker: 309 modules, 359124 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -1162,22 +1203,33 @@ demo/2d web gpu worker: 309 modules, 359124 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -1261,7 +1313,7 @@ demo/2d web gpu worker: 309 modules, 359124 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 389 modules, 491768 bytes minified
+demo/3d terminal cells main: 406 modules, 491756 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -1483,6 +1535,7 @@ demo/3d terminal cells main: 389 modules, 491768 bytes minified
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/lighting/schemas.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/lighting/shapedLights.ts
   src/engine/rendering/3d/lighting/sphereAreaLight.ts
   src/engine/rendering/3d/lighting/spotLight.ts
@@ -1491,9 +1544,12 @@ demo/3d terminal cells main: 389 modules, 491768 bytes minified
   src/engine/rendering/3d/material.ts
   src/engine/rendering/3d/mesh.ts
   src/engine/rendering/3d/meshAssetType.ts
+  src/engine/rendering/3d/meshBuilder.ts
   src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/meshLodSelection.ts
   src/engine/rendering/3d/meshRenderSettings.ts
   src/engine/rendering/3d/meshRenderStats.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/renderMesh.ts
   src/engine/rendering/3d/renderMeshBoundsSystem.ts
   src/engine/rendering/3d/schemas.ts
@@ -1524,14 +1580,16 @@ demo/3d terminal cells main: 389 modules, 491768 bytes minified
   src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -1539,23 +1597,34 @@ demo/3d terminal cells main: 389 modules, 491768 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -1681,7 +1750,7 @@ demo/3d web cells page: 23 modules, 32245 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 377 modules, 482987 bytes minified
+demo/3d web cells worker: 394 modules, 482975 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -1901,6 +1970,7 @@ demo/3d web cells worker: 377 modules, 482987 bytes minified
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/lighting/schemas.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/lighting/shapedLights.ts
   src/engine/rendering/3d/lighting/sphereAreaLight.ts
   src/engine/rendering/3d/lighting/spotLight.ts
@@ -1909,9 +1979,12 @@ demo/3d web cells worker: 377 modules, 482987 bytes minified
   src/engine/rendering/3d/material.ts
   src/engine/rendering/3d/mesh.ts
   src/engine/rendering/3d/meshAssetType.ts
+  src/engine/rendering/3d/meshBuilder.ts
   src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/meshLodSelection.ts
   src/engine/rendering/3d/meshRenderSettings.ts
   src/engine/rendering/3d/meshRenderStats.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/renderMesh.ts
   src/engine/rendering/3d/renderMeshBoundsSystem.ts
   src/engine/rendering/3d/schemas.ts
@@ -1944,14 +2017,16 @@ demo/3d web cells worker: 377 modules, 482987 bytes minified
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -1959,23 +2034,34 @@ demo/3d web cells worker: 377 modules, 482987 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -2082,7 +2168,7 @@ demo/3d web pixels page: 22 modules, 24367 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 379 modules, 482335 bytes minified
+demo/3d web pixels worker: 396 modules, 482323 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -2303,6 +2389,7 @@ demo/3d web pixels worker: 379 modules, 482335 bytes minified
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/lighting/schemas.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/lighting/shapedLights.ts
   src/engine/rendering/3d/lighting/sphereAreaLight.ts
   src/engine/rendering/3d/lighting/spotLight.ts
@@ -2311,9 +2398,12 @@ demo/3d web pixels worker: 379 modules, 482335 bytes minified
   src/engine/rendering/3d/material.ts
   src/engine/rendering/3d/mesh.ts
   src/engine/rendering/3d/meshAssetType.ts
+  src/engine/rendering/3d/meshBuilder.ts
   src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/meshLodSelection.ts
   src/engine/rendering/3d/meshRenderSettings.ts
   src/engine/rendering/3d/meshRenderStats.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/renderMesh.ts
   src/engine/rendering/3d/renderMeshBoundsSystem.ts
   src/engine/rendering/3d/schemas.ts
@@ -2347,14 +2437,16 @@ demo/3d web pixels worker: 379 modules, 482335 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -2362,23 +2454,34 @@ demo/3d web pixels worker: 379 modules, 482335 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -2484,7 +2587,7 @@ demo/3d web gpu page: 21 modules, 23876 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 422 modules, 558781 bytes minified
+demo/3d web gpu worker: 438 modules, 558802 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
   demo/3d/generated/game.ts
@@ -2752,16 +2855,19 @@ demo/3d web gpu worker: 422 modules, 558781 bytes minified
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/lighting/schemas.ts
-  src/engine/rendering/3d/lighting/shapedLights.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/lighting/sphereAreaLight.ts
   src/engine/rendering/3d/lighting/spotLight.ts
   src/engine/rendering/3d/lighting/tubeAreaLight.ts
   src/engine/rendering/3d/material.ts
   src/engine/rendering/3d/mesh.ts
   src/engine/rendering/3d/meshAssetType.ts
+  src/engine/rendering/3d/meshBuilder.ts
   src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/meshLodSelection.ts
   src/engine/rendering/3d/meshRenderSettings.ts
   src/engine/rendering/3d/meshRenderStats.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/renderMesh.ts
   src/engine/rendering/3d/renderMeshBoundsSystem.ts
   src/engine/rendering/3d/schemas.ts
@@ -2791,14 +2897,16 @@ demo/3d web gpu worker: 422 modules, 558781 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -2806,23 +2914,34 @@ demo/3d web gpu worker: 422 modules, 558781 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -2907,7 +3026,7 @@ demo/3d web gpu worker: 422 modules, 558781 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 541 modules, 638654 bytes minified
+demo/swarm terminal cells main: 555 modules, 638633 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.terminal.ts
@@ -2967,6 +3086,7 @@ demo/swarm terminal cells main: 541 modules, 638654 bytes minified
   src/engine/animation/spriteAnimationSystem.ts
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
+  src/engine/animation/spriteFrameSlicers.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -3207,16 +3327,18 @@ demo/swarm terminal cells main: 541 modules, 638654 bytes minified
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -3224,23 +3346,34 @@ demo/swarm terminal cells main: 541 modules, 638654 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -3493,7 +3626,7 @@ demo/swarm web cells page: 37 modules, 46769 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 530 modules, 629522 bytes minified
+demo/swarm web cells worker: 544 modules, 629501 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-cells.worker.ts
@@ -3554,6 +3687,7 @@ demo/swarm web cells worker: 530 modules, 629522 bytes minified
   src/engine/animation/spriteAnimationSystem.ts
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
+  src/engine/animation/spriteFrameSlicers.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -3793,16 +3927,18 @@ demo/swarm web cells worker: 530 modules, 629522 bytes minified
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -3810,23 +3946,34 @@ demo/swarm web cells worker: 530 modules, 629522 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -4061,7 +4208,7 @@ demo/swarm web pixels page: 36 modules, 38887 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 533 modules, 629745 bytes minified
+demo/swarm web pixels worker: 547 modules, 629724 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-pixels.worker.ts
@@ -4124,6 +4271,7 @@ demo/swarm web pixels worker: 533 modules, 629745 bytes minified
   src/engine/animation/spriteAnimationSystem.ts
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
+  src/engine/animation/spriteFrameSlicers.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -4364,16 +4512,18 @@ demo/swarm web pixels worker: 533 modules, 629745 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -4381,23 +4531,34 @@ demo/swarm web pixels worker: 533 modules, 629745 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -4631,7 +4792,7 @@ demo/swarm web gpu page: 35 modules, 38397 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 563 modules, 681207 bytes minified
+demo/swarm web gpu worker: 577 modules, 681200 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-gpu.worker.ts
@@ -4720,6 +4881,7 @@ demo/swarm web gpu worker: 563 modules, 681207 bytes minified
   src/engine/animation/spriteAnimationSystem.ts
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
+  src/engine/animation/spriteFrameSlicers.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -4940,7 +5102,7 @@ demo/swarm web gpu worker: 563 modules, 681207 bytes minified
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
-  src/engine/rendering/3d/lighting/shapedLights.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
@@ -4963,16 +5125,18 @@ demo/swarm web gpu worker: 563 modules, 681207 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -4980,23 +5144,34 @@ demo/swarm web gpu worker: 563 modules, 681207 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -5195,7 +5370,7 @@ demo/swarm web gpu worker: 563 modules, 681207 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 479 modules, 546494 bytes minified
+demo/widgets terminal cells main: 492 modules, 546464 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5339,15 +5514,17 @@ demo/widgets terminal cells main: 479 modules, 546494 bytes minified
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -5355,22 +5532,33 @@ demo/widgets terminal cells main: 479 modules, 546494 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -5705,7 +5893,7 @@ demo/widgets web cells page: 23 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 467 modules, 537832 bytes minified
+demo/widgets web cells worker: 480 modules, 537825 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -5849,15 +6037,17 @@ demo/widgets web cells worker: 467 modules, 537832 bytes minified
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -5865,22 +6055,33 @@ demo/widgets web cells worker: 467 modules, 537832 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -6196,7 +6397,7 @@ demo/widgets web pixels page: 22 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 470 modules, 538007 bytes minified
+demo/widgets web pixels worker: 483 modules, 538000 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6343,15 +6544,17 @@ demo/widgets web pixels worker: 470 modules, 538007 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -6359,22 +6562,33 @@ demo/widgets web pixels worker: 470 modules, 538007 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -6689,7 +6903,7 @@ demo/widgets web gpu page: 21 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 500 modules, 589182 bytes minified
+demo/widgets web gpu worker: 513 modules, 589181 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -6842,7 +7056,7 @@ demo/widgets web gpu worker: 500 modules, 589182 bytes minified
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
-  src/engine/rendering/3d/lighting/shapedLights.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
@@ -6865,15 +7079,17 @@ demo/widgets web gpu worker: 500 modules, 589182 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -6881,22 +7097,33 @@ demo/widgets web gpu worker: 500 modules, 589182 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
   src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -7190,7 +7417,7 @@ demo/widgets web gpu worker: 500 modules, 589182 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 259 modules, 308736 bytes minified
+demo/audio terminal cells main: 272 modules, 308729 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -7326,16 +7553,18 @@ demo/audio terminal cells main: 259 modules, 308736 bytes minified
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -7343,21 +7572,32 @@ demo/audio terminal cells main: 259 modules, 308736 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -7488,7 +7728,7 @@ demo/audio web cells page: 31 modules, 42054 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 248 modules, 300307 bytes minified
+demo/audio web cells worker: 261 modules, 300300 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -7624,16 +7864,18 @@ demo/audio web cells worker: 248 modules, 300307 bytes minified
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -7641,21 +7883,32 @@ demo/audio web cells worker: 248 modules, 300307 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -7768,7 +8021,7 @@ demo/audio web pixels page: 30 modules, 34167 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 251 modules, 300467 bytes minified
+demo/audio web pixels worker: 264 modules, 300460 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -7907,16 +8160,18 @@ demo/audio web pixels worker: 251 modules, 300467 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -7924,21 +8179,32 @@ demo/audio web pixels worker: 251 modules, 300467 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
@@ -8050,7 +8316,7 @@ demo/audio web gpu page: 29 modules, 33677 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 281 modules, 351417 bytes minified
+demo/audio web gpu worker: 294 modules, 351410 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -8195,7 +8461,7 @@ demo/audio web gpu worker: 281 modules, 351417 bytes minified
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
-  src/engine/rendering/3d/lighting/shapedLights.ts
+  src/engine/rendering/3d/lighting/shapedLightMath.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
@@ -8218,16 +8484,18 @@ demo/audio web gpu worker: 281 modules, 351417 bytes minified
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/text/pixelFontGlyphSource.ts
+  src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/textSprite.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
@@ -8235,21 +8503,32 @@ demo/audio web gpu worker: 281 modules, 351417 bytes minified
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
   src/engine/scene/fieldDefaults.ts
   src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
   src/engine/scene/fieldValueCodec.ts
   src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabCompiler.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
   src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
   src/engine/scene/sceneHierarchy.ts
   src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
   src/engine/scene/sceneLoader.ts
   src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneSerialization.ts
+  src/engine/scene/sceneReports.ts
   src/engine/scene/schemaChanges.ts
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts

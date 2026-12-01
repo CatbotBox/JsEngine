@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {EntityCommandBufferSystem} from "../core";
 import type {Entity, World} from "../core";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, FIRST_SCENE_ENTITY_ID} from "../scene/sceneDocument";
-import {deserializeInto} from "../scene/sceneSerialization";
+import {deserializeInto} from "../scene/sceneDeserialization";
 import {LocalPosition} from "../translation/localPosition";
 import {
     Beacon,

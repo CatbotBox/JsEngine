@@ -3,7 +3,7 @@ import {errorFramesOf} from "../../engine/debugging/errorStack";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import {networkConditionsOf} from "../../engine/network/networkConditions";
 import {describeSchemaChange} from "../../engine/scene/schemaChanges";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
+import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import type {EditorEvent} from "../editorProtocol";
 import type {ClientViewSlot, EditorNoticeLevel, EditorProject, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorSession";
 import {installDomInput} from "../../hosts/web/domInput";

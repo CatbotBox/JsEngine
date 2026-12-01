@@ -1,8 +1,10 @@
-export {Mesh, MeshBuilder} from './mesh';
+export {Mesh} from './mesh';
+export {MeshBuilder} from './meshBuilder';
 export type {MeshParts, MeshLoadOptions} from './mesh';
 export {readMeshCache, writeMeshCache, meshCachePathFor} from '../../assets/meshCache';
 export type {CachedMesh, CachedGeometry} from '../../assets/meshCache';
-export {buildLodParts, selectLodLevel, DEFAULT_LOD_BUILD_OPTIONS} from './meshLod';
+export {buildLodParts, DEFAULT_LOD_BUILD_OPTIONS} from './meshLod';
+export {selectLodLevel} from './meshLodSelection';
 export type {LodBuildOptions, LodSourceMesh} from './meshLod';
 export {decodeJpeg, encodeJpeg} from '../../assets/image/jpeg';
 export type {JpegEncodeOptions} from '../../assets/image/jpeg';

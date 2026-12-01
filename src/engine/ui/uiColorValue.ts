@@ -1,5 +1,5 @@
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT} from "../rendering/packedRgb";
-import {hexColorOf} from "../scene/fieldValueCodec";
+import {hexColorOf} from "../scene/hexColor";
 import type {Rgb} from "../scene/fieldTypeAliases";
 
 export const LOWEST_FRACTION = 0;

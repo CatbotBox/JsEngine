@@ -1,11 +1,11 @@
 ﻿import {Resource} from "../../engine/core";
 import {TextColor} from "../../engine/rendering/textColor";
-import {TRANSPARENT_GLYPH} from "../../engine/rendering/textSprite";
-import type {BlittableText} from "../../engine/rendering/textSprite";
+import {TRANSPARENT_GLYPH} from "../../engine/rendering/textCellRow";
+import type {BlittableText} from "../../engine/rendering/textCellRow";
 import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "./cellFrame";
 
-export type {BlittableText} from "../../engine/rendering/textSprite";
+export type {BlittableText} from "../../engine/rendering/textCellRow";
 
 export class CellGrid extends Resource {
     private _dualScreenBuffer: [ScreenBuffer, ScreenBuffer] = [new ScreenBuffer(), new ScreenBuffer()];

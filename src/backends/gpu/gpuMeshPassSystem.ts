@@ -9,7 +9,7 @@ import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
 import {MeshRenderStats, TRACKED_LOD_LEVELS} from "../../engine/rendering/3d/meshRenderStats";
 import type {MeshDrawCounts} from "../../engine/rendering/3d/meshRenderStats";
 import {RenderMeshBoundsSystem} from "../../engine/rendering/3d/renderMeshBoundsSystem";
-import {selectLodLevel} from "../../engine/rendering/3d/meshLod";
+import {selectLodLevel} from "../../engine/rendering/3d/meshLodSelection";
 import {ScreenProjectedBounds} from "../../engine/rendering/3d/screenProjectedBounds";
 import {SceneLights} from "../../engine/rendering/3d/lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../../engine/rendering/3d/lighting/sceneLightsGatherSystem";
