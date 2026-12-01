@@ -1,8 +1,8 @@
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
 import type {Mesh} from "../../engine/rendering/3d/mesh";
 import {capturePointer, createElement, releasePointer} from "./dom";
-import {DEFAULT_MESH_VIEW, renderMeshThumbnail} from "./projectThumbnails";
-import type {MeshView} from "./projectThumbnails";
+import {DEFAULT_MESH_VIEW, renderMeshThumbnail} from "../model/projectThumbnails";
+import type {MeshView} from "../model/projectThumbnails";
 
 export const MESH_PREVIEW_SIZE_PX = 256;
 export const ORBIT_RADIANS_PER_PIXEL = Math.PI / 180;

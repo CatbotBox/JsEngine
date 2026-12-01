@@ -7,8 +7,8 @@ import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../src/engine/project/projectManifest";
 import {SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
-import {EditorClient} from "../../src/editor/page/editorClient";
-import type {EditorChannel} from "../../src/editor/page/editorClient";
+import {EditorClient} from "../../src/editor/model/editorClient";
+import type {EditorChannel} from "../../src/editor/model/editorClient";
 import type {EditorRequest, EditorResultOf} from "../../src/editor/editorProtocol";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
 import type {HttpRequestInit} from "../../src/editor/project/httpProjectFileSystem";
@@ -27,9 +27,9 @@ import {
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, RebuiltEvent} from "../../src/editor/project/projectServerApi";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {entityRemapOf} from "../../src/editor/launch/projectRunner";
-import {inputMapText, withBinding, withNewAction} from "../../src/editor/page/inputMapDraft";
+import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/page/projectSettingsModel";
-import type {EditorNoticeLevel} from "../../src/editor/page/editorSession";
+import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";

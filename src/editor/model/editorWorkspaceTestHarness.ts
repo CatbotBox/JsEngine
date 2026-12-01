@@ -34,6 +34,10 @@ export class RecordingEditorPrompts implements EditorPrompts {
     }
 }
 
+export function noPreviewAudioContext(): undefined {
+    return undefined;
+}
+
 export function memoryWorkspaceServices(): EditorWorkspaceServices {
-    return {storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts()};
+    return {storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts(), createPreviewAudioContext: noPreviewAudioContext};
 }

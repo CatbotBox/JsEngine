@@ -1,5 +1,5 @@
 import {readStorage, writeStorage} from "./dom";
-import type {EditorStorage} from "./editorStorage";
+import type {EditorStorage} from "../model/editorStorage";
 
 export class LocalEditorStorage implements EditorStorage {
     public constructor(private readonly window: Window | null) {

@@ -4,7 +4,7 @@ import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import type {EditorSceneRef, ListEntitiesResult, UnlistedResources} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import {sceneLoadStatus, sceneSaveStatus} from "./editorToolbar";
+import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
 import {documentRootCount} from "./prefabInstancePaths";
 import {
