@@ -2,11 +2,10 @@ import {EntityCommandBufferSystem, System} from "../core";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "../translation/interpolatedTransform";
 import {LocalToWorld} from "../translation/localToWorld";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
-import {RENDERING_SYSTEM_GROUP_PRIORITY} from "./renderingSystemGroupPriority";
 import {RootSystemGroup} from "../core/rootSystemGroup";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import type {SystemCtor} from "../core/system";
 
-const PRIORITY_STEP = 1;
-const PRIORITY_BEFORE_PRESENTATION = RENDERING_SYSTEM_GROUP_PRIORITY - PRIORITY_STEP;
 const INTERPOLATED_TRANSFORM_FLOATS = InterpolatedTransform.f32Width;
 
 export class TransformInterpolationCaptureSystem extends System {
@@ -17,8 +16,12 @@ export class TransformInterpolationCaptureSystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_BEFORE_PRESENTATION;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [EntityCommandBufferSystem];
     }
 
     protected onCreate(): void {

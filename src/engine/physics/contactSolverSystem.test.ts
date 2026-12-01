@@ -23,7 +23,7 @@ import {BoxCollider} from "./boxCollider";
 import {ContactEvents} from "./contactEvents";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {PhysicsBody} from "./physicsBody";
-import {CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, POSITION_INTEGRATION_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
+import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -272,8 +272,6 @@ function slotOf(world: World, entity: Entity): number {
 describe("ContactSolverSystem", () => {
     test("it runs in the physics group right after velocity integration and right before position integration, which is last", () => {
         const world = newWorld(), solver = world.tryGetSystem(ContactSolverSystem)!;
-        expect(CONTACT_SOLVER_PRIORITY).toBeGreaterThan(VELOCITY_INTEGRATION_PRIORITY);
-        expect(POSITION_INTEGRATION_PRIORITY).toBeGreaterThan(CONTACT_SOLVER_PRIORITY);
         const systems = world.tryGetSystem(PhysicsSystemGroup)!.systems;
         expect(systems.slice(-3).map(system => system.constructor)).toEqual([VelocityIntegrationSystem, solver.constructor, PositionIntegrationSystem]);
     });

@@ -8,8 +8,10 @@ import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "./gamepadCommands";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, effectiveGamepadPollIntervalMs, GamepadSettings} from "./gamepadSettings";
 import {GamepadStickRepeats} from "./gamepadStickRepeats";
 import {Input} from "./input";
-
-const AFTER_INPUT_BEFORE_GAME_PRIORITY = -1e308;
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {InputSystem} from "./inputSystem";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import type {SystemCtor} from "../core/system";
 
 export class GamepadInputSystem extends System {
     private readonly defaultSettings = new GamepadSettings();
@@ -19,8 +21,12 @@ export class GamepadInputSystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_INPUT_BEFORE_GAME_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
     }
 
     protected override onCreate(): void {

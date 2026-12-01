@@ -11,9 +11,12 @@ import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, 
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
+import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
+import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {System, SystemCtor} from "../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize};
-const PRIORITY_AFTER_CAMERA_SIZING = 100;
 const ERROR_TEXT_COLUMN = 0;
 const ERROR_TEXT_DEPTH = Number.NEGATIVE_INFINITY;
 const NO_WALKS = 0;
@@ -53,8 +56,12 @@ export class CellRenderSystemGroup extends SystemGroup {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_AFTER_CAMERA_SIZING;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [CellCameraSizingSystem, WorldSpaceRenderBoundsComputeSystem, UiDrawListSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     protected onCreate() {

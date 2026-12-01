@@ -12,8 +12,9 @@ import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiState} from "./uiState";
-import {UI_MENU_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 
@@ -31,8 +32,8 @@ export class UiMenuLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MENU_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

@@ -16,14 +16,13 @@ import {RootSystemGroup} from "./rootSystemGroup";
 import {Mulberry32Random} from "../math/randomSource";
 import type {RandomSource} from "../math/randomSource";
 import {DISABLED, ENABLED} from "./coreTestFixtures";
-import {FIRST, FOURTH, FRAME_MS, loggedWorld, Marker, Position, probe, rootGroup, SECOND, THIRD, Velocity} from "./runningListTestFixtures";
+import {FIRST, FOURTH, FRAME_MS, loggedWorld, Marker, Position, probe, rootProbe, SECOND, THIRD, Velocity} from "./runningListTestFixtures";
 import type {GroupCtor, Types} from "./runningListTestFixtures";
 
 const SAME_PRIORITY = 5;
 const MIDDLE_PRIORITY = 5;
 const BEFORE_MIDDLE_PRIORITY = 1;
 const AFTER_MIDDLE_PRIORITY = 9;
-const LAST_PRIORITY = Number.POSITIVE_INFINITY;
 
 let world: World;
 let em: EntityManager;
@@ -48,7 +47,7 @@ describe("running list: changes during a walk", () => {
                 if (current.time.tickCount === 1) current.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
             },
         }));
-        world.createSystem(probe(log, "after playback", {group: rootGroup, priority: LAST_PRIORITY, all: [[Marker]]}));
+        world.createSystem(rootProbe(log, "after playback", {after: () => [EntityCommandBufferSystem], all: [[Marker]]}));
         expect(stepLog()).toEqual(["spawner", "after playback"]);
     });
 
@@ -253,6 +252,7 @@ const SIMULATE_PHASE = 1;
 const PASSES_PER_PHASE = 2;
 const PASSES_PER_SYSTEM = EQUIVALENCE_TICKS * PASSES_PER_PHASE / STEP_EVERY_TICKS;
 const NO_REQUIREMENTS: readonly QuerySpec[] = [];
+const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 const TOGGLEABLE = true;
 const ALWAYS_ENABLED = false;
 
@@ -278,7 +278,13 @@ interface QuerySpec {
     readonly exclude: Types;
 }
 
-type Placement = "root" | "group" | "presentation";
+type GroupedPlacement = "group" | "presentation";
+type Placement = "root" | GroupedPlacement;
+
+interface RootEdges {
+    readonly after: readonly SystemCtor<System>[];
+    readonly before: readonly SystemCtor<System>[];
+}
 
 interface ScenarioSystemSpec {
     readonly name: string;
@@ -462,8 +468,8 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
             return RootSystemGroup;
         }
 
-        override priority(): number {
-            return GROUP_PRIORITY;
+        override updateBefore(): readonly SystemCtor<System>[] {
+            return [ScenarioPresentation, EntityCommandBufferSystem];
         }
 
         public requireAny(query: QuerySpec): void {
@@ -488,12 +494,8 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
     class ScenarioPresentation extends PresentationSystemGroup implements Requirer {
         private reference: ReferenceGate | undefined;
 
-        override systemGroup() {
-            return RootSystemGroup;
-        }
-
-        override priority(): number {
-            return SCENARIO_PRESENTATION_PRIORITY;
+        override updateBefore(): readonly SystemCtor<System>[] {
+            return [EntityCommandBufferSystem];
         }
 
         public requireAny(query: QuerySpec): void {
@@ -515,22 +517,21 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
         }
     }
 
-    const groupOf: Record<Placement, GroupCtor> = {root: RootSystemGroup, group: ScenarioGroup, presentation: ScenarioPresentation};
+    const groupOf: Record<GroupedPlacement, GroupCtor> = {group: ScenarioGroup, presentation: ScenarioPresentation};
     const scenario = runtime.world;
     scenario.getOrCreateSystem(EntityCommandBufferSystem);
     scenario.getOrCreateSystem(ScenarioGroup);
     scenario.getOrCreateSystem(ScenarioPresentation);
-    for (const systemSpec of spec.systems) {
-        scenario.createSystem(class extends System implements Requirer {
+
+    function rootEdges(systemSpec: ScenarioSystemSpec): RootEdges {
+        if (systemSpec.priority < GROUP_PRIORITY) return {after: NO_SYSTEMS, before: [ScenarioGroup, ScenarioPresentation, EntityCommandBufferSystem]};
+        if (systemSpec.priority < SCENARIO_PRESENTATION_PRIORITY) return {after: [ScenarioGroup], before: [ScenarioPresentation, EntityCommandBufferSystem]};
+        return {after: [ScenarioGroup, ScenarioPresentation], before: [EntityCommandBufferSystem]};
+    }
+
+    function scenarioSystem(systemSpec: ScenarioSystemSpec): SystemCtor<System> {
+        abstract class ScenarioSystem extends System implements Requirer {
             private reference: ReferenceGate | undefined;
-
-            override priority(): number {
-                return systemSpec.priority;
-            }
-
-            override systemGroup(): GroupCtor | undefined {
-                return groupOf[systemSpec.placement];
-            }
 
             public requireAny(query: QuerySpec): void {
                 this.requireAnyForUpdate(query.include, query.exclude);
@@ -549,8 +550,37 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
                 runtime.record(systemSpec.name);
                 runtime.act();
             }
-        });
+        }
+
+        const placement = systemSpec.placement;
+        if (placement === "root") {
+            const edges = rootEdges(systemSpec);
+            return class extends ScenarioSystem {
+                override systemGroup(): GroupCtor {
+                    return RootSystemGroup;
+                }
+
+                override updateAfter(): readonly SystemCtor<System>[] {
+                    return edges.after;
+                }
+
+                override updateBefore(): readonly SystemCtor<System>[] {
+                    return edges.before;
+                }
+            };
+        }
+        return class extends ScenarioSystem {
+            override priority(): number {
+                return systemSpec.priority;
+            }
+
+            override systemGroup(): GroupCtor {
+                return groupOf[placement];
+            }
+        };
     }
+
+    for (const systemSpec of spec.systems) scenario.createSystem(scenarioSystem(systemSpec));
     return runtime;
 }
 

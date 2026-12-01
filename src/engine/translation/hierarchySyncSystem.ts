@@ -7,7 +7,6 @@ import {Children} from "./children";
 import {HierarchyLinks} from "./hierarchyLinks";
 import {RootDetacher} from "./rootDetacher";
 
-const EARLY_TRANSLATION_PRIORITY = -10;
 const READ_ONLY = true;
 
 export class HierarchySyncSystem extends System {
@@ -22,10 +21,6 @@ export class HierarchySyncSystem extends System {
 
     override systemGroup() {
         return TranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return EARLY_TRANSLATION_PRIORITY;
     }
 
     protected onCreate() {

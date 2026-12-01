@@ -30,11 +30,15 @@ export class Lens extends Component {
 export type Types = readonly ComponentCtor<Component>[];
 export type GroupCtor = SystemCtor<SystemGroup>;
 
-export const rootGroup = (): GroupCtor => RootSystemGroup;
+type Systems = readonly SystemCtor<System>[];
+
+const NO_SYSTEMS: Systems = [];
 
 export interface ProbeOptions {
     readonly priority?: number;
     readonly group?: () => GroupCtor;
+    readonly after?: () => Systems;
+    readonly before?: () => Systems;
     readonly any?: readonly Types[];
     readonly all?: readonly Types[];
     readonly run?: (world: World) => void;
@@ -43,6 +47,64 @@ export interface ProbeOptions {
 export function requireFromOptions(options: ProbeOptions, requireAny: (types: Types) => void, requireAllOf: (types: Types) => void): void {
     for (const types of options.any ?? []) requireAny(types);
     for (const types of options.all ?? []) requireAllOf(types);
+}
+
+export function systemsAfter(options: ProbeOptions): Systems {
+    return options.after?.() ?? NO_SYSTEMS;
+}
+
+export function systemsBefore(options: ProbeOptions): Systems {
+    return options.before?.() ?? NO_SYSTEMS;
+}
+
+export function rootProbe(log: string[], name: string, options: ProbeOptions = {}): SystemCtor<System> {
+    return class extends System {
+        override systemGroup(): GroupCtor {
+            return RootSystemGroup;
+        }
+
+        override updateAfter(): Systems {
+            return systemsAfter(options);
+        }
+
+        override updateBefore(): Systems {
+            return systemsBefore(options);
+        }
+
+        protected override onCreate(): void {
+            requireFromOptions(options, types => this.requireAnyForUpdate(types), types => this.requireAllForUpdate(types));
+        }
+
+        onUpdate(): void {
+            log.push(name);
+            options.run?.(this.world);
+        }
+    };
+}
+
+export function rootProbeGroup(log: string[], name: string, options: ProbeOptions = {}): GroupCtor {
+    return class extends SystemGroup {
+        override systemGroup(): GroupCtor {
+            return RootSystemGroup;
+        }
+
+        override updateAfter(): Systems {
+            return systemsAfter(options);
+        }
+
+        override updateBefore(): Systems {
+            return systemsBefore(options);
+        }
+
+        protected override onCreate(): void {
+            requireFromOptions(options, types => this.requireAnyForUpdate(types), types => this.requireAllForUpdate(types));
+        }
+
+        override onUpdate(): void {
+            log.push(name);
+            super.onUpdate();
+        }
+    };
 }
 
 export function probe(log: string[], name: string, options: ProbeOptions = {}): SystemCtor<System> {

@@ -1,16 +1,23 @@
 import {SystemGroup} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {UiEvents} from "./uiEvents";
-import {UI_INPUT_PRIORITY} from "./uiSystemPriorities";
 import {UiTreeIndex} from "./uiTreeIndex";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {InputSystem} from "../input/inputSystem";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import type {System, SystemCtor} from "../core/system";
 
 export class UiInputSystemGroup extends SystemGroup {
     protected override systemGroup() {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return UI_INPUT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
     }
 
     protected onCreate() {

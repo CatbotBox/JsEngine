@@ -8,11 +8,12 @@ import {CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS, CapsuleCollider} from "./capsuleCol
 import {CAPSULE_SHAPE_EXTENSION} from "./capsuleShapeExtension";
 import type {ColliderGather} from "./colliderGather";
 import {ColliderOwners} from "./colliderOwners";
-import {SHAPE_EXTENSION_GATHER_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
 import {installShapeExtension} from "./shapeExtensions";
 import {dropCapsuleZ, setCapsuleFromMatrix, SHAPE_CAPSULE} from "./shapes/capsule";
+import {ColliderGatherSystem} from "./colliderGatherSystem";
+import type {SystemCtor} from "../core/system";
 
 type GatherSpan = ColumnSpan<"collider" | "localToWorld">;
 
@@ -25,8 +26,12 @@ export class CapsuleColliderGatherSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return SHAPE_EXTENSION_GATHER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BodyMembershipSystem, ColliderGatherSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BroadphaseSystem];
     }
 
     protected onCreate(): void {

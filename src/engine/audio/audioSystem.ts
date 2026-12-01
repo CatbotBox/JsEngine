@@ -19,8 +19,12 @@ import {NO_AUDIO_VOICE} from "./audioDefaults";
 import {AudioOneShot} from "./audioOneShot";
 import {AudioPlayback, UNKNOWN_BUS, unknownBusError} from "./audioPlayback";
 import {AudioSource, NO_AUDIO_REQUEST, PLAY_AUDIO_REQUEST, STOP_AUDIO_REQUEST} from "./audioSource";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {SystemCtor} from "../core/system";
 
-export const AUDIO_SYSTEM_PRIORITY = 998;
 
 const NO_BUS = -1;
 const UNSET_MARK = 0;
@@ -84,8 +88,12 @@ export class AudioSystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return AUDIO_SYSTEM_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, HostCommandPlaybackGroup, EntityCommandBufferSystem];
     }
 
     protected override onCreate(): void {

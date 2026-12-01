@@ -1,13 +1,20 @@
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {SystemGroup} from "../core/systemGroup";
-import {AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {System, SystemCtor} from "../core/system";
 
 export class AfterPhysicsSystemGroup extends SystemGroup {
     protected override systemGroup() {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 }

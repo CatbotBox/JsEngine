@@ -19,10 +19,15 @@ import {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkId} from "./networkId";
 import {NetworkLinkState} from "./networkLink";
-import {INPUT_COMMAND_APPLY_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
 import type {NetworkServerConnection} from "./networkServer";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
+import {GhostReceiveSystem} from "./ghostReceiveSystem";
+import {InputSystem} from "../input/inputSystem";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import type {SystemCtor} from "../core/system";
 
 interface OwnedActionInputRow {
     readonly owner: DeepReadonly<GhostOwner>;
@@ -64,8 +69,12 @@ export class InputCommandApplySystem extends System {
         return RootSystemGroup;
     }
 
-    public override priority(): number {
-        return INPUT_COMMAND_APPLY_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem, GhostReceiveSystem, GhostInterpolationSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
     }
 
     protected override onCreate(): void {

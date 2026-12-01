@@ -4,7 +4,7 @@ import {RootSystemGroup} from "../core/rootSystemGroup";
 import {resolveInputActions} from "../input/inputMap";
 import type {ResolvedInputActions} from "../input/inputMap";
 import {ActionInput, actionInputAxis} from "../network/actionInput";
-import {localGhostOwnerOf} from "../network/actionInputSystem";
+import {localGhostOwnerOf} from "../network/localGhostOwner";
 import {ClientInputCommands} from "../network/clientInputCommands";
 import {GhostOwner} from "../network/ghostOwner";
 import {InterpolatedGhost} from "../network/interpolatedGhost";
@@ -22,6 +22,13 @@ import {PILOT_ACTIONS, pilotInputMap} from "./inputCommandRig";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
 import type {ClientSession} from "./networkSessions";
 import {Aim, ReplicationRig, SHIP_PREFAB_PATH, spawnPrefab} from "./replicationRig";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {InputCommandSendSystem} from "../network/inputCommandSendSystem";
+import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "../network/predictionCorrectionSystems";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {SystemCtor} from "../core/system";
 
 export const SHIP_UNITS_PER_TICK = 0.5;
 export const AIM_ANGLE_PER_TICK = 0.0173;
@@ -77,7 +84,6 @@ const DRAWN_ROWS = {read: {position: LocalPosition, localToWorld: LocalToWorld}}
 const INCLUDING_DISABLED = {includeDisabled: true};
 const SHIP_PUSH_PRIORITY = -1;
 const AIM_WRITER_PRIORITY = -700;
-const ADVANCE_LOG_PRIORITY = 800;
 const NO_TICK = 0;
 const NO_PUSH_UNITS = 0;
 const NO_AIM = 0;
@@ -204,8 +210,12 @@ export class AdvanceLog extends System {
         return RootSystemGroup;
     }
 
-    public override priority(): number {
-        return ADVANCE_LOG_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [InputCommandSendSystem, TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     public onUpdate(): void {
@@ -225,6 +235,14 @@ export class DrawnShipLog extends System {
 
     protected override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [PredictionCorrectionDrawSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictionCorrectionRestoreSystem];
     }
 
     public onUpdate(): void {

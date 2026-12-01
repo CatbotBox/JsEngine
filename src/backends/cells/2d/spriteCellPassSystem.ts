@@ -15,6 +15,8 @@ import {Vec} from "../../../engine/math/types/vec";
 import {WorldViewRect, worldViewRectInto} from "../../../engine/rendering/screenUnits";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../../engine/datatypes/aabb";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4Layout";
+import {UiCellPassSystem} from "../uiCellPassSystem";
+import type {SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const CAMERA_DEPTH_EXTENT = 1000;
@@ -55,8 +57,8 @@ export class SpriteCellPassSystem extends System {
         return CellRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiCellPassSystem];
     }
 
     protected onCreate() {

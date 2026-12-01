@@ -119,7 +119,8 @@ export {
     SEND_PIPELINE_TICKS,
     TARGET_INPUT_MARGIN_TICKS,
 } from "./clientInputCommands";
-export {ActionInputSystem, localGhostOwnerOf} from "./actionInputSystem";
+export {ActionInputSystem} from "./actionInputSystem";
+export {localGhostOwnerOf} from "./localGhostOwner";
 export {InputCommandApplySystem} from "./inputCommandApplySystem";
 export {InputCommandSendSystem} from "./inputCommandSendSystem";
 export {
@@ -180,16 +181,8 @@ export {NETWORK_SYSTEMS, NetworkClientSystem, NetworkServerSystem, replicationRe
 export {restrictToNetworkRoles} from "./networkRoleRestriction";
 export {JOIN_QUERY_PARAMETER, joinServer, joinUrlProblem} from "./joinServer";
 export {
-    ACTION_INPUT_PRIORITY,
-    GHOST_INTERPOLATION_PRIORITY,
-    GHOST_RECEIVE_PRIORITY,
-    INPUT_COMMAND_APPLY_PRIORITY,
-    NETWORK_RECEIVE_PRIORITY,
-    NETWORK_SEND_PRIORITY,
     PREDICTED_MOTION_PRIORITY,
     PREDICTED_SIMULATION_PRIORITY,
-    PREDICTION_CORRECTION_DRAW_PRIORITY,
-    PREDICTION_CORRECTION_RESTORE_PRIORITY,
 } from "./networkPriorities";
 export {interpolationDelaySnapshotsOf, ticksPerSnapshot, ticksPerSnapshotOf} from "./snapshotCadence";
 export {ConnectionGhost, EMPTY_COMPONENT_SET_VERSION, FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhost, ServerGhosts} from "./serverGhosts";

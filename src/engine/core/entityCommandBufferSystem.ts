@@ -1,8 +1,8 @@
 ﻿import {System} from "./system";
 import {EntityCommandBuffer} from "./entityCommandBuffer";
 import {RootSystemGroup} from "./rootSystemGroup";
-
-const UPDATE_LAST_PRIORITY = Number.POSITIVE_INFINITY;
+import {SimulationSystemGroup} from "./simulationSystemGroup";
+import type {SystemCtor} from "./system";
 
 export class EntityCommandBufferSystem extends System {
   private _buffer: EntityCommandBuffer = new EntityCommandBuffer();
@@ -15,8 +15,8 @@ export class EntityCommandBufferSystem extends System {
     return RootSystemGroup;
   }
 
-  priority(): number {
-    return UPDATE_LAST_PRIORITY
+  override updateAfter(): readonly SystemCtor<System>[] {
+    return [SimulationSystemGroup];
   }
 
   public onUpdate(): void {

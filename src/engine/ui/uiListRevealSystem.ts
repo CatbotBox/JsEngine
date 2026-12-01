@@ -4,7 +4,8 @@ import {UiList} from "./uiList";
 import {UiListState} from "./uiListState";
 import {UiListSystem} from "./uiListSystem";
 import {NO_ROW_INDEX} from "./uiRowIndex";
-import {UI_LIST_REVEAL_PRIORITY} from "./uiSystemPriorities";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const LIST_STATES = {read: {state: UiListState}};
@@ -18,8 +19,8 @@ export class UiListRevealSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_LIST_REVEAL_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

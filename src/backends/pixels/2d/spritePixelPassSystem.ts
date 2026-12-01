@@ -15,6 +15,8 @@ import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./spritePixelPassSettings";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
+import {UiPixelPassSystem} from "../uiPixelPassSystem";
+import type {SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const CAMERA_DEPTH_EXTENT = 1000;
@@ -55,8 +57,8 @@ export class SpritePixelPassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {

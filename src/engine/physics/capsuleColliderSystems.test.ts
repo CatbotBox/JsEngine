@@ -22,7 +22,7 @@ import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {ContactEvents} from "./contactEvents";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
-import {BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, SHAPE_EXTENSION_GATHER_PRIORITY} from "./physicsPriorities";
+import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -98,7 +98,6 @@ function groupSystems(world: World): unknown[] {
 
 describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     test("they put the capsule gather in the physics group between the collider gather and the broadphase", () => {
-        expect([COLLIDER_GATHER_PRIORITY < SHAPE_EXTENSION_GATHER_PRIORITY, SHAPE_EXTENSION_GATHER_PRIORITY < BROADPHASE_PRIORITY]).toEqual([true, true]);
         expect(groupSystems(newWorld())).toEqual([BodyMembershipSystem, ColliderGatherSystem, CapsuleColliderGatherSystem, BroadphaseSystem]);
     });
 

@@ -1,4 +1,5 @@
 import {SystemGroup} from "./systemGroup";
+import {RootSystemGroup} from "./rootSystemGroup";
 import type {System} from "./system";
 
 function updateLoggingErrors(system: System): void {
@@ -14,6 +15,10 @@ export class QuitSystemGroup extends SystemGroup {
 
     public get updating(): boolean {
         return this._updating;
+    }
+
+    protected override systemGroup() {
+        return RootSystemGroup;
     }
 
     protected override updatedByParent(): boolean {

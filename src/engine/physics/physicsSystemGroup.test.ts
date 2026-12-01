@@ -6,7 +6,7 @@ import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
-import {RENDERING_SYSTEM_GROUP_PRIORITY} from "../rendering/renderingSystemGroupPriority";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
@@ -55,8 +55,9 @@ describe("PhysicsSystemGroup", () => {
         const simulation = world.simulationSystemGroup!;
         expect(world.rootSystemGroup!.systems.includes(group)).toBe(true);
         expect(simulation.systems.includes(world.getOrCreateSystem(TranslationSystemGroup))).toBe(true);
-        expect(group.priority()).toBeGreaterThan(simulation.priority());
-        expect(group.priority()).toBeLessThan(RENDERING_SYSTEM_GROUP_PRIORITY);
+        const root = world.rootSystemGroup!.systems;
+        expect(root.indexOf(group)).toBeGreaterThan(root.indexOf(simulation));
+        expect(root.indexOf(group)).toBeLessThan(root.indexOf(world.getOrCreateSystem(RenderingSystemGroup)));
         expect(world.tryGetSystem(LocalToWorldSystem)).toBeDefined();
     });
 

@@ -9,6 +9,9 @@ import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResour
 import type {PixelRenderTarget} from "./pixelPresenterResource";
 import type {PixelPresenterSize} from "./pixelPresenter";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
+import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../../engine/core/system";
 
 const NO_SCALE_APPLIED = 0;
 const SCREEN_SIZE_SPEC = {screenSize: ScreenSize};
@@ -39,6 +42,14 @@ export class PixelCameraSizingSystem extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

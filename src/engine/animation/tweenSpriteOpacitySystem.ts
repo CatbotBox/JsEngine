@@ -9,11 +9,13 @@ import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
-import {SPRITE_TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpOpacity} from "./tweenOpacity";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
 import type {ReadonlyTweenCurve} from "./tweenCurve";
 import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
@@ -35,8 +37,12 @@ export class TweenSpriteOpacitySystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return SPRITE_TWEEN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected onCreate(): void {

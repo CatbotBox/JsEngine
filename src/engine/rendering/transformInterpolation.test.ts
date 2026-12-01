@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
-import {BeforeTranslationSystemGroup, Component, EntityCommandBufferSystem, Resource, System, World} from "../core";
+import {BeforeTranslationSystemGroup, Component, EntityCommandBufferSystem, Resource, SimulationSystemGroup, System, World} from "../core";
 import {RootSystemGroup} from "../core/rootSystemGroup";
-import type {Entity} from "../core";
+import type {Entity, SystemCtor} from "../core";
 import {asFloat32Array, Vec3} from "../math/types/vec";
 import {MAT4_TRANSLATION_X} from "../math/mat4Layout";
 import {Quaternions} from "../math/quaternions";
@@ -14,6 +14,9 @@ import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {RenderingSystemGroup} from "./renderingSystemGroup";
+import {TransformInterpolationBlendSystem} from "./transformInterpolationBlendSystem";
+import {TransformInterpolationCaptureSystem} from "./transformInterpolationCaptureSystem";
+import {TransformInterpolationRestoreSystem} from "./transformInterpolationRestoreSystem";
 
 const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
@@ -23,7 +26,6 @@ const QUARTER_TICK = 0.25;
 const HALF_TICK = 0.5;
 const THREE_QUARTER_TICK = 0.75;
 const BEFORE_TRANSLATION_PRIORITY = -50;
-const AFTER_TRANSLATION_PRIORITY = 500;
 const LONG_WORK_MS = 20;
 const SLOW_TICK = 2;
 const STEP_X = 10;
@@ -65,6 +67,14 @@ class PresentedTransformProbe extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     public onUpdate(): void {
@@ -117,8 +127,12 @@ class SlowSecondTickSystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_TRANSLATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem];
     }
 
     public onUpdate(): void {

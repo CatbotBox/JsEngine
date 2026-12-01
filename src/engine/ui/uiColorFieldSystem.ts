@@ -29,9 +29,11 @@ import {acceptsUiInput} from "./uiInputTarget";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
 import {isWithinEntity} from "./uiPopupScope";
-import {UI_COLOR_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
+import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const NO_POSITION = 0;
@@ -58,8 +60,8 @@ export class UiColorFieldSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_COLOR_FIELD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiPopupDismissSystem];
     }
 
     protected onCreate() {

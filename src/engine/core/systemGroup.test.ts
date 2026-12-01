@@ -4,7 +4,7 @@ import type {EntityManager} from "./entityManager";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {FIRST, FOURTH, FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup, rootGroup, SECOND, THIRD} from "./runningListTestFixtures";
+import {FIRST, FOURTH, FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup, rootProbe, rootProbeGroup, SECOND, THIRD} from "./runningListTestFixtures";
 
 type LifecycleCounts = Map<string, {disabled: number, destroyed: number}>;
 
@@ -236,7 +236,7 @@ describe("running list: groups", () => {
     });
 
     test("a group whose camera-like requirement is empty leaves its parent's walk and pays no boundary", () => {
-        const Outer = probeGroup(log, "outer", {group: rootGroup, priority: FIRST});
+        const Outer = rootProbeGroup(log, "outer");
         const Render = probeGroup(log, "render", {group: () => Outer, priority: FIRST, all: [[Lens]]});
         world.createSystem(probe(log, "drawn", {group: () => Render}));
         world.createSystem(probe(log, "sibling", {group: () => Outer, priority: SECOND}));
@@ -255,9 +255,11 @@ describe("running list: groups", () => {
     });
 
     test("atSystemBoundary runs once between each pair of systems that run, never for idle ones", () => {
-        const Group = probeGroup(log, "group", {group: rootGroup, priority: THIRD});
-        world.createSystem(probe(log, "a", {group: rootGroup, priority: FIRST}));
-        world.createSystem(probe(log, "idle root", {group: rootGroup, priority: SECOND, all: [[Marker]]}));
+        const A = rootProbe(log, "a");
+        const IdleRoot = rootProbe(log, "idle root", {after: () => [A], all: [[Marker]]});
+        const Group = rootProbeGroup(log, "group", {after: () => [A, IdleRoot]});
+        world.createSystem(A);
+        world.createSystem(IdleRoot);
         world.createSystem(probe(log, "x", {group: () => Group, priority: FIRST}));
         world.createSystem(probe(log, "idle child", {group: () => Group, priority: SECOND, any: [[Marker]]}));
         world.createSystem(probe(log, "y", {group: () => Group, priority: THIRD}));

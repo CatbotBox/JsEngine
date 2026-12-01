@@ -14,11 +14,14 @@ import {GhostSamples} from "./ghostSamples";
 import {NetworkClient, NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {MalformedNetworkMessageError} from "./networkMessages";
-import {GHOST_RECEIVE_PRIORITY} from "./networkPriorities";
 import {NetworkStats} from "./networkStats";
 import {wireToReplicatedSlots} from "./replicatedFieldCodec";
 import type {ReplicationLayout} from "./replicationLayout";
 import {SnapshotReader} from "./snapshotCodec";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {InputSystem} from "../input/inputSystem";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import type {SystemCtor} from "../core/system";
 
 const DISABLED = false;
 const NO_STATE = 0;
@@ -49,8 +52,12 @@ export class GhostReceiveSystem extends System {
         return RootSystemGroup;
     }
 
-    public override priority(): number {
-        return GHOST_RECEIVE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
     }
 
     protected override onCreate(): void {

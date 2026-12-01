@@ -6,7 +6,7 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {RootSystemGroup} from "./rootSystemGroup";
+import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Resource} from "./resource";
 import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
@@ -31,7 +31,6 @@ const DEFAULT_MAX_CATCH_UP_TICKS = 5;
 const DELTA_DECIMALS = 2;
 const NO_WORK_MS = 0;
 const NOT_REPEATED = false;
-const LATE_PRESENTATION_PRIORITY = 1000;
 const CPU_RENDERER: RendererKind = "cpu";
 const GPU_RENDERER: RendererKind = "gpu";
 const NO_RENDERER = undefined;
@@ -119,12 +118,8 @@ function plainGroup(priority: number, parent: () => GroupCtor): GroupCtor {
 }
 
 class FramePresentation extends PresentationSystemGroup {
-    override systemGroup() {
-        return RootSystemGroup;
-    }
-
-    override priority(): number {
-        return LATE_PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
     }
 }
 

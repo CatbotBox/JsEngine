@@ -36,7 +36,6 @@ import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 import {UiCellImages} from "./uiCellImages";
 
-const PRIORITY_AFTER_HUD_TEXT = 101;
 const UI_DEPTH = -Infinity;
 const CELLS_PER_UI_UNIT = 1;
 const SPACE_CODE_POINT = 0x20;
@@ -86,10 +85,6 @@ export class UiCellPassSystem extends System {
 
     override systemGroup() {
         return CellRenderSystemGroup;
-    }
-
-    override priority(): number {
-        return PRIORITY_AFTER_HUD_TEXT;
     }
 
     protected onCreate() {

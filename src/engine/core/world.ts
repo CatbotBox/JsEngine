@@ -5,6 +5,7 @@ import {Entity} from "./entity";
 import {SystemGroup} from "./systemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {SimulationSystemGroup} from "./simulationSystemGroup";
+import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {Time} from "./time";
 import {PresentationBarriers} from "./presentationBarriers";
 import {ActiveRenderers} from "./activeRenderers";
@@ -69,6 +70,10 @@ export class World extends WorldSource {
 
     get simulationSystemGroup(): SystemGroup | undefined {
         return this._simulationSystemGroup;
+    }
+
+    public defaultSystemGroupFor(system: System): SystemGroup | undefined {
+        return system instanceof PresentationSystemGroup ? this._rootSystemGroup : this._simulationSystemGroup;
     }
 
     private _frames: FrameRunner | undefined;

@@ -21,8 +21,10 @@ import type {SplitHandlePlace} from "./uiSplitHandles";
 import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLengths";
 import {UiSplitState} from "./uiSplitState";
 import {DEFAULT_SPLITTER_THICKNESS, splitThemeOf} from "./uiSplitTheme";
-import {UI_SPLIT_LAYOUT_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
+import type {SystemCtor} from "../core/system";
 
 const MAX_FIT_PASSES = 8;
 const FILL_WEIGHT = 1;
@@ -70,8 +72,12 @@ export class UiSplitLayoutSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SPLIT_LAYOUT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPopupPlacementSystem, UiDrawListSystem];
     }
 
     protected onCreate() {

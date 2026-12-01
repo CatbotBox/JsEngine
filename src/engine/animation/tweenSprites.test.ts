@@ -10,7 +10,6 @@ import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {TweenEnd} from "./tweenEnd";
 import {lerpOpacity} from "./tweenOpacity";
-import {SPRITE_TWEEN_PRIORITY, TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpPackedRgb} from "./tweenRgb";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
 import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
@@ -162,12 +161,12 @@ describe("sprite tween systems", () => {
     });
 
     test("sprite tweens run after game logic, so a running tween owns the sprite's value", () => {
-        expect(SPRITE_TWEEN_PRIORITY).toBeGreaterThan(GAME_LOGIC_PRIORITY);
-        expect(SPRITE_TWEEN_PRIORITY).toBeGreaterThan(TWEEN_PRIORITY);
         const world = newWorld();
         createSystems(world, [GameTintSystem]);
-        expect(world.getOrCreateSystem(TweenSpriteTintSystem).priority()).toBe(SPRITE_TWEEN_PRIORITY);
-        expect(world.getOrCreateSystem(TweenSpriteOpacitySystem).priority()).toBe(SPRITE_TWEEN_PRIORITY);
+        const root = world.rootSystemGroup!.systems;
+        const simulation = root.indexOf(world.simulationSystemGroup!);
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteTintSystem))).toBeGreaterThan(simulation);
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteOpacitySystem))).toBeGreaterThan(simulation);
         const entity = spriteEntity(world, BLACK);
         TweenSpriteTint.start(world.entityManager, entity, WHITE, DURATION_MS, {from: BLACK});
         world.step(HALF_MS);

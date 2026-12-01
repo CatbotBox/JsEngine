@@ -11,9 +11,11 @@ import {UiOffset} from "../ui/uiOffset";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import type {ReadonlyTweenCurve} from "./tweenCurve";
-import {UI_TWEEN_PRIORITY} from "./tweenPriority";
 import {TweenUiOffset} from "./tweenUiOffset";
 import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
 const X = 0;
@@ -38,8 +40,12 @@ export class TweenUiOffsetSystem extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TWEEN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected onCreate(): void {

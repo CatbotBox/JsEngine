@@ -5,9 +5,11 @@ import {UiContentDrawers} from "./uiContentDrawers";
 import {UiEvents} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
-import {UI_TOGGLE_PRIORITY} from "./uiSystemPriorities";
 import {UiToggle} from "./uiToggle";
 import {UiToggleDrawer} from "./uiToggleDrawer";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export class UiToggleSystem extends System {
     private readonly _toggles = this.createEntityQuery([UiToggle]);
@@ -17,8 +19,12 @@ export class UiToggleSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TOGGLE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiKeyboardSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

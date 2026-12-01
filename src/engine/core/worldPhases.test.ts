@@ -2,17 +2,17 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "./world";
 import {System} from "./system";
+import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Component} from "./component";
 
 const TICK_DELTA_MS = 10;
 const FRAME_DELTA_MS = 4;
 const HALF_TICK = 0.5;
-const LATE_PRESENTATION_PRIORITY = 1000;
-const AFTER_PRESENTATION_PRIORITY = 2000;
 
 class PhaseLog {
     public readonly entries: string[] = [];
@@ -36,12 +36,8 @@ class SimulationProbe extends System {
 }
 
 class ProbePresentationGroup extends PresentationSystemGroup {
-    override systemGroup() {
-        return RootSystemGroup;
-    }
-
-    override priority(): number {
-        return LATE_PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
     }
 }
 
@@ -50,8 +46,12 @@ class AfterPresentationProbe extends System {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ProbePresentationGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [EntityCommandBufferSystem];
     }
 
     public onUpdate(): void {

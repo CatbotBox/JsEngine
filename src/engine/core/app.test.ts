@@ -11,7 +11,7 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {RootSystemGroup} from "./rootSystemGroup";
+import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Resource} from "./resource";
 import {Component} from "./component";
 
@@ -20,7 +20,6 @@ const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const CATCH_UP_TICKS = 3;
 const LATE_PRIORITY = 10;
-const PRESENTATION_PRIORITY = 1000;
 const AFTER_SAVE_PRIORITY = 1;
 
 class Journal extends Resource {
@@ -64,12 +63,8 @@ class FailingGameplay extends System {
 }
 
 class Screen extends PresentationSystemGroup {
-    override systemGroup() {
-        return RootSystemGroup;
-    }
-
-    override priority(): number {
-        return PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationSystemGroup];
     }
 }
 
@@ -325,7 +320,7 @@ describe("App quit", () => {
         quitGroup.enabled = false;
         quitGroup.enabled = true;
         world.step();
-        expect(world.simulationSystemGroup!.systems.includes(quitGroup)).toBe(true);
+        expect(world.rootSystemGroup!.systems.includes(quitGroup)).toBe(true);
         expect(entries).toEqual([]);
 
         world.requestQuit();

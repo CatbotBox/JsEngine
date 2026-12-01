@@ -1,14 +1,14 @@
 import {SystemGroup} from "./systemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
-
-const SIMULATION_SYSTEM_GROUP_PRIORITY = 0;
+import {InputSystem} from "../input/inputSystem";
+import type {System, SystemCtor} from "./system";
 
 export class SimulationSystemGroup extends SystemGroup {
     protected override systemGroup() {
         return RootSystemGroup;
     }
 
-    override priority(): number {
-        return SIMULATION_SYSTEM_GROUP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
     }
 }

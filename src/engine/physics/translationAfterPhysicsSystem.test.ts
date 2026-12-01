@@ -7,12 +7,15 @@ import {DebugWorld, updateOrderLabel} from "../core/debugWorld";
 import type {Entity} from "../core/entity";
 import {getOwner} from "../core/ownership";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {TransformInterpolationBlendSystem} from "../rendering/transformInterpolationBlendSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import {TransformInterpolationRestoreSystem} from "../rendering/transformInterpolationRestoreSystem";
 import {InterpolatedTransform} from "../translation/interpolatedTransform";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -26,7 +29,6 @@ import {BoxCollider} from "./boxCollider";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -96,6 +98,14 @@ class PresentedProbe extends System {
         return RenderingSystemGroup;
     }
 
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
+    }
+
     onUpdate(): void {
         this.probed.stream({read: {localToWorld: LocalToWorld}}).consume(row => {
             this.presentedPositions.push(Vec.toArray(row.localToWorld.position));
@@ -163,7 +173,6 @@ describe("TranslationAfterPhysicsSystem", () => {
         const order = world.rootSystemGroup!.systems.map(system => system.constructor);
         const physicsAt = order.indexOf(PhysicsSystemGroup);
         const afterPhysics = world.tryGetSystem(AfterPhysicsSystemGroup)!;
-        expect(AFTER_PHYSICS_SYSTEM_GROUP_PRIORITY).toBeGreaterThan(PHYSICS_SYSTEM_GROUP_PRIORITY);
         expect(physicsAt).not.toBe(NOT_FOUND);
         expect(order[physicsAt + 1]).toBe(AfterPhysicsSystemGroup);
         expect(afterPhysics.systems.includes(world.tryGetSystem(TranslationAfterPhysicsSystem)!)).toBe(true);
