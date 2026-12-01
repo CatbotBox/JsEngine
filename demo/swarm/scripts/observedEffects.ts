@@ -1,11 +1,10 @@
-import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NetworkId, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {Enemy, Ship, UNSEEN_COUNT} from "./components";
+import {Enemy, HIDDEN_OPACITY, Ship, UNSEEN_COUNT} from "./components";
 import {OBSERVED_EFFECTS_PRIORITY} from "./frameOrder";
-import {commandBufferOf, HIDDEN_OPACITY} from "./simulation";
 import {SwarmConfig} from "./config";
 import {spawnExplosionAt, spawnShockwave, spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";

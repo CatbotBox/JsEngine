@@ -14,7 +14,6 @@ import {WorldSource} from "./worldSource";
 import {ResourceManager} from "./resourceManager";
 import type {Platform} from "../platform/platform";
 import {ChangeStampCounter} from "./changeStampCounter";
-import {EntityQuery} from "./entityQuery";
 import {FrameLoopSettings, LoopTimingResolver} from "./frameLoopSettings";
 import type {LoopTiming} from "./frameLoopSettings";
 import {FrameRunner} from "./frameRunner";
@@ -66,7 +65,6 @@ export class World extends WorldSource {
     }
 
     private _frames: FrameRunner | undefined;
-    private readonly _frameLoopSettingsQuery = new EntityQuery(this, [FrameLoopSettings]);
     private readonly _defaultFrameLoopSettings = new FrameLoopSettings();
     private readonly _loopTimingResolver = new LoopTimingResolver();
 
@@ -156,7 +154,7 @@ export class World extends WorldSource {
     }
 
     public get loopTiming(): LoopTiming {
-        const settings = this._frameLoopSettingsQuery.tryGetSingleton({settings: FrameLoopSettings})?.settings ?? this._defaultFrameLoopSettings;
+        const settings = this._resources.tryGet(FrameLoopSettings) ?? this._defaultFrameLoopSettings;
         return this._loopTimingResolver.resolve(settings, this.renderers.frameRenderer, this.platform.frameScheduler?.cappedPacing);
     }
 

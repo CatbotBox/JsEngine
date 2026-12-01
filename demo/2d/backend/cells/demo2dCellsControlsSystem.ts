@@ -1,8 +1,7 @@
-import {System} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {SpriteCellPassSettings} from "@jsengine/backends/cells/2d";
-import {INCLUDING_DISABLED} from "../../scripts/worldAccess";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
