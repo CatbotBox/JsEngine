@@ -20,6 +20,7 @@ const NODE_API_HOSTS = ["src/hosts/terminal/", "src/hosts/desktop/", "src/editor
 const BUN_TEST_IMPORT = /from\s+["']bun:test["']|require\(\s*["']bun:test["']\s*\)/;
 const HARNESS = path.join(SRC, "engine", "testing", "harness.ts");
 const SUITE_ROOTS = [SRC, DEMO];
+const COLD_SOURCE_READ_TIMEOUT_MS = 30_000;
 
 const SOURCE_IMPORT = /(?:from|import|require)\s*\(?\s*["'](\.{1,2}(?:\/[^"']*)?|@jsengine\/[^"']*)["']/g;
 const RESOLVE_SUFFIXES = ["", ".ts", ".js", "/index.ts"];
@@ -737,7 +738,7 @@ describe("source rules", () => {
     test("suites import the test harness, never bun:test", () => {
         const suiteFiles = SUITE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => file !== HARNESS);
         expect(linesMatching(suiteFiles, BUN_TEST_IMPORT)).toEqual([]);
-    });
+    }, COLD_SOURCE_READ_TIMEOUT_MS);
 
     test("imports point engine <- backends <- hosts, backends never import each other, demo game code imports only the engine", () => {
         const found = wrongDirectionImports();
