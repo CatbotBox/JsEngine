@@ -37,6 +37,7 @@ import type {
 } from "../../engine/scene";
 import {EDITOR_MESSAGE_TYPE, isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocol";
 import type {
+    AddResourceRequest,
     EditorComponentValues,
     EditorEvent,
     EditorMode,
@@ -44,6 +45,7 @@ import type {
     EditorRequest,
     EditorRequestMessage,
     EditorFailureMessage,
+    EditorResourceDetails,
     EditorResponseMessage,
     EditorResult,
     EditorSceneRef,
@@ -67,6 +69,7 @@ import type {
     SetResourceFieldRequest,
     TweenPreviewState,
     UnloadSceneResult,
+    UnlistedResources,
 } from "../editorProtocol";
 import {editorNetworkStatsOf} from "./editorNetworkServer";
 import type {EditorNetworkServerHost} from "./editorNetworkServer";
@@ -100,14 +103,18 @@ import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} f
 import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS, TweenPreview} from "./tweenPreview";
 import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
 import {
+    addResource,
     assignResourceField,
+    dataAssetPathOfResource,
     defaultResourceFields,
     describeAssetTypes,
     listSettings,
+    removeResource,
+    resourceAssetReferences,
     resourceDetails,
-    resourceFieldAssetReferences,
     withoutDataAssetResources,
 } from "./settingsInspection";
+import {EditorSceneResources} from "./editorSceneResources";
 
 export interface EditorServiceScope {
     postMessage(message: EditorWorldMessage): void;
@@ -143,6 +150,7 @@ const PREVIEWING: TweenPreviewState = {previewing: true};
 const NOT_PREVIEWING: TweenPreviewState = {previewing: false};
 const NOT_LISTENING = false;
 const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
+const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -184,6 +192,7 @@ export class EditorWorldService {
     private readonly tickCounter: GameplayTickCounterSystem;
     private readonly scenes: SceneManager;
     private readonly membership: SceneMembership;
+    private readonly sceneResources: EditorSceneResources;
     private readonly editedScenes = new Set<number>();
     private readonly assets: SceneAssetLoader;
     private readonly views: EditorViews;
@@ -204,6 +213,7 @@ export class EditorWorldService {
         this.tickCounter = world.getOrCreateSystem(GameplayTickCounterSystem);
         this.scenes = options.scenes ?? editorSceneManager(world, registry, options.preloadAssets);
         this.membership = new SceneMembership(world, this.scenes);
+        this.sceneResources = new EditorSceneResources(world, registry);
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
@@ -492,6 +502,10 @@ export class EditorWorldService {
                 return resourceDetails(world, registry, request.typeName);
             case "setResourceField":
                 return this.setResourceField(request);
+            case "addResource":
+                return this.addResource(request);
+            case "removeResource":
+                return this.removeResource(request.typeName);
             case "reloadDataAsset":
                 return this.reloadDataAsset(request.path);
             case "reloadPrefab":
@@ -603,11 +617,40 @@ export class EditorWorldService {
     }
 
     private async setResourceField(request: SetResourceFieldRequest): Promise<SetFieldResult> {
-        if (this._mode === "edit") {
-            throw new Error(`${request.typeName} is read-only while editing: resources are live game state, so edit them while the game plays or is paused`);
+        if (this.recordsSceneEdits()) this.requireNotFromDataAsset(request.typeName);
+        await this.preloadForEdit(resourceAssetReferences(this.registry, request.typeName, {[request.key]: request.value}));
+        const value = assignResourceField(this.world, this.registry, this.assets, request);
+        this.resourceEdited(request.typeName);
+        return {value};
+    }
+
+    private requireNotFromDataAsset(typeName: string): void {
+        const dataAssetPath = dataAssetPathOfResource(this.world, this.registry, typeName);
+        if (dataAssetPath !== undefined) {
+            throw new Error(`${typeName} is loaded from the data asset ${dataAssetPath}; while editing, change it in that file, which the scene does not save`);
         }
-        await this.preloadForEdit(resourceFieldAssetReferences(this.registry, request));
-        return {value: assignResourceField(this.world, this.registry, this.assets, request)};
+    }
+
+    private async addResource(request: AddResourceRequest): Promise<EditorResourceDetails> {
+        this.requireEditing(`add a ${request.typeName} resource`);
+        const fields = request.fields ?? NO_VALUES;
+        await this.preloadForEdit(resourceAssetReferences(this.registry, request.typeName, fields));
+        const added = addResource(this.world, this.registry, this.assets, request.typeName, fields);
+        this.resourceEdited(request.typeName);
+        return added;
+    }
+
+    private removeResource(typeName: string): EditorResourceDetails {
+        this.requireEditing(`remove the ${typeName} resource`);
+        const removed = removeResource(this.world, this.registry, typeName);
+        this.resourceEdited(typeName);
+        return removed;
+    }
+
+    private resourceEdited(typeName: string): void {
+        if (!this.recordsSceneEdits()) return;
+        this.sceneResources.hold(typeName);
+        this.markScenesEdited([this.membership.activeSceneId()]);
     }
 
     private async instantiateEntities(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
@@ -727,6 +770,8 @@ export class EditorWorldService {
                 persistentEntities: OPENED_SCENE_PERSISTENT_ENTITIES,
                 path: request.path,
             });
+            this.sceneResources.holdListed(document);
+            this.sceneResources.resetUnlistedForOpenedScene(document);
             this.editedScenes.clear();
             this.clearWorldStop();
             return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
@@ -737,6 +782,7 @@ export class EditorWorldService {
         this.requireEditing("add a scene");
         this.membership.adoptUntaggedRoots();
         const loaded = this.scenes.loadDocument(document, {mode: ADDED_SCENE_MODE, path});
+        this.sceneResources.holdListed(document);
         return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
     }
 
@@ -747,6 +793,7 @@ export class EditorWorldService {
         if (editDocument !== undefined) await this.preloadDocument(editDocument);
         return this.changeMode(() => {
             const loaded = this.replaceWorldWith(document);
+            if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
             if (request.mode === "play") this.play();
             else if (request.mode === "paused") this.pause();
             if (request.mode !== "edit" && editDocument !== undefined) {
