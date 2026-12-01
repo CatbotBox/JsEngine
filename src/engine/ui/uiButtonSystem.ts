@@ -2,19 +2,19 @@ import {System, Unchanged} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiBox} from "./uiBox";
 import {UiButton} from "./uiButton";
-import {copyButtonStyle, sameButtonStyle, UI_BUTTON_BOX_COLOR_KEYS, UiButtonStyle} from "./uiButtonStyle";
+import {buttonThemeOf, UI_BUTTON_BOX_COLOR_KEYS, UiButtonThemeWatch} from "./uiButtonTheme";
+import type {UiButtonTheme} from "./uiButtonTheme";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {disabledLookColor, resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
 import {UI_BUTTON_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiText, UiLayout];
 const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
-function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonStyle>, disabled: boolean, box: UiBox, text: UiText, layout: UiLayout): boolean {
+function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonTheme>, disabled: boolean, box: UiBox, text: UiText, layout: UiLayout): boolean {
     let changed = false;
     for (const key of UI_BUTTON_BOX_COLOR_KEYS) {
         const color = resolvedColor(button[key], theme[key]);
@@ -49,8 +49,7 @@ function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonSt
 
 export class UiButtonSystem extends System {
     private readonly _buttons = this.createEntityQuery([UiButton, UiBox, UiText, UiLayout]);
-    private readonly _appliedTheme = new UiButtonStyle();
-    private _appliedThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiButtonThemeWatch();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -65,17 +64,13 @@ export class UiButtonSystem extends System {
     }
 
     onUpdate() {
-        const theme = this.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
-        const themeChanged = theme !== this._appliedThemeSource || !sameButtonStyle(theme.button, this._appliedTheme);
-        if (themeChanged) {
-            this._appliedThemeSource = theme;
-            copyButtonStyle(this._appliedTheme, theme.button);
-        }
-        const style = theme.button;
+        const theme = buttonThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(theme);
+        if (themeChanged) this._themeWatch.record(theme);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};
         this._buttons.stream({read: {button: UiButton}, optional: OPTIONAL_COMPONENTS, write: {box: UiBox, text: UiText, layout: UiLayout}}, filter)
-            .consume(({button, interactable, box, text, layout}) => applyButtonStyle(button, style, interactable?.disabled === true, box, text, layout) ? undefined : Unchanged);
+            .consume(({button, interactable, box, text, layout}) => applyButtonStyle(button, theme, interactable?.disabled === true, box, text, layout) ? undefined : Unchanged);
     }
 }

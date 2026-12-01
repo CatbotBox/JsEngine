@@ -21,7 +21,7 @@ const SCENE_FILE = "scenes/main.scene.json";
 const PREFAB_FILE = "prefabs/label.prefab.json";
 const DATA_ASSET_FILE = "assets/random.asset.json";
 const INPUT_MAP_FILE = "assets/input.asset.json";
-const THEME_ASSET_FILE = "assets/uiTheme.asset.json";
+const THEME_ASSET_FILE = "assets/uiButtonTheme.asset.json";
 const CODE_FILE = "game.ts";
 const KEY_ACTION = {name: "quit", keys: ["Escape"], chords: [], buttons: []};
 const HALF_DEFLECTION = 0.5;
@@ -370,10 +370,10 @@ export function openMenu(world: World, owner: Entity): Entity {
         expect(itemsOnly.includes("UI_MENU_SYSTEMS")).toBe(false);
     });
 
-    test("UiTheme is reachable only when the project's data names it, not when code uses it", () => {
-        const code = `import {UiTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiTheme();\n`;
-        expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_THEME_SCHEMA_ENTRY")).toBe(false);
-        const bound = generate({}, {name: "Reach", resources: [{type: "UiTheme", path: THEME_ASSET_FILE}]});
-        expect(listed(sourceOf(bound.schemas, GENERATED_SCHEMAS_FILE), "UI_THEME_SCHEMA_ENTRY")).toBe(true);
+    test("a widget theme is reachable only when the project's data names it, not when code uses it", () => {
+        const code = `import {UiButtonTheme} from "@jsengine/engine/ui";\nexport const THEME = new UiButtonTheme();\n`;
+        expect(sourceOf(generate({[CODE_FILE]: code}).schemas, GENERATED_SCHEMAS_FILE).includes("UI_BUTTON_THEME_SCHEMA_ENTRY")).toBe(false);
+        const bound = generate({}, {name: "Reach", resources: [{type: "UiButtonTheme", path: THEME_ASSET_FILE}]});
+        expect(listed(sourceOf(bound.schemas, GENERATED_SCHEMAS_FILE), "UI_BUTTON_THEME_SCHEMA_ENTRY")).toBe(true);
     });
 });
