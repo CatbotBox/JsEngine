@@ -12,7 +12,6 @@ import {ActionInput} from "./actionInput";
 import {GhostOwner} from "./ghostOwner";
 import {InputCommandReader} from "./inputCommandCodec";
 import type {InputCommandLayout} from "./inputCommandLayout";
-import {writeStagedActionInput, writeStagedComponentInput} from "./inputCommandStage";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 import {NetworkCloseReason} from "./networkCloseReason";
@@ -22,6 +21,7 @@ import {INPUT_COMMAND_APPLY_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
 import type {NetworkServerConnection} from "./networkServer";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
+import {writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 
 interface OwnedActionInputRow {
     readonly owner: DeepReadonly<GhostOwner>;

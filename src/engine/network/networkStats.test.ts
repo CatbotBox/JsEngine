@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
-import {ByteRateWindow, formatNetworkStats, NETWORK_STATS_WINDOW_MS, NetworkStats} from "./networkStats";
+import {ByteRateWindow, NETWORK_STATS_WINDOW_MS} from "./byteRateWindow";
+import {formatNetworkStats, NetworkStats} from "./networkStats";
 
 const TICK_MS = 50;
 const BYTES_PER_TICK = 100;

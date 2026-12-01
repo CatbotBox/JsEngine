@@ -10,9 +10,10 @@ import {ACTION_HELD, ACTION_VALUE_STEPS, ActionInput, actionInputHeld, actionInp
 import {InputCommandReader, InputCommandWriter} from "./inputCommandCodec";
 import {inputCommandLayoutOf} from "./inputCommandLayout";
 import type {InputCommandLayout} from "./inputCommandLayout";
-import {InputCommandStage, writeStagedActionInput, writeStagedComponentInput} from "./inputCommandStage";
+import {InputCommandStage} from "./inputCommandStage";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import {MalformedNetworkMessageError} from "./networkMessages";
+import {writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 
 const STEER_STEP = 0.25;
 const TICK = 300;

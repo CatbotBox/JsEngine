@@ -7,9 +7,10 @@ import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
+import {fnv1a32} from "./fnv1a32";
 import {isInputCommandSchema} from "./inputCommand";
 import {FIRST_COMPONENT_COMMAND_INDEX, InputCommandLayout, InputCommandLayoutCache, inputCommandLayoutOf} from "./inputCommandLayout";
-import {fnv1a32, replicationLayoutOf} from "./replicationLayout";
+import {replicationLayoutOf} from "./replicationLayout";
 
 const STEER_STEP = 0.25;
 const ACTIONS = {up: {keys: [Key.W]}, fire: {keys: [Key.Space]}};
