@@ -1,28 +1,31 @@
-import {System} from "@jsengine/engine/core";
+import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
 import {PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {asFloat32Array} from "@jsengine/engine/math";
-import {projectInputActionsOf} from "../generated/inputActions";
-import type {ProjectInputActions} from "../generated/inputActions";
-import {Bullet, Enemy, Ship, Spark} from "./components";
+import {ticksPerSnapshotOf} from "@jsengine/engine/network";
+import {Bullet, Enemy, Ship, ShipCommand, Spark} from "./components";
 import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab} from "./simulation";
+import {commandBufferOf, HIDDEN_OPACITY, randomOf, requirePrefab, simulationStepMs} from "./simulation";
 import {MS_PER_SECOND, SwarmConfig} from "./config";
 import type {SparkConfig} from "./config";
+import {isServerHost, presentsEffects} from "./session";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 
 const FULL_TURN_RAD = 2 * Math.PI;
 const DEFEATED_HIT_POINTS = 0;
 const SHIP_PLANE_Z = 0;
+const EXPIRY_MARGIN_TICKS = 1;
+const NEXT_COUNT = 1;
+const BOMB_ROWS = {write: {ship: Ship, command: ShipCommand}};
+const CONTACT_ROWS = {read: {collider: SphereCollider}, write: {ship: Ship}};
 
-function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkConfig, x: number, y: number, count: number, reachUnits: number): void {
+export function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkConfig, x: number, y: number, count: number, reachUnits: number): void {
     const random = randomOf(world), spawner = world.resources.get(PrefabSpawner);
     const prefab = requirePrefab(sparks.prefab, "sparks.prefab");
     const tints = sparks.tints;
@@ -44,8 +47,15 @@ function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkCon
     }
 }
 
-function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
+export function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
     const prefab = requirePrefab(world.resources.get(SwarmConfig).bomb.shockwave, "bomb.shockwave");
+    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
+}
+
+export function spawnExplosionAt(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
+    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "explosion.prefab");
     const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
     position.x = x;
     position.y = y;
@@ -64,10 +74,14 @@ function spawnExplosionAtEntity(buffer: EntityCommandBuffer, world: World, entit
     const localToWorld = world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld);
     if (localToWorld === undefined) return;
     const matrix = asFloat32Array(localToWorld.matrix);
-    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "explosion.prefab");
-    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
-    position.x = matrix[MAT4_TRANSLATION_X];
-    position.y = matrix[MAT4_TRANSLATION_Y];
+    spawnExplosionAt(buffer, world, matrix[MAT4_TRANSLATION_X], matrix[MAT4_TRANSLATION_Y]);
+}
+
+function expireAfterNextSnapshot(buffer: EntityCommandBuffer, world: World, entity: Entity): void {
+    const lifetime = new Lifetime();
+    lifetime.durationMs = (ticksPerSnapshotOf(world) + EXPIRY_MARGIN_TICKS) * simulationStepMs(world);
+    lifetime.remainingMs = lifetime.durationMs;
+    buffer.addComponent(entity, lifetime);
 }
 
 // Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
@@ -75,6 +89,10 @@ function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, 
     enemy.hitPoints = DEFEATED_HIT_POINTS;
     const sprite = spriteOf(world, entity);
     if (sprite !== undefined) sprite.opacity = HIDDEN_OPACITY;
+    if (isServerHost(world)) {
+        expireAfterNextSnapshot(buffer, world, entity);
+        return;
+    }
     spawnExplosionAtEntity(buffer, world, entity);
     buffer.destroyEntity(entity);
 }
@@ -106,6 +124,10 @@ export class BulletHitSystem extends System {
     private _bullets = this.createEntityQuery([Bullet, SphereCollider, LocalToWorld]);
     private _hitsThisFrame = 0;
 
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
+
     override priority(): number {
         return BULLET_HIT_PRIORITY;
     }
@@ -134,7 +156,7 @@ export class BulletHitSystem extends System {
                 if (bullet.remainingDamage <= 0) buffer.destroyEntity(entities[i]);
             }
         });
-        playHitSounds(this.world, this._hitsThisFrame);
+        if (presentsEffects(this.world)) playHitSounds(this.world, this._hitsThisFrame);
     }
 
     private damageTouching(state: SwarmState, buffer: EntityCommandBuffer, physics: PhysicsWorld, bullet: Bullet, touching: number): void {
@@ -159,7 +181,14 @@ export class BulletHitSystem extends System {
 }
 
 export class BombSystem extends System {
-    private _actions!: ProjectInputActions;
+    private _ships = this.createEntityQuery([Ship, ShipCommand]);
+    private _state!: SwarmState;
+    private _buffer!: EntityCommandBuffer;
+    private _physics!: PhysicsWorld;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
 
     override priority(): number {
         return BOMB_PRIORITY;
@@ -169,35 +198,52 @@ export class BombSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this.requireResourceForUpdate(PhysicsWorld);
-        this._actions = projectInputActionsOf(this.world);
+        this.requireAnyForUpdate(this._ships);
     }
 
     onUpdate(): void {
-        const state = this.world.resources.get(SwarmState);
-        if (state.phase !== SwarmPhase.Playing || state.bombs <= 0) return;
-        if (!this.world.resources.get(Input).actionPressed(this._actions.bomb)) return;
+        this._state = this.world.resources.get(SwarmState);
+        this._physics = this.world.resources.get(PhysicsWorld);
+        this._buffer = commandBufferOf(this.world);
+        this._ships.stream(BOMB_ROWS).consume(({ship, command}) => {
+            if (command.bombPresses === command.appliedBombPresses) return Unchanged;
+            command.appliedBombPresses = command.bombPresses;
+            if (this._state.phase === SwarmPhase.Playing && this._state.bombs > 0) this.detonate(ship);
+            return undefined;
+        });
+    }
+
+    private detonate(ship: Ship): void {
+        const state = this._state, world = this.world, buffer = this._buffer, physics = this._physics;
         state.bombs--;
-        playBombSound(this.world);
-        rumbleOnBomb(this.world);
-        const config = this.world.resources.get(SwarmConfig);
-        const radius = config.bomb.radiusUnits;
-        const physics = this.world.resources.get(PhysicsWorld);
-        const buffer = commandBufferOf(this.world);
-        const touching = physics.overlapSphere(state.shipX, state.shipY, SHIP_PLANE_Z, radius);
+        ship.bombsDropped += NEXT_COUNT;
+        const effects = presentsEffects(world);
+        if (effects) {
+            playBombSound(world);
+            rumbleOnBomb(world);
+        }
+        const radius = world.resources.get(SwarmConfig).bomb.radiusUnits;
+        const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
         for (let k = 0; k < touching; k++) {
             const entity = physics.entityOf(hits[k]);
-            const enemy = liveEnemyOf(this.world, entity);
+            const enemy = liveEnemyOf(world, entity);
             if (enemy === undefined) continue;
             scoreEnemy(state, enemy);
-            removeEnemy(buffer, this.world, entity, enemy);
+            removeEnemy(buffer, world, entity, enemy);
         }
-        spawnShockwave(buffer, this.world, state.shipX, state.shipY);
+        if (effects) spawnShockwave(buffer, world, ship.xUnits, ship.yUnits);
     }
 }
 
 export class ShipContactSystem extends System {
-    private _ship = this.createEntityQuery([Ship, SphereCollider]);
+    private _ships = this.createEntityQuery([Ship, SphereCollider]);
+    private _state!: SwarmState;
+    private _physics!: PhysicsWorld;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
 
     override priority(): number {
         return SHIP_CONTACT_PRIORITY;
@@ -207,38 +253,48 @@ export class ShipContactSystem extends System {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
         this.requireResourceForUpdate(PhysicsWorld);
-        this.requireAnyForUpdate(this._ship);
+        this.requireAnyForUpdate(this._ships);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
-        if (state.phase !== SwarmPhase.Playing || state.invulnerableRemainingMs > 0) return;
-        const ship = this._ship.tryGetSingleton({collider: SphereCollider});
-        if (ship === undefined) return;
-        const physics = this.world.resources.get(PhysicsWorld);
-        const touching = physics.overlapSphere(state.shipX, state.shipY, SHIP_PLANE_Z, ship.collider.radiusUnits);
+        if (state.phase !== SwarmPhase.Playing) return;
+        this._state = state;
+        this._physics = this.world.resources.get(PhysicsWorld);
+        this._ships.stream(CONTACT_ROWS).consume(({collider, ship}) => {
+            if (this._state.phase !== SwarmPhase.Playing || ship.invulnerableRemainingMs > 0) return Unchanged;
+            return this.touchesEnemy(ship, collider.radiusUnits) ? undefined : Unchanged;
+        });
+    }
+
+    private touchesEnemy(ship: Ship, radiusUnits: number): boolean {
+        const physics = this._physics;
+        const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radiusUnits);
         const hits = physics.hits;
         for (let k = 0; k < touching; k++) {
             const entity = physics.entityOf(hits[k]);
             const enemy = liveEnemyOf(this.world, entity);
             if (enemy === undefined) continue;
-            this.loseLife(state, this.world.resources.get(SwarmConfig), entity, enemy);
-            return;
+            this.loseLife(this._state, this.world.resources.get(SwarmConfig), entity, enemy, ship);
+            return true;
         }
+        return false;
     }
 
-    private loseLife(state: SwarmState, config: SwarmConfig, entity: Entity, enemy: Enemy): void {
-        const buffer = commandBufferOf(this.world), sparks = config.sparks;
-        removeEnemy(buffer, this.world, entity, enemy);
+    private loseLife(state: SwarmState, config: SwarmConfig, entity: Entity, enemy: Enemy, ship: Ship): void {
+        const world = this.world, buffer = commandBufferOf(world), sparks = config.sparks, effects = presentsEffects(world);
+        removeEnemy(buffer, world, entity, enemy);
         state.lives--;
-        rumbleOnShipHit(this.world);
+        ship.hitsTaken += NEXT_COUNT;
+        if (effects) rumbleOnShipHit(world);
         if (state.lives > 0) {
-            state.invulnerableRemainingMs = config.ship.invulnerabilityMs;
-            spawnSparks(buffer, this.world, sparks, state.shipX, state.shipY, sparks.lifeLostCount, sparks.lifeLostReachUnits);
+            ship.invulnerableRemainingMs = config.ship.invulnerabilityMs;
+            if (effects) spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.lifeLostCount, sparks.lifeLostReachUnits);
             return;
         }
         state.phase = SwarmPhase.GameOver;
-        playGameOverSound(this.world);
-        spawnSparks(buffer, this.world, sparks, state.shipX, state.shipY, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
+        if (!effects) return;
+        playGameOverSound(world);
+        spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
     }
 }

@@ -117,7 +117,7 @@ describe("reachable engine and backend schemas", () => {
     });
 
     test("a type the project's data names that no schema provides is a warning naming the file", () => {
-        expect(generate({[SCENE_FILE]: sceneNaming("Ghost")}).schemas.warnings).toEqual([`${SCENE_FILE} names "Ghost", ${UNKNOWN_DATA_TYPE_WARNING}`]);
+        expect(generate({[SCENE_FILE]: sceneNaming("Phantom")}).schemas.warnings).toEqual([`${SCENE_FILE} names "Phantom", ${UNKNOWN_DATA_TYPE_WARNING}`]);
     });
 });
 

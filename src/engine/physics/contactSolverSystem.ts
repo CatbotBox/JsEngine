@@ -6,6 +6,7 @@ import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {AngularVelocity} from "../motion/angularVelocity";
+import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionStep} from "../motion/motionStep";
 import {Velocity} from "../motion/velocity";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -28,10 +29,10 @@ const NO_STEP_SECONDS = 0;
 const NO_TICK = -1;
 const FLAT_Z = 0;
 const ENTITIES_ONLY = {};
-const BODY_STREAM = {read: {body: PhysicsBody}, optional: {velocity: Velocity, angular: AngularVelocity, localToWorld: LocalToWorld, sleeping: Sleeping}};
+const BODY_STREAM = {read: {body: PhysicsBody}, optional: {velocity: Velocity, angular: AngularVelocity, localToWorld: LocalToWorld, sleeping: Sleeping, movedOutside: MovedOutsidePhysics}};
 const VELOCITY_STREAM = {read: {body: PhysicsBody}, write: {velocity: Velocity}, optional: {angular: AngularVelocity, sleeping: Sleeping}};
 
-type BodySpan = ColumnSpan<"body" | "velocity" | "angular" | "localToWorld" | "sleeping">;
+type BodySpan = ColumnSpan<"body" | "velocity" | "angular" | "localToWorld" | "sleeping" | "movedOutside">;
 type MovingSpan = ColumnSpan<"body" | "velocity" | "angular" | "sleeping">;
 type TriggerSpan = ColumnSpan<never>;
 
@@ -84,7 +85,7 @@ export class ContactSolverSystem extends System {
     private readonly readBodies = (span: BodySpan): void => {
         const snapshot = this.snapshotOrUndefined!, slots = snapshot.slots, ignoreZ = snapshot.ignoreZ, table = this.solver.bodies;
         const bodies = span.stores.body!, velocities = span.stores.velocity, angulars = span.stores.angular, matrices = span.cols.localToWorld;
-        const entities = span.entities, tagged = span.stores.sleeping !== undefined;
+        const entities = span.entities, tagged = span.stores.sleeping !== undefined, movedOutside = span.stores.movedOutside !== undefined;
         for (let i = span.start; i < span.end; i++) {
             const slot = slots.slotOf(entities[i]);
             if (slot === NO_SLOT) {
@@ -107,7 +108,7 @@ export class ContactSolverSystem extends System {
                 const angular = angulars.get(i) as AngularVelocity;
                 table.setAngularVelocity(slot, angular.xRadiansPerSecond, angular.yRadiansPerSecond, angular.zRadiansPerSecond);
             }
-            if (body.motionType !== BodyMotionType.Dynamic) continue;
+            if (body.motionType !== BodyMotionType.Dynamic || movedOutside) continue;
             table.makeDynamic(slot, 1 / body.mass);
             table.setMotion(slot, body.gravityFactor, body.linearDampingPerSecond, body.angularDampingPerSecond);
             if (angulars === undefined) continue;

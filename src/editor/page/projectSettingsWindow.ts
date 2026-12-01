@@ -8,7 +8,7 @@ import {createButton, createElement, hasCommandModifier} from "./dom";
 import {changedManifestFields} from "./projectManifestEdits";
 import {ProjectSettingsModel} from "./projectSettingsModel";
 import type {ProjectSettingsServices} from "./projectSettingsModel";
-import {BindingListener, buildInputMapTab, buildManifestTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";
+import {BindingListener, buildInputMapTab, buildManifestTab, buildNetworkTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";
 import type {GamepadInputInstaller, ProjectSettingsTab, ProjectSettingsTabContext, ProjectSettingsTabName} from "./projectSettingsTabs";
 
 export interface ProjectSettingsHost {
@@ -76,7 +76,7 @@ export class ProjectSettingsWindow {
         this.body = createElement(document, "div", "project-settings-body");
         this.status = createElement(document, "span", "project-settings-status");
         this.revertButton = createButton(document, {className: "", text: "Revert", title: "Discard your edits and load the files again", onClick: () => void this.revert()});
-        this.saveButton = createButton(document, {className: "primary", text: "Save", title: "Write jsengine.project.json and the input map (Ctrl+S), then run jsengine generate", onClick: () => void this.save()});
+        this.saveButton = createButton(document, {className: "primary", text: "Save", title: "Write jsengine.project.json, the input map and the network play settings (Ctrl+S); a changed manifest then runs jsengine generate", onClick: () => void this.save()});
         const close = createButton(document, {className: "", text: "Close", title: "Close Project Settings", onClick: () => void this.close()});
         const actions: Readonly<Record<ProjectSettingsAction, HTMLButtonElement>> = {save: this.saveButton, revert: this.revertButton, close};
         for (const [action, button] of Object.entries(actions)) button.setAttribute(PROJECT_SETTINGS_ACTION_HOOK, action);
@@ -156,6 +156,9 @@ export class ProjectSettingsWindow {
             case "render":
                 this.shown = buildRenderTab(context);
                 break;
+            case "network":
+                this.shown = buildNetworkTab(context);
+                break;
         }
         this.shownRevision = this.model.revision;
         this.body.replaceChildren(this.shown.element);
@@ -177,12 +180,14 @@ export class ProjectSettingsWindow {
             manifest: changedFields.length > 0,
             inputMap: model.inputMapDirty,
             render: changedFields.includes(RENDER_FIELD),
+            network: model.networkDirty,
         };
         const problemAreas = [...(model.manifestCheck()?.problems.keys() ?? [])];
         const tabProblems: Readonly<Record<ProjectSettingsTabName, boolean>> = {
             manifest: problemAreas.some(area => !area.startsWith(TARGET_AREA_PREFIX)),
             inputMap: model.inputMapProblems().size > 0,
             render: problemAreas.some(area => area.startsWith(TARGET_AREA_PREFIX)),
+            network: model.networkProblems().size > 0,
         };
         for (const [tab, button] of this.tabButtons) {
             button.textContent = PROJECT_SETTINGS_TAB_LABELS[tab] + (dirtyTabs[tab] ? DIRTY_MARKER : "");

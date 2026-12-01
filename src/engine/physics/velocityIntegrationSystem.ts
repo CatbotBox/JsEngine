@@ -3,6 +3,7 @@ import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import {Vec} from "../math/types/vec";
 import {AngularVelocity} from "../motion/angularVelocity";
+import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionStep} from "../motion/motionStep";
 import {Velocity} from "../motion/velocity";
 import {BodyMembershipSystem} from "./bodyMembershipSystem";
@@ -26,7 +27,7 @@ const INTEGRATION_STREAM = {read: {body: PhysicsBody}, write: {velocity: Velocit
 type IntegrationSpan = ColumnSpan<"body" | "velocity" | "angular" | "trigger">;
 
 export class VelocityIntegrationSystem extends System {
-    private readonly movingBodies = this.createEntityQuery([PhysicsBody, Velocity], [Sleeping]);
+    private readonly movingBodies = this.createEntityQuery([PhysicsBody, Velocity], [Sleeping, MovedOutsidePhysics]);
     private readonly defaultSettings = new PhysicsSettings();
     private stepOrUndefined: MotionStep | undefined;
     private stepSeconds = NO_STEP_SECONDS;

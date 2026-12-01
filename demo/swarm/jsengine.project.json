@@ -25,11 +25,20 @@
     {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
+    },
+    {
+      "type": "NetworkSettings",
+      "path": "assets/network.asset.json"
     }
   ],
   "schemas": {
     "exclude": [
       "SwarmArena"
     ]
+  },
+  "targets": {
+    "server": {
+      "port": 7777
+    }
   }
 }

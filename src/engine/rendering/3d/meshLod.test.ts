@@ -252,5 +252,7 @@ describe("mesh detail levels", () => {
         }
 
         expect(Mesh.fromFile(objPath, {...disk, lod: false}).lods.length).toBe(1);
+        fs.rmSync(directory, {recursive: true, force: true});
+        fs.rmSync(path.dirname(meshCachePathFor(objPath)), {recursive: true, force: true});
     });
 });

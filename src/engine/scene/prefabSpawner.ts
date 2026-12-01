@@ -42,8 +42,17 @@ const NO_SETTINGS: PrefabSpawnerSettings = {};
 const DEFAULT_UNKNOWN_COMPONENT_TYPE_POLICY: UnknownComponentTypePolicy = "throw";
 const DISABLED = false;
 const SINGLE_ROOT = 1;
+const PREFAB_SOURCE_PATH_KEY = "prefabSourcePath";
+
+export interface PrefabSourcePathReceiver {
+    prefabSourcePath: string;
+}
 
 function ignore(): void {
+}
+
+function receivesPrefabSourcePath(ctor: ComponentCtor<Component>): boolean {
+    return (ctor as {readonly receivesPrefabSourcePath?: unknown}).receivesPrefabSourcePath === true;
 }
 
 export class SpawnedPrefab {
@@ -154,9 +163,10 @@ class PrefabCompiler implements PrefabFieldScope {
             throw new Error(`Prefab "${this.prefab.sourcePath}" needs exactly one root entity; it has ${rootIndices.length}`);
         }
         document.entities.forEach((record, index) => this.indexBySceneId.set(record.id, index));
-        const entities = document.entities.map((record, index) => this.entitySpawnPlan(record, index));
+        const rootIndex = rootIndices[0];
+        const entities = document.entities.map((record, index) => this.entitySpawnPlan(record, index, index === rootIndex));
         if (this.droppedKeys.length > 0) console.warn(`Prefab "${this.prefab.sourcePath}": left out fields its schemas no longer have: ${this.droppedKeys.join(", ")}`);
-        return new PrefabTemplate(this.prefab.sourcePath, entities, rootIndices[0]);
+        return new PrefabTemplate(this.prefab.sourcePath, entities, rootIndex);
     }
 
     private rootIndicesOf(document: SceneDocument): number[] {
@@ -172,7 +182,7 @@ class PrefabCompiler implements PrefabFieldScope {
         return `Prefab "${this.prefab.sourcePath}" entities[${index}].components.${componentName}`;
     }
 
-    private entitySpawnPlan(record: SceneEntityRecord, index: number): EntitySpawnPlan {
+    private entitySpawnPlan(record: SceneEntityRecord, index: number, isRoot: boolean): EntitySpawnPlan {
         const valueComponents: ComponentSpawnPlan[] = [];
         const referringComponents: ComponentSpawnPlan[] = [];
         for (const componentName of Object.keys(record.components)) {
@@ -182,7 +192,8 @@ class PrefabCompiler implements PrefabFieldScope {
                 throw new Error(`${this.label(index, componentName)}: ${unregisteredTypeMessage("component", componentName)}`);
             }
             if (schema.persistence === "implied") continue;
-            const plan = compileComponentSpawnPlan(schema, this.authoredFields(schema, record.components[componentName], this.label(index, componentName)), this);
+            const compiled = compileComponentSpawnPlan(schema, this.authoredFields(schema, record.components[componentName], this.label(index, componentName)), this);
+            const plan = isRoot && receivesPrefabSourcePath(schema.ctor) ? compiled.withPropertyValue(PREFAB_SOURCE_PATH_KEY, this.prefab.sourcePath) : compiled;
             if (hasEntityFields(schema)) referringComponents.push(plan);
             else valueComponents.push(plan);
         }
@@ -210,7 +221,7 @@ export class PrefabSpawner extends Resource {
     private readonly templates = new WeakMap<PrefabAsset, CompiledPrefab>();
 
     public constructor(
-        private readonly registry: ComponentSchemaRegistry,
+        public readonly registry: ComponentSchemaRegistry,
         private readonly assets: SceneAssetLoader,
         private readonly settings: PrefabSpawnerSettings = NO_SETTINGS,
     ) {

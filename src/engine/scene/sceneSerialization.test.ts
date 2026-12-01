@@ -31,6 +31,9 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {ActionInput} from "../network/actionInput";
+import {Ghost} from "../network/ghost";
+import {GhostOwner} from "../network/ghostOwner";
 import {Children} from "../translation/children";
 import {EulerAngles} from "../translation/eulerAngles";
 import {InterpolatedTransform} from "../translation/interpolatedTransform";
@@ -137,6 +140,7 @@ const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 const SOUND_PATH = "sounds/beep.wav";
 const SOUND_BYTES = new Uint8Array([82, 73, 70, 70]);
 const FILLER_ENTITIES = 5;
+const SAVED_GHOST_OWNER = 3;
 const SETTLE_STEPS = 3;
 const MATRIX_DIGITS = 4;
 const IMPLIED_TYPE_NAMES = ["ParentTransform", "Children", "WorldSpaceRenderBounds", "ScreenSize", "UiRect", "UiState"];
@@ -487,7 +491,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiTabs = Object.assign(new UiTabs(), {titles: ["Hierarchy", "Inspector"], active: 1, closable: true});
     em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
-    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7)]);
+    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new ActionInput()]);
     em.setEnabledState(asleep, DISABLED);
     return {root, child, meshHolder, moon, label, sun, asleep};
 }

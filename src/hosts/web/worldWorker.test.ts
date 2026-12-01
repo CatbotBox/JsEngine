@@ -96,6 +96,8 @@ const GPU_RENDERER: RendererKind = "gpu";
 const MS_PER_SECOND = 1000;
 const DEFAULT_RENDER_RATE = 60;
 const DEFAULT_FRAME_INTERVAL_MS = MS_PER_SECOND / DEFAULT_RENDER_RATE;
+const JOIN_QUERY = "?join=ws://localhost:7777";
+const NO_QUERY = "";
 
 async function openConnection(scope: FakeScope = new FakeScope(), files = new MemoryFileSource(), init: PageToWorldMessage = INIT): Promise<PageConnection> {
     const opening = PageConnection.open(scope, files);
@@ -402,6 +404,15 @@ describe("world worker protocol", () => {
         expect(isPageToWorldMessage({type: "init", columns: 100, rows: 30})).toBe(false);
         expect(isPageToWorldMessage({type: "resize", columns: 100, rows: 30})).toBe(false);
         expect(isPageToWorldMessage({type: "resize", surface: {kind: "pixels", widthPx: "64", heightPx: 32}})).toBe(false);
+    });
+
+    test("init may carry the page's query string, and the worker's page connection exposes it", async () => {
+        expect(isPageToWorldMessage({...INIT, query: JOIN_QUERY})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, query: NO_QUERY})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, query: 7})).toBe(false);
+        expect(isPageToWorldMessage({...INIT, query: null})).toBe(false);
+        expect((await openConnection(new FakeScope(), new MemoryFileSource(), {...INIT, query: JOIN_QUERY})).query).toBe(JOIN_QUERY);
+        expect((await openConnection()).query).toBe(NO_QUERY);
     });
 
     test("pixel frames are checked by isPixelFrame", () => {
@@ -897,14 +908,14 @@ describe("connectWorldWorker (the page's end)", () => {
     test("shows that it is starting, then sends init with the display's size, input events, resizes and pagehide", async () => {
         const display = new FakeDisplay();
         const worker = new FakeWorldWorker();
-        const page = connectWorldWorker(display, worker, {name: "the 3D demo", requestedRasterWorkers: 3});
+        const page = connectWorldWorker(display, worker, {name: "the 3D demo", requestedRasterWorkers: 3, query: JOIN_QUERY});
         expect(display.shown).toEqual([startingStatus("the 3D demo")]);
         page.input.enqueue(UP_PRESSED);
         await nextTask();
         display.resize(90, 20);
         page.exit();
         expect(worker.posted).toEqual([
-            {type: "init", surface: {kind: "cells", columns: 120, rows: 40}, requestedRasterWorkers: 3},
+            {type: "init", surface: {kind: "cells", columns: 120, rows: 40}, requestedRasterWorkers: 3, query: JOIN_QUERY},
             {type: "inputEvents", events: [UP_PRESSED]},
             {type: "resize", surface: {kind: "cells", columns: 90, rows: 20}},
             {type: "exit"},
@@ -914,7 +925,7 @@ describe("connectWorldWorker (the page's end)", () => {
     test("a pixel display sends its framebuffer size in init and resize, and presents pixel frames with an ack each", () => {
         const display = new FakePixelDisplay();
         const worker = new FakeWorldWorker();
-        connectWorldWorker(display, worker, {name: "the 2D demo", requestedRasterWorkers: 2});
+        connectWorldWorker(display, worker, {name: "the 2D demo", requestedRasterWorkers: 2, query: NO_QUERY});
         display.resize(640, 384);
         const first = pixelFrame(2, 1);
         const second = pixelFrame(2, 1, FIRST_RED + 1);
@@ -924,7 +935,7 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(display.frames).toEqual([first, second]);
         display.presentAll();
         expect(worker.posted).toEqual([
-            {type: "init", surface: {kind: "pixels", widthPx: 320, heightPx: 160}, requestedRasterWorkers: 2},
+            {type: "init", surface: {kind: "pixels", widthPx: 320, heightPx: 160}, requestedRasterWorkers: 2, query: NO_QUERY},
             {type: "resize", surface: {kind: "pixels", widthPx: 640, heightPx: 384}},
             {type: "presented", returnedBuffer: first.rgba.buffer as ArrayBuffer},
             {type: "presented", returnedBuffer: second.rgba.buffer as ArrayBuffer},
@@ -1158,9 +1169,9 @@ describe("the gpu backend's plumbing", () => {
     test("a gpu display transfers its canvas in init, receives screen units, and is shown as gpu in mismatch errors", () => {
         const display = new FakeGpuDisplay();
         const worker = new FakeWorldWorker();
-        connectWorldWorker(display, worker, {name: "the 3D demo (experimental WebGPU)", requestedRasterWorkers: 2});
+        connectWorldWorker(display, worker, {name: "the 3D demo (experimental WebGPU)", requestedRasterWorkers: 2, query: NO_QUERY});
         expect(display.transfers).toBe(1);
-        expect(worker.posted[0]).toEqual({type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: 2, canvas: display.canvas});
+        expect(worker.posted[0]).toEqual({type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: 2, query: NO_QUERY, canvas: display.canvas});
         expect(worker.transfers[0]).toEqual([display.canvas]);
         expect(withOffscreenCanvasGlobal(() => isPageToWorldMessage(worker.posted[0]))).toBe(true);
         expect(displayBackendOf(display)).toBe("gpu");

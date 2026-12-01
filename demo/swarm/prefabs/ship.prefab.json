@@ -38,9 +38,33 @@
         },
         "LocalToWorld": {},
         "RenderBounds": {},
-        "Ship": {},
+        "Ship": {
+          "xUnits": 0,
+          "yUnits": 0,
+          "spawnXUnits": 0,
+          "spawnYUnits": 0,
+          "fireCooldownMs": 0,
+          "invulnerableRemainingMs": 0,
+          "bombsDropped": 0,
+          "hitsTaken": 0
+        },
         "SphereCollider": {
           "radiusUnits": 2
+        },
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": false
+        },
+        "GhostOwner": {
+          "connectionId": 0
+        },
+        "ActionInput": {},
+        "ShipCommand": {
+          "aimXUnits": 0,
+          "aimYUnits": 0,
+          "bombPresses": 0,
+          "restartPresses": 0
         }
       }
     }

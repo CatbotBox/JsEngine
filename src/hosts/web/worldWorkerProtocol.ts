@@ -32,6 +32,7 @@ export interface InitMessage {
     readonly surface: SurfaceSize;
     readonly requestedRasterWorkers?: number;
     readonly canvas?: OffscreenCanvas;
+    readonly query?: string;
 }
 
 export interface ResizeMessage {
@@ -168,12 +169,13 @@ export function isSurfaceSize(value: unknown): value is SurfaceSize {
 
 export function isPageToWorldMessage(message: unknown): message is PageToWorldMessage {
     if (!hasType(message, PAGE_TO_WORLD_TYPES)) return false;
-    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, paths?: unknown};
+    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, paths?: unknown};
     switch (fields.type) {
         case "inputEvents":
             return Array.isArray(fields.events) && fields.events.every(isInputEvent);
         case "init":
-            return isSurfaceSize(fields.surface) && (fields.canvas === undefined || isOffscreenCanvas(fields.canvas));
+            return isSurfaceSize(fields.surface) && (fields.canvas === undefined || isOffscreenCanvas(fields.canvas))
+                && (fields.query === undefined || typeof fields.query === "string");
         case "resize":
             return isSurfaceSize(fields.surface);
         case "presented":

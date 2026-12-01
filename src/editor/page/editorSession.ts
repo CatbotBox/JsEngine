@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorEvent, EditorViewInfo} from "../editorProtocol";
+import type {EditorEvent, EditorMode, EditorNetworkStats, EditorViewInfo} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import type {MenuEntry} from "./commandMenus";
@@ -24,6 +24,27 @@ export interface EditorSessionAudio {
     unlock(): void;
 }
 
+export type EditorPlaySessionRole = "server" | "client";
+
+export interface EditorPlaySession {
+    readonly label: string;
+    readonly role: EditorPlaySessionRole;
+
+    networkStats(): Promise<EditorNetworkStats | null>;
+}
+
+export interface EditorPlaySessions {
+    readonly sessions: readonly EditorPlaySession[];
+
+    onChange(listener: () => void): () => void;
+
+    leavingPlay(): Promise<void>;
+
+    modeApplied(mode: EditorMode): Promise<void>;
+
+    stepped(): Promise<void>;
+}
+
 export interface EditorSession {
     readonly client: EditorClient;
     readonly events: EditorEventSource;
@@ -32,6 +53,7 @@ export interface EditorSession {
     readonly stackMapper?: StackMapper;
     readonly sceneFrames?: SceneFrameSource;
     readonly audio?: EditorSessionAudio;
+    readonly playSessions?: EditorPlaySessions;
 }
 
 export type EntityRemap = ReadonlyMap<Entity, Entity>;
@@ -40,6 +62,11 @@ export type EditorNoticeLevel = "info" | "warn" | "error";
 
 export interface SceneViewSlot {
     readonly view: SceneViewId;
+    readonly viewport: HTMLElement;
+}
+
+export interface ClientViewSlot {
+    readonly client: number;
     readonly viewport: HTMLElement;
 }
 
@@ -66,4 +93,8 @@ export interface EditorShell {
     setGameTargetMenu(entries: readonly MenuEntry[]): void;
 
     watchSceneViews(watcher: SceneViewSlotWatcher): () => void;
+
+    openClientViews(count: number): readonly ClientViewSlot[];
+
+    closeClientViews(): void;
 }

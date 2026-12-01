@@ -4,6 +4,7 @@ const path = require("path");
 const src = path.join(__dirname, "..", "src");
 const demo = path.join(__dirname, "..", "demo");
 const scripts = __dirname;
+const tests = path.join(__dirname, "..", "tests");
 
 function collect(dir, out) {
     for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -14,9 +15,9 @@ function collect(dir, out) {
     return out;
 }
 
-const files = [...collect(src, []).sort(), ...collect(demo, []).sort(), ...collect(scripts, []).sort()];
+const files = [...collect(src, []).sort(), ...collect(demo, []).sort(), ...collect(scripts, []).sort(), ...collect(tests, []).sort()];
 if (files.length === 0) {
-    console.error("no *.test.ts files found under src/, demo/ or scripts/");
+    console.error("no *.test.ts files found under src/, demo/, scripts/ or tests/");
     process.exit(1);
 }
 for (const file of files) require(file);

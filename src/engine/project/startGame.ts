@@ -1,7 +1,7 @@
 import {registerImageDecoders} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {createSystems} from "../core";
-import type {Resource, System, SystemCtor, World} from "../core";
+import type {NetworkRoles, Resource, System, SystemCtor, World} from "../core";
 import {directoryFileSource} from "../platform/directoryFileSource";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {dataAssetsOf} from "../scene/dataAssets";
@@ -23,6 +23,7 @@ export interface GameHost {
     readonly unknownComponentTypes?: UnknownComponentTypePolicy;
     readonly schemaChanges?: SchemaChangePolicy;
     readonly hostSchemas?: readonly SchemaEntry[];
+    readonly networkRoles?: NetworkRoles;
 }
 
 export interface GameOptions extends GameHost {
@@ -92,7 +93,7 @@ export async function startGame(world: World, options: GameOptions): Promise<Sta
     });
     if (options.files !== undefined) world.resources.insert(new AssetFiles(options.files));
     await loadResources(world, scenes, registry, options.resources ?? NO_RESOURCES);
-    createSystems(world, options.systems ?? NO_SYSTEMS);
+    createSystems(world, options.systems ?? NO_SYSTEMS, options.networkRoles);
     const startScene = options.startScene === undefined
         ? undefined
         : await scenes.load(options.startScene, {mode: START_SCENE_LOAD_MODE, activation: options.startSceneActivation ?? DEFAULT_START_SCENE_ACTIVATION});

@@ -1,18 +1,72 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, Rgb, TextLines} from "@jsengine/engine/scene";
+import {SwarmPhase} from "./resources";
 
 const SWARM_CATEGORY = "Swarm";
 const NO_STEER_COS = 1;
 const NO_STEER_SIN = 0;
+const NO_PRESSES = 0;
+
+export const NETWORK_POSITION_STEP_UNITS = 1 / 32;
+export const NETWORK_TIMER_STEP_MS = 1 / 1024;
+export const UNSEEN_COUNT = -1;
 
 export class Ship extends Component {
-    public static readonly category = SWARM_CATEGORY;
+    public static readonly schema = componentSchema(Ship, "Ship")
+        .number("xUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
+        .number("yUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
+        .number("spawnXUnits")
+        .number("spawnYUnits")
+        .number("fireCooldownMs").replicated({quantizeStep: NETWORK_TIMER_STEP_MS})
+        .number("invulnerableRemainingMs").replicated({quantizeStep: NETWORK_TIMER_STEP_MS})
+        .integer("bombsDropped").replicated()
+        .integer("hitsTaken").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public xUnits = 0;
+    public yUnits = 0;
+    public spawnXUnits = 0;
+    public spawnYUnits = 0;
+    public fireCooldownMs = 0;
+    public invulnerableRemainingMs = 0;
+    public bombsDropped: Int = 0;
+    public hitsTaken: Int = 0;
+    public shownBombsDropped = UNSEEN_COUNT;
+    public shownHitsTaken = UNSEEN_COUNT;
+}
+
+export class ShipCommand extends Component {
+    public static readonly isInputCommand = true;
+    public static readonly schema = componentSchema(ShipCommand, "ShipCommand")
+        .number("aimXUnits").replicated()
+        .number("aimYUnits").replicated()
+        .integer("bombPresses").replicated()
+        .integer("restartPresses").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public aimXUnits = 0;
+    public aimYUnits = 0;
+    public bombPresses: Int = NO_PRESSES;
+    public restartPresses: Int = NO_PRESSES;
+    public appliedBombPresses = NO_PRESSES;
+    public appliedRestartPresses = NO_PRESSES;
 }
 
 export class Enemy extends Component {
-    public static readonly category = SWARM_CATEGORY;
+    public static readonly schema = componentSchema(Enemy, "Enemy")
+        .integer("hitPoints").replicated()
+        .number("speedUnitsPerSecond")
+        .integer("points")
+        .rgb("woundedTint")
+        .number("steerCos")
+        .number("steerSin")
+        .category(SWARM_CATEGORY)
+        .build();
 
     public hitPoints: Int = 0;
     public speedUnitsPerSecond = 0;
@@ -20,12 +74,43 @@ export class Enemy extends Component {
     public woundedTint: Rgb = WHITE_RGB;
     public steerCos = NO_STEER_COS;
     public steerSin = NO_STEER_SIN;
+    public shownHitPoints = UNSEEN_COUNT;
+}
+
+export class SwarmScoreboard extends Component {
+    public static readonly schema = componentSchema(SwarmScoreboard, "SwarmScoreboard")
+        .enum("phase", SwarmPhase).replicated()
+        .integer("score").replicated()
+        .integer("kills").replicated()
+        .integer("wave").replicated()
+        .integer("lives").replicated()
+        .integer("bombs").replicated()
+        .number("intermissionRemainingMs").replicated()
+        .boolean("lastClearEarnedBomb").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public phase: SwarmPhase = SwarmPhase.Title;
+    public score: Int = 0;
+    public kills: Int = 0;
+    public wave: Int = 0;
+    public lives: Int = 0;
+    public bombs: Int = 0;
+    public intermissionRemainingMs = 0;
+    public lastClearEarnedBomb = false;
 }
 
 export class Bullet extends Component {
-    public static readonly category = SWARM_CATEGORY;
+    public static readonly schema = componentSchema(Bullet, "Bullet")
+        .integer("remainingDamage")
+        .number("xUnitsPerSecond").replicated()
+        .number("yUnitsPerSecond").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
 
     public remainingDamage: Int = 0;
+    public xUnitsPerSecond = 0;
+    public yUnitsPerSecond = 0;
 }
 
 export class Spark extends Component {
