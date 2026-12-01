@@ -1,6 +1,6 @@
 import {ComponentType} from "../core/componentType";
 import type {Entity} from "../core/entity";
-import {ComponentLookup} from "../core/entityArchetype";
+import {ComponentLookup} from "../core/componentLookup";
 import type {EntityArchetype} from "../core/entityArchetype";
 import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";

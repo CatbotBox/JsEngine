@@ -1,7 +1,7 @@
 import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
-import {resolveInputActions} from "../input/inputMap";
-import type {ResolvedInputActions} from "../input/inputMap";
+import {resolveInputActions} from "../input/inputActionResolution";
+import type {ResolvedInputActions} from "../input/inputActionResolution";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {ActionInput, actionInputHeld} from "../network/actionInput";
@@ -21,7 +21,7 @@ import {PILOT_ACTIONS} from "./inputCommandRig";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
 import {PredictionRig} from "./predictionRig";
 import type {PredictingClient} from "./predictionRig";
-import {BULLET_PREFAB_PATH} from "./replicationRig";
+import {BULLET_PREFAB_PATH} from "./replicationPrefabs";
 
 export const FIRE_INTERVAL_TICKS = 10;
 export const BULLET_SPREAD_UNITS_PER_SECOND = 6;

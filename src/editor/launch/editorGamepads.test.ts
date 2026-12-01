@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {HostCommands} from "../../engine/hostCommands/hostCommands";
-import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
 import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings} from "../../engine/input/gamepadSettings";

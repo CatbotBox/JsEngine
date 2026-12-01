@@ -7,12 +7,14 @@ import {GcSystem} from "../core/gcSystem";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {Input} from "./input";
 import type {InputAction} from "./input";
-import {DEFAULT_GAMEPAD_AXIS_THRESHOLD, inputMapOf} from "./inputMap";
-import type {InputActionDefinition} from "./inputMap";
+import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "./inputMap";
+import {inputMapOf} from "./inputMapDefinitions";
+import type {InputActionDefinition} from "./inputMapDefinitions";
 import {InputSystem} from "./inputSystem";
 import {Key, keyForCharacter} from "./key";
 import {PointerButton} from "./pointerButton";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, isInputEvent, NO_MODIFIERS} from "./inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, NO_MODIFIERS} from "./inputEvent";
+import {isInputEvent} from "./inputEventValidation";
 import type {
     GamepadAxisEvent,
     GamepadButtonEvent,
