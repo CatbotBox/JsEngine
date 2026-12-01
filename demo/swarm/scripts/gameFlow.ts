@@ -101,7 +101,6 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private playAlone(state: SwarmState): void {
-        // Starting lasts until the gameplay scene is active and at least one frame: the ECB destroyed the old entities at the end of the frame that queued it, so reset only then.
         if (state.phase === SwarmPhase.Starting) {
             if (this.gameplaySceneReady()) this.startNewGame(state);
             return;

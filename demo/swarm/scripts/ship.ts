@@ -212,8 +212,9 @@ export class ShipWeaponSystem extends System {
         }
         if (ship.fireCooldownMs > 0) return;
         const weapon = this._weapon;
-        // Carry the overshoot into the next interval so the fire rate does not depend on frame timing.
-        ship.fireCooldownMs = Math.max(0, ship.fireCooldownMs + MS_PER_SECOND / weapon.fireRateShotsPerSecond);
+        const overshootMs = ship.fireCooldownMs;
+        const shotIntervalMs = MS_PER_SECOND / weapon.fireRateShotsPerSecond;
+        ship.fireCooldownMs = Math.max(0, shotIntervalMs + overshootMs);
         this.spawnBullet(weapon, ship, ownerId, weapon.bulletSpeedUnitsPerSecond / Math.hypot(right, down), right, down);
     }
 

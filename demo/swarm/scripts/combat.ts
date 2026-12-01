@@ -82,11 +82,14 @@ function expireAfterNextSnapshot(buffer: EntityCommandBuffer, world: World, enti
     buffer.addComponent(entity, lifetime);
 }
 
-// Zero HP and hide now: other hits this frame skip the enemy before the ECB destroys it.
-function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
+function defeatAndHideNow(world: World, entity: Entity, enemy: Enemy): void {
     enemy.hitPoints = DEFEATED_HIT_POINTS;
     const sprite = spriteOf(world, entity);
     if (sprite !== undefined) sprite.opacity = HIDDEN_OPACITY;
+}
+
+function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
+    defeatAndHideNow(world, entity, enemy);
     if (isServerHost(world)) {
         expireAfterNextSnapshot(buffer, world, entity);
         return;
