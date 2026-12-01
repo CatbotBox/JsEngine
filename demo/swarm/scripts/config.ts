@@ -80,8 +80,8 @@ export class WaveConfig {
 }
 
 export class ArenaConfig {
-    public fallbackWidthUnits = 0;
-    public fallbackHeightUnits = 0;
+    public fallbackScreenColumns = 0;
+    public fallbackScreenRows = 0;
 }
 
 export class ControlHint {

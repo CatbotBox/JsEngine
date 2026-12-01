@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {PixelFramebuffer} from "../pixelFramebuffer";
-import {SpritePixelRasterizer, spriteHeightPx, spriteWidthPx} from "./spritePixelRasterizer";
+import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 import type {SpritePixelRasterizerConfig} from "./spritePixelRasterizer";
 
 const BACKGROUND_RGB = 0x000000;
@@ -67,8 +67,9 @@ describe("SpritePixelRasterizer", () => {
         expect(framebuffer.rgbAt(0, 0)).toBe(0x808080);
     });
 
-    test("a sprite pixel is one screen unit wide and half a screen unit tall, so it stays square", () => {
-        expect([spriteWidthPx(3, 8), spriteHeightPx(3, 16)]).toEqual([24, 24]);
-        expect([spriteWidthPx(1, 1), spriteHeightPx(1, 2)]).toEqual([1, 1]);
+    test("a sprite pixel is the same number of px on both axes, rounded", () => {
+        expect(spritePixelsToPx(3, 8)).toBe(24);
+        expect(spritePixelsToPx(1, 1)).toBe(1);
+        expect(spritePixelsToPx(3, 1.5)).toBe(5);
     });
 });

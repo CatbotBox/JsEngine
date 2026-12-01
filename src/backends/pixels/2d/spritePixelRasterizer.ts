@@ -1,5 +1,4 @@
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
-import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
 
@@ -26,12 +25,8 @@ export interface SpritePixelClip {
 
 const UNCLIPPED: SpritePixelClip = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
 
-export function spriteWidthPx(sizeX: number, unitWidthPx: number): number {
-    return Math.round(sizeX * unitWidthPx);
-}
-
-export function spriteHeightPx(sizeY: number, unitHeightPx: number): number {
-    return Math.round(sizeY * unitHeightPx / SCREEN_UNIT_HEIGHT_PER_WIDTH);
+export function spritePixelsToPx(spritePixels: number, pxPerSpritePixel: number): number {
+    return Math.round(spritePixels * pxPerSpritePixel);
 }
 
 function clampToByte(value: number): number {
