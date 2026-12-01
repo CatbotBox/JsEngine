@@ -8,6 +8,10 @@ export class EditorAppDock extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
+export class EditorAppProjectStatus extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
 export class EditorAppPanel extends Component {
     public static readonly category = EDITOR_CATEGORY;
 

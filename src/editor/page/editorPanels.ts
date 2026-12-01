@@ -3,7 +3,7 @@ import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "../../en
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
-import {clientOfView, clientViewId, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
+import {BOTTOM_PANELS, clientOfView, clientViewId, DEFAULT_BOTTOM_PANEL, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
 import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 
 export {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
@@ -20,9 +20,7 @@ export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
     network: "Network",
 };
 export const CLIENT_VIEW_TITLE = "Client";
-export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets", "network"];
 export const NETWORK_PANEL: DockPanelKind = "network";
-export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
 export const HIERARCHY_WIDTH_PX = 260;
 export const INSPECTOR_WIDTH_PX = 340;
 export const BOTTOM_HEIGHT_PX = 220;

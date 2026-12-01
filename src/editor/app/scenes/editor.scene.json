@@ -311,6 +311,21 @@
           "minimumHeight": 4
         }
       }
+    },
+    {
+      "id": 15,
+      "name": "consoleProjectStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "EditorAppProjectStatus": {}
+      }
     }
   ]
 }
