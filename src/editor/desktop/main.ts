@@ -68,6 +68,7 @@ const FLOATING_VIEWPORT_SUFFIX = " (floating)";
 const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
+const TEXT_ENCODING = "utf8";
 
 interface SmokeFailure {
     readonly rendererGone?: string;
@@ -331,6 +332,7 @@ const smokeHost: SmokeHost = {
     },
     fileExists: path => access(path).then(() => true, () => false),
     writeFile: (path, text) => writeFile(path, text),
+    readTextFile: path => readFile(path, TEXT_ENCODING),
     floatingWindows: () => [...dockWindows].filter(window => !window.isDestroyed()).map(smokeWindowPageOf),
     reloadPage: reloadMainWindow,
     viewports: () => editorViewports(),

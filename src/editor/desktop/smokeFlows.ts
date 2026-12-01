@@ -34,6 +34,8 @@ export interface SmokeHost {
 
     writeFile(path: string, text: string): Promise<void>;
 
+    readTextFile(path: string): Promise<string>;
+
     floatingWindows(): readonly SmokeWindowPage[];
 
     reloadPage(): Promise<void>;
