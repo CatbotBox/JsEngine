@@ -181,6 +181,18 @@ export interface UndoCommand {
     redo(context: UndoContext): Promise<void>;
 }
 
+export interface MergeableCommand extends UndoCommand {
+    mergedWith(later: UndoCommand): UndoCommand | undefined;
+}
+
+function isMergeable(command: UndoCommand): command is MergeableCommand {
+    return typeof (command as Partial<MergeableCommand>).mergedWith === "function";
+}
+
+function mergedPair(earlier: UndoCommand, later: UndoCommand): UndoCommand | undefined {
+    return isMergeable(earlier) ? earlier.mergedWith(later) : undefined;
+}
+
 export interface FieldChange {
     readonly entity: Entity;
     readonly typeName: string;
@@ -202,7 +214,7 @@ type ChangeSide = "before" | "after";
 
 export const PARENT_TYPE_NAME = "Parent";
 
-export class FieldsCommand implements UndoCommand {
+export class FieldsCommand implements MergeableCommand {
     public constructor(public readonly label: string, public readonly changes: readonly StoredFieldChange[]) {
     }
 
@@ -232,6 +244,10 @@ export class FieldsCommand implements UndoCommand {
             else changes.push(change);
         }
         return new FieldsCommand(this.label, changes);
+    }
+
+    public mergedWith(later: UndoCommand): UndoCommand | undefined {
+        return later instanceof FieldsCommand ? this.merged(later) : undefined;
     }
 
     private async apply(context: UndoContext, side: ChangeSide): Promise<void> {
@@ -424,10 +440,11 @@ export class CompositeCommand implements UndoCommand {
 }
 
 export function mergeCommands(earlier: UndoCommand, later: UndoCommand): UndoCommand {
-    if (earlier instanceof FieldsCommand && later instanceof FieldsCommand) return earlier.merged(later);
+    const merged = mergedPair(earlier, later);
+    if (merged !== undefined) return merged;
     const parts = earlier instanceof CompositeCommand ? [...earlier.commands] : [earlier];
-    const last = parts[parts.length - 1];
-    if (last instanceof FieldsCommand && later instanceof FieldsCommand) parts[parts.length - 1] = last.merged(later);
+    const mergedLast = mergedPair(parts[parts.length - 1], later);
+    if (mergedLast !== undefined) parts[parts.length - 1] = mergedLast;
     else parts.push(later);
     return new CompositeCommand(earlier.label, parts);
 }

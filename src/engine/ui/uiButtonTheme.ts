@@ -1,5 +1,8 @@
+import {Resource} from "../core";
+import type {World} from "../core";
 import {TextColor} from "../rendering/textColor";
 import type {UiBorderStyle} from "./layout/flexStyle";
+import {UiThemeWatch} from "./uiThemeWatch";
 
 export type UiButtonBoxColorKey =
     | "background"
@@ -12,8 +15,6 @@ export type UiButtonBoxColorKey =
     | "pressedBorderColor"
     | "focusedBorderColor"
     | "disabledBorderColor";
-
-export type UiButtonUnitsKey = "cornerRadius" | "paddingX" | "paddingY";
 
 export const UI_BUTTON_BOX_COLOR_KEYS: readonly UiButtonBoxColorKey[] = [
     "background",
@@ -28,9 +29,9 @@ export const UI_BUTTON_BOX_COLOR_KEYS: readonly UiButtonBoxColorKey[] = [
     "disabledBorderColor",
 ];
 
-export const UI_BUTTON_UNITS_KEYS: readonly UiButtonUnitsKey[] = ["cornerRadius", "paddingX", "paddingY"];
+export const UI_BUTTON_THEME_RESOURCE_NAME = "UiButtonTheme";
 
-export class UiButtonStyle {
+export class UiButtonTheme extends Resource {
     public foreground: TextColor = TextColor.DEFAULT;
     public disabledForeground: TextColor = TextColor.BRIGHT_BLACK;
     public background: TextColor = TextColor.DEFAULT;
@@ -49,21 +50,18 @@ export class UiButtonStyle {
     public paddingY = 0;
 }
 
-export function sameButtonStyle(a: Readonly<UiButtonStyle>, b: Readonly<UiButtonStyle>): boolean {
-    if (a.foreground !== b.foreground || a.disabledForeground !== b.disabledForeground || a.border !== b.border) return false;
-    for (const key of UI_BUTTON_BOX_COLOR_KEYS) {
-        if (a[key] !== b[key]) return false;
-    }
-    for (const key of UI_BUTTON_UNITS_KEYS) {
-        if (a[key] !== b[key]) return false;
-    }
-    return true;
+let builtInButtonTheme: UiButtonTheme | undefined;
+
+export function builtInUiButtonTheme(): Readonly<UiButtonTheme> {
+    return builtInButtonTheme ??= new UiButtonTheme();
 }
 
-export function copyButtonStyle(target: UiButtonStyle, source: Readonly<UiButtonStyle>): void {
-    target.foreground = source.foreground;
-    target.disabledForeground = source.disabledForeground;
-    target.border = source.border;
-    for (const key of UI_BUTTON_BOX_COLOR_KEYS) target[key] = source[key];
-    for (const key of UI_BUTTON_UNITS_KEYS) target[key] = source[key];
+export function buttonThemeOf(world: World): Readonly<UiButtonTheme> {
+    return world.resources.tryGet(UiButtonTheme) ?? builtInUiButtonTheme();
+}
+
+export class UiButtonThemeWatch extends UiThemeWatch<UiButtonTheme> {
+    public constructor() {
+        super(builtInUiButtonTheme());
+    }
 }

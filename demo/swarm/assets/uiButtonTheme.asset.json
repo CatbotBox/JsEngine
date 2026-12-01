@@ -1,0 +1,30 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiButtonTheme",
+  "fields": {
+    "foreground": {
+      "palette": 14
+    },
+    "background": "default",
+    "hoveredBackground": {
+      "palette": 8
+    },
+    "pressedBackground": {
+      "palette": 4
+    },
+    "focusedBackground": {
+      "palette": 5
+    },
+    "disabledBackground": "default",
+    "border": "none",
+    "borderColor": "default",
+    "hoveredBorderColor": "default",
+    "pressedBorderColor": "default",
+    "focusedBorderColor": "default",
+    "disabledBorderColor": "default",
+    "cornerRadius": 0,
+    "paddingX": 0,
+    "paddingY": 0
+  }
+}

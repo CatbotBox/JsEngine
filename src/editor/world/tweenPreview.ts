@@ -51,6 +51,8 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     getTickStats: "keeps",
     getResource: "keeps",
     setResourceField: "rejects",
+    addResource: "rejects",
+    removeResource: "rejects",
     listSettings: "keeps",
     reloadDataAsset: "ends",
     reloadPrefab: "ends",

@@ -6,18 +6,18 @@ import {UiBox} from "./uiBox";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
 import {UiLayout} from "./uiLayout";
 import {UiModal} from "./uiModal";
-import {copyModalStyle, sameModalStyle, UiModalStyle} from "./uiModalStyle";
+import {modalThemeOf, UiModalThemeWatch} from "./uiModalTheme";
+import type {UiModalTheme} from "./uiModalTheme";
 import {UI_POPUP_SORT_ORDER} from "./uiPopup";
 import {UiSortOrder} from "./uiSortOrder";
 import {resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
 import {UI_MODAL_LOOK_PRIORITY} from "./uiSystemPriorities";
-import {builtInUiTheme, UiTheme} from "./uiTheme";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiLayout, UiSortOrder, UiHitTest];
 const CENTERED = "center";
 
-function applyBackdrop(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, box: UiBox, layout: UiLayout, sortOrder: UiSortOrder, hitTest: UiHitTest): boolean {
+function applyBackdrop(modal: Readonly<UiModal>, style: Readonly<UiModalTheme>, box: UiBox, layout: UiLayout, sortOrder: UiSortOrder, hitTest: UiHitTest): boolean {
     let changed = false;
     const backdrop = modal.backdropFromTheme ? resolvedColor(modal.backdrop, style.backdrop) : modal.backdrop;
     if (box.background !== backdrop) {
@@ -40,7 +40,7 @@ function applyBackdrop(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, 
     return changed;
 }
 
-function applyDialogBox(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, box: UiBox): void {
+function applyDialogBox(modal: Readonly<UiModal>, style: Readonly<UiModalTheme>, box: UiBox): void {
     const background = resolvedColor(modal.background, style.background);
     const border = resolvedBorder(modal.border, style.border);
     const borderColor = resolvedColor(modal.borderColor, style.borderColor);
@@ -51,7 +51,7 @@ function applyDialogBox(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>,
     if (box.cornerRadius !== cornerRadius) box.cornerRadius = cornerRadius;
 }
 
-function applyDialogLayout(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, layout: UiLayout): void {
+function applyDialogLayout(modal: Readonly<UiModal>, style: Readonly<UiModalTheme>, layout: UiLayout): void {
     const paddingX = resolvedUnits(modal.paddingX, style.paddingX);
     const paddingY = resolvedUnits(modal.paddingY, style.paddingY);
     const gap = resolvedUnits(modal.gap, style.gap);
@@ -68,8 +68,7 @@ function applyDialogLayout(modal: Readonly<UiModal>, style: Readonly<UiModalStyl
 
 export class UiModalLookSystem extends System {
     private readonly _modals = this.createEntityQuery([UiModal, UiBox, UiLayout, UiSortOrder, UiHitTest]);
-    private readonly _appliedTheme = new UiModalStyle();
-    private _appliedThemeSource: Readonly<UiTheme> | undefined;
+    private readonly _themeWatch = new UiModalThemeWatch();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -84,13 +83,9 @@ export class UiModalLookSystem extends System {
     }
 
     onUpdate() {
-        const theme = this.world.resources.tryGet(UiTheme) ?? builtInUiTheme();
-        const themeChanged = theme !== this._appliedThemeSource || !sameModalStyle(theme.modal, this._appliedTheme);
-        if (themeChanged) {
-            this._appliedThemeSource = theme;
-            copyModalStyle(this._appliedTheme, theme.modal);
-        }
-        const style = theme.modal;
+        const style = modalThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(style);
+        if (themeChanged) this._themeWatch.record(style);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};
@@ -101,7 +96,7 @@ export class UiModalLookSystem extends System {
             });
     }
 
-    private applyDialogs(modal: Readonly<UiModal>, style: Readonly<UiModalStyle>, dialogs: readonly Entity[]): void {
+    private applyDialogs(modal: Readonly<UiModal>, style: Readonly<UiModalTheme>, dialogs: readonly Entity[]): void {
         const entityManager = this.entityManager;
         for (let i = 0; i < dialogs.length; i++) {
             const box = entityManager.getComponent<UiBox>(dialogs[i], UiBox);

@@ -1,13 +1,13 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
-import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
+import {componentSchema, resourceSchema} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
-import type {FieldSchema, FieldType} from "../scene/fieldSchema";
+import type {FieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiBox} from "./uiBox";
 import {UI_BUTTON_BORDERS, UiButton} from "./uiButton";
-import {UiButtonStyle} from "./uiButtonStyle";
+import {UI_BUTTON_THEME_RESOURCE_NAME, UiButtonTheme} from "./uiButtonTheme";
 import {UiColorField} from "./uiColorField";
 import {UiColorFieldState} from "./uiColorFieldState";
 import {UI_COLOR_FIELD_THEME_RESOURCE_NAME, UiColorFieldTheme} from "./uiColorFieldTheme";
@@ -21,7 +21,7 @@ import {UI_DOCK_THEME_RESOURCE_NAME, UiDockTheme} from "./uiDockTheme";
 import {UiDraggable} from "./uiDraggable";
 import {UiDropdown} from "./uiDropdown";
 import {UiDropdownState} from "./uiDropdownState";
-import {UiDropdownStyle} from "./uiDropdownStyle";
+import {UI_DROPDOWN_THEME_RESOURCE_NAME, UiDropdownTheme} from "./uiDropdownTheme";
 import {UI_DROP_ZONE_MODES, UiDropTarget} from "./uiDropTarget";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
@@ -34,7 +34,7 @@ import {UiListRow} from "./uiListRow";
 import {UiListSpacer} from "./uiListSpacer";
 import {UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
-import {UiListStyle} from "./uiListStyle";
+import {UI_LIST_THEME_RESOURCE_NAME, UiListTheme} from "./uiListTheme";
 import {UiMenu} from "./uiMenu";
 import {UiMenuBar} from "./uiMenuBar";
 import {UiMenuBarState} from "./uiMenuBarState";
@@ -43,7 +43,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./uiMenuTheme";
 import {UiModal} from "./uiModal";
-import {UiModalStyle} from "./uiModalStyle";
+import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./uiModalTheme";
 import {UiNumberField} from "./uiNumberField";
 import {UiOffset} from "./uiOffset";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
@@ -56,7 +56,7 @@ import {UiSplit} from "./uiSplit";
 import {UiSplitHandle} from "./uiSplitHandle";
 import {UiSplitState} from "./uiSplitState";
 import {UI_SPLIT_THEME_RESOURCE_NAME, UiSplitTheme} from "./uiSplitTheme";
-import {UiSliderStyle} from "./uiSliderStyle";
+import {UI_SLIDER_THEME_RESOURCE_NAME, UiSliderTheme} from "./uiSliderTheme";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiState} from "./uiState";
@@ -67,11 +67,10 @@ import {UI_TABS_THEME_RESOURCE_NAME, UiTabsTheme} from "./uiTabsTheme";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
-import {UI_THEME_RESOURCE_NAME, UiTheme} from "./uiTheme";
 import {UI_TOGGLE_LOOK_CHOICES, UiToggle} from "./uiToggle";
-import {UI_TOGGLE_LOOKS, UiToggleStyle} from "./uiToggleStyle";
+import {UI_TOGGLE_LOOKS, UI_TOGGLE_THEME_RESOURCE_NAME, UiToggleTheme} from "./uiToggleTheme";
 import {UiTooltip} from "./uiTooltip";
-import {UiTooltipStyle} from "./uiTooltipStyle";
+import {UI_TOOLTIP_THEME_RESOURCE_NAME, UiTooltipTheme} from "./uiTooltipTheme";
 import {UI_TREE_THEME_RESOURCE_NAME, UiTreeTheme} from "./uiTreeTheme";
 import {UiTreeRename} from "./uiTreeRename";
 import {UiTreeView} from "./uiTreeView";
@@ -151,12 +150,13 @@ export const UI_BOX_SCHEMA_ENTRY: SchemaEntry = {
         .textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor").number("cornerRadius").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function buttonStyleFields(): readonly FieldSchema[] {
-    return structFields<UiButtonStyle>().textColor("foreground").textColor("disabledForeground").textColor("background").textColor("hoveredBackground")
-        .textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES).textColor("borderColor")
-        .textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
-        .number("cornerRadius").number("paddingX").number("paddingY").build();
-}
+export const UI_BUTTON_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiButtonTheme, UI_BUTTON_THEME_RESOURCE_NAME).textColor("foreground").textColor("disabledForeground").textColor("background")
+        .textColor("hoveredBackground").textColor("pressedBackground").textColor("focusedBackground").textColor("disabledBackground").enum("border", UI_BORDER_STYLES)
+        .textColor("borderColor").textColor("hoveredBorderColor").textColor("pressedBorderColor").textColor("focusedBorderColor").textColor("disabledBorderColor")
+        .number("cornerRadius").number("paddingX").number("paddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -166,9 +166,11 @@ export const UI_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
         .nullableNumber("cornerRadius").nullableNumber("paddingX").nullableNumber("paddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function toggleStyleFields(): readonly FieldSchema[] {
-    return structFields<UiToggleStyle>().enum("look", UI_TOGGLE_LOOKS).textColor("onColor").textColor("offColor").textColor("disabledColor").build();
-}
+export const UI_TOGGLE_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiToggleTheme, UI_TOGGLE_THEME_RESOURCE_NAME).enum("look", UI_TOGGLE_LOOKS).textColor("onColor").textColor("offColor").textColor("disabledColor")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -176,9 +178,11 @@ export const UI_TOGGLE_SCHEMA_ENTRY: SchemaEntry = {
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function sliderStyleFields(): readonly FieldSchema[] {
-    return structFields<UiSliderStyle>().integer("trackColumns").textColor("fillColor").textColor("trackColor").textColor("thumbColor").textColor("disabledColor").build();
-}
+export const UI_SLIDER_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiSliderTheme, UI_SLIDER_THEME_RESOURCE_NAME).integer("trackColumns").textColor("fillColor").textColor("trackColor").textColor("thumbColor")
+        .textColor("disabledColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_SLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -246,11 +250,12 @@ export const UI_COLOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
         .rgb("markerDark").rgb("markerLight").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function dropdownStyleFields(): readonly FieldSchema[] {
-    return structFields<UiDropdownStyle>().string("indicator").textColor("indicatorColor").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES)
-        .textColor("popupBorderColor").textColor("optionForeground").textColor("highlightBackground").textColor("highlightForeground")
-        .number("optionPaddingX").integer("maxVisibleRows").textColor("disabledColor").build();
-}
+export const UI_DROPDOWN_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiDropdownTheme, UI_DROPDOWN_THEME_RESOURCE_NAME).string("indicator").textColor("indicatorColor").textColor("popupBackground")
+        .enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor").textColor("optionForeground").textColor("highlightBackground").textColor("highlightForeground")
+        .number("optionPaddingX").integer("maxVisibleRows").textColor("disabledColor").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_DROPDOWN_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -269,10 +274,11 @@ export const UI_POPUP_SCHEMA_ENTRY: SchemaEntry = {
         .entity("parentPopup").boolean("matchAnchorWidth").boolean("dismissOnOutsidePress").boolean("dismissOnEscape").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function modalStyleFields(): readonly FieldSchema[] {
-    return structFields<UiModalStyle>().textColor("backdrop").textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
-        .number("cornerRadius").number("paddingX").number("paddingY").number("gap").build();
-}
+export const UI_MODAL_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiModalTheme, UI_MODAL_THEME_RESOURCE_NAME).textColor("backdrop").textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+        .number("cornerRadius").number("paddingX").number("paddingY").number("gap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_MODAL_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -281,21 +287,24 @@ export const UI_MODAL_SCHEMA_ENTRY: SchemaEntry = {
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function tooltipStyleFields(): readonly FieldSchema[] {
-    return structFields<UiTooltipStyle>().textColor("background").textColor("foreground").enum("border", UI_BORDER_STYLES).textColor("borderColor")
-        .number("paddingX").number("paddingY").number("delaySeconds").number("maxWidth", UNCAPPED_SIZE).build();
-}
+export const UI_TOOLTIP_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiTooltipTheme, UI_TOOLTIP_THEME_RESOURCE_NAME).textColor("background").textColor("foreground").enum("border", UI_BORDER_STYLES)
+        .textColor("borderColor").number("paddingX").number("paddingY").number("delaySeconds").number("maxWidth", UNCAPPED_SIZE)
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_TOOLTIP_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiTooltip, "UiTooltip").string("text").nullableNumber("delaySeconds").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
-function listStyleFields(): readonly FieldSchema[] {
-    return structFields<UiListStyle>().textColor("rowForeground").textColor("rowBackground").textColor("hoveredRowBackground")
+export const UI_LIST_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiListTheme, UI_LIST_THEME_RESOURCE_NAME).textColor("rowForeground").textColor("rowBackground").textColor("hoveredRowBackground")
         .textColor("selectedRowForeground").textColor("selectedRowBackground").textColor("focusedSelectedRowForeground").textColor("focusedSelectedRowBackground")
-        .textColor("cursorRowForeground").textColor("cursorRowBackground").build();
-}
+        .textColor("cursorRowForeground").textColor("cursorRowBackground").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
 
 export const UI_LIST_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -470,19 +479,6 @@ export const UI_DOCK_THEME_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiHitTest, "UiHitTest").enum("mode", UI_HIT_TEST_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
-};
-
-export const UI_THEME_SCHEMA_ENTRY: SchemaEntry = {
-    kind: "resourceSchema",
-    build: () => resourceSchema(UiTheme, UI_THEME_RESOURCE_NAME)
-        .struct("button", buttonStyleFields(), {typeName: "UiButtonStyle", create: () => new UiButtonStyle()})
-        .struct("toggle", toggleStyleFields(), {typeName: "UiToggleStyle", create: () => new UiToggleStyle()})
-        .struct("slider", sliderStyleFields(), {typeName: "UiSliderStyle", create: () => new UiSliderStyle()})
-        .struct("dropdown", dropdownStyleFields(), {typeName: "UiDropdownStyle", create: () => new UiDropdownStyle()})
-        .struct("modal", modalStyleFields(), {typeName: "UiModalStyle", create: () => new UiModalStyle()})
-        .struct("tooltip", tooltipStyleFields(), {typeName: "UiTooltipStyle", create: () => new UiTooltipStyle()})
-        .struct("list", listStyleFields(), {typeName: "UiListStyle", create: () => new UiListStyle()})
-        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_INTERACTABLE_SCHEMA_ENTRY: SchemaEntry = {

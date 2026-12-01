@@ -3,7 +3,7 @@ import {lineColumns} from "./text/textColumns";
 import {fractionOfRange, numberAtFraction} from "./uiNumberValue";
 import type {UiNumberValue} from "./uiNumberValue";
 import type {UiSlider} from "./uiSlider";
-import type {UiSliderStyle} from "./uiSliderStyle";
+import type {UiSliderTheme} from "./uiSliderTheme";
 
 export interface UiSliderGlyphs {
     readonly start: string;
@@ -25,7 +25,7 @@ function resolvedColor(override: TextColor, themed: TextColor, labelForeground: 
     return TextColor.isDefault(themed) ? labelForeground : themed;
 }
 
-export function sliderTrackColumns(theme: Readonly<UiSliderStyle>): number {
+export function sliderTrackColumns(theme: Readonly<UiSliderTheme>): number {
     return Math.max(MIN_TRACK_COLUMNS, Math.floor(theme.trackColumns));
 }
 
@@ -51,14 +51,14 @@ export function sliderValueAtColumn(slider: Readonly<UiNumberValue>, column: num
     return numberAtFraction(lastColumn > 0 ? column / lastColumn : LEFTMOST_FRACTION, slider);
 }
 
-export function sliderFillColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderStyle>, labelForeground: TextColor): TextColor {
+export function sliderFillColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderTheme>, labelForeground: TextColor): TextColor {
     return resolvedColor(slider.fillColor, theme.fillColor, labelForeground);
 }
 
-export function sliderTrackColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderStyle>, labelForeground: TextColor): TextColor {
+export function sliderTrackColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderTheme>, labelForeground: TextColor): TextColor {
     return resolvedColor(slider.trackColor, theme.trackColor, labelForeground);
 }
 
-export function sliderThumbColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderStyle>, labelForeground: TextColor): TextColor {
+export function sliderThumbColor(slider: Readonly<UiSlider>, theme: Readonly<UiSliderTheme>, labelForeground: TextColor): TextColor {
     return resolvedColor(slider.thumbColor, theme.thumbColor, labelForeground);
 }
