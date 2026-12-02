@@ -155,6 +155,15 @@ export interface GetEntitySystemsRequest {
     readonly entity: Entity;
 }
 
+export interface ListSystemsRequest {
+    readonly op: "listSystems";
+}
+
+export interface GetSystemRequest {
+    readonly op: "getSystem";
+    readonly name: string;
+}
+
 export interface RevertPrefabInstanceRequest {
     readonly op: "revertPrefabInstance";
     readonly entity: Entity;
@@ -329,6 +338,8 @@ export type EditorRequest =
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
     | GetEntitySystemsRequest
+    | ListSystemsRequest
+    | GetSystemRequest
     | RevertPrefabInstanceRequest
     | ApplyPrefabInstanceRequest
     | UpdatePrefabInstancesRequest
@@ -575,18 +586,57 @@ export interface EditorSystemComponentAccess {
     readonly access: EditorComponentAccess;
 }
 
-export interface EditorEntitySystem {
-    readonly name: string;
-    readonly groupPath: readonly string[];
+export interface EditorSystemRunState {
     readonly enabled: boolean;
     readonly running: boolean;
     readonly suspendedWhileEditing: boolean;
+}
+
+export interface EditorEntitySystem extends EditorSystemRunState {
+    readonly name: string;
+    readonly groupPath: readonly string[];
     readonly accessRecorded: boolean;
     readonly components: readonly EditorSystemComponentAccess[];
 }
 
 export interface EntitySystemsResult {
     readonly systems: readonly EditorEntitySystem[];
+}
+
+export interface EditorSystemNode extends EditorSystemRunState {
+    readonly name: string;
+    readonly depth: number;
+    readonly isGroup: boolean;
+    readonly rerunOf?: string;
+    readonly averageMs?: number;
+}
+
+export interface SystemTreeResult {
+    readonly systems: readonly EditorSystemNode[];
+}
+
+export interface EditorSystemStreamAccess {
+    readonly read: readonly string[];
+    readonly write: readonly string[];
+    readonly optional: readonly string[];
+}
+
+export interface EditorSystemQuery {
+    readonly required: readonly string[];
+    readonly excluded: readonly string[];
+    readonly streams: readonly EditorSystemStreamAccess[];
+}
+
+export interface EditorSystemDetails extends EditorSystemRunState {
+    readonly name: string;
+    readonly groupPath: readonly string[];
+    readonly isGroup: boolean;
+    readonly rerunOf?: string;
+    readonly updateAfter: readonly string[];
+    readonly updateBefore: readonly string[];
+    readonly averageMs?: number;
+    readonly accessRecorded: boolean;
+    readonly queries: readonly EditorSystemQuery[];
 }
 
 export interface ApplyPrefabInstanceResult {
@@ -727,6 +777,8 @@ export interface EditorResultByOp {
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
     readonly getEntitySystems: EntitySystemsResult;
+    readonly listSystems: SystemTreeResult;
+    readonly getSystem: EditorSystemDetails;
     readonly revertPrefabInstance: PrefabOverridesResult;
     readonly applyPrefabInstance: ApplyPrefabInstanceResult;
     readonly updatePrefabInstances: UpdatePrefabInstancesResult;
@@ -926,7 +978,10 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "stopTweenPreview":
         case "startNetworkServer":
         case "getNetworkStats":
+        case "listSystems":
             return true;
+        case "getSystem":
+            return isString(value.name);
         case "getEntity":
         case "destroyEntity":
         case "getPrefabOverrides":
