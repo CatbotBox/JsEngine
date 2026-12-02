@@ -1,0 +1,39 @@
+import type {Component} from "@jsengine/engine/core";
+import {UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
+import type {EditorComponentDescription, EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import type {SharedComponent} from "../../model/multiSelection";
+import {toggleDrawer} from "./choiceDrawers";
+import {plainButton} from "./inspectorDrawer";
+import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+
+export const MENU_BUTTON_TEXT = "…";
+export const NO_FIELDS_TEXT = "No fields";
+
+const LABEL_COLUMNS = 12;
+const ROW_GAP = 1;
+const ENABLED_FIELD_KEY = "enabled";
+const COMPONENT_TOGGLE_NAME = "componentEnabled";
+
+export function componentEnabledField(schema: EditorComponentDescription | undefined): EditorFieldDescription | undefined {
+    return schema?.fields.find(field => field.key === ENABLED_FIELD_KEY && field.kind === "boolean");
+}
+
+export function foldoutLabelOf(component: SharedComponent, editable: boolean): string {
+    return `${component.typeName}${component.inferred ? " (inferred)" : ""}${editable ? "" : " (read-only)"}`;
+}
+
+export function fieldLabelParts(text: string): readonly Component[] {
+    return [Object.assign(new UiText(), {text, overflow: "ellipsis"}), Object.assign(new UiSize(), {widthMode: "fixed", width: LABEL_COLUMNS})];
+}
+
+export function rowLayout(): UiLayout {
+    return Object.assign(new UiLayout(), {direction: "row", gap: ROW_GAP});
+}
+
+export function menuButtonParts(): readonly Component[] {
+    return [plainButton(), Object.assign(new UiText(), {text: MENU_BUTTON_TEXT})];
+}
+
+export function componentToggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {
+    return toggleDrawer(context, values, COMPONENT_TOGGLE_NAME);
+}

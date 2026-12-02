@@ -5,8 +5,12 @@ import type {ProjectServer} from "../../src/editor/desktop";
 import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import {PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
 import type {StreamingResponse} from "../../src/editor/project/serverEvents";
-import type {EditorEntitySummary} from "../../src/editor/editorProtocol";
-import {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
+import type {Entity} from "../../src/engine/core";
+import {MemoryPlatform} from "../../src/engine/testing";
+import {UiVectorFieldState} from "../../src/engine/ui";
+import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
+import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
+import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
@@ -43,6 +47,18 @@ const RENAMED_BY_THE_APP = "renamedByTheApp";
 const REPARENT_LABEL = "Reparent";
 const EDITED_ROOTS = 2;
 const WORKSPACE_TIMEOUT_MS = 60_000;
+const INSPECTED_ENTITY = "camera";
+const NUMBER_TYPE_NAME = "Camera";
+const NUMBER_KEY = "nearPlaneDistance";
+const TYPED_NUMBER = "0.5";
+const WRITTEN_NUMBER = 0.5;
+const VECTOR_TYPE_NAME = "LocalPosition";
+const VECTOR_KEY = "xyz";
+const VECTOR_AXES = 3;
+const TYPED_AXIS = 0;
+const TYPED_AXIS_TEXT = "3";
+const WRITTEN_AXIS = 3;
+const INSPECTOR_UNDO_STEPS = 2;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
 const PLAY_LOG_TEXT = "play log: the first gameplay tick ran";
 const SPAWNED_IN_PLAY = "spawnedInPlay";
@@ -193,6 +209,51 @@ async function verifyWorkspaceEdits(session: ProjectWorldSession, workspace: Edi
     return renamed;
 }
 
+async function fieldOf(session: ProjectWorldSession, entity: EditorEntitySummary["entity"], typeName: string, key: string): Promise<EditorFieldValue | undefined> {
+    return (await session.request({op: "getEntity", entity})).components.find(component => component.typeName === typeName)?.fields[key];
+}
+
+async function inspectedFields(session: ProjectWorldSession, entity: EditorEntitySummary["entity"]): Promise<string> {
+    return JSON.stringify([await fieldOf(session, entity, NUMBER_TYPE_NAME, NUMBER_KEY), await fieldOf(session, entity, VECTOR_TYPE_NAME, VECTOR_KEY)]);
+}
+
+async function inspectorShows(inspector: InspectorTestWorld, condition: () => boolean): Promise<boolean> {
+    const deadline = performance.now() + WORKSPACE_TIMEOUT_MS;
+    while (!condition()) {
+        if (performance.now() > deadline) return false;
+        await sleep(POLL_INTERVAL_MS);
+        inspector.world.step();
+    }
+    return true;
+}
+
+function vectorAxisEntities(inspector: InspectorTestWorld): readonly Entity[] {
+    const vector = inspector.panel.fields.find(field => field.typeName === VECTOR_TYPE_NAME && field.key === VECTOR_KEY)?.binding.drawer.widgets[0];
+    return vector === undefined || !inspector.world.entityManager.exists(vector) ? [] : inspector.component(vector, UiVectorFieldState).values;
+}
+
+async function verifyInspectorEdits(session: ProjectWorldSession, inspector: InspectorTestWorld, workspace: EditorWorkspace): Promise<void> {
+    const camera = (await listedEntities(session)).find(summary => summary.name === INSPECTED_ENTITY);
+    expect(camera !== undefined, `the gallery has a ${INSPECTED_ENTITY} entity to inspect`);
+    if (camera === undefined) return;
+    const before = await inspectedFields(session, camera.entity);
+    workspace.select([camera.entity]);
+    const shown = await inspectorShows(inspector, () => vectorAxisEntities(inspector).length === VECTOR_AXES && inspector.world.entityManager.exists(inspector.widget(NUMBER_TYPE_NAME, NUMBER_KEY)));
+    expect(shown, `the app inspector shows ${NUMBER_TYPE_NAME}.${NUMBER_KEY} and ${VECTOR_TYPE_NAME}.${VECTOR_KEY} for the selected ${INSPECTED_ENTITY}`);
+    if (!shown) return;
+    await inspector.typeAndSubmit(inspector.widget(NUMBER_TYPE_NAME, NUMBER_KEY), TYPED_NUMBER);
+    await workspaceIdle(workspace);
+    await inspector.typeAndSubmit(vectorAxisEntities(inspector)[TYPED_AXIS], TYPED_AXIS_TEXT);
+    await workspaceIdle(workspace);
+    const number = await fieldOf(session, camera.entity, NUMBER_TYPE_NAME, NUMBER_KEY);
+    const vector = await fieldOf(session, camera.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
+    const edited = number === WRITTEN_NUMBER && Array.isArray(vector) && vector[TYPED_AXIS] === WRITTEN_AXIS;
+    expect(edited && workspace.undo.undoLabel === `Edit ${VECTOR_TYPE_NAME}.${VECTOR_KEY}`, `the app inspector wrote ${NUMBER_TYPE_NAME}.${NUMBER_KEY} = ${JSON.stringify(number)} and ${VECTOR_TYPE_NAME}.${VECTOR_KEY} = ${JSON.stringify(vector)} into the project's world (undo: ${workspace.undo.undoLabel})`);
+    for (let step = 0; step < INSPECTOR_UNDO_STEPS; step++) await workspace.undoLast();
+    const undone = await inspectedFields(session, camera.entity);
+    expect(undone === before, `two undos restore the inspected fields as the client reads them (${undone}, was ${before})`);
+}
+
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
     const editedNames = await entityNamesOf(session);
     await play.togglePlay();
@@ -215,7 +276,8 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
     const report = (level: string, text: string): void => {
         lines.push(`${level}: ${text}`);
     };
-    const project = new EditorAppProject();
+    const inspector = new InspectorTestWorld(new MemoryPlatform());
+    const project: EditorAppProject = inspector.project;
     const session = new ProjectWorldSession({
         projectPath: folder,
         backend: PROJECT_WORLD_BACKEND,
@@ -241,6 +303,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         expect(drawing, `the world renders frames at the size the view asks for and keeps drawing while they are acknowledged (${session.frames.frameNumber} frames)`);
         await verifyPlayStepStop(session, project.play, project.console);
         const selected = await verifyWorkspaceEdits(session, workspace);
+        await verifyInspectorEdits(session, inspector, workspace);
         if (selected !== undefined) workspace.select([selected.entity]);
         const sessionBefore = workspace.session;
         appendFileSync(join(folder, EDITED_SCRIPT), "\n");
@@ -255,7 +318,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const errorLines = lines.filter(line => line.startsWith("error: "));
         expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);
     } finally {
-        project.dispose();
+        inspector.dispose();
     }
 }
 

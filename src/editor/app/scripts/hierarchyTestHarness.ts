@@ -54,9 +54,7 @@ export class HierarchyTestWorld {
         this.named = loadAppPanel(world, {
             panelName: HIERARCHY_PANEL_NAME,
             schemas: HIERARCHY_SCHEMAS,
-            listName: TREE_NAME,
-            rowPrefabPath: ROW_PREFAB_PATH,
-            rowPrefabDocument: hierarchyRowPrefab,
+            list: {name: TREE_NAME, rowPrefabPath: ROW_PREFAB_PATH, rowPrefabDocument: hierarchyRowPrefab},
             screenWidth: HIERARCHY_SCREEN_WIDTH,
             screenHeight: HIERARCHY_SCREEN_HEIGHT,
         });

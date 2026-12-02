@@ -1,0 +1,78 @@
+import type {Entity} from "@jsengine/engine/core";
+import type {EditorFieldValue} from "../../editorProtocol";
+import {FieldValueEdits, gestureKey, NOT_TYPING, showsStoredValues} from "../../model/fieldValueEdits";
+import type {FieldValueCommit} from "../../model/fieldValueEdits";
+import type {DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
+
+export interface FieldBindingHost {
+    endGesture(coalesceKey: string): void;
+
+    reportInvalid(message: string): void;
+}
+
+const GESTURE_PREFIX = "inspector";
+
+export class InspectorFieldBinding {
+    private readonly edits: FieldValueEdits;
+    private gesture: string | undefined;
+    private stale = true;
+    private disposed = false;
+
+    public constructor(public readonly label: string, public readonly drawer: InspectorDrawer, values: readonly EditorFieldValue[], commit: FieldValueCommit, private readonly host: FieldBindingHost) {
+        this.edits = new FieldValueEdits(commit);
+        this.edits.values = values;
+    }
+
+    public get values(): readonly EditorFieldValue[] {
+        return this.edits.values;
+    }
+
+    public get gestureOpen(): boolean {
+        return this.gesture !== undefined;
+    }
+
+    public show(values: readonly EditorFieldValue[]): void {
+        this.stale = !this.edits.show(values, this.drawer.editing()) || !this.drawer.show(values);
+    }
+
+    public refresh(): void {
+        if (!this.stale && this.gesture === undefined) return;
+        const editing = this.drawer.editing();
+        if (this.stale && !editing) this.stale = !this.drawer.show(this.edits.values);
+        if (this.gesture !== undefined && !editing) this.endGesture(this.gesture);
+    }
+
+    public async edited(target: Entity, event: DrawerEvent): Promise<void> {
+        if (this.disposed) return;
+        const edit = this.drawer.edited(target, event, this.edits.values);
+        if (edit === undefined) return;
+        if (edit.kind === "invalid") {
+            this.host.reportInvalid(`${this.label}: ${edit.reason}`);
+            this.render(this.edits.values);
+            return;
+        }
+        const coalesceKey = this.drawer.coalesces ? this.gesture ??= gestureKey(GESTURE_PREFIX) : undefined;
+        const outcome = await this.edits.commit(edit.after, coalesceKey, NOT_TYPING);
+        if (outcome.kind !== "stored") {
+            this.render(this.edits.values);
+            return;
+        }
+        edit.stored?.(outcome.values);
+        if (showsStoredValues(this.drawer.editing(), coalesceKey, NOT_TYPING)) this.render(outcome.values);
+    }
+
+    public dispose(): void {
+        this.disposed = true;
+        if (this.gesture !== undefined) this.endGesture(this.gesture);
+    }
+
+    private render(values: readonly EditorFieldValue[]): void {
+        if (!this.disposed) this.stale = !this.drawer.show(values);
+    }
+
+    private endGesture(coalesceKey: string): void {
+        this.gesture = undefined;
+        this.drawer.gestureEnded?.();
+        this.host.endGesture(coalesceKey);
+    }
+}

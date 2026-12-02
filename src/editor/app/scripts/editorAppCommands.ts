@@ -1,6 +1,8 @@
 import type {Entity} from "@jsengine/engine/core";
 import {CommandRegistry} from "../../model/commandRegistry";
 import type {Command} from "../../model/commandRegistry";
+import {registerComponentCommands} from "../../model/componentCommands";
+import type {ComponentCommands} from "../../model/componentCommands";
 import {registerEditCommands} from "../../model/editCommands";
 import type {EditCommands} from "../../model/editCommands";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -28,6 +30,7 @@ export class EditorAppCommands {
     public readonly scene: SceneCommands;
     public readonly edit: EditCommands;
     public readonly entity: EntityCommands;
+    public readonly component: ComponentCommands;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
@@ -44,5 +47,6 @@ export class EditorAppCommands {
             entityKeysFocused: () => this.entityKeysFocused,
         });
         this.entity = registerEntityCommands(scope);
+        this.component = registerComponentCommands(scope);
     }
 }
