@@ -13,9 +13,10 @@ import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValue
 import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
-import type {DockPanel, DockViewHome} from "./dockView";
+import type {DockPanel} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
+import {newSceneViewHomes, nextSceneView} from "../model/sceneViewDocking";
 import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost} from "./editorCommands";
@@ -615,16 +616,11 @@ class EditorShellImplementation implements EditorShell {
     }
 
     private openSceneView(): void {
-        const view = this.dock.addablePanels().find(isSceneViewId);
+        const view = nextSceneView(this.dock.layout);
         if (view === undefined) return;
-        this.addSceneView(view, added => this.dock.revealPanel(added, this.newSceneViewHomes(added)));
-        this.focusView(SCENE_FOCUS);
-    }
-
-    private newSceneViewHomes(view: SceneViewId): DockViewHome[] {
         const beside = this.focusedSceneView().view;
-        const homes = dockPanelHomesOf(view);
-        return beside !== view && this.dock.isOpen(beside) ? [{withPanel: beside}, ...homes] : [...homes];
+        this.addSceneView(view, added => this.dock.revealPanel(added, [...newSceneViewHomes(added, beside, this.dock.isOpen(beside), dockPanelHomesOf(added))]));
+        this.focusView(SCENE_FOCUS);
     }
 
     private clientViewMoved(state: ClientViewState): void {
