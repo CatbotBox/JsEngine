@@ -183,6 +183,31 @@
       }
     },
     {
+      "id": 36,
+      "name": "systemsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "systems",
+          "title": "System Hierarchy",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
       "id": 6,
       "name": "scenePanel",
       "enabled": true,
@@ -402,6 +427,31 @@
         "EditorAppPanel": {
           "panel": "inspector",
           "title": "Inspector",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "entitySystemsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "entitySystems",
+          "title": "Entity Systems",
           "minimumWidth": 16,
           "minimumHeight": 4
         }

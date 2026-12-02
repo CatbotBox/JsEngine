@@ -6,7 +6,7 @@ import {dockingFlow, floatingWindowFlow} from "./dockSmokeFlows";
 import {floatingViewportsFlow} from "./viewportSmokeFlows";
 import {multipleSceneViewsFlow, sceneOverlayFramesFlow} from "./sceneViewSmokeFlows";
 import {entityTemplatesFlow, localGlobalFlow, pivotCenterFlow, sceneTabsFlow, snapFlow, spritePatternFlow} from "./sceneEditingSmokeFlows";
-import {curveEditorFlow, inspectorSystemsFlow, tweenPreviewFlow} from "./inspectorSmokeFlows";
+import {curveEditorFlow, entitySystemsFlow, tweenPreviewFlow} from "./inspectorSmokeFlows";
 import {consoleFlow, dataAssetsFlow} from "./panelSmokeFlows";
 import {audioFlow} from "./audioSmokeFlow";
 import {inputMapGamepadFlow} from "./inputMapSmokeFlow";
@@ -28,7 +28,7 @@ export function editorSmokeFlows(): SmokeFlow[] {
         snapFlow,
         entityTemplatesFlow,
         spritePatternFlow,
-        inspectorSystemsFlow,
+        entitySystemsFlow,
         tweenPreviewFlow,
         curveEditorFlow,
         localGlobalFlow,

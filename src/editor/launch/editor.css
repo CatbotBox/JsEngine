@@ -981,13 +981,26 @@ button.primary {
     color: var(--muted);
 }
 
-.entity-systems {
-    border-top: 1px solid var(--border);
+.entity-systems-heading {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.85em;
 }
 
 .entity-system {
-    padding: 0.3rem 0;
+    padding: 0.3rem 0.6rem;
     border-bottom: 1px solid var(--border);
+    cursor: default;
+    user-select: none;
+}
+
+.entity-system:hover {
+    background: var(--panel-hover);
+}
+
+.entity-system.selected {
+    background: var(--selection);
 }
 
 .entity-system:last-child {
@@ -1050,6 +1063,146 @@ button.primary {
 
 .entity-system-component.optional {
     border-style: dashed;
+}
+
+.entity-system-component.excluded {
+    text-decoration: line-through;
+}
+
+.system-hierarchy-list {
+    flex: 1;
+    min-height: 3rem;
+    padding-bottom: 2rem;
+}
+
+.system-row {
+    gap: 0.4rem;
+}
+
+.system-row .tree-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.system-row.group .tree-label {
+    font-weight: 600;
+}
+
+.system-row.inactive .tree-label {
+    color: var(--muted);
+}
+
+.system-rerun-link {
+    color: var(--prefab);
+    font-style: italic;
+    cursor: pointer;
+}
+
+.system-rerun-link:hover {
+    text-decoration: underline;
+}
+
+.system-row-state {
+    flex: none;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.78em;
+}
+
+.system-row-timing {
+    flex: none;
+    min-width: 4.5rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.78em;
+    text-align: right;
+}
+
+.system-inspector {
+    padding: 0.5rem 0.75rem;
+}
+
+.system-inspector-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.system-inspector-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.system-inspector-kind,
+.system-inspector-label,
+.system-links-empty,
+.system-query-label {
+    color: var(--muted);
+    font-size: 0.85em;
+}
+
+.system-inspector-row,
+.system-query-line {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.system-inspector-state.running {
+    color: #6fd08c;
+}
+
+.system-inspector-timing {
+    font-family: var(--mono);
+}
+
+.system-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+}
+
+.system-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.system-link:hover {
+    text-decoration: underline;
+}
+
+.system-inspector-section {
+    margin-top: 0.6rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--border);
+}
+
+.system-inspector-section-title,
+.system-query-title {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.system-query {
+    margin-top: 0.4rem;
+}
+
+.system-query-title {
+    font-size: 0.72rem;
 }
 
 .field-row {
