@@ -11,6 +11,7 @@ import {
     hookSelector,
     MENU_HOOK,
     MODAL_HOOK,
+    MODAL_INPUT_HOOK,
     POPUP_MENU_HOOK,
     PROJECT_ITEM_HOOK,
     SCENE_TAB_HOOK,
@@ -86,6 +87,7 @@ export const COMMANDS = {
     closeProject: "file.closeProject",
     createEmpty: "entity.createEmpty",
     createDataAsset: "assets.createDataAsset",
+    createConfigAsset: "assets.createConfigAsset",
     createScript: "assets.createScript",
     openAsset: "assets.open",
     projectSettings: "file.projectSettings",
@@ -137,6 +139,16 @@ export function dockTab(panel: DockPanelId): string {
 
 export function modal(kind: ModalKind): string {
     return hookSelector(MODAL_HOOK, kind);
+}
+
+export async function answerTextPrompt(ui: SmokeUi, text: string): Promise<void> {
+    const input = `${modal("text")} ${hookSelector(MODAL_INPUT_HOOK)}`;
+    await ui.waitForVisible(modal("text"), "the name prompt");
+    await ui.waitForFocus(input, "the name prompt's field");
+    await ui.press(SELECT_ALL_CHORD);
+    await ui.type(text);
+    await ui.press(ENTER_CHORD);
+    await ui.waitForNone(modal("text"), "the name prompt");
 }
 
 export function sceneTab(key: string): string {

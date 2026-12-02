@@ -5,16 +5,16 @@ import {SETTINGS_ACTION_HOOK, SETTINGS_RESOURCE_HOOK} from "../project/editorUiH
 import type {SettingsAction} from "../project/editorUiHooks";
 import {showChoicePopup} from "./choicePopup";
 import type {Choice} from "./choicePopup";
-import {isHiddenResource} from "./componentVisibility";
+import {isHiddenResource} from "../model/componentVisibility";
 import {createButton, createElement, isFocusWithin} from "./dom";
-import {CoalescedRefresh, ENTITY_LIST_POLL_INTERVAL_MS, SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS} from "./editorRefresh";
-import type {EditorWorkspace} from "./editorWorkspace";
+import {CoalescedRefresh, ENTITY_LIST_POLL_INTERVAL_MS, SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS} from "../model/editorRefresh";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
-import type {RotationEulerCache} from "./rotationEulerCache";
-import type {UndoStack} from "./undoStack";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
+import type {UndoStack} from "../model/undoStack";
 
 const NO_RESOURCES_TEXT = "The world holds no registered resource.";
 const SCENE_BADGE_TEXT = "scene";

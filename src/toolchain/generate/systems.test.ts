@@ -7,7 +7,7 @@ import {isInside} from "./projectSources";
 import {generateProjectSystems, SYSTEMS_GENERATED_HEADER} from "./systems";
 import type {GenerateProjectSystemsOptions} from "./systems";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
-import {SCRIPT_EXTENSION, scriptTemplate} from "../../editor/page/projectTemplates";
+import {SCRIPT_EXTENSION, scriptTemplate} from "../../editor/model/projectTemplates";
 import {CliError} from "../cliArguments";
 import {linkEnginePackages} from "../enginePackageLinks";
 

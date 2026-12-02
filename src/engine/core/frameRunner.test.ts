@@ -195,7 +195,7 @@ function renderedLoopRig(...systems: readonly SystemCtor<System>[]): LoopRig {
 function withSettings(world: World, configure: (settings: FrameLoopSettings) => void): void {
     const settings = new FrameLoopSettings();
     configure(settings);
-    world.entityManager.createEntity("frameLoop", [settings]);
+    world.resources.insert(settings);
 }
 
 function keyDown(key: Key): KeyDownEvent {
@@ -235,7 +235,7 @@ describe("World loop pacing", () => {
         expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display", capIntervalMs: TICK_MS});
         settings.renderRate = UNCAPPED_RENDER_RATE;
         expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display"});
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "display"});
     });
@@ -258,7 +258,7 @@ describe("World loop pacing", () => {
         rig.world.startLoop();
         const settings = new FrameLoopSettings();
         settings.renderRate = UNCAPPED_RENDER_RATE;
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.frameAt(TICK_MS);
         expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([2, {kind: "uncapped"}]);
         expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);
@@ -505,7 +505,7 @@ describe("World loop on a scheduler that caps frames on the display", () => {
     test("a running world asks for display frames, falls back to tick-rate intervals without a renderer, and keeps its pacing when matchDisplay toggles", () => {
         const rig = displayCappedLoopRig(workSystem({name: "tick", priority: 1}));
         const settings = new FrameLoopSettings();
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual(displayPacing(TICK_MS));
         expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);

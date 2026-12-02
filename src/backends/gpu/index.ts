@@ -93,7 +93,6 @@ export {OVERLAY} from "./shaders/overlayShader";
 export {GPU_HOST_SCHEMAS, GPU_SCHEMAS, registerGpuComponentSchemas} from "./gpuComponentSchemas";
 export {installGpuBackend} from "./gpuBackend";
 export {GPU_MESH_PASSES} from "./gpuMeshPasses";
-export {GPU_STANDARD_PASSES} from "./gpuStandardPasses";
 export {
     GPU_MESH_PASS_SETTINGS_SCHEMA_ENTRY,
     GPU_POST_PROCESS_SETTINGS_SCHEMA_ENTRY,

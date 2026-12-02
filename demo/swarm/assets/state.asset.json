@@ -2,6 +2,22 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "SwarmState",
+  "types": {
+    "SwarmPhase": "enum<Title=title|Starting=starting|Playing=playing|GameOver=gameOver>"
+  },
+  "schema": {
+    "phase": "SwarmPhase",
+    "score": "integer",
+    "kills": "integer",
+    "wave": "integer",
+    "lives": "integer",
+    "bombs": "integer",
+    "intermissionRemainingMs": "number",
+    "waveEnemyTarget": "integer",
+    "waveEnemiesSpawned": "integer",
+    "spawnBudget": "number",
+    "lastClearEarnedBomb": "boolean"
+  },
   "fields": {
     "phase": "Title",
     "score": 0,

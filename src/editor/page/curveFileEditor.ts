@@ -1,7 +1,7 @@
 import type {EaseCurveKey} from "../../engine/animation/easeCurve";
 import {CURVE_EDITOR_HOOK} from "../project/editorUiHooks";
 import type {CurveEditorKind} from "../project/editorUiHooks";
-import {curveFileTextWithKeys} from "./curveEditing";
+import {curveFileTextWithKeys} from "../model/curveEditing";
 import {CURVE_GRAPH_HINT, CurveGraph} from "./curveGraph";
 import {createElement} from "./dom";
 

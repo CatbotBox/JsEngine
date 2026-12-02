@@ -202,7 +202,7 @@ describe("CellRenderSystemGroup frames", () => {
         }
     });
 
-    test("the background style comes from the CellRenderSettings singleton", () => {
+    test("the background style comes from the CellRenderSettings resource", () => {
         const presenter = new RecordingPresenter({columns: 4, rows: 3});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
@@ -212,7 +212,7 @@ describe("CellRenderSystemGroup frames", () => {
         settings.backgroundGlyph = "·";
         settings.backgroundGlyphColor = TextColor.BRIGHT_BLACK;
         settings.backgroundColor = TextColor.rgb(10, 20, 30);
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         const group = world.getOrCreateSystem(CellRenderSystemGroup);
         try {
             root.update();

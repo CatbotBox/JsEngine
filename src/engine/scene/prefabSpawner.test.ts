@@ -165,10 +165,10 @@ describe("PrefabSpawner", () => {
         const world = new World({platform: new MemoryPlatform()});
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
-        registry.registerOtherBackendTypeNames(["SpriteCellPassSettings"]);
+        registry.registerOtherBackendTypeNames(["GpuSurfaceShader"]);
         const spawner = prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
-        const settings = prefabOf(record(FIRST_SCENE_ENTITY_ID, "settings", {LocalPosition: {xyz: ROOT_XYZ}, SpriteCellPassSettings: {}}));
-        expect(spawner.templateOf(settings).sourcePath).toBe(PREFAB_PATH);
+        const shaded = prefabOf(record(FIRST_SCENE_ENTITY_ID, "shaded", {LocalPosition: {xyz: ROOT_XYZ}, GpuSurfaceShader: {}}));
+        expect(spawner.templateOf(shaded).sourcePath).toBe(PREFAB_PATH);
         const unknown = prefabOf(record(FIRST_SCENE_ENTITY_ID, "thing", {Missing: {}}));
         expect(() => spawner.templateOf(unknown)).toThrow(`add "Missing" to "keep" in jsengine.project.json`);
     });

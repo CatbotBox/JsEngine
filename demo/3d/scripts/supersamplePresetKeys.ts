@@ -1,8 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {Input, resolveInputAction} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
-import {Demo3dConfig} from "./config";
-import type {SupersamplePreset} from "./config";
+import {Demo3dConfig} from "../generated/config";
+import type {SupersamplePreset} from "../generated/config";
 
 export class SupersamplePresetKeys {
     private readonly _actions = new Map<string, InputAction>();

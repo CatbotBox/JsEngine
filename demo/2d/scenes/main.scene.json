@@ -3,22 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "2dRenderSettings",
-      "enabled": true,
-      "components": {
-        "SpriteCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "backgroundColor": "#000000",
-          "halfBlockCells": true
-        },
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "cameraEntity",
       "enabled": true,
@@ -323,5 +307,16 @@
         }
       }
     }
-  ]
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
 }

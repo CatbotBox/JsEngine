@@ -1,13 +1,13 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {serializeAudioClipSidecar} from "../../engine/audio/audioClipSidecar";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
-import type {EditorClient} from "./editorClient";
-import type {EditorEventSource, EditorSession} from "./editorSession";
-import {EditorWorkspace} from "./editorWorkspace";
-import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
+import type {EditorClient} from "../model/editorClient";
+import type {EditorEventSource, EditorSession} from "../model/editorSession";
+import {EditorWorkspace} from "../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../model/editorWorkspaceTestHarness";
 import {MESH_PREVIEW_CLASS_NAME, MESH_PREVIEW_SIZE_PX} from "./meshPreview";
 import {ProjectFilePreview} from "./projectPreview";
-import {EMPTY_MESH_REASON, MAX_MESH_THUMBNAIL_BYTES} from "./projectThumbnails";
+import {EMPTY_MESH_REASON, MAX_MESH_THUMBNAIL_BYTES} from "../model/projectThumbnails";
 
 const PROJECT_NAME = "Preview fixture";
 const NO_START_SCENE = null;

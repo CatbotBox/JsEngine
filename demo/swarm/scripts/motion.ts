@@ -1,7 +1,7 @@
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {LIFETIME_PRIORITY, MOTION_PRIORITY} from "./frameOrder";
-import {simulationStepMs} from "./simulation";
-import {SwarmConfig} from "./config";
+import {simulationStepMs} from "./session";
+import {SwarmConfig} from "../generated/config";
 
 export class SwarmMotionSystem extends MotionSystem {
     override priority(): number {

@@ -1,12 +1,11 @@
-import {NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
 import {Parent} from "@jsengine/engine/translation";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
 import {NETWORK_HUD_PRIORITY} from "./frameOrder";
-import {commandBufferOf} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isConnectedClient} from "./session";
 
 const NETWORK_LINE_NAME = "swarmNetwork";

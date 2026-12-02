@@ -1,10 +1,10 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {EditorEvent} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import type {EditorClient} from "./editorClient";
-import type {EditorEventSource, EditorSession} from "./editorSession";
-import {EditorWorkspace} from "./editorWorkspace";
-import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
+import type {EditorClient} from "../model/editorClient";
+import type {EditorEventSource, EditorSession} from "../model/editorSession";
+import {EditorWorkspace} from "../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../model/editorWorkspaceTestHarness";
 import {GameCameraNotice, NO_GAME_CAMERA_TEXT} from "./gameCameraNotice";
 
 const PROJECT_NAME = "Notice fixture";

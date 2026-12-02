@@ -5,8 +5,8 @@ import {ANIMATION_CLIP_CHOICE_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {FieldEditorBase, fillSelect, MIXED_OPTION_VALUE, selectValue, showText, textInput, TYPING} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorContext} from "./fieldEditorBase";
-import {assetPathOf, parseStringText, stringText} from "./fieldValueText";
-import {mixedValueOf} from "./multiSelection";
+import {assetPathOf, parseStringText, stringText} from "../model/fieldValueText";
+import {mixedValueOf} from "../model/multiSelection";
 
 interface AnimationClipOption {
     readonly value: string;

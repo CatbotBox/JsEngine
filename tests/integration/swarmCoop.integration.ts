@@ -29,8 +29,7 @@ import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {BombShockwave, Enemy, NETWORK_POSITION_STEP_UNITS, Ship} from "../../demo/swarm/scripts/components";
-import {SwarmPhase, SwarmState} from "../../demo/swarm/scripts/resources";
-import {SwarmConfig} from "../../demo/swarm/scripts/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
 
 const SEED = 20261113;
 const NETWORK_SEED = 20261201;

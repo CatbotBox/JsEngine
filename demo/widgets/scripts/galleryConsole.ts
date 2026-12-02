@@ -1,4 +1,5 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
 import {NO_ROW_INDEX, UiListRow, UiText} from "@jsengine/engine/ui";
 import {GalleryConsole} from "./components";
 
@@ -12,8 +13,6 @@ const MESSAGES: readonly string[] = [
     "drop rejected: a node cannot move into its own subtree",
 ];
 const MS_PER_LINE = 250;
-const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
 const TIME_DIGITS = 2;
 const MILLISECOND_DIGITS = 3;
 const NUMBER_PADDING = "0";

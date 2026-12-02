@@ -156,7 +156,7 @@ function shadowRig(debug: boolean = true): ShadowRig {
     world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore)));
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     const settings = Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES});
-    world.entityManager.createEntity("gpu settings", [settings]);
+    world.resources.insert(settings);
     world.getOrCreateSystem(GpuMeshPassSystem);
     return {world, device, errors, settings};
 }
@@ -181,14 +181,8 @@ function addLamp(world: World, z: number = LAMP_Z, castsShadows: boolean = CASTS
     return addLight(world, new PointLight(LIGHT_RANGE), z, castsShadows);
 }
 
-interface AddedShadowSettings {
-    readonly entity: Entity;
-    readonly shadows: GpuShadowSettings;
-}
-
-function addShadowSettings(world: World, overrides: Partial<GpuShadowSettings> = {}): AddedShadowSettings {
-    const shadows = Object.assign(new GpuShadowSettings(), {mapSize: MAP_SIZE, spotMapSize: SPOT_MAP_SIZE, pointMapSize: POINT_MAP_SIZE, slopeBias: SLOPE_BIAS}, overrides);
-    return {entity: world.entityManager.createEntity("shadow settings", [shadows]), shadows};
+function addShadowSettings(world: World, overrides: Partial<GpuShadowSettings> = {}): GpuShadowSettings {
+    return world.resources.insert(Object.assign(new GpuShadowSettings(), {mapSize: MAP_SIZE, spotMapSize: SPOT_MAP_SIZE, pointMapSize: POINT_MAP_SIZE, slopeBias: SLOPE_BIAS}, overrides));
 }
 
 function addQuadAt(world: World, mesh: Mesh, x: number, z: number): void {
@@ -298,7 +292,7 @@ describe("GpuMeshPassSystem shadows", () => {
     test("settings without a casting light, or with no strength or no map size, keep shadows off; a lamp only casts once it opts in", async () => {
         const rig = shadowRig();
         const lamp = addLamp(rig.world, LAMP_Z, false);
-        const {shadows} = addShadowSettings(rig.world);
+        const shadows = addShadowSettings(rig.world);
         addQuadAt(rig.world, quad(), 0, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         expect(passesLabelled(rig.device, SHADOW_PASS_LABEL)).toEqual([]);
@@ -458,7 +452,7 @@ describe("GpuMeshPassSystem shadows", () => {
         const rig = shadowRig();
         const {world, device} = rig;
         addSun(world);
-        const {shadows} = addShadowSettings(world);
+        const shadows = addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         const [pipeline] = shadowPipelines(device);
@@ -482,7 +476,7 @@ describe("GpuMeshPassSystem shadows", () => {
         const rig = shadowRig();
         const {world, device} = rig;
         addSun(world);
-        const {entity, shadows} = addShadowSettings(world);
+        const shadows = addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         expect(texturesLabelled(device, DIRECTIONAL_SHADOW_MAPS_LABEL).length).toBe(1);
@@ -507,7 +501,7 @@ describe("GpuMeshPassSystem shadows", () => {
         await step(rig, MORE_STEPS);
         expect([device.textures.length, device.buffers.length, device.bindGroups.length]).toEqual(settled);
 
-        world.entityManager.removeComponent(entity, GpuShadowSettings);
+        world.resources.remove(GpuShadowSettings);
         await step(rig);
         expect([DIRECTIONAL_SHADOW_MAPS_BINDING, SPOT_SHADOW_MAPS_BINDING, POINT_SHADOW_MAPS_BINDING].map(binding => boundView(device, binding).texture.descriptor.label))
             .toEqual([NO_SHADOW_MAP_LABEL, NO_SHADOW_MAP_LABEL, NO_SHADOW_MAP_LABEL]);
@@ -538,8 +532,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(world);
         addShadowSettings(world, {mapSize: MIN_SHADOW_MAP_SIZE});
         const mesh = meshWithLods();
-        const meshSettings = Object.assign(new MeshRenderSettings(), {lod: true});
-        world.entityManager.createEntity("mesh settings", [meshSettings]);
+        const meshSettings = world.resources.insert(Object.assign(new MeshRenderSettings(), {lod: true}));
         addQuadAt(world, mesh, 0, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         const coarsest = mesh.lods[mesh.lods.length - 1];

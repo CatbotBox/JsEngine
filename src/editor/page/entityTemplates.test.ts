@@ -11,8 +11,8 @@ import {
     PERSPECTIVE_CAMERA_DISTANCE,
     SPRITE_TEMPLATE_SIZE,
     TEXT_TEMPLATE_LINE,
-} from "./entityTemplates";
-import type {EntityTemplateContext} from "./entityTemplates";
+} from "../model/entityTemplates";
+import type {EntityTemplateContext} from "../model/entityTemplates";
 
 const EVERY_TYPE = new Set([
     "Camera", "FieldOfView", "LocalPosition", "LocalRotation", "LocalScale", "Sprite", "TextSprite", "RenderMesh",

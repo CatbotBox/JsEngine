@@ -14,8 +14,8 @@ import {
     outerRectOf,
     ROOT_EDGE_BAND_PX,
     screenPointAt,
-} from "./dockScreenGeometry";
-import type {DockChrome, DockPoint, DockPointerSample, DockWindowMetrics} from "./dockScreenGeometry";
+} from "../model/dockScreenGeometry";
+import type {DockChrome, DockPoint, DockPointerSample, DockWindowMetrics} from "../model/dockScreenGeometry";
 import {
     activatePanel,
     closeFloatingWindow,
@@ -43,7 +43,7 @@ import {
     stackOfPanel,
 } from "../../engine/ui/dock/dockLayout";
 import type {DockBounds, DockEdge, DockFloatingWindow, DockHome, DockLayout, DockNode, DockStack, DockTarget} from "../../engine/ui/dock/dockLayout";
-import {addableDockPanels, EDITOR_DOCK_RULES, releasedDockPanels} from "./editorDockLayout";
+import {addableDockPanels, EDITOR_DOCK_RULES, releasedDockPanels} from "../model/editorDockLayout";
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {FloatingWindow, FloatingWindowHost} from "./floatingWindows";
 import {DOCK_PANEL_HOOK, DOCK_TAB_CLOSE_HOOK, DOCK_TAB_HOOK} from "../project/editorUiHooks";

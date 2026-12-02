@@ -58,12 +58,12 @@ import {
     textForTextColorMode,
     textLinesText,
     wireNumber,
-} from "./fieldValueText";
-import type {EulerDegrees, ParsedFieldText, TextColorMode} from "./fieldValueText";
-import {mixedValueOf} from "./multiSelection";
+} from "../model/fieldValueText";
+import type {EulerDegrees, ParsedFieldText, TextColorMode} from "../model/fieldValueText";
+import {mixedValueOf} from "../model/multiSelection";
 import {AssetFieldEditor, EntityFieldEditor} from "./referenceFieldEditors";
-import {baseStepFor, scrubUnitsPerPixelForStep, steppedValue} from "./scrubMath";
-import type {ScrubKind, StepDirection, StepModifiers} from "./scrubMath";
+import {baseStepFor, scrubUnitsPerPixelForStep, steppedValue} from "../model/scrubMath";
+import type {ScrubKind, StepDirection, StepModifiers} from "../model/scrubMath";
 
 export type {FieldEditor, FieldEditorContext, FieldEditorServices} from "./fieldEditorBase";
 export {ENTITY_CHOICE_LIMIT, MIXED_VALUE_TEXT, SCRUB_START_THRESHOLD_PX} from "./fieldEditorBase";

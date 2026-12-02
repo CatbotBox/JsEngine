@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {filterPaletteEntries, paletteEntries, paletteEntryText} from "./commandPalette";
 import type {PaletteEntry} from "./commandPalette";
-import {CommandRegistry} from "./commandRegistry";
+import {CommandRegistry} from "../model/commandRegistry";
 
 function entry(category: string, label: string, enabled = true): PaletteEntry {
     return {key: `${category}.${label}`, commandId: `${category}.${label}`, category, label, shortcutText: undefined, enabled, reason: enabled ? undefined : "not yet", run: () => enabled};

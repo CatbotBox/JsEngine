@@ -1,7 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../engine/core";
-import type {Entity} from "../../engine/core";
 import {Vec} from "../../engine/math/types/vec";
 import {Camera} from "../../engine/rendering/camera";
 import {Mesh} from "../../engine/rendering/3d/mesh";
@@ -93,7 +92,6 @@ interface PostRig {
     readonly context: FakeCanvasContext;
     readonly surface: MemoryPixelPresenter;
     readonly errors: unknown[];
-    readonly settingsEntity: Entity;
 }
 
 function ignore(): void {
@@ -122,13 +120,13 @@ function postRig(postProcess: GpuPostProcessSettings | undefined, debug: boolean
     world.resources.insert(gpu);
     world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(surface, gpu, ignore)));
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
-    const meshSettings = Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES});
-    const renderSettings = Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND});
-    const settingsEntity = world.entityManager.createEntity("settings", postProcess === undefined ? [meshSettings, renderSettings] : [meshSettings, renderSettings, postProcess]);
+    world.resources.insert(Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES}));
+    world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
+    if (postProcess !== undefined) world.resources.insert(postProcess);
     const mesh = quad();
     for (let i = 0; i < QUADS; i++) world.entityManager.createEntity("quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE)]);
     world.getOrCreateSystem(GpuMeshPassSystem);
-    return {world, device, context, surface, errors, settingsEntity};
+    return {world, device, context, surface, errors};
 }
 
 const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
@@ -296,7 +294,7 @@ describe("GpuPostProcessSettings present", () => {
         ]);
         expect(postTextures(device).length).toBe(1 + EXPECTED_LEVELS + 1 + resizedLevels);
 
-        world.entityManager.removeComponent(rig.settingsEntity, GpuPostProcessSettings);
+        world.resources.remove(GpuPostProcessSettings);
         await step(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(postTextures(device).filter(texture => !texture.destroyed)).toEqual([]);

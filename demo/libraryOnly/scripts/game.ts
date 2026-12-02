@@ -1,6 +1,7 @@
 import {Component, System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input, Key} from "@jsengine/engine/input";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {startGame} from "@jsengine/engine/project";
 import {componentSchema, ENGINE_SCHEMAS} from "@jsengine/engine/scene";
 import type {SceneActivation, SchemaEntry} from "@jsengine/engine/scene";
@@ -8,7 +9,6 @@ import {LocalPosition} from "@jsengine/engine/translation";
 
 export const LIBRARY_ONLY_START_SCENE = "scenes/main.scene.json";
 
-const MS_PER_SECOND = 1000;
 const QUIT_KEYS: readonly Key[] = [Key.Escape, Key.Q];
 
 export interface LibraryOnlyHost {

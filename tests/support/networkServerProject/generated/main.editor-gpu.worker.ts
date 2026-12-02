@@ -2,7 +2,8 @@
 import {startProject} from "./game";
 import {generatedSystems} from "./systems";
 import {generatedGpuSystems} from "./systems.gpu";
-import {GPU_STANDARD_PASSES, gpuCanvasPresenterFactory, installGpuBackend} from "@jsengine/backends/gpu";
+import {gpuCanvasPresenterFactory, installGpuBackend} from "@jsengine/backends/gpu";
+import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";
 import {runProjectEditorWorker} from "@jsengine/editor/launch";
 import {gpuCanvasPresenter, requestGpuDevice} from "@jsengine/hosts/web/worker/gpu";
 

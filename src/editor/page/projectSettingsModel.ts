@@ -4,14 +4,14 @@ import type {NetworkPlaySettings} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import type {EditorNoticeLevel} from "./editorSession";
-import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "./inputMapDraft";
-import type {InputMapDraft} from "./inputMapDraft";
-import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf} from "./networkPlayDraft";
-import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "./networkPlayDraft";
-import {normalizeProjectPath} from "./projectFiles";
-import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "./projectManifestEdits";
-import type {ManifestDraft, ManifestDraftCheck} from "./projectManifestEdits";
+import type {EditorNoticeLevel} from "../model/editorSession";
+import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "../model/inputMapDraft";
+import type {InputMapDraft} from "../model/inputMapDraft";
+import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf} from "../model/networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "../model/networkPlayDraft";
+import {normalizeProjectPath} from "../model/projectFiles";
+import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "../model/projectManifestEdits";
+import type {ManifestDraft, ManifestDraftCheck} from "../model/projectManifestEdits";
 
 export interface ProjectSettingsServices {
     readonly files: () => ProjectFileSystem;

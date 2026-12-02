@@ -1,5 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {NetworkClient, NetworkClientState, NetworkServer, PredictionTick} from "@jsengine/engine/network";
+import {SwarmConfig} from "../generated/config";
+
+export const SWARM_CONFIG_FILE = "assets/config.asset.json";
 
 export function isServerHost(world: World): boolean {
     return world.resources.tryGet(NetworkServer)?.isListening === true;
@@ -11,6 +14,11 @@ export function isConnectedClient(world: World): boolean {
 
 export function isNetworked(world: World): boolean {
     return isServerHost(world) || isConnectedClient(world);
+}
+
+export function simulationStepMs(world: World): number {
+    if (isNetworked(world)) return world.loopTiming.tickDeltaMs;
+    return Math.min(world.time.deltaTimeMs, world.resources.get(SwarmConfig).maxSimulationStepMs);
 }
 
 export function presentsEffects(world: World): boolean {

@@ -1,8 +1,8 @@
 import {AudioSource, AudioWhenNotLoaded} from "@jsengine/engine/audio";
 import type {AudioClip, AudioClipPlayOptions} from "@jsengine/engine/audio";
 import type {World} from "@jsengine/engine/core";
-import {SwarmConfig} from "./config";
-import type {SoundConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
+import type {SoundConfig} from "../generated/config";
 
 export const MAX_HIT_SOUNDS_PER_FRAME = 1;
 

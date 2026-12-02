@@ -1,10 +1,10 @@
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleLevel} from "../editorProtocol";
-import {allConsoleLevels, consoleRows, countMatchingSearch} from "./consoleLog";
-import type {ConsoleRow} from "./consoleLog";
+import {allConsoleLevels, consoleRows, countMatchingSearch} from "../model/consoleLog";
+import type {ConsoleRow} from "../model/consoleLog";
 import {createButton, createElement} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
-import type {StackLine} from "./sourceMaps";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import type {StackLine} from "../model/sourceMaps";
 import {CONSOLE_ACTION_HOOK, CONSOLE_ENTRY_HOOK, CONSOLE_EXPANDER_HOOK, CONSOLE_LEVEL_HOOK, CONSOLE_REPEAT_HOOK, CONSOLE_SEARCH_HOOK, CONSOLE_STACK_HOOK} from "../project/editorUiHooks";
 import type {ConsoleAction} from "../project/editorUiHooks";
 

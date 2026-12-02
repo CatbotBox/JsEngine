@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {keyChordOf} from "./commandRegistry";
-import type {KeyEventLike, RegisteredCommand} from "./commandRegistry";
+import {keyChordOf} from "../model/commandRegistry";
+import type {KeyEventLike, RegisteredCommand} from "../model/commandRegistry";
 import {
     ALREADY_START_SCENE_REASON,
     CLOSE_PROJECT_UNAVAILABLE_REASON,
@@ -22,11 +22,11 @@ import {
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
 import type {FakeEditor} from "./editorCommandsTestHarness";
 import {dockTabMenu, projectFolderMenu, projectItemMenu} from "./editorMenus";
-import {PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
+import {PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
 import type {MenuItem, MenuSubmenu} from "./popupMenu";
-import {HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "./handleModes";
+import {HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "../model/handleModes";
 
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
 

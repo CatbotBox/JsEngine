@@ -12,6 +12,7 @@
     "./cells/3d": "./cells/3d/index.ts",
     "./cells/canvas": "./cells/canvas/index.ts",
     "./gpu": "./gpu/index.ts",
+    "./gpu/2d": "./gpu/2d/index.ts",
     "./gpu/testing": "./gpu/testing/index.ts",
     "./pixels": "./pixels/index.ts",
     "./pixels/2d": "./pixels/2d/index.ts",

@@ -4,18 +4,18 @@ import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf
 import type {DropTarget, UiDropZone} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorEntitySummary} from "../editorProtocol";
 import {createElement, hasCommandModifier, isDomElement, isDomNode} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
-import {buildEntityTree, ENTITY_TREE_ROW_LIMIT, entitySummaryLabel} from "./entityTree";
-import type {EntityTreeNode, EntityTreeRow} from "./entityTree";
-import {parseHierarchySearch} from "./hierarchySearch";
-import {isAssetKind} from "./projectFiles";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import {buildEntityTree, ENTITY_TREE_ROW_LIMIT, entitySummaryLabel} from "../model/entityTree";
+import type {EntityTreeNode, EntityTreeRow} from "../model/entityTree";
+import {parseHierarchySearch} from "../model/hierarchySearch";
+import {isAssetKind} from "../model/projectFiles";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";
 import type {EditorCommands} from "./editorCommands";
 import {hierarchyMenu, sceneMenu} from "./editorMenus";
-import {hierarchyRows, sceneGroups} from "./sceneHierarchy";
-import type {HierarchyRow, SceneGroup} from "./sceneHierarchy";
-import {TAB_DIRTY_MARKER} from "./sceneTabs";
+import {hierarchyRows, sceneGroups} from "../model/sceneHierarchy";
+import type {HierarchyRow, SceneGroup} from "../model/sceneHierarchy";
+import {TAB_DIRTY_MARKER} from "../model/sceneTabs";
 
 const CREATE_BUTTON_TEXT = "+";
 const INDENT_PX_PER_LEVEL = 14;

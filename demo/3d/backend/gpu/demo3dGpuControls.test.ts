@@ -3,13 +3,12 @@ import {World} from "@jsengine/engine/core";
 import {Input, inputMapOf, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings, REINHARD_TONE_MAPPING} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../scripts/config";
+import {Demo3dConfig} from "../../generated/config";
 import {Demo3dGpuControlsSystem} from "./demo3dGpuControlsSystem";
 import {projectInputActionNames} from "../../generated/inputActions";
 
 const TUNED_STRENGTH = 0.4;
 const TUNED_EXPOSURE = 1.6;
-const STEPS_FOR_COMMANDS = 2;
 const NOT_REPEATED = false;
 
 function demoWorld(): World {
@@ -26,64 +25,63 @@ function demoWorld(): World {
     return world;
 }
 
-function step(world: World, times: number = 1): void {
-    for (let i = 0; i < times; i++) world.step();
-}
-
 function tap(world: World, key: Key): void {
     const input = world.resources.get(Input);
     input.enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
-    step(world, STEPS_FOR_COMMANDS);
+    world.step();
     input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
-    step(world);
+    world.step();
 }
 
 describe("Demo3dGpuControlsSystem shadow toggle", () => {
-    test("the shadow key takes GpuShadowSettings off the settings entity, and puts the same tuning back on the next press", () => {
+    test("the shadow key removes the GpuShadowSettings resource, and puts the same tuning back on the next press", () => {
         const world = demoWorld();
         const tuning = Object.assign(new GpuShadowSettings(), {strength: TUNED_STRENGTH});
-        const settings = world.entityManager.createEntity("settings", [new GpuMeshPassSettings(), tuning]);
+        world.resources.insert(new GpuMeshPassSettings());
+        world.resources.insert(tuning);
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.U);
-        expect(world.entityManager.getComponent(settings, GpuShadowSettings)).toBe(undefined);
-        expect(world.entityManager.getComponent(settings, GpuMeshPassSettings)).not.toBe(undefined);
+        expect(world.resources.tryGet(GpuShadowSettings)).toBe(undefined);
+        expect(world.resources.tryGet(GpuMeshPassSettings)).not.toBe(undefined);
         tap(world, Key.U);
-        expect(world.entityManager.getComponent<GpuShadowSettings>(settings, GpuShadowSettings)?.strength).toBe(TUNED_STRENGTH);
+        expect(world.resources.tryGet(GpuShadowSettings)?.strength).toBe(TUNED_STRENGTH);
     });
 
-    test("pressed with no shadow settings anywhere, the key adds default shadow settings to the gpu settings entity", () => {
+    test("pressed with no shadow settings, the key inserts a default GpuShadowSettings resource", () => {
         const world = demoWorld();
-        const settings = world.entityManager.createEntity("settings", [new GpuMeshPassSettings()]);
+        world.resources.insert(new GpuMeshPassSettings());
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.U);
-        expect(world.entityManager.getComponent<GpuShadowSettings>(settings, GpuShadowSettings)?.mapSize).toBe(new GpuShadowSettings().mapSize);
+        expect(world.resources.tryGet(GpuShadowSettings)?.mapSize).toBe(new GpuShadowSettings().mapSize);
     });
 });
 
 describe("Demo3dGpuControlsSystem post-processing toggle", () => {
-    test("the post-processing key takes GpuPostProcessSettings off the settings entity, and puts the same tuning back on the next press", () => {
+    test("the post-processing key removes the GpuPostProcessSettings resource, and puts the same tuning back on the next press", () => {
         const world = demoWorld();
         const tuning = Object.assign(new GpuPostProcessSettings(), {exposure: TUNED_EXPOSURE, toneMapping: REINHARD_TONE_MAPPING});
-        const settings = world.entityManager.createEntity("settings", [new GpuMeshPassSettings(), new GpuShadowSettings(), tuning]);
+        world.resources.insert(new GpuMeshPassSettings());
+        world.resources.insert(new GpuShadowSettings());
+        world.resources.insert(tuning);
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.C);
-        expect(world.entityManager.getComponent(settings, GpuPostProcessSettings)).toBe(undefined);
-        expect(world.entityManager.getComponent(settings, GpuShadowSettings)).not.toBe(undefined);
+        expect(world.resources.tryGet(GpuPostProcessSettings)).toBe(undefined);
+        expect(world.resources.tryGet(GpuShadowSettings)).not.toBe(undefined);
         tap(world, Key.C);
-        const restored = world.entityManager.getComponent<GpuPostProcessSettings>(settings, GpuPostProcessSettings);
+        const restored = world.resources.tryGet(GpuPostProcessSettings);
         expect([restored?.exposure, restored?.toneMapping]).toEqual([TUNED_EXPOSURE, REINHARD_TONE_MAPPING]);
     });
 
-    test("pressed with no post-processing settings anywhere, the key adds default settings to the gpu settings entity", () => {
+    test("pressed with no post-processing settings, the key inserts a default GpuPostProcessSettings resource", () => {
         const world = demoWorld();
-        const settings = world.entityManager.createEntity("settings", [new GpuMeshPassSettings()]);
+        world.resources.insert(new GpuMeshPassSettings());
         world.getOrCreateSystem(Demo3dGpuControlsSystem);
-        step(world);
+        world.step();
         tap(world, Key.C);
-        expect(world.entityManager.getComponent<GpuPostProcessSettings>(settings, GpuPostProcessSettings)?.bloomMipLevels).toBe(new GpuPostProcessSettings().bloomMipLevels);
-        expect(world.entityManager.getComponent(settings, GpuShadowSettings)).toBe(undefined);
+        expect(world.resources.tryGet(GpuPostProcessSettings)?.bloomMipLevels).toBe(new GpuPostProcessSettings().bloomMipLevels);
+        expect(world.resources.tryGet(GpuShadowSettings)).toBe(undefined);
     });
 });

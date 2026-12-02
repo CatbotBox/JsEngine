@@ -3,83 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "settings",
-      "enabled": true,
-      "components": {
-        "FrameLoopSettings": {
-          "simulationTickRate": 60,
-          "renderRate": 60,
-          "matchDisplay": false,
-          "cpuRenderRateLimit": 60,
-          "maxCatchUpTicks": 5
-        },
-        "MeshRenderSettings": {
-          "textures": true,
-          "lod": true,
-          "lodBias": 0
-        },
-        "CellRenderSettings": {
-          "backgroundGlyph": " ",
-          "backgroundGlyphColor": {
-            "palette": 0
-          },
-          "backgroundColor": {
-            "palette": 0
-          }
-        },
-        "MeshCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "supersampleX": 2,
-          "supersampleY": 4,
-          "backgroundColor": "#000000",
-          "threadTriangleThreshold": 2048,
-          "threadAreaThreshold": 50000,
-          "halfBlockCells": true,
-          "lodTrianglesPerCell": 32
-        },
-        "PixelRenderSettings": {
-          "backgroundColor": "#000000",
-          "pixelsPerScreenUnitX": 8
-        },
-        "MeshPixelPassSettings": {
-          "maxDepthFade": "Infinity",
-          "supersampleX": 2,
-          "supersampleY": 2,
-          "threadTriangleThreshold": 2048,
-          "threadAreaThreshold": 50000,
-          "lodTrianglesPerPixel": 0.25
-        },
-        "GpuMeshPassSettings": {
-          "textureFiltering": "nearest",
-          "sampleCount": "multisample4",
-          "orthographicDepthRange": 1000,
-          "evictUnusedAfterFrames": 600,
-          "lodTrianglesPerPixel": 0.25
-        },
-        "GpuShadowSettings": {
-          "mapSize": 2048,
-          "maxDistance": 30,
-          "fadeFraction": 0.1,
-          "depthBiasTexels": 0.5,
-          "normalBiasTexels": 1.5,
-          "slopeBias": 1,
-          "filterRadiusTexels": 1,
-          "strength": 1
-        },
-        "GpuPostProcessSettings": {
-          "exposure": 1,
-          "toneMapping": "aces",
-          "bloomEnabled": true,
-          "bloomThreshold": 1,
-          "bloomKnee": 0.5,
-          "bloomIntensity": 0.08,
-          "bloomMipLevels": 6
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "cameraEntity",
       "enabled": true,
@@ -381,5 +304,65 @@
         "RenderBounds": {}
       }
     }
-  ]
+  ],
+  "resources": {
+    "CellRenderSettings": {
+      "backgroundGlyph": " ",
+      "backgroundGlyphColor": {
+        "palette": 0
+      },
+      "backgroundColor": {
+        "palette": 0
+      }
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "supersampleX": 2,
+      "supersampleY": 4,
+      "backgroundColor": "#000000",
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "halfBlockCells": true,
+      "lodTrianglesPerCell": 32
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#000000",
+      "pixelsPerScreenUnitX": 8
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity",
+      "supersampleX": 2,
+      "supersampleY": 2,
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuMeshPassSettings": {
+      "textureFiltering": "nearest",
+      "sampleCount": "multisample4",
+      "orthographicDepthRange": 1000,
+      "evictUnusedAfterFrames": 600,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuShadowSettings": {
+      "mapSize": 2048,
+      "maxDistance": 30,
+      "fadeFraction": 0.1,
+      "depthBiasTexels": 0.5,
+      "normalBiasTexels": 1.5,
+      "slopeBias": 1,
+      "filterRadiusTexels": 1,
+      "strength": 1
+    },
+    "GpuPostProcessSettings": {
+      "exposure": 1,
+      "toneMapping": "aces",
+      "bloomEnabled": true,
+      "bloomThreshold": 1,
+      "bloomKnee": 0.5,
+      "bloomIntensity": 0.08,
+      "bloomMipLevels": 6
+    }
+  }
 }

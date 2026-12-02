@@ -1,4 +1,4 @@
-import type {Command, CommandState} from "./commandRegistry";
+import type {Command, CommandState} from "../model/commandRegistry";
 import {MENU_SEPARATOR, showPopupMenu} from "./popupMenu";
 import type {MenuItem, PopupMenuOptions} from "./popupMenu";
 

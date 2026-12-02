@@ -86,7 +86,7 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
     },
     gpu: {
         installer: {entryPoint: "backends/gpu", name: "installGpuBackend"},
-        editorPasses: {entryPoint: "backends/gpu", name: "GPU_STANDARD_PASSES"},
+        editorPasses: {entryPoint: "backends/gpu/2d", name: "GPU_STANDARD_PASSES"},
         display: {entryPoint: "hosts/web/gpu", name: "gpuCanvasDisplayFromQuery"},
         scaledDisplay: {entryPoint: "hosts/web/gpu", name: "gpuCanvasDisplayScaledBy"},
         presenterSetup: ["const device = await requestGpuDevice(page);", "const presenter = gpuCanvasPresenter(page, device);"],
@@ -295,7 +295,7 @@ class MainsWriter {
 }
 
 export function mainsOf(sources: ProjectSources, table: readonly HostFeatureMain[]): GeneratorOutput {
-    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources).engineSystemLists);
+    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources));
     return {sources: new MainsWriter(sources, hostFeatures).all(), warnings: []};
 }
 

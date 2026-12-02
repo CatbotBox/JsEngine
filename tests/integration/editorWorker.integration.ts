@@ -8,8 +8,8 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Entity} from "../../src/engine/core";
 import type {SceneJsonValue} from "../../src/engine/scene";
-import {EditorClient} from "../../src/editor/page/editorClient";
-import type {EditorChannel} from "../../src/editor/page/editorClient";
+import {EditorClient} from "../../src/editor/model/editorClient";
+import type {EditorChannel} from "../../src/editor/model/editorClient";
 import {isEditorEventMessage} from "../../src/editor/editorProtocolGuards";
 import type {
     EditorEntityDetails,
@@ -36,7 +36,7 @@ import {sameGameTarget} from "../../src/editor/project/editorSettings";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
-import {entityRemapOf} from "../../src/editor/launch/reloadNotices";
+import {entityRemapOf} from "../../src/editor/model/hotReload";
 import {terminalInputMessage} from "../../src/editor/launch/terminalInputChannel";
 import {NO_CELL_AREA, PixelEditorViewport} from "../../src/editor/launch/editorViewport";
 import type {SharedPixelDisplay} from "../../src/editor/launch/sessionDisplays";
@@ -65,7 +65,12 @@ const SAVED_SCENE_PATH = "scenes/saved.scene.json";
 const EDIT_FRAMES_AFTER_KEY = 10;
 const PLAYER_NAME = "cross1";
 const CAMERA_NAME = "cameraEntity";
-const SETTINGS_NAME = "settings";
+const MESH_RENDER_SETTINGS_RESOURCE = "MeshRenderSettings";
+const MESH_RENDER_SETTINGS_PATH = "assets/meshRender.asset.json";
+const CELL_RENDER_SETTINGS_RESOURCE = "CellRenderSettings";
+const PIXEL_RENDER_SETTINGS_RESOURCE = "PixelRenderSettings";
+const SPRITE_PIXEL_PASS_SETTINGS_RESOURCE = "SpritePixelPassSettings";
+const MESH_PIXEL_PASS_SETTINGS_RESOURCE = "MeshPixelPassSettings";
 const PLAYER_EDITED_XYZ = [2, 1, 0];
 const PLAYER_MOVED_X = 3;
 const CAMERA_EDITED_XYZ = [0, 1, -12];
@@ -410,6 +415,13 @@ async function verifySchemas(page: EditorPage, label: string, typeNames: readonl
     expect(missing.length === 0, `${label}: describeSchemas includes ${typeNames.join(", ")}${missing.length > 0 ? ` (missing ${missing.join(", ")})` : ""}`);
 }
 
+async function verifyResourceSchemas(page: EditorPage, label: string, typeNames: readonly string[]): Promise<void> {
+    const {resources} = await page.ask({op: "describeSchemas"});
+    for (const typeName of typeNames) {
+        expect(resources.some(resource => resource.typeName === typeName), `${label}: describeSchemas lists the ${typeName} resource`);
+    }
+}
+
 async function verifySaveLoad(page: EditorPage, label: string, checkedName: string): Promise<void> {
     const before = (await page.ask({op: "listEntities"})).entities;
     const saved = await page.ask({op: "saveScene"});
@@ -617,7 +629,8 @@ async function verify2d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 2D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "PixelRenderSettings", "SpritePixelPassSettings", "CellRenderSettings", "TweenSpriteTint", "Player"]);
+        await verifySchemas(page, label, ["Sprite", "UiText", "UiImage", "TweenSpriteTint", "Player"]);
+        await verifyResourceSchemas(page, label, [PIXEL_RENDER_SETTINGS_RESOURCE, SPRITE_PIXEL_PASS_SETTINGS_RESOURCE, CELL_RENDER_SETTINGS_RESOURCE]);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         const player = await page.entityNamed(PLAYER_NAME);
@@ -683,9 +696,11 @@ async function verify3d(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the 3D editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["RenderMesh", "DirectionalLight", "MeshPixelPassSettings", "MeshRenderSettings"]);
-        const settings = await page.entityNamed(SETTINGS_NAME);
-        expect(settings?.componentTypeNames.includes("MeshRenderSettings") === true, `${label}: the scene's ${SETTINGS_NAME} entity loaded its MeshRenderSettings`);
+        await verifySchemas(page, label, ["RenderMesh", "DirectionalLight"]);
+        await verifyResourceSchemas(page, label, [MESH_PIXEL_PASS_SETTINGS_RESOURCE]);
+        const meshSettings = await page.ask({op: "getResource", typeName: MESH_RENDER_SETTINGS_RESOURCE});
+        expect(meshSettings.dataAssetPath === MESH_RENDER_SETTINGS_PATH,
+            `${label}: ${MESH_RENDER_SETTINGS_RESOURCE} is loaded from ${MESH_RENDER_SETTINGS_PATH} (${meshSettings.dataAssetPath})`);
 
         const camera = await page.entityNamed(CAMERA_NAME);
         expect(camera !== undefined, `${label}: listEntities has ${CAMERA_NAME}`);
@@ -789,11 +804,8 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
     const page = new EditorPage(project, "the Swarm editor");
     try {
         await verifyStartsInEditMode(page, label);
-        await verifySchemas(page, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "Spark", "SwarmHud", "Sprite", "SpritePixelPassSettings"]);
-        const {resources} = await page.ask({op: "describeSchemas"});
-        for (const typeName of [SWARM_STATE_RESOURCE, SWARM_CONFIG_RESOURCE]) {
-            expect(resources.some(resource => resource.typeName === typeName), `${label}: describeSchemas lists the ${typeName} resource`);
-        }
+        await verifySchemas(page, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "Spark", "SwarmHud", "Sprite"]);
+        await verifyResourceSchemas(page, label, [SWARM_STATE_RESOURCE, SWARM_CONFIG_RESOURCE, SPRITE_PIXEL_PASS_SETTINGS_RESOURCE]);
         const config = await page.ask({op: "getResource", typeName: SWARM_CONFIG_RESOURCE});
         expect(config.dataAssetPath === SWARM_CONFIG_PATH, `${label}: ${SWARM_CONFIG_RESOURCE} is loaded from ${SWARM_CONFIG_PATH} (${config.dataAssetPath})`);
         await openStartScene(page, project, label, SWARM_GAMEPLAY_SCENE);

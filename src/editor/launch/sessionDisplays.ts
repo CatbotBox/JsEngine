@@ -9,6 +9,7 @@ import type {GpuCanvasDisplay} from "../../hosts/web/gpuCanvasDisplay";
 import type {PixelCanvasDisplay} from "../../hosts/web/pixelCanvasDisplay";
 import type {CellWorldDisplay, GpuWorldDisplay, PixelWorldDisplay} from "../../hosts/web/worldDisplay";
 import type {CellSurfaceSize, PixelSurfaceSize} from "../../hosts/web/worldWorkerProtocol";
+import type {ViewportShown} from "./viewportShown";
 
 export interface SessionDisplayEvents {
     failed(text: string): void;
@@ -83,8 +84,16 @@ abstract class SharedSessionDisplay<Surface> implements SessionDisplayControls {
 }
 
 export class PixelSessionDisplay extends SharedSessionDisplay<PixelSurfaceSize> implements PixelWorldDisplay {
-    public constructor(private readonly display: SharedPixelDisplay, visible: boolean, events: SessionDisplayEvents) {
+    public constructor(private readonly display: SharedPixelDisplay, visible: boolean, events: SessionDisplayEvents, private readonly shown: ViewportShown) {
         super(display, visible, events);
+    }
+
+    public override surfaceSize(): PixelSurfaceSize {
+        return this.shown.surfaceOf(() => this.display.surfaceSize());
+    }
+
+    public override onResize(listener: () => void): () => void {
+        return this.shown.onResize(resized => this.display.onResize(resized), listener);
     }
 
     public presentPixels(frame: PixelFrame, onPresented: () => void): void {
@@ -129,6 +138,7 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
         private visible: boolean,
         private readonly events: SessionDisplayEvents,
         private readonly host: GpuSessionHost,
+        private readonly shown: ViewportShown,
     ) {
     }
 
@@ -149,11 +159,11 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
     }
 
     public surfaceSize(): PixelSurfaceSize {
-        return this.canvas.surfaceSize();
+        return this.shown.surfaceOf(() => this.canvas.surfaceSize());
     }
 
     public onResize(listener: () => void): () => void {
-        return this.canvas.onResize(listener);
+        return this.shown.onResize(resized => this.canvas.onResize(resized), listener);
     }
 
     public transferCanvas(): OffscreenCanvas {

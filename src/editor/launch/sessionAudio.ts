@@ -5,7 +5,7 @@ import type {WebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import type {HostCommandsMessage} from "../../hosts/web/worldWorkerProtocol";
 import {isEditorEventMessage} from "../editorProtocolGuards";
 import type {EditorEvent} from "../editorProtocol";
-import type {EditorSessionAudio} from "../page/editorSession";
+import type {EditorSessionAudio} from "../model/editorSession";
 import {AUDIO_COUNTS_HOOK} from "../project/editorUiHooks";
 import type {AudioCounts} from "../project/editorUiHooks";
 

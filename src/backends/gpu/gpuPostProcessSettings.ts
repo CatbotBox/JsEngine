@@ -1,4 +1,4 @@
-import {Component} from "../../engine/core";
+import {Resource} from "../../engine/core";
 import {nonNegativeOrZero} from "./gpuShadowSettings";
 
 export type GpuToneMapping = "aces" | "agx" | "reinhard";
@@ -14,7 +14,7 @@ const DEFAULT_BLOOM_KNEE = 0.5;
 const DEFAULT_BLOOM_INTENSITY = 0.08;
 const DEFAULT_BLOOM_MIP_LEVELS = 6;
 
-export class GpuPostProcessSettings extends Component {
+export class GpuPostProcessSettings extends Resource {
     public exposure: number = DEFAULT_EXPOSURE;
     public toneMapping: GpuToneMapping = ACES_TONE_MAPPING;
     public bloomEnabled: boolean = DEFAULT_BLOOM_ENABLED;

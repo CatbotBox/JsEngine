@@ -1,4 +1,4 @@
-import {Component} from "../../engine/core";
+import {Resource} from "../../engine/core";
 import {MAX_RENDER_TARGET_PX} from "./gpuMeshPassSettings";
 
 export const NO_SHADOW_MAP = 0;
@@ -23,7 +23,7 @@ const DEFAULT_STRENGTH = 1;
 const NO_SLOPE_BIAS = 0;
 const NO_LIGHTS = 0;
 
-export class GpuShadowSettings extends Component {
+export class GpuShadowSettings extends Resource {
     public mapSize: number = DEFAULT_SHADOW_MAP_SIZE;
     public maxDistance: number = DEFAULT_MAX_DISTANCE;
     public fadeFraction: number = DEFAULT_FADE_FRACTION;

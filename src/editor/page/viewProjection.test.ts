@@ -18,8 +18,8 @@ import {
     viewAxisOf,
     viewPlaneDelta,
     wrapAngleRadians,
-} from "./viewProjection";
-import type {ViewInfoGeometry} from "./viewProjection";
+} from "../model/viewProjection";
+import type {ViewInfoGeometry} from "../model/viewProjection";
 
 const DIGITS = 5;
 const SCREEN_WIDTH = 80;

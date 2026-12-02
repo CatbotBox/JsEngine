@@ -22,7 +22,7 @@ import {TweenUiImageTint} from "../animation/tweenUiImageTint";
 import {TweenUiImageTintCurve} from "../animation/tweenUiImageTintCurve";
 import {TweenUiOffset} from "../animation/tweenUiOffset";
 import {TweenUiOffsetCurve} from "../animation/tweenUiOffsetCurve";
-import {Component, FrameLoopSettings, UNCAPPED_RENDER_RATE, World} from "../core";
+import {Component, World} from "../core";
 import type {Entity} from "../core";
 import {Vec, Vec2, Vec3, Vec4} from "../math/types/vec";
 import {Quaternions} from "../math/quaternions";
@@ -48,7 +48,6 @@ import {Sprite} from "../rendering/2d/sprite";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {SpritePatternColor, spritePatternImage} from "../rendering/2d/spritePattern";
 import {FieldOfView} from "../rendering/3d/fieldOfView";
-import {MeshRenderSettings} from "../rendering/3d/meshRenderSettings";
 import {RenderMesh} from "../rendering/3d/renderMesh";
 import {FaceCulling} from "../rendering/3d/faceCulling";
 import {Mesh} from "../rendering/3d/mesh";
@@ -77,7 +76,6 @@ import {FlyCamera} from "../cameraControllers/3d/flyCamera";
 import {UiBlocksGameInput} from "../ui/uiBlocksGameInput";
 import {UiBox} from "../ui/uiBox";
 import {UiButton} from "../ui/uiButton";
-import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../ui/uiDisplaySettings";
 import {UiFocusable} from "../ui/uiFocusable";
 import {UiFocusScope} from "../ui/uiFocusScope";
 import {UiInteractable} from "../ui/uiInteractable";
@@ -158,8 +156,6 @@ const ENABLED = true;
 const DISABLED = false;
 const PREFAB_PATH = "prefabs/label.prefab.json";
 const SCENE_INSTANCE_ID = 3;
-const CATCH_UP_TICKS = 3;
-const MESH_LOD_BIAS = 2;
 const SCENE_INSTANCE_PATH = "scenes/lights.scene.json";
 const EMPTY_LOAD_REPORT = {skippedComponentTypes: [], skippedResourceTypes: [], danglingEntityRefs: [], droppedComponents: [], changedSchemas: []};
 
@@ -332,15 +328,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
         new PointLight(14, 0x4FA3F7, 1.2), new LocalPosition(3, 2, -4), new LocalToWorld(), lampSprite, new AABBCollider(1, 2, 3),
         new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), new SphereAreaLight(8, 0.5, 0xFF8040, 1.5), new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
     ]);
-    const frameLoop = new FrameLoopSettings();
-    frameLoop.renderRate = UNCAPPED_RENDER_RATE;
-    frameLoop.maxCatchUpTicks = CATCH_UP_TICKS;
-    const meshSettings = new MeshRenderSettings();
-    meshSettings.lodBias = MESH_LOD_BIAS;
-    const displaySettings = new UiDisplaySettings();
-    displaySettings.scale = 1.25;
-    displaySettings.glyphSource = UI_GLYPH_SOURCES.host;
-    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH), frameLoop, meshSettings, displaySettings]);
+    em.createEntity("ambient", [new AmbientLight(0x101010, 0.3), new SceneInstance(SCENE_INSTANCE_ID, SCENE_INSTANCE_PATH)]);
 
     const uiScale = new UiScale();
     uiScale.scale = 1.5;
@@ -771,17 +759,17 @@ describe("scene serialization", () => {
     test("another backend's types are skipped silently under the throwing policy; an unknown type names the keep list as the fix", () => {
         const document = parseSceneDocument(JSON.stringify({
             format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-                {id: 1, name: "settings", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, SpriteCellPassSettings: {maxDepthFade: 3}}},
+                {id: 1, name: "camera", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, CellAspectRatio: {}}},
             ],
         }));
         const registry = engineRegistry();
-        registry.registerOtherBackendTypeNames(["SpriteCellPassSettings"]);
+        registry.registerOtherBackendTypeNames(["CellAspectRatio"]);
         const world = newWorld(memoryPlatform());
         const loaded = deserializeInto(world, registry, document);
         expect(loaded.report.skippedComponentTypes).toEqual([]);
         expect(Vec.toArray(world.entityManager.getComponent<LocalPosition>(loaded.entities[0], LocalPosition)!.xyz)).toEqual([1, 2, 3]);
         expect(() => deserializeInto(newWorld(memoryPlatform()), engineRegistry(), document))
-            .toThrow(`the component type "SpriteCellPassSettings" is not registered: register its schema, or, if only code names it, add "SpriteCellPassSettings" to "keep" in jsengine.project.json`);
+            .toThrow(`the component type "CellAspectRatio" is not registered: register its schema, or, if only code names it, add "CellAspectRatio" to "keep" in jsengine.project.json`);
     });
 
     test("bad field values and unknown fields throw naming the path, before touching the world", () => {

@@ -49,8 +49,7 @@ import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoPro
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {SwarmHud, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
-import {SwarmConfig} from "../../demo/swarm/scripts/config";
-import {SwarmPhase, SwarmState} from "../../demo/swarm/scripts/resources";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -157,7 +156,6 @@ class SettingsDriver {
     private readonly settings: EntityQuery<[typeof SwarmSetting]>;
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
-    private readonly displaySettings: EntityQuery<[typeof UiDisplaySettings]>;
     private readonly modals: EntityQuery<[typeof UiModal]>;
     private readonly tooltipPopups: EntityQuery<[typeof UiPopup, typeof UiHitTest, typeof UiText]>;
 
@@ -170,7 +168,6 @@ class SettingsDriver {
         this.settings = new EntityQuery(world, [SwarmSetting]);
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
-        this.displaySettings = new EntityQuery(world, [UiDisplaySettings]);
         this.modals = new EntityQuery(world, [UiModal]);
         this.tooltipPopups = new EntityQuery(world, [UiPopup, UiHitTest, UiText]);
     }
@@ -316,7 +313,7 @@ class SettingsDriver {
     }
 
     public glyphSource(): UiGlyphSourceKind | undefined {
-        return this.displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings.glyphSource;
+        return this.world.resources.tryGet(UiDisplaySettings)?.glyphSource;
     }
 
     public lastRow(): Entity {

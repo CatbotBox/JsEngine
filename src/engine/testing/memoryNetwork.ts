@@ -1,3 +1,4 @@
+import {BinaryHeap} from "../datatypes/binaryHeap";
 import {Mulberry32Random} from "../math/randomSource";
 import {NetworkCloseReason} from "../network/networkCloseReason";
 import {PERFECT_NETWORK_CONDITIONS, simulatedDeliveryMs} from "../network/networkConditions";
@@ -25,10 +26,6 @@ const MEMORY_URL_PATTERN = /^memory:\/\/localhost:(\d+)$/;
 const MEMORY_URL_PORT_GROUP = 1;
 const ANY_FREE_PORT = 0;
 const FIRST_AUTOMATIC_PORT = 1;
-const HEAP_ROOT = 0;
-const HEAP_CHILD_FACTOR = 2;
-const HEAP_LEFT_CHILD_OFFSET = 1;
-const HEAP_RIGHT_CHILD_OFFSET = 2;
 const PEER_CLOSE_DETAIL = "the peer closed the connection";
 const LISTENER_CLOSED_DETAIL = "the listener that accepted this connection closed";
 
@@ -50,50 +47,6 @@ interface ScheduledEvent {
 
 function deliversBefore(a: ScheduledEvent, b: ScheduledEvent): boolean {
     return a.atMs < b.atMs || (a.atMs === b.atMs && a.sequence < b.sequence);
-}
-
-class ScheduledEventQueue {
-    private readonly events: ScheduledEvent[] = [];
-    private nextSequence = 0;
-
-    public get isEmpty(): boolean {
-        return this.events.length === 0;
-    }
-
-    public firstAtMs(): number {
-        return this.events[HEAP_ROOT].atMs;
-    }
-
-    public push(atMs: number, deliver: () => void): void {
-        const events = this.events;
-        events.push({atMs, sequence: this.nextSequence++, deliver});
-        let index = events.length - 1;
-        while (index > HEAP_ROOT) {
-            const parent = Math.floor((index - HEAP_LEFT_CHILD_OFFSET) / HEAP_CHILD_FACTOR);
-            if (!deliversBefore(events[index], events[parent])) break;
-            [events[index], events[parent]] = [events[parent], events[index]];
-            index = parent;
-        }
-    }
-
-    public pop(): ScheduledEvent {
-        const events = this.events;
-        const first = events[HEAP_ROOT];
-        const last = events.pop()!;
-        if (events.length === 0) return first;
-        events[HEAP_ROOT] = last;
-        let index = HEAP_ROOT;
-        for (;;) {
-            const left = index * HEAP_CHILD_FACTOR + HEAP_LEFT_CHILD_OFFSET;
-            const right = index * HEAP_CHILD_FACTOR + HEAP_RIGHT_CHILD_OFFSET;
-            let earliest = index;
-            if (left < events.length && deliversBefore(events[left], events[earliest])) earliest = left;
-            if (right < events.length && deliversBefore(events[right], events[earliest])) earliest = right;
-            if (earliest === index) return first;
-            [events[index], events[earliest]] = [events[earliest], events[index]];
-            index = earliest;
-        }
-    }
 }
 
 class MemoryCable {
@@ -182,7 +135,8 @@ class MemoryListener implements NetworkListener {
 class MemoryNetworkSimulation {
     public nowMs = 0;
     private readonly random: Mulberry32Random;
-    private readonly queue = new ScheduledEventQueue();
+    private readonly queue = new BinaryHeap<ScheduledEvent>(deliversBefore);
+    private nextEventSequence = 0;
     private readonly cables = new Set<MemoryCable>();
     private readonly listeners = new Map<number, MemoryListener>();
     private nextAutomaticPort = FIRST_AUTOMATIC_PORT;
@@ -195,15 +149,19 @@ class MemoryNetworkSimulation {
         const deliverAtMs = simulatedDeliveryMs(this.conditions, this.random, this.nowMs, sender.lastDeliverAtMs);
         sender.lastDeliverAtMs = deliverAtMs;
         const cable = sender.cable;
-        this.queue.push(deliverAtMs, () => {
-            if (!cable.severed) deliver();
+        this.queue.push({
+            atMs: deliverAtMs,
+            sequence: this.nextEventSequence++,
+            deliver: () => {
+                if (!cable.severed) deliver();
+            },
         });
     }
 
     public advance(ms: number): void {
         if (!(ms >= 0)) throw new Error(`a memory network advances by a non-negative time, got ${ms} ms`);
         const targetMs = this.nowMs + ms;
-        while (!this.queue.isEmpty && this.queue.firstAtMs() <= targetMs) {
+        while (!this.queue.isEmpty && this.queue.peek().atMs <= targetMs) {
             const event = this.queue.pop();
             this.nowMs = event.atMs;
             event.deliver();

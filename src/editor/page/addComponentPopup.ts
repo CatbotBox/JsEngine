@@ -1,7 +1,7 @@
 import type {EditorComponentDescription, EditorFieldDescription} from "../editorProtocol";
-import {isHiddenComponent} from "./componentVisibility";
+import {isHiddenComponent} from "../model/componentVisibility";
 import {createElement, isDomNode} from "./dom";
-import {isCurveCompanion} from "./tweenCurveCompanions";
+import {isCurveCompanion} from "../model/tweenCurveCompanions";
 import {ADD_COMPONENT_CHOICE_HOOK} from "../project/editorUiHooks";
 
 export interface AddableComponent {

@@ -7,10 +7,10 @@ import {
     ANIMATION_PREVIEW_HOOK,
 } from "../project/editorUiHooks";
 import {ANIMATION_PREVIEW_CLASS_NAME, ANIMATION_PLAYBACK_CLASS_NAME, FLIP_X_MARK_TEXT, SELECTED_CLIP_CLASS} from "./animationPreview";
-import type {EditorClient} from "./editorClient";
-import type {EditorEventSource, EditorSession} from "./editorSession";
-import {EditorWorkspace} from "./editorWorkspace";
-import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
+import type {EditorClient} from "../model/editorClient";
+import type {EditorEventSource, EditorSession} from "../model/editorSession";
+import {EditorWorkspace} from "../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../model/editorWorkspaceTestHarness";
 import {ProjectFilePreview} from "./projectPreview";
 
 const PROJECT_NAME = "Animation preview fixture";

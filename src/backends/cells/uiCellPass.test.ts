@@ -223,7 +223,7 @@ function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): CellFram
     installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
     const em = world.entityManager;
     em.createEntity("camera", [new Camera()]);
-    em.createEntity("display", [Object.assign(new UiDisplaySettings(), {scale: displayScale})]);
+    world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: displayScale}));
     em.createEntity("fps", [text(LABEL, TextColor.YELLOW), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return presenter.lastFrame!;

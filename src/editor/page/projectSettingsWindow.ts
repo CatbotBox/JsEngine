@@ -5,7 +5,7 @@ import type {ProjectFileChange} from "../project/projectFileSystem";
 import {askForChoice, openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
 import {createButton, createElement, hasCommandModifier} from "./dom";
-import {changedManifestFields} from "./projectManifestEdits";
+import {changedManifestFields} from "../model/projectManifestEdits";
 import {ProjectSettingsModel} from "./projectSettingsModel";
 import type {ProjectSettingsServices} from "./projectSettingsModel";
 import {BindingListener, buildInputMapTab, buildManifestTab, buildNetworkTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";

@@ -1,7 +1,7 @@
 import {createButton, createElement, isHtmlElement} from "./dom";
 import {MODAL_ACTION_HOOK, MODAL_HOOK, MODAL_INPUT_HOOK} from "../project/editorUiHooks";
 import type {ModalAction, ModalKind} from "../project/editorUiHooks";
-import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
+import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "../model/editorPrompts";
 
 const CANCEL_TEXT = "Cancel";
 const CONFIRM_ACTION: ModalAction = "confirm";

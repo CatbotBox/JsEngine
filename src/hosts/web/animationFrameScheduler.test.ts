@@ -90,7 +90,7 @@ function displayWorldRig(refreshIntervalMs: number): DisplayWorldRig {
     const world = new World({platform});
     world.renderers.add(GPU_RENDERER);
     const settings = new FrameLoopSettings();
-    world.entityManager.createEntity("frameLoop", [settings]);
+    world.resources.insert(settings);
     const refreshAt = (timestampMs: number): void => {
         platform.setNow(timestampMs);
         display.refresh(timestampMs);

@@ -7,6 +7,9 @@ import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
 import {ENGINE_IMPORT_PREFIX, GENERATED_FOLDER} from "../projectLayout";
 import {PROJECT_COMPILER_SETTINGS} from "../projectPackage";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
+import type {GeneratedSource} from "./generatedHeader";
+import {overlaidCompilerHost, overlayKey} from "./programOverlay";
+import type {ProgramOverlay} from "./programOverlay";
 
 export const SOURCE_EXTENSION_PATTERN = /\.tsx?$/;
 export const DEFAULT_EXPORT_NAME = "default";
@@ -41,12 +44,12 @@ export interface ExportedClass {
 export type CacheableFileExtraction<T> = (sources: ProjectSources, file: string) => T;
 
 export interface ProjectProgramHost {
-    createProgram(rootNames: readonly string[], options: ts.CompilerOptions): ts.Program;
+    createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program;
     extractFromFile<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T;
 }
 
 export const ONE_SHOT_PROGRAM_HOST: ProjectProgramHost = {
-    createProgram: (rootNames, options) => ts.createProgram({rootNames, options}),
+    createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(ts.createCompilerHost(options), overlay)}),
     extractFromFile: (sources, file, extraction) => extraction(sources, file),
 };
 
@@ -114,20 +117,22 @@ function manifestOf(projectFolder: string): ProjectManifest | undefined {
 }
 
 export class ProjectSources {
-    public readonly checker: ts.TypeChecker;
     private readonly engineDirectory: string;
     private readonly backendsDirectory: string;
+    private readonly sourceFiles: string[];
+    private readonly generatedSources = new Map<string, string>();
+    private builtProgram: ts.Program | undefined;
+    private builtChecker: ts.TypeChecker | undefined;
     private readManifest: ProjectManifest | undefined;
     private manifestWasRead = false;
 
     private constructor(
         public readonly folder: string,
         public readonly repoRoot: string,
-        public readonly files: readonly string[],
-        public readonly program: ts.Program,
+        discoveredFiles: readonly string[],
         private readonly programHost: ProjectProgramHost,
     ) {
-        this.checker = program.getTypeChecker();
+        this.sourceFiles = [...discoveredFiles];
         this.engineDirectory = join(repoRoot, ...ENGINE_SOURCE_PATH);
         this.backendsDirectory = join(repoRoot, ...BACKENDS_SOURCE_PATH);
     }
@@ -141,13 +146,38 @@ export class ProjectSources {
             throw new CliError(`${displayPath(folder)} does not resolve ${ENGINE_IMPORT_PREFIX}${ENGINE_ROOT_ENTRY_POINT}; `
                 + `run jsengine link --project ${displayPath(folder)} to add this checkout's engine packages to its package.json and install them`);
         }
-        const program = programHost.createProgram(files, options);
-        const otherEngine = foreignEngineRoot(program, folder, join(root, ...ENGINE_SOURCE_PATH));
+        return new ProjectSources(folder, root, files, programHost);
+    }
+
+    public get files(): readonly string[] {
+        return this.sourceFiles;
+    }
+
+    public get program(): ts.Program {
+        return this.builtProgram ?? this.buildProgram();
+    }
+
+    public get checker(): ts.TypeChecker {
+        this.builtChecker ??= this.program.getTypeChecker();
+        return this.builtChecker;
+    }
+
+    public includeGeneratedSource(generated: GeneratedSource): void {
+        if (this.builtProgram !== undefined) throw new Error(`${generated.file} can join the project's program only before the program is built`);
+        const file = join(this.folder, generated.file);
+        this.sourceFiles.push(file);
+        this.generatedSources.set(overlayKey(file), generated.source);
+    }
+
+    private buildProgram(): ts.Program {
+        const program = this.programHost.createProgram(this.sourceFiles, projectCompilerOptions(), this.generatedSources);
+        const otherEngine = foreignEngineRoot(program, this.folder, this.engineDirectory);
         if (otherEngine !== undefined) {
-            throw new CliError(`${displayPath(folder)} imports the engine of ${displayPath(otherEngine)}, but this jsengine runs from ${displayPath(root)}; `
-                + `run that checkout's jsengine, or jsengine link --project ${displayPath(folder)} to use this one`);
+            throw new CliError(`${displayPath(this.folder)} imports the engine of ${displayPath(otherEngine)}, but this jsengine runs from ${displayPath(this.repoRoot)}; `
+                + `run that checkout's jsengine, or jsengine link --project ${displayPath(this.folder)} to use this one`);
         }
-        return new ProjectSources(folder, root, files, program, programHost);
+        this.builtProgram = program;
+        return program;
     }
 
     public extractFromFile<T>(file: string, extraction: CacheableFileExtraction<T>): T {

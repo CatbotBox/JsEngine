@@ -125,13 +125,13 @@ describe("jsengine migrate", () => {
     });
 
     test("rewrites older documents in the writer's format, keeping line breaks, and leaves current ones alone", async () => {
-        expect(await migrateCommand(["--project", root])).toBe(EXIT_SUCCESS);
+        expect(await migrateCommand(["--project", root], [])).toBe(EXIT_SUCCESS);
         expect(readProjectFile(SCENE_PATH)).toBe(MIGRATED_SCENE_TEXT);
         expect(readProjectFile(PREFAB_PATH)).toBe(CURRENT_PREFAB_TEXT);
         expect(readProjectFile(ASSET_PATH)).toBe(ASSET_TEXT);
         expect(readProjectFile(GENERATED_SCENE_PATH)).toBe(GENERATED_SCENE_TEXT);
         expect(readProjectFile(PATTERN_PATH)).toBe(PATTERN_TEXT);
-        expect(await migrateCommand(["--project", root, "--check"])).toBe(EXIT_SUCCESS);
+        expect(await migrateCommand(["--project", root, "--check"], [])).toBe(EXIT_SUCCESS);
     });
 
     test("a current scene or prefab whose components moved to resources is rewritten without a version change", async () => {

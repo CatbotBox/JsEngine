@@ -1,5 +1,5 @@
 import {createElement, isDomNode, visualScaleOf} from "./dom";
-import {errorText} from "./errorText";
+import {errorText} from "../model/errorText";
 import {CHOICE_POPUP_HOOK, CHOICE_VALUE_HOOK} from "../project/editorUiHooks";
 
 export interface Choice<V> {

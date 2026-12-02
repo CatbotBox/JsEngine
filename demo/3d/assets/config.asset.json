@@ -2,6 +2,83 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "Demo3dConfig",
+  "types": {
+    "ModelEntry": {
+      "prefab": "asset<prefab>?",
+      "loadOnDemand": "boolean"
+    },
+    "ModelControlConfig": {
+      "rotateStepRad": "number",
+      "scaleStep": "number"
+    },
+    "RenderPacingPreset": {
+      "label": "string",
+      "renderRate": "number",
+      "matchDisplay": "boolean"
+    },
+    "SupersamplePreset": {
+      "action": "string",
+      "x": "integer",
+      "y": "integer"
+    },
+    "SurfaceShaderChoice": {
+      "name": "string",
+      "shader": "asset<shader>?",
+      "params": [
+        "number"
+      ],
+      "instancePhaseParam": "integer?",
+      "instancePhaseStepSeconds": "number"
+    },
+    "DroppedBoxConfig": {
+      "prefab": "asset<prefab>?",
+      "spawnPositionUnits": "vec3",
+      "spawnJitterUnits": "number",
+      "despawnBelowUnits": "number"
+    },
+    "Demo3dHudConfig": {
+      "rateWindowMs": "number",
+      "rateDecimals": "integer",
+      "fpsLines": "textLines",
+      "pacingWithCpuLimitFormat": "string",
+      "statsLines": "textLines",
+      "rasterWorkersLine": "string",
+      "presentationLine": "string",
+      "lodLevelsFormat": "string",
+      "lodLevelsShown": "integer",
+      "lodLevelSeparator": "string",
+      "singleThreadedRasterText": "string",
+      "nextModelFormat": "string",
+      "noModelsFormat": "string",
+      "downloadFormat": "string",
+      "queuedSpawnsFormat": "string",
+      "downloadFailedFormat": "string",
+      "megabyteDecimals": "integer"
+    }
+  },
+  "schema": {
+    "models": [
+      "ModelEntry"
+    ],
+    "modelControls": "ModelControlConfig",
+    "sunRotateStepRad": "number",
+    "lodBiasStepLevels": "integer",
+    "renderPacing": [
+      "RenderPacingPreset"
+    ],
+    "supersample": [
+      "SupersamplePreset"
+    ],
+    "surfaceShaders": [
+      "SurfaceShaderChoice"
+    ],
+    "showcaseLights": [
+      "asset<prefab>"
+    ],
+    "randomSeed": "integer?",
+    "droppedBoxes": "DroppedBoxConfig",
+    "hud": "Demo3dHudConfig"
+  },
   "fields": {
     "models": [
       {

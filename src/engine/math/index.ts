@@ -17,5 +17,6 @@ export {
 } from "./trsLayout";
 export {MATH_RANDOM_SOURCE, Mulberry32Random, randomSourceFor} from "./randomSource";
 export type {RandomSource} from "./randomSource";
-export {Random} from "./random";
+export {Random, seededRandomOf} from "./random";
+export {BYTES_PER_KB, BYTES_PER_MB, FULL_TURN_RAD, HALF, MS_PER_SECOND, SECONDS_PER_MINUTE} from "./units";
 export {RANDOM_RESOURCE_NAME, RANDOM_SCHEMA_ENTRY} from "./randomSchema";

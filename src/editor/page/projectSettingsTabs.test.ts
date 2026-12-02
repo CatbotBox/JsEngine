@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
-import type {InputBinding} from "./inputMapDraft";
+import type {InputBinding} from "../model/inputMapDraft";
 import {padCaptureSink} from "./projectSettingsTabs";
 import type {UncapturedInputReason} from "./projectSettingsTabs";
 

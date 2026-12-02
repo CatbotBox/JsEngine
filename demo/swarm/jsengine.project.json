@@ -49,6 +49,10 @@
     {
       "type": "NetworkSettings",
       "path": "assets/network.asset.json"
+    },
+    {
+      "type": "UiDisplaySettings",
+      "path": "assets/uiDisplay.asset.json"
     }
   ],
   "schemas": {

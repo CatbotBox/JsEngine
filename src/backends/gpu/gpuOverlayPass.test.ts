@@ -136,7 +136,7 @@ class OverlayRig {
         this.root = this.world.getOrCreateSystem(RootSystemGroup);
         const em = this.world.entityManager;
         em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
-        em.createEntity("settings", [new SpritePixelPassSettings()]);
+        this.world.resources.insert(new SpritePixelPassSettings());
         this.world.getOrCreateSystem(TextSpritePixelPassSystem);
         this.world.getOrCreateSystem(SpritePixelPassSystem);
         this.world.getOrCreateSystem(UiPixelPassSystem);
@@ -151,7 +151,7 @@ class OverlayRig {
     public setBackground(rgb: number): void {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = rgb;
-        this.world.entityManager.createEntity("background", [settings]);
+        this.world.resources.insert(settings);
     }
 
     public framesMatchingTheTexture(): number[] {

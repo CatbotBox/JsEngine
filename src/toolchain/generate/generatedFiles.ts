@@ -5,13 +5,14 @@ import {generatedFileStamp} from "./generatedHeader";
 import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
 import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
+import {CONFIG_GENERATOR} from "./configClasses";
 import {GAME_GENERATOR} from "./gameModule";
 import {INPUT_ACTIONS_GENERATOR} from "./inputActions";
 import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";
@@ -27,7 +28,10 @@ export interface GeneratedFile {
 export interface GeneratedFiles {
     readonly files: readonly GeneratedFile[];
     readonly warnings: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
 }
+
+export type SourcesInspection = (sources: ProjectSources) => readonly string[];
 
 export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
 
@@ -62,21 +66,22 @@ function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator
         .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
 }
 
-export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): GeneratedFiles {
+export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
     const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
     const files: GeneratedFile[] = [];
     const warnings: string[] = [];
     for (const generator of PROJECT_GENERATORS) {
         const output = generator.generate(sources);
+        if (generator.emitsProjectSources === true) for (const generated of output.sources) sources.includeGeneratedSource(generated);
         warnings.push(...output.warnings);
         for (const generated of output.sources) files.push(checkGeneratedSource(sources.folder, generator, generated));
         files.push(...unusedGeneratedFiles(sources.folder, generator, output.sources));
     }
-    return {files, warnings};
+    return inspectTypes === undefined ? {files, warnings} : {files, warnings, typeDiagnostics: inspectTypes(sources)};
 }
 
-export function writeGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): GeneratedFiles {
-    const generated = checkGeneratedFiles(projectFolder, programHost);
+export function writeGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
+    const generated = checkGeneratedFiles(projectFolder, programHost, inspectTypes);
     for (const file of generated.files.filter(each => each.state !== "upToDate")) {
         if (file.state === "unused") {
             rmSync(file.path);

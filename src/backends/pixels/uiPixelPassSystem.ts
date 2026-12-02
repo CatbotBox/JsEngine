@@ -78,8 +78,6 @@ export class UiPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _displaySettings = this.createEntityQuery([UiDisplaySettings]);
-    private readonly _spriteSettings = this.createEntityQuery([SpritePixelPassSettings]);
     private readonly _images = new UiPixelImages();
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _glyphs: GlyphSource = this._pixelFontGlyphs;
@@ -140,11 +138,11 @@ export class UiPixelPassSystem extends System {
     }
 
     private spriteSettings(): SpritePixelPassSettings | undefined {
-        return this._spriteSettings.tryGetSingleton({settings: SpritePixelPassSettings})?.settings;
+        return this.world.resources.tryGet(SpritePixelPassSettings);
     }
 
     private selectedGlyphSource(): GlyphSource {
-        const settings = this._displaySettings.tryGetSingleton({settings: UiDisplaySettings})?.settings;
+        const settings = this.world.resources.tryGet(UiDisplaySettings);
         if (settings?.glyphSource !== UI_GLYPH_SOURCES.host) return this._pixelFontGlyphs;
         return this.world.resources.tryGet(HostGlyphSource)?.source ?? this._pixelFontGlyphs;
     }

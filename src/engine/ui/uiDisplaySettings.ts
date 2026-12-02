@@ -1,4 +1,4 @@
-import {Component} from "../core";
+import {Resource} from "../core";
 
 export type UiGlyphSourceKind = "pixelFont" | "host";
 
@@ -6,7 +6,7 @@ export const UI_GLYPH_SOURCES: Readonly<Record<UiGlyphSourceKind, UiGlyphSourceK
 
 export const DEFAULT_UI_SCALE = 1;
 
-export class UiDisplaySettings extends Component {
+export class UiDisplaySettings extends Resource {
     public scale = DEFAULT_UI_SCALE;
     public glyphSource: UiGlyphSourceKind = UI_GLYPH_SOURCES.pixelFont;
 }

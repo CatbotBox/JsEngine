@@ -3,11 +3,12 @@ import type {PlatformFeature} from "../../engine/platform/platform";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "./editorExtensions";
 import {gameTargetKey, isGameTarget} from "./editorSettings";
 import type {GameTarget} from "./editorSettings";
 
 export const PROJECT_API_PREFIX = "/__project/";
+export const PROJECT_QUERY_PARAMETER = "project";
+export const EDITOR_EXTENSIONS_BUNDLE_FILE = "editor-extensions.js";
 export const PROJECT_EVENT_FILES_CHANGED = "files-changed";
 export const PROJECT_EVENT_REBUILT = "rebuilt";
 export const PROJECT_EVENT_BUILD_FAILED = "build-failed";
@@ -70,6 +71,7 @@ export interface BuiltProject {
     readonly gameTarget: GameTarget;
     readonly editorExtensionsUrl?: string;
     readonly warnings: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
 }
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};
@@ -210,7 +212,8 @@ export function isRebuiltEvent(value: unknown): value is RebuiltEvent {
     if (!isRecord(value)) return false;
     const editorExtensionsUrl = value.editorExtensionsUrl;
     return typeof value.workerUrl === "string" && isGameTarget(value.gameTarget) && isStringList(value.warnings)
-        && (editorExtensionsUrl === undefined || typeof editorExtensionsUrl === "string");
+        && (editorExtensionsUrl === undefined || typeof editorExtensionsUrl === "string")
+        && (value.typeDiagnostics === undefined || isStringList(value.typeDiagnostics));
 }
 
 export function isBuildFailedEvent(value: unknown): value is BuildFailedEvent {

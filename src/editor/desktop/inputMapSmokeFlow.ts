@@ -8,7 +8,7 @@ import {
     PROJECT_SETTINGS_TAB_HOOK,
 } from "../project/editorUiHooks";
 import type {InputMapAddKind, ProjectSettingsAction} from "../project/editorUiHooks";
-import {PROJECT_API_PREFIX, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
+import {PROJECT_API_PREFIX, PROJECT_QUERY_PARAMETER, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
 import type {SmokeFlow} from "./smokeFlows";
 import type {SmokeUi} from "./smokeUi";
@@ -19,7 +19,6 @@ const INPUT_MAP_TAB = "inputMap";
 const FIRST_INPUT_ACTION = 0;
 const BOUND_PAD_BUTTON = "South";
 const BOUND_PAD_STICK = {axis: "LeftX", direction: "Positive", text: "Pad LeftX+"} as const;
-const PROJECT_QUERY_PARAMETER = "project";
 const GENERATED_FOLDER_PREFIX = "generated/";
 const INPUT_MAP_BUDGET_MS = 300_000;
 const GENERATE_TIMEOUT_MS = 90_000;

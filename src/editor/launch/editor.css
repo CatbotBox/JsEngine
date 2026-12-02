@@ -2471,6 +2471,39 @@ button.primary {
     max-width: 40rem;
 }
 
+.schema-section {
+    max-width: 40rem;
+    margin-bottom: 0.6rem;
+}
+
+.schema-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.schema-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.6rem;
+}
+
+.schema-key {
+    min-width: 8rem;
+}
+
+.schema-type {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.85em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .editor-modal.project-settings-dialog {
     width: min(54rem, calc(100vw / var(--page-zoom, 1) - 2rem));
     height: min(42rem, calc(100vh / var(--page-zoom, 1) - 2rem));

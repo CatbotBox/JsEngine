@@ -1,4 +1,4 @@
-import {Component} from "./component";
+import {Resource} from "./resource";
 import type {CappedPacingKind, FramePacing} from "../platform/platform";
 import type {RendererKind} from "./activeRenderers";
 import {MAX_FRAME_DELTA_MS} from "./frameLoop";
@@ -15,7 +15,7 @@ const TICKS_PER_FRAME_EPSILON = 1e-9;
 
 export const UNCAPPED_RENDER_RATE = Number.POSITIVE_INFINITY;
 
-export class FrameLoopSettings extends Component {
+export class FrameLoopSettings extends Resource {
     public simulationTickRate: number = DEFAULT_SIMULATION_TICK_RATE;
     public renderRate: number = DEFAULT_RENDER_RATE;
     public matchDisplay: boolean = false;

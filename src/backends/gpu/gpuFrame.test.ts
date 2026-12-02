@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
-import {clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame} from "./gpuFrame";
+import {clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame, SPRITE_LAYER_DEPTH_LABEL, SPRITE_LAYER_FAR_DEPTH, SPRITE_LAYER_LABEL} from "./gpuFrame";
 import {linearClearColorOf} from "./gpuColorSpace";
 import {HDR_SCENE_FORMAT} from "./gpuSceneOutput";
 import {BLOOM_LEVEL_LABEL, bloomLevelPx, HDR_SCENE_LABEL} from "./gpuHdrTargets";
@@ -250,6 +250,78 @@ describe("GpuFrame", () => {
         frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
         expect(() => frame.composeHdrScene(composer)).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
         expect(composer.compositions.length).toBe(1);
+    });
+
+    test("a sprite layer without a scene sizes the canvas, clears it to the background and depth-tests against its own single-sample target cleared far", () => {
+        const {device, canvas, context, frame} = rig();
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
+        frame.finish(pixelFrame());
+        const scaledSize = {width: WIDTH * DEVICE_RENDER_SCALE, height: HEIGHT * DEVICE_RENDER_SCALE};
+        expect([canvas.width, canvas.height]).toEqual([scaledSize.width, scaledSize.height]);
+        const [spritePass, overlayPass] = device.submittedPasses;
+        expect(spritePass.descriptor.label).toBe(SPRITE_LAYER_LABEL);
+        const color = colorAttachment(spritePass);
+        expect([color.loadOp, color.storeOp, color.clearValue, textureOf(color.view), color.resolveTarget])
+            .toEqual(["clear", "store", clearColorOf(BACKGROUND), context.currentTextures[0], undefined]);
+        const depth = spritePass.descriptor.depthStencilAttachment!;
+        const depthTexture = textureOf(depth.view)!;
+        expect([depth.depthClearValue, depth.depthLoadOp, depth.depthStoreOp]).toEqual([SPRITE_LAYER_FAR_DEPTH, "clear", "discard"]);
+        expect([depthTexture.descriptor.label, depthTexture.descriptor.format, depthTexture.descriptor.sampleCount, depthTexture.descriptor.size])
+            .toEqual([SPRITE_LAYER_DEPTH_LABEL, DEPTH_FORMAT, SINGLE_SAMPLE_COUNT, scaledSize]);
+        expect([colorAttachment(overlayPass).loadOp, overlayPipelineLabel(device, overlayPass)]).toEqual(["load", "overlay blended"]);
+        expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
+    });
+
+    test("a sprite layer after a scene pass loads the canvas the scene drew, keeps its size and uses its own depth target", () => {
+        const {device, canvas, context, frame} = rig();
+        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
+        frame.finish(pixelFrame());
+        expect([canvas.width, canvas.height]).toEqual([WIDTH, HEIGHT]);
+        const [scenePass, spritePass, overlayPass] = device.submittedPasses;
+        expect(colorAttachment(spritePass).loadOp).toBe("load");
+        expect(textureOf(colorAttachment(spritePass).view)).toBe(context.currentTextures[0]);
+        expect(textureOf(spritePass.descriptor.depthStencilAttachment!.view)).not.toBe(textureOf(scenePass.descriptor.depthStencilAttachment!.view));
+        expect(colorAttachment(overlayPass).loadOp).toBe("load");
+        expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
+    });
+
+    test("a sprite layer after a composed HDR scene loads the canvas and keeps the HDR targets", () => {
+        const {device, frame} = rig();
+        const composer = new RecordingComposer();
+        frame.beginHdrScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED, BLOOM_LEVELS).end();
+        frame.composeHdrScene(composer);
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame());
+        const passes = device.submittedPasses;
+        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSED_PASS_LABEL, SPRITE_LAYER_LABEL, "overlay"]);
+        expect(colorAttachment(passes[2]).loadOp).toBe("load");
+        expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
+    });
+
+    test("the sprite depth target is kept while the canvas size holds, made again on resize and destroyed by dispose", () => {
+        const {device, frame} = rig();
+        const spriteDepths = () => device.textures.filter(texture => texture.descriptor.label === SPRITE_LAYER_DEPTH_LABEL);
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame());
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame());
+        expect(spriteDepths().length).toBe(1);
+        frame.beginSpriteLayer(BACKGROUND, RESIZED_WIDTH, RESIZED_HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        expect(spriteDepths().filter(texture => !texture.destroyed).map(texture => texture.descriptor.size)).toEqual([{width: RESIZED_WIDTH, height: RESIZED_HEIGHT}]);
+        expect(spriteDepths().length).toBe(2);
+        frame.dispose();
+        expect(device.liveTextures().length).toBe(0);
+    });
+
+    test("a frame whose sprite layer was abandoned by a resize at finish starts over on a fresh canvas texture", () => {
+        const {device, context, frame} = rig();
+        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        const passes = device.submittedPasses;
+        expect(passes.map(pass => pass.descriptor.label)).toEqual(["overlay"]);
+        expect([colorAttachment(passes[0]).loadOp, context.currentTextures.length]).toEqual(["clear", 2]);
     });
 
     test("an empty frame submits nothing", () => {

@@ -8,7 +8,7 @@ import {
     ORBIT_RADIANS_PER_PIXEL,
     orbitedView,
 } from "./meshPreview";
-import {DEFAULT_MESH_VIEW, parseObjBytes} from "./projectThumbnails";
+import {DEFAULT_MESH_VIEW, parseObjBytes} from "../model/projectThumbnails";
 
 const CUBE_OBJ = [
     "v -1 -1 -1", "v 1 -1 -1", "v 1 1 -1", "v -1 1 -1", "v -1 -1 1", "v 1 -1 1", "v 1 1 1", "v -1 1 1",

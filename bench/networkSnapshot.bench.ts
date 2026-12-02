@@ -24,7 +24,7 @@ import {SWARM_PROJECT} from "../tests/support/demoProjects";
 import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
 import {Bullet, Enemy, Ship, SwarmScoreboard} from "../demo/swarm/scripts/components";
-import {SwarmPhase, SwarmState} from "../demo/swarm/scripts/resources";
+import {SwarmPhase, SwarmState} from "../demo/swarm/generated/config";
 import {formatMs, median} from "./_harness";
 
 const SEED = 20261113;

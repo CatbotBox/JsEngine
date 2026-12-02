@@ -2,6 +2,30 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "Demo2dConfig",
+  "types": {
+    "Demo2dHudConfig": {
+      "fpsWindowMs": "number",
+      "fpsFormat": "string",
+      "fpsDecimals": "integer",
+      "fadingPixelsFormat": "string",
+      "fadeSystemInactiveText": "string",
+      "presentationWindowMs": "number",
+      "presentationFormat": "string",
+      "presentationDecimals": "integer"
+    }
+  },
+  "schema": {
+    "randomSeed": "integer?",
+    "pixelPrefab": "asset<prefab>?",
+    "pixelsPerSpawn": "integer",
+    "spawnAreaXUnits": "number",
+    "spawnAreaYUnits": "number",
+    "fadeMinMs": "number",
+    "fadeJitterMs": "number",
+    "playerStepXUnits": "number",
+    "playerStepYUnits": "number",
+    "hud": "Demo2dHudConfig"
+  },
   "fields": {
     "randomSeed": null,
     "pixelPrefab": {

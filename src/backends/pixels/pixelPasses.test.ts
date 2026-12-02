@@ -61,7 +61,7 @@ function render(entities: Component[][]): PixelFrame {
     const root = world.getOrCreateSystem(RootSystemGroup);
     const em = world.entityManager;
     em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
-    em.createEntity("settings", [new SpritePixelPassSettings()]);
+    world.resources.insert(new SpritePixelPassSettings());
     for (const components of entities) em.createEntity(undefined, components);
     world.getOrCreateSystem(TextSpritePixelPassSystem);
     world.getOrCreateSystem(SpritePixelPassSystem);

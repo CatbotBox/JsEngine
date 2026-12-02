@@ -5,11 +5,11 @@ import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue, StructFieldDescription} from "../editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "../world/service/editorServiceTestHarness";
 import type {Harnessed} from "../world/service/editorServiceTestHarness";
-import {structMemberOf, withListItem, withStructMember} from "./compoundValues";
-import {entityTemplateRequest, SPRITE_TEMPLATE_SIZE} from "./entityTemplates";
-import {areEditableInlineValues, isEditableInlineValue} from "./fieldValueText";
-import type {ProjectFileOperations} from "./fileUndo";
-import {EntityRefs, FieldsCommand, HOLDS_NO_ENTITIES, UndoStack} from "./undoStack";
+import {structMemberOf, withListItem, withStructMember} from "../model/compoundValues";
+import {entityTemplateRequest, SPRITE_TEMPLATE_SIZE} from "../model/entityTemplates";
+import {areEditableInlineValues, isEditableInlineValue} from "../model/fieldValueText";
+import type {ProjectFileOperations} from "../model/fileUndo";
+import {EntityRefs, FieldsCommand, HOLDS_NO_ENTITIES, UndoStack} from "../model/undoStack";
 
 const UNUSED_FILES = {} as ProjectFileOperations;
 const WHITE = "#ffffff";

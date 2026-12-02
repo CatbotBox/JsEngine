@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {CommandState} from "./commandRegistry";
+import type {CommandState} from "../model/commandRegistry";
 import {PREVIEW_BUTTON_TEXT, STOP_PREVIEW_BUTTON_TEXT, tweenPreviewButtonView} from "./tweenPreviewButton";
 import type {TweenPreviewButtonInputs, TweenPreviewButtonView} from "./tweenPreviewButton";
 

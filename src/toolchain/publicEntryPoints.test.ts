@@ -5,7 +5,7 @@ import * as ts from "typescript";
 import {describe, expect, test} from "../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../engine/scene/sceneDocument";
-import {scriptTemplate} from "../editor/page/projectTemplates";
+import {scriptTemplate} from "../editor/model/projectTemplates";
 import {createProjectFiles} from "../editor/project/projectTemplate";
 import {engineImportError} from "./build/engineImportCheck";
 import {linkEnginePackages} from "./enginePackageLinks";

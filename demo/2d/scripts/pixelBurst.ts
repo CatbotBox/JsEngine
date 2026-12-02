@@ -1,28 +1,20 @@
 import {TweenSpriteTint} from "@jsengine/engine/animation";
-import {System} from "@jsengine/engine/core";
+import {commandBufferOf, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
-import {Vec} from "@jsengine/engine/math";
-import {PrefabSpawner} from "@jsengine/engine/scene";
-import type {PrefabAsset} from "@jsengine/engine/scene";
+import {HALF, seededRandomOf, Vec} from "@jsengine/engine/math";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {randomRgb} from "./color";
 import {Player} from "./components";
-import {Demo2dConfig} from "./config";
-import {randomOf} from "./random";
-import {commandBufferOf, INCLUDING_DISABLED} from "./worldAccess";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const CONFIG_FILE = "assets/config.asset.json";
+const PIXEL_PREFAB_FIELD = "Demo2dConfig.pixelPrefab";
 const PIXEL_BURST_PRIORITY = -10;
-const HALF = 0.5;
 const NO_OFFSET = 0;
-
-function requirePixelPrefab(config: Demo2dConfig): PrefabAsset {
-    if (config.pixelPrefab === undefined) throw new Error(`Demo2dConfig.pixelPrefab names no prefab: set it in ${CONFIG_FILE}`);
-    return config.pixelPrefab;
-}
 
 export class Demo2dPixelBurstSystem extends System {
     private _playerTransforms = this.createEntityQuery([Player, LocalToWorld]);
@@ -47,9 +39,9 @@ export class Demo2dPixelBurstSystem extends System {
 
     private spawnFadingPixels(): void {
         const config = this.world.resources.get(Demo2dConfig);
-        const random = randomOf(this.world);
+        const random = seededRandomOf(this.world, config.randomSeed);
         const spawner = this.world.resources.get(PrefabSpawner);
-        const prefab = requirePixelPrefab(config);
+        const prefab = requirePrefab(config.pixelPrefab, PIXEL_PREFAB_FIELD, CONFIG_FILE);
         const buffer = commandBufferOf(this.world);
         const origin = this._playerTransforms.tryGetSingleton({transform: LocalToWorld}, INCLUDING_DISABLED)?.transform.position;
         const originX = origin === undefined ? NO_OFFSET : Vec.x(origin);

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {FollowedDocumentVisibility, isDocumentVisible, isSceneViewVisible} from "./sceneViewVisibility";
+import {FollowedDocumentVisibility, isDocumentVisible, isGameViewVisible, isSceneViewVisible} from "./sceneViewVisibility";
 import type {VisibilityDocument} from "./sceneViewVisibility";
 
 class FakeDocument implements VisibilityDocument {
@@ -34,6 +34,12 @@ describe("scene view visibility", () => {
         expect(isSceneViewVisible({...all, layoutShowsSceneView: false})).toBe(false);
         expect(isSceneViewVisible({...all, documentVisible: false})).toBe(false);
         expect(isSceneViewVisible({panelShown: false, layoutShowsSceneView: false, documentVisible: false})).toBe(false);
+    });
+
+    test("the Game view is visible only while its panel is shown and its document is visible", () => {
+        expect(isGameViewVisible({panelShown: true, documentVisible: true})).toBe(true);
+        expect(isGameViewVisible({panelShown: false, documentVisible: true})).toBe(false);
+        expect(isGameViewVisible({panelShown: true, documentVisible: false})).toBe(false);
     });
 
     test("only a visible document counts as visible", () => {

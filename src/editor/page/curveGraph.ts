@@ -24,8 +24,8 @@ import {
     withTangentFromHandle,
     xPxToTime,
     yPxToValue,
-} from "./curveEditing";
-import type {CurveGraphGeometry, CurveGraphHit, CurveGraphPoint, CurvePreset} from "./curveEditing";
+} from "../model/curveEditing";
+import type {CurveGraphGeometry, CurveGraphHit, CurveGraphPoint, CurvePreset} from "../model/curveEditing";
 import {capturePointer, createButton, createElement, releasePointer, visualScaleOf} from "./dom";
 import {gestureKey, SCRUB_START_THRESHOLD_PX} from "./fieldEditorBase";
 import {FollowedElementSize} from "./followedElementSize";
