@@ -60,7 +60,7 @@ export function closeUiPicker(world: World, entity: Entity, emitsCancel: boolean
 
 export function chooseUiPickerItem(world: World, entity: Entity, item: number, origin: Entity, x: number, y: number): void {
     const picker = world.entityManager.getComponent<UiPicker>(entity, UiPicker);
-    if (picker === undefined || !isRowIndex(item, picker.items.length)) return;
+    if (picker === undefined || !isRowIndex(item, picker.items.length) || picker.items[item].disabled) return;
     closeUiPicker(world, entity, WITHOUT_CANCEL);
     picker.chosen = item;
     world.resources.getOrCreate(UiEvents).emit("submit", entity, origin, x, y).index = item;

@@ -11,6 +11,7 @@ export class UiPickerItem {
     public label = "";
     public group = NO_PICKER_GROUP;
     public detail = NO_PICKER_DETAIL;
+    public disabled = false;
 }
 
 export function pickerItem(label: string, group = NO_PICKER_GROUP, detail = NO_PICKER_DETAIL): UiPickerItem {

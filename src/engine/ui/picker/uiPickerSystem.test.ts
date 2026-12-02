@@ -24,12 +24,13 @@ import {UI_LIST_SYSTEMS} from "../list/uiListSystems";
 import {NO_PICKER_CHOICE, pickerItem, UiPicker} from "./uiPicker";
 import {UiPickerState} from "./uiPickerState";
 import {UI_PICKER_SYSTEMS} from "./uiPickerSystems";
-import {DEFAULT_PICKER_EMPTY_TEXT} from "./uiPickerTheme";
+import {builtInUiPickerTheme, DEFAULT_PICKER_EMPTY_TEXT} from "./uiPickerTheme";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
 import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystems";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
+import {UiListRow} from "../list/uiListRow";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
@@ -111,6 +112,13 @@ describe("UiPickerSystem", () => {
         return texts;
     }
 
+    function rowForegrounds(): number[] {
+        const rows = entityManager.getComponent<Children>(stateOf().list, Children)?.children ?? [];
+        return rows.filter(row => entityManager.isEnabled(row) && entityManager.hasComponent(row, UiListRow))
+            .sort((a, b) => component(entityManager, a, UiListRow).index - component(entityManager, b, UiListRow).index)
+            .map(row => component(entityManager, row, UiText).foreground);
+    }
+
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
         world.getOrCreateSystem(UiDrawListSystem);
@@ -169,6 +177,19 @@ describe("UiPickerSystem", () => {
         expect(clickAt(list.x + 2, list.y)).toEqual([`submit addComponent ${BOX_COLLIDER}`]);
         world.step();
         expect(isOpen()).toBe(false);
+    });
+
+    test("a disabled item is dimmed unless highlighted, and neither Enter nor a click on it chooses it", () => {
+        const disabledForeground = builtInUiPickerTheme().disabledForeground;
+        component(entityManager, picker, UiPicker).items = ITEMS.map((item, index) => index === BOX_COLLIDER ? Object.assign(pickerItem(item.label, item.group, item.detail), {disabled: true}) : item);
+        open();
+        type("coll");
+        frame(...tap(Key.Down));
+        expect(rowForegrounds().map(foreground => foreground === disabledForeground)).toEqual([true, false]);
+        frame(...tap(Key.Up));
+        expect(frame(...tap(Key.Enter))).toEqual([]);
+        const list = component(entityManager, stateOf().list, UiRect);
+        expect([...clickAt(list.x + 2, list.y), isOpen()]).toEqual([true]);
     });
 
     test("a click outside closes the popup, and a click on the open picker closes it too", () => {

@@ -22,6 +22,7 @@ export class UiPickerTheme extends Resource {
     public highlightBackground: TextColor = TextColor.BLUE;
     public highlightForeground: TextColor = TextColor.BRIGHT_WHITE;
     public emptyForeground: TextColor = TextColor.BRIGHT_BLACK;
+    public disabledForeground: TextColor = TextColor.BRIGHT_BLACK;
     public emptyText = DEFAULT_PICKER_EMPTY_TEXT;
     public groupSeparator = DEFAULT_PICKER_GROUP_SEPARATOR;
     public detailSeparator = DEFAULT_PICKER_DETAIL_SEPARATOR;
