@@ -9,8 +9,9 @@ import {DEFAULT_STICK_REPEAT_DELAY_MS, DEFAULT_STICK_REPEAT_INTERVAL_MS} from ".
 import {GamepadStickRepeats} from "./gamepadStickRepeats";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
 import {Input} from "./input";
-import {inputMapOf, resolveInputActions} from "./inputMap";
-import type {ResolvedInputActions} from "./inputMap";
+import {inputMapOf} from "./inputMapDefinitions";
+import {resolveInputActions} from "./inputActionResolution";
+import type {ResolvedInputActions} from "./inputActionResolution";
 import {Key} from "./key";
 import {NO_MODIFIERS} from "./inputEvent";
 import type {InputEvent} from "./inputEvent";

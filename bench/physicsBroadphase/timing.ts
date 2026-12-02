@@ -1,5 +1,6 @@
 import {median} from "../_harness";
 import type {Broadphase} from "./broadphase";
+import type {ContenderResult, SceneResult} from "./sceneResult";
 import type {Scene, SceneSpec} from "./scenes";
 import {PHASE_COUNT, PHASE_PAIRS, TickRunner} from "./tickRunner";
 
@@ -10,23 +11,6 @@ const CALIBRATION_TICKS = 5;
 const FULL_SCALE = 1;
 const BLOCKING_GC = true;
 const TICKS_PER_HUNDRED = 100;
-
-export interface ContenderResult {
-    readonly name: string;
-    readonly phaseMedianMs: number[];
-    readonly totalMedianMs: number;
-    readonly noPairsMedianMs: number;
-    readonly pairsPerTick: number;
-    readonly rebuildsPer100Ticks: number;
-    readonly refitMeanMsOrNaN: number;
-}
-
-export interface SceneResult {
-    readonly spec: SceneSpec;
-    readonly itemCount: number;
-    readonly ticksPerSample: number;
-    readonly contenders: ContenderResult[];
-}
 
 interface Sample {
     readonly phaseMs: number[];

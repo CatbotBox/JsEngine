@@ -39,9 +39,9 @@ import {
     LIGHTS_LIT_OFFSET,
     LIGHTS_UNLIT,
     NO_SHADOW_MAP_SLOT,
-    packSceneLights,
     VEC4_FLOATS,
 } from "./gpuLightPacking";
+import {packSceneLights} from "./gpuSceneLightPacking";
 
 const WGSL_VEC4_ALIGN_BYTES = 16;
 const DIGITS = 5;

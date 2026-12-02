@@ -10,7 +10,7 @@ import {readProjectManifest} from "../project";
 import {projectSlug, slugOf} from "../projectLayout";
 import {builtProjectSite} from "../projectSites";
 import {RELEASE_DIRECTORY, repoRelative, REPO_ROOT, WEB_DIST, WINDOW_DIST} from "../repoPaths";
-import {zipDirectory} from "./zipArchive";
+import {zipDirectory} from "./zipDirectory";
 
 export interface WindowPackageOptions {
     readonly project: string;

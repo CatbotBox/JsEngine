@@ -3,7 +3,8 @@ import {audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAu
 import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES} from "../../engine/audio/audioCommands";
 import {createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
-import type {CellWorldDisplay, PageTransferable, WorldWorker} from "../../hosts/web/worldWorkerPage";
+import type {PageTransferable, WorldWorker} from "../../hosts/web/worldWorkerPage";
+import type {CellWorldDisplay} from "../../hosts/web/worldDisplay";
 import type {CellSurfaceSize, HostCommandsMessage, PageToWorldMessage} from "../../hosts/web/worldWorkerProtocol";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorEventMessage, EditorMode} from "../editorProtocol";

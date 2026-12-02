@@ -1,51 +1,17 @@
 import {Resource} from "../../engine/core";
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX} from "../../engine/rendering/packedRgb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import {PixelDrawnTiles} from "./pixelDrawnTiles";
+import {clampToByte, mixRgb, OPAQUE_ALPHA, PIXEL_ALPHA_SHIFT, PIXEL_RGB_BITS, pixelOfRgb, rgbOfPixel} from "./pixelPacking";
 import type {PixelFrame} from "./pixelFrame";
 import type {PixelPresenterSize} from "./pixelPresenter";
 
-// Pixels are 0xAABBGGRR as read through the little-endian Uint32 view, i.e. R, G, B, A in byte order.
-const PIXEL_RED_SHIFT = 0;
-const PIXEL_GREEN_SHIFT = 8;
-const PIXEL_BLUE_SHIFT = 16;
-const PIXEL_ALPHA_SHIFT = 24;
-const OPAQUE_ALPHA_BITS = CHANNEL_MAX << PIXEL_ALPHA_SHIFT;
-const PIXEL_RGB_BITS = 0x00FFFFFF;
-
-export const OPAQUE_ALPHA = CHANNEL_MAX;
-export const TRANSPARENT_ALPHA = 0;
 const ENDIANNESS_PROBE = 1;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
 
 function platformIsLittleEndian(): boolean {
     return new Uint8Array(new Uint32Array([ENDIANNESS_PROBE]).buffer)[0] === ENDIANNESS_PROBE;
-}
-
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
-}
-
-export function pixelOfRgb(rgb: number): number {
-    return OPAQUE_ALPHA_BITS
-        | ((rgb & CHANNEL_MASK) << PIXEL_BLUE_SHIFT)
-        | (((rgb >> GREEN_SHIFT) & CHANNEL_MASK) << PIXEL_GREEN_SHIFT)
-        | (((rgb >> RED_SHIFT) & CHANNEL_MASK) << PIXEL_RED_SHIFT);
-}
-
-export function rgbOfPixel(pixel: number): number {
-    return (((pixel >> PIXEL_RED_SHIFT) & CHANNEL_MASK) << RED_SHIFT)
-        | (((pixel >> PIXEL_GREEN_SHIFT) & CHANNEL_MASK) << GREEN_SHIFT)
-        | ((pixel >> PIXEL_BLUE_SHIFT) & CHANNEL_MASK);
-}
-
-export function mixRgb(from: number, to: number, toWeight: number): number {
-    const fromR = (from >> RED_SHIFT) & CHANNEL_MASK, fromG = (from >> GREEN_SHIFT) & CHANNEL_MASK, fromB = from & CHANNEL_MASK;
-    const r = fromR + (((to >> RED_SHIFT) & CHANNEL_MASK) - fromR) * toWeight;
-    const g = fromG + (((to >> GREEN_SHIFT) & CHANNEL_MASK) - fromG) * toWeight;
-    const b = fromB + ((to & CHANNEL_MASK) - fromB) * toWeight;
-    return (clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(b);
 }
 
 export class PixelFramebuffer extends Resource {

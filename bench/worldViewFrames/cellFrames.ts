@@ -1,6 +1,6 @@
 import {CellKind} from "../../src/backends/cells/cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "../../src/backends/cells/cellFrame";
-import {ScreenBuffer} from "../../src/backends/cells/cellGrid";
+import {ScreenBuffer} from "../../src/backends/cells/screenBuffer";
 import {TextColor} from "../../src/engine/rendering/textColor";
 import type {CellGridSize} from "./phases";
 

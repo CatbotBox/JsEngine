@@ -5,7 +5,7 @@ import type {ReadonlyUiWorldView} from "../../engine/ui/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/uiWorldViewDrawer";
 import {CellKind, isCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 
 const UI_DEPTH = -Infinity;
 

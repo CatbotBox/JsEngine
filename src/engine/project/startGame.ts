@@ -1,51 +1,17 @@
 import {registerImageDecoders} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {createSystems} from "../core";
-import type {NetworkRoles, Resource, System, SystemCtor, World} from "../core";
+import type {Resource, System, SystemCtor, World} from "../core";
 import {directoryFileSource} from "../platform/directoryFileSource";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {dataAssetsOf} from "../scene/dataAssets";
 import type {ResourceSchema} from "../scene/fieldSchema";
 import {SceneManager} from "../scene/sceneManager";
-import type {SceneActivation, SceneHandle, SceneLoadMode, ScenePreload} from "../scene/sceneManager";
-import type {SchemaChangePolicy} from "../scene/schemaChanges";
-import type {SchemaEntry} from "../scene/schemaEntries";
-import type {UnknownComponentTypePolicy} from "../scene/sceneSerialization";
+import type {SceneActivation, SceneLoadMode} from "../scene/sceneManager";
 import {AssetFiles} from "./assetFiles";
-import type {ProjectAssetFiles} from "./assetFiles";
 import type {ProjectResourceBinding} from "./projectManifest";
 import {createProjectSchemaRegistry} from "./projectSchemas";
-
-export interface GameHost {
-    readonly directory?: string;
-    readonly preload?: ScenePreload;
-    readonly files?: ProjectAssetFiles;
-    readonly unknownComponentTypes?: UnknownComponentTypePolicy;
-    readonly schemaChanges?: SchemaChangePolicy;
-    readonly hostSchemas?: readonly SchemaEntry[];
-    readonly networkRoles?: NetworkRoles;
-}
-
-export interface GameOptions extends GameHost {
-    readonly schemas?: readonly SchemaEntry[];
-    readonly imageDecoders?: readonly ImageDecoderEntry[];
-    readonly systems?: readonly SystemCtor<System>[];
-    readonly resources?: readonly ProjectResourceBinding[];
-    readonly startScene?: string;
-    readonly startSceneActivation?: SceneActivation;
-}
-
-export interface ProjectHost extends GameHost {
-    readonly backendSystems?: readonly SystemCtor<System>[];
-}
-
-export interface StartedGame {
-    readonly registry: ComponentSchemaRegistry;
-    readonly scenes: SceneManager;
-    readonly startScene: SceneHandle | undefined;
-}
-
-export type StartProject = (world: World, host?: ProjectHost) => Promise<StartedGame>;
+import type {GameOptions, StartedGame} from "./startGameTypes";
 
 const START_SCENE_LOAD_MODE: SceneLoadMode = "single";
 const DEFAULT_START_SCENE_ACTIVATION: SceneActivation = "onCommandBufferPlayback";

@@ -1,25 +1,8 @@
 import {joinPath, normalizePath} from "../../engine/platform/paths";
 import type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "../../engine/project/assetFiles";
-import type {PreloadEntry, PreloadedFileSource} from "./preloadedFileSource";
-
-export const PROJECT_ASSET_MANIFEST_FILE = "jsengine.assets.json";
-
-export interface AssetManifestFile extends PreloadEntry {
-    readonly size: number;
-    readonly mtimeMs: number;
-}
-
-export interface AssetManifestPrefab {
-    readonly name: string;
-    readonly path: string;
-    readonly meshes: readonly string[];
-    readonly files: readonly string[];
-}
-
-export interface ProjectAssetManifest {
-    readonly prefabs: readonly AssetManifestPrefab[];
-    readonly files: readonly AssetManifestFile[];
-}
+import type {PreloadedFileSource} from "./preloadedFileSource";
+import {fetchProjectAssetManifest} from "./projectAssetManifest";
+import type {ProjectAssetManifest} from "./projectAssetManifest";
 
 export type AssetStatusListener = (text: string) => void;
 
@@ -39,17 +22,6 @@ export function assetStatusLine(progress: ProjectLoadProgress): string {
     const loaded = (progress.loadedBytes / MB).toFixed(MB_DECIMALS);
     const total = (progress.totalBytes / MB).toFixed(MB_DECIMALS);
     return `Loading assets: ${progress.loadedFiles}/${progress.totalFiles} files, ${loaded}/${total} MB`;
-}
-
-export function projectAssetManifestPath(directory: string): string {
-    return joinPath(directory, PROJECT_ASSET_MANIFEST_FILE);
-}
-
-export async function fetchProjectAssetManifest(files: PreloadedFileSource, directory: string): Promise<ProjectAssetManifest> {
-    const path = projectAssetManifestPath(directory);
-    await files.preload([path]);
-    if (!files.exists(path)) throw new Error(`${path} was not found: build the site with jsengine build --target web, which lists the project's asset files there`);
-    return JSON.parse(files.readText(path)) as ProjectAssetManifest;
 }
 
 export class WebProjectAssetFiles implements ProjectAssetFiles {

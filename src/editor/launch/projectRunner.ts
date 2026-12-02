@@ -7,7 +7,7 @@ import type {EditorNoticeLevel, EditorProject, EditorSession} from "../model/edi
 import {RELOAD_FAILED_SUMMARY, RELOADED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "../model/hotReload";
 import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
 import {installDomInput} from "../../hosts/web/domInput";
-import type {CellArea} from "../../hosts/web/domInput";
+import type {CellArea} from "../../hosts/web/cellArea";
 import {DEFAULT_NETWORK_PLAY_SETTINGS, sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";

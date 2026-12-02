@@ -1,15 +1,15 @@
-import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
+import type {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import type {GpuDevice, GpuShader} from "./gpuTypes";
 import {DEPTH_FORMAT} from "./gpuFrame";
+import {cullModeOf, SOFTWARE_FRONT_FACE} from "./gpuFaceCulling";
 import {DISPLAY_SCENE_OUTPUT, OVERRIDE_ENABLED} from "./gpuSceneOutput";
 import type {GpuSceneOutput} from "./gpuSceneOutput";
+import {describeCompilationErrors, surfaceShaderFailureMessage} from "./gpuShaderDiagnostics";
 import {BASIC_LIT, BASIC_LIT_VERTEX_BUFFERS, HDR_SCENE_OUTPUT_OVERRIDE} from "./shaders/basicLitShader";
 
-export const SOFTWARE_FRONT_FACE: GPUFrontFace = "cw";
 const NEARER_IS_GREATER_DEPTH: GPUCompareFunction = "greater";
 const VALIDATION_ERRORS: GPUErrorFilter = "validation";
 const COMPILATION_ERROR: GPUCompilationMessageType = "error";
-const FIRST_LINE_NUMBER = 1;
 
 const SHADER_COMPILING = "compiling";
 const SHADER_READY = "ready";
@@ -35,29 +35,6 @@ interface CustomShaderEntry extends FrameStamped {
     readonly module: GPUShaderModule;
     readonly pipelines: Map<string, CustomPipeline>;
     state: CustomShaderState;
-}
-
-export function cullModeOf(culling: FaceCulling): GPUCullMode {
-    switch (culling) {
-        case FaceCulling.BackFaces:
-            return "back";
-        case FaceCulling.FrontFaces:
-            return "front";
-        case FaceCulling.None:
-            return "none";
-    }
-}
-
-export function surfaceShaderFailureMessage(shaderName: string, reason: string): string {
-    return `GPU surface shader "${shaderName}" is drawn with the built-in lit shader instead: ${reason}`;
-}
-
-export function describeCompilationErrors(shader: GpuShader, messages: readonly GPUCompilationMessage[]): string {
-    const lines = shader.code.split("\n");
-    return messages.map(message => {
-        const line = message.lineNum >= FIRST_LINE_NUMBER ? `\n    ${lines[message.lineNum - FIRST_LINE_NUMBER]?.trim() ?? ""}` : "";
-        return `\nline ${message.lineNum}:${message.linePos}: ${message.message}${line}`;
-    }).join("");
 }
 
 function messageOf(error: unknown): string {

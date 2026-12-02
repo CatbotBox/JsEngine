@@ -1,6 +1,6 @@
 import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {describeBuildErrors} from "./editorBuild";
+import {describeBuildErrors} from "./editorBuildErrors";
 
 describe("editor build errors", () => {
     test("an entry that does not export startProject names the entry and the export", () => {

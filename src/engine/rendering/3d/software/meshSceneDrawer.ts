@@ -9,7 +9,7 @@ import {WorldSpaceRenderBounds} from "../../worldSpaceRenderBounds";
 import {ViewSpaceMesh} from "../viewSpaceMesh";
 import type {SceneLights} from "../lighting/sceneLights";
 import {VertexLighting} from "../lighting/vertexLighting";
-import {selectLodLevel} from "../meshLod";
+import {selectLodLevel} from "../meshLodSelection";
 import {ScreenProjectedBounds} from "../screenProjectedBounds";
 import {TRACKED_LOD_LEVELS} from "../meshRenderStats";
 import {MAT4_FLOATS} from "../../../math/mat4Layout";

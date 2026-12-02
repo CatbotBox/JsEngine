@@ -1,13 +1,12 @@
 import {describe, expect, test} from "../engine/testing/harness";
+import {EDITOR_MESSAGE_TYPE, ENTITY_HANDLE_LIMIT} from "./editorProtocol";
 import {
-    EDITOR_MESSAGE_TYPE,
-    ENTITY_HANDLE_LIMIT,
     isEditorEventMessage,
     isEditorRequest,
     isEditorRequestMessage,
     isEditorResponseMessage,
     requestIdOfMalformedEditorRequest,
-} from "./editorProtocol";
+} from "./editorProtocolGuards";
 
 const REQUEST_ID = 7;
 const ENTITY = 1048577;

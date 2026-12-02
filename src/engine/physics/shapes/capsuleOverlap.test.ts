@@ -8,7 +8,7 @@ import {shapesOverlap} from "../shapeOverlap";
 import {ShapeRecords} from "../shapeRecords";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./box";
 import {setCapsule, SHAPE_CAPSULE} from "./capsule";
-import {SegmentInBox} from "./segments";
+import {SegmentInBox} from "./segmentInBox";
 
 installShapeExtension(SHAPE_CAPSULE, CAPSULE_SHAPE_EXTENSION);
 

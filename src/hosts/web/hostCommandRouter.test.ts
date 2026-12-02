@@ -3,10 +3,12 @@ import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES} from "../../engine/audio/audioCommand
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext} from "./pageHostFeature";
-import {audioRecord, capturedConsole, FakeAudioContext} from "../../engine/testing/webAudioFakes";
+import {audioRecord, FakeAudioContext} from "../../engine/testing/webAudioFakes";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {createWebAudioPageFeature} from "./webAudioPageFeature";
 import {connectWorldWorker} from "./worldWorkerPage";
-import type {CellWorldDisplay, PageTransferable, WorldWorker, WorldWorkerPage} from "./worldWorkerPage";
+import type {PageTransferable, WorldWorker, WorldWorkerPage} from "./worldWorkerPage";
+import type {CellWorldDisplay} from "./worldDisplay";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 import type {CellSurfaceSize, HostCommandsMessage, PageToWorldMessage} from "./worldWorkerProtocol";
 

@@ -1,5 +1,5 @@
-import {HOST_COMMAND_CHANNEL_OFFSET, HOST_COMMAND_FIELD_COUNT_OFFSET, HOST_COMMAND_HEADER_LENGTH, HOST_COMMAND_OPCODE_OFFSET} from "./hostCommands";
-import type {HostCommandBatch} from "./hostCommands";
+import {HOST_COMMAND_CHANNEL_OFFSET, HOST_COMMAND_FIELD_COUNT_OFFSET, HOST_COMMAND_HEADER_LENGTH, HOST_COMMAND_OPCODE_OFFSET} from "./hostCommandBatch";
+import type {HostCommandBatch} from "./hostCommandBatch";
 
 const NOT_STARTED = -1;
 const EMPTY = 0;

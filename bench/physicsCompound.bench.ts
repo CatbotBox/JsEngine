@@ -2,6 +2,7 @@ import * as os from "node:os";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {formatMs, median} from "./_harness";
+import {parseRounds, runtimeLabel, timeCalls} from "./benchRuntime";
 import {seededRandom, between} from "./physicsBroadphase/random";
 import type {Random} from "./physicsBroadphase/random";
 import {createSystems} from "../src/engine/core/createSystems";
@@ -40,7 +41,6 @@ import {Parent} from "../src/engine/translation/parent";
 
 const TICKS_PER_SECOND = 60;
 const STEP_MS = 1000 / TICKS_PER_SECOND;
-const DEFAULT_ROUNDS = 7;
 const TICKS_PER_ROUND = 30;
 const PART_COUNTS: readonly number[] = [8, 32, 128, 512];
 const SMALL_COMPOUND_PART_COUNTS: readonly number[] = [4, 8, 12, 16, 32];
@@ -134,16 +134,6 @@ const CONTENDERS: readonly Contender[] = [treesFrom(NO_PART_TREES, "linear"), ..
 
 function emptyTimers(): Timers {
     return {group: 0, broadphase: 0, solver: 0, contacts: 0, solve: 0, pairs: 0, events: 0, overlaps: 0, rays: 0};
-}
-
-function timeCalls<T extends object>(target: T, method: keyof T & string, add: (ms: number) => void): void {
-    const original = (target[method] as (...args: unknown[]) => unknown).bind(target);
-    (target as Record<string, unknown>)[method] = (...args: unknown[]) => {
-        const started = performance.now();
-        const result = original(...args);
-        add(performance.now() - started);
-        return result;
-    };
 }
 
 function newWorld(): World {
@@ -346,22 +336,9 @@ const ROCKS_SCENE: Scene = {
 
 const SCENES: readonly Scene[] = [RING_SCENE, FLOOR_SCENE, CROSSING_SCENE, ROCKS_SCENE];
 
-function parseRounds(): number {
-    const i = process.argv.indexOf("--rounds");
-    if (i < 0) return DEFAULT_ROUNDS;
-    const n = Number(process.argv[i + 1]);
-    if (!Number.isInteger(n) || n < 1) throw new Error("--rounds expects a positive integer");
-    return n;
-}
-
 function parseSceneFilter(): string | undefined {
     const i = process.argv.indexOf("--scene");
     return i < 0 ? undefined : process.argv[i + 1];
-}
-
-function runtimeLabel(): string {
-    const bunVersion = (process.versions as Record<string, string | undefined>).bun;
-    return bunVersion ? `bun ${bunVersion}` : `node ${process.version}`;
 }
 
 function instrument(world: World, timers: Timers): void {
