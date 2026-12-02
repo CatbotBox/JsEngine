@@ -16,6 +16,7 @@ import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 import {shipLoadoutOf} from "./augments";
 import {shockwaveFor, spawnEffectAt} from "./effects";
 import {splitIfSplitter} from "./enemies";
+import {breakCombo, HitFlashes, KillCause, presentBombPopup, scoreKill, startHitStop, startShake} from "./feel";
 
 const DEFEATED_HIT_POINTS = 0;
 const SHIP_PLANE_Z = 0;
@@ -122,11 +123,6 @@ function spendShot(buffer: EntityCommandBuffer, world: World, entity: Entity): b
 
 function armourOf(enemy: Enemy): number {
     return Math.max(NO_ARMOUR, enemy.armour);
-}
-
-function scoreEnemy(state: SwarmState, enemy: Enemy): void {
-    state.score += enemy.points;
-    state.kills++;
 }
 
 export class SparkFadeSystem extends System {
@@ -243,13 +239,22 @@ export class BulletHitSystem extends System {
         enemy.hitPoints -= dealt;
         this._hitsThisFrame++;
         if (enemy.hitPoints > 0) {
-            const sprite = spriteOf(this.world, entity);
-            if (sprite !== undefined) sprite.tint = enemy.woundedTint;
+            this.wound(entity, enemy);
             return dealt;
         }
-        scoreEnemy(state, enemy);
+        scoreKill(this.world, state, entity, enemy, KillCause.Shot);
         removeEnemy(buffer, this.world, entity, enemy);
         return dealt;
+    }
+
+    private wound(entity: Entity, enemy: Enemy): void {
+        const sprite = spriteOf(this.world, entity);
+        if (sprite === undefined) return;
+        if (!presentsEffects(this.world)) {
+            sprite.tint = enemy.woundedTint;
+            return;
+        }
+        this.world.resources.getOrCreate(HitFlashes).flash(entity, sprite, this.world.resources.get(SwarmConfig).feel.hitFlashMs);
     }
 }
 
@@ -302,6 +307,7 @@ export class BombSystem extends System {
         const radius = shipLoadoutOf(world).bombRadiusUnits;
         const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
+        let points = 0, kills = 0;
         for (let k = 0; k < touching; k++) {
             const entity = physics.entityOf(hits[k]);
             const enemy = liveEnemyOf(world, entity);
@@ -309,10 +315,16 @@ export class BombSystem extends System {
                 spendShot(buffer, world, entity);
                 continue;
             }
-            scoreEnemy(state, enemy);
+            points += scoreKill(world, state, entity, enemy, KillCause.Bomb);
+            kills++;
             removeEnemy(buffer, world, entity, enemy);
         }
-        if (effects) spawnShockwave(buffer, world, ship.xUnits, ship.yUnits, radius);
+        if (!effects) return;
+        const feel = world.resources.get(SwarmConfig).feel;
+        startHitStop(state, feel.hitStop.bombMs);
+        startShake(state, feel.shake.bomb);
+        presentBombPopup(world, points, kills, ship.xUnits, ship.yUnits);
+        spawnShockwave(buffer, world, ship.xUnits, ship.yUnits, radius);
     }
 }
 
@@ -368,17 +380,24 @@ export class ShipContactSystem extends System {
     }
 
     private loseLife(state: SwarmState, config: SwarmConfig, ship: Ship): void {
-        const world = this.world, buffer = commandBufferOf(world), sparks = config.sparks, effects = presentsEffects(world);
+        const world = this.world, buffer = commandBufferOf(world), sparks = config.sparks, effects = presentsEffects(world), feel = config.feel;
         state.lives--;
         ship.hitsTaken += NEXT_COUNT;
-        if (effects) rumbleOnShipHit(world);
+        breakCombo(state);
+        if (effects) {
+            rumbleOnShipHit(world);
+            startHitStop(state, feel.hitStop.lifeLostMs);
+        }
         if (state.lives > 0) {
             ship.invulnerableRemainingMs = config.ship.invulnerabilityMs;
-            if (effects) spawnShipHit(buffer, world, ship.xUnits, ship.yUnits);
+            if (!effects) return;
+            startShake(state, feel.shake.lifeLost);
+            spawnShipHit(buffer, world, ship.xUnits, ship.yUnits);
             return;
         }
         state.phase = SwarmPhase.GameOver;
         if (!effects) return;
+        startShake(state, feel.shake.gameOver);
         playGameOverSound(world);
         spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
     }

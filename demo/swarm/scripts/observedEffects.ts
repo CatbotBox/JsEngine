@@ -4,22 +4,27 @@ import {GhostOwner, localGhostOwnerOf, NetworkClient, NetworkId, NO_GHOST_OWNER}
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy, HIDDEN_OPACITY, Ship, UNSEEN_COUNT} from "./components";
-import {SwarmConfig} from "../generated/config";
+import {SwarmConfig, SwarmState} from "../generated/config";
 import {spawnExplosionAt, spawnShipHit, spawnShockwave} from "./combat";
 import {shipLoadoutOf} from "./augments";
 import {isConnectedClient} from "./session";
 import {playBombSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 import {ShipLookSystem} from "./ship";
+import {comboMultiplierOf, HitFlashes, presentKillPopup, startShake} from "./feel";
 
 const NO_HITS = 0;
 const ENEMY_ROWS = {read: {position: LocalPosition}, write: {enemy: Enemy, sprite: Sprite}};
+const ENEMY_ENTITY_ROWS = {includeEntity: true} as const;
 const SHIP_ROWS = {read: {position: LocalPosition}, write: {ship: Ship}, optional: {owner: GhostOwner}};
 
 export class EnemyLookSystem extends System {
     private _enemies = this.createEntityQuery([Enemy, Sprite, LocalPosition, NetworkId]);
     private _hits = NO_HITS;
     private _buffer!: EntityCommandBuffer;
+    private _flashes!: HitFlashes;
+    private _flashMs = 0;
+    private _multiplier = 0;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -43,7 +48,11 @@ export class EnemyLookSystem extends System {
         if (!isConnectedClient(this.world)) return;
         this._hits = NO_HITS;
         this._buffer = commandBufferOf(this.world);
-        this._enemies.stream(ENEMY_ROWS).consume(({position, enemy, sprite}) => {
+        const feel = this.world.resources.get(SwarmConfig).feel;
+        this._flashes = this.world.resources.getOrCreate(HitFlashes);
+        this._flashMs = feel.hitFlashMs;
+        this._multiplier = comboMultiplierOf(this.world.resources.get(SwarmState).combo, feel.combo);
+        this._enemies.stream(ENEMY_ROWS, ENEMY_ENTITY_ROWS).consume(({entity, position, enemy, sprite}) => {
             const hitPoints = enemy.hitPoints, shown = enemy.shownHitPoints;
             if (hitPoints === shown) return Unchanged;
             enemy.shownHitPoints = hitPoints;
@@ -54,11 +63,12 @@ export class EnemyLookSystem extends System {
             if (hitPoints >= shown) return undefined;
             this._hits++;
             if (hitPoints > 0) {
-                sprite.tint = enemy.woundedTint;
+                this._flashes.flash(entity, sprite, this._flashMs);
                 return undefined;
             }
             sprite.opacity = HIDDEN_OPACITY;
             spawnExplosionAt(this._buffer, this.world, position.x, position.y);
+            presentKillPopup(this.world, enemy, this._multiplier, position.x, position.y);
             return undefined;
         });
         playHitSounds(this.world, this._hits);
@@ -105,6 +115,7 @@ export class ShipEventEffectsSystem extends System {
     }
 
     private presentBomb(x: number, y: number): void {
+        startShake(this.world.resources.get(SwarmState), this.world.resources.get(SwarmConfig).feel.shake.bomb);
         playBombSound(this.world);
         rumbleOnBomb(this.world);
         spawnShockwave(this._buffer, this.world, x, y, shipLoadoutOf(this.world).bombRadiusUnits);
@@ -112,6 +123,7 @@ export class ShipEventEffectsSystem extends System {
 
     private presentHit(x: number, y: number, isLocalShip: boolean): void {
         if (isLocalShip) rumbleOnShipHit(this.world);
+        startShake(this.world.resources.get(SwarmState), this.world.resources.get(SwarmConfig).feel.shake.lifeLost);
         spawnShipHit(this._buffer, this.world, x, y);
     }
 }

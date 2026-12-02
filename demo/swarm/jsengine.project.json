@@ -58,7 +58,9 @@
   "schemas": {
     "exclude": [
       "SwarmArena",
-      "ShipLoadout"
+      "ShipLoadout",
+      "KillEffects",
+      "HitFlashes"
     ]
   },
   "targets": {
