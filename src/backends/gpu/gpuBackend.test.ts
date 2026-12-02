@@ -7,19 +7,18 @@ import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../pixels/pixelRenderSystemGroup";
-import {PIXELS_SPRITE_PASSES} from "../pixels/2d/pixelsSpritePasses";
 import {installGpuBackend} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
 import {GPU_MESH_PASSES} from "./gpuMeshPasses";
-import {PIXELS_PASSES_WITHOUT_MESHES} from "../pixels/pixelsStandardPasses";
 import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
+import {PIXELS_WORLD_TEXT_PASSES} from "../pixels/pixelsWorldTextPasses";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
-import {UiWorldViewPixelPassSystem} from "../pixels/uiWorldViewPixelPassSystem";
 import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 import {UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
+import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePasses";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 
@@ -52,10 +51,9 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 }
 
 describe("installGpuBackend", () => {
-    test("the standard passes are the pass lists in order: the gpu mesh pass, the pixels 2D and UI passes, then the gpu world view pass", () => {
+    test("the standard passes are the pass lists in order: the gpu mesh and sprite passes, the pixels world text and UI passes, then the gpu world view pass", () => {
         expect(GPU_PASS_LISTS.flat()).toEqual([...GPU_STANDARD_PASSES]);
-        const pixelsWithoutWorldViews = PIXELS_PASSES_WITHOUT_MESHES.filter(pass => pass !== UiWorldViewPixelPassSystem);
-        expect(GPU_PASS_LISTS.filter(list => list !== GPU_MESH_PASSES && list !== GPU_UI_WORLD_VIEW_PASSES).flat()).toEqual(pixelsWithoutWorldViews);
+        expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, PIXELS_UI_PASSES, GPU_UI_WORLD_VIEW_PASSES]);
     });
 
     test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes and before the world views that punch through it", () => {
@@ -67,7 +65,7 @@ describe("installGpuBackend", () => {
         const world = newWorld();
         const gpu = fakeGpu();
         const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore);
-        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...PIXELS_SPRITE_PASSES, ...PIXELS_UI_PASSES]);
+        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...GPU_SPRITE_PASSES, ...PIXELS_UI_PASSES]);
         expect(GpuDeviceResource.deviceOf(world)).toBe(gpu);
         expect(PixelPresenterResource.presenterOf(world)).toBe(presenter);
         expect(world.resources.tryGet(GpuRenderBackend)).toBeDefined();
@@ -77,11 +75,21 @@ describe("installGpuBackend", () => {
     });
 
     test("creates the passes in the order given, which decides equal priorities", () => {
-        for (const passes of [[...GPU_MESH_PASSES, ...PIXELS_SPRITE_PASSES], [...PIXELS_SPRITE_PASSES, ...GPU_MESH_PASSES]]) {
+        for (const passes of [[...GPU_MESH_PASSES, ...PIXELS_WORLD_TEXT_PASSES], [...PIXELS_WORLD_TEXT_PASSES, ...GPU_MESH_PASSES]]) {
             const world = newWorld();
             const gpu = fakeGpu();
             installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), passes);
             expect(passOrder(world, passes)).toEqual(passes);
+        }
+    });
+
+    test("the gpu sprite pass runs after the gpu mesh pass whichever order they are given in", () => {
+        const meshesThenSprites = [...GPU_MESH_PASSES, ...GPU_SPRITE_PASSES];
+        for (const passes of [meshesThenSprites, [...GPU_SPRITE_PASSES, ...GPU_MESH_PASSES]]) {
+            const world = newWorld();
+            const gpu = fakeGpu();
+            installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), passes);
+            expect(passOrder(world, passes)).toEqual(meshesThenSprites);
         }
     });
 
