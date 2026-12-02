@@ -8,7 +8,8 @@ import {Ship, SwarmScoreboard} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {spawnSparks} from "./combat";
 import {isConnectedClient, SWARM_CONFIG_FILE} from "./session";
-import {playGameOverSound, playWaveStartSound} from "./sounds";
+import {playGameOverSound} from "./sounds";
+import {playWaveStartSoundFor} from "./bosses";
 import {SwarmArenaSystem} from "./arena";
 import {comboMultiplierOf, presentComboTier, startShake} from "./feel";
 import {SwarmHudSystem} from "./hud";
@@ -136,7 +137,7 @@ export class ScoreboardMirrorSystem extends System {
         const multiplier = comboMultiplierOf(state.combo, combo);
         if (this._shownCombo !== UNSHOWN_COMBO && multiplier > comboMultiplierOf(this._shownCombo, combo)) presentComboTier(this.world, state.combo, multiplier);
         const waveStarted = this._shownIntermissionMs > NO_INTERMISSION_MS && state.intermissionRemainingMs <= NO_INTERMISSION_MS;
-        if (waveStarted && state.phase === SwarmPhase.Playing) playWaveStartSound(this.world);
+        if (waveStarted && state.phase === SwarmPhase.Playing) playWaveStartSoundFor(this.world, state.wave);
     }
 
     private presentGameOver(state: SwarmState): void {

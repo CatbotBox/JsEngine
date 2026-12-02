@@ -4,7 +4,7 @@ import {NetworkClient} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import type {PrefabTemplate, SpawnedPrefab} from "@jsengine/engine/scene";
+import type {PrefabAsset, PrefabTemplate, SpawnedPrefab} from "@jsengine/engine/scene";
 import {Velocity} from "@jsengine/engine/motion";
 import {FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import type {Random} from "@jsengine/engine/math";
@@ -42,6 +42,18 @@ export function desyncEnemy(spawned: SpawnedPrefab, template: PrefabTemplate, ra
     }
 }
 
+export function spawnScatteredAt(buffer: EntityCommandBuffer, spawner: PrefabSpawner, prefab: PrefabAsset, x: number, y: number, angleRad: number, speedUnitsPerSecond: number, scatterMs: number): void {
+    const spawned = spawner.spawn(buffer, prefab);
+    const position = spawned.rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
+    const scatter = new Scatter();
+    scatter.xUnitsPerSecond = Math.cos(angleRad) * speedUnitsPerSecond;
+    scatter.yUnitsPerSecond = Math.sin(angleRad) * speedUnitsPerSecond;
+    scatter.remainingMs = scatterMs;
+    buffer.addComponent(spawned.root, scatter);
+}
+
 export function splitIfSplitter(buffer: EntityCommandBuffer, world: World, entity: Entity, x: number, y: number): void {
     const splitter = world.entityManager.getComponent<Splitter>(entity, Splitter);
     if (splitter === undefined) return;
@@ -50,15 +62,7 @@ export function splitIfSplitter(buffer: EntityCommandBuffer, world: World, entit
     const firstAngle = seededRandomOf(world, world.resources.get(SwarmConfig).randomSeed).next() * FULL_TURN_RAD;
     for (let child = 0; child < splitter.spawnCount; child++) {
         const angle = firstAngle + child * FULL_TURN_RAD / splitter.spawnCount;
-        const spawned = spawner.spawn(buffer, prefab);
-        const position = spawned.rootComponent(LocalPosition);
-        position.x = x;
-        position.y = y;
-        const scatter = new Scatter();
-        scatter.xUnitsPerSecond = Math.cos(angle) * splitter.scatterSpeedUnitsPerSecond;
-        scatter.yUnitsPerSecond = Math.sin(angle) * splitter.scatterSpeedUnitsPerSecond;
-        scatter.remainingMs = splitter.scatterMs;
-        buffer.addComponent(spawned.root, scatter);
+        spawnScatteredAt(buffer, spawner, prefab, x, y, angle, splitter.scatterSpeedUnitsPerSecond, splitter.scatterMs);
     }
 }
 

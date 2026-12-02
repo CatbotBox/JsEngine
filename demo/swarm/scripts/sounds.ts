@@ -47,3 +47,11 @@ export function playEnemyShotSounds(world: World, shots: number): void {
 export function playBurstSound(world: World): void {
     playEffect(world, soundsOf(world).burst);
 }
+
+export function playBossWarningSound(world: World): void {
+    playEffect(world, soundsOf(world).bossWarning);
+}
+
+export function playBossDefeatedSound(world: World): void {
+    playEffect(world, soundsOf(world).bossDefeated);
+}
