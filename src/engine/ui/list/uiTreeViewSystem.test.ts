@@ -34,7 +34,8 @@ import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
 import {UiTreeViewState} from "./uiTreeViewState";
 import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
-import {deserializeInto, serializeWorld} from "../../scene/sceneSerialization";
+import {serializeWorld} from "../../scene/sceneSerialization";
+import {deserializeInto} from "../../scene/sceneDeserialization";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;

@@ -5,8 +5,9 @@ import {writeAabb} from "../shapes/aabb";
 import {NO_HIT, sphereCastAabbDistance} from "../shapes/rayCasts";
 import {BvhNodes} from "./bvhNodes";
 import {ClusteredBvh} from "./clusteredBvh";
+import {sortByDistanceThenItem} from "./distanceSort";
 import {NO_ROOT} from "./plocBuilder";
-import {closestItemAlongSegment, itemsAlongSegment, NO_ITEM, sortByDistanceThenItem, TraversalStack} from "./segmentTraversal";
+import {closestItemAlongSegment, itemsAlongSegment, NO_ITEM, TraversalStack} from "./segmentTraversal";
 import type {ItemDistance} from "./segmentTraversal";
 
 const ITEMS = 600, SEED = 77, FIELD_UNITS = 40, MIN_HALF_UNITS = 0.2, MAX_HALF_UNITS = 2.5, CASTS = 300, MAX_RADIUS_UNITS = 1.5, RAY_SHARE = 0.4;

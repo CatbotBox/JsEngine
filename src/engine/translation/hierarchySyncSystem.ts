@@ -1,6 +1,6 @@
 ﻿import {Entity, EntityCommandBuffer, NULL_ENTITY, System, Unchanged} from "../core";
 import {Parent, ParentTransform} from "./parent";
-import {ComponentLookup} from "../core/entityArchetype";
+import {ComponentLookup} from "../core/componentLookup";
 import {EntityCommandBufferSystem} from "../core";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {Children} from "./children";

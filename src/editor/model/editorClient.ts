@@ -1,5 +1,6 @@
 import {adoptStackFrames} from "../../engine/debugging/errorStack";
-import {EDITOR_MESSAGE_TYPE, isEditorResponseMessage} from "../editorProtocol";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import {isEditorResponseMessage} from "../editorProtocolGuards";
 import type {EditorOp, EditorRequest, EditorRequestMessage, EditorResult, EditorResultOf} from "../editorProtocol";
 
 export interface EditorChannel {

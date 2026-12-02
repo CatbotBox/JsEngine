@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PreloadedFileSource} from "./preloadedFileSource";
-import type {FetchedFile} from "./preloadedFileSource";
+import type {FetchedFile} from "./fetchedByteStreams";
 import {projectFilePreload} from "./projectFilePreload";
 
 const HTTP_OK = 200;

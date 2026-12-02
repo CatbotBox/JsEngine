@@ -9,8 +9,9 @@ import {System} from "../core/system";
 import {World} from "../core/world";
 import {HostCommandReader} from "./hostCommandReader";
 import {HOST_COMMAND_SYSTEMS, HostCommandPlaybackGroup} from "./hostCommandPlaybackGroup";
-import {HOST_COMMAND_HEADER_LENGTH, HostCommands} from "./hostCommands";
-import type {HostCommandBatch} from "./hostCommands";
+import {HOST_COMMAND_HEADER_LENGTH} from "./hostCommandBatch";
+import {HostCommands} from "./hostCommands";
+import type {HostCommandBatch} from "./hostCommandBatch";
 
 const AUDIO = "audio";
 const RUMBLE = "rumble";

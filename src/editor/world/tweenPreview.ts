@@ -4,64 +4,10 @@ import type {ComponentCtor} from "../../engine/core/componentType";
 import {serializeWorld, untrackedComponentOf} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneSnapshot} from "../../engine/scene";
 import type {AnyCT} from "../../engine/util/tokenUtils";
-import type {EditorOp} from "../editorProtocol";
 import {isSceneEntityHandle, requireSceneEntity} from "./entityInspection";
 import {subtreeOf} from "./hierarchyEditing";
 
-export type TweenPreviewEffect = "keeps" | "ends" | "rejects";
-
-export const EDIT_DURING_TWEEN_PREVIEW_TEXT = "Cannot edit the scene while tweens preview; stop the preview first, which restores the scene";
 export const NOTHING_TO_PREVIEW_TEXT = "The selected entities and their descendants have no tween to preview";
-
-export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect>> = {
-    describeSchemas: "keeps",
-    listEntities: "keeps",
-    getEntity: "keeps",
-    getField: "keeps",
-    setField: "rejects",
-    setFields: "rejects",
-    addComponent: "rejects",
-    removeComponent: "rejects",
-    createEntity: "rejects",
-    destroyEntity: "rejects",
-    setEnabled: "rejects",
-    renameEntity: "rejects",
-    setParent: "rejects",
-    duplicateEntities: "rejects",
-    serializeEntities: "ends",
-    instantiateEntities: "rejects",
-    getPrefabOverrides: "keeps",
-    getEntitySystems: "keeps",
-    revertPrefabInstance: "rejects",
-    applyPrefabInstance: "rejects",
-    updatePrefabInstances: "ends",
-    pickEntities: "keeps",
-    setEditorCamera: "keeps",
-    getViewInfo: "keeps",
-    setSelection: "keeps",
-    saveScene: "ends",
-    loadScene: "ends",
-    unloadScene: "ends",
-    setActiveScene: "ends",
-    exportSnapshot: "ends",
-    importSnapshot: "ends",
-    setMode: "ends",
-    step: "ends",
-    describeAssetTypes: "keeps",
-    getTickStats: "keeps",
-    getResource: "keeps",
-    setResourceField: "rejects",
-    addResource: "rejects",
-    removeResource: "rejects",
-    listSettings: "keeps",
-    reloadDataAsset: "ends",
-    reloadPrefab: "ends",
-    defaultResourceFields: "keeps",
-    startTweenPreview: "ends",
-    stopTweenPreview: "ends",
-    startNetworkServer: "ends",
-    getNetworkStats: "keeps",
-};
 
 interface TweenRow {
     readonly entity: Entity;

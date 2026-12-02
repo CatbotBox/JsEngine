@@ -2,7 +2,7 @@ import {LIGHT_KIND_DIRECTIONAL, LIGHT_KIND_RECT, LIGHT_KIND_SPOT, VEC3_FLOATS} f
 import type {SceneLights} from "../../engine/rendering/3d/lighting/sceneLights";
 import type {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
-import {selectLodLevel} from "../../engine/rendering/3d/meshLod";
+import {selectLodLevel} from "../../engine/rendering/3d/meshLodSelection";
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../engine/datatypes/aabb";
 import {MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {asGpuBufferSource, GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
@@ -13,21 +13,16 @@ import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
 import type {GpuMeshCache} from "./gpuMeshCache";
 import {BASE_LOD_LEVEL, CULLED, GpuRowLevels, NO_ROW_LEVEL_OFFSET, visitMeshRuns} from "./gpuMeshRuns";
 import type {BoundedMeshSpan, MeshRunVisitor, MeshSpan, MeshSpanSource} from "./gpuMeshRuns";
-import {BASIS_FLOATS, GpuShadowFit, largestAxisScaleOf, writeLightBasis} from "./gpuShadowFit";
+import {BASIS_FLOATS, writeLightBasis} from "./gpuLightBasis";
+import {largestAxisScaleOf} from "./gpuMatrixMath";
+import {GpuShadowFit} from "./gpuShadowFit";
 import type {GpuShadowView} from "./gpuShadowFit";
-import {GpuShadowCube, GpuShadowFrustum} from "./gpuShadowFrustum";
+import {GpuShadowFrustum} from "./gpuShadowFrustum";
 import type {ShadowCasterView} from "./gpuShadowFrustum";
+import {GpuShadowCube} from "./gpuShadowCube";
 import {GpuShadowMapArray} from "./gpuShadowMapArray";
-import {
-    GpuShadowPacking,
-    packCubeShadowMap,
-    packDirectionalShadowMap,
-    packPerspectiveShadowMap,
-    packShadowsOff,
-    SHADOW_PROJECTION_CUBE,
-    SHADOW_PROJECTION_ORTHOGRAPHIC,
-    SHADOW_PROJECTION_PERSPECTIVE,
-} from "./gpuShadowPacking";
+import {GpuShadowPacking, SHADOW_PROJECTION_CUBE, SHADOW_PROJECTION_ORTHOGRAPHIC, SHADOW_PROJECTION_PERSPECTIVE} from "./gpuShadowPacking";
+import {packCubeShadowMap, packDirectionalShadowMap, packPerspectiveShadowMap, packShadowsOff} from "./gpuShadowMapPacking";
 import {
     CUBE_FACES,
     NO_SHADOW_MAP,
@@ -39,7 +34,8 @@ import {
     spotShadowMapSizeOf,
 } from "./gpuShadowSettings";
 import type {GpuShadowSettings} from "./gpuShadowSettings";
-import {GpuShadowSelection, shadowEmitterRadiusOf, shadowReachOf, usesCubeShadow} from "./gpuShadowSelection";
+import {GpuShadowSelection} from "./gpuShadowSelection";
+import {shadowEmitterRadiusOf, shadowReachOf, usesCubeShadow} from "./gpuLightShadowTraits";
 import {GpuShadowPipelineCache, SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
 import {INSTANCE_VERTEX_BUFFER_SLOT, MESH_VERTEX_BUFFER_SLOT, SHADOW_PCF_REACH_TAPS} from "./shaders/basicLitShader";
 import {

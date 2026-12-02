@@ -12,7 +12,7 @@ import {
     SMALLEST_RAY_PLANE_COSINE,
     SMALLEST_ROUGHNESS,
     SMALLEST_SEGMENT_RAY_SPREAD,
-} from "../../../engine/rendering/3d/lighting/shapedLights";
+} from "../../../engine/rendering/3d/lighting/shapedLightMath";
 import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {GPU_SHADER_STAGE} from "../gpuTypes";
 import type {GpuShader} from "../gpuTypes";

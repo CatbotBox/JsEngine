@@ -19,8 +19,10 @@ import {
 } from "@jsengine/engine/ui";
 import {GalleryDock, GalleryPanel} from "./components";
 import {galleryConsoleLine} from "./galleryConsole";
-import {CONSOLE_PANEL, GalleryDockSystem, galleryDockLayout, galleryDockStatus, HIERARCHY_PANEL, INSPECTOR_PANEL, ROWS_PANEL, toggledGalleryPanel} from "./galleryDock";
-import {galleryMenuDockChange, PANEL_ITEM_PREFIX, RESET_LAYOUT_ID} from "./galleryMenus";
+import {GalleryDockSystem} from "./galleryDock";
+import {CONSOLE_PANEL, galleryDockLayout, galleryDockStatus, HIERARCHY_PANEL, INSPECTOR_PANEL, ROWS_PANEL, toggledGalleryPanel} from "./galleryDockLayout";
+import {PANEL_ITEM_PREFIX, RESET_LAYOUT_ID} from "./galleryMenuBar";
+import {galleryMenuDockChange} from "./galleryMenus";
 
 const SCREEN_WIDTH = 100;
 const SCREEN_HEIGHT = 30;

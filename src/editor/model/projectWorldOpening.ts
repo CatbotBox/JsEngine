@@ -1,5 +1,5 @@
 import type {GameTarget} from "../project/editorSettings";
-import type {HttpFetch} from "../project/httpProjectFileSystem";
+import type {HttpFetch} from "../project/httpFetch";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {isBuildSuccess} from "../project/projectServerApi";
 import {ProjectServerClient} from "../project/projectServerClient";

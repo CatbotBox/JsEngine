@@ -14,8 +14,10 @@ import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {fieldAlias} from "../scene/fieldSchema";
 import type {ComponentSchema, ReplicatedFieldOptions} from "../scene/fieldSchema";
 import type {Int} from "../scene/fieldTypeAliases";
+import {fnv1a32} from "./fnv1a32";
 import {GhostOwner} from "./ghostOwner";
-import {fnv1a32, NO_QUANTIZE_STEP, ReplicatedFieldEncoding, ReplicatedSlotBlend, ReplicationLayout, ReplicationLayoutCache, replicationLayoutOf} from "./replicationLayout";
+import {NO_QUANTIZE_STEP, ReplicatedFieldEncoding, ReplicatedSlotBlend} from "./replicatedFieldLayout";
+import {ReplicationLayout, ReplicationLayoutCache, replicationLayoutOf} from "./replicationLayout";
 
 const Mood = {Calm: 0, Angry: 1} as const;
 const RenamedMood = {Calm: 0, Furious: 1} as const;

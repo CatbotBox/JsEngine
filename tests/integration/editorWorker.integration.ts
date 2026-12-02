@@ -10,7 +10,7 @@ import type {Entity} from "../../src/engine/core";
 import type {SceneJsonValue} from "../../src/engine/scene";
 import {EditorClient} from "../../src/editor/model/editorClient";
 import type {EditorChannel} from "../../src/editor/model/editorClient";
-import {isEditorEventMessage} from "../../src/editor/editorProtocol";
+import {isEditorEventMessage} from "../../src/editor/editorProtocolGuards";
 import type {
     EditorEntityDetails,
     EditorEntitySummary,
@@ -28,7 +28,8 @@ import type {SceneEntityRecord} from "../../src/engine/scene";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit, ProjectEventSource} from "../../src/editor/project/httpProjectFileSystem";
+import type {ProjectEventSource} from "../../src/editor/project/httpProjectFileSystem";
+import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {serveProjectFiles} from "../../src/editor/project/projectFileServing";
 import type {ProjectFileServing, ProjectFilesPort} from "../../src/editor/project/projectFileServing";
 import {sameGameTarget} from "../../src/editor/project/editorSettings";
@@ -38,7 +39,7 @@ import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/proje
 import {entityRemapOf} from "../../src/editor/model/hotReload";
 import {terminalInputMessage} from "../../src/editor/launch/terminalInputChannel";
 import {NO_CELL_AREA, PixelEditorViewport} from "../../src/editor/launch/editorViewport";
-import type {SharedPixelDisplay} from "../../src/editor/launch/editorViewport";
+import type {SharedPixelDisplay} from "../../src/editor/launch/sessionDisplays";
 import {ProjectWorkerSession} from "../../src/editor/launch/projectWorkerSession";
 import {connectSceneView} from "../../src/editor/launch/sceneViewConnection";
 import type {SceneViewConnection, SceneViewWorker} from "../../src/editor/launch/sceneViewConnection";

@@ -32,7 +32,7 @@ export type {
     StructFieldType,
 } from "./fieldSchema";
 export {categoryOf, DEFAULT_COMPONENT_CATEGORY, fieldAlias, hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
-export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./fieldSchema";
+export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./builtInAssets";
 export type {Int, Quat, Rgb, TextLines} from "./fieldTypeAliases";
 export {createStructValue, defaultFieldValue} from "./fieldDefaults";
 export {
@@ -98,8 +98,10 @@ export {AssetPreloadPolicy} from "./assetPreloadPolicy";
 export {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 export {PrefabAsset} from "./prefabAsset";
 export {requirePrefab} from "./requirePrefab";
-export {PrefabSpawner, prefabSpawnerOf, PrefabTemplate, SpawnedPrefab} from "./prefabSpawner";
-export type {PrefabSourcePathReceiver, PrefabSpawnerSettings} from "./prefabSpawner";
+export {PrefabSpawner, prefabSpawnerOf} from "./prefabSpawner";
+export {PrefabTemplate, SpawnedPrefab} from "./prefabTemplate";
+export type {PrefabSourcePathReceiver} from "./prefabSpawner";
+export type {PrefabSpawnerSettings} from "./prefabCompiler";
 export {
     DATA_ASSET_FILE_SUFFIX,
     DATA_ASSET_FORMAT,
@@ -176,7 +178,8 @@ export {
     untrackedComponentOf,
 } from "./sceneHierarchy";
 export type {SiblingOrder} from "./sceneHierarchy";
-export {assignFieldValue, decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+export {decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+export {assignFieldValue} from "./fieldAssignment";
 export type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 export {
     COMPONENTS_MOVED_TO_RESOURCES,
@@ -193,31 +196,20 @@ export {
 export {migrateDocumentJson, oldestMigratedVersion, withRenamedKey} from "./documentMigrations";
 export type {DocumentMigration, DocumentMigrations} from "./documentMigrations";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
-export {assetReferencePreloads, assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, platformSceneAssetLoader, preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
-export type {AssetPreload, DataAssetSource, SceneAssetKind, SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
-export {
-    applySceneInPlace,
-    deserializeInto,
-    instantiateDocument,
-    isSceneEntity,
-    PARENT_COMPONENT_NAME,
-    PARENT_ENTITY_KEY,
-    sceneEntitiesInCreationOrder,
-    serializeEntities,
-    serializeWorld,
-} from "./sceneSerialization";
-export type {
-    InstantiatedDocument,
-    InstantiateOptions,
-    SceneLoadOptions,
-    SceneLoadReport,
-    SceneLoadResult,
-    SceneSaveReport,
-    SceneSnapshot,
-    SchemaChange,
-    SchemaChangePolicy,
-    SerializedScene,
-    SkippedComponentType,
-    UnknownComponentTypePolicy,
-} from "./sceneSerialization";
+export {platformSceneAssetLoader} from "./sceneAssets";
+export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";
+export {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, sceneAssetPaths} from "./sceneAssetReferences";
+export type {DataAssetSource, SceneAssetKind, SceneAssetLoader} from "./sceneAssets";
+export type {AssetPreload} from "./assetPreload";
+export type {SceneAssetReference} from "./sceneAssetReferences";
+export {serializeEntities, serializeWorld} from "./sceneSerialization";
+export {deserializeInto, instantiateDocument} from "./sceneDeserialization";
+export {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
+export {isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+export {applySceneInPlace} from "./sceneInPlaceApply";
+export type {SceneSnapshot, SerializedScene} from "./sceneSerialization";
+export type {InstantiatedDocument, InstantiateOptions} from "./sceneDeserialization";
+export type {SceneLoadOptions, SceneLoadResult, UnknownComponentTypePolicy} from "./sceneLoadPlan";
+export type {SceneLoadReport, SceneSaveReport, SkippedComponentType} from "./sceneReports";
+export type {SchemaChange, SchemaChangePolicy} from "./schemaChanges";
 export {decodeBase64, encodeBase64} from "./base64";

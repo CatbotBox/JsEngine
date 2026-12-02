@@ -1,5 +1,5 @@
 import {System} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiSplit} from "./uiSplit";

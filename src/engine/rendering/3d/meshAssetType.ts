@@ -1,7 +1,9 @@
 import {Vec} from "../../math/types/vec";
 import type {AssetType} from "../../scene/assetTypes";
-import {BUILT_IN_MESH_PATHS, isBuiltInAssetPath, MESH_ASSET_TYPE_NAME, UNIT_CUBE_MESH_PATH} from "../../scene/fieldSchema";
-import {Mesh, MeshBuilder} from "./mesh";
+import {MESH_ASSET_TYPE_NAME} from "../../scene/fieldSchema";
+import {BUILT_IN_MESH_PATHS, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "../../scene/builtInAssets";
+import {Mesh} from "./mesh";
+import {MeshBuilder} from "./meshBuilder";
 import type {MeshLoadOptions} from "./mesh";
 
 type Axis = readonly [number, number, number];

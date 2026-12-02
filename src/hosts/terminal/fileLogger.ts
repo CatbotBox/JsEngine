@@ -1,7 +1,7 @@
 ﻿import {table as tableFormatFunction} from "../../engine/debugging/table";
 import {originalConsole} from "../../engine/debugging/originalConsole";
-import type {AppendStream} from "./nodePlatform";
-import {nodeLogHost} from "./nodePlatform";
+import type {AppendStream} from "./nodeFsShims";
+import {nodeLogHost} from "./nodeLogHost";
 import type {Console as NodeConsole} from "node:console";
 
 type ConsoleLabelKey = string | number | symbol;

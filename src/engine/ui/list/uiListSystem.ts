@@ -1,6 +1,6 @@
 import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Component, Entity, EntityCommandBuffer} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import {PointerButton} from "../../input/pointerButton";
 import type {PrefabAsset} from "../../scene/prefabAsset";
 import {PrefabSpawner} from "../../scene/prefabSpawner";

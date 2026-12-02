@@ -19,6 +19,7 @@ import {shapeExtensionOf} from "./shapeExtensions";
 import {shapesOverlap} from "./shapeOverlap";
 import {FIRST_EXTENSION_SHAPE, SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "./shapeRecords";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./shapes/box";
+import {NO_HIT, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} from "./shapes/rayCasts";
 import {
     CONTACT_FLOATS,
     CONTACT_NORMAL_X,
@@ -27,14 +28,10 @@ import {
     CONTACT_POINT_X,
     CONTACT_POINT_Y,
     CONTACT_POINT_Z,
-    NO_HIT,
-    sphereCastAabbDistance,
-    sphereCastBoxDistance,
-    sphereDistance,
     writeSphereCastAabbContact,
     writeSphereCastBoxContact,
     writeSphereContact,
-} from "./shapes/rayCasts";
+} from "./shapes/rayContacts";
 
 const RAYCAST = 0, SPHERE_CAST = 1, RAYCAST_ALL = 2, SPHERE_CAST_ALL = 3;
 const NO_CALL = -1;

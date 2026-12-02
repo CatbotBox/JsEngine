@@ -1,5 +1,5 @@
 import {EntityQuery} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {glyphColumnsOf} from "../text/textColumns";
