@@ -65,15 +65,16 @@ describe("gpu component schemas", () => {
         settings.lodTrianglesPerPixel = LOD_TRIANGLES_PER_PIXEL;
         settings.renderScale = RENDER_SCALE;
         const source = new World({platform: new MemoryPlatform()});
-        source.entityManager.createEntity("settings", [settings]);
+        source.resources.insert(settings);
         const saved = serializeWorld(source, registry);
-        expect(saved.document.entities[0].components.GpuMeshPassSettings).toEqual({
+        expect(saved.document.entities).toEqual([]);
+        expect(saved.document.resources!.GpuMeshPassSettings).toEqual({
             textureFiltering: "linear", sampleCount: "single", orthographicDepthRange: DEPTH_RANGE, evictUnusedAfterFrames: EVICT_AFTER_FRAMES, lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL, renderScale: RENDER_SCALE,
         });
 
         const target = new World({platform: new MemoryPlatform()});
-        const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
-        const loadedSettings = target.entityManager.getComponent<GpuMeshPassSettings>(loaded.entities[0], GpuMeshPassSettings)!;
+        deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
+        const loadedSettings = target.resources.get(GpuMeshPassSettings);
         expect([loadedSettings.textureFiltering, loadedSettings.sampleCount, loadedSettings.orthographicDepthRange, loadedSettings.lodTrianglesPerPixel, loadedSettings.renderScale])
             .toEqual([LINEAR_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT, DEPTH_RANGE, LOD_TRIANGLES_PER_PIXEL, RENDER_SCALE]);
         expect(serializeWorld(target, registry).document).toEqual(saved.document);
@@ -87,17 +88,18 @@ describe("gpu component schemas", () => {
             maxShadowedLights: SHADOW_MAX_LIGHTS, maxPointShadows: SHADOW_MAX_POINT_LIGHTS, spotMapSize: SHADOW_SPOT_MAP_SIZE, pointMapSize: SHADOW_POINT_MAP_SIZE,
         });
         const source = new World({platform: new MemoryPlatform()});
-        source.entityManager.createEntity("settings", [shadows]);
+        source.resources.insert(shadows);
         const saved = serializeWorld(source, schemas);
-        expect(saved.document.entities[0].components.GpuShadowSettings).toEqual({
+        expect(saved.document.entities).toEqual([]);
+        expect(saved.document.resources!.GpuShadowSettings).toEqual({
             mapSize: SHADOW_MAP_SIZE, maxDistance: SHADOW_MAX_DISTANCE, fadeFraction: SHADOW_FADE_FRACTION, depthBiasTexels: SHADOW_DEPTH_BIAS_TEXELS,
             normalBiasTexels: SHADOW_NORMAL_BIAS_TEXELS, slopeBias: SHADOW_SLOPE_BIAS, filterRadiusTexels: SHADOW_FILTER_RADIUS_TEXELS, strength: SHADOW_STRENGTH,
             maxShadowedLights: SHADOW_MAX_LIGHTS, maxPointShadows: SHADOW_MAX_POINT_LIGHTS, spotMapSize: SHADOW_SPOT_MAP_SIZE, pointMapSize: SHADOW_POINT_MAP_SIZE,
         });
 
         const target = new World({platform: new MemoryPlatform()});
-        const loaded = deserializeInto(target, schemas, parseSceneDocument(JSON.stringify(saved.document)));
-        const loadedShadows = target.entityManager.getComponent<GpuShadowSettings>(loaded.entities[0], GpuShadowSettings)!;
+        deserializeInto(target, schemas, parseSceneDocument(JSON.stringify(saved.document)));
+        const loadedShadows = target.resources.get(GpuShadowSettings);
         expect({...loadedShadows}).toEqual({...shadows});
         expect(serializeWorld(target, schemas).document).toEqual(saved.document);
     });
@@ -110,8 +112,8 @@ describe("gpu component schemas", () => {
             entities: [{id: 1, name: "settings", enabled: true, components: {GpuShadowSettings: {mapSize: SHADOW_MAP_SIZE, strength: SHADOW_STRENGTH}}}],
         });
         const world = new World({platform: new MemoryPlatform()});
-        const loaded = deserializeInto(world, schemas, document);
-        const shadows = world.entityManager.getComponent<GpuShadowSettings>(loaded.entities[0], GpuShadowSettings)!;
+        deserializeInto(world, schemas, document);
+        const shadows = world.resources.get(GpuShadowSettings);
         const defaults = new GpuShadowSettings();
         expect([shadows.mapSize, shadows.strength]).toEqual([SHADOW_MAP_SIZE, SHADOW_STRENGTH]);
         expect([shadows.maxShadowedLights, shadows.maxPointShadows, shadows.spotMapSize, shadows.pointMapSize])
@@ -125,16 +127,17 @@ describe("gpu component schemas", () => {
             bloomKnee: POST_BLOOM_KNEE, bloomIntensity: POST_BLOOM_INTENSITY, bloomMipLevels: POST_BLOOM_MIP_LEVELS,
         });
         const source = new World({platform: new MemoryPlatform()});
-        source.entityManager.createEntity("settings", [post]);
+        source.resources.insert(post);
         const saved = serializeWorld(source, schemas);
-        expect(saved.document.entities[0].components.GpuPostProcessSettings).toEqual({
+        expect(saved.document.entities).toEqual([]);
+        expect(saved.document.resources!.GpuPostProcessSettings).toEqual({
             exposure: POST_EXPOSURE, toneMapping: "agx", bloomEnabled: BLOOM_OFF, bloomThreshold: POST_BLOOM_THRESHOLD,
             bloomKnee: POST_BLOOM_KNEE, bloomIntensity: POST_BLOOM_INTENSITY, bloomMipLevels: POST_BLOOM_MIP_LEVELS,
         });
 
         const target = new World({platform: new MemoryPlatform()});
-        const loaded = deserializeInto(target, schemas, parseSceneDocument(JSON.stringify(saved.document)));
-        const loadedPost = target.entityManager.getComponent<GpuPostProcessSettings>(loaded.entities[0], GpuPostProcessSettings)!;
+        deserializeInto(target, schemas, parseSceneDocument(JSON.stringify(saved.document)));
+        const loadedPost = target.resources.get(GpuPostProcessSettings);
         expect({...loadedPost}).toEqual({...post});
         expect(serializeWorld(target, schemas).document).toEqual(saved.document);
     });

@@ -64,7 +64,6 @@ const ALPHA_BLENDING: GPUBlendState = {
 export class GpuSpritePassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _meshSettingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
     private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
@@ -184,7 +183,7 @@ export class GpuSpritePassSystem extends System {
         const view = worldViewRectInto(this._view, Vec.x(position), Vec.y(position), screenSize.x, screenSize.y);
         this._frameNumber++;
         this.collectInstances(view, framebuffer.pixelsPerScreenUnitX, settings.maxDepthFade);
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: GpuMeshPassSettings})?.settings ?? this._defaultMeshSettings;
+        const meshSettings = this.world.resources.tryGet(GpuMeshPassSettings) ?? this._defaultMeshSettings;
         if (this._instances.count > 0) this.draw(framebuffer, meshSettings.renderScale);
         this._instances.forgetEntriesPastCount();
         this._atlas.evictUnused(this._frameNumber, meshSettings.evictUnusedAfterFrames);
