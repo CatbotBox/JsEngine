@@ -5,12 +5,16 @@ import type {SchemaEntry} from "@jsengine/engine/scene";
 import {UiList} from "@jsengine/engine/ui";
 import {appPanelDocument} from "./appPanelDocument";
 
+export interface AppPanelList {
+    readonly name: string;
+    readonly rowPrefabPath: string;
+    readonly rowPrefabDocument: unknown;
+}
+
 export interface AppPanelLoad {
     readonly panelName: string;
     readonly schemas: readonly SchemaEntry[];
-    readonly listName: string;
-    readonly rowPrefabPath: string;
-    readonly rowPrefabDocument: unknown;
+    readonly list?: AppPanelList;
     readonly screenWidth: number;
     readonly screenHeight: number;
 }
@@ -30,8 +34,9 @@ export function loadAppPanel(world: World, load: AppPanelLoad): ReadonlyMap<stri
     const loaded = deserializeInto(world, registry, document);
     const named = new Map<string, Entity>();
     document.entities.forEach((entity, index) => named.set(entity.name ?? UNNAMED, loaded.entities[index]));
-    const list = named.get(load.listName);
-    if (list === undefined) throw new Error(`The ${load.panelName} panel has no list named ${load.listName}`);
-    entityManager.getComponent<UiList>(list, UiList)!.rowPrefab = new PrefabAsset(load.rowPrefabPath, parseSceneDocument(load.rowPrefabDocument));
+    if (load.list === undefined) return named;
+    const list = named.get(load.list.name);
+    if (list === undefined) throw new Error(`The ${load.panelName} panel has no list named ${load.list.name}`);
+    entityManager.getComponent<UiList>(list, UiList)!.rowPrefab = new PrefabAsset(load.list.rowPrefabPath, parseSceneDocument(load.list.rowPrefabDocument));
     return named;
 }

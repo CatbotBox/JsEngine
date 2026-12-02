@@ -42,9 +42,7 @@ export class ConsoleTestWorld {
         this.named = loadAppPanel(world, {
             panelName: CONSOLE_PANEL_NAME,
             schemas: CONSOLE_SCHEMAS,
-            listName: LIST_NAME,
-            rowPrefabPath: ROW_PREFAB_PATH,
-            rowPrefabDocument: consoleRowPrefab,
+            list: {name: LIST_NAME, rowPrefabPath: ROW_PREFAB_PATH, rowPrefabDocument: consoleRowPrefab},
             screenWidth: CONSOLE_SCREEN_WIDTH,
             screenHeight: CONSOLE_SCREEN_HEIGHT,
         });

@@ -9088,7 +9088,7 @@ demo/audio web gpu worker: 309 modules, 369039 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 595 modules, 690738 bytes minified
+src/editor/app terminal cells main: 687 modules, 773837 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9114,6 +9114,8 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
   src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
@@ -9141,11 +9143,31 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/inspection.ts
+  src/editor/app/scripts/inspectorBuild.ts
+  src/editor/app/scripts/inspectorComponents.ts
+  src/editor/app/scripts/inspectorDrawer.ts
+  src/editor/app/scripts/inspectorDrawers.ts
+  src/editor/app/scripts/inspectorEdits.ts
+  src/editor/app/scripts/inspectorFieldBinding.ts
+  src/editor/app/scripts/inspectorFoldoutParts.ts
+  src/editor/app/scripts/inspectorHeader.ts
+  src/editor/app/scripts/inspectorMenu.ts
+  src/editor/app/scripts/inspectorPanel.ts
+  src/editor/app/scripts/inspectorPanelState.ts
+  src/editor/app/scripts/inspectorTree.ts
+  src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/readOnlyFieldText.ts
+  src/editor/app/scripts/rotationDrawer.ts
+  src/editor/app/scripts/textColorDrawer.ts
+  src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
   src/editor/app/scripts/textPromptModal.ts
   src/editor/app/scripts/toolbar.ts
+  src/editor/app/scripts/vectorDrawer.ts
+  src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/assetChoices.ts
@@ -9153,7 +9175,10 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandRegistry.ts
+  src/editor/model/componentCommands.ts
+  src/editor/model/componentMenus.ts
   src/editor/model/componentVisibility.ts
+  src/editor/model/compoundValues.ts
   src/editor/model/configAssetCreation.ts
   src/editor/model/consoleCopyText.ts
   src/editor/model/consoleLog.ts
@@ -9170,6 +9195,7 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameViewOptions.ts
@@ -9179,10 +9205,13 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
   src/editor/model/imageExtraction.ts
+  src/editor/model/inspectorFieldCommit.ts
+  src/editor/model/inspectorSelection.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
+  src/editor/model/multiSelection.ts
   src/editor/model/playModeRules.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/projectFiles.ts
@@ -9202,11 +9231,13 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/recentScenes.ts
   src/editor/model/resourceUndo.ts
+  src/editor/model/rotationEulerCache.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/scrubMath.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
@@ -9214,6 +9245,7 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
+  src/editor/model/vectorFieldValues.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
@@ -9325,6 +9357,7 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -9463,6 +9496,65 @@ src/editor/app terminal cells main: 595 modules, 690738 bytes minified
   src/engine/ui/dock/uiTabsSystem.ts
   src/engine/ui/dock/uiTabsSystems.ts
   src/engine/ui/dock/uiTabsTheme.ts
+  src/engine/ui/dropdown/uiDropdown.ts
+  src/engine/ui/dropdown/uiDropdownDrawer.ts
+  src/engine/ui/dropdown/uiDropdownIndicator.ts
+  src/engine/ui/dropdown/uiDropdownKeys.ts
+  src/engine/ui/dropdown/uiDropdownLookSystem.ts
+  src/engine/ui/dropdown/uiDropdownOptions.ts
+  src/engine/ui/dropdown/uiDropdownPopup.ts
+  src/engine/ui/dropdown/uiDropdownSelection.ts
+  src/engine/ui/dropdown/uiDropdownState.ts
+  src/engine/ui/dropdown/uiDropdownSystem.ts
+  src/engine/ui/dropdown/uiDropdownSystems.ts
+  src/engine/ui/dropdown/uiDropdownTarget.ts
+  src/engine/ui/dropdown/uiDropdownTheme.ts
+  src/engine/ui/fields/uiColorField.ts
+  src/engine/ui/fields/uiColorFieldColumns.ts
+  src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldState.ts
+  src/engine/ui/fields/uiColorFieldSystem.ts
+  src/engine/ui/fields/uiColorFieldSystems.ts
+  src/engine/ui/fields/uiColorFieldTheme.ts
+  src/engine/ui/fields/uiColorPicker.ts
+  src/engine/ui/fields/uiColorPickerAxis.ts
+  src/engine/ui/fields/uiColorPickerDrawer.ts
+  src/engine/ui/fields/uiColorPickerImages.ts
+  src/engine/ui/fields/uiColorPickerKeys.ts
+  src/engine/ui/fields/uiColorPickerPart.ts
+  src/engine/ui/fields/uiColorPickerPopup.ts
+  src/engine/ui/fields/uiColorPickerTarget.ts
+  src/engine/ui/fields/uiColorPickerValue.ts
+  src/engine/ui/fields/uiColorValue.ts
+  src/engine/ui/fields/uiGlyphRun.ts
+  src/engine/ui/fields/uiNumberField.ts
+  src/engine/ui/fields/uiNumberFieldKeys.ts
+  src/engine/ui/fields/uiNumberFieldSystem.ts
+  src/engine/ui/fields/uiNumberFieldSystems.ts
+  src/engine/ui/fields/uiNumberFieldText.ts
+  src/engine/ui/fields/uiNumberFieldTextSystem.ts
+  src/engine/ui/fields/uiNumberValue.ts
+  src/engine/ui/fields/uiVectorField.ts
+  src/engine/ui/fields/uiVectorFieldAxes.ts
+  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
+  src/engine/ui/fields/uiVectorFieldPart.ts
+  src/engine/ui/fields/uiVectorFieldParts.ts
+  src/engine/ui/fields/uiVectorFieldState.ts
+  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystems.ts
+  src/engine/ui/fields/uiVectorFieldTheme.ts
+  src/engine/ui/foldout/uiFoldout.ts
+  src/engine/ui/foldout/uiFoldoutArranger.ts
+  src/engine/ui/foldout/uiFoldoutKeys.ts
+  src/engine/ui/foldout/uiFoldoutLookSystem.ts
+  src/engine/ui/foldout/uiFoldoutOpening.ts
+  src/engine/ui/foldout/uiFoldoutPart.ts
+  src/engine/ui/foldout/uiFoldoutParts.ts
+  src/engine/ui/foldout/uiFoldoutState.ts
+  src/engine/ui/foldout/uiFoldoutSystem.ts
+  src/engine/ui/foldout/uiFoldoutSystems.ts
+  src/engine/ui/foldout/uiFoldoutTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -9724,7 +9816,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 585 modules, 681665 bytes minified
+src/editor/app web cells worker: 677 modules, 764697 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9751,6 +9843,8 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
   src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
@@ -9778,11 +9872,31 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/inspection.ts
+  src/editor/app/scripts/inspectorBuild.ts
+  src/editor/app/scripts/inspectorComponents.ts
+  src/editor/app/scripts/inspectorDrawer.ts
+  src/editor/app/scripts/inspectorDrawers.ts
+  src/editor/app/scripts/inspectorEdits.ts
+  src/editor/app/scripts/inspectorFieldBinding.ts
+  src/editor/app/scripts/inspectorFoldoutParts.ts
+  src/editor/app/scripts/inspectorHeader.ts
+  src/editor/app/scripts/inspectorMenu.ts
+  src/editor/app/scripts/inspectorPanel.ts
+  src/editor/app/scripts/inspectorPanelState.ts
+  src/editor/app/scripts/inspectorTree.ts
+  src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/readOnlyFieldText.ts
+  src/editor/app/scripts/rotationDrawer.ts
+  src/editor/app/scripts/textColorDrawer.ts
+  src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
   src/editor/app/scripts/textPromptModal.ts
   src/editor/app/scripts/toolbar.ts
+  src/editor/app/scripts/vectorDrawer.ts
+  src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/assetChoices.ts
@@ -9790,7 +9904,10 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandRegistry.ts
+  src/editor/model/componentCommands.ts
+  src/editor/model/componentMenus.ts
   src/editor/model/componentVisibility.ts
+  src/editor/model/compoundValues.ts
   src/editor/model/configAssetCreation.ts
   src/editor/model/consoleCopyText.ts
   src/editor/model/consoleLog.ts
@@ -9807,6 +9924,7 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameViewOptions.ts
@@ -9816,10 +9934,13 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
   src/editor/model/imageExtraction.ts
+  src/editor/model/inspectorFieldCommit.ts
+  src/editor/model/inspectorSelection.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
+  src/editor/model/multiSelection.ts
   src/editor/model/playModeRules.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/projectFiles.ts
@@ -9839,11 +9960,13 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/recentScenes.ts
   src/editor/model/resourceUndo.ts
+  src/editor/model/rotationEulerCache.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/scrubMath.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
@@ -9851,6 +9974,7 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
+  src/editor/model/vectorFieldValues.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
@@ -9959,6 +10083,7 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -10099,6 +10224,65 @@ src/editor/app web cells worker: 585 modules, 681665 bytes minified
   src/engine/ui/dock/uiTabsSystem.ts
   src/engine/ui/dock/uiTabsSystems.ts
   src/engine/ui/dock/uiTabsTheme.ts
+  src/engine/ui/dropdown/uiDropdown.ts
+  src/engine/ui/dropdown/uiDropdownDrawer.ts
+  src/engine/ui/dropdown/uiDropdownIndicator.ts
+  src/engine/ui/dropdown/uiDropdownKeys.ts
+  src/engine/ui/dropdown/uiDropdownLookSystem.ts
+  src/engine/ui/dropdown/uiDropdownOptions.ts
+  src/engine/ui/dropdown/uiDropdownPopup.ts
+  src/engine/ui/dropdown/uiDropdownSelection.ts
+  src/engine/ui/dropdown/uiDropdownState.ts
+  src/engine/ui/dropdown/uiDropdownSystem.ts
+  src/engine/ui/dropdown/uiDropdownSystems.ts
+  src/engine/ui/dropdown/uiDropdownTarget.ts
+  src/engine/ui/dropdown/uiDropdownTheme.ts
+  src/engine/ui/fields/uiColorField.ts
+  src/engine/ui/fields/uiColorFieldColumns.ts
+  src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldState.ts
+  src/engine/ui/fields/uiColorFieldSystem.ts
+  src/engine/ui/fields/uiColorFieldSystems.ts
+  src/engine/ui/fields/uiColorFieldTheme.ts
+  src/engine/ui/fields/uiColorPicker.ts
+  src/engine/ui/fields/uiColorPickerAxis.ts
+  src/engine/ui/fields/uiColorPickerDrawer.ts
+  src/engine/ui/fields/uiColorPickerImages.ts
+  src/engine/ui/fields/uiColorPickerKeys.ts
+  src/engine/ui/fields/uiColorPickerPart.ts
+  src/engine/ui/fields/uiColorPickerPopup.ts
+  src/engine/ui/fields/uiColorPickerTarget.ts
+  src/engine/ui/fields/uiColorPickerValue.ts
+  src/engine/ui/fields/uiColorValue.ts
+  src/engine/ui/fields/uiGlyphRun.ts
+  src/engine/ui/fields/uiNumberField.ts
+  src/engine/ui/fields/uiNumberFieldKeys.ts
+  src/engine/ui/fields/uiNumberFieldSystem.ts
+  src/engine/ui/fields/uiNumberFieldSystems.ts
+  src/engine/ui/fields/uiNumberFieldText.ts
+  src/engine/ui/fields/uiNumberFieldTextSystem.ts
+  src/engine/ui/fields/uiNumberValue.ts
+  src/engine/ui/fields/uiVectorField.ts
+  src/engine/ui/fields/uiVectorFieldAxes.ts
+  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
+  src/engine/ui/fields/uiVectorFieldPart.ts
+  src/engine/ui/fields/uiVectorFieldParts.ts
+  src/engine/ui/fields/uiVectorFieldState.ts
+  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystems.ts
+  src/engine/ui/fields/uiVectorFieldTheme.ts
+  src/engine/ui/foldout/uiFoldout.ts
+  src/engine/ui/foldout/uiFoldoutArranger.ts
+  src/engine/ui/foldout/uiFoldoutKeys.ts
+  src/engine/ui/foldout/uiFoldoutLookSystem.ts
+  src/engine/ui/foldout/uiFoldoutOpening.ts
+  src/engine/ui/foldout/uiFoldoutPart.ts
+  src/engine/ui/foldout/uiFoldoutParts.ts
+  src/engine/ui/foldout/uiFoldoutState.ts
+  src/engine/ui/foldout/uiFoldoutSystem.ts
+  src/engine/ui/foldout/uiFoldoutSystems.ts
+  src/engine/ui/foldout/uiFoldoutTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -10343,7 +10527,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 590 modules, 682632 bytes minified
+src/editor/app web pixels worker: 682 modules, 765690 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -10374,6 +10558,8 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
   src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
@@ -10401,11 +10587,31 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/inspection.ts
+  src/editor/app/scripts/inspectorBuild.ts
+  src/editor/app/scripts/inspectorComponents.ts
+  src/editor/app/scripts/inspectorDrawer.ts
+  src/editor/app/scripts/inspectorDrawers.ts
+  src/editor/app/scripts/inspectorEdits.ts
+  src/editor/app/scripts/inspectorFieldBinding.ts
+  src/editor/app/scripts/inspectorFoldoutParts.ts
+  src/editor/app/scripts/inspectorHeader.ts
+  src/editor/app/scripts/inspectorMenu.ts
+  src/editor/app/scripts/inspectorPanel.ts
+  src/editor/app/scripts/inspectorPanelState.ts
+  src/editor/app/scripts/inspectorTree.ts
+  src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/readOnlyFieldText.ts
+  src/editor/app/scripts/rotationDrawer.ts
+  src/editor/app/scripts/textColorDrawer.ts
+  src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
   src/editor/app/scripts/textPromptModal.ts
   src/editor/app/scripts/toolbar.ts
+  src/editor/app/scripts/vectorDrawer.ts
+  src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/assetChoices.ts
@@ -10413,7 +10619,10 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandRegistry.ts
+  src/editor/model/componentCommands.ts
+  src/editor/model/componentMenus.ts
   src/editor/model/componentVisibility.ts
+  src/editor/model/compoundValues.ts
   src/editor/model/configAssetCreation.ts
   src/editor/model/consoleCopyText.ts
   src/editor/model/consoleLog.ts
@@ -10430,6 +10639,7 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameViewOptions.ts
@@ -10439,10 +10649,13 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
   src/editor/model/imageExtraction.ts
+  src/editor/model/inspectorFieldCommit.ts
+  src/editor/model/inspectorSelection.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
+  src/editor/model/multiSelection.ts
   src/editor/model/playModeRules.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/projectFiles.ts
@@ -10462,11 +10675,13 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/recentScenes.ts
   src/editor/model/resourceUndo.ts
+  src/editor/model/rotationEulerCache.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/scrubMath.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
@@ -10474,6 +10689,7 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
+  src/editor/model/vectorFieldValues.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
@@ -10582,6 +10798,7 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -10723,6 +10940,65 @@ src/editor/app web pixels worker: 590 modules, 682632 bytes minified
   src/engine/ui/dock/uiTabsSystem.ts
   src/engine/ui/dock/uiTabsSystems.ts
   src/engine/ui/dock/uiTabsTheme.ts
+  src/engine/ui/dropdown/uiDropdown.ts
+  src/engine/ui/dropdown/uiDropdownDrawer.ts
+  src/engine/ui/dropdown/uiDropdownIndicator.ts
+  src/engine/ui/dropdown/uiDropdownKeys.ts
+  src/engine/ui/dropdown/uiDropdownLookSystem.ts
+  src/engine/ui/dropdown/uiDropdownOptions.ts
+  src/engine/ui/dropdown/uiDropdownPopup.ts
+  src/engine/ui/dropdown/uiDropdownSelection.ts
+  src/engine/ui/dropdown/uiDropdownState.ts
+  src/engine/ui/dropdown/uiDropdownSystem.ts
+  src/engine/ui/dropdown/uiDropdownSystems.ts
+  src/engine/ui/dropdown/uiDropdownTarget.ts
+  src/engine/ui/dropdown/uiDropdownTheme.ts
+  src/engine/ui/fields/uiColorField.ts
+  src/engine/ui/fields/uiColorFieldColumns.ts
+  src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldState.ts
+  src/engine/ui/fields/uiColorFieldSystem.ts
+  src/engine/ui/fields/uiColorFieldSystems.ts
+  src/engine/ui/fields/uiColorFieldTheme.ts
+  src/engine/ui/fields/uiColorPicker.ts
+  src/engine/ui/fields/uiColorPickerAxis.ts
+  src/engine/ui/fields/uiColorPickerDrawer.ts
+  src/engine/ui/fields/uiColorPickerImages.ts
+  src/engine/ui/fields/uiColorPickerKeys.ts
+  src/engine/ui/fields/uiColorPickerPart.ts
+  src/engine/ui/fields/uiColorPickerPopup.ts
+  src/engine/ui/fields/uiColorPickerTarget.ts
+  src/engine/ui/fields/uiColorPickerValue.ts
+  src/engine/ui/fields/uiColorValue.ts
+  src/engine/ui/fields/uiGlyphRun.ts
+  src/engine/ui/fields/uiNumberField.ts
+  src/engine/ui/fields/uiNumberFieldKeys.ts
+  src/engine/ui/fields/uiNumberFieldSystem.ts
+  src/engine/ui/fields/uiNumberFieldSystems.ts
+  src/engine/ui/fields/uiNumberFieldText.ts
+  src/engine/ui/fields/uiNumberFieldTextSystem.ts
+  src/engine/ui/fields/uiNumberValue.ts
+  src/engine/ui/fields/uiVectorField.ts
+  src/engine/ui/fields/uiVectorFieldAxes.ts
+  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
+  src/engine/ui/fields/uiVectorFieldPart.ts
+  src/engine/ui/fields/uiVectorFieldParts.ts
+  src/engine/ui/fields/uiVectorFieldState.ts
+  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystems.ts
+  src/engine/ui/fields/uiVectorFieldTheme.ts
+  src/engine/ui/foldout/uiFoldout.ts
+  src/engine/ui/foldout/uiFoldoutArranger.ts
+  src/engine/ui/foldout/uiFoldoutKeys.ts
+  src/engine/ui/foldout/uiFoldoutLookSystem.ts
+  src/engine/ui/foldout/uiFoldoutOpening.ts
+  src/engine/ui/foldout/uiFoldoutPart.ts
+  src/engine/ui/foldout/uiFoldoutParts.ts
+  src/engine/ui/foldout/uiFoldoutState.ts
+  src/engine/ui/foldout/uiFoldoutSystem.ts
+  src/engine/ui/foldout/uiFoldoutSystems.ts
+  src/engine/ui/foldout/uiFoldoutTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -10966,7 +11242,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 624 modules, 739317 bytes minified
+src/editor/app web gpu worker: 716 modules, 822249 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -11027,6 +11303,8 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
   src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
@@ -11054,11 +11332,31 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/inspection.ts
+  src/editor/app/scripts/inspectorBuild.ts
+  src/editor/app/scripts/inspectorComponents.ts
+  src/editor/app/scripts/inspectorDrawer.ts
+  src/editor/app/scripts/inspectorDrawers.ts
+  src/editor/app/scripts/inspectorEdits.ts
+  src/editor/app/scripts/inspectorFieldBinding.ts
+  src/editor/app/scripts/inspectorFoldoutParts.ts
+  src/editor/app/scripts/inspectorHeader.ts
+  src/editor/app/scripts/inspectorMenu.ts
+  src/editor/app/scripts/inspectorPanel.ts
+  src/editor/app/scripts/inspectorPanelState.ts
+  src/editor/app/scripts/inspectorTree.ts
+  src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/readOnlyFieldText.ts
+  src/editor/app/scripts/rotationDrawer.ts
+  src/editor/app/scripts/textColorDrawer.ts
+  src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
   src/editor/app/scripts/textPromptModal.ts
   src/editor/app/scripts/toolbar.ts
+  src/editor/app/scripts/vectorDrawer.ts
+  src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/assetChoices.ts
@@ -11066,7 +11364,10 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandRegistry.ts
+  src/editor/model/componentCommands.ts
+  src/editor/model/componentMenus.ts
   src/editor/model/componentVisibility.ts
+  src/editor/model/compoundValues.ts
   src/editor/model/configAssetCreation.ts
   src/editor/model/consoleCopyText.ts
   src/editor/model/consoleLog.ts
@@ -11083,6 +11384,7 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameViewOptions.ts
@@ -11092,10 +11394,13 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
   src/editor/model/imageExtraction.ts
+  src/editor/model/inspectorFieldCommit.ts
+  src/editor/model/inspectorSelection.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
+  src/editor/model/multiSelection.ts
   src/editor/model/playModeRules.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/projectFiles.ts
@@ -11115,11 +11420,13 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/recentScenes.ts
   src/editor/model/resourceUndo.ts
+  src/editor/model/rotationEulerCache.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/scrubMath.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
@@ -11127,6 +11434,7 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
+  src/editor/model/vectorFieldValues.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
@@ -11235,6 +11543,7 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -11379,6 +11688,65 @@ src/editor/app web gpu worker: 624 modules, 739317 bytes minified
   src/engine/ui/dock/uiTabsSystem.ts
   src/engine/ui/dock/uiTabsSystems.ts
   src/engine/ui/dock/uiTabsTheme.ts
+  src/engine/ui/dropdown/uiDropdown.ts
+  src/engine/ui/dropdown/uiDropdownDrawer.ts
+  src/engine/ui/dropdown/uiDropdownIndicator.ts
+  src/engine/ui/dropdown/uiDropdownKeys.ts
+  src/engine/ui/dropdown/uiDropdownLookSystem.ts
+  src/engine/ui/dropdown/uiDropdownOptions.ts
+  src/engine/ui/dropdown/uiDropdownPopup.ts
+  src/engine/ui/dropdown/uiDropdownSelection.ts
+  src/engine/ui/dropdown/uiDropdownState.ts
+  src/engine/ui/dropdown/uiDropdownSystem.ts
+  src/engine/ui/dropdown/uiDropdownSystems.ts
+  src/engine/ui/dropdown/uiDropdownTarget.ts
+  src/engine/ui/dropdown/uiDropdownTheme.ts
+  src/engine/ui/fields/uiColorField.ts
+  src/engine/ui/fields/uiColorFieldColumns.ts
+  src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldState.ts
+  src/engine/ui/fields/uiColorFieldSystem.ts
+  src/engine/ui/fields/uiColorFieldSystems.ts
+  src/engine/ui/fields/uiColorFieldTheme.ts
+  src/engine/ui/fields/uiColorPicker.ts
+  src/engine/ui/fields/uiColorPickerAxis.ts
+  src/engine/ui/fields/uiColorPickerDrawer.ts
+  src/engine/ui/fields/uiColorPickerImages.ts
+  src/engine/ui/fields/uiColorPickerKeys.ts
+  src/engine/ui/fields/uiColorPickerPart.ts
+  src/engine/ui/fields/uiColorPickerPopup.ts
+  src/engine/ui/fields/uiColorPickerTarget.ts
+  src/engine/ui/fields/uiColorPickerValue.ts
+  src/engine/ui/fields/uiColorValue.ts
+  src/engine/ui/fields/uiGlyphRun.ts
+  src/engine/ui/fields/uiNumberField.ts
+  src/engine/ui/fields/uiNumberFieldKeys.ts
+  src/engine/ui/fields/uiNumberFieldSystem.ts
+  src/engine/ui/fields/uiNumberFieldSystems.ts
+  src/engine/ui/fields/uiNumberFieldText.ts
+  src/engine/ui/fields/uiNumberFieldTextSystem.ts
+  src/engine/ui/fields/uiNumberValue.ts
+  src/engine/ui/fields/uiVectorField.ts
+  src/engine/ui/fields/uiVectorFieldAxes.ts
+  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
+  src/engine/ui/fields/uiVectorFieldPart.ts
+  src/engine/ui/fields/uiVectorFieldParts.ts
+  src/engine/ui/fields/uiVectorFieldState.ts
+  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystems.ts
+  src/engine/ui/fields/uiVectorFieldTheme.ts
+  src/engine/ui/foldout/uiFoldout.ts
+  src/engine/ui/foldout/uiFoldoutArranger.ts
+  src/engine/ui/foldout/uiFoldoutKeys.ts
+  src/engine/ui/foldout/uiFoldoutLookSystem.ts
+  src/engine/ui/foldout/uiFoldoutOpening.ts
+  src/engine/ui/foldout/uiFoldoutPart.ts
+  src/engine/ui/foldout/uiFoldoutParts.ts
+  src/engine/ui/foldout/uiFoldoutState.ts
+  src/engine/ui/foldout/uiFoldoutSystem.ts
+  src/engine/ui/foldout/uiFoldoutSystems.ts
+  src/engine/ui/foldout/uiFoldoutTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts

@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {EditorEntityDetails, EditorEntitySummary, EditorRequest, EditorResult, EditorResultOf} from "../editorProtocol";
 import type {EditorClient} from "./editorClient";
 
-interface FakeEntity {
+export interface FakeEntity {
     name: string | null;
     parent: Entity | null;
     readonly componentTypeNames: readonly string[];
@@ -45,7 +45,7 @@ export class FakeEditorWorld {
         }
     }
 
-    private answer(request: EditorRequest): EditorResult {
+    protected answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "listEntities":
                 return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
@@ -76,7 +76,7 @@ export class FakeEditorWorld {
         return list;
     }
 
-    private existing(entity: Entity): FakeEntity {
+    protected existing(entity: Entity): FakeEntity {
         const found = this.entities.get(entity);
         if (found === undefined) throw new Error(`Entity ${entity} does not exist in the fake editor world`);
         return found;
@@ -89,12 +89,12 @@ export class FakeEditorWorld {
         moved.parent = parent;
     }
 
-    private summaryOf(entity: Entity): EditorEntitySummary {
+    protected summaryOf(entity: Entity): EditorEntitySummary {
         const {name, parent, componentTypeNames} = this.existing(entity);
         return {entity, name, enabled: true, parent, siblingIndex: this.listOf(parent).indexOf(entity), prefabSourcePath: null, componentTypeNames, sceneId: FAKE_SCENE_ID};
     }
 
-    private detailsOf(entity: Entity): EditorEntityDetails {
+    protected detailsOf(entity: Entity): EditorEntityDetails {
         return {...this.summaryOf(entity), components: []};
     }
 }

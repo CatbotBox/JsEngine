@@ -745,6 +745,130 @@
         },
         "EditorAppHierarchy": {}
       }
+    },
+    {
+      "id": 36,
+      "name": "inspectorHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppInspectorHeader": {}
+      }
+    },
+    {
+      "id": 37,
+      "name": "inspectorEnabled",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppInspectorEnabled": {}
+      }
+    },
+    {
+      "id": 38,
+      "name": "inspectorName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiTextField": {
+          "placeholder": ""
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppInspectorName": {}
+      }
+    },
+    {
+      "id": 39,
+      "name": "inspectorHandle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          }
+        },
+        "EditorAppInspectorHandle": {}
+      }
+    },
+    {
+      "id": 40,
+      "name": "inspectorPlaceholder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "Select an entity in the Hierarchy or the Scene view.",
+          "foreground": {
+            "palette": 8
+          },
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppInspectorPlaceholder": {}
+      }
+    },
+    {
+      "id": 41,
+      "name": "inspectorComponents",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppInspector": {}
+      }
     }
   ],
   "resources": {
