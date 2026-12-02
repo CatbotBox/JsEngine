@@ -1,16 +1,16 @@
 import type {Component} from "../core/component";
 import type {ComponentType} from "../core/componentType";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {PredictedGhost} from "./predictedGhost";
-import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedFieldCodec";
+import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCadence";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
@@ -27,7 +27,6 @@ interface WriteStream {
     readonly spec: {readonly read: {readonly id: typeof NetworkId}, readonly write: {readonly component: ComponentType<Component>}};
 }
 
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_BLEND = 0;
 
 export class GhostInterpolationSystem extends System {
@@ -56,7 +55,7 @@ export class GhostInterpolationSystem extends System {
         const ticksPerSnapshot = ticksPerSnapshotOf(this.world);
         const targetTick = ghosts.newestServerTick - interpolationDelaySnapshotsOf(this.world) * ticksPerSnapshot;
         ghosts.advanceClock(targetTick, CLOCK_SNAP_THRESHOLD_SNAPSHOTS * ticksPerSnapshot, CLOCK_CORRECTION_PER_TICK);
-        ghosts.applyClock(this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer());
+        ghosts.applyClock(commandBufferOf(this.world));
         if (ghosts.ghostCount === 0) return;
         const components = resources.get(NetworkClient).replicationLayout.components;
         for (let c = 0; c < components.length; c++) this.writeComponent(ghosts, components[c]);

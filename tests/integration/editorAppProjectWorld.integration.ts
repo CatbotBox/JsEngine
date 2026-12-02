@@ -2,7 +2,7 @@ import {appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} f
 import {basename, join, resolve} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
-import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpProjectFileSystem";
+import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import {PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
 import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import type {EditorEntitySummary} from "../../src/editor/editorProtocol";

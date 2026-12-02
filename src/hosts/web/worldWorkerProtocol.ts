@@ -1,17 +1,12 @@
-import {isInputEvent} from "../../engine/input/inputEvent";
+import {isInputEvent} from "../../engine/input/inputEventValidation";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {isCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import {isPixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
-import {PIXEL_SCALE_LIMITS} from "../../engine/rendering/pixelScale";
-import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {UiScreenRect} from "../../engine/ui/uiHost";
-import {isUiPointerShape} from "../../engine/ui/uiPointerShape";
-import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
-
-export const DEFAULT_RENDER_BACKEND: RenderBackendKind = "cells";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
+import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 
 export interface CellSurfaceSize {
     readonly kind: "cells";
@@ -214,61 +209,4 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
         default:
             return true;
     }
-}
-
-export function requestedRasterWorkersFromQuery(search: string): number | undefined {
-    return wholeNumberFromQuery(search, "threads", 0, Number.POSITIVE_INFINITY);
-}
-
-export const BACKEND_QUERY_PARAMETER = "backend";
-export const PIXEL_SCALE_QUERY_PARAMETER = "scale";
-
-export function renderBackendFromQuery(search: string, defaultBackend: RenderBackendKind = DEFAULT_RENDER_BACKEND): RenderBackendKind {
-    const value = new URLSearchParams(search).get(BACKEND_QUERY_PARAMETER)?.trim();
-    return isRenderBackendKind(value) ? value : defaultBackend;
-}
-
-export interface FixedTerminalSize {
-    readonly columns?: number;
-    readonly rows?: number;
-}
-
-export const FIXED_TERMINAL_LIMITS = {minColumns: 10, minRows: 5, max: 1000} as const;
-
-export function fixedTerminalSizeFromQuery(search: string): FixedTerminalSize {
-    const columns = wholeNumberFromQuery(search, "cols", FIXED_TERMINAL_LIMITS.minColumns, FIXED_TERMINAL_LIMITS.max);
-    const rows = wholeNumberFromQuery(search, "rows", FIXED_TERMINAL_LIMITS.minRows, FIXED_TERMINAL_LIMITS.max);
-    return {
-        ...(columns === undefined ? {} : {columns}),
-        ...(rows === undefined ? {} : {rows}),
-    };
-}
-
-export {PIXEL_SCALE_LIMITS};
-
-export function pixelScaleFromQuery(search: string): number | undefined {
-    return wholeNumberFromQuery(search, PIXEL_SCALE_QUERY_PARAMETER, PIXEL_SCALE_LIMITS.min, PIXEL_SCALE_LIMITS.max);
-}
-
-export interface FixedFramebufferSize {
-    readonly widthPx?: number;
-    readonly heightPx?: number;
-}
-
-export const FIXED_FRAMEBUFFER_LIMITS = {minPx: 64, maxPx: 4096} as const;
-
-export function fixedFramebufferSizeFromQuery(search: string): FixedFramebufferSize {
-    const widthPx = wholeNumberFromQuery(search, "width", FIXED_FRAMEBUFFER_LIMITS.minPx, FIXED_FRAMEBUFFER_LIMITS.maxPx);
-    const heightPx = wholeNumberFromQuery(search, "height", FIXED_FRAMEBUFFER_LIMITS.minPx, FIXED_FRAMEBUFFER_LIMITS.maxPx);
-    return {
-        ...(widthPx === undefined ? {} : {widthPx}),
-        ...(heightPx === undefined ? {} : {heightPx}),
-    };
-}
-
-function wholeNumberFromQuery(search: string, name: string, min: number, max: number): number | undefined {
-    const value = new URLSearchParams(search).get(name);
-    if (value === null || !/^\d+$/.test(value.trim())) return undefined;
-    const number = Number.parseInt(value, 10);
-    return number >= min && number <= max ? number : undefined;
 }

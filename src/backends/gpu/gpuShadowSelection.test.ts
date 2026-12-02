@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {LIGHT_KIND_DIRECTIONAL, SceneLights} from "../../engine/rendering/3d/lighting/sceneLights";
-import {canCastShadows, GpuShadowSelection, SELECTED_SCORE_BONUS, shadowReachOf, usesCubeShadow} from "./gpuShadowSelection";
+import {GpuShadowSelection, SELECTED_SCORE_BONUS} from "./gpuShadowSelection";
+import {canCastShadows, shadowReachOf, usesCubeShadow} from "./gpuLightShadowTraits";
 
 const CASTS = true;
 const OPTS_OUT = false;

@@ -62,6 +62,7 @@ export const SETTINGS_ACTION_HOOK = "data-settings-action";
 export const PROJECT_SETTINGS_TAB_HOOK = "data-project-settings-tab";
 export const PROJECT_SETTINGS_ACTION_HOOK = "data-project-settings-action";
 export const INPUT_MAP_PATH_HOOK = "data-input-map-path";
+export const INPUT_MAP_CREATE_HOOK = "data-input-map-create";
 export const INPUT_MAP_ACTION_HOOK = "data-input-map-action";
 export const INPUT_MAP_ADD_HOOK = "data-input-map-add";
 export const INPUT_MAP_BINDING_HOOK = "data-input-map-binding";

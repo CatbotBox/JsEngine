@@ -2,7 +2,7 @@ import {structFields} from "../../scene/componentSchemaBuilder";
 import {migrateDocumentJson} from "../../scene/documentMigrations";
 import type {DocumentMigrations} from "../../scene/documentMigrations";
 import type {StructFieldType} from "../../scene/fieldSchema";
-import {HEX_COLOR_EXPECTATION, hexColorOf, rgbOfHexColorText} from "../../scene/fieldValueCodec";
+import {HEX_COLOR_EXPECTATION, hexColorOf, rgbOfHexColorText} from "../../scene/hexColor";
 import {describeJson, isSceneJsonObject} from "../../scene/sceneDocument";
 import type {SceneJsonObject} from "../../scene/sceneDocument";
 import {SpritePatternColor} from "./spritePattern";

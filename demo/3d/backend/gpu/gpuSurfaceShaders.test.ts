@@ -1,5 +1,5 @@
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {EntityCommandBufferSystem, World} from "@jsengine/engine/core";
+import {commandBufferOf, World} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
 import {Camera, GpuRenderBackend, ShaderSource} from "@jsengine/engine/rendering";
 import {FieldOfView, Material, Mesh, MeshBuilder, RenderMesh} from "@jsengine/engine/rendering/3d";
@@ -84,7 +84,7 @@ describe("DemoSurfaceShaderSystem", () => {
         await step(world, device, SETTLE_STEPS);
         expect(shaderNamesDrawn(scenePasses(device).at(-1)!)).toEqual([TOON]);
 
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer()
+        commandBufferOf(world)
             .createEntity("spawned", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(1, 0, QUAD_DISTANCE)]);
         const drawnBefore = scenePasses(device).length;
         await step(world, device, SETTLE_STEPS);

@@ -22,10 +22,10 @@ import {PhysicsSettings} from "./physicsSettings";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PositionIntegrationSystem} from "./positionIntegrationSystem";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
+import {MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500, HALF_SECOND = 0.5;
 const CLAMPED_STEP_MS = 100;
-const MS_PER_SECOND = 1000;
 const F32_DIGITS = 6;
 const IGNORE_Z = true;
 const QUARTER_TURN_RADIANS = Math.PI / 2;

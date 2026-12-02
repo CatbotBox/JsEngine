@@ -1,3 +1,4 @@
+import {HALF} from "../../engine/math/units";
 export type Vector3 = readonly [number, number, number];
 
 export type Quaternion = readonly [number, number, number, number];
@@ -35,7 +36,6 @@ export const AXIS_Y: Vector3 = [0, 1, 0];
 export const AXIS_Z: Vector3 = [0, 0, 1];
 export const IDENTITY_QUATERNION: Quaternion = [0, 0, 0, 1];
 
-const HALF = 0.5;
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 const UNIT_SINE = 1;

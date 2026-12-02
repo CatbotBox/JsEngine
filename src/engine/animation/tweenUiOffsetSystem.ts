@@ -1,12 +1,12 @@
 import type {Entity} from "../core/entity";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {asFloat32Array} from "../math/types/vec";
-import {UiOffset} from "../ui/uiOffset";
+import {UiOffset} from "../ui/node/uiOffset";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import type {ReadonlyTweenCurve} from "./tweenCurve";
@@ -54,7 +54,7 @@ export class TweenUiOffsetSystem extends System {
 
     onUpdate(): void {
         this.updateStepMs = this.stepMs();
-        this.bufferOrUndefined = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        this.bufferOrUndefined = commandBufferOf(this.world);
         this.tweens.stream({write: {tween: TweenUiOffset, offset: UiOffset}, optional: {curve: TweenUiOffsetCurve}}, WITH_ENTITY).consume(this.advance);
     }
 

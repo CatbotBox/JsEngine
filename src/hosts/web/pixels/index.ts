@@ -1,2 +1,3 @@
-export {fitFramebuffer, PixelCanvasDisplay, pixelCanvasDisplayFromQuery, pixelCanvasDisplayOptionsFromQuery, pixelCanvasDisplayScaledBy} from "../pixelCanvasDisplay";
-export type {ContainerSize, FramebufferFit, PixelCanvasDisplayOptions, ScreenUnitPx} from "../pixelCanvasDisplay";
+export {PixelCanvasDisplay, pixelCanvasDisplayFromQuery, pixelCanvasDisplayScaledBy} from "../pixelCanvasDisplay";
+export {fitFramebuffer, pixelCanvasDisplayOptionsFromQuery} from "../framebufferFit";
+export type {ContainerSize, FramebufferFit, PixelCanvasDisplayOptions, ScreenUnitPx} from "../framebufferFit";

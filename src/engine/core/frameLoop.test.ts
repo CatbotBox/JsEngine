@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
 import {FrameLoop, MAX_FRAME_DELTA_MS, snapToWholeTicks, TICK_SNAP_TOLERANCE_MS} from "./frameLoop";
 import type {FrameAdvance} from "./frameLoop";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const ROUND_TICK_MS = 10;

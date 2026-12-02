@@ -6,7 +6,7 @@ import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import {Component} from "./component";
 
 const TICK_DELTA_MS = 10;
@@ -96,7 +96,7 @@ describe("World phases", () => {
     test("step presents before the systems ordered after the presentation, so its own commands are played back when it returns", () => {
         const world = phasedWorld();
         world.ensureSystemExists(AfterPresentationProbe);
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const marked = buffer.createEntity("marked", [new Marker()]);
         world.step(TICK_DELTA_MS);
         expect(logOf(world).entries).toEqual([`simulation ${TICK_DELTA_MS}`, `presentation ${TICK_DELTA_MS} alpha 0 markers 0`, "after presentation"]);
@@ -108,7 +108,7 @@ describe("World phases", () => {
     test("a simulation tick on its own starts with the systems ordered after the presentation, so a following frame sees their work", () => {
         const world = phasedWorld();
         world.ensureSystemExists(AfterPresentationProbe);
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("marked", [new Marker()]);
+        commandBufferOf(world).createEntity("marked", [new Marker()]);
         world.stepSimulation(TICK_DELTA_MS);
         world.renderFrame(FRAME_DELTA_MS);
         expect(logOf(world).entries).toEqual(["after presentation", `simulation ${TICK_DELTA_MS}`, `presentation ${FRAME_DELTA_MS} alpha 0 markers 1`]);

@@ -14,9 +14,9 @@ import {NetworkClientState} from "./networkClient";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {NetworkLink} from "./networkLink";
 import {inputCommandLayoutOf} from "./inputCommandLayout";
+import {NetworkMessageCodec} from "./networkMessageCodec";
 import {
     NETWORK_PROTOCOL_VERSION,
-    NetworkMessageCodec,
     NetworkMessageKind,
     NetworkRejectReason,
     NO_REPORTED_INPUT_MARGIN_TICKS,

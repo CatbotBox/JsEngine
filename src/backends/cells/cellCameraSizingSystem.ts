@@ -7,7 +7,7 @@ import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, render
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenterSize} from "./cellPresenter";
-import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {SystemCtor} from "../../engine/core/system";
 

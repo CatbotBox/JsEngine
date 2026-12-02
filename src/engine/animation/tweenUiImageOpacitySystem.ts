@@ -1,11 +1,11 @@
 import type {Entity} from "../core/entity";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
-import {UiImage} from "../ui/uiImage";
+import {UiImage} from "../ui/node/uiImage";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import {lerpOpacity} from "./tweenOpacity";
@@ -51,7 +51,7 @@ export class TweenUiImageOpacitySystem extends System {
 
     onUpdate(): void {
         this.updateStepMs = this.stepMs();
-        this.bufferOrUndefined = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        this.bufferOrUndefined = commandBufferOf(this.world);
         this.tweens.stream({write: {tween: TweenUiImageOpacity, image: UiImage}, optional: {curve: TweenUiImageOpacityCurve}}, WITH_ENTITY).consume(this.advance);
     }
 

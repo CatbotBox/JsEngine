@@ -29,7 +29,8 @@ import type {UiTreeKey} from "@jsengine/engine/ui";
 import {ComponentSchemaRegistry, deserializeInto, registerEngineComponentSchemas, serializeWorld} from "@jsengine/engine/scene";
 import type {FieldSchema} from "@jsengine/engine/scene";
 import {GalleryTreeEdits, GalleryTreeLabel, GalleryTreeSiblings, GalleryTreeView, ROOT_SIBLINGS_PARENT} from "./components";
-import {GALLERY_TREE_NODES, GalleryTreeSystem} from "./galleryTree";
+import {GalleryTreeSystem} from "./galleryTree";
+import {GALLERY_TREE_NODES} from "./galleryTreeSource";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;

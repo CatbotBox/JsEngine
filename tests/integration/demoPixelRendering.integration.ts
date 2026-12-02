@@ -25,6 +25,7 @@ import {Demo2dCellsControlsSystem} from "../../demo/2d/backend/cells/demo2dCells
 import {Demo2dHud} from "../../demo/2d/scripts/components";
 import {UiText} from "../../src/engine/ui";
 import {Demo3dCellsControlsSystem} from "../../demo/3d/backend/cells/demo3dCellsControlsSystem";
+import {HALF} from "../../src/engine/math/units";
 
 const FRAME_MS = 1000 / 60;
 const START: PixelPresenterSize = {widthPx: 640, heightPx: 384};
@@ -41,7 +42,6 @@ const RESIZE_SETTLE_FRAMES = 2;
 const CROSS_SIDE_SPRITE_PIXELS = 3;
 const SPRITE_PIXEL_SIDE_PX = 8;
 const CROSS_SIDE_PX = CROSS_SIDE_SPRITE_PIXELS * SPRITE_PIXEL_SIDE_PX;
-const HALF = 0.5;
 const PLAYER_STEP_PX = 8;
 const SPAWN_SETTLE_FRAMES = 3;
 const MIN_SCENE_PIXEL_DIVISOR = 50;

@@ -1,13 +1,14 @@
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {DataAssets} from "../scene/dataAssets";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import {PrefabSpawner} from "../scene/prefabSpawner";
-import {ClientGhost, ClientGhosts, NO_DESPAWN_TICK, unspawnedGhost} from "./clientGhosts";
+import {ClientGhost, NO_DESPAWN_TICK, unspawnedGhost} from "./clientGhost";
+import {ClientGhosts} from "./clientGhosts";
 import {Ghost, GhostMode} from "./ghost";
 import {GhostSamples} from "./ghostSamples";
 import {NetworkClient, NetworkClientState} from "./networkClient";
@@ -64,7 +65,7 @@ export class GhostReceiveSystem extends System {
         const client = resources.get(NetworkClient);
         const ghosts = resources.getOrCreate(ClientGhosts);
         const stats = resources.getOrCreate(NetworkStats);
-        const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(this.world);
         if (ghosts.connectionId !== client.connectionId) ghosts.reset(commands, client.connectionId);
         this.receiveAll(client, ghosts, stats, commands);
         ghosts.expirePredictedSpawns(commands);

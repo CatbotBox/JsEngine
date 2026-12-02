@@ -1,5 +1,6 @@
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
+import {HALF} from "../../engine/math/units";
 
 export interface DockPoint {
     readonly x: number;
@@ -39,13 +40,12 @@ export const ROOT_EDGE_BAND_PX = 16;
 export const MIN_FLOATING_WIDTH_PX = 240;
 export const MIN_FLOATING_HEIGHT_PX = 160;
 
-const HALF = 2;
 const CHROME_TOLERANCE_PX = 2;
 
 export function estimatedChrome(metrics: DockWindowMetrics, scale: number): DockChrome {
     const width = Math.max(0, metrics.outerWidth - metrics.innerWidth * scale);
     const height = Math.max(0, metrics.outerHeight - metrics.innerHeight * scale);
-    const left = width / HALF;
+    const left = width * HALF;
     return {left, top: Math.max(0, height - left), width, height};
 }
 

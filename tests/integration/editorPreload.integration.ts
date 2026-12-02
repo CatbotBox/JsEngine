@@ -3,8 +3,9 @@ import {App} from "../../src/engine/core";
 import {MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Mesh} from "../../src/engine/rendering/3d";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
-import {RecordingFileSource} from "../../src/toolchain/build/projectAssets";
+import {RecordingFileSource} from "../../src/toolchain/build/recordingFileSource";
 import {DEMO_3D_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {BYTES_PER_MB} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
 const PROJECT_FOLDER = join(ROOT, DEMO_3D_PROJECT.directory);
@@ -12,7 +13,6 @@ const MESH_EXTENSION = ".obj";
 const ON_DEMAND_MESH = "models/bugatti/bugatti.obj";
 const UP_FRONT_MESHES: readonly string[] = ["models/cube/cube.obj", "models/blender_monkey/blender_monkey.obj"];
 const SIZE = {columns: 80, rows: 24};
-const BYTES_PER_MB = 1024 * 1024;
 const MB_DECIMALS = 1;
 
 function log(message: string): void {

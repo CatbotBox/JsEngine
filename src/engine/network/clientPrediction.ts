@@ -2,20 +2,20 @@ import type {Component} from "../core/component";
 import {ComponentType} from "../core/componentType";
 import {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {Input} from "../input/input";
 import {InputMap} from "../input/inputMap";
 import {LocalPosition} from "../translation/localPosition";
 import type {DeepReadonly} from "../util/tokenUtils";
 import {ACTION_NOT_HELD, ActionInput} from "./actionInput";
+import type {ClientGhost} from "./clientGhost";
 import {ClientGhosts} from "./clientGhosts";
-import type {ClientGhost} from "./clientGhosts";
 import {ClientInputCommands, NO_PREDICTED_TICK} from "./clientInputCommands";
 import {PREDICTION_HISTORY_CAPACITY_TICKS} from "./ghostPrediction";
 import type {GhostPrediction} from "./ghostPrediction";
 import {InputCommandReader} from "./inputCommandCodec";
 import type {InputCommandLayout} from "./inputCommandLayout";
-import {InputCommandStage, writeStagedActionInput, writeStagedComponentInput} from "./inputCommandStage";
+import {InputCommandStage} from "./inputCommandStage";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import type {NetworkClient} from "./networkClient";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
@@ -24,8 +24,10 @@ import {predictionCorrectionSettingsOf} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {PredictedGhost} from "./predictedGhost";
 import type {PredictedSimulationGroup} from "./predictedSimulationGroup";
-import {readReplicatedComponentSlots, readReplicatedComponentWire, wireToReplicatedSlots, writeReplicatedComponentSlots} from "./replicatedFieldCodec";
+import {readReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
+import {readReplicatedComponentWire, wireToReplicatedSlots} from "./replicatedFieldCodec";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
+import {writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 
 export const MAX_RESIMULATED_TICKS = PREDICTION_HISTORY_CAPACITY_TICKS - 1;
 export const MAX_PREDICTED_STEPS_PER_UPDATE = PREDICTION_HISTORY_CAPACITY_TICKS;
@@ -54,7 +56,6 @@ interface CorrectionRow {
 }
 
 const CORRECTION_ROWS = {read: {id: NetworkId, position: LocalPosition}, write: {predicted: PredictedGhost}};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const RESIMULATING = true;
 const NOT_RESIMULATING = false;
 const EVERY_PENDING_SPAWN = true;

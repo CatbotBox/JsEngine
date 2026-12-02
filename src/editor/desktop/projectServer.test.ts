@@ -2,8 +2,10 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
-import {createProjectServer, externalOpenCommand, splitCommandLine} from "./projectServer";
-import type {ProjectServer, ToolchainOutput} from "./projectServer";
+import {createProjectServer} from "./projectServer";
+import {externalOpenCommand, splitCommandLine} from "./externalEditor";
+import type {ProjectServer} from "./projectServer";
+import type {ToolchainOutput} from "./projectToolchain";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
@@ -11,7 +13,7 @@ import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import type {ToolchainServerEvents} from "./toolchainServerClient";
+import type {ToolchainServerEvents} from "./toolchainServerProcess";
 import {parseToolchainRequest, toolchainReplyRecord} from "./toolchainServerProtocol";
 import type {ToolchainRequest} from "./toolchainServerProtocol";
 

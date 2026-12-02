@@ -4,7 +4,7 @@ import {asFloat32Array} from "../../engine/math/types/vec";
 import {MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {NEAR_PLANE_Z} from "../../engine/rendering/3d/software/meshRasterizer";
 import {FRAME_UNIFORM_FLOATS, frameProjectionMatrix, frameViewMatrix, writeFrameUniforms} from "./gpuCamera";
-import {SOFTWARE_FRONT_FACE} from "./gpuPipelineCache";
+import {SOFTWARE_FRONT_FACE} from "./gpuFaceCulling";
 
 const WIDTH = 320, HEIGHT = 200;
 const FOV = Math.PI / 3;

@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
-import {EDITOR_MESSAGE_TYPE, isEditorRequestMessage} from "../editorProtocol";
+import type {SceneLoadReport} from "../../engine/scene/sceneReports";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import {isEditorRequestMessage} from "../editorProtocolGuards";
 import type {EditorOp, EditorRequest} from "../editorProtocol";
 import type {ProjectWorker} from "./projectWorker";
 

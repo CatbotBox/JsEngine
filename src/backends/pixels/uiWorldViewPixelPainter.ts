@@ -1,7 +1,7 @@
-import type {UiDrawPainter} from "../../engine/ui/uiDrawList";
-import type {SnappedUiRect} from "../../engine/ui/uiSnapping";
-import type {ReadonlyUiWorldView} from "../../engine/ui/uiWorldView";
-import type {UiWorldViewDrawer} from "../../engine/ui/uiWorldViewDrawer";
+import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
+import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
+import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {isPixelFrame, RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 

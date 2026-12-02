@@ -1,4 +1,5 @@
 import type {EditorTickStats} from "../editorProtocol";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 export interface TickRates {
     readonly ticksPerSecond: number;
@@ -15,7 +16,6 @@ export interface GameStats {
 
 export const GAME_STATS_POLL_INTERVAL_MS = 500;
 
-const MS_PER_SECOND = 1000;
 const RATE_DECIMALS = 1;
 const TICK_MS_DECIMALS = 2;
 const MEASURING_TEXT = "measuring…";

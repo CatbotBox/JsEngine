@@ -12,9 +12,9 @@ import {NO_AUDIO_VOICE} from "./audioDefaults";
 import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioSource} from "./audioSource";
 import {AUDIO_SYSTEMS} from "./audioSystems";
+import {HALF} from "../math/units";
 
 const MUSIC = 1;
-const HALF = 0.5;
 const QUARTER = 0.25;
 const DOUBLE_PITCH = 2;
 const AUDIO_SYSTEMS_NAME = "AUDIO_SYSTEMS";

@@ -3,6 +3,7 @@ import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Input, Modifiers} from "../../src/engine/input";
 import {stackOfPanel, UiColorFieldState, UiColorPicker, UiDock, UiDockState, UiRect, UiTabsState, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
 import type {HashedDemo} from "./demoFrameHashLaunch";
+import {HALF} from "../../src/engine/math/units";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -310,7 +311,6 @@ const WIDGETS_TYPED_POSITION = "1.5";
 const WIDGETS_SCRUBBED_VECTOR = "inspectorRotation";
 const WIDGETS_SCRUBBED_AXIS = 1;
 const WIDGETS_SCRUB_UNITS: readonly number[] = [4, 9];
-const HALF = 0.5;
 
 const WIDGETS_COLOR_FIELD = "inspectorTint";
 const WIDGETS_TYPED_HEX = "#3a7";

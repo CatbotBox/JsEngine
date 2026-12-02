@@ -15,7 +15,8 @@ import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {Vec} from "../../../engine/math/types/vec";
 import type {SceneJsonValue} from "../../../engine/scene";
 import {encodeBase64} from "../../../engine/scene/base64";
-import {EDITOR_MESSAGE_TYPE, isEditorEventMessage} from "../../editorProtocol";
+import {EDITOR_MESSAGE_TYPE} from "../../editorProtocol";
+import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorMode, EditorRequest, EditorServiceState} from "../../editorProtocol";
 import {subtreeOf} from "../hierarchyEditing";
 import {
@@ -33,9 +34,9 @@ import {
     SPRITE_PATH,
     waitUntil,
 } from "./editorServiceTestHarness";
+import {MS_PER_SECOND} from "../../../engine/math/units";
 
 const PLAY_RUNS = 3;
-const MS_PER_SECOND = 1000;
 const SLOW_TICK_RATE = 30;
 const FAST_RENDER_RATE = 120;
 const CHANGED_RENDER_RATE = 60;

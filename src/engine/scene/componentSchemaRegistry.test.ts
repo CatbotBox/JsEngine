@@ -6,7 +6,7 @@ import {Parent} from "../translation/parent";
 import {Children} from "../translation/children";
 import {TextSprite} from "../rendering/textSprite";
 import {RenderMesh} from "../rendering/3d/renderMesh";
-import {UiText} from "../ui/uiText";
+import {UiText} from "../ui/node/uiText";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema} from "./componentSchemaBuilder";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";

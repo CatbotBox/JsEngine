@@ -3,8 +3,8 @@ import type {CappedPacingKind, FramePacing} from "../platform/platform";
 import type {RendererKind} from "./activeRenderers";
 import {MAX_FRAME_DELTA_MS} from "./frameLoop";
 import {cappedFramePacing, displayPacing, INTERVAL_CAPPED_PACING, interleavedFrameIntervalMs, intervalPacing, limitPacing, UNCAPPED_PACING} from "../platform/framePacing";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const DEFAULT_SIMULATION_TICK_RATE = 60;
 const DEFAULT_RENDER_RATE = 60;
 const DEFAULT_CPU_RENDER_RATE_LIMIT = 60;

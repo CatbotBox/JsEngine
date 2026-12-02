@@ -1,10 +1,11 @@
 import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
+import {INCLUDING_DISABLED} from "../../core/entityStreamOptions";
 import {System} from "../../core/system";
 import type {SystemCtor} from "../../core/system";
 import {Input} from "../../input/input";
 import type {InputEvent, KeyDownEvent} from "../../input/inputEvent";
-import {resolveInputActions} from "../../input/inputMap";
-import type {ResolvedInputActions} from "../../input/inputMap";
+import {resolveInputActions} from "../../input/inputActionResolution";
+import type {ResolvedInputActions} from "../../input/inputActionResolution";
 import {Quaternions} from "../../math/quaternions";
 import {Vec} from "../../math/types/vec";
 import type {ReadonlyVec3, ReadonlyVec4, Vec3, Vec4} from "../../math/types/vec";
@@ -38,7 +39,6 @@ const POSITIVE = 1;
 const NEGATIVE = -1;
 const FORWARD: ReadonlyVec3 = Vec.alloc3(0, 0, 1);
 const RIGHT: ReadonlyVec3 = Vec.alloc3(1, 0, 0);
-const INCLUDING_DISABLED = {includeDisabled: true} as const;
 
 const zoomIn: FieldOfViewChange = (fieldOfView, camera) => {
     fieldOfView.degrees /= camera.fovKeyStep;

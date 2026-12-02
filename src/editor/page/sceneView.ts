@@ -82,6 +82,7 @@ import {
     wrapAngleRadians,
 } from "../model/viewProjection";
 import type {OverlayScale, ScreenPoint, ScreenSegment, ViewInfoGeometry} from "../model/viewProjection";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 export const CLICK_SLOP_PX = 4;
 export const HANDLE_LENGTH_PX = 72;
@@ -100,7 +101,6 @@ const MIDDLE_BUTTON = 1;
 const RIGHT_BUTTON = 2;
 const WHEEL_DELTA_LINES = 1;
 const WHEEL_DELTA_PAGES = 2;
-const MS_PER_SECOND = 1000;
 const AXES_IN_2D = 2;
 const AXIS_COLORS = ["#ff5f57", "#5ad65a", "#4fa3f7"];
 const SELECTION_COLOR = "#ffb347";

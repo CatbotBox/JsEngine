@@ -1,6 +1,6 @@
 import {isNetworkConditions, networkConditionsOf} from "../../engine/network/networkConditions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
-import type {MessagePortLike} from "../../hosts/web/messagePortNetwork";
+import type {MessagePortLike} from "../../hosts/web/messagePortFrames";
 
 export const NETWORK_SESSION_MESSAGE_TYPE = "jsengine-network-session";
 
