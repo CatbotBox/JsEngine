@@ -11,13 +11,13 @@ import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
-import {EditorAppInspectorDrops} from "./inspectorDrops";
+import {FieldBindingDrops} from "./inspectorDrops";
 import {draggedPayloadOf} from "./projectDragPayload";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 
 export class EditorAppInspectorEditSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
-    private _drops!: EditorAppInspectorDrops;
+    private _drops!: FieldBindingDrops;
     private _storage!: EditorStorage;
     private _restored = false;
 
@@ -32,7 +32,7 @@ export class EditorAppInspectorEditSystem extends System {
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);
         const resources = this.world.resources;
-        this._drops = new EditorAppInspectorDrops(this.world, () => resources.getOrCreate(EditorAppInspectorPanel), () => resources.getOrCreate(EditorAppProject).workspace);
+        this._drops = new FieldBindingDrops(this.world, widget => resources.getOrCreate(EditorAppInspectorPanel).bindingsByWidget.get(widget), () => resources.getOrCreate(EditorAppProject).workspace);
         resources.getOrCreate(UiDropValidators).add(this._drops);
         this._storage = editorAppStorageOf(this.world);
     }
