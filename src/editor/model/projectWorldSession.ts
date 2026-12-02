@@ -15,6 +15,7 @@ import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
 import type {OpenedProjectWorld} from "./projectWorldOpening";
 import {ProjectWorldFrames} from "./projectWorldFrames";
+import {ProjectSceneViews} from "./projectSceneViews";
 import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
@@ -50,6 +51,7 @@ function nothingToStop(): void {
 
 export class ProjectWorldSession implements ProjectPlayWorld {
     public readonly frames: ProjectWorldFrames;
+    public readonly sceneViews: ProjectSceneViews;
     private readonly gameTarget: GameTarget;
     private project: OpenedProjectWorld | undefined;
     private current: ProjectWorldWorker | undefined;
@@ -61,6 +63,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
         this.frames = new ProjectWorldFrames(options.backend);
+        this.sceneViews = new ProjectSceneViews(options.backend, () => this.project?.name ?? options.projectPath, (level, text) => this.report(level, text));
         this.gameTarget = projectWorldTarget(options.backend);
     }
 
@@ -85,7 +88,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper});
+        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, {sceneFrames: this.sceneViews.frameInfo});
     }
 
     public async open(): Promise<boolean> {
@@ -110,6 +113,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.follow(undefined);
         this.current?.dispose();
         this.current = undefined;
+        this.sceneViews.dispose();
         this.frames.clear();
     }
 
@@ -120,6 +124,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
         this.current = world;
         this.follow(world);
+        this.sceneViews.attach(world?.sceneViewPort);
         this.options.onWorldChanged?.(change, remap);
     }
 

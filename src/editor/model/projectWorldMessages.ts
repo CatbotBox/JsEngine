@@ -37,11 +37,10 @@ function acknowledging(frame: unknown, post: ProjectWorldPost, screenUnit?: Proj
     return {frame, screenUnit, release: () => post({type: PRESENTED_MESSAGE_TYPE})};
 }
 
-function returningBufferOf(frame: unknown, post: ProjectWorldPost): ProjectWorldFrame {
+export function pixelFrameReturningBuffer(frame: unknown, acknowledge: () => void, returnBuffer: (buffer: ArrayBuffer) => void): ProjectWorldFrame {
     const fields: PixelFrameFields = typeof frame === "object" && frame !== null ? frame : {};
     const returnedBuffer = rgbaBufferOf(fields), screenUnit = screenUnitOfFields(fields);
-    if (returnedBuffer === undefined) return acknowledging(frame, post, screenUnit);
-    return {frame, screenUnit, release: () => post({type: PRESENTED_MESSAGE_TYPE, returnedBuffer}, [returnedBuffer])};
+    return {frame, screenUnit, release: returnedBuffer === undefined ? acknowledge : () => returnBuffer(returnedBuffer)};
 }
 
 export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost, bitmapScreenUnit?: ProjectScreenUnit): ProjectWorldFrame | undefined {
@@ -58,7 +57,9 @@ export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost, bitma
     }
     const fields = worldMessageFieldsOf(data);
     if (fields.type === CELL_FRAME_MESSAGE_TYPE) return acknowledging(fields.frame, post);
-    if (fields.type === PIXEL_FRAME_MESSAGE_TYPE) return returningBufferOf(fields.frame, post);
+    if (fields.type === PIXEL_FRAME_MESSAGE_TYPE) {
+        return pixelFrameReturningBuffer(fields.frame, () => post({type: PRESENTED_MESSAGE_TYPE}), returnedBuffer => post({type: PRESENTED_MESSAGE_TYPE, returnedBuffer}, [returnedBuffer]));
+    }
     return undefined;
 }
 

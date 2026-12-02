@@ -3,15 +3,19 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorRequest, EditorResultOf, EditorServiceState} from "../editorProtocol";
 import type {EditorEventSource, EditorSession} from "./editorSession";
 import {ProjectWorldFrames} from "./projectWorldFrames";
+import {ProjectSceneViews} from "./projectSceneViews";
 import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
 
 const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
 
-export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver" | "services"> {
+const FAKE_PROJECT_NAME = "Fake project";
+
+export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services"> {
     public running = true;
     public failing = false;
     public readonly frames: ProjectWorldFrames;
+    public readonly sceneViews: ProjectSceneViews;
     public readonly requests: EditorRequest[] = [];
     public readonly sentInput: InputEvent[] = [];
     public state: EditorServiceState = {mode: "edit", gameplayTicks: 0, worldStoppedError: null};
@@ -20,6 +24,7 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "runni
 
     public constructor(backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);
+        this.sceneViews = new ProjectSceneViews(backend, () => FAKE_PROJECT_NAME, () => undefined);
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {

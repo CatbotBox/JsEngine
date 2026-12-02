@@ -20,7 +20,7 @@ import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
 import {terminalInputMessage} from "./terminalInputChannel";
-import {SceneFrameListeners} from "./sceneFrameListeners";
+import {SceneFrameListeners} from "../model/sceneFrameListeners";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const SCENE_VIEW_FAILURES_KEEP_THE_SESSION: SessionDisplayEvents = {failed: () => undefined};
