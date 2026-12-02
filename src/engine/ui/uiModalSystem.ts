@@ -16,8 +16,11 @@ import {FOCUS_PENDING, FOCUS_SETTLED, NOT_STACKED, UiModalStack} from "./uiModal
 import {UiPendingModalCloses} from "./uiPendingModalCloses";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {isWithinEntity} from "./uiPopupScope";
-import {UI_MODAL_OPEN_PRIORITY, UI_MODAL_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiFocusSystem} from "./uiFocusSystem";
+import {UiPointerSystem} from "./uiPointerSystem";
+import {UiTextFieldSystem} from "./uiTextFieldSystem";
+import type {SystemCtor} from "../core/system";
 
 const UNKNOWN_CREATION_ORDER = 0;
 const NOT_IN_TAB_ORDER = -1;
@@ -38,8 +41,8 @@ export class UiModalOpenSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MODAL_OPEN_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPointerSystem];
     }
 
     protected onCreate() {
@@ -109,8 +112,12 @@ export class UiModalSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MODAL_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiFocusSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiTextFieldSystem];
     }
 
     protected onCreate() {

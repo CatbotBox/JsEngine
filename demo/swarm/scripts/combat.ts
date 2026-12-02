@@ -1,6 +1,6 @@
-import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
-import {PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
+import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
@@ -8,7 +8,6 @@ import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {asFloat32Array, FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
 import {Bullet, Enemy, HIDDEN_OPACITY, Ship, ShipCommand, Spark} from "./components";
-import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {SparkConfig} from "../generated/config";
 import {isServerHost, presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
@@ -105,8 +104,8 @@ function scoreEnemy(state: SwarmState, enemy: Enemy): void {
 export class SparkFadeSystem extends System {
     private _fading = this.createEntityQuery([Spark, Lifetime, Sprite]);
 
-    override priority(): number {
-        return SPARK_FADE_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {
@@ -128,8 +127,8 @@ export class BulletHitSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return BULLET_HIT_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     protected onCreate(): void {
@@ -190,8 +189,12 @@ export class BombSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return BOMB_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BulletHitSystem];
     }
 
     protected onCreate(): void {
@@ -245,8 +248,12 @@ export class ShipContactSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return SHIP_CONTACT_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BombSystem];
     }
 
     protected onCreate(): void {

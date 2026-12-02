@@ -12,11 +12,13 @@ import {RectAreaLight} from "./rectAreaLight";
 import {HemisphereLight} from "./hemisphereLight";
 import {SceneLights} from "./sceneLights";
 import {MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../../math/mat4Layout";
+import {TransformInterpolationBlendSystem} from "../../transformInterpolationBlendSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../../../core/system";
 
 const GROUND_RGB_OFFSET = 3;
 const SKY_AND_GROUND_FLOATS = 6;
 const scratchRgb = new Float32Array(SKY_AND_GROUND_FLOATS);
-const PRIORITY_BEFORE_RENDER_PASSES = -10;
 const LOCAL_Z_AXIS_X = 8;
 const LOCAL_Z_AXIS_Y = 9;
 const LOCAL_Z_AXIS_Z = 10;
@@ -42,8 +44,12 @@ export class SceneLightsGatherSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_BEFORE_RENDER_PASSES;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
     }
 
     onUpdate() {

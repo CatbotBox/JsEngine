@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -108,6 +108,10 @@ class RowLabelFillSystem extends System {
 class RowRevealSystem extends System {
     public list: Entity = NULL_ENTITY;
     public row = NO_ROW_INDEX;
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     onUpdate() {
         if (this.row === NO_ROW_INDEX) return;

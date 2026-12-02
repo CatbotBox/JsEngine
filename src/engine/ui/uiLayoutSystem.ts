@@ -33,7 +33,6 @@ import {isUiRoot, UiRootOrder} from "./uiRootOrder";
 import {UiRootSettingsWatch} from "./uiRootSettingsWatch";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiSceneRootOrderWatch} from "./uiSceneRootOrderWatch";
-import {UI_LAYOUT_PRIORITY} from "./uiSystemPriorities";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
@@ -125,10 +124,6 @@ export class UiLayoutSystem extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
-    }
-
-    override priority(): number {
-        return UI_LAYOUT_PRIORITY;
     }
 
     protected onCreate() {

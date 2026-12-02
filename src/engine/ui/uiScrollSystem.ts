@@ -7,7 +7,8 @@ import type {UiEvent} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
-import {UI_SCROLL_PRIORITY} from "./uiSystemPriorities";
+import {UiPointerSystem} from "./uiPointerSystem";
+import type {SystemCtor} from "../core/system";
 
 function withinTrack(x: number, y: number, trackX: number, trackY: number, width: number, height: number): boolean {
     return x >= trackX && x < trackX + width && y >= trackY && y < trackY + height;
@@ -37,8 +38,8 @@ export class UiScrollSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SCROLL_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiPointerSystem];
     }
 
     protected onCreate() {

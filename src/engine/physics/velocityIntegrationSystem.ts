@@ -7,20 +7,21 @@ import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionStep} from "../motion/motionStep";
 import {Velocity} from "../motion/velocity";
 import {BodyMembershipSystem} from "./bodyMembershipSystem";
+import {dampAngularVelocity, dampingFactor} from "./bodyDamping";
 import {BodyMotionType} from "./bodyMotionType";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {throwMissingMotionStep} from "./missingMotionStep";
 import {NO_SLOT} from "./ownerSlots";
 import type {OwnerSlots} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
 import {Sleeping} from "./sleeping";
 import {Trigger} from "./trigger";
+import {BroadphaseSystem} from "./broadphaseSystem";
+import type {SystemCtor} from "../core/system";
 
-const UNDAMPED = 1;
 const NO_STEP_SECONDS = 0;
 const INTEGRATION_STREAM = {read: {body: PhysicsBody}, write: {velocity: Velocity}, optional: {angular: AngularVelocity, trigger: Trigger}};
 
@@ -41,8 +42,12 @@ export class VelocityIntegrationSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return VELOCITY_INTEGRATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BodyMembershipSystem, BroadphaseSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [ContactSolverSystem];
     }
 
     protected onCreate(): void {
@@ -78,18 +83,12 @@ export class VelocityIntegrationSystem extends System {
             integrated = true;
             const velocity = velocities.get(i) as Velocity;
             const gravityStep = body.gravityFactor * stepSeconds;
-            const damping = UNDAMPED / (UNDAMPED + stepSeconds * body.linearDampingPerSecond);
+            const damping = dampingFactor(stepSeconds, body.linearDampingPerSecond);
             velocity.xUnitsPerSecond = (velocity.xUnitsPerSecond + gravityX * gravityStep) * damping;
             velocity.yUnitsPerSecond = (velocity.yUnitsPerSecond + gravityY * gravityStep) * damping;
             if (keepZ) velocity.zUnitsPerSecond = (velocity.zUnitsPerSecond + gravityZ * gravityStep) * damping;
             if (angulars === undefined) continue;
-            const angular = angulars.get(i) as AngularVelocity;
-            const angularDamping = UNDAMPED / (UNDAMPED + stepSeconds * body.angularDampingPerSecond);
-            if (keepZ) {
-                angular.xRadiansPerSecond *= angularDamping;
-                angular.yRadiansPerSecond *= angularDamping;
-            }
-            angular.zRadiansPerSecond *= angularDamping;
+            dampAngularVelocity(angulars.get(i) as AngularVelocity, dampingFactor(stepSeconds, body.angularDampingPerSecond), keepZ);
         }
         if (!integrated) return Unchanged;
         if (angulars !== undefined) angulars.markBlockAt(span.start, this.world.changeStamps.current);

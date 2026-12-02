@@ -1,34 +1,17 @@
-import {System} from "@jsengine/engine/core";
-import type {Resource} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import type {Resource, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
-import {
-    GpuMeshPassSettings,
-    GpuPostProcessSettings,
-    GpuShadowSettings,
-    LINEAR_TEXTURE_FILTERING,
-    MULTISAMPLE_COUNT,
-    NEAREST_TEXTURE_FILTERING,
-    SINGLE_SAMPLE_COUNT,
-} from "@jsengine/backends/gpu";
-import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
+import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
 import {Demo3dConfig} from "../../generated/config";
-import type {SupersamplePreset} from "../../generated/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
+import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-
-const GPU_CONTROLS_PRIORITY = -20;
-const SINGLE_SAMPLE_PER_PIXEL = 1;
-
-function otherTextureFiltering(filtering: GpuTextureFiltering): GpuTextureFiltering {
-    return filtering === LINEAR_TEXTURE_FILTERING ? NEAREST_TEXTURE_FILTERING : LINEAR_TEXTURE_FILTERING;
-}
-
-function sampleCountOf(preset: SupersamplePreset): GpuSampleCount {
-    return preset.x * preset.y > SINGLE_SAMPLE_PER_PIXEL ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;
-}
+import {Demo3dDropBoxSystem} from "../../scripts/droppedBoxes";
+import {Demo3dLightingControlsSystem} from "../../scripts/lighting";
+import {Demo3dModelControlsSystem} from "../../scripts/modelControls";
 
 export class Demo3dGpuControlsSystem extends System {
     private _actions!: ProjectInputActions;
@@ -36,8 +19,12 @@ export class Demo3dGpuControlsSystem extends System {
     private _parkedShadowSettings: GpuShadowSettings | undefined;
     private _parkedPostProcessSettings: GpuPostProcessSettings | undefined;
 
-    override priority(): number {
-        return GPU_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [Demo3dDropBoxSystem, Demo3dLightingControlsSystem, Demo3dModelControlsSystem];
     }
 
     protected onCreate(): void {

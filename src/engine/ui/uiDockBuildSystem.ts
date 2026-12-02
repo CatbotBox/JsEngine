@@ -16,7 +16,10 @@ import {dragSessionOf, UI_DRAG_PHASES} from "./uiDragDrop";
 import {UiOffset} from "./uiOffset";
 import {UiSize} from "./uiSize";
 import {splitThemeOf} from "./uiSplitTheme";
-import {UI_DOCK_BUILD_PRIORITY} from "./uiSystemPriorities";
+import {UiDockOrderSystem} from "./uiDockOrderSystem";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiTabsPageSystem} from "./uiTabsPageSystem";
+import type {SystemCtor} from "../core/system";
 
 export const MAX_DOCK_BUILD_PASSES = 4;
 
@@ -35,8 +38,8 @@ export class UiDockBuildSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DOCK_BUILD_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiDockOrderSystem, UiTabsPageSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

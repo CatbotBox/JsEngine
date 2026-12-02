@@ -60,6 +60,7 @@ import {
     SHADOWS_BINDING,
     SPOT_SHADOW_MAPS_BINDING,
 } from "./shaders/basicLitShader";
+import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
 
 export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
     + "lighting is per-pixel and output differs from ?backend=pixels.";
@@ -127,11 +128,7 @@ export class GpuMeshPassSystem extends System {
     private _postProcess: GpuPostProcessPass | undefined;
 
     override systemGroup() {
-        return PixelRenderSystemGroup;
-    }
-
-    override priority(): number {
-        return 0;
+        return GpuSceneSystemGroup;
     }
 
     protected onCreate() {

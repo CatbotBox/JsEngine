@@ -17,12 +17,12 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {ContactEvents} from "./contactEvents";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {PhysicsBody} from "./physicsBody";
-import {CONTACT_SOLVER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, POSITION_INTEGRATION_PRIORITY, VELOCITY_INTEGRATION_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -98,7 +98,6 @@ const X_AXIS = Vec.alloc3(1, 0, 0), Z_AXIS = Vec.alloc3(0, 0, 1);
 const UNIT_Y = 1;
 const AXIS_X_ROW = 0, AXIS_Y_ROW = 1;
 const ONE_TICK = 1, TWO_TICKS = 2;
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
 const BLOCK_HALF_UNITS = 0.5, BLOCK_OVERLAP_UNITS = 0.1, BLOCK_GAP_UNITS = 0.2;
 const CORNER_OFFSET_UNITS = 0.9;
 const PUSH_OUT_TOLERANCE_UNITS = 1e-3;
@@ -136,8 +135,8 @@ class CrateContacts extends System {
     public exited = 0;
     public stayed = 0;
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -267,8 +266,6 @@ function slotOf(world: World, entity: Entity): number {
 describe("ContactSolverSystem", () => {
     test("it runs in the physics group right after velocity integration and right before position integration, which is last", () => {
         const world = newWorld(), solver = world.tryGetSystem(ContactSolverSystem)!;
-        expect(CONTACT_SOLVER_PRIORITY).toBeGreaterThan(VELOCITY_INTEGRATION_PRIORITY);
-        expect(POSITION_INTEGRATION_PRIORITY).toBeGreaterThan(CONTACT_SOLVER_PRIORITY);
         const systems = world.tryGetSystem(PhysicsSystemGroup)!.systems;
         expect(systems.slice(-3).map(system => system.constructor)).toEqual([VelocityIntegrationSystem, solver.constructor, PositionIntegrationSystem]);
     });

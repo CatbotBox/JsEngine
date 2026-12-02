@@ -19,9 +19,13 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {isRowIndex} from "./uiRowIndex";
 import {UiSplit} from "./uiSplit";
-import {UI_DOCK_PRIORITY} from "./uiSystemPriorities";
 import {UiTabs} from "./uiTabs";
 import {UiTabsPart} from "./uiTabsPart";
+import {UiDragDropSystem} from "./uiDragDropSystem";
+import {UiSplitSystem} from "./uiSplitSystem";
+import {UiTabsSystem} from "./uiTabsSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const DOCK_TARGET_COMPONENTS = {write: {target: UiDropTarget, interactable: UiInteractable}};
 const SOLE_PANEL = 1;
@@ -42,8 +46,8 @@ export class UiDockSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DOCK_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiSplitSystem, UiTabsSystem, UiDragDropSystem];
     }
 
     protected onCreate() {

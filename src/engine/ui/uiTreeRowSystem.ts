@@ -6,13 +6,16 @@ import type {TreeRow} from "./tree/treeRows";
 import {UiContentDrawers} from "./uiContentDrawers";
 import {UiListRow} from "./uiListRow";
 import {isRowIndex} from "./uiRowIndex";
-import {UI_TREE_ROW_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTreeRowDrawer} from "./uiTreeRowDrawer";
 import {treeLeadingColumns, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
 import {UiTreeViewState} from "./uiTreeViewState";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiListLookSystem} from "./uiListLookSystem";
+import {UiListRevealSystem} from "./uiListRevealSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
@@ -48,8 +51,12 @@ export class UiTreeRowSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TREE_ROW_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiListRevealSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiListLookSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

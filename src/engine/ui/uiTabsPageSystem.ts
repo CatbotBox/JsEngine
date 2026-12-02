@@ -3,9 +3,10 @@ import type {Entity} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
-import {UI_TABS_PAGE_PRIORITY} from "./uiSystemPriorities";
 import {UiTabs} from "./uiTabs";
 import {UiTabsState} from "./uiTabsState";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const NOT_A_CHILD = -1;
 const STRIP_INDEX = 0;
@@ -22,8 +23,8 @@ export class UiTabsPageSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TABS_PAGE_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

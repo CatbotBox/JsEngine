@@ -1,4 +1,4 @@
-import {FrameLoopSettings, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, FrameLoopSettings, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
@@ -7,7 +7,6 @@ import {Demo3dConfig, Demo3dState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const RENDER_CONTROLS_PRIORITY = -10;
 const LESS_DETAIL_SIGN = 1;
 const MORE_DETAIL_SIGN = -1;
 const NEXT_INDEX_STEP = 1;
@@ -15,8 +14,8 @@ const NEXT_INDEX_STEP = 1;
 export class Demo3dRenderControlsSystem extends System {
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return RENDER_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

@@ -3,17 +3,24 @@ import type {World} from "./world";
 import type {EntityManager} from "./entityManager";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {FIRST, Lens, loggedWorld, Marker, probe, requireFromOptions, SECOND} from "./runningListTestFixtures";
+import type {System, SystemCtor} from "./system";
+import {Lens, loggedWorld, Marker, probe, requireFromOptions, systemsAfter, systemsBefore} from "./runningListTestFixtures";
 import type {GroupCtor, ProbeOptions} from "./runningListTestFixtures";
 
-const PRESENTATION_PRIORITY = 1000;
-const BETWEEN_PRESENTATION_AND_AFTER_PRIORITY = 1500;
-const AFTER_PRESENTATION_PRIORITY = 2000;
+interface Slot {
+    readonly before: SystemCtor<System>;
+    readonly after: SystemCtor<System>;
+    readonly presentation: GroupCtor | undefined;
+}
 
 function probePresentationGroup(log: string[], name: string, options: ProbeOptions = {}): GroupCtor {
     return class extends PresentationSystemGroup {
-        override priority(): number {
-            return options.priority ?? PRESENTATION_PRIORITY;
+        override updateAfter(): readonly SystemCtor<System>[] {
+            return systemsAfter(options);
+        }
+
+        override updateBefore(): readonly SystemCtor<System>[] {
+            return systemsBefore(options);
         }
 
         protected override onCreate(): void {
@@ -38,17 +45,19 @@ beforeEach(() => {
 });
 
 describe("running list: root presentation slot", () => {
-    function slotWorld(presentation: ProbeOptions | undefined): GroupCtor | undefined {
-        world.createSystem(probe(log, "before", {priority: FIRST}));
-        world.createSystem(probe(log, "after", {priority: AFTER_PRESENTATION_PRIORITY}));
-        if (presentation === undefined) return undefined;
-        const Presentation = probePresentationGroup(log, "presentation", presentation);
+    function slotWorld(presentation: ProbeOptions | undefined): Slot {
+        const Before = probe(log, "before");
+        const After = probe(log, "after", {after: () => [Before], before: () => [EntityCommandBufferSystem]});
+        world.createSystem(Before);
+        world.createSystem(After);
+        if (presentation === undefined) return {before: Before, after: After, presentation: undefined};
+        const Presentation = probePresentationGroup(log, "presentation", {...presentation, after: () => [Before], before: () => [After]});
         world.createSystem(probe(log, "presented", {group: () => Presentation}));
-        return Presentation;
+        return {before: Before, after: After, presentation: Presentation};
     }
 
     test("the split around the presentation group holds while it is idle, disabled or running", () => {
-        const Presentation = slotWorld({all: [[Lens]]})!;
+        const Presentation = slotWorld({all: [[Lens]]}).presentation!;
         expect(stepLog()).toEqual(["before", "after"]);
         expect(simulationLog()).toEqual(["after", "before"]);
 
@@ -61,18 +70,20 @@ describe("running list: root presentation slot", () => {
         expect(simulationLog()).toEqual(["after", "before"]);
     });
 
-    test("without a presentation group the whole simulation runs in priority order", () => {
+    test("without a presentation group the whole simulation runs in update order", () => {
         slotWorld(undefined);
         expect(stepLog()).toEqual(["before", "after"]);
         expect(simulationLog()).toEqual(["before", "after"]);
     });
 
     test("a presentation group created during a root walk leaves this pass's split alone and joins on the next root update", () => {
-        const Presentation = probePresentationGroup(log, "presentation");
+        const Creator = probe(log, "creator", {run: current => current.ensureSystemExists(presented)});
+        const Middle = probe(log, "middle", {after: () => [Creator]});
+        const Presentation = probePresentationGroup(log, "presentation", {after: () => [Creator], before: () => [Middle]});
         const presented = probe(log, "presented", {group: () => Presentation});
-        world.createSystem(probe(log, "creator", {priority: FIRST, run: current => current.ensureSystemExists(presented)}));
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
-        world.createSystem(probe(log, "after", {priority: AFTER_PRESENTATION_PRIORITY}));
+        world.createSystem(Creator);
+        world.createSystem(Middle);
+        world.createSystem(probe(log, "after", {after: () => [Middle]}));
 
         expect(simulationLog()).toEqual(["creator", "middle", "after"]);
         expect(world.tryGetSystem(Presentation)).toBeDefined();
@@ -81,42 +92,48 @@ describe("running list: root presentation slot", () => {
     });
 
     test("a presentation group created with createSystemNow during a root walk is presented in that step without repeating earlier systems", () => {
-        const Presentation = probePresentationGroup(log, "presentation");
-        const presented = probe(log, "presented", {group: () => Presentation});
-        world.createSystem(probe(log, "creator", {
-            priority: FIRST,
+        const Creator = probe(log, "creator", {
             run: current => {
                 if (current.hasSystem(Presentation)) return;
                 current.createSystemNow(Presentation);
                 current.createSystemNow(presented);
             },
-        }));
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
+        });
+        const Middle = probe(log, "middle", {after: () => [Creator]});
+        const Presentation = probePresentationGroup(log, "presentation", {after: () => [Creator], before: () => [Middle]});
+        const presented = probe(log, "presented", {group: () => Presentation});
+        world.createSystem(Creator);
+        world.createSystem(Middle);
 
         expect(stepLog()).toEqual(["creator", "presentation", "presented", "middle"]);
         expect(stepLog()).toEqual(["creator", "presentation", "presented", "middle"]);
     });
 
     test("a presentation group destroyed during a root walk leaves this pass's split alone and leaves on the next root update", () => {
-        const Presentation = slotWorld({})!;
-        world.createSystem(probe(log, "middle", {priority: BETWEEN_PRESENTATION_AND_AFTER_PRIORITY}));
-        world.createSystem(probe(log, "destroyer", {
-            priority: SECOND,
+        let Presentation: GroupCtor | undefined;
+        const Destroyer = probe(log, "destroyer", {
+            after: () => [slot.before],
+            before: () => [Presentation!],
             run: current => {
-                if (current.hasSystem(Presentation)) current.removeSystem(Presentation);
+                if (current.hasSystem(Presentation!)) current.removeSystem(Presentation!);
             },
-        }));
+        });
+        const Middle = probe(log, "middle", {after: () => [Presentation!, Destroyer], before: () => [slot.after]});
+        const slot = slotWorld({});
+        Presentation = slot.presentation;
+        world.createSystem(Middle);
+        world.createSystem(Destroyer);
 
         expect(simulationLog()).toEqual(["middle", "after", "before", "destroyer"]);
-        expect(world.hasSystem(Presentation)).toBe(false);
+        expect(world.hasSystem(Presentation!)).toBe(false);
         expect(simulationLog()).toEqual(["before", "destroyer", "middle", "after"]);
         expect(stepLog()).toEqual(["before", "destroyer", "middle", "after"]);
     });
 
     test("systems made runnable after the slot during a simulation tick run in it; ones before it run in the same tick after it", () => {
         world.getOrCreateSystem(EntityCommandBufferSystem);
-        slotWorld({});
-        world.createSystem(probe(log, "marked before", {priority: SECOND, all: [[Marker]]}));
+        const slot = slotWorld({});
+        world.createSystem(probe(log, "marked before", {after: () => [slot.before], before: () => [slot.presentation!], all: [[Marker]]}));
         world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
         expect(simulationLog()).toEqual(["after", "before", "marked before"]);
     });

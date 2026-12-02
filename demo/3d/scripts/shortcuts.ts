@@ -1,17 +1,16 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const DEMO_NAME = "The 3D demo";
-const SHORTCUTS_PRIORITY = -10;
 
 export class Demo3dShortcutsSystem extends System {
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return SHORTCUTS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

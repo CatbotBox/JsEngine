@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {errorFrames} from "../../../engine/debugging/errorStack";
-import {Component, FrameLoopSettings, NULL_ENTITY, System, SystemGroup, World} from "../../../engine/core";
+import {BeforeTranslationSystemGroup, Component, FrameLoopSettings, NULL_ENTITY, System, SystemGroup, World} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {intervalPacing} from "../../../engine/platform";
 import {Children} from "../../../engine/translation/children";
@@ -49,7 +49,6 @@ const GREEN_RGB = 0x00FF00;
 const DISABLED = false;
 const THROWING_WORLD_SOURCE = "entityInspection.ts:";
 const PAGE_CLIENT_SOURCE = "editorClient.ts:";
-const BEFORE_TRANSLATION_PRIORITY = -50;
 const MOVER_STEP_X = 10;
 const PLAYED_TICKS = 3;
 const RESTORED_X = 0;
@@ -60,8 +59,8 @@ class UnregisteredTag extends Component {
 class StepMoverSystem extends System {
     private readonly movers = this.createEntityQuery([InterpolatedTransform, LocalPosition]);
 
-    override priority(): number {
-        return BEFORE_TRANSLATION_PRIORITY;
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     public onUpdate(): void {

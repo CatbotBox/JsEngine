@@ -8,11 +8,14 @@ import type {SystemCtor} from "../core/system";
 import {UiImage} from "../ui/uiImage";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
-import {UI_TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpPackedRgb} from "./tweenRgb";
 import {TweenUiImageTint} from "./tweenUiImageTint";
 import type {ReadonlyTweenCurve} from "./tweenCurve";
 import {TweenUiImageTintCurve} from "./tweenUiImageTintCurve";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
@@ -30,8 +33,12 @@ export class TweenUiImageTintSystem extends System {
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
 
-    override priority(): number {
-        return UI_TWEEN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected onCreate(): void {

@@ -1,14 +1,16 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "./components";
-import {PLAYER_SHIPS_PRIORITY, SCENE_SHIP_REMOVAL_PRIORITY} from "./frameOrder";
 import {SwarmConfig} from "../generated/config";
 import type {CoopConfig, ShipSpawnPoint} from "../generated/config";
 import {isNetworked, SWARM_CONFIG_FILE} from "./session";
+import {EnemyLookSystem, ShipEventEffectsSystem} from "./observedEffects";
+import {ShipCommandSystem, ShipLookSystem} from "./ship";
+import {SwarmUiDisplaySystem} from "./uiDisplay";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
@@ -32,8 +34,12 @@ export class PlayerShipSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return PLAYER_SHIPS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmUiDisplaySystem, ShipCommandSystem];
     }
 
     protected onCreate(): void {
@@ -120,8 +126,12 @@ export class PlayerShipSystem extends System {
 export class SceneShipRemovalSystem extends System {
     private _sceneShips = this.createEntityQuery([Ship], [Ghost]);
 
-    override priority(): number {
-        return SCENE_SHIP_REMOVAL_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipLookSystem, EnemyLookSystem, ShipEventEffectsSystem];
     }
 
     protected onCreate(): void {

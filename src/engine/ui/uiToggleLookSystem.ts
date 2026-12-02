@@ -1,10 +1,12 @@
 import {System, Unchanged} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
-import {UI_TOGGLE_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiToggle} from "./uiToggle";
 import {resolvedToggleLook, toggleLeadingColumns} from "./uiToggleIndicator";
 import {toggleThemeOf, UiToggleThemeWatch} from "./uiToggleTheme";
+import {UiButtonSystem} from "./uiButtonSystem";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 
@@ -16,8 +18,8 @@ export class UiToggleLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TOGGLE_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiButtonSystem, UiLayoutSystem];
     }
 
     protected onCreate() {
