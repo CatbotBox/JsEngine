@@ -61,7 +61,7 @@ export async function webGpuUsable(nav: WebGpuNavigator, canvas: OffscreenTransf
 }
 
 export function gpuFallbackWarning(reason: string): string {
-    return `?backend=${GPU_BACKEND} is experimental and unavailable here: ${reason}; using ?backend=${GPU_FALLBACK_BACKEND}`;
+    return `?backend=${GPU_BACKEND} is unavailable here: ${reason}; using ?backend=${GPU_FALLBACK_BACKEND}`;
 }
 
 function scriptOf(scripts: RenderBackendScripts, backend: RenderBackendKind): string {
