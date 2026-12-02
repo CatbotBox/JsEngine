@@ -13,6 +13,12 @@ export interface InspectorServices {
 
     animationClipNames(path: string): Promise<readonly string[] | undefined>;
 
+    isDataAssetType(assetType: string): boolean;
+
+    openDataAsset(path: string): void;
+
+    createDataAsset(assetType: string): Promise<string | undefined>;
+
     foldoutOpen(path: string, openByDefault: boolean): boolean;
 
     trackFoldout(foldout: Entity, path: string): void;
@@ -35,6 +41,9 @@ export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: E
         assetChoices: assetType => workspace.assetChoices(assetType),
         assetFileSuffixes: assetType => workspace.assetTypes.get(assetType)?.fileSuffixes,
         animationClipNames: path => clipNames.names(path),
+        isDataAssetType: assetType => workspace.assetTypes.get(assetType)?.dataAsset === true,
+        openDataAsset: path => workspace.openDataAsset(path),
+        createDataAsset: assetType => workspace.askAndCreateDataAsset(assetType),
         foldoutOpen: (path, openByDefault) => foldouts.openPaths.get(path) ?? openByDefault,
         trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),
         spawnUnder: (parent, name, components) => buffer.createEntity(name, [new Parent(parent), ...components]),

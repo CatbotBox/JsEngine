@@ -44,7 +44,7 @@ function fixture() {
             return Promise.resolve();
         },
     } as unknown as EditorAppSceneViews;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, sceneViews}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, sceneViews}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);

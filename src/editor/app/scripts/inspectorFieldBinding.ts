@@ -59,8 +59,9 @@ export class InspectorFieldBinding {
 
     private async apply(produce: (values: readonly EditorFieldValue[]) => DrawerEdit | undefined): Promise<void> {
         if (this.disposed) return;
-        const edit = produce(this.edits.values);
-        if (edit === undefined) return;
+        let edit = produce(this.edits.values);
+        while (edit?.kind === "later") edit = await edit.edit;
+        if (edit === undefined || this.disposed) return;
         if (edit.kind === "invalid") {
             this.host.reportInvalid(`${this.label}: ${edit.reason}`);
             this.render(this.edits.values);

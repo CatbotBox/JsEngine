@@ -2,7 +2,7 @@ import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
-import {SEPARATE_STEPS, valuesEdit} from "./inspectorDrawer";
+import {laterEdit, SEPARATE_STEPS, valuesEdit} from "./inspectorDrawer";
 import type {DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
 export interface DrawerPart {
@@ -79,6 +79,7 @@ export class CompoundDrawer implements InspectorDrawer {
 
     private wrapped(part: DrawerPart, edit: DrawerEdit | undefined, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
         if (edit === undefined || edit.kind === "invalid") return edit;
+        if (edit.kind === "later") return laterEdit(edit.edit.then(settled => this.wrapped(part, settled, values)));
         this.lastEdited = part.drawer;
         const stored = edit.stored;
         const after = part.wrap(values, edit.after);

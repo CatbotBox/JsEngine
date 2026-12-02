@@ -10,7 +10,8 @@ import type {EditorCommands} from "../../model/editorCommandSet";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {registerEntityCommands} from "../../model/entityCommands";
 import type {EntityCommands} from "../../model/entityCommands";
-import {NO_OTHER_DOCUMENTS, registerFileCommands} from "../../model/fileCommands";
+import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
+import {registerFileCommands} from "../../model/fileCommands";
 import type {FileCommands} from "../../model/fileCommands";
 import {registerHelpCommands} from "../../model/helpCommands";
 import type {HelpCommands} from "../../model/helpCommands";
@@ -39,11 +40,14 @@ const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
 const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
 const HISTORY_PANEL: DockPanelKind = "history";
+const ASSETS_PANEL: DockPanelKind = "assets";
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
 
     projectOrNone(): ProjectOperations | undefined;
+
+    dataAssetsOrNone(): DataAssetsPanel | undefined;
 
     play(): PlayControls;
 
@@ -77,7 +81,11 @@ export class EditorAppCommands implements EditorCommands {
             projectSettings: {run: () => ui.openDialog("projectSettings")},
             build: {run: () => ui.openDialog("build")},
             closeProject: NOT_IN_APP_YET,
-            otherDocuments: NO_OTHER_DOCUMENTS,
+            otherDocuments: {
+                focused: () => ui.panelFocused(ASSETS_PANEL),
+                dirty: () => sources.dataAssetsOrNone()?.dirty === true,
+                save: () => sources.dataAssetsOrNone()?.save() ?? Promise.resolve(),
+            },
             buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);

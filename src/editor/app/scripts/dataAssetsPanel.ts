@@ -1,0 +1,131 @@
+import {System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NOT_IN_TREE, selectListRows, UiEvents, UiList, UiListSelection, UiTreeIndex} from "@jsengine/engine/ui";
+import {DataAssetsPanel} from "../../model/dataAssetsPanel";
+import {DATA_ASSET_DIRTY_MARKER, dataAssetsToolbarOf} from "../../model/dataAssetsPanelView";
+import type {EditorSession} from "../../model/editorSession";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
+import type {DockPanelKind} from "../../project/dockPanelIds";
+import {EditorAppPanel} from "./components";
+import {showDisabled, showText} from "./dialogTree";
+import {showDataAssetDetails} from "./dataAssetDetails";
+import {EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
+import {dataAssetLinesOf, EditorAppDataAssetsPanel, NOT_SHOWN} from "./dataAssetsPanelState";
+import {EditorAppProject} from "./editorAppProject";
+import {EditorAppFieldForms} from "./fieldForms";
+import {widgetOf} from "./inspectorDrawer";
+import {entitiesIncludingDisabled} from "./shownEntities";
+
+const ASSETS_PANEL: DockPanelKind = "assets";
+
+export class EditorAppDataAssetsSystem extends System {
+    private readonly _lists = this.createEntityQuery([EditorAppDataAssetsList, UiList]);
+    private readonly _details = this.createEntityQuery([EditorAppDataAssetsDetails]);
+    private readonly _notes = this.createEntityQuery([EditorAppDataAssetsNote]);
+    private readonly _actions = this.createEntityQuery([EditorAppDataAssetsAction]);
+    private readonly _panels = this.createEntityQuery([EditorAppPanel]);
+    private _followed: EditorWorkspace | undefined;
+    private _boundSession: EditorSession | undefined;
+    private _unsubscribes: (() => void)[] = [];
+    private _visible = false;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireAnyForUpdate(this._lists);
+        const resources = this.world.resources;
+        resources.getOrCreate(EditorAppFieldForms).forms.add(resources.getOrCreate(EditorAppDataAssetsPanel).form);
+    }
+
+    protected override onDestroy(): void {
+        for (const unsubscribe of this._unsubscribes.splice(0)) unsubscribe();
+        const state = this.world.resources.tryGet(EditorAppDataAssetsPanel);
+        if (state !== undefined) this.world.resources.tryGet(EditorAppFieldForms)?.forms.delete(state.form);
+        state?.form.dispose();
+    }
+
+    onUpdate(): void {
+        const resources = this.world.resources;
+        const project = resources.getOrCreate(EditorAppProject);
+        const state = resources.getOrCreate(EditorAppDataAssetsPanel);
+        const workspace = project.workspace;
+        if (workspace !== this._followed) this.follow(project, state, workspace);
+        const panel = project.dataAssets;
+        const list = entitiesIncludingDisabled(this._lists)[0];
+        if (workspace === undefined || panel === undefined || list === undefined) return;
+        if (workspace.session !== this._boundSession) {
+            this._boundSession = workspace.session;
+            panel.rebind();
+        }
+        const tree = resources.tryGet(UiTreeIndex);
+        const visible = tree !== undefined && tree.indexOf(list) !== NOT_IN_TREE;
+        if (visible !== this._visible) panel.setVisible(this._visible = visible);
+        if (!state.form.editing) panel.applyPendingSchemas();
+        this.handle(resources.tryGet(UiEvents), panel, state, list);
+        if (state.changes !== state.shownChanges) this.show(panel, state, list);
+    }
+
+    private follow(project: EditorAppProject, state: EditorAppDataAssetsPanel, workspace: EditorWorkspace | undefined): void {
+        for (const unsubscribe of this._unsubscribes.splice(0)) unsubscribe();
+        project.dataAssets?.dispose();
+        this._followed = workspace;
+        this._boundSession = workspace?.session;
+        this._visible = false;
+        state.shownChanges = NOT_SHOWN;
+        const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {editing: () => state.form.editing});
+        if (workspace === undefined || panel === undefined) return;
+        const changed = (): void => {
+            state.changes++;
+        };
+        this._unsubscribes = [panel.onChange(changed), panel.onDirtyChanged(changed), workspace.on("openDataAsset", () => project.ui.showPanel(ASSETS_PANEL))];
+    }
+
+    private handle(events: UiEvents | undefined, panel: DataAssetsPanel, state: EditorAppDataAssetsPanel, list: Entity): void {
+        if (events === undefined) return;
+        if (events.changed(list)) {
+            const index = widgetOf(this.world, list, UiListSelection)?.selected[0];
+            const line = index === undefined ? undefined : state.lines[index];
+            if (line?.kind === "item" && !line.item.selected) void panel.open(line.item.path);
+            else state.shownChanges = NOT_SHOWN;
+        }
+        for (const action of entitiesIncludingDisabled(this._actions)) {
+            if (!events.clicked(action)) continue;
+            const kind = widgetOf(this.world, action, EditorAppDataAssetsAction)?.action;
+            if (kind === "save") void panel.save();
+            else if (kind === "revert") void panel.revert();
+            else panel.refresh();
+        }
+    }
+
+    private show(panel: DataAssetsPanel, state: EditorAppDataAssetsPanel, list: Entity): void {
+        const details = entitiesIncludingDisabled(this._details)[0];
+        if (details !== undefined && !showDataAssetDetails(this.world, state, panel, details)) return;
+        state.shownChanges = state.changes;
+        state.lines = dataAssetLinesOf(panel);
+        state.linesVersion++;
+        const component = widgetOf(this.world, list, UiList);
+        if (component !== undefined && component.rowCount !== state.lines.length) component.rowCount = state.lines.length;
+        const selected = state.lines.findIndex(line => line.kind === "item" && line.item.selected);
+        selectListRows(this.world, list, selected < 0 ? [] : [selected]);
+        const toolbar = dataAssetsToolbarOf(panel);
+        for (const note of entitiesIncludingDisabled(this._notes)) showText(this.world, note, toolbar.note);
+        for (const action of entitiesIncludingDisabled(this._actions)) {
+            const kind = widgetOf(this.world, action, EditorAppDataAssetsAction)?.action;
+            showDisabled(this.world, action, kind === "save" ? !toolbar.saveEnabled : kind === "revert" ? !toolbar.revertEnabled : false);
+        }
+        const title = DOCK_PANEL_TITLES.assets + (panel.dirty ? DATA_ASSET_DIRTY_MARKER : "");
+        for (const entity of entitiesIncludingDisabled(this._panels)) {
+            const shown = widgetOf(this.world, entity, EditorAppPanel);
+            if (shown !== undefined && shown.panel === ASSETS_PANEL && shown.title !== title) shown.title = title;
+        }
+    }
+}
