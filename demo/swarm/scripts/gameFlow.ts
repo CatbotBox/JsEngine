@@ -5,9 +5,11 @@ import {Ghost, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
+import {BombShockwave, Bullet, Enemy, EnemyShot, ScorePopup, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmSettingsMenu} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
+import {shipLoadoutOf} from "./augments";
+import {KillEffects} from "./feel";
 import {PlayerShipSystem} from "./players";
 import {ShipCommandSystem} from "./ship";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
@@ -26,7 +28,7 @@ function startNewGame(world: World, state: SwarmState): void {
     const config = world.resources.get(SwarmConfig);
     state.phase = SwarmPhase.Playing;
     state.wave = config.waves.firstWave;
-    state.lives = config.ship.startLives;
+    state.lives = shipLoadoutOf(world).maxLives;
     state.bombs = config.bomb.startBombs;
     state.intermissionRemainingMs = config.waves.intermissionMs;
 }
@@ -73,6 +75,9 @@ export class SwarmGameFlowSystem extends System {
     private _bullets = this.createEntityQuery([Bullet]);
     private _sparks = this.createEntityQuery([Spark]);
     private _shockwaves = this.createEntityQuery([BombShockwave]);
+    private _effects = this.createEntityQuery([SwarmEffect]);
+    private _enemyShots = this.createEntityQuery([EnemyShot]);
+    private _popups = this.createEntityQuery([ScorePopup]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
@@ -81,6 +86,7 @@ export class SwarmGameFlowSystem extends System {
     private _gameplaySceneLoading = false;
     private _restartRequested = false;
     private _startInvulnerabilityMs = 0;
+    private _magazineCapacity = 0;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -153,10 +159,12 @@ export class SwarmGameFlowSystem extends System {
     private startNewGame(state: SwarmState): void {
         startNewGame(this.world, state);
         this._startInvulnerabilityMs = this.world.resources.get(SwarmConfig).ship.startInvulnerabilityMs;
+        this._magazineCapacity = shipLoadoutOf(this.world).magazineCapacity;
         this._ships.stream(RESET_ROWS).consume(({ship}) => {
             ship.xUnits = ship.spawnXUnits;
             ship.yUnits = ship.spawnYUnits;
             ship.fireCooldownMs = NO_FIRE_COOLDOWN_MS;
+            ship.magazineShots = this._magazineCapacity;
             ship.invulnerableRemainingMs = this._startInvulnerabilityMs;
         });
     }
@@ -192,5 +200,9 @@ export class SwarmGameFlowSystem extends System {
         buffer.destroyQuery(this._bullets);
         buffer.destroyQuery(this._sparks);
         buffer.destroyQuery(this._shockwaves);
+        buffer.destroyQuery(this._effects);
+        buffer.destroyQuery(this._enemyShots);
+        buffer.destroyQuery(this._popups);
+        this.world.resources.tryGet(KillEffects)?.clearPopups();
     }
 }

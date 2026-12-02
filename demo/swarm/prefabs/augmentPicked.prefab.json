@@ -1,0 +1,44 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "augmentPicked",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/augmentPicked.spriteanim.json"
+          },
+          "clip": "burst",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Lifetime": {
+          "durationMs": 360,
+          "remainingMs": 360
+        },
+        "SwarmEffect": {},
+        "FollowsShip": {
+          "ship": null
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

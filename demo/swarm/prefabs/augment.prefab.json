@@ -1,0 +1,23 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "augment",
+      "enabled": true,
+      "components": {
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "SwarmAugment": {
+          "augment": 0,
+          "picks": 0,
+          "offeredAs": -1
+        }
+      }
+    }
+  ]
+}
