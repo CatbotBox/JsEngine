@@ -28,7 +28,7 @@ function wholeSecondsMsOf(ms: number): number {
 
 function showsState(scoreboard: SwarmScoreboard, state: SwarmState): boolean {
     return scoreboard.phase === state.phase && scoreboard.score === state.score && scoreboard.kills === state.kills
-        && scoreboard.wave === state.wave && scoreboard.lives === state.lives && scoreboard.bombs === state.bombs
+        && scoreboard.wave === state.wave && scoreboard.startWave === state.startWave && scoreboard.lives === state.lives && scoreboard.bombs === state.bombs
         && scoreboard.intermissionRemainingMs === state.intermissionRemainingMs && scoreboard.lastClearEarnedBomb === state.lastClearEarnedBomb
         && scoreboard.combo === state.combo && scoreboard.bestCombo === state.bestCombo && scoreboard.runTimeMs === wholeSecondsMsOf(state.runTimeMs)
         && scoreboard.rerolls === state.rerolls && scoreboard.difficulty === state.difficulty;
@@ -70,6 +70,7 @@ export class ScoreboardSystem extends System {
             scoreboard.score = state.score;
             scoreboard.kills = state.kills;
             scoreboard.wave = state.wave;
+            scoreboard.startWave = state.startWave;
             scoreboard.lives = state.lives;
             scoreboard.bombs = state.bombs;
             scoreboard.intermissionRemainingMs = state.intermissionRemainingMs;
@@ -119,6 +120,7 @@ export class ScoreboardMirrorSystem extends System {
         state.score = scoreboard.score;
         state.kills = scoreboard.kills;
         state.wave = scoreboard.wave;
+        state.startWave = scoreboard.startWave;
         state.lives = scoreboard.lives;
         state.bombs = scoreboard.bombs;
         state.intermissionRemainingMs = scoreboard.intermissionRemainingMs;

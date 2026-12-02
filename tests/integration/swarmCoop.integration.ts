@@ -31,6 +31,10 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {BombShockwave, Boss, BossPhase, Enemy, EnemyShot, ExplosionChain, NETWORK_POSITION_STEP_UNITS, Ship, Spitter, SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../demo/swarm/scripts/components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
+import {unlockEverySwarmOption} from "../support/swarmProgress";
+import {SaveData} from "../../src/engine/saveData";
+import {HIGH_SCORES_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
+import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
 import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
@@ -95,6 +99,8 @@ const NO_REROLLS = 0;
 const NO_REROLLS_TEXT = "no rerolls left";
 const SWARM_TITLE = "S W A R M";
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
+const ONE_ENTRY = 1;
+const NEW_HIGH_SCORE = "NEW HIGH SCORE";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -474,6 +480,15 @@ async function choosePauseActionOn(session: CoopSession, client: CoopClient, act
     return focused;
 }
 
+function checkCoopHighScores(server: CoopServer, client: CoopClient, config: SwarmConfig): void {
+    const difficulty = config.difficulties[server.state.difficulty].name, score = server.state.score;
+    const book = client.world.resources.get(SaveData).load(HIGH_SCORES_DOCUMENT);
+    const coop = highScoreTable(book, HighScoreMode.Coop, difficulty), solo = highScoreTable(book, HighScoreMode.Solo, difficulty);
+    expect(score > 0 && coop.length === ONE_ENTRY && coop[0].score === score && solo.length === 0 && client.screen.text().includes(NEW_HIGH_SCORE),
+        `the player saves the team's ${score} points in its own co-op table, not the solo one, and its game over screen marks them ${NEW_HIGH_SCORE} (${coop.length} co-op, ${solo.length} solo)`);
+    expect(server.world.resources.tryGet(SaveData) === undefined, "the server keeps no save data");
+}
+
 function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
@@ -492,6 +507,7 @@ async function startClient(network: MemoryNetwork, label: string): Promise<CoopC
     const world = new App({platform: projectPlatform()}).createDebugWorld();
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    unlockEverySwarmOption(world);
     return new CoopClient(label, world, client, terminal);
 }
 
@@ -700,6 +716,7 @@ async function main(): Promise<void> {
     expect(over, `losing the team's last life ends the game (${server.state.phase})`);
     const overShown = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && first.screen.text().includes("GAME OVER"));
     expect(overShown, "the remaining player sees the game over screen");
+    checkCoopHighScores(server, first, config);
 
     first.tap(Key.R);
     const restarted = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
