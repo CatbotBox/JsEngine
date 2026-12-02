@@ -1,7 +1,7 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WHITE_RGB} from "@jsengine/engine/rendering";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {FrameRate} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
@@ -22,9 +22,11 @@ import {HighScoreMode} from "./highScores";
 import {gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "./highScoreText";
 import {swarmProgressOf} from "./progress";
 import {titleMenuOf, TitleScores} from "./titleMenu";
+import {SwarmArena} from "./arena";
 import {difficultySelectionLines, selectionPromptLines, shipSelectionLines, titleChoiceOf} from "./titleText";
 
 const UNSHOWN = -1;
+const NO_ROWS = 0;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
 const CHOICE_SEPARATOR = ",";
@@ -362,7 +364,7 @@ export class SwarmHudSystem extends System {
         this.showText(this._bossBar, bossBarText(bar, this._bossHitPoints, this._bossMaxHitPoints, bossStatsOf(swarmConfig.bosses, kind).name));
     }
 
-    private choicesKeyOf(banner: BannerKind, state: SwarmState, options: SwarmRunOptions | undefined): string {
+    private choicesKeyOf(banner: BannerKind, state: SwarmState, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined): string {
         if (banner === "augmentChoice") {
             return [state.augmentChoices.join(CHOICE_SEPARATOR), augmentsOwned(this._ownedPicks), state.rerolls].join(CHOICES_KEY_SEPARATOR);
         }
@@ -370,7 +372,7 @@ export class SwarmHudSystem extends System {
         if (banner === "title") {
             if (options === undefined) return NO_TEXT;
             const menu = titleMenuOf(this.world);
-            return [menu.ship, menu.difficulty, menu.scores, revision].join(CHOICES_KEY_SEPARATOR);
+            return [menu.ship, menu.difficulty, menu.scores, revision, this.titleTableRows(swarmConfig)].join(CHOICES_KEY_SEPARATOR);
         }
         if (banner === "gameOver") return [revision, this.highScoreModeNow()].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;
@@ -380,12 +382,19 @@ export class SwarmHudSystem extends System {
         return isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
     }
 
+    private titleTableRows(swarmConfig: SwarmConfig): number {
+        const scores = swarmConfig.hud.highScores, view = this.world.resources.tryGet(SwarmArena)?.view;
+        const uiRows = view === undefined ? NO_ROWS : view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH / swarmConfig.uiScale;
+        return uiRows >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+    }
+
     private titleScores(swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined): string[] | undefined {
         if (options === undefined) return undefined;
         const menu = titleMenuOf(this.world);
         if (menu.scores === TitleScores.Hidden) return undefined;
         const mode = menu.scores === TitleScores.Coop ? HighScoreMode.Coop : HighScoreMode.Solo;
-        return titleScoreLines(swarmConfig.hud.highScores, swarmProgressOf(this.world).highScores, mode, difficultyAt(swarmConfig, menu.difficulty).name);
+        const book = swarmProgressOf(this.world).highScores, difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
+        return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, this.titleTableRows(swarmConfig));
     }
 
     private gameOverScores(swarmConfig: SwarmConfig, difficulty: string): string[] {
@@ -396,7 +405,7 @@ export class SwarmHudSystem extends System {
 
     private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames, options: SwarmRunOptions | undefined): void {
         const banner = this.bannerOf(state);
-        const choices = this.choicesKeyOf(banner, state, options);
+        const choices = this.choicesKeyOf(banner, state, swarmConfig, options);
         if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && names.ship === this._shownBannerShip
             && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices) return;
         this._shownBanner = banner;

@@ -24,6 +24,7 @@ export function loadSwarmProgress(world: World): void {
     if (config === undefined) return;
     checkUnlockConditions(config);
     const saveData = saveDataOf(world), progress = swarmProgressOf(world);
+    progress.shippedFirstWave = config.waves.firstWave;
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = saveData.load(HIGH_SCORES_DOCUMENT);
     progress.settings = saveData.load(SETTINGS_DOCUMENT);

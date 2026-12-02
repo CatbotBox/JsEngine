@@ -312,7 +312,7 @@
       "controlKeyColumns": "integer",
       "shipLines": "textLines",
       "difficultyLines": "textLines",
-      "lockedLines": "textLines",
+      "lockedFormat": "string",
       "promptLines": "textLines",
       "lockedPromptLines": "textLines",
       "color": "textColor",
@@ -359,9 +359,11 @@
     },
     "HighScoresConfig": {
       "tableSize": "integer",
+      "titleCompactRows": "integer",
+      "titleFullTableScreenRows": "integer",
+      "gameOverRows": "integer",
       "titleLines": "textLines",
       "titleRowFormat": "string",
-      "titleHintLines": "textLines",
       "gameOverLines": "textLines",
       "gameOverRowFormat": "string",
       "emptyLines": "textLines",
@@ -1414,12 +1416,8 @@
             "effect": "pick, reroll or skip an augment"
           },
           {
-            "keys": "TAB  O",
-            "effect": "toggle HUD, settings"
-          },
-          {
-            "keys": "H",
-            "effect": "high scores, solo and co-op"
+            "keys": "TAB  O  H",
+            "effect": "toggle HUD, settings, high scores"
           },
           {
             "keys": "ESC",
@@ -1428,16 +1426,14 @@
         ],
         "controlKeyColumns": 11,
         "shipLines": [
-          "SHIP        < {ship} >   A D",
+          "SHIP        < {ship} >   A D{locked}",
           "{shipDescription}"
         ],
         "difficultyLines": [
-          "DIFFICULTY  < {difficulty} >   W S",
+          "DIFFICULTY  < {difficulty} >   W S{locked}",
           "{difficultyDescription}"
         ],
-        "lockedLines": [
-          "LOCKED - {hint}"
-        ],
+        "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
           "",
           "press ENTER to start"
@@ -1532,15 +1528,13 @@
       },
       "highScores": {
         "tableSize": 10,
+        "titleCompactRows": 5,
+        "titleFullTableScreenRows": 30,
+        "gameOverRows": 5,
         "titleLines": [
-          "HIGH SCORES   {mode}   {difficulty}",
-          ""
+          "HIGH SCORES   {mode}   {difficulty}   H  next table"
         ],
         "titleRowFormat": "{rank}. {score}   W{wave}   {ship}   x{bestCombo}   {date}",
-        "titleHintLines": [
-          "",
-          "H  next table"
-        ],
         "gameOverLines": [
           "",
           "HIGH SCORES   {mode}   {difficulty}"

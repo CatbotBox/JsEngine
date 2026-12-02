@@ -1,10 +1,12 @@
 import type {World} from "@jsengine/engine/core";
-import {formatHudLines} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {SwarmConfig} from "../generated/config";
 import {difficultyAt, shipModelAt} from "./runOptions";
 import {swarmProgressOf} from "./progress";
 import {titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
+
+const NOT_LOCKED = "";
 
 export interface TitleChoice {
     readonly ship: number;
@@ -23,16 +25,20 @@ export function titleChoiceOf(world: World, config: SwarmConfig): TitleChoice {
     };
 }
 
+function lockedText(lockedFormat: string, unlocked: boolean, hint: string): string {
+    return unlocked ? NOT_LOCKED : formatHudText(lockedFormat, {hint});
+}
+
 export function shipSelectionLines(config: SwarmConfig, choice: TitleChoice): string[] {
     const title = config.hud.title, model = shipModelAt(config, choice.ship);
-    const lines = formatHudLines(title.shipLines, {ship: model.name, shipDescription: model.description});
-    return choice.shipUnlocked ? lines : [...lines, ...formatHudLines(title.lockedLines, {hint: model.unlock.hint})];
+    const locked = lockedText(title.lockedFormat, choice.shipUnlocked, model.unlock.hint);
+    return formatHudLines(title.shipLines, {ship: model.name, shipDescription: model.description, locked});
 }
 
 export function difficultySelectionLines(config: SwarmConfig, choice: TitleChoice): string[] {
     const title = config.hud.title, difficulty = difficultyAt(config, choice.difficulty);
-    const lines = formatHudLines(title.difficultyLines, {difficulty: difficulty.name, difficultyDescription: difficulty.description});
-    return choice.difficultyUnlocked ? lines : [...lines, ...formatHudLines(title.lockedLines, {hint: difficulty.unlock.hint})];
+    const locked = lockedText(title.lockedFormat, choice.difficultyUnlocked, difficulty.unlock.hint);
+    return formatHudLines(title.difficultyLines, {difficulty: difficulty.name, difficultyDescription: difficulty.description, locked});
 }
 
 export function selectionPromptLines(config: SwarmConfig, choice: TitleChoice): string[] {
