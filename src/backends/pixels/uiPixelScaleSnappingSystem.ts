@@ -1,12 +1,12 @@
 import {System} from "../../engine/core";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
-import {UiRect} from "../../engine/ui/uiRect";
-import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
-import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
+import {UiRect} from "../../engine/ui/node/uiRect";
+import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
+import type {UiScaleRule} from "../../engine/ui/node/uiScaleSnapping";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
-import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import type {SystemCtor} from "../../engine/core/system";
 
 const MIN_UNIT_WIDTH_PX = 1;

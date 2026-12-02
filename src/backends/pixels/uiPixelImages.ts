@@ -1,7 +1,7 @@
-import type {UiDrawList} from "../../engine/ui/uiDrawList";
-import {UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/uiDrawList";
-import {snappedUiEdge} from "../../engine/ui/uiSnapping";
-import type {SnappedUiRect} from "../../engine/ui/uiSnapping";
+import type {UiDrawList} from "../../engine/ui/node/uiDrawList";
+import {UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/node/uiDrawList";
+import {snappedUiEdge} from "../../engine/ui/node/uiSnapping";
+import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {SpritePixelRasterizer} from "./2d/spritePixelRasterizer";

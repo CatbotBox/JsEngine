@@ -4,9 +4,9 @@ import {isCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import {isPixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
-import type {UiScreenRect} from "../../engine/ui/uiHost";
-import {isUiPointerShape} from "../../engine/ui/uiPointerShape";
-import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
+import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 
 export interface CellSurfaceSize {
     readonly kind: "cells";

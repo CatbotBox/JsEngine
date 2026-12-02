@@ -15,7 +15,7 @@ import type {PixelRenderTarget} from "./pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
 import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
 

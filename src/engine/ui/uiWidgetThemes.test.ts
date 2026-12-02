@@ -16,13 +16,13 @@ import {
     UI_TOGGLE_THEME_SCHEMA_ENTRY,
     UI_TOOLTIP_THEME_SCHEMA_ENTRY,
 } from "./schemas";
-import {builtInUiButtonTheme, UI_BUTTON_THEME_RESOURCE_NAME, UiButtonTheme} from "./uiButtonTheme";
-import {builtInUiDropdownTheme, DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, UI_DROPDOWN_THEME_RESOURCE_NAME, UiDropdownTheme} from "./uiDropdownTheme";
-import {builtInUiListTheme, UI_LIST_THEME_RESOURCE_NAME, UiListTheme} from "./uiListTheme";
-import {builtInUiModalTheme, UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./uiModalTheme";
-import {builtInUiSliderTheme, DEFAULT_SLIDER_TRACK_COLUMNS, UI_SLIDER_THEME_RESOURCE_NAME, UiSliderTheme} from "./uiSliderTheme";
-import {builtInUiToggleTheme, UI_TOGGLE_THEME_RESOURCE_NAME, UiToggleTheme} from "./uiToggleTheme";
-import {builtInUiTooltipTheme, DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, UI_TOOLTIP_THEME_RESOURCE_NAME, UiTooltipTheme} from "./uiTooltipTheme";
+import {builtInUiButtonTheme, UI_BUTTON_THEME_RESOURCE_NAME, UiButtonTheme} from "./controls/uiButtonTheme";
+import {builtInUiDropdownTheme, DEFAULT_DROPDOWN_INDICATOR, DEFAULT_DROPDOWN_VISIBLE_ROWS, UI_DROPDOWN_THEME_RESOURCE_NAME, UiDropdownTheme} from "./dropdown/uiDropdownTheme";
+import {builtInUiListTheme, UI_LIST_THEME_RESOURCE_NAME, UiListTheme} from "./list/uiListTheme";
+import {builtInUiModalTheme, UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./popup/uiModalTheme";
+import {builtInUiSliderTheme, DEFAULT_SLIDER_TRACK_COLUMNS, UI_SLIDER_THEME_RESOURCE_NAME, UiSliderTheme} from "./controls/uiSliderTheme";
+import {builtInUiToggleTheme, UI_TOGGLE_THEME_RESOURCE_NAME, UiToggleTheme} from "./controls/uiToggleTheme";
+import {builtInUiTooltipTheme, DEFAULT_TOOLTIP_DELAY_SECONDS, DEFAULT_TOOLTIP_MAX_WIDTH_UNITS, UI_TOOLTIP_THEME_RESOURCE_NAME, UiTooltipTheme} from "./popup/uiTooltipTheme";
 
 const THEMED_PALETTE = 14;
 const THEMED_RADIUS = 1;
