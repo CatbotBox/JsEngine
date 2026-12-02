@@ -1,6 +1,6 @@
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleLevel} from "../editorProtocol";
-import {allConsoleLevels, consoleRows, countMatchingSearch} from "../model/consoleLog";
+import {allConsoleLevels, consoleRows, consoleTimeText, countMatchingSearch} from "../model/consoleLog";
 import type {ConsoleRow} from "../model/consoleLog";
 import {createButton, createElement} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
@@ -11,8 +11,6 @@ import type {ConsoleAction} from "../project/editorUiHooks";
 export const CONSOLE_BOTTOM_SLACK_PX = 8;
 
 const LEVEL_LABELS: Readonly<Record<EditorConsoleLevel, string>> = {log: "Log", info: "Info", warn: "Warnings", error: "Errors", debug: "Debug"};
-const TIME_DIGITS = 2;
-const MILLISECOND_DIGITS = 3;
 const ACTIVE_CLASS = "active";
 const EXPANDED_CLASS = "expanded";
 const HAS_STACK_CLASS = "has-stack";
@@ -39,12 +37,6 @@ interface RenderedRow {
     readonly stack: HTMLElement;
     shown: ConsoleRow | undefined;
     mappedStack: string | undefined;
-}
-
-function timeText(timeMs: number): string {
-    const time = new Date(timeMs);
-    const pad = (value: number, digits: number = TIME_DIGITS): string => String(value).padStart(digits, "0");
-    return `${pad(time.getHours())}:${pad(time.getMinutes())}:${pad(time.getSeconds())}.${pad(time.getMilliseconds(), MILLISECOND_DIGITS)}`;
 }
 
 function sameRow(a: ConsoleRow | undefined, b: ConsoleRow): boolean {
@@ -179,7 +171,7 @@ export class ConsoleView {
         row.shown = model;
         row.element.className = `console-entry level-${model.level}`;
         row.element.setAttribute(CONSOLE_ENTRY_HOOK, model.level);
-        row.time.textContent = timeText(model.timeMs);
+        row.time.textContent = consoleTimeText(model.timeMs);
         row.text.textContent = model.text;
         row.repeat.textContent = String(model.count);
         row.repeat.hidden = model.count === SINGLE_OCCURRENCE;

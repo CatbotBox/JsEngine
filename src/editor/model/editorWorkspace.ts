@@ -36,7 +36,7 @@ import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
 import type {Vector3} from "./editorCameraMath";
 import type {EditorTool} from "./editorTools";
-import {ConsoleLog} from "./consoleLog";
+import {ConsoleLog, NOTICE_CONSOLE_LEVELS} from "./consoleLog";
 import type {ConsoleAppend} from "./consoleLog";
 import type {EditorPrompts} from "./editorPrompts";
 import type {EditorStorage} from "./editorStorage";
@@ -46,6 +46,7 @@ import type {EntityTemplate} from "./entityTemplates";
 import {entitySummaryLabel} from "./entityTree";
 import {isInlineAssetSummary} from "./fieldValueText";
 import {LatestOnly} from "./latestOnly";
+import {worldStoppedText} from "./playModeRules";
 import {
     extractedImagePath,
     extractedImagePathProblem,
@@ -131,7 +132,6 @@ export const DEFAULT_ENTITY_NAME = "Entity";
 export const ERROR_REPEAT_SUPPRESSION_MS = 5000;
 export const MAX_SELECTION_BOUNDS = 64;
 
-const NOTICE_CONSOLE_LEVELS: Readonly<Record<EditorNoticeLevel, EditorConsoleLevel>> = {info: "info", warn: "warn", error: "error"};
 const LOCAL_POSITION_TYPE_NAME = "LocalPosition";
 const LOCAL_POSITION_KEY = "xyz";
 const RENDER_MESH_TYPE_NAME = "RenderMesh";
@@ -1282,7 +1282,7 @@ export class EditorWorkspace implements UndoContext {
                 return;
             case "worldStopped":
                 this.worldStoppedError = event.error;
-                this.notice("error", `World stopped: ${event.error}`, event.stack);
+                this.notice("error", worldStoppedText(event.error), event.stack);
                 this.emit("state");
                 return;
             case "modeChanged":

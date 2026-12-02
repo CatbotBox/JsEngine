@@ -16,6 +16,20 @@ import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "../model/gameViewOptio
 import type {GameViewOption} from "../model/gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
 import type {ImageFieldTarget} from "../model/imageExtraction";
+import {
+    PAUSE_COMMAND_ID,
+    PAUSE_LABEL,
+    pauseToggleTarget,
+    PLAY_COMMAND_ID,
+    PLAY_LABEL,
+    PLAY_SHORTCUT,
+    playToggleLabel,
+    playToggleProblem,
+    playToggleTarget,
+    STEP_COMMAND_ID,
+    STEP_LABEL,
+    worldStoppedReason,
+} from "../model/playModeRules";
 import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "../model/projectFiles";
 import type {ProjectFileKind} from "../model/projectFiles";
 import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
@@ -296,8 +310,6 @@ const NO_COPIED_VALUES_REASON = "No component values copied";
 const UNDO_LABEL = "Undo";
 const REDO_LABEL = "Redo";
 const HISTORY_PANEL: DockPanelKind = "history";
-const PLAY_LABEL = "Play";
-const STOP_LABEL = "Stop";
 const OPEN_LABEL = "Open";
 const OPEN_RECENT_LABEL = "Open Recent";
 const NOT_A_SCENE_REASON = "Only a scene file opens as a scene";
@@ -321,11 +333,6 @@ function sessionProblem(views: EditorCommandViews | undefined): string | undefin
     return views.workspace.closed ? SESSION_ENDED_REASON : undefined;
 }
 
-function worldStoppedReason(workspace: EditorWorkspace): string | undefined {
-    const error = workspace.worldStoppedError;
-    return error === null ? undefined : `World stopped: ${error}. Load a scene to reset it.`;
-}
-
 function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
     if (mode === "play") workspace.session.audio?.unlock();
     void workspace.setMode(mode);
@@ -342,7 +349,7 @@ function editingProblem(workspace: EditorWorkspace): string | undefined {
 function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
     if (workspace.mode !== "edit") return PREVIEW_WHILE_PLAYING_REASON;
     if (workspace.tweenPreviewing) return undefined;
-    return worldStoppedReason(workspace) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
+    return worldStoppedReason(workspace.worldStoppedError) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
 }
 
 function isActiveEntry(scenes: SceneDocuments, entry: SceneEntry): boolean {
@@ -687,18 +694,18 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const play: PlayCommands = {
-        play: action("play.play", PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, workspace.mode === "edit" ? "play" : "edit"), {
-            labelFor: () => (host.views()?.workspace.mode ?? "edit") === "edit" ? PLAY_LABEL : STOP_LABEL,
-            shortcuts: ["Ctrl+P"],
+        play: action(PLAY_COMMAND_ID, PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, playToggleTarget(workspace.mode)), {
+            labelFor: () => playToggleLabel(host.views()?.workspace.mode ?? "edit"),
+            shortcuts: [PLAY_SHORTCUT],
             checked: () => (host.views()?.workspace.mode ?? "edit") !== "edit",
-            disabledReason: whenOpen(({workspace}) => workspace.mode === "edit" ? worldStoppedReason(workspace) : undefined),
+            disabledReason: whenOpen(({workspace}) => playToggleProblem(workspace.mode, workspace.worldStoppedError)),
         }),
-        pause: action("play.pause", PLAY_CATEGORY, "Pause", ({workspace}) => setModeFromGesture(workspace, workspace.mode === "paused" ? "play" : "paused"), {
+        pause: action(PAUSE_COMMAND_ID, PLAY_CATEGORY, PAUSE_LABEL, ({workspace}) => setModeFromGesture(workspace, pauseToggleTarget(workspace.mode)), {
             checked: () => host.views()?.workspace.mode === "paused",
-            disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
+            disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace.worldStoppedError)),
         }),
-        step: action("play.step", PLAY_CATEGORY, "Step", ({workspace}) => void workspace.step(), {
-            disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace)),
+        step: action(STEP_COMMAND_ID, PLAY_CATEGORY, STEP_LABEL, ({workspace}) => void workspace.step(), {
+            disabledReason: whenOpen(({workspace}) => worldStoppedReason(workspace.worldStoppedError)),
         }),
         previewTweens: action("tween.preview", PLAY_CATEGORY, PREVIEW_TWEENS_LABEL, ({workspace}) => void workspace.toggleTweenPreview(), {
             labelFor: () => host.views()?.workspace.tweenPreviewing === true ? STOP_TWEEN_PREVIEW_LABEL : PREVIEW_TWEENS_LABEL,
