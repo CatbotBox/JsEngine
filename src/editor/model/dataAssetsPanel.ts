@@ -1,0 +1,284 @@
+import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
+import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
+import {dataAssetText, fieldsToSave, isDraftDirty, openDataAssetDraft, savedDraft, withDraftField} from "./dataAssetDrafts";
+import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
+import type {EditorWorkspace} from "./editorWorkspace";
+import {errorText} from "./errorText";
+import {normalizeProjectPath} from "./projectFiles";
+import {authorSchemaEdit} from "./schemaAuthoring";
+import {draftWithSchemaEdit} from "./schemaDocuments";
+import type {SchemaEdit} from "./schemaEdits";
+
+export type DataAssetsChange = "all" | "draft";
+
+export interface DataAssetsPanelHost {
+    editing(): boolean;
+}
+
+const NO_DEFAULTS: SceneJsonObject = {};
+const NO_SUBSCRIPTION = (): void => undefined;
+
+export function unregisteredTypeText(type: string): string {
+    return `${type} is not a resource type registered by this project's code, so this file cannot be edited here.`;
+}
+
+export class DataAssetsPanel {
+    private readonly drafts = new Map<string, DataAssetDraft>();
+    private readonly problems = new Map<string, string>();
+    private readonly changedOnDisk = new Set<string>();
+    private readonly defaultsByType = new Map<string, Promise<SceneJsonObject>>();
+    private readonly changeListeners = new Set<(change: DataAssetsChange) => void>();
+    private readonly dirtyListeners = new Set<() => void>();
+    private readonly unsubscribes: (() => void)[];
+    private listed: readonly DataAssetListing[] = [];
+    private selected: string | undefined;
+    private unsubscribeFiles = NO_SUBSCRIPTION;
+    private visible = false;
+    private stale = true;
+    private scanning = false;
+    private scanAgain = false;
+    private wasDirty = false;
+    private schemasStale = false;
+
+    public constructor(public readonly workspace: EditorWorkspace, private readonly host: DataAssetsPanelHost) {
+        this.unsubscribes = [
+            workspace.on("openDataAsset", () => {
+                const path = workspace.openedDataAsset;
+                if (path !== undefined) void this.open(path);
+            }),
+            workspace.on("schemas", () => this.schemasChanged()),
+        ];
+        this.rebind();
+    }
+
+    public get dirty(): boolean {
+        return [...this.drafts.values()].some(isDraftDirty);
+    }
+
+    public get selectedPath(): string | undefined {
+        return this.selected;
+    }
+
+    public get listings(): readonly DataAssetListing[] {
+        return this.listed;
+    }
+
+    public get listingStale(): boolean {
+        return this.stale;
+    }
+
+    public get openDrafts(): ReadonlyMap<string, DataAssetDraft> {
+        return this.drafts;
+    }
+
+    public problemOf(path: string): string | undefined {
+        return this.problems.get(path);
+    }
+
+    public isChangedOnDisk(path: string): boolean {
+        return this.changedOnDisk.has(path);
+    }
+
+    public onChange(listener: (change: DataAssetsChange) => void): () => void {
+        this.changeListeners.add(listener);
+        return () => this.changeListeners.delete(listener);
+    }
+
+    public onDirtyChanged(listener: () => void): () => void {
+        this.dirtyListeners.add(listener);
+        return () => this.dirtyListeners.delete(listener);
+    }
+
+    public rebind(): void {
+        this.unsubscribeFiles();
+        this.unsubscribeFiles = this.workspace.session.files.onChange(change => this.filesChanged(change.paths));
+        this.markListingStale();
+    }
+
+    public setVisible(visible: boolean): void {
+        this.visible = visible;
+        if (visible && this.stale) void this.scan();
+    }
+
+    public async open(path: string): Promise<void> {
+        const normalized = normalizeProjectPath(path);
+        this.selected = normalized;
+        if (!this.listed.some(listing => listing.path === normalized)) this.markListingStale();
+        this.changed();
+        if (!this.drafts.has(normalized)) await this.loadDraft(normalized);
+        this.changed();
+    }
+
+    public async save(): Promise<void> {
+        const path = this.selected;
+        const draft = path === undefined ? undefined : this.drafts.get(path);
+        if (path === undefined || draft === undefined) return;
+        const workspace = this.workspace;
+        const description = workspace.resourceSchemas.get(draft.type);
+        if (description === undefined) {
+            workspace.notice("warn", unregisteredTypeText(draft.type));
+            return;
+        }
+        try {
+            const fields = fieldsToSave(draft, description, await this.defaultsOf(draft.type));
+            await workspace.session.files.write(path, dataAssetText(draft, fields));
+            this.drafts.set(path, savedDraft(this.drafts.get(path) ?? draft, fields));
+            this.changedOnDisk.delete(path);
+            workspace.notice("info", `Saved the data asset ${path}`);
+        } catch (error) {
+            workspace.reportError(error);
+        }
+        this.changed();
+    }
+
+    public async revert(): Promise<void> {
+        const path = this.selected;
+        if (path !== undefined) await this.reloadDraft(path);
+    }
+
+    public refresh(): void {
+        this.markListingStale();
+    }
+
+    public editField(path: string, key: string, value: SceneJsonValue): boolean {
+        const current = this.drafts.get(path);
+        if (current === undefined) return false;
+        this.drafts.set(path, withDraftField(current, key, value));
+        this.changed("draft");
+        return true;
+    }
+
+    public async editSchema(label: string, edit: SchemaEdit): Promise<void> {
+        const path = this.selected;
+        if (path === undefined) return;
+        const saved = await authorSchemaEdit(this.workspace, path, label, edit);
+        const draft = this.drafts.get(path);
+        if (saved === undefined || draft === undefined) return;
+        this.drafts.set(path, draftWithSchemaEdit(draft, edit, saved));
+        this.changedOnDisk.delete(path);
+        this.changed();
+    }
+
+    public applyPendingSchemas(): void {
+        if (this.schemasStale) this.reloadForSchemas();
+    }
+
+    public dispose(): void {
+        this.unsubscribeFiles();
+        this.unsubscribeFiles = NO_SUBSCRIPTION;
+        for (const unsubscribe of this.unsubscribes.splice(0)) unsubscribe();
+        this.changeListeners.clear();
+        this.dirtyListeners.clear();
+    }
+
+    private changed(change: DataAssetsChange = "all"): void {
+        if (change === "all" && this.schemasStale && !this.host.editing()) {
+            this.reloadForSchemas();
+            return;
+        }
+        for (const listener of [...this.changeListeners]) listener(change);
+        const dirty = this.dirty;
+        if (dirty === this.wasDirty) return;
+        this.wasDirty = dirty;
+        for (const listener of [...this.dirtyListeners]) listener();
+    }
+
+    private async reloadDraft(path: string): Promise<void> {
+        this.drafts.delete(path);
+        this.changedOnDisk.delete(path);
+        if (this.selected === path) await this.loadDraft(path);
+        this.changed();
+    }
+
+    private markListingStale(): void {
+        this.stale = true;
+        if (this.visible) void this.scan();
+    }
+
+    private filesChanged(paths: readonly string[]): void {
+        this.markListingStale();
+        for (const path of new Set(paths.map(normalizeProjectPath))) {
+            const draft = this.drafts.get(path);
+            if (draft === undefined && !this.problems.has(path)) continue;
+            this.problems.delete(path);
+            if (draft !== undefined && isDraftDirty(draft)) void this.noteChangedOnDisk(path, draft);
+            else void this.reloadDraft(path);
+        }
+    }
+
+    private async noteChangedOnDisk(path: string, draft: DataAssetDraft): Promise<void> {
+        const text = await this.workspace.session.files.readText(path).catch(() => undefined);
+        if (text === dataAssetText(draft, draft.savedFields)) return;
+        this.changedOnDisk.add(path);
+        this.changed();
+    }
+
+    private schemasChanged(): void {
+        if (this.host.editing()) this.schemasStale = true;
+        else this.reloadForSchemas();
+    }
+
+    private reloadForSchemas(): void {
+        this.schemasStale = false;
+        this.defaultsByType.clear();
+        for (const [path, draft] of [...this.drafts]) {
+            if (!isDraftDirty(draft)) this.drafts.delete(path);
+        }
+        const selected = this.selected;
+        if (selected !== undefined && !this.drafts.has(selected)) void this.loadDraft(selected).then(() => this.changed());
+        this.changed();
+    }
+
+    private defaultsOf(type: string): Promise<SceneJsonObject> {
+        let defaults = this.defaultsByType.get(type);
+        if (defaults === undefined) {
+            defaults = this.workspace.request({op: "defaultResourceFields", typeName: type}).then(result => result.fields, () => NO_DEFAULTS);
+            this.defaultsByType.set(type, defaults);
+        }
+        return defaults;
+    }
+
+    private async loadDraft(path: string): Promise<void> {
+        try {
+            const text = await this.workspace.session.files.readText(path);
+            const type = dataAssetTypeOf(text);
+            const description = type === undefined ? undefined : this.workspace.resourceSchemas.get(type);
+            const defaults = description === undefined ? NO_DEFAULTS : await this.defaultsOf(description.typeName);
+            this.drafts.set(path, openDataAssetDraft(path, text, description, defaults));
+            this.problems.delete(path);
+        } catch (error) {
+            this.drafts.delete(path);
+            this.problems.set(path, errorText(error));
+        }
+    }
+
+    private async scan(): Promise<void> {
+        if (this.scanning) {
+            this.scanAgain = true;
+            return;
+        }
+        this.scanning = true;
+        this.stale = false;
+        try {
+            const files = this.workspace.session.files;
+            const paths = filesWithSuffixes(await files.list(), [DATA_ASSET_FILE_SUFFIX]);
+            this.listed = await Promise.all(paths.map(async path => {
+                try {
+                    return {path, type: dataAssetTypeOf(await files.readText(path))};
+                } catch {
+                    return {path, type: undefined};
+                }
+            }));
+            this.changed();
+        } catch (error) {
+            this.workspace.reportError(error);
+        } finally {
+            this.scanning = false;
+            if (this.scanAgain) {
+                this.scanAgain = false;
+                void this.scan();
+            }
+        }
+    }
+}
