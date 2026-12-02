@@ -355,7 +355,7 @@ describe("the gpu backend's plumbing", () => {
     test("a gpu display transfers its canvas in init, receives screen units, and is shown as gpu in mismatch errors", () => {
         const display = new FakeGpuDisplay();
         const worker = new FakeWorldWorker();
-        connectWorldWorker(display, worker, {name: "the 3D demo (experimental WebGPU)", requestedRasterWorkers: 2, query: NO_QUERY});
+        connectWorldWorker(display, worker, {name: "the 3D demo (WebGPU)", requestedRasterWorkers: 2, query: NO_QUERY});
         expect(display.transfers).toBe(1);
         expect(worker.posted[0]).toEqual({type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: 2, query: NO_QUERY, canvas: display.canvas});
         expect(worker.transfers[0]).toEqual([display.canvas]);
@@ -365,7 +365,7 @@ describe("the gpu backend's plumbing", () => {
         worker.emit({type: "screenUnit", pixelsPerScreenUnitX: PIXELS_PER_SCREEN_UNIT_X, pixelsPerScreenUnitY: PIXELS_PER_SCREEN_UNIT_Y});
         expect(display.screenUnits).toEqual([[PIXELS_PER_SCREEN_UNIT_X, PIXELS_PER_SCREEN_UNIT_Y]]);
         worker.emit({type: "pixelFrame", frame: pixelFrame(2, 1)});
-        expect(display.shown[display.shown.length - 1]).toBe(`error: ${surfaceMismatchMessage("the 3D demo (experimental WebGPU)", "pixels", "gpu")}`);
+        expect(display.shown[display.shown.length - 1]).toBe(`error: ${surfaceMismatchMessage("the 3D demo (WebGPU)", "pixels", "gpu")}`);
         expect(worker.terminated).toBe(true);
     });
 

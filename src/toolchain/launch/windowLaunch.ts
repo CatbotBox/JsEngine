@@ -1,4 +1,6 @@
 import {buildWebSite} from "../build/webBuild";
+import {usageError} from "../cliArguments";
+import type {OptionSpec, ParsedOptions} from "../cliArguments";
 import {bundleMainProcess, electronEnvironment} from "../build/windowBuild";
 import {requireTargetFeatures} from "../build/featureReport";
 import type {TargetFeatureReport} from "../build/featureReport";
@@ -13,6 +15,7 @@ export interface WindowLaunchOptions {
     readonly screenshot?: string;
     readonly project?: string;
     readonly flows?: string;
+    readonly devicePixelRatio?: string;
 }
 
 export interface WindowSiteBuild {
@@ -21,6 +24,16 @@ export interface WindowSiteBuild {
 }
 
 const SMOKE_FLAG = "--smoke";
+const DEVICE_PIXEL_RATIO = "device-pixel-ratio";
+
+export const DEVICE_PIXEL_RATIO_OPTION: OptionSpec = {kind: "value"};
+
+export function devicePixelRatioOf(options: ParsedOptions): string | undefined {
+    const text = options.value(DEVICE_PIXEL_RATIO);
+    if (text === undefined) return undefined;
+    if (!(Number(text) > 0)) throw usageError(`--${DEVICE_PIXEL_RATIO} must be a number above 0; got "${text}"`);
+    return text;
+}
 const WINDOW_TARGET: HostTarget = "window";
 
 export async function buildWindowSite(project?: string): Promise<WindowSiteBuild> {
@@ -42,6 +55,7 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.smoke ? [SMOKE_FLAG] : []),
         ...(options.screenshot === undefined ? [] : [`--screenshot=${options.screenshot}`]),
         ...(options.flows === undefined ? [] : [`--flows=${options.flows}`]),
+        ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
     ];
     const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${options.page}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, ...forwardedFlags], {
         stdio: ["inherit", "inherit", "inherit"],

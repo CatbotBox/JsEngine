@@ -16,15 +16,43 @@
       "invulnerabilityMs": "number",
       "blinkIntervalMs": "number"
     },
+    "MagazineConfig": {
+      "capacity": "integer",
+      "refillShotsPerSecond": "number",
+      "loadedFireRateMultiplier": "number",
+      "emptyFireRateMultiplier": "number"
+    },
     "WeaponConfig": {
       "bullet": "asset<prefab>?",
+      "heavyBullet": "asset<prefab>?",
+      "heavyBulletExtraDamage": "integer",
+      "needleBullet": "asset<prefab>?",
+      "needleDamageLossPerHit": "integer",
+      "minBulletDamage": "integer",
       "fireRateShotsPerSecond": "number",
-      "bulletSpeedUnitsPerSecond": "number"
+      "bulletSpeedUnitsPerSecond": "number",
+      "bulletsPerShot": "integer",
+      "fanSpacingDegrees": "number",
+      "aimJitterDegrees": "number",
+      "rearShots": "integer",
+      "ricochetBounces": "integer",
+      "homingTurnDegreesPerSecond": "number",
+      "homingSearchRadiusUnits": "number",
+      "explosionRadiusUnits": "number",
+      "explosionDamage": "integer",
+      "needleStacks": "integer",
+      "magazine": "MagazineConfig"
+    },
+    "ShockwaveVariant": {
+      "radiusUnits": "number",
+      "prefab": "asset<prefab>?"
     },
     "BombConfig": {
       "startBombs": "integer",
       "radiusUnits": "number",
-      "shockwave": "asset<prefab>?",
+      "shockwaves": [
+        "ShockwaveVariant"
+      ],
       "earnedEveryWaves": "integer",
       "maxBombs": "integer"
     },
@@ -37,16 +65,100 @@
       "tints": [
         "rgb"
       ],
-      "lifeLostCount": "integer",
-      "lifeLostReachUnits": "number",
       "shipDestroyedCount": "integer",
       "shipDestroyedReachUnits": "number"
     },
     "ExplosionConfig": {
       "prefab": "asset<prefab>?"
     },
+    "EffectsConfig": {
+      "shipHit": "asset<prefab>?",
+      "augmentPicked": "asset<prefab>?",
+      "magazineFull": "asset<prefab>?",
+      "rearMuzzle": "asset<prefab>?",
+      "rearMuzzleOffsetUnits": "number"
+    },
+    "AugmentConfig": {
+      "name": "string",
+      "tag": "string",
+      "upside": "string",
+      "downside": "string",
+      "fireRateMultiplier": "number",
+      "bulletsPerShotAdded": "integer",
+      "fanSpacingMultiplier": "number",
+      "bulletDamageAdded": "integer",
+      "bulletSpeedMultiplier": "number",
+      "bulletLifetimeMultiplier": "number",
+      "aimJitterDegreesAdded": "number",
+      "rearShotsAdded": "integer",
+      "magazineCapacityAdded": "integer",
+      "ricochetBouncesAdded": "integer",
+      "homingTurnDegreesPerSecondAdded": "number",
+      "explosionRadiusAdded": "number",
+      "needleStacksAdded": "integer",
+      "moveSpeedMultiplier": "number",
+      "enemySpeedMultiplier": "number",
+      "bombRadiusMultiplier": "number",
+      "maxBombsAdded": "integer",
+      "bombEarnedEveryWavesAdded": "integer",
+      "maxLivesAdded": "integer",
+      "livesAdded": "integer"
+    },
+    "AugmentsConfig": {
+      "everyWaves": "integer",
+      "choices": "integer",
+      "list": [
+        "AugmentConfig"
+      ]
+    },
+    "ComboConfig": {
+      "windowMs": "number",
+      "tierKills": [
+        "integer"
+      ],
+      "maxMultiplier": "integer"
+    },
+    "HitStopConfig": {
+      "timeScale": "number",
+      "lifeLostMs": "number",
+      "bigKillMs": "number",
+      "bombMs": "number",
+      "bossMinRadiusUnits": "number"
+    },
+    "ShakeKick": {
+      "amplitudeUnits": "number",
+      "durationMs": "number"
+    },
+    "ShakeConfig": {
+      "lifeLost": "ShakeKick",
+      "bomb": "ShakeKick",
+      "gameOver": "ShakeKick"
+    },
+    "PopupConfig": {
+      "prefab": "asset<prefab>?",
+      "maxLive": "integer",
+      "minKillPoints": "integer",
+      "comboOffsetYUnits": "number",
+      "bombOffsetYUnits": "number",
+      "killFormat": "string",
+      "bombFormat": "string",
+      "comboFormat": "string",
+      "killColor": "textColor",
+      "bombColor": "textColor",
+      "comboColor": "textColor"
+    },
+    "FeelConfig": {
+      "combo": "ComboConfig",
+      "hitFlashMs": "number",
+      "hitStop": "HitStopConfig",
+      "shake": "ShakeConfig",
+      "popups": "PopupConfig"
+    },
     "EnemySpawn": {
       "prefab": "asset<prefab>?",
+      "name": "string",
+      "incoming": "string",
+      "firstWave": "integer",
       "spawnShare": "WaveCurve"
     },
     "WaveConfig": {
@@ -63,6 +175,86 @@
       "enemies": [
         "EnemySpawn"
       ]
+    },
+    "BossKind": "enum<HiveQueen=hiveQueen|Juggernaut=juggernaut|TwinLancers=twinLancers>",
+    "BossStats": {
+      "name": "string",
+      "warning": "string",
+      "prefab": "asset<prefab>?",
+      "hitPoints": "integer",
+      "extraHitPointsPerAppearance": "integer",
+      "points": "integer",
+      "armour": "integer",
+      "speedUnitsPerSecond": "number",
+      "phaseTwoHitPointFraction": "number",
+      "tint": "rgb",
+      "phaseTwoTint": "rgb"
+    },
+    "HiveQueenConfig": {
+      "stats": "BossStats",
+      "holdDistanceUnits": "number",
+      "brood": "asset<prefab>?",
+      "broodCount": "integer",
+      "broodIntervalMs": "number",
+      "phaseTwoBroodIntervalMs": "number",
+      "broodScatterSpeedUnitsPerSecond": "number",
+      "broodScatterMs": "number",
+      "shot": "asset<prefab>?",
+      "ringIntervalMs": "number",
+      "ringShots": "integer",
+      "ringGapShots": "integer",
+      "ringGapTurnDegrees": "number",
+      "ringShotSpeedUnitsPerSecond": "number"
+    },
+    "JuggernautConfig": {
+      "stats": "BossStats",
+      "advanceMs": "number",
+      "telegraphMs": "number",
+      "phaseTwoTelegraphMs": "number",
+      "chargeMs": "number",
+      "chargeSpeedUnitsPerSecond": "number",
+      "phaseTwoChargeSpeedUnitsPerSecond": "number",
+      "weakPointMs": "number",
+      "weakPointDamageMultiplier": "integer",
+      "telegraphTint": "rgb",
+      "weakPointTint": "rgb",
+      "flashIntervalMs": "number"
+    },
+    "TwinLancersConfig": {
+      "stats": "BossStats",
+      "orbitRadiusUnits": "number",
+      "orbitDegreesPerSecond": "number",
+      "phaseTwoOrbitDegreesPerSecond": "number",
+      "enragedOrbitDegreesPerSecond": "number",
+      "shot": "asset<prefab>?",
+      "shotSpeedUnitsPerSecond": "number",
+      "volleyIntervalMs": "number",
+      "phaseTwoVolleyIntervalMs": "number",
+      "enragedVolleyIntervalMs": "number",
+      "volleyShots": "integer",
+      "enragedVolleyShots": "integer",
+      "volleySpacingDegrees": "number",
+      "enragedTint": "rgb"
+    },
+    "BossDefeatConfig": {
+      "explosions": "integer",
+      "durationMs": "number",
+      "shake": "ShakeKick",
+      "hitStopMs": "number"
+    },
+    "BossesConfig": {
+      "everyWaves": "integer",
+      "order": [
+        "BossKind"
+      ],
+      "bombDamage": "integer",
+      "bonusAugmentPicks": "integer",
+      "escortsPerSecond": "WaveCurve",
+      "maxEnemiesAlive": "integer",
+      "defeat": "BossDefeatConfig",
+      "hiveQueen": "HiveQueenConfig",
+      "juggernaut": "JuggernautConfig",
+      "twinLancers": "TwinLancersConfig"
     },
     "ArenaConfig": {
       "fallbackScreenColumns": "number",
@@ -84,18 +276,53 @@
     "WaveBanner": {
       "lines": "textLines",
       "bombEarnedLines": "textLines",
+      "newEnemyLines": "textLines",
+      "bossLines": "textLines",
+      "color": "textColor"
+    },
+    "BossBar": {
+      "format": "string",
+      "cells": "integer",
+      "filled": "string",
+      "empty": "string",
+      "color": "textColor",
+      "phaseTwoColor": "textColor"
+    },
+    "AugmentChoiceBanner": {
+      "lines": "textLines",
+      "choiceLines": "textLines",
+      "promptLines": "textLines",
       "color": "textColor"
     },
     "GameOverBanner": {
       "lines": "textLines",
+      "augmentLines": "textLines",
+      "noAugmentLines": "textLines",
+      "augmentFormat": "string",
+      "augmentSeparator": "string",
+      "augmentsPerLine": "integer",
+      "promptLines": "textLines",
+      "color": "textColor"
+    },
+    "LastLifeWarning": {
+      "format": "string",
+      "blinkIntervalMs": "number",
       "color": "textColor"
     },
     "SwarmHudConfig": {
       "statusFormat": "string",
+      "statusColor": "textColor",
+      "comboFormat": "string",
+      "magazineFormat": "string",
+      "lastLife": "LastLifeWarning",
+      "augmentTagFormat": "string",
+      "augmentTagSeparator": "string",
       "statsFormat": "string",
       "statsRefreshMs": "number",
+      "bossBar": "BossBar",
       "title": "TitleBanner",
       "wave": "WaveBanner",
+      "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner"
     },
     "SettingsMenuConfig": {
@@ -107,7 +334,11 @@
       "hit": "asset<audioClip>?",
       "bomb": "asset<audioClip>?",
       "waveStart": "asset<audioClip>?",
-      "gameOver": "asset<audioClip>?"
+      "gameOver": "asset<audioClip>?",
+      "enemyShot": "asset<audioClip>?",
+      "burst": "asset<audioClip>?",
+      "bossWarning": "asset<audioClip>?",
+      "bossDefeated": "asset<audioClip>?"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -121,6 +352,7 @@
     "CoopConfig": {
       "ship": "asset<prefab>?",
       "scoreboard": "asset<prefab>?",
+      "augment": "asset<prefab>?",
       "spawnPoints": [
         "ShipSpawnPoint"
       ],
@@ -140,12 +372,17 @@
     "bomb": "BombConfig",
     "sparks": "SparkConfig",
     "explosion": "ExplosionConfig",
+    "effects": "EffectsConfig",
+    "augments": "AugmentsConfig",
+    "feel": "FeelConfig",
     "waves": "WaveConfig",
+    "bosses": "BossesConfig",
     "hud": "SwarmHudConfig",
     "menu": "SettingsMenuConfig",
     "sounds": "SoundConfig",
     "bombRumble": "RumbleConfig",
     "shipHitRumble": "RumbleConfig",
+    "bossDefeatedRumble": "RumbleConfig",
     "coop": "CoopConfig"
   },
   "fields": {
@@ -169,15 +406,63 @@
       "bullet": {
         "path": "prefabs/bullet.prefab.json"
       },
+      "heavyBullet": {
+        "path": "prefabs/heavyBullet.prefab.json"
+      },
+      "heavyBulletExtraDamage": 3,
+      "needleBullet": {
+        "path": "prefabs/needleBullet.prefab.json"
+      },
+      "needleDamageLossPerHit": 1,
+      "minBulletDamage": 1,
       "fireRateShotsPerSecond": 12,
-      "bulletSpeedUnitsPerSecond": 90
+      "bulletSpeedUnitsPerSecond": 90,
+      "bulletsPerShot": 1,
+      "fanSpacingDegrees": 9,
+      "aimJitterDegrees": 0,
+      "rearShots": 0,
+      "ricochetBounces": 0,
+      "homingTurnDegreesPerSecond": 0,
+      "homingSearchRadiusUnits": 16,
+      "explosionRadiusUnits": 0,
+      "explosionDamage": 2,
+      "needleStacks": 0,
+      "magazine": {
+        "capacity": 0,
+        "refillShotsPerSecond": 12,
+        "loadedFireRateMultiplier": 2,
+        "emptyFireRateMultiplier": 0.5
+      }
     },
     "bomb": {
       "startBombs": 2,
       "radiusUnits": 18,
-      "shockwave": {
-        "path": "prefabs/shockwave.prefab.json"
-      },
+      "shockwaves": [
+        {
+          "radiusUnits": 18,
+          "prefab": {
+            "path": "prefabs/shockwave.prefab.json"
+          }
+        },
+        {
+          "radiusUnits": 25,
+          "prefab": {
+            "path": "prefabs/shockwave25.prefab.json"
+          }
+        },
+        {
+          "radiusUnits": 35,
+          "prefab": {
+            "path": "prefabs/shockwave35.prefab.json"
+          }
+        },
+        {
+          "radiusUnits": 49,
+          "prefab": {
+            "path": "prefabs/shockwave49.prefab.json"
+          }
+        }
+      ],
       "earnedEveryWaves": 2,
       "maxBombs": 3
     },
@@ -196,14 +481,452 @@
         "#ff8020",
         "#ff4040"
       ],
-      "lifeLostCount": 60,
-      "lifeLostReachUnits": 8,
       "shipDestroyedCount": 160,
       "shipDestroyedReachUnits": 14
     },
     "explosion": {
       "prefab": {
         "path": "prefabs/explosion.prefab.json"
+      }
+    },
+    "effects": {
+      "shipHit": {
+        "path": "prefabs/shipHit.prefab.json"
+      },
+      "augmentPicked": {
+        "path": "prefabs/augmentPicked.prefab.json"
+      },
+      "magazineFull": {
+        "path": "prefabs/magazineFull.prefab.json"
+      },
+      "rearMuzzle": {
+        "path": "prefabs/rearMuzzle.prefab.json"
+      },
+      "rearMuzzleOffsetUnits": 3.5
+    },
+    "augments": {
+      "everyWaves": 3,
+      "choices": 3,
+      "list": [
+        {
+          "name": "SCATTERSHOT",
+          "tag": "SCATTER",
+          "upside": "+2 bullets per shot in a fan",
+          "downside": "fire rate x0.75",
+          "fireRateMultiplier": 0.75,
+          "bulletsPerShotAdded": 2,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "MAGAZINE",
+          "tag": "MAG",
+          "upside": "stores 12 shots that fire at double rate, refills while not firing",
+          "downside": "fire rate x0.5 once it runs dry",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 12,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "HEAVY ROUNDS",
+          "tag": "HEAVY",
+          "upside": "+3 bullet damage, bullets punch through",
+          "downside": "bullet speed x0.75",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 3,
+          "bulletSpeedMultiplier": 0.75,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "OVERCLOCK",
+          "tag": "OVERCLOCK",
+          "upside": "fire rate x1.6",
+          "downside": "+8 degrees of aim wobble",
+          "fireRateMultiplier": 1.6,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 8,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "GLASS CANNON",
+          "tag": "GLASS",
+          "upside": "+2 bullet damage and fire rate x1.25",
+          "downside": "-1 life and -1 max life",
+          "fireRateMultiplier": 1.25,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 2,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": -1,
+          "livesAdded": -1
+        },
+        {
+          "name": "REAR GUN",
+          "tag": "REAR",
+          "upside": "every shot also fires straight back",
+          "downside": "fire rate x0.85",
+          "fireRateMultiplier": 0.85,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 1,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "LONG BARREL",
+          "tag": "BARREL",
+          "upside": "bullet speed x1.3, range x1.4, tighter fan",
+          "downside": "move speed x0.9",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 0.6,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1.3,
+          "bulletLifetimeMultiplier": 1.4,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 0.9,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "AFTERBURNER",
+          "tag": "BURNER",
+          "upside": "move speed x1.3",
+          "downside": "enemy speed x1.1",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1.3,
+          "enemySpeedMultiplier": 1.1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "BIG BANG",
+          "tag": "BANG",
+          "upside": "bomb radius x1.4",
+          "downside": "a bomb takes 1 more wave to earn",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1.4,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 1,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "REINFORCED HULL",
+          "tag": "HULL",
+          "upside": "+1 life and +1 max life",
+          "downside": "move speed x0.85",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 0.85,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 1,
+          "livesAdded": 1
+        },
+        {
+          "name": "RICOCHET",
+          "tag": "RICOCHET",
+          "upside": "bullets bounce off the arena edges (+1 bounce)",
+          "downside": "-1 bullet damage (never below 1)",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": -1,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 1,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "HOMING",
+          "tag": "HOMING",
+          "upside": "bullets steer toward the nearest enemy (+180 deg/s turn)",
+          "downside": "bullet speed x0.8",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 0.8,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 180,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "EXPLOSIVE ROUNDS",
+          "tag": "BOOM",
+          "upside": "a bullet's last hit bursts for 2 damage around it (+3 radius)",
+          "downside": "fire rate x0.7",
+          "fireRateMultiplier": 0.7,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 3,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "PIERCING NEEDLES",
+          "tag": "NEEDLE",
+          "upside": "bullets pass through enemies, losing 1 damage each; range x1.15",
+          "downside": "-1 bullet damage (never below 1)",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": -1,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1.15,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 1,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        }
+      ]
+    },
+    "feel": {
+      "combo": {
+        "windowMs": 1500,
+        "tierKills": [
+          10,
+          25,
+          50,
+          100
+        ],
+        "maxMultiplier": 5
+      },
+      "hitFlashMs": 60,
+      "hitStop": {
+        "timeScale": 0.15,
+        "lifeLostMs": 120,
+        "bigKillMs": 40,
+        "bombMs": 80,
+        "bossMinRadiusUnits": 3
+      },
+      "shake": {
+        "lifeLost": {
+          "amplitudeUnits": 1.5,
+          "durationMs": 300
+        },
+        "bomb": {
+          "amplitudeUnits": 2,
+          "durationMs": 350
+        },
+        "gameOver": {
+          "amplitudeUnits": 3,
+          "durationMs": 600
+        }
+      },
+      "popups": {
+        "prefab": {
+          "path": "prefabs/scorePopup.prefab.json"
+        },
+        "maxLive": 6,
+        "minKillPoints": 40,
+        "comboOffsetYUnits": -6,
+        "bombOffsetYUnits": 6,
+        "killFormat": "+{points}",
+        "bombFormat": "BOMB +{points}",
+        "comboFormat": "x{multiplier} COMBO",
+        "killColor": {
+          "palette": 11
+        },
+        "bombColor": {
+          "palette": 14
+        },
+        "comboColor": {
+          "palette": 13
+        }
       }
     },
     "waves": {
@@ -237,17 +960,93 @@
           "prefab": {
             "path": "prefabs/brute.prefab.json"
           },
+          "name": "BRUTE",
+          "incoming": "slow, tough and worth 50",
+          "firstWave": 1,
           "spawnShare": {
             "base": 0,
             "perWave": 0.04,
             "perWaveSquared": 0,
-            "max": 0.3
+            "max": 0.2
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/dasher.prefab.json"
+          },
+          "name": "DASHER",
+          "incoming": "flashes, then lunges at you",
+          "firstWave": 2,
+          "spawnShare": {
+            "base": 0.05,
+            "perWave": 0.015,
+            "perWaveSquared": 0,
+            "max": 0.1
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/weaver.prefab.json"
+          },
+          "name": "WEAVER",
+          "incoming": "snakes side to side as it closes in",
+          "firstWave": 3,
+          "spawnShare": {
+            "base": 0.06,
+            "perWave": 0.015,
+            "perWaveSquared": 0,
+            "max": 0.12
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/splitter.prefab.json"
+          },
+          "name": "SPLITTER",
+          "incoming": "bursts into swarmers when it dies",
+          "firstWave": 4,
+          "spawnShare": {
+            "base": 0.04,
+            "perWave": 0.01,
+            "perWaveSquared": 0,
+            "max": 0.08
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/spitter.prefab.json"
+          },
+          "name": "SPITTER",
+          "incoming": "keeps its distance and shoots",
+          "firstWave": 5,
+          "spawnShare": {
+            "base": 0.03,
+            "perWave": 0.005,
+            "perWaveSquared": 0,
+            "max": 0.05
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/armoured.prefab.json"
+          },
+          "name": "ARMOURED",
+          "incoming": "armour blunts every hit, bring heavy shots",
+          "firstWave": 7,
+          "spawnShare": {
+            "base": 0.03,
+            "perWave": 0.01,
+            "perWaveSquared": 0,
+            "max": 0.06
           }
         },
         {
           "prefab": {
             "path": "prefabs/swarmer.prefab.json"
           },
+          "name": "SWARMER",
+          "incoming": "rushes straight at you",
+          "firstWave": 1,
           "spawnShare": {
             "base": 1,
             "perWave": 0,
@@ -257,10 +1056,156 @@
         }
       ]
     },
+    "bosses": {
+      "everyWaves": 5,
+      "order": [
+        "HiveQueen",
+        "Juggernaut",
+        "TwinLancers"
+      ],
+      "bombDamage": 25,
+      "bonusAugmentPicks": 1,
+      "escortsPerSecond": {
+        "base": 0.8,
+        "perWave": 0.05,
+        "perWaveSquared": 0,
+        "max": 2
+      },
+      "maxEnemiesAlive": 24,
+      "defeat": {
+        "explosions": 12,
+        "durationMs": 1000,
+        "shake": {
+          "amplitudeUnits": 4,
+          "durationMs": 800
+        },
+        "hitStopMs": 220
+      },
+      "hiveQueen": {
+        "stats": {
+          "name": "HIVE QUEEN",
+          "warning": "she births swarms, then rings of fire: find the gap",
+          "prefab": {
+            "path": "prefabs/hiveQueen.prefab.json"
+          },
+          "hitPoints": 260,
+          "extraHitPointsPerAppearance": 130,
+          "points": 2500,
+          "armour": 0,
+          "speedUnitsPerSecond": 3.5,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#ff8080"
+        },
+        "holdDistanceUnits": 22,
+        "brood": {
+          "path": "prefabs/swarmer.prefab.json"
+        },
+        "broodCount": 5,
+        "broodIntervalMs": 4500,
+        "phaseTwoBroodIntervalMs": 3000,
+        "broodScatterSpeedUnitsPerSecond": 20,
+        "broodScatterMs": 450,
+        "shot": {
+          "path": "prefabs/enemyShot.prefab.json"
+        },
+        "ringIntervalMs": 2200,
+        "ringShots": 24,
+        "ringGapShots": 4,
+        "ringGapTurnDegrees": 50,
+        "ringShotSpeedUnitsPerSecond": 16
+      },
+      "juggernaut": {
+        "stats": {
+          "name": "JUGGERNAUT",
+          "warning": "armour shrugs off shots: dodge its charge, then hit the weak point",
+          "prefab": {
+            "path": "prefabs/juggernaut.prefab.json"
+          },
+          "hitPoints": 180,
+          "extraHitPointsPerAppearance": 90,
+          "points": 3000,
+          "armour": 2,
+          "speedUnitsPerSecond": 5,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#ffa060"
+        },
+        "advanceMs": 2200,
+        "telegraphMs": 900,
+        "phaseTwoTelegraphMs": 600,
+        "chargeMs": 1100,
+        "chargeSpeedUnitsPerSecond": 70,
+        "phaseTwoChargeSpeedUnitsPerSecond": 90,
+        "weakPointMs": 1600,
+        "weakPointDamageMultiplier": 2,
+        "telegraphTint": "#ff4040",
+        "weakPointTint": "#ffff60",
+        "flashIntervalMs": 90
+      },
+      "twinLancers": {
+        "stats": {
+          "name": "TWIN LANCERS",
+          "warning": "two bodies circle you: kill one and the other goes berserk",
+          "prefab": {
+            "path": "prefabs/twinLancer.prefab.json"
+          },
+          "hitPoints": 120,
+          "extraHitPointsPerAppearance": 60,
+          "points": 1500,
+          "armour": 0,
+          "speedUnitsPerSecond": 30,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#80c0ff"
+        },
+        "orbitRadiusUnits": 20,
+        "orbitDegreesPerSecond": 30,
+        "phaseTwoOrbitDegreesPerSecond": 45,
+        "enragedOrbitDegreesPerSecond": 70,
+        "shot": {
+          "path": "prefabs/enemyShot.prefab.json"
+        },
+        "shotSpeedUnitsPerSecond": 22,
+        "volleyIntervalMs": 1800,
+        "phaseTwoVolleyIntervalMs": 1300,
+        "enragedVolleyIntervalMs": 800,
+        "volleyShots": 3,
+        "enragedVolleyShots": 5,
+        "volleySpacingDegrees": 12,
+        "enragedTint": "#ff5050"
+      }
+    },
     "hud": {
       "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
+      "statusColor": {
+        "palette": 10
+      },
+      "comboFormat": "   x{multiplier} COMBO {combo}",
+      "magazineFormat": "   MAG {magazine}/{capacity}",
+      "lastLife": {
+        "format": "   !! LAST LIFE !!",
+        "blinkIntervalMs": 400,
+        "color": {
+          "palette": 9
+        }
+      },
+      "augmentTagFormat": "{tag} x{count}",
+      "augmentTagSeparator": "  ",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
+      "bossBar": {
+        "format": "[{bar}] {name}",
+        "cells": 30,
+        "filled": "#",
+        "empty": ".",
+        "color": {
+          "palette": 13
+        },
+        "phaseTwoColor": {
+          "palette": 9
+        }
+      },
       "title": {
         "lines": [
           "S W A R M",
@@ -282,6 +1227,10 @@
           {
             "keys": "SPACE",
             "effect": "bomb"
+          },
+          {
+            "keys": "1 2 3",
+            "effect": "choose an augment"
           },
           {
             "keys": "TAB",
@@ -313,8 +1262,37 @@
           "",
           "+1 BOMB"
         ],
+        "newEnemyLines": [
+          "",
+          "NEW: {name} - {incoming}"
+        ],
+        "bossLines": [
+          "",
+          "!! BOSS: {name} !!",
+          "{warning}"
+        ],
         "color": {
           "palette": 11
+        }
+      },
+      "augmentChoice": {
+        "lines": [
+          "W A V E   C L E A R",
+          "",
+          "choose an augment"
+        ],
+        "choiceLines": [
+          "",
+          "[{key}]  {name}  (owned x{owned})",
+          "{upside}",
+          "but {downside}"
+        ],
+        "promptLines": [
+          "",
+          "press 1, 2 or 3"
+        ],
+        "color": {
+          "palette": 13
         }
       },
       "gameOver": {
@@ -322,6 +1300,20 @@
           "GAME OVER",
           "",
           "SCORE {score}   WAVE {wave}   KILLS {kills}",
+          "BEST COMBO {bestCombo}   TIME {time}"
+        ],
+        "augmentLines": [
+          "",
+          "AUGMENTS"
+        ],
+        "noAugmentLines": [
+          "",
+          "no augments taken"
+        ],
+        "augmentFormat": "{name} x{count}",
+        "augmentSeparator": "   ",
+        "augmentsPerLine": 3,
+        "promptLines": [
           "",
           "press R to restart   ESC to quit"
         ],
@@ -353,6 +1345,18 @@
       },
       "gameOver": {
         "path": "sounds/gameOver.wav"
+      },
+      "enemyShot": {
+        "path": "sounds/enemyShot.wav"
+      },
+      "burst": {
+        "path": "sounds/burst.wav"
+      },
+      "bossWarning": {
+        "path": "sounds/bossWarning.wav"
+      },
+      "bossDefeated": {
+        "path": "sounds/bossDefeated.wav"
       }
     },
     "bombRumble": {
@@ -365,12 +1369,20 @@
       "strongMagnitude": 0.6,
       "weakMagnitude": 1
     },
+    "bossDefeatedRumble": {
+      "durationMs": 700,
+      "strongMagnitude": 1,
+      "weakMagnitude": 0.8
+    },
     "coop": {
       "ship": {
         "path": "prefabs/ship.prefab.json"
       },
       "scoreboard": {
         "path": "prefabs/scoreboard.prefab.json"
+      },
+      "augment": {
+        "path": "prefabs/augment.prefab.json"
       },
       "spawnPoints": [
         {

@@ -3,34 +3,35 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {Enemy, Ship} from "./components";
+import {Boss, Enemy, Scatter, SteersItself} from "./components";
 import {fullExtentOf, SwarmArena} from "./arena";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {EnemySpawn, WaveConfig} from "../generated/config";
 import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
-import {playWaveStartSound} from "./sounds";
 import {SceneShipRemovalSystem} from "./players";
-import {waveCurveValueAt} from "./waveCurves";
+import {enemyShareAt, waveCurveValueAt} from "./waveCurves";
+import {offerAugments, shipLoadoutOf} from "./augments";
+import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
+import {desyncEnemy} from "./enemies";
+import {isBossWave, playWaveStartSoundFor, spawnBoss} from "./bosses";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
 const POSITION_Y = 1;
 const ENEMY_PREFAB_FIELD = "SwarmConfig.waves.enemies[].prefab";
+const BOSS_ROWS = {read: {enemy: Enemy}};
 
 const UNSCALED = 1;
-const SHIP_COORDINATES = 2;
-const SHIP_X = 0;
-const SHIP_Y = 1;
-const INITIAL_SHIP_CAPACITY = 4;
-const CAPACITY_GROWTH_FACTOR = 2;
-const NO_SHIP = -1;
-const SHIP_ROWS = {read: {ship: Ship}};
+const NO_AUGMENT_WAVES = 0;
+const NO_ENEMIES = 0;
+const NO_OFFERS = 0;
+const ONE_OFFER = 1;
 
-function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, roll: number): EnemySpawn {
+function enemySpawnFor(enemies: readonly EnemySpawn[], wave: number, roll: number): EnemySpawn {
     if (enemies.length === 0) throw new Error(`SwarmConfig.waves.enemies is empty: list at least one enemy prefab in ${SWARM_CONFIG_FILE}`);
     let cumulativeShare = 0;
     for (const enemy of enemies) {
-        cumulativeShare += waveCurveValueAt(enemy.spawnShare, wavesAfterFirst);
+        cumulativeShare += enemyShareAt(enemy, wave);
         if (roll < cumulativeShare) return enemy;
     }
     return enemies[enemies.length - 1];
@@ -38,6 +39,8 @@ function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, 
 
 export class WaveSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
+    private _bosses = this.createEntityQuery([Boss, Enemy]);
+    private _liveBosses = 0;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -63,10 +66,16 @@ export class WaveSystem extends System {
         const config = this.world.resources.get(SwarmConfig);
         const waves = config.waves;
         const stepMs = simulationStepMs(this.world);
+        const bossWave = isBossWave(config.bosses, state.wave);
         if (state.intermissionRemainingMs > 0) {
             state.intermissionRemainingMs -= stepMs;
             if (state.intermissionRemainingMs > 0) return;
-            this.beginWave(state, waves);
+            this.beginWave(state, config);
+            if (bossWave) return;
+        }
+        if (bossWave) {
+            this.continueBossWave(state, config, stepMs);
+            return;
         }
         if (state.waveEnemiesSpawned >= state.waveEnemyTarget) {
             if (this._enemies.enabledEntityCount() === 0) this.clearWave(state, config);
@@ -80,17 +89,53 @@ export class WaveSystem extends System {
         state.waveEnemiesSpawned += spawns;
     }
 
-    private beginWave(state: SwarmState, waves: WaveConfig): void {
+    private beginWave(state: SwarmState, config: SwarmConfig): void {
+        const waves = config.waves;
         state.intermissionRemainingMs = 0;
-        state.waveEnemyTarget = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
-        if (presentsEffects(this.world)) playWaveStartSound(this.world);
+        if (isBossWave(config.bosses, state.wave)) {
+            state.waveEnemyTarget = NO_ENEMIES;
+            spawnBoss(this.world, commandBufferOf(this.world), state.wave);
+        } else {
+            state.waveEnemyTarget = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
+        }
+        if (presentsEffects(this.world)) playWaveStartSoundFor(this.world, state.wave);
+    }
+
+    private continueBossWave(state: SwarmState, config: SwarmConfig, stepMs: number): void {
+        if (this.liveBossCount() > 0) {
+            this.trickleEscorts(state, config, stepMs);
+            return;
+        }
+        if (this._enemies.enabledEntityCount() === 0) this.clearWave(state, config);
+    }
+
+    private liveBossCount(): number {
+        this._liveBosses = 0;
+        this._bosses.stream(BOSS_ROWS).consume(({enemy}) => {
+            if (enemy.hitPoints > 0) this._liveBosses++;
+        });
+        return this._liveBosses;
+    }
+
+    private trickleEscorts(state: SwarmState, config: SwarmConfig, stepMs: number): void {
+        const waves = config.waves, bosses = config.bosses;
+        const room = bosses.maxEnemiesAlive - this._enemies.enabledEntityCount();
+        if (room <= 0) return;
+        state.spawnBudget += stepMs * waveCurveValueAt(bosses.escortsPerSecond, state.wave - waves.firstWave) / MS_PER_SECOND;
+        const spawns = Math.min(Math.floor(state.spawnBudget), room, waves.maxSpawnsPerFrame);
+        if (spawns <= 0) return;
+        const buffer = commandBufferOf(this.world);
+        for (let i = 0; i < spawns; i++) this.spawnEnemy(state, waves, buffer);
+        state.spawnBudget -= spawns;
+        state.waveEnemiesSpawned += spawns;
     }
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {
         const clearedWave = state.wave;
-        const earnedBomb = clearedWave % config.bomb.earnedEveryWaves === 0 && state.bombs < config.bomb.maxBombs;
+        const loadout = shipLoadoutOf(this.world);
+        const earnedBomb = clearedWave % loadout.bombEarnedEveryWaves === 0 && state.bombs < loadout.maxBombs;
         if (earnedBomb) state.bombs++;
         state.lastClearEarnedBomb = earnedBomb;
         state.wave = clearedWave + 1;
@@ -98,12 +143,19 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = 0;
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
+        const everyWaves = config.augments.everyWaves;
+        const cadenceOffers = everyWaves > NO_AUGMENT_WAVES && clearedWave % everyWaves === 0 ? ONE_OFFER : NO_OFFERS;
+        const bossOffers = isBossWave(config.bosses, clearedWave) ? config.bosses.bonusAugmentPicks : NO_OFFERS;
+        const offers = cadenceOffers + bossOffers;
+        if (offers <= NO_OFFERS) return;
+        state.augmentOffersQueued = offers - ONE_OFFER;
+        offerAugments(this.world, state);
     }
 
     private spawnEnemy(state: SwarmState, waves: WaveConfig, buffer: EntityCommandBuffer): void {
         const random = seededRandomOf(this.world, this.world.resources.get(SwarmConfig).randomSeed), arena = this.world.resources.get(SwarmArena);
         const wavesAfterFirst = state.wave - waves.firstWave;
-        const kind = enemySpawnFor(waves.enemies, wavesAfterFirst, random.next());
+        const kind = enemySpawnFor(waves.enemies, state.wave, random.next());
         const halfWidth = arena.halfWidthUnits + waves.spawnMarginUnits;
         const halfHeight = arena.halfHeightUnits + waves.spawnMarginUnits;
         const width = fullExtentOf(halfWidth), height = fullExtentOf(halfHeight);
@@ -123,10 +175,12 @@ export class WaveSystem extends System {
             x = -halfWidth;
             y = halfHeight - (along - bottomEnd);
         }
-        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst);
+        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst) * shipLoadoutOf(this.world).enemySpeedMultiplier;
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
-        const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));
+        const template = this.world.resources.get(PrefabSpawner).templateOf(requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));
+        const spawned = template.spawn(buffer);
+        desyncEnemy(spawned, template, random);
         const enemy = spawned.rootComponent(Enemy);
         enemy.speedUnitsPerSecond = enemy.speedUnitsPerSecond * speedMultiplier * jitter;
         enemy.steerCos = Math.cos(steer);
@@ -138,10 +192,7 @@ export class WaveSystem extends System {
 }
 
 export class EnemySeekSystem extends System {
-    private _enemies = this.createEntityQuery([Enemy, LocalPosition]);
-    private _ships = this.createEntityQuery([Ship]);
-    private _shipPositions = new Float64Array(INITIAL_SHIP_CAPACITY * SHIP_COORDINATES);
-    private _shipCount = 0;
+    private _enemies = this.createEntityQuery([Enemy, LocalPosition], [SteersItself, Scatter]);
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -152,7 +203,7 @@ export class EnemySeekSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SceneShipRemovalSystem, WaveSystem];
+        return [SceneShipRemovalSystem, ShipTargetsSystem, WaveSystem];
     }
 
     protected onCreate(): void {
@@ -164,20 +215,18 @@ export class EnemySeekSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState);
         if (state.phase !== SwarmPhase.Playing) return;
-        this._shipCount = 0;
-        this._ships.stream(SHIP_ROWS).consume(({ship}) => this.addShip(ship.xUnits, ship.yUnits));
-        if (this._shipCount === 0) return;
+        const targets = this.world.resources.getOrCreate(ShipTargets);
+        if (targets.count === 0) return;
         const stopDistance = this.world.resources.get(SwarmConfig).waves.seekStopDistanceUnits;
         const stepSeconds = simulationStepMs(this.world) / MS_PER_SECOND;
-        const ships = this._shipPositions;
         this._enemies.stream({read: {enemy: Enemy}, write: {position: LocalPosition}}).consumeSpans(({start, end, cols, stores}) => {
             const positions = cols.position!, enemies = stores.enemy!;
             for (let i = start; i < end; i++) {
                 const enemy = enemies.get(i) as Enemy;
                 const p = i * POSITION_STRIDE;
-                const target = this.nearestShipTo(positions[p + POSITION_X], positions[p + POSITION_Y]) * SHIP_COORDINATES;
-                const dx = ships[target + SHIP_X] - positions[p + POSITION_X];
-                const dy = ships[target + SHIP_Y] - positions[p + POSITION_Y];
+                const target = targets.nearestTo(positions[p + POSITION_X], positions[p + POSITION_Y]);
+                const dx = targets.xAt(target) - positions[p + POSITION_X];
+                const dy = targets.yAt(target) - positions[p + POSITION_Y];
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 if (distance <= stopDistance) continue;
                 const scale = Math.min(enemy.speedUnitsPerSecond * stepSeconds, distance) / distance;
@@ -186,30 +235,5 @@ export class EnemySeekSystem extends System {
                 positions[p + POSITION_Y] += stepX * enemy.steerSin + stepY * enemy.steerCos;
             }
         });
-    }
-
-    private addShip(x: number, y: number): void {
-        const index = this._shipCount * SHIP_COORDINATES;
-        if (index + SHIP_COORDINATES > this._shipPositions.length) {
-            const grown = new Float64Array(this._shipPositions.length * CAPACITY_GROWTH_FACTOR);
-            grown.set(this._shipPositions);
-            this._shipPositions = grown;
-        }
-        this._shipPositions[index + SHIP_X] = x;
-        this._shipPositions[index + SHIP_Y] = y;
-        this._shipCount++;
-    }
-
-    private nearestShipTo(x: number, y: number): number {
-        const ships = this._shipPositions;
-        let nearest = NO_SHIP, nearestSquared = Number.POSITIVE_INFINITY;
-        for (let s = 0; s < this._shipCount; s++) {
-            const dx = ships[s * SHIP_COORDINATES + SHIP_X] - x, dy = ships[s * SHIP_COORDINATES + SHIP_Y] - y;
-            const squared = dx * dx + dy * dy;
-            if (squared >= nearestSquared) continue;
-            nearest = s;
-            nearestSquared = squared;
-        }
-        return nearest;
     }
 }

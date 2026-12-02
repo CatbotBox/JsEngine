@@ -1,0 +1,29 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "        Y     O  ",
+    "  W    YWY   G G ",
+    " WWW  YWWWY O   O",
+    "  W    YWY   G G ",
+    "        Y     O  "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#ffffff"
+    },
+    {
+      "char": "Y",
+      "rgb": "#fff080"
+    },
+    {
+      "char": "G",
+      "rgb": "#ffd040"
+    },
+    {
+      "char": "O",
+      "rgb": "#ff8020"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "juggernaut",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            4
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "  #########  ",
+              " ##=======## ",
+              "##=#######=##",
+              "#=##o###o##=#",
+              "#=#########=#",
+              "#=##=====##=#",
+              "##=#######=##",
+              " ##=======## ",
+              "  #########  "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#8890a8"
+              },
+              {
+                "char": "=",
+                "rgb": "#c8d0e8"
+              },
+              {
+                "char": "o",
+                "rgb": "#ff3030"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Enemy": {
+          "hitPoints": 1,
+          "speedUnitsPerSecond": 0,
+          "points": 0,
+          "armour": 0,
+          "woundedTint": "#ffffff",
+          "steerCos": 1,
+          "steerSin": 0
+        },
+        "SteersItself": {},
+        "Boss": {
+          "kind": "Juggernaut",
+          "maxHitPoints": 1,
+          "phase": "First",
+          "enraged": false
+        },
+        "Juggernaut": {
+          "action": "Advancing",
+          "actionRemainingMs": 0,
+          "chargeX": 0,
+          "chargeY": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 4.5
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 4,
+          "alwaysRelevant": true
+        }
+      }
+    }
+  ]
+}

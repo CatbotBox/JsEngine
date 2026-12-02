@@ -1,0 +1,44 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "magazineFull",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/magazineFull.spriteanim.json"
+          },
+          "clip": "ping",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Lifetime": {
+          "durationMs": 180,
+          "remainingMs": 180
+        },
+        "SwarmEffect": {},
+        "FollowsShip": {
+          "ship": null
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

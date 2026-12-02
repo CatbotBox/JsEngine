@@ -311,7 +311,7 @@ demo/2d terminal cells main: 311 modules, 320415 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/2d web all bootstrap: 5 modules, 1840 bytes minified
+demo/2d web all bootstrap: 5 modules, 1823 bytes minified
   demo/2d/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -1775,7 +1775,7 @@ demo/3d terminal cells main: 414 modules, 495235 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/3d web all bootstrap: 5 modules, 1840 bytes minified
+demo/3d web all bootstrap: 5 modules, 1823 bytes minified
   demo/3d/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -2663,7 +2663,7 @@ demo/3d web gpu page: 22 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 450 modules, 564344 bytes minified
+demo/3d web gpu worker: 450 modules, 564199 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3114,7 +3114,7 @@ demo/3d web gpu worker: 450 modules, 564344 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 566 modules, 642032 bytes minified
+demo/swarm terminal cells main: 581 modules, 717529 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3124,10 +3124,19 @@ demo/swarm terminal cells main: 566 modules, 642032 bytes minified
   demo/swarm/generated/systems.cells.ts
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bosses.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
+  demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
+  demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/juggernaut.ts
   demo/swarm/scripts/motion.ts
   demo/swarm/scripts/networkHud.ts
   demo/swarm/scripts/observedEffects.ts
@@ -3141,15 +3150,19 @@ demo/swarm terminal cells main: 566 modules, 642032 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
+  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -3428,6 +3441,8 @@ demo/swarm terminal cells main: 566 modules, 642032 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -3681,7 +3696,7 @@ demo/swarm terminal cells main: 566 modules, 642032 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/swarm web all bootstrap: 5 modules, 1849 bytes minified
+demo/swarm web all bootstrap: 5 modules, 1832 bytes minified
   demo/swarm/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -3726,7 +3741,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 555 modules, 633254 bytes minified
+demo/swarm web cells worker: 570 modules, 708749 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3736,10 +3751,19 @@ demo/swarm web cells worker: 555 modules, 633254 bytes minified
   demo/swarm/generated/systems.cells.ts
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bosses.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
+  demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
+  demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/juggernaut.ts
   demo/swarm/scripts/motion.ts
   demo/swarm/scripts/networkHud.ts
   demo/swarm/scripts/observedEffects.ts
@@ -3753,15 +3777,19 @@ demo/swarm web cells worker: 555 modules, 633254 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
+  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -4040,6 +4068,8 @@ demo/swarm web cells worker: 555 modules, 633254 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -4320,7 +4350,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 560 modules, 634334 bytes minified
+demo/swarm web pixels worker: 575 modules, 709889 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4330,10 +4360,19 @@ demo/swarm web pixels worker: 560 modules, 634334 bytes minified
   demo/swarm/generated/systems.pixels.ts
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bosses.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
+  demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
+  demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/juggernaut.ts
   demo/swarm/scripts/motion.ts
   demo/swarm/scripts/networkHud.ts
   demo/swarm/scripts/observedEffects.ts
@@ -4347,7 +4386,9 @@ demo/swarm web pixels worker: 560 modules, 634334 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
@@ -4370,6 +4411,8 @@ demo/swarm web pixels worker: 560 modules, 634334 bytes minified
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/pixelsWorldTextPasses.ts
+  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -4639,6 +4682,8 @@ demo/swarm web pixels worker: 560 modules, 634334 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -4918,7 +4963,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 594 modules, 698480 bytes minified
+demo/swarm web gpu worker: 609 modules, 774045 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4928,10 +4973,19 @@ demo/swarm web gpu worker: 594 modules, 698480 bytes minified
   demo/swarm/generated/systems.gpu.ts
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
+  demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bosses.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
+  demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
+  demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
+  demo/swarm/scripts/juggernaut.ts
   demo/swarm/scripts/motion.ts
   demo/swarm/scripts/networkHud.ts
   demo/swarm/scripts/observedEffects.ts
@@ -4945,7 +4999,9 @@ demo/swarm web gpu worker: 594 modules, 698480 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
@@ -4998,6 +5054,8 @@ demo/swarm web gpu worker: 594 modules, 698480 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/pixelsWorldTextPasses.ts
+  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -5270,6 +5328,8 @@ demo/swarm web gpu worker: 594 modules, 698480 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -6077,7 +6137,7 @@ demo/widgets terminal cells main: 563 modules, 588464 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/widgets web all bootstrap: 5 modules, 1855 bytes minified
+demo/widgets web all bootstrap: 5 modules, 1838 bytes minified
   demo/widgets/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -8134,7 +8194,7 @@ demo/audio terminal cells main: 282 modules, 312390 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/audio web all bootstrap: 5 modules, 1849 bytes minified
+demo/audio web all bootstrap: 5 modules, 1832 bytes minified
   demo/audio/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -9831,7 +9891,7 @@ src/editor/app terminal cells main: 734 modules, 812118 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-src/editor/app web all bootstrap: 5 modules, 1843 bytes minified
+src/editor/app web all bootstrap: 5 modules, 1826 bytes minified
   src/editor/app/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts

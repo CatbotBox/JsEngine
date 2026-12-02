@@ -2,7 +2,7 @@ import {isAbsolute, relative, resolve} from "path";
 import {parseOptions} from "../cliArguments";
 import {editorAppFolder, projectPagePath, withProjectQuery} from "../projectSites";
 import {EDITOR_PAGE} from "../build/webDistFiles";
-import {launchWindow} from "../launch/windowLaunch";
+import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
 import {declaredTargetDefaults, hasProjectManifest, projectFolderOf} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
 import {serveSite} from "../serve/devServer";
@@ -20,6 +20,7 @@ const OPTIONS = {
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
     flows: {kind: "value"},
+    "device-pixel-ratio": DEVICE_PIXEL_RATIO_OPTION,
 } as const;
 
 const PARENT_SEGMENT = "..";
@@ -58,13 +59,13 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     const target = targetOf(options.value("target"), HOST_TARGETS);
     const app = options.flag("app");
     requireScope(options, ["smoke", "screenshot", "flows"], target === "window", "--target window");
-    requireScope(options, ["flows"], options.flag("smoke"), "--smoke");
+    requireScope(options, ["flows", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     requireScope(options, ["flows"], !app, "the DOM editor");
     const folder = editedProjectFolder(options.value("project"));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), editedProjectPath) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
-    if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows")});
+    if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options)});
     serveSite({prod: false, build, isolated: true, open: page, project: siteProject});
     return KEEP_RUNNING;
 }

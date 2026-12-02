@@ -1,4 +1,4 @@
-import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
+import {App, commandBufferOf, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import {
@@ -14,8 +14,8 @@ import {
     formatNetworkStats,
     PredictedGhost,
 } from "../../src/engine/network";
-import {SceneLoader} from "../../src/engine/scene";
-import type {SchemaEntry} from "../../src/engine/scene";
+import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
+import type {PrefabAsset, SchemaEntry} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
@@ -28,8 +28,11 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {BombShockwave, Enemy, NETWORK_POSITION_STEP_UNITS, Ship} from "../../demo/swarm/scripts/components";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {BombShockwave, Boss, BossPhase, Enemy, EnemyShot, ExplosionChain, NETWORK_POSITION_STEP_UNITS, Ship, Spitter} from "../../demo/swarm/scripts/components";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {bossBarText} from "../../demo/swarm/scripts/hud";
+import type {Rgb} from "../../src/engine/scene";
 
 const SEED = 20261113;
 const NETWORK_SEED = 20261201;
@@ -48,6 +51,13 @@ const ONE_SHIP = 1;
 const TWO_SHIPS = 2;
 const LAST_LIFE = 1;
 const SAFE_LIVES = 99;
+const FIRST_CHOICE = 0;
+const ONE_PICK = 1;
+const NO_MAGAZINE = 0;
+const NO_COMBO = 0;
+const HELD_INTERMISSION_MS = 600000;
+const FAR_SHOT_X_UNITS = -35;
+const FAR_SHOT_Y_UNITS = -20;
 const OCTANTS = 8;
 const OCTANT_RAD = Math.PI / 4;
 const ALIGN_TOLERANCE_UNITS = 1;
@@ -65,6 +75,10 @@ const GAMEPLAY_SCENE = "scenes/main.scene.json";
 const NETWORK_STATS_PREFIX = "RTT ";
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
+const ONE_BOMB = 1;
+const ONE_WAVE = 1;
+const BOMB_TEST_OFFSET_UNITS = 8;
+const BAR_NAME_PREFIX = "] ";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -139,11 +153,150 @@ function liveEnemiesIn(world: World): EnemyView[] {
     return enemies;
 }
 
+function clearServerWave(world: World, state: SwarmState): void {
+    const enemies = new EntityQuery(world, [Enemy]);
+    const buffer = commandBufferOf(world);
+    enemies.stream({read: {enemy: Enemy}}, {includeEntity: true}).forEach(({entity}) => buffer.destroyEntity(entity));
+    enemies.dispose();
+    state.waveEnemiesSpawned = state.waveEnemyTarget;
+}
+
+function enemyShotsIn(world: World): number {
+    const query = new EntityQuery(world, [EnemyShot]);
+    const count = query.enabledEntityCount();
+    query.dispose();
+    return count;
+}
+
+function everyShipVulnerable(world: World): boolean {
+    let vulnerable = true;
+    const query = new EntityQuery(world, [Ship]);
+    query.stream({read: {ship: Ship}}).forEach(({ship}) => {
+        if (ship.invulnerableRemainingMs > 0) vulnerable = false;
+    });
+    query.dispose();
+    return vulnerable;
+}
+
+function enemyShotPrefabOf(world: World): PrefabAsset {
+    const spawner = world.resources.get(PrefabSpawner);
+    for (const enemy of world.resources.get(SwarmConfig).waves.enemies) {
+        if (enemy.prefab === undefined) continue;
+        const projectile = spawner.templateOf(enemy.prefab).rootComponentDefaults(Spitter)?.projectile;
+        if (projectile !== undefined) return projectile;
+    }
+    throw new Error("SwarmConfig lists no spitter with a projectile");
+}
+
+function spawnOnServer(world: World, prefab: PrefabAsset, x: number, y: number): void {
+    const position = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab).rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
+}
+
+function shipMagazinesIn(world: World): number[] {
+    const magazines: number[] = [];
+    const query = new EntityQuery(world, [Ship]);
+    query.stream({read: {ship: Ship}}).forEach(({ship}) => magazines.push(ship.magazineShots));
+    query.dispose();
+    return magazines;
+}
+
 function shockwavesIn(world: World): number {
     const query = new EntityQuery(world, [BombShockwave]);
     const count = query.enabledEntityCount();
     query.dispose();
     return count;
+}
+
+function explosionChainsIn(world: World): number {
+    const query = new EntityQuery(world, [ExplosionChain]);
+    const count = query.enabledEntityCount();
+    query.dispose();
+    return count;
+}
+
+interface BossView {
+    readonly kind: BossKind;
+    readonly phase: BossPhase;
+    readonly hitPoints: number;
+    readonly maxHitPoints: number;
+    readonly woundedTint: Rgb;
+}
+
+function liveBossesIn(world: World): BossView[] {
+    const bosses: BossView[] = [];
+    const query = new EntityQuery(world, [Boss, Enemy]);
+    query.stream({read: {boss: Boss, enemy: Enemy}}).forEach(({boss, enemy}) => {
+        if (enemy.hitPoints > 0) bosses.push({kind: boss.kind, phase: boss.phase, hitPoints: enemy.hitPoints, maxHitPoints: boss.maxHitPoints, woundedTint: enemy.woundedTint});
+    });
+    query.dispose();
+    return bosses;
+}
+
+function setServerBossHitPoints(world: World, hitPoints: number): void {
+    const query = new EntityQuery(world, [Boss, Enemy]);
+    query.stream({write: {enemy: Enemy}}).forEach(({enemy}) => {
+        enemy.hitPoints = hitPoints;
+    });
+    query.dispose();
+}
+
+function moveServerBoss(world: World, x: number, y: number): void {
+    const query = new EntityQuery(world, [Boss, LocalPosition]);
+    query.stream({write: {position: LocalPosition}}).forEach(({position}) => {
+        position.x = x;
+        position.y = y;
+    });
+    query.dispose();
+}
+
+function showsBossBar(client: CoopClient, config: SwarmConfig, boss: BossView): boolean {
+    return client.screen.text().includes(bossBarText(config.hud.bossBar, boss.hitPoints, boss.maxHitPoints, config.bosses.hiveQueen.stats.name));
+}
+
+function seesServerBoss(client: CoopClient, config: SwarmConfig, serverBoss: BossView | undefined): boolean {
+    const clientBoss = liveBossesIn(client.world)[0];
+    return serverBoss !== undefined && clientBoss !== undefined && clientBoss.kind === serverBoss.kind && clientBoss.phase === serverBoss.phase
+        && clientBoss.hitPoints === serverBoss.hitPoints && clientBoss.maxHitPoints === serverBoss.maxHitPoints && showsBossBar(client, config, serverBoss);
+}
+
+async function checkCoopBoss(session: CoopSession, config: SwarmConfig, bomber: CoopClient): Promise<void> {
+    const server = session.server, stats = config.bosses.hiveQueen.stats, bossWave = config.bosses.everyWaves;
+    server.state.lives = SAFE_LIVES;
+    server.state.wave = bossWave;
+    server.state.intermissionRemainingMs = TICK_MS;
+    const bossShown = await session.runUntil(() => session.clients.every(client => seesServerBoss(client, config, liveBossesIn(server.world)[0])));
+    const serverBoss = liveBossesIn(server.world)[0];
+    expect(bossShown && serverBoss?.kind === BossKind.HiveQueen,
+        `the server's wave ${bossWave} ${stats.name} reaches both players as a ghost, with its HP bar on their HUDs`);
+    if (serverBoss === undefined) return;
+
+    setServerBossHitPoints(server.world, Math.floor(serverBoss.maxHitPoints * stats.phaseTwoHitPointFraction));
+    const phaseShown = await session.runUntil(() => liveBossesIn(server.world)[0]?.phase === BossPhase.Second
+        && session.clients.every(client => seesServerBoss(client, config, liveBossesIn(server.world)[0]) && liveBossesIn(client.world)[0]?.woundedTint === stats.phaseTwoTint));
+    expect(phaseShown, `the ${stats.name}'s phase two, tint and shorter HP bar reach both players`);
+
+    const target = shipOf(server.world, bomber.owner)!;
+    server.state.bombs = ONE_BOMB;
+    setServerBossHitPoints(server.world, config.bosses.bombDamage);
+    moveServerBoss(server.world, target.x + BOMB_TEST_OFFSET_UNITS, target.y);
+    bomber.tap(Key.Space);
+    const chained = new Set<CoopClient>();
+    const defeated = await session.runUntil(() => {
+        for (const client of session.clients) if (explosionChainsIn(client.world) > 0) chained.add(client);
+        return liveBossesIn(server.world).length === 0 && chained.size === session.clients.length
+            && session.clients.every(client => !client.screen.text().includes(BAR_NAME_PREFIX + stats.name));
+    });
+    expect(defeated, `a bomb that finishes the ${stats.name} plays its explosion chain on both players and clears their HP bars`);
+
+    clearServerWave(server.world, server.state);
+    const bonusShown = await session.runUntil(() => server.state.phase === SwarmPhase.Choosing
+        && session.clients.every(client => client.state.phase === SwarmPhase.Choosing && client.state.augmentChoices.length === config.augments.choices));
+    expect(bonusShown, `clearing the ${stats.name}'s wave offers both players the team's bonus augment pick`);
+    bomber.tap(Key.Num1);
+    const resumed = await session.runUntil(() => server.state.phase === SwarmPhase.Playing && session.clients.every(client => client.state.phase === SwarmPhase.Playing));
+    expect(resumed && server.state.wave === bossWave + ONE_WAVE, `a player's bonus pick resumes the team's game on wave ${server.state.wave}`);
 }
 
 class CoopServer {
@@ -356,8 +509,26 @@ async function main(): Promise<void> {
     expect(killed && server.state.score > 0, `the first player's bullets kill on the server (${server.state.kills} kills, score ${server.state.score})`);
     const scoreShown = await session.runUntil(() => sameScoreEverywhere(session));
     expect(scoreShown, `the shared score reaches both players' HUDs (server ${server.state.score}, ${session.clients.map(statusLineOf).join(" and ")})`);
+    const comboShown = await session.runUntil(() => server.state.bestCombo > NO_COMBO && session.clients.every(client => client.state.bestCombo === server.state.bestCombo));
+    expect(comboShown, `the team's best combo reaches both players (server ${server.state.bestCombo}, ${session.clients.map(client => client.state.bestCombo).join(" and ")})`);
 
     expect(session.clients.every(client => client.screen.text().includes(NETWORK_STATS_PREFIX)), "both players' HUDs show the network stats line");
+
+    const magazine = config.augments.list.findIndex(augment => augment.magazineCapacityAdded > 0);
+    server.state.augmentChoices = [magazine];
+    server.state.phase = SwarmPhase.Choosing;
+    const choiceShown = await session.runUntil(() => session.clients.every(client => client.state.phase === SwarmPhase.Choosing
+        && client.state.augmentChoices[FIRST_CHOICE] === magazine && client.screen.text().includes(config.augments.list[magazine].name)));
+    expect(choiceShown, `both players see the team's augment choice (${session.clients.map(client => client.state.augmentChoices.join(",")).join(" and ")})`);
+    second.tap(Key.Num1);
+    const picked = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
+    const capacity = shipLoadoutOf(server.world).magazineCapacity;
+    const magazines = shipMagazinesIn(server.world);
+    expect(picked && picksOf(server.state.augmentPicks, magazine) === ONE_PICK && capacity > NO_MAGAZINE && magazines.length === TWO_SHIPS && magazines.every(shots => shots === capacity),
+        `the second player's pick of ${config.augments.list[magazine].name} loads every ship's magazine on the server (${magazines.join(", ")} of ${capacity})`);
+    const loadoutShared = await session.runUntil(() => session.clients.every(client => picksOf(client.state.augmentPicks, magazine) === ONE_PICK
+        && shipLoadoutOf(client.world).magazineCapacity === capacity && client.state.phase === SwarmPhase.Playing));
+    expect(loadoutShared, `every player's ship loadout takes the team's augment (${session.clients.map(client => shipLoadoutOf(client.world).magazineCapacity).join(" and ")} shots)`);
 
     const bombsBefore = server.state.bombs;
     second.tap(Key.Space);
@@ -379,6 +550,25 @@ async function main(): Promise<void> {
     expect(livesShown, `both players' HUDs show the team's lives (${session.clients.map(client => client.state.lives).join(" and ")})`);
     const hitShip = shipsIn(server.world).find(ship => ship.hitsTaken > 0);
     expect(hitShip !== undefined, `the server counted the hit on the ship that was touched (${shipsIn(server.world).map(ship => ship.hitsTaken).join(", ")})`);
+
+    server.state.lives = SAFE_LIVES;
+    clearServerWave(server.world, server.state);
+    const fieldCleared = await session.runUntil(() => server.state.intermissionRemainingMs > 0 && liveEnemiesIn(server.world).length === 0);
+    server.state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    expect(fieldCleared, "the server's field is cleared for the spitter shot checks");
+    const shotPrefab = enemyShotPrefabOf(server.world);
+    spawnOnServer(server.world, shotPrefab, FAR_SHOT_X_UNITS, FAR_SHOT_Y_UNITS);
+    const shotShown = await session.runUntil(() => session.clients.every(client => enemyShotsIn(client.world) > 0));
+    expect(shotShown, "a spitter shot spawned on the server reaches both players as a ghost");
+    const vulnerable = await session.runUntil(() => everyShipVulnerable(server.world));
+    const shotTarget = shipOf(server.world, SECOND_PLAYER)!;
+    const livesBeforeShot = server.state.lives;
+    spawnOnServer(server.world, shotPrefab, shotTarget.x, shotTarget.y);
+    const shotHit = await session.runUntil(() => server.state.lives < livesBeforeShot);
+    expect(vulnerable && shotHit && shipOf(server.world, SECOND_PLAYER)!.hitsTaken > shotTarget.hitsTaken,
+        `a spitter shot hits whichever ship it reaches (${livesBeforeShot} -> ${server.state.lives} lives, second ship hits ${shotTarget.hitsTaken} -> ${shipOf(server.world, SECOND_PLAYER)?.hitsTaken})`);
+    await checkCoopBoss(session, config, second);
+    server.state.intermissionRemainingMs = config.waves.intermissionMs;
 
     second.client.disconnect();
     const left = await session.runUntil(() => shipsIn(server.world).length === ONE_SHIP && shipsIn(first.world).length === ONE_SHIP);
