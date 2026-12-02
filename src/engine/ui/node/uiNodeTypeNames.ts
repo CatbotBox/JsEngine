@@ -6,6 +6,7 @@ export const UI_NODE_TYPE_NAMES: readonly string[] = [
     "UiText",
     "UiImage",
     "UiWorldView",
+    "UiLines",
     "UiTextField",
     "UiNumberField",
     "UiVectorField",

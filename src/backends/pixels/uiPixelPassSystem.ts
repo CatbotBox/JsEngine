@@ -54,7 +54,7 @@ const SQUARE_CORNER_RADIUS_PX = 0;
 const NO_INSET_PX = 0;
 const ROW_HEIGHT_PX = 1;
 
-function lineThicknessPx(unitWidthPx: number): number {
+export function lineThicknessPx(unitWidthPx: number): number {
     return Math.max(MIN_LINE_PX, Math.round(unitWidthPx / UNIT_WIDTH_PX_PER_LINE_PX));
 }
 

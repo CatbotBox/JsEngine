@@ -41,6 +41,7 @@ import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiGrid from "../../engine/ui/grid";
+import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
@@ -127,6 +128,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
+    {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/network", exports: network},
 ];

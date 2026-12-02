@@ -34,6 +34,7 @@
     "./translation": "./translation/index.ts",
     "./ui": "./ui/index.ts",
     "./ui/grid": "./ui/grid/index.ts",
+    "./ui/lines": "./ui/lines/index.ts",
     "./ui/notice": "./ui/notice/index.ts"
   }
 }
