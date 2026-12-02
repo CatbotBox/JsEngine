@@ -16,6 +16,7 @@ export type {
 } from "./platform";
 export {hasFeature, optionalFeature, PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES, WORKER_ENTRY_POINT} from "./platform";
 export {joinPath, dirname, normalizePath, isAbsolutePath} from "./paths";
+export {fileSafeNameOf} from "./fileSafeName";
 export {directoryFileSource} from "./directoryFileSource";
 export {
     ASSUMED_DISPLAY_INTERVAL_MS,

@@ -2,12 +2,27 @@ import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {GAMEPAD_SYSTEMS} from "../../engine/input";
 import {NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
+import {SaveData} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 import {engineSystemListOf} from "./engineCatalog";
 import type {CatalogSystemList} from "./engineCatalog";
 import type {ModuleExport} from "./generatedModule";
 import type {ProjectReachability} from "./reachability";
+
+export const HostFeatureCall = {
+    WithHostArguments: "withHostArguments",
+    AwaitedWithGameName: "awaitedWithGameName",
+} as const;
+
+export type HostFeatureCall = typeof HostFeatureCall[keyof typeof HostFeatureCall];
+
+export const HostFeatureInEditor = {
+    Installed: "installed",
+    Skipped: "skipped",
+} as const;
+
+export type HostFeatureInEditor = typeof HostFeatureInEditor[keyof typeof HostFeatureInEditor];
 
 export interface HostFeatureMain {
     readonly name: string;
@@ -16,6 +31,8 @@ export interface HostFeatureMain {
     readonly page?: ModuleExport;
     readonly worker?: ModuleExport;
     readonly terminal?: ModuleExport;
+    readonly call?: HostFeatureCall;
+    readonly inEditor?: HostFeatureInEditor;
 }
 
 export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
@@ -41,6 +58,14 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "launch parameters",
         broughtByClasses: [LaunchParameters],
         worker: {entryPoint: "hosts/web/worker/launchParameters", name: "installLaunchParameters"},
+    },
+    {
+        name: "save data",
+        broughtByClasses: [SaveData],
+        worker: {entryPoint: "hosts/web/worker/saveData", name: "installSaveData"},
+        terminal: {entryPoint: "hosts/terminal/saveData", name: "installSaveData"},
+        call: HostFeatureCall.AwaitedWithGameName,
+        inEditor: HostFeatureInEditor.Skipped,
     },
 ];
 
