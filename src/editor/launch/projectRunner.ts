@@ -2,6 +2,7 @@ import {errorFramesOf} from "../../engine/debugging/errorStack";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import {networkConditionsOf} from "../../engine/network/networkConditions";
 import type {EditorEvent} from "../editorProtocol";
+import {editorSessionOf} from "../model/editorSession";
 import type {EditorNoticeLevel, EditorProject, EditorSession} from "../model/editorSession";
 import {RELOAD_FAILED_SUMMARY, RELOADED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "../model/hotReload";
 import type {ClientViewSlot, EditorShell, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
@@ -286,16 +287,8 @@ export class ProjectRunner {
     }
 
     private editorSession(session: ProjectWorkerSession): EditorSession {
-        return {
-            client: session.client,
-            events: session.events,
-            files: this.options.files,
-            project: this.options.project,
-            stackMapper: this.stackMapper,
-            sceneFrames: session.sceneFrames,
-            audio: session.audio,
-            playSessions: this.networkPlay,
-        };
+        const {files, project} = this.options;
+        return editorSessionOf(session, {files, project, stackMapper: this.stackMapper}, {sceneFrames: session.sceneFrames, audio: session.audio, playSessions: this.networkPlay});
     }
 
     private notice(level: EditorNoticeLevel, text: string, stack?: string): void {

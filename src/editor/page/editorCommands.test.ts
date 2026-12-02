@@ -2,10 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {keyChordOf} from "../model/commandRegistry";
 import type {KeyEventLike, RegisteredCommand} from "../model/commandRegistry";
 import {
-    ALREADY_START_SCENE_REASON,
     CLOSE_PROJECT_UNAVAILABLE_REASON,
     NO_RECENT_SCENES_REASON,
-    PREFAB_START_SCENE_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
     NO_TWEEN_SELECTED_REASON,
     PANEL_CLOSED_REASON,
@@ -14,11 +12,10 @@ import {
     PREVIEW_TWEENS_LABEL,
     PREVIEW_WHILE_PLAYING_REASON,
     SHOW_IN_EXPLORER_UNAVAILABLE_REASON,
-    STOP_GAME_REASON,
     STOP_TWEEN_PREVIEW_LABEL,
-    UNSAVED_START_SCENE_REASON,
-    WAITING_REASON,
 } from "./editorCommands";
+import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "../model/startSceneCommand";
+import {STOP_GAME_REASON, WAITING_REASON} from "../model/workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
 import type {FakeEditor} from "./editorCommandsTestHarness";
 import {dockTabMenu, projectFolderMenu, projectItemMenu} from "./editorMenus";

@@ -1,15 +1,17 @@
 import type {Entity} from "../../engine/core";
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
-import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "../model/commandRegistry";
+import type {Command, CommandRegistry, VoidCommandSpec} from "../model/commandRegistry";
 import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "../model/asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "../model/editorTools";
 import type {EditorTool} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
-import {ENTITY_TEMPLATE_NAMES} from "../model/entityTemplates";
-import type {EntityTemplate} from "../model/entityTemplates";
+import {registerEditCommands} from "../model/editCommands";
+import type {EditCommands} from "../model/editCommands";
+import {registerEntityCommands} from "../model/entityCommands";
+import type {EntityCommands} from "../model/entityCommands";
 import {GAME_VIEW_ASPECTS, gameViewAspectOf} from "../model/gameViewAspect";
 import {handleRotationProblem, withHandlePositionToggled, withHandleRotationToggled} from "../model/handleModes";
 import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
@@ -30,11 +32,12 @@ import {
     STEP_LABEL,
     worldStoppedReason,
 } from "../model/playModeRules";
-import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "../model/projectFiles";
+import {opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "../model/projectFiles";
 import type {ProjectFileKind} from "../model/projectFiles";
-import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
-import type {EditorSceneTab, SceneDocuments} from "../model/sceneDocuments";
-import type {SceneEntry} from "../model/sceneTabs";
+import {registerSceneCommands} from "../model/sceneCommands";
+import type {SceneCommands} from "../model/sceneCommands";
+import {PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
+import type {SceneDocuments} from "../model/sceneDocuments";
 import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectPreview";
 import type {ProjectView} from "./projectView";
 import type {SceneView} from "./sceneView";
@@ -42,6 +45,8 @@ import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "../model/snapStep
 import type {SnapStepChoice} from "../model/snapSteps";
 import {DOCK_PANEL_KINDS, dockPanelKindOf} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
+import {FILE_CATEGORY, NOT_A_SCENE_REASON, setStartSceneCommand} from "../model/startSceneCommand";
+import {editingProblem, WAITING_REASON, WorkspaceCommandScope} from "../model/workspaceCommandScope";
 
 export interface EditorCommandViews {
     readonly workspace: EditorWorkspace;
@@ -143,31 +148,6 @@ export interface FileCommands {
     readonly closeProject: Command<void>;
 }
 
-export interface SceneCommands {
-    readonly setActive: Command<SceneEntry>;
-    readonly save: Command<SceneEntry>;
-    readonly saveAs: Command<SceneEntry>;
-    readonly load: Command<SceneEntry>;
-    readonly unload: Command<SceneEntry>;
-    readonly remove: Command<SceneEntry>;
-    readonly closeTab: Command<EditorSceneTab>;
-}
-
-export interface EditCommands {
-    readonly undo: Command<void>;
-    readonly redo: Command<void>;
-    readonly undoHistory: Command<void>;
-    readonly cut: Command<readonly Entity[]>;
-    readonly copy: Command<readonly Entity[]>;
-    readonly paste: Command<void>;
-    readonly duplicate: Command<readonly Entity[]>;
-    readonly rename: Command<Entity | undefined>;
-    readonly remove: Command<readonly Entity[]>;
-    readonly selectAll: Command<void>;
-    readonly frameSelected: Command<void>;
-    readonly preferences: Command<void>;
-}
-
 export interface AssetCommands {
     readonly createFolder: Command<string>;
     readonly createScene: Command<string>;
@@ -183,18 +163,6 @@ export interface AssetCommands {
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
     readonly importAseprite: Command<string | undefined>;
-}
-
-export interface EntityCommands {
-    readonly createEmpty: Command<void>;
-    readonly createEmptyChild: Command<Entity | undefined>;
-    readonly createCamera: Command<void>;
-    readonly createSprite: Command<void>;
-    readonly createText: Command<void>;
-    readonly createMesh: Command<void>;
-    readonly createDirectionalLight: Command<void>;
-    readonly createPointLight: Command<void>;
-    readonly createAmbientLight: Command<void>;
 }
 
 export interface PlayCommands {
@@ -258,11 +226,7 @@ export interface EditorCommands {
     readonly component: ComponentCommands;
 }
 
-export const FILE_CATEGORY = "File";
-export const SCENE_CATEGORY = "Scene";
-export const EDIT_CATEGORY = "Edit";
 export const ASSETS_CATEGORY = "Assets";
-export const ENTITY_CATEGORY = "Entity";
 export const PLAY_CATEGORY = "Play";
 export const TOOLS_CATEGORY = "Tools";
 export const SNAP_CATEGORY = "Snap";
@@ -271,18 +235,10 @@ export const GAME_VIEW_CATEGORY = "Game View";
 export const WINDOW_CATEGORY = "Window";
 export const HELP_CATEGORY = "Help";
 export const COMPONENT_CATEGORY = "Component";
-export const WAITING_REASON = "Waiting for the game…";
-export const SESSION_ENDED_REASON = "The editor session ended";
-export const NOTHING_SELECTED_REASON = "Nothing is selected";
 export const SHOW_IN_EXPLORER_UNAVAILABLE_REASON = "Show in Explorer needs the desktop app; a browser page cannot open the file manager";
 export const NOTHING_SELECTED_IN_PROJECT_REASON = "No files are selected in the Project panel";
 export const CLOSE_PROJECT_UNAVAILABLE_REASON = "This editor page cannot return to the start screen";
-export const STOP_GAME_REASON = "Stop the game first; scenes change only while editing";
 export const NO_RECENT_SCENES_REASON = "No recent scenes";
-export const UNSAVED_START_SCENE_REASON = "Save the scene first; the start scene is a file";
-export const PREFAB_START_SCENE_REASON = "A prefab cannot be the start scene";
-export const ALREADY_START_SCENE_REASON = "Already the start scene";
-export const LAST_TAB_REASON = "The last tab stays open";
 export const EXTRACT_ONE_ENTITY_REASON = "Select one entity; each inline image is extracted to its own file";
 export const INLINE_ONE_ENTITY_REASON = "Select one entity; a pattern file is inlined into one entity at a time";
 export const PANEL_CLOSED_REASON = "The panel is closed";
@@ -295,29 +251,14 @@ export const NO_TWEEN_SELECTED_REASON = "Select an entity with a tween component
 export const PREVIEW_WHILE_PLAYING_REASON = "Tweens preview only while editing; stop the game first";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
-const UNDO_WHILE_PLAYING_REASON = "Undo is not available while the game runs; stop it first";
-const REDO_WHILE_PLAYING_REASON = "Redo is not available while the game runs; stop it first";
-const NOTHING_TO_UNDO_REASON = "Nothing to undo";
-const NOTHING_TO_REDO_REASON = "Nothing to redo";
-const EMPTY_CLIPBOARD_REASON = "Nothing copied yet";
-const NO_ENTITIES_REASON = "The scene has no entities";
-const NO_PARENT_REASON = "Select the parent entity first";
-const FRAME_NEEDS_SCENE_VIEW_REASON = "Frame Selected works in the Scene view, which is hidden while the game view is maximized";
 const SCENE_VIEW_HIDDEN_REASON = "The Scene view is hidden while the game view is maximized";
 const NOT_RESETTABLE_REASON = "This component has required entity fields, so it has no default to reset to";
 const NO_COMPONENT_VALUES_REASON = "Nothing to copy yet";
 const NO_COPIED_VALUES_REASON = "No component values copied";
-const UNDO_LABEL = "Undo";
-const REDO_LABEL = "Redo";
 const HISTORY_PANEL: DockPanelKind = "history";
 const OPEN_LABEL = "Open";
 const OPEN_RECENT_LABEL = "Open Recent";
-const NOT_A_SCENE_REASON = "Only a scene file opens as a scene";
 const ALREADY_OPEN_REASON = "This scene is already open";
-const NOT_LOADED_REASON = "The scene is not loaded; load it first";
-const ALREADY_LOADED_REASON = "The scene is already loaded";
-const NO_FILE_REASON = "The scene has no file to load from";
-const ALREADY_ACTIVE_REASON = "Already the active scene";
 const OPEN_IN_EDITOR_LABEL = "Open in Editor";
 const VIEW_LABELS: Readonly<Record<FocusableView, string>> = {scene: "Focus Scene View", game: "Focus Game View"};
 const VIEW_ORDER: readonly FocusableView[] = ["scene", "game"];
@@ -328,55 +269,15 @@ function recordOf<K extends string, V>(keys: readonly K[], valueOf: (key: K) => 
     return Object.fromEntries(keys.map(key => [key, valueOf(key)])) as Record<K, V>;
 }
 
-function sessionProblem(views: EditorCommandViews | undefined): string | undefined {
-    if (views === undefined) return WAITING_REASON;
-    return views.workspace.closed ? SESSION_ENDED_REASON : undefined;
-}
-
 function setModeFromGesture(workspace: EditorWorkspace, mode: EditorMode): void {
     if (mode === "play") workspace.session.audio?.unlock();
     void workspace.setMode(mode);
-}
-
-function selectionProblem(entities: readonly Entity[]): string | undefined {
-    return entities.length === 0 ? NOTHING_SELECTED_REASON : undefined;
-}
-
-function editingProblem(workspace: EditorWorkspace): string | undefined {
-    return workspace.mode === "edit" ? undefined : STOP_GAME_REASON;
 }
 
 function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
     if (workspace.mode !== "edit") return PREVIEW_WHILE_PLAYING_REASON;
     if (workspace.tweenPreviewing) return undefined;
     return worldStoppedReason(workspace.worldStoppedError) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
-}
-
-function isActiveEntry(scenes: SceneDocuments, entry: SceneEntry): boolean {
-    return entry.loaded && entry.sceneId !== null && entry.sceneId === scenes.worldScenes.activeSceneId;
-}
-
-function startSceneTarget(scenes: SceneDocuments): string | undefined {
-    if (scenes.activeTab.kind !== "scene") return undefined;
-    return scenes.activeEntry()?.path ?? undefined;
-}
-
-function startSceneProblem(scenes: SceneDocuments, path: string | undefined): string | undefined {
-    if (path === undefined) return scenes.activeTab.kind === "prefab" ? PREFAB_START_SCENE_REASON : UNSAVED_START_SCENE_REASON;
-    const kind = projectFileKind(path);
-    if (kind !== "scene") return kind === "prefab" ? PREFAB_START_SCENE_REASON : NOT_A_SCENE_REASON;
-    return scenes.startScene === normalizeProjectPath(path) ? ALREADY_START_SCENE_REASON : undefined;
-}
-
-function sceneEntryProblem(scenes: SceneDocuments, entry: SceneEntry, needsLoaded: boolean): string | undefined {
-    if (!scenes.activeTab.scenes.includes(entry)) return NOT_LOADED_REASON;
-    return needsLoaded && !entry.loaded ? NOT_LOADED_REASON : undefined;
-}
-
-function unloadProblem(scenes: SceneDocuments, entry: SceneEntry): string | undefined {
-    const tab = scenes.activeTab;
-    if (tab.kind === "prefab") return PREFAB_TAB_SCENES_REASON;
-    return entry.loaded && tab.loadedScenes().every(other => other === entry) ? LAST_LOADED_SCENE_REASON : undefined;
 }
 
 function additiveProblem(scenes: SceneDocuments, path: string): string | undefined {
@@ -386,25 +287,24 @@ function additiveProblem(scenes: SceneDocuments, path: string): string | undefin
 }
 
 export function registerEditorCommands(registry: CommandRegistry, host: EditorCommandHost): EditorCommands {
+    const scope = new WorkspaceCommandScope(registry, () => host.views()?.workspace);
     const mounted = (): EditorCommandViews => {
         const views = host.views();
         if (views === undefined) throw new Error(WAITING_REASON);
         return views;
     };
-    const blocked = (): string | undefined => sessionProblem(host.views());
+    const blocked = (): string | undefined => scope.sessionProblem();
     const whenOpen = (problem: (views: EditorCommandViews) => string | undefined) => (): string | undefined => {
         const views = host.views();
-        return sessionProblem(views) ?? (views === undefined ? undefined : problem(views));
+        return scope.sessionProblem() ?? (views === undefined ? undefined : problem(views));
     };
-    const selection = (): readonly Entity[] => host.views()?.workspace.selection ?? [];
-    const primary = (): Entity | undefined => host.views()?.workspace.primary;
     const currentFolder = (): string => host.views()?.project.currentFolder ?? ROOT_FOLDER_PATH;
     const selectedPaths = (): readonly string[] => host.views()?.project.selectedPaths ?? [];
     const shownPath = (): string => {
         const selected = selectedPaths();
         return selected[selected.length - 1] ?? currentFolder();
     };
-    const playing = (): boolean => host.views()?.workspace.recording === false;
+    const playing = (): boolean => scope.playing();
     const action = (id: string, category: string, label: string, run: (views: EditorCommandViews) => void, extra: Partial<VoidCommandSpec> = {}): Command<void> =>
         registry.add({id, category, label, disabledReason: blocked, run: () => run(mounted()), ...extra});
 
@@ -455,21 +355,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             disabledReason: whenOpen(({workspace}) => workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
             explainsWhenDisabled: playing,
         }),
-        setStartScene: registry.addTargeted<string | undefined>({
-            id: "file.setStartScene", category: FILE_CATEGORY, label: "Set as Start Scene",
-            target: () => {
-                const views = host.views();
-                return views === undefined ? undefined : startSceneTarget(views.workspace.scenes);
-            },
-            checked: path => {
-                const start = host.views()?.workspace.scenes.startScene;
-                return path !== undefined && start !== undefined && start === normalizeProjectPath(path);
-            },
-            disabledReason: path => blocked() ?? startSceneProblem(scenes(), path),
-            run: path => {
-                if (path !== undefined) void scenes().setStartScene(path);
-            },
-        }),
+        setStartScene: setStartSceneCommand(scope),
         projectSettings: action("file.projectSettings", FILE_CATEGORY, "Project Settings…", () => host.openProjectSettings()),
         build: action("file.build", FILE_CATEGORY, "Build…", () => host.openBuildWindow(), {
             shortcuts: ["Ctrl+Shift+B"],
@@ -484,116 +370,15 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         }),
     };
 
-    const sceneCommand = (
-        id: string,
-        label: string,
-        problem: (documents: SceneDocuments, entry: SceneEntry) => string | undefined,
-        run: (documents: SceneDocuments, entry: SceneEntry) => void,
-        extra: Partial<CommandSpec<SceneEntry>> = {},
-    ): Command<SceneEntry> => registry.addTargeted<SceneEntry>({
-        id,
-        category: SCENE_CATEGORY,
-        label,
-        disabledReason: entry => editing() ?? problem(scenes(), entry),
-        run: entry => run(scenes(), entry),
-        ...extra,
+    const scene = registerSceneCommands(scope);
+    const edit = registerEditCommands(scope, {
+        showHistory: {run: () => host.showPanel(HISTORY_PANEL)},
+        frameSelection: {run: () => void mounted().scene.focusSelection()},
+        openPreferences: {run: () => host.openPreferences()},
+        beginRename: entity => mounted().hierarchy.beginRename(entity),
+        textSelected: () => host.textSelected(),
+        entityKeysFocused: () => host.entityKeysFocused(),
     });
-    const scene: SceneCommands = {
-        setActive: sceneCommand("scene.setActive", "Set Active Scene", (documents, entry) => {
-            const problem = sceneEntryProblem(documents, entry, true);
-            return problem ?? (isActiveEntry(documents, entry) ? ALREADY_ACTIVE_REASON : undefined);
-        }, (documents, entry) => void documents.setActiveScene(entry), {
-            checked: entry => {
-                const views = host.views();
-                return views !== undefined && isActiveEntry(views.workspace.scenes, entry);
-            },
-        }),
-        save: sceneCommand("scene.save", "Save Scene", (documents, entry) => sceneEntryProblem(documents, entry, true), (documents, entry) => void documents.saveEntry(entry)),
-        saveAs: sceneCommand("scene.saveAs", "Save Scene As…", (documents, entry) => sceneEntryProblem(documents, entry, true), (documents, entry) => void documents.saveEntryAs(entry)),
-        load: sceneCommand("scene.load", "Load Scene", (documents, entry) => {
-            const problem = sceneEntryProblem(documents, entry, false);
-            if (problem !== undefined) return problem;
-            if (entry.loaded) return ALREADY_LOADED_REASON;
-            return entry.path === null ? NO_FILE_REASON : undefined;
-        }, (documents, entry) => void documents.loadScene(entry)),
-        unload: sceneCommand("scene.unload", "Unload Scene", (documents, entry) => sceneEntryProblem(documents, entry, true) ?? unloadProblem(documents, entry),
-            (documents, entry) => void documents.unloadScene(entry, false)),
-        remove: sceneCommand("scene.remove", "Remove Scene", (documents, entry) => sceneEntryProblem(documents, entry, false) ?? unloadProblem(documents, entry),
-            (documents, entry) => void documents.unloadScene(entry, true)),
-        closeTab: registry.addTargeted<EditorSceneTab>({
-            id: "scene.closeTab", category: SCENE_CATEGORY, label: "Close Tab",
-            disabledReason: tab => blocked() ?? (scenes().tabs.tabs.length <= 1 || !scenes().tabs.tabs.includes(tab) ? LAST_TAB_REASON : undefined),
-            run: tab => void scenes().closeTab(tab),
-        }),
-    };
-
-    const edit: EditCommands = {
-        undo: action("edit.undo", EDIT_CATEGORY, UNDO_LABEL, ({workspace}) => void workspace.undoLast(), {
-            labelFor: () => {
-                const label = host.views()?.workspace.undo.undoLabel;
-                return label === undefined ? UNDO_LABEL : `${UNDO_LABEL} ${label}`;
-            },
-            shortcuts: ["Ctrl+Z"],
-            inTextEntry: "allowedWithoutEdits",
-            disabledReason: whenOpen(({workspace}) => !workspace.recording ? UNDO_WHILE_PLAYING_REASON : workspace.undo.canUndo ? undefined : NOTHING_TO_UNDO_REASON),
-            explainsWhenDisabled: playing,
-        }),
-        redo: action("edit.redo", EDIT_CATEGORY, REDO_LABEL, ({workspace}) => void workspace.redoLast(), {
-            labelFor: () => {
-                const label = host.views()?.workspace.undo.redoLabel;
-                return label === undefined ? REDO_LABEL : `${REDO_LABEL} ${label}`;
-            },
-            shortcuts: ["Ctrl+Y", "Ctrl+Shift+Z"],
-            inTextEntry: "allowedWithoutEdits",
-            disabledReason: whenOpen(({workspace}) => !workspace.recording ? REDO_WHILE_PLAYING_REASON : workspace.undo.canRedo ? undefined : NOTHING_TO_REDO_REASON),
-            explainsWhenDisabled: playing,
-        }),
-        undoHistory: registry.add({id: "edit.undoHistory", category: EDIT_CATEGORY, label: "Undo History", run: () => host.showPanel(HISTORY_PANEL)}),
-        cut: registry.addTargeted<readonly Entity[]>({
-            id: "edit.cut", category: EDIT_CATEGORY, label: "Cut", shortcuts: ["Ctrl+X"], target: selection,
-            disabledReason: entities => blocked() ?? selectionProblem(entities),
-            run: entities => void mounted().workspace.cut(entities),
-        }),
-        copy: registry.addTargeted<readonly Entity[]>({
-            id: "edit.copy", category: EDIT_CATEGORY, label: "Copy", shortcuts: ["Ctrl+C"], target: selection, yieldsKey: () => host.textSelected(),
-            disabledReason: entities => blocked() ?? selectionProblem(entities),
-            run: entities => void mounted().workspace.copy(entities),
-        }),
-        paste: action("edit.paste", EDIT_CATEGORY, "Paste", ({workspace}) => void workspace.paste(), {
-            shortcuts: ["Ctrl+V"],
-            disabledReason: whenOpen(({workspace}) => workspace.entityClipboard === undefined ? EMPTY_CLIPBOARD_REASON : undefined),
-        }),
-        duplicate: registry.addTargeted<readonly Entity[]>({
-            id: "edit.duplicate", category: EDIT_CATEGORY, label: "Duplicate", shortcuts: ["Ctrl+D"], target: selection,
-            disabledReason: entities => blocked() ?? selectionProblem(entities),
-            run: entities => void mounted().workspace.duplicate(entities),
-        }),
-        rename: registry.addTargeted<Entity | undefined>({
-            id: "edit.rename", category: EDIT_CATEGORY, label: "Rename", shortcuts: ["F2"], target: primary,
-            disabledReason: entity => blocked() ?? (entity === undefined ? NOTHING_SELECTED_REASON : undefined),
-            run: entity => {
-                if (entity !== undefined) mounted().hierarchy.beginRename(entity);
-            },
-        }),
-        remove: registry.addTargeted<readonly Entity[]>({
-            id: "edit.delete", category: EDIT_CATEGORY, label: "Delete", shortcuts: ["Delete"], target: selection,
-            disabledReason: entities => blocked() ?? selectionProblem(entities),
-            run: entities => void mounted().workspace.destroy(entities),
-        }),
-        selectAll: action("edit.selectAll", EDIT_CATEGORY, "Select All", ({workspace}) => workspace.select(workspace.entities.map(summary => summary.entity)), {
-            shortcuts: ["Ctrl+A"],
-            yieldsKey: () => !host.entityKeysFocused(),
-            disabledReason: whenOpen(({workspace}) => workspace.entities.length === 0 ? NO_ENTITIES_REASON : undefined),
-        }),
-        frameSelected: action("edit.frameSelected", EDIT_CATEGORY, "Frame Selected", ({scene}) => void scene.focusSelection(), {
-            shortcuts: ["F"],
-            disabledReason: whenOpen(({workspace}) => {
-                if (workspace.selection.length === 0) return NOTHING_SELECTED_REASON;
-                return workspace.sceneViewShown ? undefined : FRAME_NEEDS_SCENE_VIEW_REASON;
-            }),
-        }),
-        preferences: registry.add({id: "edit.preferences", category: EDIT_CATEGORY, label: "Preferences…", run: () => host.openPreferences()}),
-    };
 
     const assets: AssetCommands = {
         createFolder: registry.addTargeted<string>({
@@ -672,26 +457,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         }),
     };
 
-    const template = (id: string, kind: EntityTemplate): Command<void> => action(id, ENTITY_CATEGORY, `Create ${ENTITY_TEMPLATE_NAMES[kind]}`, ({workspace}) => void workspace.createFromTemplate(kind), {
-        disabledReason: whenOpen(({workspace}) => workspace.templateProblem(kind)),
-    });
-    const entity: EntityCommands = {
-        createEmpty: action("entity.createEmpty", ENTITY_CATEGORY, "Create Empty", ({workspace}) => void workspace.createEmpty(null)),
-        createEmptyChild: registry.addTargeted<Entity | undefined>({
-            id: "entity.createEmptyChild", category: ENTITY_CATEGORY, label: "Create Empty Child", target: primary,
-            disabledReason: parent => blocked() ?? (parent === undefined ? NO_PARENT_REASON : undefined),
-            run: parent => {
-                if (parent !== undefined) void mounted().workspace.createEmpty(parent);
-            },
-        }),
-        createCamera: template("entity.createCamera", "camera"),
-        createSprite: template("entity.createSprite", "sprite"),
-        createText: template("entity.createText", "text"),
-        createMesh: template("entity.createMesh", "mesh"),
-        createDirectionalLight: template("entity.createDirectionalLight", "directionalLight"),
-        createPointLight: template("entity.createPointLight", "pointLight"),
-        createAmbientLight: template("entity.createAmbientLight", "ambientLight"),
-    };
+    const entity = registerEntityCommands(scope);
 
     const play: PlayCommands = {
         play: action(PLAY_COMMAND_ID, PLAY_CATEGORY, PLAY_LABEL, ({workspace}) => setModeFromGesture(workspace, playToggleTarget(workspace.mode)), {

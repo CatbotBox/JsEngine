@@ -1,5 +1,5 @@
 import {commandButton, dropdownButton} from "./commandButtons";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {createElement} from "./dom";
 import type {EditorCommands} from "./editorCommands";
 import {gameViewAspectMenu, snapMenu} from "./editorMenus";

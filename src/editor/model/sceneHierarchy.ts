@@ -6,7 +6,7 @@ import type {EntityTreeNode, EntityTreeRow} from "./entityTree";
 import {isEmptySearch} from "./hierarchySearch";
 import type {HierarchySearch} from "./hierarchySearch";
 import {normalizeProjectPath} from "./projectFiles";
-import {sceneEntryName} from "./sceneTabs";
+import {sceneEntryName, TAB_DIRTY_MARKER} from "./sceneTabs";
 import type {SceneEntry} from "./sceneTabs";
 
 export interface WorldScenes {
@@ -39,6 +39,8 @@ export interface HierarchyRows {
 export const NO_WORLD_SCENES: WorldScenes = {scenes: [], activeSceneId: NO_SCENE_ID};
 
 const NOTHING_COLLAPSED: ReadonlySet<string> = new Set();
+const UNLOADED_SUFFIX = " (not loaded)";
+const NO_SUFFIX = "";
 const NO_ROOTS: readonly EntityTreeNode[] = [];
 
 function isStartScene(path: string | null, startScene: string | null): boolean {
@@ -49,6 +51,10 @@ function takeRoots(byScene: Map<number, EntityTreeNode[]>, sceneId: number): rea
     const roots = byScene.get(sceneId);
     byScene.delete(sceneId);
     return roots ?? NO_ROOTS;
+}
+
+export function sceneGroupText(group: SceneGroup): string {
+    return `${group.label}${group.dirty ? TAB_DIRTY_MARKER : NO_SUFFIX}${group.loaded ? NO_SUFFIX : UNLOADED_SUFFIX}`;
 }
 
 export function sceneGroupKey(entry: SceneEntry): string {
