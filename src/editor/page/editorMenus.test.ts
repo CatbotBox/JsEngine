@@ -5,16 +5,13 @@ import {commandEntry} from "../model/commandMenuEntries";
 import type {MenuEntry} from "../model/commandMenuEntries";
 import {EXTRACT_ONE_ENTITY_REASON, INLINE_ONE_ENTITY_REASON} from "../model/componentCommands";
 import {componentMenu} from "../model/componentMenus";
-import {
-    NOTHING_SELECTED_IN_PROJECT_REASON,
-    PANEL_ALREADY_OPEN_REASON,
-    PANEL_CLOSED_REASON,
-} from "./editorCommands";
+import {NOTHING_SELECTED_IN_PROJECT_REASON} from "../model/assetCommands";
+import {PANEL_ALREADY_OPEN_REASON, PANEL_CLOSED_REASON} from "../model/windowCommands";
 import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
 import {LAST_TAB_REASON} from "../model/sceneCommands";
 import {STOP_GAME_REASON} from "../model/workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
-import {dockTabMenu, sceneTabMenu, snapMenu} from "./editorMenus";
+import {dockTabMenu, sceneTabMenu, snapMenu} from "../model/editorMenus";
 import {projectFolderMenu, projectItemMenu} from "../model/projectMenus";
 import {LAST_LOADED_SCENE_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
