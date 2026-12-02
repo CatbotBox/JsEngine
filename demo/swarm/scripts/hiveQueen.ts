@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {FULL_TURN_RAD, HALF, MS_PER_SECOND} from "@jsengine/engine/math";
 import {Boss, BossPhase, Enemy, HiveQueen} from "./components";
 import {SwarmConfig, SwarmState} from "../generated/config";
@@ -85,9 +85,9 @@ export class HiveQueenSystem extends System {
         queen.broodCooldownMs += secondPhase ? config.phaseTwoBroodIntervalMs : config.broodIntervalMs;
         const count = Math.min(config.broodCount, this._maxEnemiesAlive - this._enemies.enabledEntityCount());
         if (count <= 0) return;
-        const prefab = requirePrefab(config.brood, BROOD_FIELD, SWARM_CONFIG_FILE), spawner = this.world.resources.get(PrefabSpawner);
+        const prefab = requirePrefab(config.brood, BROOD_FIELD, SWARM_CONFIG_FILE);
         for (let i = 0; i < count; i++) {
-            spawnScatteredAt(this._buffer, spawner, prefab, x, y, queen.turnRad + i * FULL_TURN_RAD / count, config.broodScatterSpeedUnitsPerSecond, config.broodScatterMs);
+            spawnScatteredAt(this._buffer, this.world, prefab, x, y, queen.turnRad + i * FULL_TURN_RAD / count, config.broodScatterSpeedUnitsPerSecond, config.broodScatterMs);
         }
     }
 

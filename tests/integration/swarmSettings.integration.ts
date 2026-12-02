@@ -48,7 +48,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {SwarmHud, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
+import {SwarmHud, SwarmPauseMenu, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
 import {HALF, MS_PER_SECOND} from "../../src/engine/math/units";
 
@@ -76,6 +76,7 @@ const TITLE_BUTTON_TEXT = "SETTINGS";
 const ADDED_LIVES = 2;
 const SINGLE_MENU = 1;
 const QUIT_ONCE = 1;
+const NO_QUITS = 0;
 const FIXED_SEED = 42;
 const FRACTIONAL_SEED = "1.5";
 const NEW_PILOT = "MAV";
@@ -150,6 +151,7 @@ interface WatchedValues {
 class SettingsDriver {
     private readonly input: Input;
     private readonly menus: EntityQuery<[typeof SwarmSettingsMenu]>;
+    private readonly pauseMenus: EntityQuery<[typeof SwarmPauseMenu]>;
     private readonly buttons: EntityQuery<[typeof SwarmSettingButton]>;
     private readonly values: EntityQuery<[typeof SwarmSettingValue]>;
     private readonly settings: EntityQuery<[typeof SwarmSetting]>;
@@ -162,6 +164,7 @@ class SettingsDriver {
         const world = backend.world;
         this.input = world.resources.getOrCreate(Input);
         this.menus = new EntityQuery(world, [SwarmSettingsMenu]);
+        this.pauseMenus = new EntityQuery(world, [SwarmPauseMenu]);
         this.buttons = new EntityQuery(world, [SwarmSettingButton]);
         this.values = new EntityQuery(world, [SwarmSettingValue]);
         this.settings = new EntityQuery(world, [SwarmSetting]);
@@ -224,6 +227,10 @@ class SettingsDriver {
 
     public menuCount(): number {
         return this.menus.enabledEntityCount();
+    }
+
+    public pauseMenuOpen(): boolean {
+        return this.pauseMenus.hasEntity();
     }
 
     public modalCount(): number {
@@ -727,7 +734,15 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     if (isCells) expect(backend.screenText()!.includes(status), `${backend.label}: the drawn HUD reads "${status}"`);
 
     driver.tap(Key.Escape);
-    expect(backend.platform.quitCount === QUIT_ONCE, `${backend.label}: Esc quits once the menu is closed`);
+    expect(driver.pauseMenuOpen() && backend.platform.quitCount === NO_QUITS, `${backend.label}: Esc during play opens the pause menu instead of quitting (quits ${backend.platform.quitCount})`);
+    driver.tap(Key.O);
+    driver.step(SETTLE_FRAMES);
+    expect(driver.menuOpen() && !driver.pauseMenuOpen() && state.paused, `${backend.label}: O opens the settings over the pause menu and the game stays paused`);
+    driver.tap(Key.Escape);
+    driver.step(SETTLE_FRAMES);
+    expect(!driver.menuOpen() && driver.pauseMenuOpen() && state.paused, `${backend.label}: Esc closes those settings back to the pause menu`);
+    driver.tap(Key.C, CTRL);
+    expect(backend.platform.quitCount === QUIT_ONCE, `${backend.label}: Ctrl+C quits from the pause menu`);
 }
 
 async function runOnCells(): Promise<void> {

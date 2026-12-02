@@ -1,8 +1,12 @@
 import type {World} from "@jsengine/engine/core";
 import {NetworkClient, NetworkClientState, NetworkServer, PredictionTick} from "@jsengine/engine/network";
-import {SwarmConfig, SwarmState} from "../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 
 export const SWARM_CONFIG_FILE = "assets/config.asset.json";
+
+export function isPlayPhase(phase: SwarmPhase): boolean {
+    return phase === SwarmPhase.Playing || phase === SwarmPhase.Choosing;
+}
 
 export function isServerHost(world: World): boolean {
     return world.resources.tryGet(NetworkServer)?.isListening === true;

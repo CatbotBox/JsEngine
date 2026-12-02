@@ -1,0 +1,20 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    " ### ",
+    "##o##",
+    "#####",
+    "## ##"
+  ],
+  "palette": [
+    {
+      "char": "#",
+      "rgb": "#80e060"
+    },
+    {
+      "char": "o",
+      "rgb": "#ffffff"
+    }
+  ]
+}

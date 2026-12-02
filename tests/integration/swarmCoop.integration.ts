@@ -7,6 +7,7 @@ import {
     NETWORK_SYSTEMS,
     NetworkClient,
     NetworkClientState,
+    NetworkCloseReason,
     networkLinkSettingsOf,
     NetworkServer,
     NetworkSettings,
@@ -28,11 +29,15 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {BombShockwave, Boss, BossPhase, Enemy, EnemyShot, ExplosionChain, NETWORK_POSITION_STEP_UNITS, Ship, Spitter} from "../../demo/swarm/scripts/components";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {BombShockwave, Boss, BossPhase, Enemy, EnemyShot, ExplosionChain, NETWORK_POSITION_STEP_UNITS, Ship, Spitter, SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../demo/swarm/scripts/components";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
+import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
+import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 import type {Rgb} from "../../src/engine/scene";
+import {Sprite} from "../../src/engine/rendering/2d";
+import type {SpriteImage} from "../../src/engine/rendering/2d";
+import {UiFocus, UiInteractable} from "../../src/engine/ui";
 
 const SEED = 20261113;
 const NETWORK_SEED = 20261201;
@@ -79,6 +84,17 @@ const ONE_BOMB = 1;
 const ONE_WAVE = 1;
 const BOMB_TEST_OFFSET_UNITS = 8;
 const BAR_NAME_PREFIX = "] ";
+const BULWARK_MODEL = 1;
+const STRIKER_MODEL = 2;
+const ONE_TICK = 1;
+const PAUSED_TICKS = 30;
+const SPEED_RATIO_TOLERANCE = 0.03;
+const UNIT_DECIMALS = 2;
+const ONE_REROLL = 1;
+const NO_REROLLS = 0;
+const NO_REROLLS_TEXT = "no rerolls left";
+const SWARM_TITLE = "S W A R M";
+const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -112,6 +128,8 @@ interface ShipView {
     readonly x: number;
     readonly y: number;
     readonly hitsTaken: number;
+    readonly model: number;
+    readonly image: SpriteImage | undefined;
     readonly predicted: boolean;
     readonly interpolated: boolean;
     readonly name: string | undefined;
@@ -120,18 +138,51 @@ interface ShipView {
 function shipsIn(world: World): ShipView[] {
     const ships: ShipView[] = [];
     const query = new EntityQuery(world, [Ship, GhostOwner, LocalPosition]);
-    query.stream({read: {ship: Ship, owner: GhostOwner, position: LocalPosition}, optional: {predicted: PredictedGhost, interpolated: InterpolatedGhost}}, {includeEntity: true})
-        .forEach(({entity, ship, owner, position, predicted, interpolated}) => ships.push({
+    query.stream({read: {ship: Ship, owner: GhostOwner, position: LocalPosition}, optional: {sprite: Sprite, predicted: PredictedGhost, interpolated: InterpolatedGhost}}, {includeEntity: true})
+        .forEach(({entity, ship, owner, position, sprite, predicted, interpolated}) => ships.push({
             owner: owner.connectionId,
             x: position.x,
             y: position.y,
             hitsTaken: ship.hitsTaken,
+            model: ship.model,
+            image: sprite?.image as SpriteImage | undefined,
             predicted: predicted !== undefined,
             interpolated: interpolated !== undefined,
             name: world.entityManager.nameOf(entity),
         }));
     query.dispose();
     return ships.sort((a, b) => a.owner - b.owner);
+}
+
+function enemyPositionsKey(world: World): string {
+    return liveEnemiesIn(world).map(enemy => `${enemy.x},${enemy.y}`).sort().join(";");
+}
+
+function sameChoices(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function pauseMenuOpenIn(world: World): boolean {
+    const query = new EntityQuery(world, [SwarmPauseMenu]);
+    const open = query.hasEntity();
+    query.dispose();
+    return open;
+}
+
+function focusedPauseActionIn(world: World): SwarmPauseAction | undefined {
+    const focused = world.resources.getOrCreate(UiFocus).focused;
+    if (!world.entityManager.exists(focused)) return undefined;
+    return world.entityManager.getComponent<SwarmPauseButton>(focused, SwarmPauseButton)?.action;
+}
+
+function restartDisabledIn(world: World): boolean {
+    let disabled = false;
+    const query = new EntityQuery(world, [SwarmPauseButton, UiInteractable]);
+    query.stream({read: {button: SwarmPauseButton, interactable: UiInteractable}}).forEach(({button, interactable}) => {
+        if (button.action === SwarmPauseAction.Restart && interactable.disabled) disabled = true;
+    });
+    query.dispose();
+    return disabled;
 }
 
 function shipOf(world: World, owner: number): ShipView | undefined {
@@ -319,6 +370,10 @@ class CoopClient {
         return this.world.resources.get(SwarmState);
     }
 
+    public get options(): SwarmRunOptions {
+        return this.world.resources.get(SwarmRunOptions);
+    }
+
     public get input(): Input {
         return this.world.resources.getOrCreate(Input);
     }
@@ -408,6 +463,17 @@ class CoopSession {
     }
 }
 
+async function choosePauseActionOn(session: CoopSession, client: CoopClient, action: SwarmPauseAction): Promise<boolean> {
+    for (let press = 0; press < PAUSE_BUTTON_COUNT && focusedPauseActionIn(client.world) !== action; press++) {
+        client.tap(Key.Down);
+        await session.run(ONE_TICK);
+    }
+    const focused = focusedPauseActionIn(client.world) === action;
+    client.tap(Key.Enter);
+    await session.run(ONE_TICK);
+    return focused;
+}
+
 function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
@@ -462,13 +528,25 @@ async function main(): Promise<void> {
     expect(positionStep === NETWORK_POSITION_STEP_UNITS,
         `the network settings asset quantizes positions to the step ships snap to (${positionStep}, ships ${NETWORK_POSITION_STEP_UNITS})`);
 
+    const bulwark = config.shipModels[BULWARK_MODEL], striker = config.shipModels[STRIKER_MODEL];
+    const firstRunLives = startLives + bulwark.maxLivesAdded;
+    first.tap(Key.D);
+    second.tap(Key.D);
+    await session.run(ONE_TICK);
+    second.tap(Key.D);
+    await session.run(SETTLE_TICKS);
+    expect(first.options.ship === BULWARK_MODEL && second.options.ship === STRIKER_MODEL
+        && first.screen.text().includes(`< ${bulwark.name} >`) && second.screen.text().includes(`< ${striker.name} >`),
+        `on their title screens the first player picks the ${bulwark.name} and the second the ${striker.name}`);
+
     first.client.connect(server.url);
     const firstJoined = await session.runUntil(() => playsWithOwnPredictedShip(first), MAX_JOIN_TICKS);
     expect(firstJoined, `the first player joins into the gameplay scene with its own predicted ship (${first.client.state})`);
-    expect(first.owner === FIRST_PLAYER && server.state.phase === SwarmPhase.Playing,
-        `the first player to join starts the game on the server (${server.state.phase})`);
+    const started = await session.runUntil(() => server.state.phase === SwarmPhase.Playing, MAX_JOIN_TICKS);
+    expect(first.owner === FIRST_PLAYER && started && shipOf(server.world, FIRST_PLAYER)?.model === BULWARK_MODEL && server.state.lives === firstRunLives,
+        `the first player to join starts the game on the server in the ${bulwark.name} it picked, with ${server.state.lives} team lives (${server.state.phase})`);
     const firstMirrored = await session.runUntil(() => first.state.phase === SwarmPhase.Playing);
-    expect(firstMirrored && first.state.lives === startLives, `the first player's HUD state follows the server's scoreboard (${first.state.phase}, ${first.state.lives} lives)`);
+    expect(firstMirrored && first.state.lives === firstRunLives, `the first player's HUD state follows the server's scoreboard (${first.state.phase}, ${first.state.lives} lives)`);
 
     second.client.connect(server.url);
     const secondJoined = await session.runUntil(() => playsWithOwnPredictedShip(second)
@@ -481,6 +559,13 @@ async function main(): Promise<void> {
         `the players' ships start apart (${serverShips.map(ship => `${ship.x},${ship.y}`).join(" and ")})`);
     expect(first.ownShip()?.predicted === true && shipOf(first.world, SECOND_PLAYER)?.interpolated === true,
         "the first player predicts its own ship and interpolates the other");
+    const modelsShown = await session.runUntil(() => session.clients.every(client => {
+        const models = client.world.resources.get(SwarmConfig).shipModels;
+        return shipOf(client.world, FIRST_PLAYER)?.model === BULWARK_MODEL && shipOf(client.world, SECOND_PLAYER)?.model === STRIKER_MODEL
+            && shipOf(client.world, FIRST_PLAYER)?.image === models[BULWARK_MODEL].sprite && shipOf(client.world, SECOND_PLAYER)?.image === models[STRIKER_MODEL].sprite;
+    }));
+    expect(shipOf(server.world, SECOND_PLAYER)?.model === STRIKER_MODEL && modelsShown,
+        `each player's ship choice is honoured: the server runs a ${bulwark.name} and a ${striker.name} and both players draw them with their sprites`);
 
     const firstStart = shipOf(server.world, FIRST_PLAYER)!, secondStart = shipOf(server.world, SECOND_PLAYER)!;
     const firstMispredictionsBeforeMoving = first.stats().mispredictionCount, secondMispredictionsBeforeMoving = second.stats().mispredictionCount;
@@ -493,6 +578,9 @@ async function main(): Promise<void> {
     const firstMoved = shipOf(server.world, FIRST_PLAYER)!, secondMoved = shipOf(server.world, SECOND_PLAYER)!;
     expect(firstMoved.x > firstStart.x && secondMoved.x < secondStart.x,
         `each player's input moves its own ship on the server (${firstStart.x} -> ${firstMoved.x}, ${secondStart.x} -> ${secondMoved.x})`);
+    const speedRatio = (firstMoved.x - firstStart.x) / (secondStart.x - secondMoved.x), expectedRatio = bulwark.moveSpeedMultiplier / striker.moveSpeedMultiplier;
+    expect(Math.abs(speedRatio - expectedRatio) < SPEED_RATIO_TOLERANCE,
+        `the server moves each ship at its own model's speed (the ${bulwark.name} covers x${speedRatio.toFixed(UNIT_DECIMALS)} of the ${striker.name}'s distance, expected x${expectedRatio.toFixed(UNIT_DECIMALS)})`);
     expect(first.ownShip()?.x === firstMoved.x && shipOf(second.world, FIRST_PLAYER)?.x === firstMoved.x,
         `the first ship settles where the server has it, predicted and interpolated (${first.ownShip()?.x}, ${shipOf(second.world, FIRST_PLAYER)?.x}, server ${firstMoved.x})`);
     expect(second.ownShip()?.x === secondMoved.x && shipOf(first.world, SECOND_PLAYER)?.x === secondMoved.x,
@@ -504,6 +592,17 @@ async function main(): Promise<void> {
     const wave = await session.runUntil(() => liveEnemiesIn(server.world).length > 0 && session.clients.every(client => liveEnemiesIn(client.world).length > 0));
     expect(wave, `the server's wave shows on both players (${liveEnemiesIn(server.world).length} on the server, ${session.clients.map(client => liveEnemiesIn(client.world).length).join(" and ")} drawn)`);
 
+    first.tap(Key.Escape);
+    const pauseShown = await session.runUntil(() => pauseMenuOpenIn(first.world) && first.screen.text().includes(config.menu.coopPauseNote) && restartDisabledIn(first.world));
+    const serverEnemies = enemyPositionsKey(server.world), firstEnemies = enemyPositionsKey(first.world), serverRunTimeMs = server.state.runTimeMs;
+    await session.run(PAUSED_TICKS);
+    expect(pauseShown && !first.state.paused && !server.state.paused && enemyPositionsKey(server.world) !== serverEnemies
+        && enemyPositionsKey(first.world) !== firstEnemies && server.state.runTimeMs > serverRunTimeMs,
+        `a player's pause menu says "${config.menu.coopPauseNote}", disables RESTART RUN, and freezes neither the server nor that player's game`);
+    first.tap(Key.Escape);
+    const pauseClosed = await session.runUntil(() => !pauseMenuOpenIn(first.world));
+    expect(pauseClosed, "Esc closes the co-op pause menu");
+
     const killed = await session.runUntil(() => server.state.kills > 0, MAX_WAIT_TICKS, () => first.aimAtNearestEnemy());
     first.hold(NO_KEYS);
     expect(killed && server.state.score > 0, `the first player's bullets kill on the server (${server.state.kills} kills, score ${server.state.score})`);
@@ -514,6 +613,18 @@ async function main(): Promise<void> {
 
     expect(session.clients.every(client => client.screen.text().includes(NETWORK_STATS_PREFIX)), "both players' HUDs show the network stats line");
 
+    server.state.rerolls = ONE_REROLL;
+    offerAugments(server.world, server.state);
+    const offered = [...server.state.augmentChoices];
+    const offerShown = await session.runUntil(() => session.clients.every(client => client.state.phase === SwarmPhase.Choosing
+        && sameChoices(client.state.augmentChoices, offered) && client.state.rerolls === ONE_REROLL));
+    first.tap(Key.R);
+    const rerolled = await session.runUntil(() => server.state.rerolls === NO_REROLLS && !sameChoices(server.state.augmentChoices, offered)
+        && session.clients.every(client => sameChoices(client.state.augmentChoices, server.state.augmentChoices) && client.state.rerolls === NO_REROLLS
+            && client.screen.text().includes(NO_REROLLS_TEXT)));
+    expect(offerShown && rerolled && server.state.augmentChoices.every(index => !offered.includes(index)),
+        `the first player's reroll replaces the team's offer on the server and reaches both players (${offered.join(",")} -> ${server.state.augmentChoices.join(",")})`);
+
     const magazine = config.augments.list.findIndex(augment => augment.magazineCapacityAdded > 0);
     server.state.augmentChoices = [magazine];
     server.state.phase = SwarmPhase.Choosing;
@@ -522,13 +633,15 @@ async function main(): Promise<void> {
     expect(choiceShown, `both players see the team's augment choice (${session.clients.map(client => client.state.augmentChoices.join(",")).join(" and ")})`);
     second.tap(Key.Num1);
     const picked = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
-    const capacity = shipLoadoutOf(server.world).magazineCapacity;
+    const capacity = shipLoadoutOf(server.world, BULWARK_MODEL).magazineCapacity;
     const magazines = shipMagazinesIn(server.world);
-    expect(picked && picksOf(server.state.augmentPicks, magazine) === ONE_PICK && capacity > NO_MAGAZINE && magazines.length === TWO_SHIPS && magazines.every(shots => shots === capacity),
+    expect(picked && picksOf(server.state.augmentPicks, magazine) === ONE_PICK && capacity > NO_MAGAZINE && shipLoadoutOf(server.world, STRIKER_MODEL).magazineCapacity === capacity
+        && magazines.length === TWO_SHIPS && magazines.every(shots => shots === capacity),
         `the second player's pick of ${config.augments.list[magazine].name} loads every ship's magazine on the server (${magazines.join(", ")} of ${capacity})`);
     const loadoutShared = await session.runUntil(() => session.clients.every(client => picksOf(client.state.augmentPicks, magazine) === ONE_PICK
-        && shipLoadoutOf(client.world).magazineCapacity === capacity && client.state.phase === SwarmPhase.Playing));
-    expect(loadoutShared, `every player's ship loadout takes the team's augment (${session.clients.map(client => shipLoadoutOf(client.world).magazineCapacity).join(" and ")} shots)`);
+        && shipLoadoutOf(client.world, BULWARK_MODEL).magazineCapacity === capacity && shipLoadoutOf(client.world, STRIKER_MODEL).magazineCapacity === capacity
+        && client.state.phase === SwarmPhase.Playing));
+    expect(loadoutShared, `every player's ship loadout takes the team's augment (${session.clients.map(client => shipLoadoutOf(client.world, STRIKER_MODEL).magazineCapacity).join(" and ")} shots)`);
 
     const bombsBefore = server.state.bombs;
     second.tap(Key.Space);
@@ -570,8 +683,14 @@ async function main(): Promise<void> {
     await checkCoopBoss(session, config, second);
     server.state.intermissionRemainingMs = config.waves.intermissionMs;
 
-    second.client.disconnect();
-    const left = await session.runUntil(() => shipsIn(server.world).length === ONE_SHIP && shipsIn(first.world).length === ONE_SHIP);
+    second.tap(Key.Escape);
+    await session.runUntil(() => pauseMenuOpenIn(second.world) && focusedPauseActionIn(second.world) !== undefined);
+    const quitChosen = await choosePauseActionOn(session, second, SwarmPauseAction.QuitToTitle);
+    const left = await session.runUntil(() => shipsIn(server.world).length === ONE_SHIP && shipsIn(first.world).length === ONE_SHIP
+        && second.client.state === NetworkClientState.Disconnected && second.state.phase === SwarmPhase.Title
+        && second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && second.screen.text().includes(SWARM_TITLE));
+    expect(quitChosen && left && second.client.closeReason === NetworkCloseReason.ClosedLocally && !pauseMenuOpenIn(second.world),
+        `QUIT TO TITLE in the second player's pause menu disconnects it cleanly and shows its title screen (${second.client.state}, ${second.client.closeReason})`);
     expect(left && shipOf(server.world, SECOND_PLAYER) === undefined && shipOf(first.world, SECOND_PLAYER) === undefined,
         "a player leaving removes its ship on the server and on the other player");
     session.clients.splice(session.clients.indexOf(second), 1);
@@ -584,8 +703,8 @@ async function main(): Promise<void> {
 
     first.tap(Key.R);
     const restarted = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
-    expect(restarted && server.state.score === 0 && server.state.lives === startLives, `the player's restart restarts the server's game (${server.state.phase}, score ${server.state.score}, ${server.state.lives} lives)`);
-    const restartShown = await session.runUntil(() => first.state.phase === SwarmPhase.Playing && first.state.score === 0 && first.state.lives === startLives);
+    expect(restarted && server.state.score === 0 && server.state.lives === firstRunLives, `the player's restart restarts the server's game (${server.state.phase}, score ${server.state.score}, ${server.state.lives} lives)`);
+    const restartShown = await session.runUntil(() => first.state.phase === SwarmPhase.Playing && first.state.score === 0 && first.state.lives === firstRunLives);
     expect(restartShown, "the restarted game reaches the player");
 
     log(`first player stats: ${formatNetworkStats(first.stats())}`);

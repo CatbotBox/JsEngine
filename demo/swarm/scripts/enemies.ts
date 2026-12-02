@@ -14,6 +14,7 @@ import {isConnectedClient, presentsEffects, simulationStepMs, SWARM_CONFIG_FILE}
 import {playEnemyShotSounds} from "./sounds";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {EnemySeekSystem} from "./waves";
+import {difficultyOf, scaledHitPoints} from "./runOptions";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -42,8 +43,10 @@ export function desyncEnemy(spawned: SpawnedPrefab, template: PrefabTemplate, ra
     }
 }
 
-export function spawnScatteredAt(buffer: EntityCommandBuffer, spawner: PrefabSpawner, prefab: PrefabAsset, x: number, y: number, angleRad: number, speedUnitsPerSecond: number, scatterMs: number): void {
-    const spawned = spawner.spawn(buffer, prefab);
+export function spawnScatteredAt(buffer: EntityCommandBuffer, world: World, prefab: PrefabAsset, x: number, y: number, angleRad: number, speedUnitsPerSecond: number, scatterMs: number): void {
+    const spawned = world.resources.get(PrefabSpawner).spawn(buffer, prefab);
+    const enemy = spawned.rootComponent(Enemy);
+    enemy.hitPoints = scaledHitPoints(enemy.hitPoints, difficultyOf(world).enemyHitPointsMultiplier);
     const position = spawned.rootComponent(LocalPosition);
     position.x = x;
     position.y = y;
@@ -58,11 +61,10 @@ export function splitIfSplitter(buffer: EntityCommandBuffer, world: World, entit
     const splitter = world.entityManager.getComponent<Splitter>(entity, Splitter);
     if (splitter === undefined) return;
     const prefab = requirePrefab(splitter.spawn, SPLITTER_SPAWN_FIELD, SWARM_CONFIG_FILE);
-    const spawner = world.resources.get(PrefabSpawner);
     const firstAngle = seededRandomOf(world, world.resources.get(SwarmConfig).randomSeed).next() * FULL_TURN_RAD;
     for (let child = 0; child < splitter.spawnCount; child++) {
         const angle = firstAngle + child * FULL_TURN_RAD / splitter.spawnCount;
-        spawnScatteredAt(buffer, spawner, prefab, x, y, angle, splitter.scatterSpeedUnitsPerSecond, splitter.scatterMs);
+        spawnScatteredAt(buffer, world, prefab, x, y, angle, splitter.scatterSpeedUnitsPerSecond, splitter.scatterMs);
     }
 }
 

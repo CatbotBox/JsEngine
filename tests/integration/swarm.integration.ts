@@ -7,6 +7,7 @@ import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostComman
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../src/engine/audio";
 import {ANY_PAD, GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS} from "../../src/engine/input";
+import type {Modifiers} from "../../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../src/engine/input/gamepadSettings";
 import {GAMEPAD_CHANNEL_NAME} from "../../src/engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../src/engine/input/gamepadCommandDecoding";
@@ -45,15 +46,24 @@ import {
     Spitter,
     Splitter,
     SwarmEffect,
+    FIRST_SHIP_MODEL,
+    SwarmHud,
+    SwarmPauseAction,
+    SwarmPauseButton,
+    SwarmPauseMenu,
+    SwarmSettingsMenu,
 } from "../../demo/swarm/scripts/components";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import type {AugmentConfig, BossStats, RumbleConfig} from "../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
+import type {AugmentConfig, BossStats, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
 import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
-import {picksOf, ShipLoadout, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {augmentsOwned, offerAugments, picksOf, ShipLoadout, shipLoadoutOf, teamLoadoutOf} from "../../demo/swarm/scripts/augments";
 import {shockwaveFor} from "../../demo/swarm/scripts/effects";
-import {PrefabSpawner} from "../../src/engine/scene";
+import {difficultyAt, scaledHitPoints, shipModelAt} from "../../demo/swarm/scripts/runOptions";
+import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
+import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
+import {UiFocus, UiImage} from "../../src/engine/ui";
 import type {PrefabAsset, SpawnedPrefab} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {SpriteAnimator} from "../../src/engine/animation";
@@ -207,6 +217,25 @@ const LEVEL_Y = 0;
 const SPARE_BOSSES = true;
 const INCLUDING_BOSSES = false;
 const PERCENT = 100;
+const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
+const PAUSE_TITLE = "P A U S E D";
+const SWARM_TITLE = "S W A R M";
+const NO_REROLLS_TEXT = "no rerolls left";
+const LINE_BREAK = "\n";
+const PAUSE_FREEZE_FRAMES = 30;
+const RESUME_FRAMES = 10;
+const MENU_SWAP_FRAMES = 6;
+const MAX_SCENE_FRAMES = 30;
+const MIN_PAUSE_ENEMIES = 5;
+const SCORE_BEFORE_RESTART = 1234;
+const SHIP_MODEL_COUNT = 3;
+const DIFFICULTY_COUNT = 2;
+const SECOND_SHIP_MODEL = FIRST_SHIP_MODEL + 1;
+const NORMAL_DIFFICULTY = 0;
+const HARD_DIFFICULTY = 1;
+const ONE_REROLL = 1;
+const NO_REROLLS = 0;
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 
 type SoundFile = typeof SOUND_FILES[number];
 type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
@@ -425,9 +454,9 @@ class SwarmDriver {
         return done();
     }
 
-    public tap(key: Key): void {
-        this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
-        this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+    public tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
+        this.input.enqueue({type: "keyDown", key, repeat: false, ...modifiers});
+        this.input.enqueue({type: "keyUp", key, ...modifiers});
     }
 
     public hold(keys: readonly Key[]): void {
@@ -591,10 +620,10 @@ function checkAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConf
 
     const pickedChoice = Math.max(FIRST_CHOICE, choices.findIndex(index => augments.list[index].fireRateMultiplier !== UNSCALED));
     const picked = augments.list[choices[pickedChoice]];
-    const before = loadoutSnapshot(shipLoadoutOf(world));
+    const before = loadoutSnapshot(shipLoadoutOf(world, driver.ship().model));
     driver.tap(CHOICE_KEYS[pickedChoice]);
     driver.step();
-    const after = shipLoadoutOf(world);
+    const after = shipLoadoutOf(world, driver.ship().model);
     expect(state.phase === SwarmPhase.Playing && picksOf(state.augmentPicks, choices[pickedChoice]) === ONE_PICK,
         `pressing ${pickedChoice + FIRST_CHOICE_NUMBER} picks ${picked.name} and resumes the intermission`);
     expect(appliesAugment(before, loadoutSnapshot(after), picked, config.weapon.minBulletDamage),
@@ -617,7 +646,7 @@ function checkAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConf
     state.augmentChoices = [bigBangIndex];
     driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
     driver.step();
-    const radiusUnits = shipLoadoutOf(world).bombRadiusUnits;
+    const radiusUnits = shipLoadoutOf(world, driver.ship().model).bombRadiusUnits;
     const bigShockwave = shockwaveFor(config.bomb.shockwaves, radiusUnits);
     state.bombs = ONE_BOMB;
     driver.tap(Key.Space);
@@ -644,7 +673,7 @@ function checkWeaponAugments(world: DebugWorld, driver: SwarmDriver, config: Swa
     const rearGun = list.findIndex(augment => augment.rearShotsAdded > 0);
     pickAugment(driver, scattershot);
     pickAugment(driver, rearGun);
-    const loadout = shipLoadoutOf(world);
+    const loadout = shipLoadoutOf(world, driver.ship().model);
     driver.hold([Key.Right]);
     driver.step();
     driver.hold(NO_KEYS);
@@ -657,7 +686,7 @@ function checkWeaponAugments(world: DebugWorld, driver: SwarmDriver, config: Swa
 
     const magazine = list.findIndex(augment => augment.magazineCapacityAdded > 0);
     pickAugment(driver, magazine);
-    const capacity = shipLoadoutOf(world).magazineCapacity;
+    const capacity = shipLoadoutOf(world, driver.ship().model).magazineCapacity;
     expect(capacity > 0 && driver.ship().magazineShots === capacity && screenText().includes(`MAG ${capacity}/${capacity}`),
         `${list[magazine].name} loads a ${capacity}-shot magazine shown on the HUD`);
     driver.hold([Key.Right]);
@@ -1068,6 +1097,8 @@ function checkGameOverSummary(world: DebugWorld, driver: SwarmDriver, config: Sw
     expect(phaseOf(state) === SwarmPhase.GameOver && summary.includes(`BEST COMBO ${state.bestCombo}`) && summary.includes(`KILLS ${state.kills}`)
         && summary.includes(`TIME ${Math.floor(seconds / SECONDS_PER_MINUTE)}:`),
         `the game over summary shows score, wave, kills, best combo ${state.bestCombo} and run time`);
+    const shipName = shipModelAt(config, driver.ship().model).name, difficultyName = difficultyAt(config, state.difficulty).name;
+    expect(summary.includes(`SHIP ${shipName}   DIFFICULTY ${difficultyName}`), `the game over summary names the ship and difficulty (${shipName}, ${difficultyName})`);
     expect(owned.length > 0 && owned.every(augment => summary.includes(`${augment.name} x${picksOf(state.augmentPicks, augments.indexOf(augment))}`)),
         `the game over summary lists the augments taken (${owned.map(augment => augment.name).join(", ")})`);
     driver.tap(Key.R);
@@ -1180,7 +1211,7 @@ function awaitBossWave(world: DebugWorld, driver: SwarmDriver, wave: number, bod
     return liveBosses(world);
 }
 
-function pickBonusAugment(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, bossName: string, wave: number): void {
+function pickBonusAugment(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, bossName: string, wave: number, rerollsBefore: number): void {
     const state = driver.state;
     destroyEnemies(world, INCLUDING_BOSSES);
     const offered = driver.runUntil(() => state.phase === SwarmPhase.Choosing, () => driver.hold(NO_KEYS));
@@ -1188,6 +1219,8 @@ function pickBonusAugment(world: DebugWorld, driver: SwarmDriver, config: SwarmC
     const expectedQueued = config.bosses.bonusAugmentPicks + (onCadence ? ONE_PICK : NOT_PICKED) - ONE_PICK;
     expect(offered && state.augmentChoices.length === config.augments.choices && state.augmentOffersQueued === expectedQueued,
         `clearing boss wave ${wave} offers ${expectedQueued + ONE_PICK} augment pick(s): the ${bossName} bonus${onCadence ? " plus the regular pick" : ", off the regular cadence"}`);
+    expect(state.rerolls === rerollsBefore + config.augments.rerollsPerBossKill,
+        `killing the ${bossName} earns ${config.augments.rerollsPerBossKill} reroll (${rerollsBefore} -> ${state.rerolls})`);
     for (let pick = 0; pick < expectedQueued; pick++) {
         driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
         driver.step();
@@ -1259,7 +1292,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
     expect(ringed && headings.length === ringShots && largestGapRad(headings) > spacingRad * queenConfig.ringGapShots,
         `in phase two the ${stats.name} fires a ring of ${ringShots} shots with a gap (${headings.length} shots, widest gap ${largestGapRad(headings).toFixed(UNIT_DECIMALS)} rad)`);
 
-    const killsBefore = state.kills, scoreBefore = state.score, defeatsBefore = audio.playsOf("bossDefeated.wav").length;
+    const killsBefore = state.kills, scoreBefore = state.score, defeatsBefore = audio.playsOf("bossDefeated.wav").length, rerollsBefore = state.rerolls;
     killBoss(world, driver, config, queen.entity);
     expect(liveBosses(world).length === NO_BOSSES && state.kills === killsBefore + ONE_KILL_REWARD && state.score - scoreBefore >= stats.points,
         `killing the ${stats.name} scores at least ${stats.points} (${state.score - scoreBefore})`);
@@ -1271,7 +1304,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
         mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.prefab).length);
     });
     expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
-    pickBonusAugment(world, driver, config, stats.name, wave);
+    pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);
 }
 
 function forceChargeRight(world: DebugWorld, juggernaut: Juggernaut, entity: Entity, x: number, chargeMs: number): void {
@@ -1330,8 +1363,9 @@ function checkJuggernaut(world: DebugWorld, driver: SwarmDriver, config: SwarmCo
     const bounced = liveBosses(world)[0];
     expect(juggernaut.action === JuggernautAction.Charging && juggernaut.chargeX < 0 && bounced !== undefined && bounced.x <= limitX + POSITION_TOLERANCE_UNITS,
         `in phase two the ${stats.name}'s charge bounces off the wall and keeps going`);
+    const rerollsBefore = driver.state.rerolls;
     killBoss(world, driver, config, boss.entity);
-    pickBonusAugment(world, driver, config, stats.name, wave);
+    pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);
 }
 
 function checkTwinLancers(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
@@ -1355,13 +1389,14 @@ function checkTwinLancers(world: DebugWorld, driver: SwarmDriver, config: SwarmC
     driver.step(SPAWN_AND_ACT_FRAMES);
     expect(bodies.every(body => body.boss.phase === BossPhase.Second && body.enemy.woundedTint === stats.phaseTwoTint),
         `at ${stats.phaseTwoHitPointFraction * PERCENT}% of their shared hit points both ${stats.name} enter phase two and change tint`);
+    const rerollsBefore = driver.state.rerolls;
     killBoss(world, driver, config, bodies[0].entity);
     driver.step();
     const survivors = liveBosses(world);
     expect(survivors.length === ONE_BOSS && survivors[0].boss.enraged && survivors[0].enemy.woundedTint === lancersConfig.enragedTint,
         `killing one of the ${stats.name} enrages the other`);
     if (survivors[0] !== undefined) killBoss(world, driver, config, survivors[0].entity);
-    pickBonusAugment(world, driver, config, stats.name, wave);
+    pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);
 }
 
 function checkBosses(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, screenText: () => string): void {
@@ -1423,6 +1458,385 @@ function median(values: readonly number[]): number {
 
 function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
+}
+
+function positionsOf(world: DebugWorld, type: ComponentCtor<Component>): string[] {
+    const positions: string[] = [];
+    const query = new EntityQuery(world, [type, LocalPosition]);
+    query.stream({read: {position: LocalPosition}}).forEach(({position}) => positions.push(`${position.x},${position.y}`));
+    query.dispose();
+    return positions.sort();
+}
+
+function simulationSnapshot(world: DebugWorld, driver: SwarmDriver): string {
+    const state = driver.state, ship = driver.ship();
+    return JSON.stringify({
+        enemies: positionsOf(world, Enemy), bullets: positionsOf(world, Bullet), sparks: positionsOf(world, Spark),
+        intermissionRemainingMs: state.intermissionRemainingMs, spawnBudget: state.spawnBudget, waveEnemiesSpawned: state.waveEnemiesSpawned,
+        runTimeMs: state.runTimeMs, comboRemainingMs: state.comboRemainingMs, shipX: ship.xUnits, shipY: ship.yUnits,
+        fireCooldownMs: ship.fireCooldownMs, invulnerableRemainingMs: ship.invulnerableRemainingMs,
+    });
+}
+
+function pauseMenuOpen(world: DebugWorld): boolean {
+    return countOf(world, SwarmPauseMenu) > NO_ENEMIES;
+}
+
+function settingsMenuOpen(world: DebugWorld): boolean {
+    return countOf(world, SwarmSettingsMenu) > NO_ENEMIES;
+}
+
+function focusedPauseAction(world: DebugWorld): SwarmPauseAction | undefined {
+    const focused = world.resources.getOrCreate(UiFocus).focused;
+    if (!world.entityManager.exists(focused)) return undefined;
+    return world.entityManager.getComponent<SwarmPauseButton>(focused, SwarmPauseButton)?.action;
+}
+
+function choosePauseAction(world: DebugWorld, driver: SwarmDriver, action: SwarmPauseAction): boolean {
+    for (let press = 0; press < PAUSE_BUTTON_COUNT && focusedPauseAction(world) !== action; press++) {
+        driver.tap(Key.Down);
+        driver.step();
+    }
+    const focused = focusedPauseAction(world) === action;
+    driver.tap(Key.Enter);
+    driver.step();
+    return focused;
+}
+
+function openPauseMenu(driver: SwarmDriver): void {
+    driver.tap(Key.Escape);
+    driver.step(SETTLE_FRAMES);
+}
+
+function shipPreviewImage(world: DebugWorld): SpriteImage | undefined {
+    const query = new EntityQuery(world, [SwarmHud]);
+    const preview = query.tryGetSingleton({hud: SwarmHud})?.hud.shipPreview;
+    query.dispose();
+    return preview === undefined ? undefined : world.entityManager.getComponent<UiImage>(preview, UiImage)?.image;
+}
+
+function shipSpriteImage(world: DebugWorld): SpriteImage | undefined {
+    const query = new EntityQuery(world, [Ship, Sprite]);
+    const image = query.tryGetSingleton({sprite: Sprite})?.sprite.image;
+    query.dispose();
+    return image;
+}
+
+function activeScenePath(world: DebugWorld): string | undefined {
+    return world.resources.get(SceneLoader).active()?.path;
+}
+
+async function startRunFromTitle(driver: SwarmDriver): Promise<void> {
+    driver.tap(Key.Enter);
+    driver.step();
+    await pendingWorkSettled();
+    driver.step(RESTART_FRAMES);
+}
+
+async function quitToTitle(world: DebugWorld, driver: SwarmDriver): Promise<boolean> {
+    driver.hold(NO_KEYS);
+    openPauseMenu(driver);
+    const chosen = choosePauseAction(world, driver, SwarmPauseAction.QuitToTitle);
+    for (let frame = 0; frame < MAX_SCENE_FRAMES && !(driver.state.phase === SwarmPhase.Title && activeScenePath(world) === TITLE_SCENE_FILE); frame++) {
+        await pendingWorkSettled();
+        driver.step();
+    }
+    driver.step(SETTLE_FRAMES);
+    return chosen && driver.state.phase === SwarmPhase.Title && activeScenePath(world) === TITLE_SCENE_FILE;
+}
+
+function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const options = world.resources.get(SwarmRunOptions), models = config.shipModels, difficulties = config.difficulties;
+    const lastModel = models.length - 1;
+    const shows = (model: number, difficulty: number) => options.ship === model && options.difficulty === difficulty
+        && screenText().includes(`< ${models[model].name} >`) && screenText().includes(models[model].description)
+        && screenText().includes(`< ${difficulties[difficulty].name} >`) && shipPreviewImage(world) === models[model].sprite;
+    expect(models.length === SHIP_MODEL_COUNT && difficulties.length === DIFFICULTY_COUNT && shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY),
+        `the title screen shows the ${models[FIRST_SHIP_MODEL].name} with its sprite and description, and ${difficulties[NORMAL_DIFFICULTY].name} difficulty`);
+    driver.tap(Key.D);
+    driver.step();
+    expect(shows(SECOND_SHIP_MODEL, NORMAL_DIFFICULTY), `D selects the ${models[SECOND_SHIP_MODEL].name} and shows its sprite`);
+    driver.tap(Key.Left);
+    driver.step();
+    driver.tap(Key.A);
+    driver.step();
+    expect(shows(lastModel, NORMAL_DIFFICULTY), `Left then A cycle back past the first ship to the ${models[lastModel].name}`);
+    driver.tap(Key.Right);
+    driver.step();
+    driver.tap(Key.S);
+    driver.step();
+    expect(shows(FIRST_SHIP_MODEL, HARD_DIFFICULTY), `Right wraps to the ${models[FIRST_SHIP_MODEL].name} and S selects ${difficulties[HARD_DIFFICULTY].name}`);
+    driver.tap(Key.W);
+    driver.step();
+    driver.connectPad();
+    driver.tapPad(GamepadButton.DPadRight);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadDown);
+    driver.step();
+    expect(shows(SECOND_SHIP_MODEL, HARD_DIFFICULTY), "the pad's d-pad cycles the ship and the difficulty too");
+    driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadUp);
+    driver.step();
+    expect(shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY), "the d-pad steps back to the default ship and difficulty");
+}
+
+function checkPauseFreezes(world: DebugWorld, driver: SwarmDriver, platform: MemoryPlatform, screenText: () => string): string {
+    const state = driver.state;
+    state.lives = SAFE_LIVES;
+    driver.runUntil(() => driver.enemyCount() >= MIN_PAUSE_ENEMIES, () => driver.hold(NO_KEYS));
+    driver.hold([Key.Right]);
+    driver.step(FIRE_FRAMES);
+    const moving = simulationSnapshot(world, driver);
+    driver.step();
+    expect(simulationSnapshot(world, driver) !== moving && driver.bulletCount() > 0, `the swarm moves and the ship fires before the pause (${driver.enemyCount()} enemies, ${driver.bulletCount()} bullets)`);
+    driver.tap(Key.Escape);
+    driver.step();
+    const frozen = simulationSnapshot(world, driver), bullets = driver.bulletCount();
+    driver.step(PAUSE_FREEZE_FRAMES);
+    expect(pauseMenuOpen(world) && state.paused && simulationSnapshot(world, driver) === frozen && driver.bulletCount() === bullets && platform.quitCount === 0,
+        `Esc opens the pause menu instead of quitting and freezes enemies, bullets and timers for ${PAUSE_FREEZE_FRAMES} frames while fire stays held`);
+    expect(screenText().includes(PAUSE_TITLE) && screenText().includes(`WAVE ${state.wave}`) && focusedPauseAction(world) === SwarmPauseAction.Resume,
+        "the paused HUD keeps drawing under the menu, with RESUME focused");
+    driver.hold(NO_KEYS);
+    return frozen;
+}
+
+function checkSettingsFromPause(world: DebugWorld, driver: SwarmDriver, frozen: string): void {
+    const state = driver.state;
+    const chosen = choosePauseAction(world, driver, SwarmPauseAction.Settings);
+    driver.step(SETTLE_FRAMES);
+    expect(chosen && settingsMenuOpen(world) && !pauseMenuOpen(world) && state.paused && simulationSnapshot(world, driver) === frozen,
+        "SETTINGS in the pause menu swaps it for the settings menu and the game stays frozen");
+    driver.tap(Key.Escape);
+    driver.step(MENU_SWAP_FRAMES);
+    expect(!settingsMenuOpen(world) && pauseMenuOpen(world) && focusedPauseAction(world) === SwarmPauseAction.Settings && state.paused && simulationSnapshot(world, driver) === frozen,
+        `Esc closes the settings and returns to the pause menu with SETTINGS focused (${focusedPauseAction(world)})`);
+}
+
+function checkResume(world: DebugWorld, driver: SwarmDriver): void {
+    const state = driver.state;
+    driver.tap(Key.Escape);
+    driver.step();
+    const resumed = simulationSnapshot(world, driver);
+    driver.step(RESUME_FRAMES);
+    expect(!pauseMenuOpen(world) && !state.paused && simulationSnapshot(world, driver) !== resumed, "Esc in the pause menu resumes and the swarm moves again");
+}
+
+function checkPadPause(world: DebugWorld, driver: SwarmDriver): void {
+    const state = driver.state;
+    driver.tapPad(GamepadButton.Start);
+    driver.step(SETTLE_FRAMES);
+    const frozen = simulationSnapshot(world, driver);
+    expect(pauseMenuOpen(world) && state.paused, "Start on the pad opens the pause menu");
+    driver.tapPad(GamepadButton.DPadDown);
+    driver.step();
+    const bombs = state.bombs;
+    const moved = focusedPauseAction(world) === SwarmPauseAction.Settings;
+    driver.tapPad(GamepadButton.South);
+    driver.step(SETTLE_FRAMES);
+    expect(moved && settingsMenuOpen(world) && state.bombs === bombs && simulationSnapshot(world, driver) === frozen,
+        "the d-pad moves the pause menu focus and South opens SETTINGS without dropping a bomb");
+    driver.tap(Key.Escape);
+    driver.step(MENU_SWAP_FRAMES);
+    driver.tapPad(GamepadButton.Start);
+    driver.step();
+    expect(!pauseMenuOpen(world) && !settingsMenuOpen(world) && !state.paused, "Start on the pad resumes from the pause menu it came back to");
+}
+
+function checkRestartFromPause(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
+    const state = driver.state;
+    state.score = SCORE_BEFORE_RESTART;
+    openPauseMenu(driver);
+    const chosen = choosePauseAction(world, driver, SwarmPauseAction.Restart);
+    driver.step(RESTART_FRAMES);
+    expect(chosen && state.phase === SwarmPhase.Playing && state.score === 0 && state.wave === config.waves.firstWave && !state.paused && !pauseMenuOpen(world) && driver.enemyCount() === 0,
+        `RESTART RUN starts a fresh run (${state.phase}, score ${state.score}, wave ${state.wave}, ${driver.enemyCount()} enemies)`);
+}
+
+function sameChoices(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function checkRerollAndSkip(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state, augments = config.augments;
+    expect(state.rerolls === augments.rerollsPerRun, `a run starts with ${augments.rerollsPerRun} reroll (${state.rerolls})`);
+    state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    offerAugments(world, state);
+    driver.step();
+    const offered = [...state.augmentChoices];
+    expect(screenText().includes(`reroll (${state.rerolls} left)`) && screenText().includes(`skip for +${augments.skipBombs} bomb`),
+        "the augment banner shows the reroll with the rerolls left and the skip");
+    driver.tap(Key.R);
+    driver.step();
+    const rerolled = [...state.augmentChoices];
+    expect(state.phase === SwarmPhase.Choosing && rerolled.length === offered.length && new Set(rerolled).size === rerolled.length
+        && rerolled.every(index => !offered.includes(index)) && state.rerolls === augments.rerollsPerRun - ONE_REROLL,
+        `R rerolls to new distinct augments and spends the reroll (${offered.join(",")} -> ${rerolled.join(",")}, ${state.rerolls} left)`);
+    expect(rerolled.every(index => screenText().includes(augments.list[index].name)) && screenText().includes(NO_REROLLS_TEXT),
+        "the banner lists the rerolled augments and says no rerolls are left");
+    driver.tap(Key.R);
+    driver.step();
+    expect(sameChoices(state.augmentChoices, rerolled) && state.rerolls === NO_REROLLS, "R with no rerolls left changes nothing");
+    const cap = teamLoadoutOf(world).maxBombs, owned = augmentsOwned(state.augmentPicks);
+    state.bombs = cap;
+    driver.tap(Key.X);
+    driver.step();
+    expect(state.phase === SwarmPhase.Playing && state.bombs === cap + augments.skipBombs && augmentsOwned(state.augmentPicks) === owned,
+        `X skips the pick for +${augments.skipBombs} bomb, past the cap of ${cap} (${state.bombs} bombs)`);
+    state.rerolls = ONE_REROLL;
+    offerAugments(world, state);
+    driver.step();
+    const beforeKey = [...state.augmentChoices];
+    driver.tap(Key.Num4);
+    driver.step();
+    const afterKey = [...state.augmentChoices];
+    driver.tapPad(GamepadButton.RightBumper);
+    driver.step();
+    expect(!sameChoices(beforeKey, afterKey) && state.phase === SwarmPhase.Playing && state.bombs === cap + augments.skipBombs + augments.skipBombs,
+        "4 rerolls and the pad's right bumper skips");
+    state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
+function productOfStartingAugments(config: SwarmConfig, model: ShipModel, multiplier: (augment: AugmentConfig) => number): number {
+    let product = UNSCALED;
+    for (const starting of model.startingAugments) {
+        const augment = config.augments.list.find(candidate => candidate.name === starting.augment);
+        if (augment !== undefined) product *= multiplier(augment) ** starting.picks;
+    }
+    return product;
+}
+
+function sumOfStartingAugments(config: SwarmConfig, model: ShipModel, added: (augment: AugmentConfig) => number): number {
+    let sum = 0;
+    for (const starting of model.startingAugments) {
+        const augment = config.augments.list.find(candidate => candidate.name === starting.augment);
+        if (augment !== undefined) sum += added(augment) * starting.picks;
+    }
+    return sum;
+}
+
+function checkShipLoadout(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, model: number, screenText: () => string): void {
+    const state = driver.state, shipModel = config.shipModels[model], loadout = loadoutSnapshot(shipLoadoutOf(world, model));
+    const fireRate = config.weapon.fireRateShotsPerSecond * shipModel.fireRateMultiplier * productOfStartingAugments(config, shipModel, augment => augment.fireRateMultiplier);
+    const moveSpeed = config.ship.speedUnitsPerSecond * shipModel.moveSpeedMultiplier * productOfStartingAugments(config, shipModel, augment => augment.moveSpeedMultiplier);
+    const bombRadius = config.bomb.radiusUnits * shipModel.bombRadiusMultiplier * productOfStartingAugments(config, shipModel, augment => augment.bombRadiusMultiplier);
+    const bulletsPerShot = config.weapon.bulletsPerShot + sumOfStartingAugments(config, shipModel, augment => augment.bulletsPerShotAdded);
+    const lives = config.ship.startLives + shipModel.maxLivesAdded;
+    expect(driver.ship().model === model && state.lives === lives && closeTo(loadout.fireRateShotsPerSecond, fireRate) && closeTo(loadout.moveSpeedUnitsPerSecond, moveSpeed)
+        && closeTo(loadout.bombRadiusUnits, bombRadius) && loadout.bulletsPerShot === bulletsPerShot && shipSpriteImage(world) === shipModel.sprite,
+        `the ${shipModel.name} starts with ${state.lives} lives, fire rate ${loadout.fireRateShotsPerSecond.toFixed(MS_DECIMALS)}/s, ${loadout.bulletsPerShot} bullet(s) per shot, `
+        + `speed ${loadout.moveSpeedUnitsPerSecond.toFixed(MS_DECIMALS)}, bomb radius ${loadout.bombRadiusUnits.toFixed(MS_DECIMALS)} and its own sprite`);
+    const startX = driver.ship().xUnits;
+    driver.hold([Key.D]);
+    driver.step(STICK_MEASURED_FRAMES);
+    driver.hold(NO_KEYS);
+    driver.step();
+    const travel = driver.ship().xUnits - startX;
+    driver.hold([Key.Right]);
+    driver.step();
+    driver.hold(NO_KEYS);
+    const bullets = driver.bulletHeadings().length;
+    state.bombs = ONE_BOMB;
+    driver.tap(Key.Space);
+    driver.step();
+    const shockwave = shockwaveFor(config.bomb.shockwaves, loadout.bombRadiusUnits);
+    expect(closeTo(travel, moveSpeed * STICK_MEASURED_FRAMES * FRAME_MS / MS_PER_SECOND) && bullets === bulletsPerShot && driver.animationsOf(shockwave.prefab).length === ONE_SHOCKWAVE,
+        `the ${shipModel.name} moves ${travel.toFixed(MS_DECIMALS)} units in ${STICK_MEASURED_FRAMES} frames, fires ${bullets} bullet(s) and bombs with the ${shockwave.radiusUnits}-unit shockwave`);
+    const tags = shipModel.startingAugments.map(starting => config.augments.list.find(augment => augment.name === starting.augment)?.tag ?? starting.augment);
+    expect(tags.every(tag => screenText().includes(`${tag} x`)), `the HUD lists the ${shipModel.name}'s starting augments (${tags.join(", ") || "none"})`);
+}
+
+async function checkShipLoadouts(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): Promise<void> {
+    const options = world.resources.get(SwarmRunOptions);
+    for (let model = 0; model < config.shipModels.length; model++) {
+        for (let press = 0; press < config.shipModels.length && options.ship !== model; press++) {
+            driver.tap(Key.D);
+            driver.step();
+        }
+        await startRunFromTitle(driver);
+        checkShipLoadout(world, driver, config, model, screenText);
+        expect(await quitToTitle(world, driver), `QUIT TO TITLE leaves the ${config.shipModels[model].name} run for the title screen`);
+    }
+}
+
+async function checkHard(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): Promise<void> {
+    const state = driver.state, options = world.resources.get(SwarmRunOptions), waves = config.waves, hard = config.difficulties[HARD_DIFFICULTY];
+    const spawner = world.resources.get(PrefabSpawner);
+    const jitter = waves.enemySpeedJitterFraction;
+    waves.enemySpeedJitterFraction = NO_OFFSET;
+    for (let press = 0; press < DIFFICULTY_COUNT && options.difficulty !== HARD_DIFFICULTY; press++) {
+        driver.tap(Key.S);
+        driver.step();
+    }
+    await startRunFromTitle(driver);
+    expect(state.difficulty === HARD_DIFFICULTY && state.bombs === config.bomb.startBombs + hard.startBombsAdded && screenText().split(LINE_BREAK)[0].includes(hard.name),
+        `${hard.name} starts with ${state.bombs} bomb(s) and shows on the HUD status line`);
+    state.lives = SAFE_LIVES;
+    state.combo = NO_COMBO;
+    const swarmerPoints = spawner.templateOf(enemyPrefabEndingWith(config, SWARMER_PREFAB_SUFFIX)).rootComponentDefaults(Enemy)?.points ?? NO_HIT_POINTS;
+    const gain = killSwarmerBesideShip(world, driver, config, driver.shipPosition().x + BEHAVIOUR_OFFSET_UNITS);
+    expect(gain === Math.round(swarmerPoints * hard.scoreMultiplier), `a ${swarmerPoints}-point kill scores ${gain} on ${hard.name} (x${hard.scoreMultiplier})`);
+    driver.runUntil(() => state.waveEnemyTarget > 0 && driver.enemyCount() >= MIN_PAUSE_ENEMIES, () => driver.hold(NO_KEYS));
+    const normalCount = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
+    const speedCurve = waveCurveValueAt(waves.enemySpeedMultiplier, state.wave - waves.firstWave);
+    const kinds = waves.enemies.map(kind => kind.prefab === undefined ? undefined : spawner.templateOf(kind.prefab).rootComponentDefaults(Enemy)).filter(kind => kind !== undefined);
+    let scaled = 0, unmatched = 0;
+    const enemies = new EntityQuery(world, [Enemy]);
+    enemies.stream({read: {enemy: Enemy}}).forEach(({enemy}) => {
+        const kind = kinds.find(candidate => enemy.hitPoints === scaledHitPoints(candidate.hitPoints, hard.enemyHitPointsMultiplier)
+            && closeTo(enemy.speedUnitsPerSecond, candidate.speedUnitsPerSecond * speedCurve * hard.enemySpeedMultiplier));
+        if (kind === undefined) unmatched++;
+        else if (enemy.hitPoints > kind.hitPoints) scaled++;
+    });
+    enemies.dispose();
+    expect(state.waveEnemyTarget === Math.round(normalCount * hard.enemyCountMultiplier) && state.waveEnemyTarget > normalCount,
+        `wave ${state.wave} on ${hard.name} sends ${state.waveEnemyTarget} enemies instead of ${normalCount}`);
+    expect(unmatched === 0 && scaled > 0, `every ${hard.name} enemy has x${hard.enemyHitPointsMultiplier} hit points and x${hard.enemySpeedMultiplier} speed (${scaled} tougher, ${unmatched} off)`);
+    const bosses = config.bosses, stats = bosses.hiveQueen.stats;
+    destroyEnemies(world, INCLUDING_BOSSES);
+    state.wave = bosses.everyWaves;
+    state.intermissionRemainingMs = FRAME_MS;
+    const queen = awaitBossWave(world, driver, bosses.everyWaves, ONE_BOSS)[0];
+    const hitPoints = scaledHitPoints(bossHitPointsAt(stats, FIRST_CYCLE), hard.bossHitPointsMultiplier);
+    expect(queen !== undefined && queen.enemy.hitPoints === hitPoints && hitPoints > stats.hitPoints,
+        `the ${stats.name} has ${queen?.enemy.hitPoints} hit points on ${hard.name} (${stats.hitPoints} on normal)`);
+    waves.enemySpeedJitterFraction = jitter;
+}
+
+async function runPauseAndRunOptions(): Promise<void> {
+    log("--- Swarm pause menu and run options");
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const screen = new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    const hostCommands = new SwarmHostCommandLog();
+    hostCommands.install(world);
+    const driver = new SwarmDriver(world, () => {
+        screen.write(terminal.text());
+        terminal.clear();
+        hostCommands.drain();
+    });
+    const config = world.resources.get(SwarmConfig);
+    const screenText = () => screen.text();
+    driver.step(SETTLE_FRAMES);
+    checkTitleSelection(world, driver, config, screenText);
+    await startRunFromTitle(driver);
+    const frozen = checkPauseFreezes(world, driver, platform, screenText);
+    checkSettingsFromPause(world, driver, frozen);
+    checkResume(world, driver);
+    checkPadPause(world, driver);
+    checkRestartFromPause(world, driver, config);
+    checkRerollAndSkip(world, driver, config, screenText);
+    expect(await quitToTitle(world, driver) && driver.enemyCount() === 0 && !driver.state.paused && platform.quitCount === 0 && screenText().includes(SWARM_TITLE),
+        "QUIT TO TITLE clears the field and returns to the title screen without quitting");
+    await checkShipLoadouts(world, driver, config, screenText);
+    await checkHard(world, driver, config, screenText);
+    openPauseMenu(driver);
+    choosePauseAction(world, driver, SwarmPauseAction.QuitGame);
+    driver.step();
+    expect(platform.quitCount === 1, "QUIT GAME in the pause menu quits");
 }
 
 async function runOnCells(): Promise<void> {
@@ -1567,7 +1981,10 @@ async function runOnCells(): Promise<void> {
     driver.hold(NO_KEYS);
     driver.tap(Key.Escape);
     driver.step();
-    expect(platform.quitCount === 1, "Esc stops the world and quits the platform");
+    expect(platform.quitCount === 0 && pauseMenuOpen(world) && state.paused, "Esc during play opens the pause menu instead of quitting");
+    driver.tap(Key.C, CTRL);
+    driver.step();
+    expect(platform.quitCount === 1, "Ctrl+C quits from the pause menu");
     expect(audio.gamepadCommandCount() === NO_GAMEPAD_COMMANDS,
         `the keyboard-only run, which lost lives and dropped a bomb, records no gamepad command (${describeCommands(audio.gamepadCommandsSince(NO_GAMEPAD_COMMANDS))})`);
     expect(gamepadChannelWarnings.length === 0, `the keyboard-only run logs no gamepad host command warning (${gamepadChannelWarnings.length})`);
@@ -1693,14 +2110,17 @@ async function runOnPixels(): Promise<void> {
     const musicPlays = audio.playsOf("music.wav");
     expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the music plays, looping, on pixels too");
 
-    driver.tap(Key.Escape);
+    openPauseMenu(driver);
+    expect(platform.quitCount === 0 && pauseMenuOpen(world), "Esc opens the pause menu on pixels too");
+    choosePauseAction(world, driver, SwarmPauseAction.QuitGame);
     driver.step();
-    expect(platform.quitCount === 1, "Esc quits on pixels too");
+    expect(platform.quitCount === 1, "QUIT GAME in the pause menu quits on pixels");
 }
 
 async function main(): Promise<void> {
     await runOnCells();
     await runWithPad();
+    await runPauseAndRunOptions();
     await runOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
