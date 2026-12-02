@@ -9,6 +9,9 @@ import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated
 import {isConnectedClient} from "./session";
 import {cycledOption} from "./runOptions";
 import {SwarmSettingsMenuSystem} from "./settingsMenu";
+import {saveRunOptions, swarmProgressOf} from "./progress";
+import {nextTitleScores, titleMenuOf} from "./titleMenu";
+import {isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
 
 const NEXT_OPTION = 1;
 const PREVIOUS_OPTION = -1;
@@ -42,11 +45,17 @@ export class TitleSelectSystem extends System {
     onUpdate(): void {
         if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || isConnectedClient(this.world)) return;
         const input = this.world.resources.get(Input), options = this.world.resources.get(SwarmRunOptions), config = this.world.resources.get(SwarmConfig);
-        const actions = this._actions;
+        const actions = this._actions, menu = titleMenuOf(this.world), unlocks = swarmProgressOf(this.world).unlocks;
         const shipStep = this.stepOf(input, actions.navigateLeft, actions.navigateRight);
         const difficultyStep = this.stepOf(input, actions.navigateUp, actions.navigateDown);
-        if (shipStep !== SAME_OPTION) options.ship = cycledOption(options.ship, shipStep, config.shipModels.length, SHIP_MODELS_LIST);
-        if (difficultyStep !== SAME_OPTION) options.difficulty = cycledOption(options.difficulty, difficultyStep, config.difficulties.length, DIFFICULTIES_LIST);
+        if (shipStep !== SAME_OPTION) menu.ship = cycledOption(menu.ship, shipStep, config.shipModels.length, SHIP_MODELS_LIST);
+        if (difficultyStep !== SAME_OPTION) menu.difficulty = cycledOption(menu.difficulty, difficultyStep, config.difficulties.length, DIFFICULTIES_LIST);
+        if (input.actionPressed(actions.cycleHighScores)) menu.scores = nextTitleScores(menu.scores);
+        const chosenShip = isShipUnlocked(config, unlocks, menu.ship) && options.ship !== menu.ship;
+        const chosenDifficulty = isDifficultyUnlocked(config, unlocks, menu.difficulty) && options.difficulty !== menu.difficulty;
+        if (chosenShip) options.ship = menu.ship;
+        if (chosenDifficulty) options.difficulty = menu.difficulty;
+        if (chosenShip || chosenDifficulty) saveRunOptions(this.world);
     }
 
     private stepOf(input: Input, previous: InputAction, next: InputAction): number {

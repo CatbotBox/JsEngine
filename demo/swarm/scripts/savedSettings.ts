@@ -1,0 +1,93 @@
+import type {World} from "@jsengine/engine/core";
+import type {PrefabAsset} from "@jsengine/engine/scene";
+import {SwarmSettingKind} from "./components";
+import {SwarmConfig} from "../generated/config";
+import {SETTINGS_DOCUMENT} from "./saveDocuments";
+import type {SavedSetting} from "./saveDocuments";
+import {writeSetting, writeTextSetting} from "./settingPath";
+import {saveDataOf, swarmProgressOf} from "./progress";
+
+interface SettingRow {
+    readonly kind: SwarmSettingKind;
+    readonly min: number;
+    readonly max: number;
+    readonly toggledOnValue: number;
+    readonly choices: readonly string[];
+}
+
+type SettingRowJson = Partial<Record<keyof SettingRow | "field", unknown>>;
+
+const CONFIG_NAME = "SwarmConfig";
+const SETTING_COMPONENT = "SwarmSetting";
+const NO_CHOICES: readonly string[] = [];
+const NO_LIMIT = 0;
+
+export function rememberSetting(world: World, field: string, value: number | string | undefined): void {
+    const settings = swarmProgressOf(world).settings;
+    settings.set(field, value ?? null);
+    saveDataOf(world).save(SETTINGS_DOCUMENT, settings);
+}
+
+export function forgetSettings(world: World): void {
+    swarmProgressOf(world).settings.clear();
+    saveDataOf(world).remove(SETTINGS_DOCUMENT);
+}
+
+function kindNamed(name: unknown): SwarmSettingKind | undefined {
+    return typeof name === "string" && Object.prototype.hasOwnProperty.call(SwarmSettingKind, name) ? SwarmSettingKind[name as keyof typeof SwarmSettingKind] : undefined;
+}
+
+function numberOr(value: unknown, fallback: number): number {
+    return typeof value === "number" ? value : fallback;
+}
+
+function settingRowsOf(prefab: PrefabAsset | undefined): Map<string, SettingRow> {
+    const rows = new Map<string, SettingRow>();
+    for (const entity of prefab?.document.entities ?? []) {
+        const row = entity.components[SETTING_COMPONENT] as SettingRowJson | undefined;
+        const kind = kindNamed(row?.kind);
+        if (row === undefined || typeof row.field !== "string" || kind === undefined) continue;
+        const choices = Array.isArray(row.choices) ? row.choices.filter(choice => typeof choice === "string") : NO_CHOICES;
+        rows.set(row.field, {kind, min: numberOr(row.min, NO_LIMIT), max: numberOr(row.max, NO_LIMIT), toggledOnValue: numberOr(row.toggledOnValue, NO_LIMIT), choices});
+    }
+    return rows;
+}
+
+function within(row: SettingRow, value: SavedSetting): boolean {
+    return typeof value === "number" && value >= row.min && value <= row.max;
+}
+
+function fits(row: SettingRow, value: SavedSetting): boolean {
+    switch (row.kind) {
+        case SwarmSettingKind.Text:
+            return typeof value === "string" && value.trim().length > 0;
+        case SwarmSettingKind.Choice:
+            return typeof value === "string" && row.choices.includes(value);
+        case SwarmSettingKind.Number:
+            return within(row, value);
+        case SwarmSettingKind.OptionalInteger:
+            return value === null || (Number.isInteger(value) && within(row, value));
+        case SwarmSettingKind.Toggle:
+            return value === null || value === row.toggledOnValue;
+    }
+}
+
+function applySetting(config: SwarmConfig, field: string, value: SavedSetting): void {
+    if (typeof value === "string") writeTextSetting(config, field, CONFIG_NAME, value);
+    else writeSetting(config, field, CONFIG_NAME, value ?? undefined);
+}
+
+export function applySavedSettings(world: World): void {
+    const config = world.resources.get(SwarmConfig), settings = swarmProgressOf(world).settings;
+    const rows = settingRowsOf(config.menu.settingsPrefab);
+    for (const [field, value] of [...settings]) {
+        const row = rows.get(field);
+        try {
+            if (row === undefined || !fits(row, value)) throw new Error(`the settings menu cannot set ${JSON.stringify(value)} there`);
+            applySetting(config, field, value);
+        } catch (error) {
+            settings.delete(field);
+            console.warn(`Swarm ignores the saved setting "${field}": ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+}

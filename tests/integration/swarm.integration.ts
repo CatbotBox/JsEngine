@@ -54,6 +54,7 @@ import {
     SwarmSettingsMenu,
 } from "../../demo/swarm/scripts/components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
+import {unlockEverySwarmOption} from "../support/swarmProgress";
 import type {AugmentConfig, BossStats, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
 import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
@@ -1811,6 +1812,7 @@ async function runPauseAndRunOptions(): Promise<void> {
     const platform = projectPlatform();
     const world = new App({platform}).createDebugWorld();
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    unlockEverySwarmOption(world);
     const hostCommands = new SwarmHostCommandLog();
     hostCommands.install(world);
     const driver = new SwarmDriver(world, () => {

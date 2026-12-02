@@ -1,6 +1,7 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {WHITE_RGB} from "@jsengine/engine/rendering";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {FrameRate} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
@@ -8,7 +9,7 @@ import type {HudValues} from "@jsengine/engine/ui";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {Int} from "@jsengine/engine/scene";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
-import {Boss, BossPhase, Enemy, FIRST_SHIP_MODEL, NO_RUN_OPTION_CHOICE, Ship, SwarmHud} from "./components";
+import {Boss, BossPhase, Enemy, FIRST_SHIP_MODEL, Ship, SwarmHud} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated/config";
 import type {AugmentConfig, BossBar, BossesConfig, BossKind, ControlHint, EnemySpawn, GameOverBanner, ShipModel, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 import {ShipContactSystem} from "./combat";
@@ -16,6 +17,12 @@ import {augmentsOwned, effectivePicksOf, picksOf, shipLoadoutOf} from "./augment
 import {comboMultiplierOf} from "./feel";
 import {bossKindAt, bossStatsOf, isBossWave} from "./bosses";
 import {difficultyAt, shipModelAt} from "./runOptions";
+import {isNetworked} from "./session";
+import {HighScoreMode} from "./highScores";
+import {gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "./highScoreText";
+import {swarmProgressOf} from "./progress";
+import {titleMenuOf, TitleScores} from "./titleMenu";
+import {difficultySelectionLines, selectionPromptLines, shipSelectionLines, titleChoiceOf} from "./titleText";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";
@@ -75,16 +82,9 @@ function onLastLife(state: SwarmState): boolean {
     return state.lives === LAST_LIFE && (state.phase === SwarmPhase.Playing || state.phase === SwarmPhase.Choosing);
 }
 
-function titleLines(title: TitleBanner, values: HudValues, promptSeparately: boolean): string[] {
-    const lines = [...formatHudLines(title.lines, values), ...controlLines(title.controls, title.controlKeyColumns)];
+function titleLines(title: TitleBanner, values: HudValues, promptSeparately: boolean, scoreLines: readonly string[] | undefined): string[] {
+    const lines = [...formatHudLines(title.lines, values), ...(scoreLines ?? controlLines(title.controls, title.controlKeyColumns))];
     return promptSeparately ? lines : [...lines, ...formatHudLines(title.promptLines, values)];
-}
-
-function selectionLines(swarmConfig: SwarmConfig, options: SwarmRunOptions): string[] {
-    const model = shipModelAt(swarmConfig, options.ship), difficulty = difficultyAt(swarmConfig, options.difficulty);
-    const values = {ship: model.name, shipDescription: model.description, difficulty: difficulty.name, difficultyDescription: difficulty.description};
-    const title = swarmConfig.hud.title;
-    return [...formatHudLines(title.selectionLines, values), ...formatHudLines(title.promptLines, values)];
 }
 
 function bombEarnedLines(banner: WaveBanner, state: SwarmState, values: HudValues): string[] {
@@ -130,12 +130,13 @@ function ownedAugmentTexts(format: string, augments: readonly AugmentConfig[], p
     return texts;
 }
 
-function gameOverLines(banner: GameOverBanner, augments: readonly AugmentConfig[], state: SwarmState, values: HudValues): string[] {
+function gameOverLines(banner: GameOverBanner, augments: readonly AugmentConfig[], state: SwarmState, values: HudValues, scoreLines: readonly string[]): string[] {
     const lines = formatHudLines(banner.lines, values);
     const owned = ownedAugmentTexts(banner.augmentFormat, augments, state.augmentPicks);
     lines.push(...formatHudLines(owned.length === 0 ? banner.noAugmentLines : banner.augmentLines, values));
     const perLine = Math.max(MIN_AUGMENTS_PER_LINE, banner.augmentsPerLine);
     for (let first = 0; first < owned.length; first += perLine) lines.push(owned.slice(first, first + perLine).join(banner.augmentSeparator));
+    lines.push(...scoreLines);
     lines.push(...formatHudLines(banner.promptLines, values));
     return lines;
 }
@@ -165,7 +166,9 @@ export class SwarmHudSystem extends System {
     private _banner: Entity = NULL_ENTITY;
     private _bossBar: Entity = NULL_ENTITY;
     private _selection: Entity = NULL_ENTITY;
-    private _selectionText: Entity = NULL_ENTITY;
+    private _shipText: Entity = NULL_ENTITY;
+    private _difficultyText: Entity = NULL_ENTITY;
+    private _promptText: Entity = NULL_ENTITY;
     private _shipPreview: Entity = NULL_ENTITY;
     private _selectionShown: boolean | undefined;
     private _bossHitPoints = NO_HIT_POINTS;
@@ -271,7 +274,9 @@ export class SwarmHudSystem extends System {
         if (banner !== this._banner || selection !== this._selection) {
             this._banner = banner;
             this._selection = selection;
-            this._selectionText = hud?.selectionText ?? NULL_ENTITY;
+            this._shipText = hud?.shipText ?? NULL_ENTITY;
+            this._difficultyText = hud?.difficultyText ?? NULL_ENTITY;
+            this._promptText = hud?.promptText ?? NULL_ENTITY;
             this._shipPreview = hud?.shipPreview ?? NULL_ENTITY;
             this._selectionShown = undefined;
             this._shownBanner = undefined;
@@ -361,8 +366,32 @@ export class SwarmHudSystem extends System {
         if (banner === "augmentChoice") {
             return [state.augmentChoices.join(CHOICE_SEPARATOR), augmentsOwned(this._ownedPicks), state.rerolls].join(CHOICES_KEY_SEPARATOR);
         }
-        if (banner === "title") return [options?.ship ?? NO_RUN_OPTION_CHOICE, options?.difficulty ?? NO_RUN_OPTION_CHOICE].join(CHOICES_KEY_SEPARATOR);
+        const revision = swarmProgressOf(this.world).revision;
+        if (banner === "title") {
+            if (options === undefined) return NO_TEXT;
+            const menu = titleMenuOf(this.world);
+            return [menu.ship, menu.difficulty, menu.scores, revision].join(CHOICES_KEY_SEPARATOR);
+        }
+        if (banner === "gameOver") return [revision, this.highScoreModeNow()].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;
+    }
+
+    private highScoreModeNow(): HighScoreMode {
+        return isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
+    }
+
+    private titleScores(swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined): string[] | undefined {
+        if (options === undefined) return undefined;
+        const menu = titleMenuOf(this.world);
+        if (menu.scores === TitleScores.Hidden) return undefined;
+        const mode = menu.scores === TitleScores.Coop ? HighScoreMode.Coop : HighScoreMode.Solo;
+        return titleScoreLines(swarmConfig.hud.highScores, swarmProgressOf(this.world).highScores, mode, difficultyAt(swarmConfig, menu.difficulty).name);
+    }
+
+    private gameOverScores(swarmConfig: SwarmConfig, difficulty: string): string[] {
+        const progress = swarmProgressOf(this.world), mode = this.highScoreModeNow(), recorded = progress.newHighScore;
+        const newEntry = recorded !== undefined && recorded.mode === mode && recorded.difficulty === difficulty ? recorded.rank : NO_NEW_ENTRY;
+        return gameOverScoreLines(swarmConfig.hud.highScores, progress.highScores, mode, difficulty, newEntry);
     }
 
     private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames, options: SwarmRunOptions | undefined): void {
@@ -381,8 +410,8 @@ export class SwarmHudSystem extends System {
         const showsSelection = banner === "title" && options !== undefined && this._selection !== NULL_ENTITY;
         switch (banner) {
             case "title":
-                this.showBanner(config.title.color, titleLines(config.title, values, showsSelection));
-                if (showsSelection) this.showSelection(swarmConfig, options);
+                this.showBanner(config.title.color, titleLines(config.title, values, showsSelection, this.titleScores(swarmConfig, options)));
+                if (showsSelection) this.showSelection(swarmConfig);
                 break;
             case "wave":
                 this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig, state, values));
@@ -391,7 +420,7 @@ export class SwarmHudSystem extends System {
                 this.showBanner(config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, this._ownedPicks, values));
                 break;
             case "gameOver":
-                this.showBanner(config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values));
+                this.showBanner(config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values, this.gameOverScores(swarmConfig, names.difficulty)));
                 break;
             case "none":
                 this.setBannerShown(BANNER_HIDDEN);
@@ -400,12 +429,19 @@ export class SwarmHudSystem extends System {
         this.setSelectionShown(showsSelection);
     }
 
-    private showSelection(swarmConfig: SwarmConfig, options: SwarmRunOptions): void {
-        this.paint(this._selectionText, swarmConfig.hud.title.color);
-        this.showText(this._selectionText, selectionLines(swarmConfig, options).join(LINE_SEPARATOR));
+    private showSelection(swarmConfig: SwarmConfig): void {
+        const title = swarmConfig.hud.title, choice = titleChoiceOf(this.world, swarmConfig);
+        this.paint(this._shipText, choice.shipUnlocked ? title.color : title.lockedColor);
+        this.showText(this._shipText, shipSelectionLines(swarmConfig, choice).join(LINE_SEPARATOR));
+        this.paint(this._difficultyText, choice.difficultyUnlocked ? title.color : title.lockedColor);
+        this.showText(this._difficultyText, difficultySelectionLines(swarmConfig, choice).join(LINE_SEPARATOR));
+        this.paint(this._promptText, choice.shipUnlocked && choice.difficultyUnlocked ? title.color : title.lockedColor);
+        this.showText(this._promptText, selectionPromptLines(swarmConfig, choice).join(LINE_SEPARATOR));
         const preview = this.world.entityManager.getComponent<UiImage>(this._shipPreview, UiImage);
-        const image = shipModelAt(swarmConfig, options.ship).sprite;
-        if (preview !== undefined && preview.image !== image) preview.image = image;
+        if (preview === undefined) return;
+        const image = shipModelAt(swarmConfig, choice.ship).sprite, tint = choice.shipUnlocked ? WHITE_RGB : title.lockedTint;
+        if (preview.image !== image) preview.image = image;
+        if (preview.tint !== tint) preview.tint = tint;
     }
 
     private setSelectionShown(shown: boolean): void {
