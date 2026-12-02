@@ -13,11 +13,15 @@ import type {SparkConfig} from "../generated/config";
 import {isServerHost, presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
+import {shipLoadoutOf} from "./augments";
+import {shockwaveFor, spawnEffectAt} from "./effects";
 
 const DEFEATED_HIT_POINTS = 0;
 const SHIP_PLANE_Z = 0;
 const EXPIRY_MARGIN_TICKS = 1;
 const NEXT_COUNT = 1;
+const SHOCKWAVE_PREFAB_FIELD = "SwarmConfig.bomb.shockwaves[].prefab";
+const SHIP_HIT_FIELD = "SwarmConfig.effects.shipHit";
 const BOMB_ROWS = {write: {ship: Ship, command: ShipCommand}};
 const CONTACT_ROWS = {read: {collider: SphereCollider}, write: {ship: Ship}};
 
@@ -43,11 +47,13 @@ export function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: S
     }
 }
 
-export function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
-    const prefab = requirePrefab(world.resources.get(SwarmConfig).bomb.shockwave, "SwarmConfig.bomb.shockwave", SWARM_CONFIG_FILE);
-    const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
-    position.x = x;
-    position.y = y;
+export function spawnShockwave(buffer: EntityCommandBuffer, world: World, x: number, y: number, radiusUnits: number): void {
+    const variant = shockwaveFor(world.resources.get(SwarmConfig).bomb.shockwaves, radiusUnits);
+    spawnEffectAt(buffer, world, variant.prefab, SHOCKWAVE_PREFAB_FIELD, x, y);
+}
+
+export function spawnShipHit(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
+    spawnEffectAt(buffer, world, world.resources.get(SwarmConfig).effects.shipHit, SHIP_HIT_FIELD, x, y);
 }
 
 export function spawnExplosionAt(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
@@ -225,7 +231,7 @@ export class BombSystem extends System {
             playBombSound(world);
             rumbleOnBomb(world);
         }
-        const radius = world.resources.get(SwarmConfig).bomb.radiusUnits;
+        const radius = shipLoadoutOf(world).bombRadiusUnits;
         const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
         for (let k = 0; k < touching; k++) {
@@ -235,7 +241,7 @@ export class BombSystem extends System {
             scoreEnemy(state, enemy);
             removeEnemy(buffer, world, entity, enemy);
         }
-        if (effects) spawnShockwave(buffer, world, ship.xUnits, ship.yUnits);
+        if (effects) spawnShockwave(buffer, world, ship.xUnits, ship.yUnits, radius);
     }
 }
 
@@ -296,7 +302,7 @@ export class ShipContactSystem extends System {
         if (effects) rumbleOnShipHit(world);
         if (state.lives > 0) {
             ship.invulnerableRemainingMs = config.ship.invulnerabilityMs;
-            if (effects) spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.lifeLostCount, sparks.lifeLostReachUnits);
+            if (effects) spawnShipHit(buffer, world, ship.xUnits, ship.yUnits);
             return;
         }
         state.phase = SwarmPhase.GameOver;

@@ -30,6 +30,7 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {BombShockwave, Enemy, NETWORK_POSITION_STEP_UNITS, Ship} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 
 const SEED = 20261113;
 const NETWORK_SEED = 20261201;
@@ -48,6 +49,9 @@ const ONE_SHIP = 1;
 const TWO_SHIPS = 2;
 const LAST_LIFE = 1;
 const SAFE_LIVES = 99;
+const FIRST_CHOICE = 0;
+const ONE_PICK = 1;
+const NO_MAGAZINE = 0;
 const OCTANTS = 8;
 const OCTANT_RAD = Math.PI / 4;
 const ALIGN_TOLERANCE_UNITS = 1;
@@ -137,6 +141,14 @@ function liveEnemiesIn(world: World): EnemyView[] {
     });
     query.dispose();
     return enemies;
+}
+
+function shipMagazinesIn(world: World): number[] {
+    const magazines: number[] = [];
+    const query = new EntityQuery(world, [Ship]);
+    query.stream({read: {ship: Ship}}).forEach(({ship}) => magazines.push(ship.magazineShots));
+    query.dispose();
+    return magazines;
 }
 
 function shockwavesIn(world: World): number {
@@ -358,6 +370,22 @@ async function main(): Promise<void> {
     expect(scoreShown, `the shared score reaches both players' HUDs (server ${server.state.score}, ${session.clients.map(statusLineOf).join(" and ")})`);
 
     expect(session.clients.every(client => client.screen.text().includes(NETWORK_STATS_PREFIX)), "both players' HUDs show the network stats line");
+
+    const magazine = config.augments.list.findIndex(augment => augment.magazineCapacityAdded > 0);
+    server.state.augmentChoices = [magazine];
+    server.state.phase = SwarmPhase.Choosing;
+    const choiceShown = await session.runUntil(() => session.clients.every(client => client.state.phase === SwarmPhase.Choosing
+        && client.state.augmentChoices[FIRST_CHOICE] === magazine && client.screen.text().includes(config.augments.list[magazine].name)));
+    expect(choiceShown, `both players see the team's augment choice (${session.clients.map(client => client.state.augmentChoices.join(",")).join(" and ")})`);
+    second.tap(Key.Num1);
+    const picked = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
+    const capacity = shipLoadoutOf(server.world).magazineCapacity;
+    const magazines = shipMagazinesIn(server.world);
+    expect(picked && picksOf(server.state.augmentPicks, magazine) === ONE_PICK && capacity > NO_MAGAZINE && magazines.length === TWO_SHIPS && magazines.every(shots => shots === capacity),
+        `the second player's pick of ${config.augments.list[magazine].name} loads every ship's magazine on the server (${magazines.join(", ")} of ${capacity})`);
+    const loadoutShared = await session.runUntil(() => session.clients.every(client => picksOf(client.state.augmentPicks, magazine) === ONE_PICK
+        && shipLoadoutOf(client.world).magazineCapacity === capacity && client.state.phase === SwarmPhase.Playing));
+    expect(loadoutShared, `every player's ship loadout takes the team's augment (${session.clients.map(client => shipLoadoutOf(client.world).magazineCapacity).join(" and ")} shots)`);
 
     const bombsBefore = server.state.bombs;
     second.tap(Key.Space);

@@ -1,0 +1,49 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "                                                                                  O            ",
+    "                                                                                          O O  ",
+    "                                                                  O              G             ",
+    "                                                                       c  G O                  ",
+    "                                                  G              Y    ccc           O          ",
+    "                                                       c  Y G        cc cc             G     Y ",
+    "                                  Y    C         Y    c c           Gc   cc           Y        ",
+    "                       Y              C C Y Y    G   c   c         cc  Y  cc Y                 ",
+    "       W          Y   Y Y       YWY  C   CG         Y     c       cc  Y    ccG                 ",
+    "      W W         G  Y   YWYY    Y  C     C        c   Y   cYWY  cc   G     cc                 ",
+    " YWY W   W          Y     Y G      CY      C      c  YWY    cY  cc           cc                ",
+    "  Y   W W  YWY       Y   Y          G YWY C        c  Y    c     cc         cc                 ",
+    "       W    Y      YWYY Y            C Y C          c     c       cc       cc                  ",
+    "                    Y  Y              C C            c   c         cc     cc                   ",
+    "                                       C              c c           cc   cc                    ",
+    "                                                       c             cc cc                     ",
+    "                                                                      ccc                      "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#ffffff"
+    },
+    {
+      "char": "Y",
+      "rgb": "#fff080"
+    },
+    {
+      "char": "G",
+      "rgb": "#ffd040"
+    },
+    {
+      "char": "C",
+      "rgb": "#40e0ff"
+    },
+    {
+      "char": "c",
+      "rgb": "#2088a8"
+    },
+    {
+      "char": "O",
+      "rgb": "#ff8020"
+    }
+  ]
+}
