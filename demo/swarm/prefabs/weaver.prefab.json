@@ -1,0 +1,61 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "weaver",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            3
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "# # ",
+              " # #"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#40ff90"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Enemy": {
+          "hitPoints": 1,
+          "speedUnitsPerSecond": 16,
+          "points": 15,
+          "armour": 0,
+          "woundedTint": "#ff7070",
+          "steerCos": 1,
+          "steerSin": 0
+        },
+        "SteersItself": {},
+        "Weaver": {
+          "weaveSpeedUnitsPerSecond": 18,
+          "weaveFrequencyHz": 1.5,
+          "phaseRad": 0
+        },
+        "SphereCollider": {
+          "radiusUnits": 1.2
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": false
+        }
+      }
+    }
+  ]
+}

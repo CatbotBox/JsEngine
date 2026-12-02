@@ -2,7 +2,7 @@ import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
-import type {Int, Rgb, TextLines} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
 import {SwarmPhase} from "../generated/config";
 
 export const HIDDEN_OPACITY = 0;
@@ -86,6 +86,7 @@ export class Enemy extends Component {
         .integer("hitPoints").replicated()
         .number("speedUnitsPerSecond")
         .integer("points")
+        .integer("armour")
         .rgb("woundedTint")
         .number("steerCos")
         .number("steerSin")
@@ -95,6 +96,7 @@ export class Enemy extends Component {
     public hitPoints: Int = 0;
     public speedUnitsPerSecond = 0;
     public points: Int = 0;
+    public armour: Int = 0;
     public woundedTint: Rgb = WHITE_RGB;
     public steerCos = NO_STEER_COS;
     public steerSin = NO_STEER_SIN;
@@ -135,6 +137,125 @@ export class Bullet extends Component {
     public remainingDamage: Int = 0;
     public xUnitsPerSecond = 0;
     public yUnitsPerSecond = 0;
+}
+
+export const DasherPhase = {
+    Drifting: "drifting",
+    WindingUp: "windingUp",
+    Lunging: "lunging",
+} as const;
+
+export type DasherPhase = typeof DasherPhase[keyof typeof DasherPhase];
+
+export class SteersItself extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class Dasher extends Component {
+    public static readonly schema = componentSchema(Dasher, "Dasher")
+        .number("driftMs")
+        .number("windUpMs")
+        .number("lungeMs")
+        .number("lungeSpeedUnitsPerSecond")
+        .rgb("windUpTint")
+        .number("flashIntervalMs")
+        .enum("phase", DasherPhase).replicated()
+        .number("phaseRemainingMs")
+        .number("lungeX")
+        .number("lungeY")
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public driftMs = 0;
+    public windUpMs = 0;
+    public lungeMs = 0;
+    public lungeSpeedUnitsPerSecond = 0;
+    public windUpTint: Rgb = WHITE_RGB;
+    public flashIntervalMs = 0;
+    public phase: DasherPhase = DasherPhase.Drifting;
+    public phaseRemainingMs = 0;
+    public lungeX = 0;
+    public lungeY = 0;
+    public shownPhase: DasherPhase | undefined = undefined;
+    public restTint: Rgb = WHITE_RGB;
+    public windUpElapsedMs = 0;
+}
+
+export class Weaver extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public weaveSpeedUnitsPerSecond = 0;
+    public weaveFrequencyHz = 0;
+    public phaseRad = 0;
+}
+
+export class Spitter extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public preferredDistanceUnits = 0;
+    public distanceToleranceUnits = 0;
+    public orbitSpeedFraction = 0;
+    public fireIntervalMs = 0;
+    public cooldownMs = 0;
+    public projectile: PrefabAsset | undefined = undefined;
+    public projectileSpeedUnitsPerSecond = 0;
+}
+
+export class Splitter extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public spawn: PrefabAsset | undefined = undefined;
+    public spawnCount: Int = 0;
+    public scatterSpeedUnitsPerSecond = 0;
+    public scatterMs = 0;
+}
+
+export class Scatter extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public xUnitsPerSecond = 0;
+    public yUnitsPerSecond = 0;
+    public remainingMs = 0;
+}
+
+export class EnemyShot extends Component {
+    public static readonly schema = componentSchema(EnemyShot, "EnemyShot")
+        .boolean("spent")
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public spent = false;
+    public heard = false;
+}
+
+export class Ricochet extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public remainingBounces: Int = 0;
+}
+
+export class Homing extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public turnRadPerSecond = 0;
+    public searchRadiusUnits = 0;
+}
+
+export class Explosive extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public radiusUnits = 0;
+    public damage: Int = 0;
+}
+
+export class Needle extends Component {
+    public static readonly schema = componentSchema(Needle, "Needle")
+        .integer("damageLossPerHit")
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public damageLossPerHit: Int = 0;
+    public readonly hitEnemies: Entity[] = [];
 }
 
 export class Spark extends Component {

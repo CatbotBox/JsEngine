@@ -5,7 +5,7 @@ import {Ghost, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmSettingsMenu} from "./components";
+import {BombShockwave, Bullet, Enemy, EnemyShot, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmSettingsMenu} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
 import {shipLoadoutOf} from "./augments";
@@ -75,6 +75,7 @@ export class SwarmGameFlowSystem extends System {
     private _sparks = this.createEntityQuery([Spark]);
     private _shockwaves = this.createEntityQuery([BombShockwave]);
     private _effects = this.createEntityQuery([SwarmEffect]);
+    private _enemyShots = this.createEntityQuery([EnemyShot]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
@@ -198,5 +199,6 @@ export class SwarmGameFlowSystem extends System {
         buffer.destroyQuery(this._sparks);
         buffer.destroyQuery(this._shockwaves);
         buffer.destroyQuery(this._effects);
+        buffer.destroyQuery(this._enemyShots);
     }
 }

@@ -3114,7 +3114,7 @@ demo/3d web gpu worker: 450 modules, 564248 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 568 modules, 658816 bytes minified
+demo/swarm terminal cells main: 571 modules, 674866 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3125,9 +3125,11 @@ demo/swarm terminal cells main: 568 modules, 658816 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3143,6 +3145,7 @@ demo/swarm terminal cells main: 568 modules, 658816 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
@@ -3728,7 +3731,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 557 modules, 650059 bytes minified
+demo/swarm web cells worker: 560 modules, 666147 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3739,9 +3742,11 @@ demo/swarm web cells worker: 557 modules, 650059 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3757,6 +3762,7 @@ demo/swarm web cells worker: 557 modules, 650059 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
@@ -4324,7 +4330,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 562 modules, 651139 bytes minified
+demo/swarm web pixels worker: 565 modules, 667183 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4335,9 +4341,11 @@ demo/swarm web pixels worker: 562 modules, 651139 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4353,6 +4361,7 @@ demo/swarm web pixels worker: 562 modules, 651139 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts
@@ -4924,7 +4933,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 596 modules, 715285 bytes minified
+demo/swarm web gpu worker: 599 modules, 731345 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4935,9 +4944,11 @@ demo/swarm web gpu worker: 596 modules, 715285 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/augments.ts
+  demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
+  demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4953,6 +4964,7 @@ demo/swarm web gpu worker: 596 modules, 715285 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waveCurves.ts

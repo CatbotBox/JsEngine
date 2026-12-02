@@ -1,4 +1,4 @@
-import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
+import {App, commandBufferOf, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import {
@@ -14,8 +14,8 @@ import {
     formatNetworkStats,
     PredictedGhost,
 } from "../../src/engine/network";
-import {SceneLoader} from "../../src/engine/scene";
-import type {SchemaEntry} from "../../src/engine/scene";
+import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
+import type {PrefabAsset, SchemaEntry} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
@@ -28,7 +28,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {BombShockwave, Enemy, NETWORK_POSITION_STEP_UNITS, Ship} from "../../demo/swarm/scripts/components";
+import {BombShockwave, Enemy, EnemyShot, NETWORK_POSITION_STEP_UNITS, Ship, Spitter} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
 import {picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 
@@ -52,6 +52,9 @@ const SAFE_LIVES = 99;
 const FIRST_CHOICE = 0;
 const ONE_PICK = 1;
 const NO_MAGAZINE = 0;
+const HELD_INTERMISSION_MS = 600000;
+const FAR_SHOT_X_UNITS = -35;
+const FAR_SHOT_Y_UNITS = -20;
 const OCTANTS = 8;
 const OCTANT_RAD = Math.PI / 4;
 const ALIGN_TOLERANCE_UNITS = 1;
@@ -141,6 +144,47 @@ function liveEnemiesIn(world: World): EnemyView[] {
     });
     query.dispose();
     return enemies;
+}
+
+function clearServerWave(world: World, state: SwarmState): void {
+    const enemies = new EntityQuery(world, [Enemy]);
+    const buffer = commandBufferOf(world);
+    enemies.stream({read: {enemy: Enemy}}, {includeEntity: true}).forEach(({entity}) => buffer.destroyEntity(entity));
+    enemies.dispose();
+    state.waveEnemiesSpawned = state.waveEnemyTarget;
+}
+
+function enemyShotsIn(world: World): number {
+    const query = new EntityQuery(world, [EnemyShot]);
+    const count = query.enabledEntityCount();
+    query.dispose();
+    return count;
+}
+
+function everyShipVulnerable(world: World): boolean {
+    let vulnerable = true;
+    const query = new EntityQuery(world, [Ship]);
+    query.stream({read: {ship: Ship}}).forEach(({ship}) => {
+        if (ship.invulnerableRemainingMs > 0) vulnerable = false;
+    });
+    query.dispose();
+    return vulnerable;
+}
+
+function enemyShotPrefabOf(world: World): PrefabAsset {
+    const spawner = world.resources.get(PrefabSpawner);
+    for (const enemy of world.resources.get(SwarmConfig).waves.enemies) {
+        if (enemy.prefab === undefined) continue;
+        const projectile = spawner.templateOf(enemy.prefab).rootComponentDefaults(Spitter)?.projectile;
+        if (projectile !== undefined) return projectile;
+    }
+    throw new Error("SwarmConfig lists no spitter with a projectile");
+}
+
+function spawnOnServer(world: World, prefab: PrefabAsset, x: number, y: number): void {
+    const position = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab).rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
 }
 
 function shipMagazinesIn(world: World): number[] {
@@ -407,6 +451,24 @@ async function main(): Promise<void> {
     expect(livesShown, `both players' HUDs show the team's lives (${session.clients.map(client => client.state.lives).join(" and ")})`);
     const hitShip = shipsIn(server.world).find(ship => ship.hitsTaken > 0);
     expect(hitShip !== undefined, `the server counted the hit on the ship that was touched (${shipsIn(server.world).map(ship => ship.hitsTaken).join(", ")})`);
+
+    server.state.lives = SAFE_LIVES;
+    clearServerWave(server.world, server.state);
+    const fieldCleared = await session.runUntil(() => server.state.intermissionRemainingMs > 0 && liveEnemiesIn(server.world).length === 0);
+    server.state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    expect(fieldCleared, "the server's field is cleared for the spitter shot checks");
+    const shotPrefab = enemyShotPrefabOf(server.world);
+    spawnOnServer(server.world, shotPrefab, FAR_SHOT_X_UNITS, FAR_SHOT_Y_UNITS);
+    const shotShown = await session.runUntil(() => session.clients.every(client => enemyShotsIn(client.world) > 0));
+    expect(shotShown, "a spitter shot spawned on the server reaches both players as a ghost");
+    const vulnerable = await session.runUntil(() => everyShipVulnerable(server.world));
+    const shotTarget = shipOf(server.world, SECOND_PLAYER)!;
+    const livesBeforeShot = server.state.lives;
+    spawnOnServer(server.world, shotPrefab, shotTarget.x, shotTarget.y);
+    const shotHit = await session.runUntil(() => server.state.lives < livesBeforeShot);
+    expect(vulnerable && shotHit && shipOf(server.world, SECOND_PLAYER)!.hitsTaken > shotTarget.hitsTaken,
+        `a spitter shot hits whichever ship it reaches (${livesBeforeShot} -> ${server.state.lives} lives, second ship hits ${shotTarget.hitsTaken} -> ${shipOf(server.world, SECOND_PLAYER)?.hitsTaken})`);
+    server.state.intermissionRemainingMs = config.waves.intermissionMs;
 
     second.client.disconnect();
     const left = await session.runUntil(() => shipsIn(server.world).length === ONE_SHIP && shipsIn(first.world).length === ONE_SHIP);

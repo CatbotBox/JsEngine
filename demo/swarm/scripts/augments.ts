@@ -45,6 +45,10 @@ export class ShipLoadout extends Resource {
     public aimJitterRad = 0;
     public rearShots: Int = 0;
     public magazineCapacity: Int = 0;
+    public ricochetBounces: Int = 0;
+    public homingTurnRadPerSecond = 0;
+    public explosionRadiusUnits = 0;
+    public needleStacks: Int = 0;
     public moveSpeedUnitsPerSecond = 0;
     public enemySpeedMultiplier = UNSCALED;
     public bombRadiusUnits = 0;
@@ -99,6 +103,10 @@ function resetToBaseReturningBulletDamage(world: World, loadout: ShipLoadout, co
     loadout.aimJitterRad = weapon.aimJitterDegrees * RAD_PER_DEGREE;
     loadout.rearShots = weapon.rearShots;
     loadout.magazineCapacity = weapon.magazine.capacity;
+    loadout.ricochetBounces = weapon.ricochetBounces;
+    loadout.homingTurnRadPerSecond = weapon.homingTurnDegreesPerSecond * RAD_PER_DEGREE;
+    loadout.explosionRadiusUnits = weapon.explosionRadiusUnits;
+    loadout.needleStacks = weapon.needleStacks;
     loadout.moveSpeedUnitsPerSecond = ship.speedUnitsPerSecond;
     loadout.enemySpeedMultiplier = UNSCALED;
     loadout.bombRadiusUnits = bomb.radiusUnits;
@@ -118,6 +126,10 @@ function applyAugment(loadout: ShipLoadout, augment: AugmentConfig, picks: numbe
     loadout.aimJitterRad += augment.aimJitterDegreesAdded * RAD_PER_DEGREE * picks;
     loadout.rearShots += augment.rearShotsAdded * picks;
     loadout.magazineCapacity += augment.magazineCapacityAdded * picks;
+    loadout.ricochetBounces += augment.ricochetBouncesAdded * picks;
+    loadout.homingTurnRadPerSecond += augment.homingTurnDegreesPerSecondAdded * RAD_PER_DEGREE * picks;
+    loadout.explosionRadiusUnits += augment.explosionRadiusAdded * picks;
+    loadout.needleStacks += augment.needleStacksAdded * picks;
     loadout.moveSpeedUnitsPerSecond *= augment.moveSpeedMultiplier ** picks;
     loadout.enemySpeedMultiplier *= augment.enemySpeedMultiplier ** picks;
     loadout.bombRadiusUnits *= augment.bombRadiusMultiplier ** picks;
