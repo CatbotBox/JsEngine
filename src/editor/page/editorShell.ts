@@ -3,10 +3,11 @@ import type {EditorMode} from "../editorProtocol";
 import {closeChoicePopup, showChoicePopup} from "./choicePopup";
 import type {MenuEntry} from "./commandMenus";
 import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./commandPalette";
-import {CommandRegistry, keyChordOf} from "./commandRegistry";
-import type {RegisteredCommand} from "./commandRegistry";
+import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
+import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
+import {createBrowserPreviewContext} from "./browserPreviewAudio";
 import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
 import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
@@ -14,23 +15,25 @@ import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
 import type {DockPanel, DockViewHome} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
-import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
+import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
+import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
 import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, NETWORK_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
-import type {ClientViewSlot, EditorNoticeLevel, EditorSession, EditorShell, EntityRemap, SceneViewSlot, SceneViewSlotWatcher} from "./editorSession";
+import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
+import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "./editorShellContract";
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
-import {EditorWorkspace} from "./editorWorkspace";
+import {EditorWorkspace} from "../model/editorWorkspace";
 import {LocalEditorStorage} from "./localEditorStorage";
-import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "./gameViewAspect";
-import {isLayoutMaximized} from "./gameViewOptions";
+import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "../model/gameViewAspect";
+import {isLayoutMaximized} from "../model/gameViewOptions";
 import {GameCameraNotice} from "./gameCameraNotice";
 import {GameStatsOverlay} from "./gameStatsOverlay";
-import {DEFAULT_HANDLE_MODES} from "./handleModes";
+import {DEFAULT_HANDLE_MODES} from "../model/handleModes";
 import {HierarchyView} from "./hierarchyView";
 import type {Key} from "../../engine/input/key";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
@@ -40,7 +43,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {InspectorView} from "./inspectorView";
 import {MenuBar} from "./menuBar";
 import {closePopupMenu} from "./popupMenu";
-import {sceneAndPrefabPaths} from "./projectFiles";
+import {sceneAndPrefabPaths} from "../model/projectFiles";
 import type {GamepadInputInstaller} from "./projectSettingsTabs";
 import {ProjectSettingsWindow} from "./projectSettingsWindow";
 import {openBuildWindow} from "./buildWindow";
@@ -49,10 +52,10 @@ import {PreferencesDialog} from "./preferencesDialog";
 import {ProjectView} from "./projectView";
 import {applyPageUiScale, pageUiScale, storedPageUiScale, windowUiScale} from "./uiScale";
 import type {UiScale} from "./uiScale";
-import {RotationEulerCache} from "./rotationEulerCache";
+import {RotationEulerCache} from "../model/rotationEulerCache";
 import {SceneTabsView} from "./sceneTabsView";
 import {SceneView} from "./sceneView";
-import {FollowedDocumentVisibility, isSceneViewVisible} from "./sceneViewVisibility";
+import {FollowedDocumentVisibility, isGameViewVisible, isSceneViewVisible} from "./sceneViewVisibility";
 import {SettingsView} from "./settingsView";
 import {showKeyboardShortcuts} from "./shortcutsDialog";
 import {UndoHistoryView} from "./undoHistoryView";
@@ -286,6 +289,8 @@ class EditorShellImplementation implements EditorShell {
     private readonly pendingNotices: {readonly level: EditorNoticeLevel, readonly text: string, readonly stack: string | undefined}[] = [];
     private readonly focusValues = new WeakMap<Element, string>();
     private mounted: MountedViews | undefined;
+    private readonly typeDiagnostics = new TypeDiagnosticsReporter();
+    private pendingTypeDiagnostics: readonly string[] | undefined;
     private gameViewAspectId: string;
     private targetLabel: string;
     private gameTargetMenu: readonly MenuEntry[] | undefined;
@@ -294,6 +299,10 @@ class EditorShellImplementation implements EditorShell {
     private preferences: PreferencesDialog | undefined;
     private readonly sceneViews = new Map<SceneViewId, SceneViewState>();
     private readonly sceneViewWatchers = new Set<SceneViewSlotWatcher>();
+    private readonly gameViewWatchers = new Set<GameViewWatcher>();
+    private readonly gameViewDocument = new FollowedDocumentVisibility(() => this.updateGameViewShown());
+    private gameViewPanelShown = NOT_SHOWN;
+    private gameViewShown = NOT_SHOWN;
     private readonly clientViews = new Map<ClientViewId, ClientViewState>();
     private activeSceneView: SceneViewId = FIRST_SCENE_VIEW;
     private shownMode: EditorMode | undefined;
@@ -321,6 +330,7 @@ class EditorShellImplementation implements EditorShell {
             state.document.follow(state.parts.panel.ownerDocument);
             state.viewportSize.follow();
         }
+        this.gameViewDocument.follow(this.viewport.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
         this.targetLabel = options.targetLabel ?? NO_TARGET_LABEL;
         this.editorCommands = registerEditorCommands(this.commands, this.commandHost());
@@ -345,6 +355,7 @@ class EditorShellImplementation implements EditorShell {
         const workspace = new EditorWorkspace(session, {
             storage: new LocalEditorStorage(this.document.defaultView),
             prompts: new DialogPrompts(() => this.activeDocument()),
+            createPreviewAudioContext: createBrowserPreviewContext,
         });
         const rotations = new RotationEulerCache();
         new EditorStatusView(this.layout.menuStatus, workspace);
@@ -375,6 +386,8 @@ class EditorShellImplementation implements EditorShell {
         workspace.on("handles", () => this.commands.changed());
         workspace.on("entities", () => rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity))));
         for (const notice of this.pendingNotices.splice(0)) workspace.notice(notice.level, notice.text, notice.stack);
+        if (this.pendingTypeDiagnostics !== undefined) this.typeDiagnostics.report(workspace, this.pendingTypeDiagnostics);
+        this.pendingTypeDiagnostics = undefined;
         this.stateChanged(workspace);
         await workspace.start();
         await workspace.scenes.openStartScene();
@@ -401,6 +414,11 @@ class EditorShellImplementation implements EditorShell {
         else this.mounted.workspace.notice(level, text, stack);
     }
 
+    public showTypeDiagnostics(lines: readonly string[]): void {
+        if (this.mounted === undefined) this.pendingTypeDiagnostics = lines;
+        else this.typeDiagnostics.report(this.mounted.workspace, lines);
+    }
+
     public showTargetLabel(text: string): void {
         this.targetLabel = text;
         this.commands.changed();
@@ -417,6 +435,14 @@ class EditorShellImplementation implements EditorShell {
         for (const state of this.sceneViews.values()) watcher.opened(this.slotOf(state), state.shown);
         return () => {
             this.sceneViewWatchers.delete(watcher);
+        };
+    }
+
+    public watchGameView(watcher: GameViewWatcher): () => void {
+        this.gameViewWatchers.add(watcher);
+        watcher.shown(this.gameViewShown);
+        return () => {
+            this.gameViewWatchers.delete(watcher);
         };
     }
 
@@ -648,10 +674,15 @@ class EditorShellImplementation implements EditorShell {
         if (panel === SETTINGS_PANEL) this.mounted?.settings.setVisible(shown);
         else if (panel === ASSETS_PANEL) this.mounted?.dataAssets.setVisible(shown);
         else if (panel === NETWORK_PANEL) this.mounted?.network.setVisible(shown);
+        else if (panel === GAME_VIEW) {
+            this.gameViewPanelShown = shown;
+            this.updateGameViewShown();
+        }
     }
 
     private panelMoved(panel: DockPanelKind): void {
         if (panel !== GAME_VIEW) return;
+        this.gameViewDocument.follow(this.viewport.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
         dispatchResize(this.viewport);
         this.applyGameViewAspect();
@@ -701,6 +732,13 @@ class EditorShellImplementation implements EditorShell {
         state.shown = shown;
         state.controller?.setShown(shown);
         for (const watcher of [...this.sceneViewWatchers]) watcher.shown(state.view, shown);
+    }
+
+    private updateGameViewShown(): void {
+        const shown = isGameViewVisible({panelShown: this.gameViewPanelShown, documentVisible: this.gameViewDocument.visible});
+        if (shown === this.gameViewShown) return;
+        this.gameViewShown = shown;
+        for (const watcher of [...this.gameViewWatchers]) watcher.shown(shown);
     }
 
     private moveFocusWithMode(mode: EditorMode): void {

@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
-import type {Component, Entity, EntityManager} from "../../engine/core";
+import type {Entity, EntityManager, Resource} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
@@ -172,12 +172,12 @@ function spriteSettings(halfBlock: boolean): SpriteCellPassSettings {
     return settings;
 }
 
-function render(build: (entityManager: EntityManager) => void, settings: readonly Component[] = []): CellFrame {
+function render(build: (entityManager: EntityManager) => void, settings: readonly Resource[] = []): CellFrame {
     const presenter = new FrameKeeper();
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
-    if (settings.length > 0) world.entityManager.createEntity("settings", [...settings]);
+    for (const resource of settings) world.resources.insert(resource);
     build(world.entityManager);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return presenter.lastFrame!;

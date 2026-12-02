@@ -38,13 +38,13 @@ import {
     withNewAction,
     withoutAction,
     withoutBinding,
-} from "./inputMapDraft";
-import type {InputBinding, InputMapDraft} from "./inputMapDraft";
-import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "./networkPlayDraft";
-import type {NetworkPlayDraft, NetworkPlayField} from "./networkPlayDraft";
-import {projectFileKind} from "./projectFiles";
-import {DEFAULT_TARGET_SETTING} from "./projectManifestEdits";
-import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "./projectManifestEdits";
+} from "../model/inputMapDraft";
+import type {InputBinding, InputMapDraft} from "../model/inputMapDraft";
+import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "../model/networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayField} from "../model/networkPlayDraft";
+import {projectFileKind} from "../model/projectFiles";
+import {DEFAULT_TARGET_SETTING} from "../model/projectManifestEdits";
+import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "../model/projectManifestEdits";
 import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
 import type {ProjectSettingsModel} from "./projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";
@@ -87,7 +87,7 @@ const TARGET_BACKEND_HINTS: Readonly<Record<ProjectTarget, string>> = {
 };
 const PIXEL_SCALE_HINT = `Device pixels per framebuffer pixel (${PIXEL_SCALE_LIMITS.min} to ${PIXEL_SCALE_LIMITS.max}); empty follows the screen's pixel ratio. ?scale= still overrides it.`;
 const PIXEL_SCALE_PLACEHOLDER = "screen's pixel ratio";
-const PASS_SETTINGS_NOTE = "Per-backend render settings (PixelRenderSettings, MeshPixelPassSettings, CellRenderSettings, ...) are components on the start scene's settings entity; select it in the Hierarchy to edit them.";
+const PASS_SETTINGS_NOTE = "Per-backend render settings (PixelRenderSettings, MeshPixelPassSettings, CellRenderSettings, ...) are resources in the scene's resources block; edit them in the Settings view.";
 const UNDECLARED_TARGET_TEXT = "Not a target of this project; tick it under Targets on the Manifest tab.";
 const LOADING_TEXT = "Loading…";
 const NO_START_SCENE_LABEL = "(none: the game starts empty)";

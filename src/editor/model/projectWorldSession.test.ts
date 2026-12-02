@@ -1,0 +1,241 @@
+import {describe, expect, test} from "../../engine/testing/harness";
+import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
+import type {GameTarget} from "../project/editorSettings";
+import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
+import {PROJECT_API_PREFIX, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
+import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
+import {FakeProjectWorker} from "./fakeProjectWorker";
+import {NO_PROJECT_SERVER} from "./projectWorldOpening";
+import {PROJECT_WORLD_TARGET, ProjectWorldSession} from "./projectWorldSession";
+
+const PROJECT_PATH = "demo/2d";
+const PROJECT_ID = "p1";
+const PROJECT_NAME = "Demo";
+const FIRST_WORKER_URL = `${PROJECT_API_PREFIX}${PROJECT_ID}/worker.js?v=1`;
+const SECOND_WORKER_URL = `${PROJECT_API_PREFIX}${PROJECT_ID}/worker.js?v=2`;
+const ENTITY_COUNT = 4;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
+const WAIT_LIMIT_MS = 2000;
+const POLL_MS = 1;
+const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
+const CAPABILITIES = {build: true, pickFolder: false, browse: false, showInFolder: false};
+const VALID: ProjectManifestValidation = {ok: true, manifest: {name: PROJECT_NAME}};
+const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
+const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
+const AUTO_READY = true;
+const MANUAL_READY = false;
+
+interface ReadResult {
+    readonly done: boolean;
+    readonly value?: Uint8Array;
+}
+
+class EventStreamBody {
+    private readonly chunks: Uint8Array[] = [];
+    private waiting: ((result: ReadResult) => void) | undefined;
+    public closed = false;
+
+    public push(text: string): void {
+        const chunk = new TextEncoder().encode(text);
+        const waiting = this.waiting;
+        this.waiting = undefined;
+        if (waiting !== undefined) waiting({done: false, value: chunk});
+        else this.chunks.push(chunk);
+    }
+
+    public close(): void {
+        this.closed = true;
+        this.waiting?.({done: true});
+        this.waiting = undefined;
+    }
+
+    public getReader(): StreamReaderLike {
+        return {
+            read: () => {
+                const chunk = this.chunks.shift();
+                if (chunk !== undefined) return Promise.resolve({done: false, value: chunk});
+                if (this.closed) return Promise.resolve({done: true});
+                return new Promise<ReadResult>(resolve => this.waiting = resolve);
+            },
+        };
+    }
+}
+
+type FakeResponse = HttpResponseLike & StreamingResponse;
+
+function response(status: number, value: unknown, body: EventStreamBody | null = null): FakeResponse {
+    const text = JSON.stringify(value);
+    return {ok: status === HTTP_OK, status, body, text: async () => text, arrayBuffer: async () => new TextEncoder().encode(text).buffer as ArrayBuffer};
+}
+
+class FakeProjectServer {
+    public reachable = true;
+    public validation: ProjectManifestValidation = VALID;
+    public buildResult: BuildProjectResult = {workerUrl: FIRST_WORKER_URL, gameTarget: PROJECT_WORLD_TARGET, warnings: []};
+    public readonly builtTargets: unknown[] = [];
+    private readonly streams: EventStreamBody[] = [];
+
+    public get openStreams(): number {
+        return this.streams.filter(stream => !stream.closed).length;
+    }
+
+    public readonly fetch = async (url: string, init?: HttpRequestInit & {readonly signal?: AbortSignal}): Promise<FakeResponse> => {
+        if (!this.reachable) throw new TypeError("connection refused");
+        const route = url.slice(PROJECT_API_PREFIX.length);
+        const body = typeof init?.body === "string" ? JSON.parse(init.body) as {readonly path?: string, readonly gameTarget?: unknown} : {};
+        if (route === "capabilities") return response(HTTP_OK, CAPABILITIES);
+        if (route === "open") return response(HTTP_OK, {id: PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
+        if (route === `${PROJECT_ID}/build`) {
+            this.builtTargets.push(body.gameTarget);
+            return response(HTTP_OK, this.buildResult);
+        }
+        if (route === `${PROJECT_ID}/events`) {
+            const stream = new EventStreamBody();
+            init?.signal?.addEventListener("abort", () => stream.close());
+            this.streams.push(stream);
+            return response(HTTP_OK, null, stream);
+        }
+        if (route === `${PROJECT_ID}/files`) return response(HTTP_OK, []);
+        return response(HTTP_NOT_FOUND, {error: `no route ${route}`});
+    };
+
+    public send(eventName: string, data: unknown): void {
+        for (const stream of this.streams) if (!stream.closed) stream.push(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+    }
+}
+
+async function waitUntil(condition: () => boolean): Promise<boolean> {
+    const deadline = Date.now() + WAIT_LIMIT_MS;
+    while (!condition()) {
+        if (Date.now() > deadline) return false;
+        await new Promise(done => setTimeout(done, POLL_MS));
+    }
+    return true;
+}
+
+interface Opened {
+    readonly server: FakeProjectServer;
+    readonly session: ProjectWorldSession;
+    readonly lines: string[];
+    readonly spawned: FakeProjectWorker[];
+    readonly opening: Promise<void>;
+}
+
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer()): Opened {
+    const lines: string[] = [];
+    const spawned: FakeProjectWorker[] = [];
+    const session = new ProjectWorldSession({
+        projectPath: PROJECT_PATH,
+        fetch: server.fetch,
+        spawnWorker: url => {
+            const worker = new FakeProjectWorker(url, ENTITY_COUNT);
+            spawned.push(worker);
+            if (autoReady) setTimeout(() => worker.ready(), 0);
+            return worker;
+        },
+        report: (level, text) => lines.push(`${level}: ${text}`),
+    });
+    return {server, session, lines, spawned, opening: session.open()};
+}
+
+function rebuilt(workerUrl: string, gameTarget: GameTarget = PROJECT_WORLD_TARGET): RebuiltEvent {
+    return {workerUrl, gameTarget, warnings: []};
+}
+
+describe("ProjectWorldSession (the editor app's run of the edited project's world)", () => {
+    test("with no project server answering it says so and starts nothing", async () => {
+        const server = new FakeProjectServer();
+        server.reachable = false;
+        const {lines, spawned, opening} = openSession(AUTO_READY, server);
+        await opening;
+        expect(lines).toEqual([`info: Project: ${PROJECT_PATH}`, "info: Connecting to the project server...", `error: ${NO_PROJECT_SERVER}`]);
+        expect(spawned.length).toBe(0);
+    });
+
+    test("a folder that is not a project and a failing build are reported, and nothing starts", async () => {
+        const notProject = new FakeProjectServer();
+        notProject.validation = {ok: false, problems: ["no jsengine.project.json", "no entry"]};
+        const invalid = openSession(AUTO_READY, notProject);
+        await invalid.opening;
+        expect(invalid.lines[invalid.lines.length - 1]).toBe(`error: /repo/${PROJECT_PATH} is not a JsEngine project: no jsengine.project.json; no entry`);
+        const failing = new FakeProjectServer();
+        failing.buildResult = {errors: ["game.ts(3,1): error TS1005"]};
+        const unbuilt = openSession(AUTO_READY, failing);
+        await unbuilt.opening;
+        expect(unbuilt.lines.slice(-2)).toEqual([`info: Building ${PROJECT_NAME}...`, `error: Could not build ${PROJECT_NAME}:\ngame.ts(3,1): error TS1005`]);
+        expect(invalid.spawned.length + unbuilt.spawned.length).toBe(0);
+    });
+
+    test("opens the project, builds it for the web pixels target, starts its editor worker and reports the entity count", async () => {
+        const {server, lines, spawned, opening, session} = openSession();
+        await opening;
+        expect(server.builtTargets).toEqual([PROJECT_WORLD_TARGET]);
+        expect(spawned.map(worker => worker.url)).toEqual([FIRST_WORKER_URL]);
+        expect(lines).toEqual([
+            `info: Project: ${PROJECT_PATH}`,
+            "info: Connecting to the project server...",
+            `info: Building ${PROJECT_NAME}...`,
+            `info: Starting ${PROJECT_NAME}...`,
+            LOADED_LINE,
+        ]);
+        session.dispose();
+    });
+
+    test("a rebuilt event hot-reloads into a new worker carrying the snapshot over; other targets are ignored and build failures reported", async () => {
+        const {server, lines, spawned, opening, session} = openSession();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(spawned.map(worker => worker.url)).toEqual([FIRST_WORKER_URL, SECOND_WORKER_URL]);
+        expect(spawned[0].requestedOps).toEqual(["listEntities", "exportSnapshot"]);
+        expect(spawned[1].requestedOps).toEqual(["importSnapshot"]);
+        expect(spawned.map(worker => worker.terminated)).toEqual([true, false]);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(FIRST_WORKER_URL, TERMINAL_CELLS));
+        server.send(PROJECT_EVENT_BUILD_FAILED, {errors: ["syntax error"]});
+        expect(await waitUntil(() => lines.includes("error: The game code did not build:\nsyntax error"))).toBe(true);
+        expect(spawned.length).toBe(2);
+        session.dispose();
+    });
+
+    test("a failed reload keeps the old world running and says so", async () => {
+        const {server, lines, spawned, opening, session} = openSession();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        spawned[0].failingOps.add("exportSnapshot");
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed, the previous game code keeps running: ")))).toBe(true);
+        expect(spawned.length).toBe(1);
+        expect(spawned[0].terminated).toBe(false);
+        session.dispose();
+    });
+
+    test("a rebuild while the first world starts waits for it, and a world that failed to start is started again on the next rebuild", async () => {
+        const {server, lines, spawned, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1 && server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        await new Promise(done => setTimeout(done, POLL_MS));
+        expect(spawned.length).toBe(1);
+        spawned[0].send({type: "error", message: "boom"});
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        expect(lines.includes(`error: Could not start ${PROJECT_NAME}: boom`)).toBe(true);
+        spawned[1].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
+        expect(spawned[1].url).toBe(SECOND_WORKER_URL);
+        session.dispose();
+    });
+
+    test("dispose closes the server events and terminates the world, and nothing is reported afterwards", async () => {
+        const {server, lines, spawned, opening, session} = openSession();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        const reported = lines.length;
+        session.dispose();
+        expect(spawned[0].terminated).toBe(true);
+        expect(server.openStreams).toBe(0);
+        spawned[0].fail("late failure");
+        expect(lines.length).toBe(reported);
+    });
+});

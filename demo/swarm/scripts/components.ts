@@ -3,7 +3,9 @@ import type {Entity} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, Rgb, TextLines} from "@jsengine/engine/scene";
-import {SwarmPhase} from "./resources";
+import {SwarmPhase} from "../generated/config";
+
+export const HIDDEN_OPACITY = 0;
 
 const SWARM_CATEGORY = "Swarm";
 const NO_STEER_COS = 1;

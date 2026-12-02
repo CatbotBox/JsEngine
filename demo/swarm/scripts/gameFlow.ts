@@ -1,4 +1,4 @@
-import {NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost} from "@jsengine/engine/network";
@@ -7,9 +7,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY, GAME_FLOW_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {commandBufferOf} from "./simulation";
-import {SwarmConfig} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
 
 const STATE_FILE = "assets/state.asset.json";
@@ -102,7 +100,6 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private playAlone(state: SwarmState): void {
-        // Starting lasts until the gameplay scene is active and at least one frame: the ECB destroyed the old entities at the end of the frame that queued it, so reset only then.
         if (state.phase === SwarmPhase.Starting) {
             if (this.gameplaySceneReady()) this.startNewGame(state);
             return;

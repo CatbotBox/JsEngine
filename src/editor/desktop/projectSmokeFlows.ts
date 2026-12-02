@@ -7,7 +7,6 @@ import {
     CONSOLE_STACK_HOOK,
     DATA_ASSET_HOOK,
     hookSelector,
-    MODAL_INPUT_HOOK,
     PROJECT_ITEM_HOOK,
     RECENT_PROJECT_HOOK,
     SETTINGS_ACTION_HOOK,
@@ -22,6 +21,7 @@ import type {SmokeFlow, SmokeHost} from "./smokeFlows";
 import {SmokeFailure} from "./smokeUi";
 import type {SmokeUi} from "./smokeUi";
 import {
+    answerTextPrompt,
     ARIA_EXPANDED,
     ARIA_SELECTED,
     CHOICE_POPUP,
@@ -32,8 +32,6 @@ import {
     dockTab,
     EDITOR_TITLE,
     ENABLED_NUMBER_FIELD,
-    ENTER_CHORD,
-    modal,
     openMenu,
     POPUP,
     popupCommand,
@@ -43,7 +41,6 @@ import {
     projectItem,
     READY_STATE,
     runFromMenu,
-    SELECT_ALL_CHORD,
     showDockTab,
     STEP_UP_CHORD,
     TRUE_TEXT,
@@ -70,11 +67,8 @@ import {
     TEXT_ANIMATION_TEXT,
     waitForSettledReload,
 } from "./animationSmokeSteps";
-
-interface SmokeProject {
-    readonly folder: string;
-    readonly name: string;
-}
+import {configAssetFlows} from "./configAssetSmokeFlows";
+import type {SmokeProject} from "./configAssetSmokeFlows";
 
 const START_STATE = "start";
 const OPEN_PROJECT_BUTTON = hookSelector(START_ACTION_HOOK, "open");
@@ -105,16 +99,6 @@ const RESOURCE_CHOICE_VALUES_SCRIPT = `[...document.querySelectorAll(${JSON.stri
 function samePath(a: string, b: string): boolean {
     const normalized = (path: string): string => path.replace(PATH_SEPARATORS, NORMALIZED_SEPARATOR).toLowerCase();
     return normalized(a) === normalized(b);
-}
-
-async function answerTextPrompt(ui: SmokeUi, text: string): Promise<void> {
-    const input = `${modal("text")} ${hookSelector(MODAL_INPUT_HOOK)}`;
-    await ui.waitForVisible(modal("text"), "the name prompt");
-    await ui.waitForFocus(input, "the name prompt's field");
-    await ui.press(SELECT_ALL_CHORD);
-    await ui.type(text);
-    await ui.press(ENTER_CHORD);
-    await ui.waitForNone(modal("text"), "the name prompt");
 }
 
 function settingsResource(typeName: string): string {
@@ -321,6 +305,7 @@ export function projectFlows(): SmokeFlow[] {
             ui.expect(await ui.visibleCount(settingsResource(removed)) === 0, `${removed} is back after reopening the project`);
         },
     };
+    const configFlows = configAssetFlows(created, newProject.name);
     const openProject: SmokeFlow = {
         name: "openProject",
         requires: [newProject.name],
@@ -339,5 +324,5 @@ export function projectFlows(): SmokeFlow[] {
             await waitForProject(ui, name);
         },
     };
-    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, settingsResources, openProject];
+    return [newProject, createMenu, consoleStacks, animationAssets, asepriteImport, settingsResources, ...configFlows, openProject];
 }

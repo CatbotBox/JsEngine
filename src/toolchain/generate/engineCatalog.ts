@@ -4,6 +4,7 @@ import * as cells3d from "../../backends/cells/3d";
 import {CELLS_SCHEMAS} from "../../backends/cells/cellsComponentSchemas";
 import {CELLS_PASS_LISTS} from "../../backends/cells/cellsStandardPasses";
 import * as gpu from "../../backends/gpu";
+import * as gpu2d from "../../backends/gpu/2d";
 import {GPU_HOST_SCHEMAS, GPU_SCHEMAS} from "../../backends/gpu/gpuComponentSchemas";
 import {GPU_PASS_LISTS} from "../../backends/gpu/gpuStandardPasses";
 import * as pixels from "../../backends/pixels";
@@ -143,6 +144,7 @@ const PASS_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "backends/pixels/2d", exports: pixels2d},
     {entryPoint: "backends/pixels/3d", exports: pixels3d},
     {entryPoint: "backends/pixels", exports: pixels},
+    {entryPoint: "backends/gpu/2d", exports: gpu2d},
     {entryPoint: "backends/gpu", exports: gpu},
 ];
 
@@ -386,6 +388,12 @@ function sourceExportOf(modules: readonly SourceModule[], value: unknown, label:
     throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
 }
 
+function namedSourceExport(modules: readonly SourceModule[], name: string): SourceExport {
+    const module = modules.find(candidate => Object.keys(candidate.exports).includes(name));
+    if (module === undefined) throw new Error(`no engine entry point exports ${name}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return {entryPoint: module.entryPoint, name};
+}
+
 function collectAssetKinds(type: FieldType, kinds: Set<string>): void {
     switch (type.kind) {
         case "asset":
@@ -502,6 +510,9 @@ function indexSystemList(rule: SystemListRule, list: CatalogSystemList): void {
         else if (!lists.includes(list)) lists.push(list);
     }
 }
+
+export const ENGINE_ASSET_VALUE_SOURCES: ReadonlyMap<string, SourceExport> = new Map(ENGINE_SCHEMAS.flatMap(entry =>
+    entry.kind === "assetType" ? [[entry.type.name, namedSourceExport(ENGINE_SCHEMA_MODULES, entry.type.valueName)] as const] : []));
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
     const list = catalogSystemList(rule);

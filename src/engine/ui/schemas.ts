@@ -520,6 +520,6 @@ export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
 };
 
 export const UI_DISPLAY_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
-    kind: "componentSchema",
-    build: () => componentSchema(UiDisplaySettings, "UiDisplaySettings").number("scale").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiDisplaySettings, "UiDisplaySettings").number("scale").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

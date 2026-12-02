@@ -465,13 +465,12 @@ describe("EditorWorldService modes", () => {
     });
 
     test("every mode runs on the engine frame loop, which follows FrameLoopSettings: render pacing, tick rate, catch-up limit and live edits", async () => {
-        let settingsEntity = NULL_ENTITY;
         const harnessed = editorWorld(world => {
             const settings = new FrameLoopSettings();
             settings.simulationTickRate = SLOW_TICK_RATE;
             settings.renderRate = FAST_RENDER_RATE;
             settings.maxCatchUpTicks = CATCH_UP_LIMIT;
-            settingsEntity = world.entityManager.createEntity("frameLoop", [settings]);
+            world.resources.insert(settings);
             world.renderers.add("gpu");
         }, {drivenFrames: false});
         const {counter, probe, scheduler, world} = harnessed;
@@ -502,7 +501,7 @@ describe("EditorWorldService modes", () => {
         expect(world.time.tickDeltaTimeMs).toBeCloseTo(tickDeltaMs);
 
         await ask(harnessed, {op: "setMode", mode: "play"});
-        await ask(harnessed, {op: "setField", entity: settingsEntity, typeName: "FrameLoopSettings", key: "renderRate", value: CHANGED_RENDER_RATE});
+        await ask(harnessed, {op: "setResourceField", typeName: "FrameLoopSettings", key: "renderRate", value: CHANGED_RENDER_RATE});
         harnessed.frameAfter(renderIntervalMs);
         expect(scheduler.pacing).toEqual(intervalPacing(MS_PER_SECOND / CHANGED_RENDER_RATE));
     });

@@ -1,5 +1,5 @@
 import type {EditorViewInfo} from "../editorProtocol";
-import type {SceneFrameSource} from "../page/editorSession";
+import type {SceneFrameSource} from "../model/editorSession";
 
 export class SceneFrameListeners implements SceneFrameSource {
     private readonly listeners = new Set<(info: EditorViewInfo) => void>();

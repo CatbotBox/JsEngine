@@ -1,10 +1,8 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {Component, FrameLoopSettings, Resource, UNCAPPED_RENDER_RATE} from "../../../engine/core";
+import {FrameLoopSettings, Resource, UNCAPPED_RENDER_RATE} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
-import {LocalPosition} from "../../../engine/translation/localPosition";
 import {
-    componentSchema,
     DATA_ASSET_FORMAT,
     DATA_ASSET_VERSION,
     dataAssetsOf,
@@ -44,11 +42,6 @@ class Unplaced extends Resource {
     public value = 0;
 }
 
-class AudioSettings extends Component {
-    public static readonly schema = componentSchema(AudioSettings, "AudioSettings").number("volume").category("Settings").build();
-    public volume = 1;
-}
-
 const TUNING_TEXT = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", fields: {speed: FILE_SPEED, waves: [1, 2]}});
 
 afterEach(disposeEditorWorlds);
@@ -70,29 +63,21 @@ async function editedSceneIds(harnessed: Harnessed): Promise<{readonly active: n
 
 function settingsWorld(): Harnessed {
     const harnessed = editorWorld(world => {
-        world.entityManager.createEntity("loop", [new FrameLoopSettings(), new AudioSettings()]);
-        world.entityManager.createEntity("player", [new LocalPosition()]);
         const score = new Score();
         score.points = START_SCORE;
         world.resources.insert(score);
     }, {
         files: {[TUNING_PATH]: TUNING_TEXT},
-        register: registry => {
-            registry.registerResourceClasses([Tuning, Score, Unplaced]);
-            registry.registerComponentClass(AudioSettings);
-        },
+        register: registry => registry.registerResourceClasses([Tuning, Score, Unplaced]),
     });
     harnessed.world.resources.insert(dataAssetsOf(harnessed.world, harnessed.registry).load(TUNING_PATH, Tuning));
     return harnessed;
 }
 
 describe("editor settings and resources", () => {
-    test("listSettings names the entities holding Settings components and the resources the world holds", async () => {
+    test("listSettings names the resources the world holds", async () => {
         const harnessed = settingsWorld();
         const listed = await ask(harnessed, {op: "listSettings"});
-        expect(listed.entities.map(entry => [entry.name, entry.enabled, entry.settingsComponentTypeNames])).toEqual([
-            ["loop", true, ["AudioSettings", "FrameLoopSettings"]],
-        ]);
         expect(listed.resources).toEqual([
             {typeName: "ActiveScene", dataAssetPath: null},
             {typeName: "Tuning", dataAssetPath: TUNING_PATH},
@@ -146,13 +131,13 @@ describe("editor settings and resources", () => {
     test("FrameLoopSettings describes its rates as uncapped numbers and accepts Infinity", async () => {
         const harnessed = settingsWorld();
         const described = await ask(harnessed, {op: "describeSchemas"});
-        const loop = described.components.find(component => component.typeName === "FrameLoopSettings")!;
+        const loop = described.resources.find(resource => resource.typeName === "FrameLoopSettings")!;
         expect(loop.category).toBe("Settings");
         expect(loop.fields.filter(field => field.kind === "number" && field.uncapped === true).map(field => field.key)).toEqual(["renderRate", "cpuRenderRateLimit"]);
-        const entity = (await ask(harnessed, {op: "listSettings"})).entities[0].entity;
-        const {value} = await ask(harnessed, {op: "setField", entity, typeName: "FrameLoopSettings", key: "renderRate", value: "Infinity"});
+        const settings = harnessed.world.resources.insert(new FrameLoopSettings());
+        const {value} = await ask(harnessed, {op: "setResourceField", typeName: "FrameLoopSettings", key: "renderRate", value: "Infinity"});
         expect(value).toBe("Infinity");
-        expect(harnessed.world.entityManager.getComponent<FrameLoopSettings>(entity, FrameLoopSettings)?.renderRate).toBe(UNCAPPED_RENDER_RATE);
+        expect(settings.renderRate).toBe(UNCAPPED_RENDER_RATE);
     });
 });
 

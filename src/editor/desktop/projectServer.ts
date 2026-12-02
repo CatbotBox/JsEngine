@@ -9,7 +9,6 @@ import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, 
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../project/editorExtensions";
 import {createProjectFiles} from "../project/projectTemplate";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
 import {
@@ -24,6 +23,7 @@ import {
 } from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
+    EDITOR_EXTENSIONS_BUNDLE_FILE,
     EDITOR_SETTINGS_UPDATE_METHOD,
     isBuildSuccess,
     PROJECT_API_PREFIX,
@@ -719,7 +719,7 @@ export class ProjectServer {
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
         const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings};
+        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
     }
 
     private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {

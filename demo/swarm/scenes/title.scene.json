@@ -3,25 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "swarmRenderSettings",
-      "enabled": true,
-      "components": {
-        "SpriteCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "backgroundColor": "#000000",
-          "halfBlockCells": true
-        },
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        },
-        "UiDisplaySettings": {
-          "glyphSource": "host"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "camera",
       "enabled": true,
@@ -184,5 +165,16 @@
         }
       }
     }
-  ]
-}
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

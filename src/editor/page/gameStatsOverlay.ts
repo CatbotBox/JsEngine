@@ -1,8 +1,8 @@
 import type {EditorTickStats} from "../editorProtocol";
 import {createElement} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
-import {GAME_STATS_POLL_INTERVAL_MS, gameStatsLines, tickRates} from "./gameStats";
-import type {TickRates} from "./gameStats";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import {GAME_STATS_POLL_INTERVAL_MS, gameStatsLines, tickRates} from "../model/gameStats";
+import type {TickRates} from "../model/gameStats";
 
 const LINE_BREAK = "\n";
 const VIEWPORT_CANVAS_SELECTOR = "canvas";

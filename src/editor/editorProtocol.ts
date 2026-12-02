@@ -516,13 +516,6 @@ export interface EditorResourceDetails {
     readonly fields: {readonly [key: string]: EditorFieldValue};
 }
 
-export interface EditorSettingsEntity {
-    readonly entity: Entity;
-    readonly name: string | null;
-    readonly enabled: boolean;
-    readonly settingsComponentTypeNames: readonly string[];
-}
-
 export interface EditorResourceSummary {
     readonly typeName: string;
     readonly dataAssetPath: string | null;
@@ -541,7 +534,6 @@ export interface DefaultResourceFieldsResult {
 }
 
 export interface ListSettingsResult {
-    readonly entities: readonly EditorSettingsEntity[];
     readonly resources: readonly EditorResourceSummary[];
 }
 

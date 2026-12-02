@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
+import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "../model/asepriteImport";
 import {commandEntry} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import {
@@ -14,7 +14,7 @@ import {
 } from "./editorCommands";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
 import {componentMenu, dockTabMenu, hierarchyMenu, projectFolderMenu, projectItemMenu, sceneMenu, sceneTabMenu, snapMenu} from "./editorMenus";
-import {LAST_LOADED_SCENE_REASON} from "./sceneDocuments";
+import {LAST_LOADED_SCENE_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {MenuItem, MenuSubmenu} from "./popupMenu";
 
@@ -31,7 +31,7 @@ describe("editor menu bar", () => {
             "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
-        expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Data Asset"]);
+        expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Config Asset", "Data Asset"]);
         expect(labels(menuNamed(menus, "Entity"))).toEqual([
             "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
@@ -79,7 +79,7 @@ describe("editor context menus", () => {
         expect(labels(items(projectFolderMenu(editor.commands, "", true)))).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer"]);
         const folder = items(projectFolderMenu(editor.commands, "art", false));
         expect(labels(folder)).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
-        expect(labels((find(folder, "Create") as MenuSubmenu).items)).toEqual(["Prefab", "Script", "-", "Data Asset"]);
+        expect(labels((find(folder, "Create") as MenuSubmenu).items)).toEqual(["Prefab", "Script", "-", "Config Asset", "Data Asset"]);
         expect(labels((find(folder, "Create", "Data Asset") as MenuSubmenu).items)).toEqual(["SwarmTuning"]);
         action(folder, "New Folder").run();
         expect(editor.calls).toEqual(["createFolder art"]);

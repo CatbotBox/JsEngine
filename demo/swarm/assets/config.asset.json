@@ -2,6 +2,152 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "SwarmConfig",
+  "types": {
+    "WaveCurve": {
+      "base": "number",
+      "perWave": "number",
+      "perWaveSquared": "number",
+      "max": "number"
+    },
+    "ShipConfig": {
+      "startLives": "integer",
+      "startInvulnerabilityMs": "number",
+      "speedUnitsPerSecond": "number",
+      "invulnerabilityMs": "number",
+      "blinkIntervalMs": "number"
+    },
+    "WeaponConfig": {
+      "bullet": "asset<prefab>?",
+      "fireRateShotsPerSecond": "number",
+      "bulletSpeedUnitsPerSecond": "number"
+    },
+    "BombConfig": {
+      "startBombs": "integer",
+      "radiusUnits": "number",
+      "shockwave": "asset<prefab>?",
+      "earnedEveryWaves": "integer",
+      "maxBombs": "integer"
+    },
+    "SparkConfig": {
+      "prefab": "asset<prefab>?",
+      "minLifetimeMs": "number",
+      "maxLifetimeMs": "number",
+      "minReachFraction": "number",
+      "maxReachFraction": "number",
+      "tints": [
+        "rgb"
+      ],
+      "lifeLostCount": "integer",
+      "lifeLostReachUnits": "number",
+      "shipDestroyedCount": "integer",
+      "shipDestroyedReachUnits": "number"
+    },
+    "ExplosionConfig": {
+      "prefab": "asset<prefab>?"
+    },
+    "EnemySpawn": {
+      "prefab": "asset<prefab>?",
+      "spawnShare": "WaveCurve"
+    },
+    "WaveConfig": {
+      "firstWave": "integer",
+      "intermissionMs": "number",
+      "maxSpawnsPerFrame": "integer",
+      "spawnMarginUnits": "number",
+      "enemyCount": "WaveCurve",
+      "spawnDurationMs": "WaveCurve",
+      "enemySpeedMultiplier": "WaveCurve",
+      "enemySpeedJitterFraction": "number",
+      "maxEnemySteerRad": "number",
+      "seekStopDistanceUnits": "number",
+      "enemies": [
+        "EnemySpawn"
+      ]
+    },
+    "ArenaConfig": {
+      "fallbackScreenColumns": "number",
+      "fallbackScreenRows": "number"
+    },
+    "ControlHint": {
+      "keys": "string",
+      "effect": "string"
+    },
+    "TitleBanner": {
+      "lines": "textLines",
+      "controls": [
+        "ControlHint"
+      ],
+      "controlKeyColumns": "integer",
+      "promptLines": "textLines",
+      "color": "textColor"
+    },
+    "WaveBanner": {
+      "lines": "textLines",
+      "bombEarnedLines": "textLines",
+      "color": "textColor"
+    },
+    "GameOverBanner": {
+      "lines": "textLines",
+      "color": "textColor"
+    },
+    "SwarmHudConfig": {
+      "statusFormat": "string",
+      "statsFormat": "string",
+      "statsRefreshMs": "number",
+      "title": "TitleBanner",
+      "wave": "WaveBanner",
+      "gameOver": "GameOverBanner"
+    },
+    "SettingsMenuConfig": {
+      "settingsPrefab": "asset<prefab>?",
+      "resetConfirmPrefab": "asset<prefab>?"
+    },
+    "SoundConfig": {
+      "shoot": "asset<audioClip>?",
+      "hit": "asset<audioClip>?",
+      "bomb": "asset<audioClip>?",
+      "waveStart": "asset<audioClip>?",
+      "gameOver": "asset<audioClip>?"
+    },
+    "RumbleConfig": {
+      "durationMs": "number",
+      "strongMagnitude": "number",
+      "weakMagnitude": "number"
+    },
+    "ShipSpawnPoint": {
+      "xUnits": "number",
+      "yUnits": "number"
+    },
+    "CoopConfig": {
+      "ship": "asset<prefab>?",
+      "scoreboard": "asset<prefab>?",
+      "spawnPoints": [
+        "ShipSpawnPoint"
+      ],
+      "arenaWidthUnits": "number",
+      "arenaHeightUnits": "number"
+    }
+  },
+  "schema": {
+    "pilotName": "string",
+    "uiScale": "number",
+    "glyphSource": "UiGlyphSourceKind",
+    "randomSeed": "integer?",
+    "maxSimulationStepMs": "number",
+    "arena": "ArenaConfig",
+    "ship": "ShipConfig",
+    "weapon": "WeaponConfig",
+    "bomb": "BombConfig",
+    "sparks": "SparkConfig",
+    "explosion": "ExplosionConfig",
+    "waves": "WaveConfig",
+    "hud": "SwarmHudConfig",
+    "menu": "SettingsMenuConfig",
+    "sounds": "SoundConfig",
+    "bombRumble": "RumbleConfig",
+    "shipHitRumble": "RumbleConfig",
+    "coop": "CoopConfig"
+  },
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,

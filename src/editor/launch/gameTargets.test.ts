@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {GameTarget} from "../project/editorSettings";
 import {menuItemsOf} from "../page/commandMenus";
-import {CommandRegistry} from "../page/commandRegistry";
+import {CommandRegistry} from "../model/commandRegistry";
 import {filterPaletteEntries, paletteEntries} from "../page/commandPalette";
 import type {MenuAction, MenuItem, MenuSubmenu} from "../page/popupMenu";
 import {

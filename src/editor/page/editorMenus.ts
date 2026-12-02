@@ -2,20 +2,20 @@ import type {Entity} from "../../engine/core";
 import {choiceEntries, commandEntry, commandEntryFor, submenuEntry} from "./commandMenus";
 import type {MenuEntry} from "./commandMenus";
 import type {ComponentTarget, EditorCommands, ProjectItem} from "./editorCommands";
+import {BOTTOM_PANELS} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
-import type {EditorSceneTab} from "./sceneDocuments";
-import type {SceneEntry} from "./sceneTabs";
-import {BOTTOM_PANELS} from "./editorPanels";
-import {gameViewAspectOf} from "./gameViewAspect";
-import {GAME_VIEW_OPTIONS} from "./gameViewOptions";
+import type {EditorSceneTab} from "../model/sceneDocuments";
+import type {SceneEntry} from "../model/sceneTabs";
+import {gameViewAspectOf} from "../model/gameViewAspect";
+import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import type {MenuBarMenu} from "./menuBar";
 import type {EditorMenuId} from "../project/editorUiHooks";
 import {MENU_SEPARATOR} from "./popupMenu";
-import {extractableImageFieldKeys, patternFileFieldKeys} from "./imageExtraction";
-import {isAssetKind} from "./projectFiles";
-import {isAsepriteImportCandidate} from "./asepriteImport";
-import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "./snapSteps";
-import type {SnapKind, SnapStepChoice} from "./snapSteps";
+import {extractableImageFieldKeys, patternFileFieldKeys} from "../model/imageExtraction";
+import {isAssetKind} from "../model/projectFiles";
+import {isAsepriteImportCandidate} from "../model/asepriteImport";
+import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "../model/snapSteps";
+import type {SnapKind, SnapStepChoice} from "../model/snapSteps";
 
 export const FILE_MENU_LABEL = "File";
 export const EDIT_MENU_LABEL = "Edit";
@@ -26,6 +26,7 @@ export const HELP_MENU_LABEL = "Help";
 
 const CREATE_LABEL = "Create";
 const DATA_ASSET_LABEL = "Data Asset";
+const CONFIG_ASSET_LABEL = "Config Asset";
 const NEW_FOLDER_LABEL = "New Folder";
 const NEW_SCENE_LABEL = "New Scene";
 const OPEN_RECENT_LABEL = "Open Recent";
@@ -105,6 +106,7 @@ function assetsMenu(commands: EditorCommands): MenuEntry[] {
             commandEntry(assets.createPrefab, PREFAB_LABEL),
             commandEntry(assets.createScript, SCRIPT_LABEL),
             MENU_SEPARATOR,
+            commandEntry(assets.createConfigAsset, CONFIG_ASSET_LABEL),
             submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands, undefined)),
         ]),
         MENU_SEPARATOR,
@@ -201,6 +203,7 @@ export function projectFolderMenu(commands: EditorCommands, folder: string, isRo
             commandEntryFor(assets.createPrefab, folder, PREFAB_LABEL),
             commandEntryFor(assets.createScript, folder, SCRIPT_LABEL),
             MENU_SEPARATOR,
+            commandEntryFor(assets.createConfigAsset, folder, CONFIG_ASSET_LABEL),
             submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands, folder)),
         ]),
         MENU_SEPARATOR,

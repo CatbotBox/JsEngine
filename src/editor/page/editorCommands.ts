@@ -1,31 +1,31 @@
 import type {Entity} from "../../engine/core";
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
-import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "./commandRegistry";
-import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
+import type {Command, CommandRegistry, CommandSpec, VoidCommandSpec} from "../model/commandRegistry";
+import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "../model/asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
-import {EDITOR_TOOLS} from "./editorTools";
-import type {EditorTool} from "./editorTools";
-import type {EditorWorkspace} from "./editorWorkspace";
-import {ENTITY_TEMPLATE_NAMES} from "./entityTemplates";
-import type {EntityTemplate} from "./entityTemplates";
-import {GAME_VIEW_ASPECTS, gameViewAspectOf} from "./gameViewAspect";
-import {handleRotationProblem, withHandlePositionToggled, withHandleRotationToggled} from "./handleModes";
-import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "./gameViewOptions";
-import type {GameViewOption} from "./gameViewOptions";
+import {EDITOR_TOOLS} from "../model/editorTools";
+import type {EditorTool} from "../model/editorTools";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import {ENTITY_TEMPLATE_NAMES} from "../model/entityTemplates";
+import type {EntityTemplate} from "../model/entityTemplates";
+import {GAME_VIEW_ASPECTS, gameViewAspectOf} from "../model/gameViewAspect";
+import {handleRotationProblem, withHandlePositionToggled, withHandleRotationToggled} from "../model/handleModes";
+import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
+import type {GameViewOption} from "../model/gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
-import type {ImageFieldTarget} from "./imageExtraction";
-import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
-import type {ProjectFileKind} from "./projectFiles";
-import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
-import type {EditorSceneTab, SceneDocuments} from "./sceneDocuments";
-import type {SceneEntry} from "./sceneTabs";
+import type {ImageFieldTarget} from "../model/imageExtraction";
+import {normalizeProjectPath, opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "../model/projectFiles";
+import type {ProjectFileKind} from "../model/projectFiles";
+import {LAST_LOADED_SCENE_REASON, PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
+import type {EditorSceneTab, SceneDocuments} from "../model/sceneDocuments";
+import type {SceneEntry} from "../model/sceneTabs";
 import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectPreview";
 import type {ProjectView} from "./projectView";
 import type {SceneView} from "./sceneView";
-import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "./snapSteps";
-import type {SnapStepChoice} from "./snapSteps";
+import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "../model/snapSteps";
+import type {SnapStepChoice} from "../model/snapSteps";
 import {DOCK_PANEL_KINDS, dockPanelKindOf} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 
@@ -160,6 +160,7 @@ export interface AssetCommands {
     readonly createPrefab: Command<string>;
     readonly createScript: Command<string>;
     readonly createDataAsset: Command<DataAssetCreation>;
+    readonly createConfigAsset: Command<string>;
     readonly showInExplorer: Command<string>;
     readonly refresh: Command<void>;
     readonly open: Command<ProjectItem>;
@@ -614,6 +615,10 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             },
             disabledReason: blocked,
             run: creation => void mounted().project.createDataAsset(creation.folder, creation.typeName),
+        }),
+        createConfigAsset: registry.addTargeted<string>({
+            id: "assets.createConfigAsset", category: ASSETS_CATEGORY, label: "Create Config Asset", target: currentFolder, disabledReason: blocked,
+            run: folder => void mounted().workspace.askAndCreateConfigAsset(folder),
         }),
         showInExplorer: registry.addTargeted<string>({
             id: "assets.showInExplorer", category: ASSETS_CATEGORY, label: "Show in Explorer", target: shownPath,

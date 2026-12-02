@@ -1,4 +1,6 @@
 import * as ts from "typescript";
+import {overlaidText, overlayHoldsDirectory, overlaySignature} from "./programOverlay";
+import type {ProgramOverlay} from "./programOverlay";
 import type {CacheableFileExtraction, ProjectProgramHost, ProjectSources} from "./projectSources";
 
 type SourceFileCreation = ts.ScriptTarget | ts.CreateSourceFileOptions;
@@ -90,13 +92,13 @@ export class SourceFileCache {
         return this.createdHere.has(sourceFile);
     }
 
-    public sourceFile(fileName: string, creation: SourceFileCreation, onError: ((message: string) => void) | undefined, shouldCreateNewSourceFile: boolean | undefined): ts.SourceFile | undefined {
+    public sourceFile(fileName: string, creation: SourceFileCreation, onError: ((message: string) => void) | undefined, shouldCreateNewSourceFile: boolean | undefined, readText: (fileName: string) => string | undefined): ts.SourceFile | undefined {
         const cached = this.entries.get(fileName);
         const reusable = cached !== undefined && shouldCreateNewSourceFile !== true && creationMatches(cached.sourceFile, creation);
         if (reusable && cached.verifiedInRound === this.round) return cached.sourceFile;
         let text: string | undefined;
         try {
-            text = ts.sys.readFile(fileName);
+            text = readText(fileName);
         } catch (error) {
             onError?.(messageOf(error));
             return ts.createSourceFile(fileName, "", creation);
@@ -174,6 +176,7 @@ export class FileSystemProbes {
 export class IncrementalProjectProgram implements ProjectProgramHost {
     private program: ts.Program | undefined;
     private programEpoch = 0;
+    private programOverlay = "";
     private reusedProgram = false;
     private scope: ProgramScope | undefined;
     private readonly importsByFile = new Map<string, ResolvedImports>();
@@ -191,18 +194,21 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
         return this.extracted;
     }
 
-    public createProgram(rootNames: readonly string[], options: ts.CompilerOptions): ts.Program {
+    public createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program {
         this.sourceFiles.useOptions(options);
-        const oldProgram = this.programEpoch === this.probes.epoch ? this.program : undefined;
+        const signature = overlaySignature(overlay);
+        const canReuse = this.programEpoch === this.probes.epoch && this.programOverlay === signature;
+        const oldProgram = canReuse ? this.program : undefined;
         if (oldProgram === undefined) this.importsByFile.clear();
         this.extracted.length = 0;
         try {
-            this.program = ts.createProgram({rootNames, options, host: this.compilerHost(options), oldProgram});
+            this.program = ts.createProgram({rootNames, options, host: this.compilerHost(options, overlay), oldProgram});
         } catch (error) {
             this.forget();
             throw error;
         }
         this.programEpoch = this.probes.epoch;
+        this.programOverlay = signature;
         this.reusedProgram = oldProgram !== undefined;
         this.forgetExtractionsOutside(rootNames);
         return this.program;
@@ -233,16 +239,17 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
         this.extractions.clear();
     }
 
-    private compilerHost(options: ts.CompilerOptions): ts.CompilerHost {
+    private compilerHost(options: ts.CompilerOptions, overlay: ProgramOverlay): ts.CompilerHost {
         const system = ts.createCompilerHost(options);
         const resolutionCache = ts.createModuleResolutionCache(system.getCurrentDirectory(), fileName => system.getCanonicalFileName(fileName), options);
         const probes = this.probes;
         const host: ts.CompilerHost = {
             ...system,
-            getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) => this.sourceFiles.sourceFile(fileName, creation, onError, shouldCreateNewSourceFile),
-            fileExists: path => probes.fileExists.read(path),
-            directoryExists: path => probes.directoryExists.read(path),
-            readFile: path => probes.readFile.read(path),
+            getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) =>
+                this.sourceFiles.sourceFile(fileName, creation, onError, shouldCreateNewSourceFile, path => overlaidText(overlay, path) ?? ts.sys.readFile(path)),
+            fileExists: path => overlaidText(overlay, path) !== undefined || probes.fileExists.read(path),
+            directoryExists: path => overlayHoldsDirectory(overlay, path) || probes.directoryExists.read(path),
+            readFile: path => overlaidText(overlay, path) ?? probes.readFile.read(path),
             getDirectories: path => probes.directories.read(path),
             realpath: system.realpath === undefined ? undefined : path => probes.realpath.read(path),
             resolveModuleNameLiterals: (literals, containingFile, redirectedReference, compilerOptions, containingSourceFile) =>
