@@ -1,9 +1,8 @@
-import {commandBufferOf} from "@jsengine/engine/core";
-import type {Component, Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import type {Component, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {Children, Parent} from "@jsengine/engine/translation";
 import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText, wrapTextLines} from "@jsengine/engine/ui";
 import type {UiAlign, UiJustify} from "@jsengine/engine/ui";
+import {UiTreeBuilder} from "./uiTreeBuilder";
 
 export const DIALOG_BUTTON_GAP = 2;
 export const DIALOG_ROW_GAP = 1;
@@ -70,34 +69,20 @@ export function showEnabled(world: World, entity: Entity, enabled: boolean): voi
     if (entityManager.exists(entity) && entityManager.isEnabled(entity) !== enabled) entityManager.setEnabledState(entity, enabled);
 }
 
-export class DialogTree {
+export class DialogTree extends UiTreeBuilder {
     public readonly modal: Entity;
     public readonly dialog: Entity;
-    private readonly _buffer: EntityCommandBuffer;
-    private readonly _children = new Map<Entity, Entity[]>();
 
-    public constructor(world: World, private readonly _name: string, title: string, modal: UiModal = new UiModal()) {
-        this._buffer = commandBufferOf(world);
-        this.modal = this._buffer.createEntity(_name, [modal]);
+    public constructor(world: World, name: string, title: string, modal: UiModal = new UiModal()) {
+        super(world, name);
+        this.modal = this.buffer.createEntity(name, [modal]);
         this.dialog = this.add(this.modal, "dialog", [new UiBox(), columnLayout(DIALOG_ROW_GAP)]);
         this.add(this.dialog, "title", [textOf(title)]);
     }
+}
 
-    public add(parent: Entity, name: string, components: readonly Component[]): Entity {
-        const entity = this._buffer.createEntity(`${this._name}.${name}`, [new Parent(parent), ...components]);
-        const siblings = this._children.get(parent);
-        if (siblings === undefined) this._children.set(parent, [entity]);
-        else siblings.push(entity);
-        return entity;
-    }
-
-    public labeled(parent: Entity, name: string, label: string, labelWidth: number, control: readonly Component[]): Entity {
-        const row = this.add(parent, `${name}Row`, [rowLayout(DIALOG_ROW_GAP)]);
-        this.add(row, `${name}Label`, [textOf(label), fixedWidth(labelWidth)]);
-        return this.add(row, name, control);
-    }
-
-    public finish(): void {
-        for (const [parent, children] of this._children) this._buffer.addComponents(parent, [new Children(...children)]);
-    }
+export function labeledRow(tree: UiTreeBuilder, parent: Entity, name: string, label: string, labelWidth: number, control: readonly Component[]): Entity {
+    const row = tree.add(parent, `${name}Row`, [rowLayout(DIALOG_ROW_GAP)]);
+    tree.add(row, `${name}Label`, [textOf(label), fixedWidth(labelWidth)]);
+    return tree.add(row, name, control);
 }

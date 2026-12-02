@@ -1,5 +1,3 @@
-import type {Entity} from "@jsengine/engine/core";
-import {NO_DROPDOWN_SELECTION, UiDropdown} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
 import {uiScaleChoices} from "../../model/uiScaleChoices";
 import {EditorAppDialogSystem} from "./dialogSystem";
@@ -7,6 +5,7 @@ import type {EditorAppDialogKind} from "./editorAppDialogs";
 import type {EditorAppProject} from "./editorAppProject";
 import {spawnPreferencesModal} from "./preferencesModal";
 import type {PreferencesModal} from "./preferencesModal";
+import {selectedIn} from "./widgetValues";
 import {appliedUiScale, applyStoredUiScale, setUiScalePreference, uiScaleUnavailableReason} from "./uiScalePreference";
 
 export class EditorAppPreferencesSystem extends EditorAppDialogSystem<PreferencesModal> {
@@ -31,15 +30,11 @@ export class EditorAppPreferencesSystem extends EditorAppDialogSystem<Preference
             this.close();
             return;
         }
-        const factor = events.changed(shown.scale) ? uiScaleChoices()[this.selectedIn(shown.scale)]?.factor : undefined;
+        const factor = events.changed(shown.scale) ? uiScaleChoices()[selectedIn(this.world, shown.scale)]?.factor : undefined;
         if (factor !== undefined) setUiScalePreference(this.world, factor);
         for (const [dropdown, snap] of shown.snaps) {
-            const step = events.changed(dropdown) ? snap.steps[this.selectedIn(dropdown)] : undefined;
+            const step = events.changed(dropdown) ? snap.steps[selectedIn(this.world, dropdown)] : undefined;
             if (step !== undefined) project.workspace?.setSnapStep({kind: snap.kind, step});
         }
-    }
-
-    private selectedIn(dropdown: Entity): number {
-        return this.entityManager.getComponent<UiDropdown>(dropdown, UiDropdown)?.selected ?? NO_DROPDOWN_SELECTION;
     }
 }

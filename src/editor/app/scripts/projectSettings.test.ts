@@ -1,0 +1,85 @@
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
+import {inputMapText} from "../../model/inputMapDraft";
+import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
+import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
+import {DialogTestWorld} from "./dialogTestWorld";
+import {EditorAppProjectSettingsSystem} from "./projectSettings";
+import {NETWORK_UNAVAILABLE_IN_APP} from "./projectSettingsPages";
+
+const MANIFEST_PATH = "jsengine.project.json";
+const INPUT_PATH = "assets/input.asset.json";
+const SCENE_PATH = "scenes/main.scene.json";
+const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
+const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
+const RENAMED = "Renamed game";
+const DISCARD_INDEX = 1;
+
+describe("EditorAppProjectSettingsSystem (File > Project Settings… in the editor app)", () => {
+    let app: DialogTestWorld;
+    let files: MemoryProjectTree;
+
+    beforeEach(async () => {
+        app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
+        files = new MemoryProjectTree();
+        await files.write(MANIFEST_PATH, MANIFEST);
+        await files.write(INPUT_PATH, INPUT_MAP);
+        await files.write(SCENE_PATH, "{}");
+        await app.openWorkspace(files);
+        expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
+        await app.settle();
+    });
+
+    afterEach(() => app.dispose());
+
+    async function showTab(tab: ProjectSettingsTabName): Promise<void> {
+        app.component(app.named("projectSettings.tabs"), UiTabs).active = PROJECT_SETTINGS_TABS.indexOf(tab);
+        await app.settle();
+    }
+
+    function status(): string {
+        return app.component(app.named("projectSettings.status"), UiText).text;
+    }
+
+    test("the Manifest tab edits the name; Save writes the manifest and the tab shows it again", async () => {
+        const name = app.named("projectSettings.manifest.name");
+        expect(app.component(name, UiTextField).text).toBe("Game");
+        await app.typeAndSubmit(name, RENAMED);
+        expect(status()).toBe(UNSAVED_TEXT);
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        expect([JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name, status()]).toEqual([RENAMED, ""]);
+        expect(app.component(app.named("projectSettings.manifest.name"), UiTextField).text).toBe(RENAMED);
+    });
+
+    test("the Input Map tab lists actions and bindings; Add Action, a picked binding and removing one are saved", async () => {
+        await showTab("inputMap");
+        expect(app.component(app.named("projectSettings.inputMap.action0Name"), UiTextField).text).toBe("jump");
+        await app.click(app.named("projectSettings.inputMap.addAction"));
+        await app.settle();
+        await app.pickFrom(app.named("projectSettings.inputMap.action1Add"), "Enter");
+        await app.click(app.named("projectSettings.inputMap.action0Binding0"));
+        await app.settle();
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        const saved = files.text(INPUT_PATH) ?? "";
+        expect([saved.includes("newAction"), saved.includes("\"Enter\""), saved.includes("\"Space\"")]).toEqual([true, true, false]);
+    });
+
+    test("closing with unsaved changes asks first, and Discard closes without writing", async () => {
+        await app.typeAndSubmit(app.named("projectSettings.manifest.name"), RENAMED);
+        await app.click(app.named("projectSettings.close"));
+        await app.settle();
+        expect(app.modalCount).toBe(2);
+        await app.click(app.named(`choicePrompt.choice${DISCARD_INDEX}`));
+        await app.settle();
+        expect([app.modalCount, JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name]).toEqual([0, "Game"]);
+    });
+
+    test("the Network tab says why the editor app has no network settings", async () => {
+        await showTab("network");
+        expect(app.shownTexts().some(text => text.startsWith(NETWORK_UNAVAILABLE_IN_APP.slice(0, 20)))).toBe(true);
+    });
+});

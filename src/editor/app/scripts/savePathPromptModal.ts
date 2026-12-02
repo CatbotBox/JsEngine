@@ -2,7 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {UiDropdown, UiTextField} from "@jsengine/engine/ui";
 import type {SavePathOptions} from "../../model/editorPrompts";
 import {savePathFolderIndex, savePathFolderLabels} from "../../model/savePathAnswers";
-import {buttonParts, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedWidth, NO_TEXT, PROBLEM_COLOR, rowLayout, textOf} from "./dialogTree";
+import {buttonParts, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedWidth, labeledRow, NO_TEXT, PROBLEM_COLOR, rowLayout, textOf} from "./dialogTree";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 export interface SavePathPromptModal {
@@ -25,7 +25,7 @@ const SELECTS_ON_FOCUS = true;
 export function spawnSavePathPromptModal(world: World, options: SavePathOptions): SavePathPromptModal {
     const tree = new DialogTree(world, PROMPT_NAME, options.title);
     const folderChoices = Object.assign(new UiDropdown(), {options: savePathFolderLabels(options), selected: savePathFolderIndex(options)});
-    const folder = tree.labeled(tree.dialog, "folder", FOLDER_LABEL, LABEL_WIDTH, [folderChoices, fixedWidth(FIELD_WIDTH)]);
+    const folder = labeledRow(tree, tree.dialog, "folder", FOLDER_LABEL, LABEL_WIDTH, [folderChoices, fixedWidth(FIELD_WIDTH)]);
     const nameRow = tree.add(tree.dialog, "nameRow", [rowLayout(DIALOG_ROW_GAP)]);
     tree.add(nameRow, "nameLabel", [textOf(NAME_LABEL), fixedWidth(LABEL_WIDTH)]);
     const name = tree.add(nameRow, "name", [Object.assign(new UiTextField(), {text: options.name, selectOnFocus: SELECTS_ON_FOCUS}), fixedWidth(FIELD_WIDTH)]);
