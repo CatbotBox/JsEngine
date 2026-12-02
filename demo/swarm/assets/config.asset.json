@@ -176,6 +176,86 @@
         "EnemySpawn"
       ]
     },
+    "BossKind": "enum<HiveQueen=hiveQueen|Juggernaut=juggernaut|TwinLancers=twinLancers>",
+    "BossStats": {
+      "name": "string",
+      "warning": "string",
+      "prefab": "asset<prefab>?",
+      "hitPoints": "integer",
+      "extraHitPointsPerAppearance": "integer",
+      "points": "integer",
+      "armour": "integer",
+      "speedUnitsPerSecond": "number",
+      "phaseTwoHitPointFraction": "number",
+      "tint": "rgb",
+      "phaseTwoTint": "rgb"
+    },
+    "HiveQueenConfig": {
+      "stats": "BossStats",
+      "holdDistanceUnits": "number",
+      "brood": "asset<prefab>?",
+      "broodCount": "integer",
+      "broodIntervalMs": "number",
+      "phaseTwoBroodIntervalMs": "number",
+      "broodScatterSpeedUnitsPerSecond": "number",
+      "broodScatterMs": "number",
+      "shot": "asset<prefab>?",
+      "ringIntervalMs": "number",
+      "ringShots": "integer",
+      "ringGapShots": "integer",
+      "ringGapTurnDegrees": "number",
+      "ringShotSpeedUnitsPerSecond": "number"
+    },
+    "JuggernautConfig": {
+      "stats": "BossStats",
+      "advanceMs": "number",
+      "telegraphMs": "number",
+      "phaseTwoTelegraphMs": "number",
+      "chargeMs": "number",
+      "chargeSpeedUnitsPerSecond": "number",
+      "phaseTwoChargeSpeedUnitsPerSecond": "number",
+      "weakPointMs": "number",
+      "weakPointDamageMultiplier": "integer",
+      "telegraphTint": "rgb",
+      "weakPointTint": "rgb",
+      "flashIntervalMs": "number"
+    },
+    "TwinLancersConfig": {
+      "stats": "BossStats",
+      "orbitRadiusUnits": "number",
+      "orbitDegreesPerSecond": "number",
+      "phaseTwoOrbitDegreesPerSecond": "number",
+      "enragedOrbitDegreesPerSecond": "number",
+      "shot": "asset<prefab>?",
+      "shotSpeedUnitsPerSecond": "number",
+      "volleyIntervalMs": "number",
+      "phaseTwoVolleyIntervalMs": "number",
+      "enragedVolleyIntervalMs": "number",
+      "volleyShots": "integer",
+      "enragedVolleyShots": "integer",
+      "volleySpacingDegrees": "number",
+      "enragedTint": "rgb"
+    },
+    "BossDefeatConfig": {
+      "explosions": "integer",
+      "durationMs": "number",
+      "shake": "ShakeKick",
+      "hitStopMs": "number"
+    },
+    "BossesConfig": {
+      "everyWaves": "integer",
+      "order": [
+        "BossKind"
+      ],
+      "bombDamage": "integer",
+      "bonusAugmentPicks": "integer",
+      "escortsPerSecond": "WaveCurve",
+      "maxEnemiesAlive": "integer",
+      "defeat": "BossDefeatConfig",
+      "hiveQueen": "HiveQueenConfig",
+      "juggernaut": "JuggernautConfig",
+      "twinLancers": "TwinLancersConfig"
+    },
     "ArenaConfig": {
       "fallbackScreenColumns": "number",
       "fallbackScreenRows": "number"
@@ -197,7 +277,16 @@
       "lines": "textLines",
       "bombEarnedLines": "textLines",
       "newEnemyLines": "textLines",
+      "bossLines": "textLines",
       "color": "textColor"
+    },
+    "BossBar": {
+      "format": "string",
+      "cells": "integer",
+      "filled": "string",
+      "empty": "string",
+      "color": "textColor",
+      "phaseTwoColor": "textColor"
     },
     "AugmentChoiceBanner": {
       "lines": "textLines",
@@ -230,6 +319,7 @@
       "augmentTagSeparator": "string",
       "statsFormat": "string",
       "statsRefreshMs": "number",
+      "bossBar": "BossBar",
       "title": "TitleBanner",
       "wave": "WaveBanner",
       "augmentChoice": "AugmentChoiceBanner",
@@ -246,7 +336,9 @@
       "waveStart": "asset<audioClip>?",
       "gameOver": "asset<audioClip>?",
       "enemyShot": "asset<audioClip>?",
-      "burst": "asset<audioClip>?"
+      "burst": "asset<audioClip>?",
+      "bossWarning": "asset<audioClip>?",
+      "bossDefeated": "asset<audioClip>?"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -284,11 +376,13 @@
     "augments": "AugmentsConfig",
     "feel": "FeelConfig",
     "waves": "WaveConfig",
+    "bosses": "BossesConfig",
     "hud": "SwarmHudConfig",
     "menu": "SettingsMenuConfig",
     "sounds": "SoundConfig",
     "bombRumble": "RumbleConfig",
     "shipHitRumble": "RumbleConfig",
+    "bossDefeatedRumble": "RumbleConfig",
     "coop": "CoopConfig"
   },
   "fields": {
@@ -962,6 +1056,126 @@
         }
       ]
     },
+    "bosses": {
+      "everyWaves": 5,
+      "order": [
+        "HiveQueen",
+        "Juggernaut",
+        "TwinLancers"
+      ],
+      "bombDamage": 25,
+      "bonusAugmentPicks": 1,
+      "escortsPerSecond": {
+        "base": 0.8,
+        "perWave": 0.05,
+        "perWaveSquared": 0,
+        "max": 2
+      },
+      "maxEnemiesAlive": 24,
+      "defeat": {
+        "explosions": 12,
+        "durationMs": 1000,
+        "shake": {
+          "amplitudeUnits": 4,
+          "durationMs": 800
+        },
+        "hitStopMs": 220
+      },
+      "hiveQueen": {
+        "stats": {
+          "name": "HIVE QUEEN",
+          "warning": "she births swarms, then rings of fire: find the gap",
+          "prefab": {
+            "path": "prefabs/hiveQueen.prefab.json"
+          },
+          "hitPoints": 260,
+          "extraHitPointsPerAppearance": 130,
+          "points": 2500,
+          "armour": 0,
+          "speedUnitsPerSecond": 3.5,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#ff8080"
+        },
+        "holdDistanceUnits": 22,
+        "brood": {
+          "path": "prefabs/swarmer.prefab.json"
+        },
+        "broodCount": 5,
+        "broodIntervalMs": 4500,
+        "phaseTwoBroodIntervalMs": 3000,
+        "broodScatterSpeedUnitsPerSecond": 20,
+        "broodScatterMs": 450,
+        "shot": {
+          "path": "prefabs/enemyShot.prefab.json"
+        },
+        "ringIntervalMs": 2200,
+        "ringShots": 24,
+        "ringGapShots": 4,
+        "ringGapTurnDegrees": 50,
+        "ringShotSpeedUnitsPerSecond": 16
+      },
+      "juggernaut": {
+        "stats": {
+          "name": "JUGGERNAUT",
+          "warning": "armour shrugs off shots: dodge its charge, then hit the weak point",
+          "prefab": {
+            "path": "prefabs/juggernaut.prefab.json"
+          },
+          "hitPoints": 180,
+          "extraHitPointsPerAppearance": 90,
+          "points": 3000,
+          "armour": 2,
+          "speedUnitsPerSecond": 5,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#ffa060"
+        },
+        "advanceMs": 2200,
+        "telegraphMs": 900,
+        "phaseTwoTelegraphMs": 600,
+        "chargeMs": 1100,
+        "chargeSpeedUnitsPerSecond": 70,
+        "phaseTwoChargeSpeedUnitsPerSecond": 90,
+        "weakPointMs": 1600,
+        "weakPointDamageMultiplier": 2,
+        "telegraphTint": "#ff4040",
+        "weakPointTint": "#ffff60",
+        "flashIntervalMs": 90
+      },
+      "twinLancers": {
+        "stats": {
+          "name": "TWIN LANCERS",
+          "warning": "two bodies circle you: kill one and the other goes berserk",
+          "prefab": {
+            "path": "prefabs/twinLancer.prefab.json"
+          },
+          "hitPoints": 120,
+          "extraHitPointsPerAppearance": 60,
+          "points": 1500,
+          "armour": 0,
+          "speedUnitsPerSecond": 30,
+          "phaseTwoHitPointFraction": 0.5,
+          "tint": "#ffffff",
+          "phaseTwoTint": "#80c0ff"
+        },
+        "orbitRadiusUnits": 20,
+        "orbitDegreesPerSecond": 30,
+        "phaseTwoOrbitDegreesPerSecond": 45,
+        "enragedOrbitDegreesPerSecond": 70,
+        "shot": {
+          "path": "prefabs/enemyShot.prefab.json"
+        },
+        "shotSpeedUnitsPerSecond": 22,
+        "volleyIntervalMs": 1800,
+        "phaseTwoVolleyIntervalMs": 1300,
+        "enragedVolleyIntervalMs": 800,
+        "volleyShots": 3,
+        "enragedVolleyShots": 5,
+        "volleySpacingDegrees": 12,
+        "enragedTint": "#ff5050"
+      }
+    },
     "hud": {
       "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
       "statusColor": {
@@ -980,6 +1194,18 @@
       "augmentTagSeparator": "  ",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
       "statsRefreshMs": 250,
+      "bossBar": {
+        "format": "[{bar}] {name}",
+        "cells": 30,
+        "filled": "#",
+        "empty": ".",
+        "color": {
+          "palette": 13
+        },
+        "phaseTwoColor": {
+          "palette": 9
+        }
+      },
       "title": {
         "lines": [
           "S W A R M",
@@ -1039,6 +1265,11 @@
         "newEnemyLines": [
           "",
           "NEW: {name} - {incoming}"
+        ],
+        "bossLines": [
+          "",
+          "!! BOSS: {name} !!",
+          "{warning}"
         ],
         "color": {
           "palette": 11
@@ -1120,6 +1351,12 @@
       },
       "burst": {
         "path": "sounds/burst.wav"
+      },
+      "bossWarning": {
+        "path": "sounds/bossWarning.wav"
+      },
+      "bossDefeated": {
+        "path": "sounds/bossDefeated.wav"
       }
     },
     "bombRumble": {
@@ -1131,6 +1368,11 @@
       "durationMs": 200,
       "strongMagnitude": 0.6,
       "weakMagnitude": 1
+    },
+    "bossDefeatedRumble": {
+      "durationMs": 700,
+      "strongMagnitude": 1,
+      "weakMagnitude": 0.8
     },
     "coop": {
       "ship": {

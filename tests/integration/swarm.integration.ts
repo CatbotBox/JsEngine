@@ -1,7 +1,7 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import {App, commandBufferOf, EntityQuery} from "../../src/engine/core";
-import type {DebugWorld} from "../../src/engine/core";
+import type {Component, ComponentCtor, DebugWorld, Entity} from "../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
@@ -22,9 +22,34 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
-import {BombShockwave, Bullet, Dasher, DasherPhase, Enemy, EnemyShot, Explosive, Homing, Needle, Ricochet, ScorePopup, Ship, Spark, Spitter, Splitter, SwarmEffect} from "../../demo/swarm/scripts/components";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import type {AugmentConfig, RumbleConfig} from "../../demo/swarm/generated/config";
+import {
+    BombShockwave,
+    Boss,
+    BossPhase,
+    Bullet,
+    Dasher,
+    DasherPhase,
+    Enemy,
+    EnemyShot,
+    ExplosionChain,
+    Explosive,
+    Homing,
+    Juggernaut,
+    JuggernautAction,
+    Needle,
+    Ricochet,
+    Scatter,
+    ScorePopup,
+    Ship,
+    Spark,
+    Spitter,
+    Splitter,
+    SwarmEffect,
+} from "../../demo/swarm/scripts/components";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import type {AugmentConfig, BossStats, RumbleConfig} from "../../demo/swarm/generated/config";
+import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
+import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
 import {picksOf, ShipLoadout, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 import {shockwaveFor} from "../../demo/swarm/scripts/effects";
@@ -36,7 +61,7 @@ import type {SpriteAnimation} from "../../src/engine/animation";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
-import {HALF} from "../../src/engine/math/units";
+import {FULL_TURN_RAD, HALF} from "../../src/engine/math/units";
 import {SwarmArena} from "../../demo/swarm/scripts/arena";
 import {comboMultiplierOf, HitFlashes, KillEffects, PopupAnchor} from "../../demo/swarm/scripts/feel";
 import {simulationStepMs} from "../../demo/swarm/scripts/session";
@@ -90,7 +115,8 @@ const UNIT_DECIMALS = 2;
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "demo", "swarm", "sounds");
 const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
 const ENEMY_SOUND_FILES = ["enemyShot.wav", "burst.wav"] as const;
-const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES] as const;
+const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav"] as const;
+const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES, ...BOSS_SOUND_FILES] as const;
 const UNMATCHED_CLIP = "unmatched";
 const NO_PLAYS = 0;
 const ONE_PLAY = 1;
@@ -161,6 +187,26 @@ const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const NOT_PICKED = 0;
 const LAST_LIFE_TEXT = "LAST LIFE";
+const FIRST_CYCLE = 0;
+const SECOND_CYCLE = 1;
+const ONE_HIT_POINT = 1;
+const BOMB_TEST_OFFSET_UNITS = 8;
+const WALL_INSET_UNITS = 1;
+const ONE_BOSS = 1;
+const NO_BOSSES = 0;
+const NO_ENEMIES = 0;
+const ONE_KILL_REWARD = 1;
+const MIN_CHAINED_EXPLOSIONS = 3;
+const NO_BOSS_WAVES = 0;
+const BOSS_PERF_WARMUP_FRAMES = 60;
+const BOSS_WAVE_STEP_BUDGET_MS = 50;
+const ORBIT_FRAMES = 30;
+const ANGLE_TOLERANCE_RAD = 0.01;
+const RIGHTWARD_X = 1;
+const LEVEL_Y = 0;
+const SPARE_BOSSES = true;
+const INCLUDING_BOSSES = false;
+const PERCENT = 100;
 
 type SoundFile = typeof SOUND_FILES[number];
 type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
@@ -1032,6 +1078,344 @@ function phaseOf(state: SwarmState): SwarmPhase {
     return state.phase;
 }
 
+interface ShownBoss {
+    readonly entity: Entity;
+    readonly boss: Boss;
+    readonly enemy: Enemy;
+    readonly sprite: Sprite;
+    readonly x: number;
+    readonly y: number;
+}
+
+function liveBosses(world: DebugWorld): ShownBoss[] {
+    const found: ShownBoss[] = [];
+    const query = new EntityQuery(world, [Boss, Enemy, Sprite, LocalPosition]);
+    query.stream({read: {position: LocalPosition}, write: {boss: Boss, enemy: Enemy, sprite: Sprite}}, {includeEntity: true}).forEach(({entity, boss, enemy, sprite, position}) => {
+        if (enemy.hitPoints > 0) found.push({entity, boss, enemy, sprite, x: position.x, y: position.y});
+    });
+    query.dispose();
+    return found;
+}
+
+function juggernautOf(world: DebugWorld): Juggernaut | undefined {
+    let found: Juggernaut | undefined;
+    const query = new EntityQuery(world, [Juggernaut]);
+    query.stream({write: {juggernaut: Juggernaut}}).forEach(({juggernaut}) => {
+        found = juggernaut;
+    });
+    query.dispose();
+    return found;
+}
+
+function moveBossTo(world: DebugWorld, entity: Entity, x: number, y: number): void {
+    const query = new EntityQuery(world, [Boss, LocalPosition]);
+    query.stream({write: {position: LocalPosition}}, {includeEntity: true}).forEach(({entity: candidate, position}) => {
+        if (candidate !== entity) return;
+        position.x = x;
+        position.y = y;
+    });
+    query.dispose();
+}
+
+function countOf(world: DebugWorld, type: ComponentCtor<Component>): number {
+    const query = new EntityQuery(world, [type]);
+    const count = query.enabledEntityCount();
+    query.dispose();
+    return count;
+}
+
+function destroyEnemies(world: DebugWorld, spareBosses: boolean): void {
+    const buffer = commandBufferOf(world);
+    const enemies = spareBosses ? new EntityQuery(world, [Enemy], [Boss]) : new EntityQuery(world, [Enemy]);
+    enemies.stream({read: {enemy: Enemy}}, {includeEntity: true}).forEach(({entity}) => buffer.destroyEntity(entity));
+    enemies.dispose();
+    const shots = new EntityQuery(world, [EnemyShot]);
+    shots.stream({read: {shot: EnemyShot}}, {includeEntity: true}).forEach(({entity}) => buffer.destroyEntity(entity));
+    shots.dispose();
+}
+
+function clearAroundBoss(world: DebugWorld, driver: SwarmDriver): void {
+    destroyEnemies(world, SPARE_BOSSES);
+    driver.step();
+}
+
+function enemyShotHeadings(world: DebugWorld): number[] {
+    const headings: number[] = [];
+    const query = new EntityQuery(world, [EnemyShot, Velocity]);
+    query.stream({read: {velocity: Velocity}}).forEach(({velocity}) => headings.push(Math.atan2(velocity.yUnitsPerSecond, velocity.xUnitsPerSecond)));
+    query.dispose();
+    return headings;
+}
+
+function largestGapRad(headings: readonly number[]): number {
+    const sorted = [...headings].sort((a, b) => a - b);
+    let largest = sorted.length > 0 ? sorted[0] + FULL_TURN_RAD - sorted[sorted.length - 1] : FULL_TURN_RAD;
+    for (let i = 1; i < sorted.length; i++) largest = Math.max(largest, sorted[i] - sorted[i - 1]);
+    return largest;
+}
+
+function firstWaveOf(config: SwarmConfig, kind: BossKind): number {
+    return (config.bosses.order.indexOf(kind) + FIRST_CHOICE_NUMBER) * config.bosses.everyWaves;
+}
+
+function bossRadiusOf(world: DebugWorld, stats: BossStats): number {
+    if (stats.prefab === undefined) throw new Error(`${stats.name} has no prefab`);
+    return world.resources.get(PrefabSpawner).templateOf(stats.prefab).rootComponentDefaults(SphereCollider)?.radiusUnits ?? NO_OFFSET;
+}
+
+function killBoss(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, entity: Entity): void {
+    clearAroundBoss(world, driver);
+    const target = liveBosses(world).find(shown => shown.entity === entity);
+    if (target === undefined) return;
+    target.enemy.hitPoints = ONE_HIT_POINT;
+    spawnAt(world, config.weapon.bullet, target.x, target.y).rootComponent(Bullet).remainingDamage = target.enemy.armour + ONE_HIT_POINT;
+    driver.step(SPAWN_AND_ACT_FRAMES);
+}
+
+function awaitBossWave(world: DebugWorld, driver: SwarmDriver, wave: number, bodies: number): ShownBoss[] {
+    driver.state.wave = wave;
+    driver.state.lives = SAFE_LIVES;
+    driver.runUntil(() => liveBosses(world).length >= bodies, () => driver.hold(NO_KEYS));
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    return liveBosses(world);
+}
+
+function pickBonusAugment(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, bossName: string, wave: number): void {
+    const state = driver.state;
+    destroyEnemies(world, INCLUDING_BOSSES);
+    const offered = driver.runUntil(() => state.phase === SwarmPhase.Choosing, () => driver.hold(NO_KEYS));
+    const onCadence = wave % config.augments.everyWaves === 0;
+    const expectedQueued = config.bosses.bonusAugmentPicks + (onCadence ? ONE_PICK : NOT_PICKED) - ONE_PICK;
+    expect(offered && state.augmentChoices.length === config.augments.choices && state.augmentOffersQueued === expectedQueued,
+        `clearing boss wave ${wave} offers ${expectedQueued + ONE_PICK} augment pick(s): the ${bossName} bonus${onCadence ? " plus the regular pick" : ", off the regular cadence"}`);
+    for (let pick = 0; pick < expectedQueued; pick++) {
+        driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
+        driver.step();
+        expect(phaseOf(state) === SwarmPhase.Choosing && state.augmentChoices.length > 0, `pick ${pick + FIRST_CHOICE_NUMBER} of wave ${wave} moves on to the next queued offer`);
+    }
+    driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
+    driver.step();
+    expect(phaseOf(state) === SwarmPhase.Playing && state.augmentOffersQueued === NOT_PICKED, `the last pick of wave ${wave} resumes play (${state.phase})`);
+}
+
+function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, screenText: () => string): void {
+    const state = driver.state, bosses = config.bosses, queenConfig = bosses.hiveQueen, stats = queenConfig.stats;
+    const wave = firstWaveOf(config, BossKind.HiveQueen);
+    const warningsBefore = audio.playsOf("bossWarning.wav").length;
+    state.wave = wave;
+    driver.step();
+    expect(wave === bosses.everyWaves && bossKindAt(bosses, wave) === BossKind.HiveQueen && screenText().includes(stats.name) && screenText().includes(stats.warning),
+        `the wave ${wave} banner names the ${stats.name} and warns "${stats.warning}"`);
+    const shown = awaitBossWave(world, driver, wave, ONE_BOSS);
+    const queen = shown[0];
+    if (queen === undefined) {
+        expect(false, `wave ${wave} spawns the ${stats.name}`);
+        return;
+    }
+    expect(shown.length === ONE_BOSS && queen.boss.kind === BossKind.HiveQueen && queen.enemy.hitPoints === bossHitPointsAt(stats, FIRST_CYCLE) && state.waveEnemyTarget === NO_ENEMIES,
+        `wave ${wave} spawns one ${stats.name} with ${queen.enemy.hitPoints} hit points instead of the swarm`);
+    expect(audio.playsOf("bossWarning.wav").length > warningsBefore, "the boss wave starts with the boss warning sound");
+    const bar = bossBarText(config.hud.bossBar, queen.enemy.hitPoints, queen.boss.maxHitPoints, stats.name);
+    expect(screenText().includes(bar), `the HUD draws the boss HP bar (${bar})`);
+
+    clearAroundBoss(world, driver);
+    const brooded = driver.runUntil(() => countOf(world, Scatter) >= queenConfig.broodCount, () => driver.hold(NO_KEYS));
+    expect(brooded, `the ${stats.name} bursts ${queenConfig.broodCount} swarmers from her body`);
+
+    clearAroundBoss(world, driver);
+    const ship = driver.shipPosition(), livesBeforeContact = state.lives;
+    driver.ship().invulnerableRemainingMs = 0;
+    moveBossTo(world, queen.entity, ship.x, ship.y);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(state.lives === livesBeforeContact - ONE_LIFE && liveBosses(world).length === ONE_BOSS, "touching a boss costs a life and leaves the boss standing");
+
+    moveBossTo(world, queen.entity, ship.x + BOMB_TEST_OFFSET_UNITS, ship.y);
+    driver.step();
+    const beforeBomb = queen.enemy.hitPoints;
+    bombAndStep(driver);
+    expect(queen.enemy.hitPoints === beforeBomb - bosses.bombDamage && liveBosses(world).length === ONE_BOSS,
+        `a bomb takes ${bosses.bombDamage} hit points off a boss instead of killing it (${beforeBomb} -> ${queen.enemy.hitPoints})`);
+
+    const beforeNeedle = queen.enemy.hitPoints;
+    const needleBullet = spawnAt(world, config.weapon.needleBullet, ship.x + BOMB_TEST_OFFSET_UNITS, ship.y);
+    needleBullet.rootComponent(Bullet).remainingDamage = NEEDLE_TEST_DAMAGE;
+    const needle = new Needle();
+    needle.damageLossPerHit = NEEDLE_TEST_LOSS_PER_HIT;
+    commandBufferOf(world).addComponent(needleBullet.root, needle);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    const afterNeedleHit = queen.enemy.hitPoints;
+    driver.step(NEEDLE_LINGER_FRAMES);
+    expect(afterNeedleHit < beforeNeedle && queen.enemy.hitPoints === afterNeedleHit,
+        `a needle lingering in a boss hits it once (${beforeNeedle} -> ${afterNeedleHit} -> ${queen.enemy.hitPoints})`);
+
+    queen.enemy.hitPoints = Math.floor(queen.boss.maxHitPoints * stats.phaseTwoHitPointFraction);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(queen.boss.phase === BossPhase.Second && queen.enemy.woundedTint === stats.phaseTwoTint && queen.sprite.tint === stats.phaseTwoTint,
+        `at ${stats.phaseTwoHitPointFraction * PERCENT}% hit points the ${stats.name} enters phase two and changes tint`);
+    clearAroundBoss(world, driver);
+    const ringShots = queenConfig.ringShots - queenConfig.ringGapShots, spacingRad = FULL_TURN_RAD / queenConfig.ringShots;
+    const ringed = driver.runUntil(() => countOf(world, EnemyShot) > 0, () => driver.hold(NO_KEYS));
+    const headings = enemyShotHeadings(world);
+    expect(ringed && headings.length === ringShots && largestGapRad(headings) > spacingRad * queenConfig.ringGapShots,
+        `in phase two the ${stats.name} fires a ring of ${ringShots} shots with a gap (${headings.length} shots, widest gap ${largestGapRad(headings).toFixed(UNIT_DECIMALS)} rad)`);
+
+    const killsBefore = state.kills, scoreBefore = state.score, defeatsBefore = audio.playsOf("bossDefeated.wav").length;
+    killBoss(world, driver, config, queen.entity);
+    expect(liveBosses(world).length === NO_BOSSES && state.kills === killsBefore + ONE_KILL_REWARD && state.score - scoreBefore >= stats.points,
+        `killing the ${stats.name} scores at least ${stats.points} (${state.score - scoreBefore})`);
+    expect(countOf(world, ExplosionChain) === ONE_BOSS && audio.playsOf("bossDefeated.wav").length > defeatsBefore
+        && state.shakeAmplitudeUnits >= bosses.defeat.shake.amplitudeUnits && state.hitStopRemainingMs > 0,
+        "a boss goes down with an explosion chain, a big shake, hit-stop and its defeat sound");
+    let mostExplosions = 0;
+    const chainDone = driver.runUntil(() => countOf(world, ExplosionChain) === 0, () => driver.hold(NO_KEYS), () => {
+        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.prefab).length);
+    });
+    expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
+    pickBonusAugment(world, driver, config, stats.name, wave);
+}
+
+function forceChargeRight(world: DebugWorld, juggernaut: Juggernaut, entity: Entity, x: number, chargeMs: number): void {
+    moveBossTo(world, entity, x, NO_OFFSET);
+    juggernaut.action = JuggernautAction.Charging;
+    juggernaut.chargeX = RIGHTWARD_X;
+    juggernaut.chargeY = LEVEL_Y;
+    juggernaut.actionRemainingMs = chargeMs;
+}
+
+function checkJuggernaut(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
+    const juggernautConfig = config.bosses.juggernaut, stats = juggernautConfig.stats;
+    const wave = firstWaveOf(config, BossKind.Juggernaut);
+    const boss = awaitBossWave(world, driver, wave, ONE_BOSS)[0], juggernaut = juggernautOf(world);
+    if (boss === undefined || juggernaut === undefined) {
+        expect(false, `wave ${wave} spawns the ${stats.name}`);
+        return;
+    }
+    expect(boss.boss.kind === BossKind.Juggernaut && boss.enemy.armour === stats.armour && boss.enemy.hitPoints === bossHitPointsAt(stats, FIRST_CYCLE),
+        `wave ${wave} spawns the ${stats.name} with armour ${boss.enemy.armour} and ${boss.enemy.hitPoints} hit points`);
+    let telegraphFlashed = false, charged = false;
+    const opened = driver.runUntil(() => juggernaut.action === JuggernautAction.Recovering, () => driver.hold(NO_KEYS), () => {
+        if (juggernaut.action === JuggernautAction.Telegraphing && boss.sprite.tint === juggernautConfig.telegraphTint) telegraphFlashed = true;
+        if (juggernaut.action === JuggernautAction.Charging) charged = true;
+    });
+    expect(opened && telegraphFlashed && charged && boss.enemy.damageTakenMultiplier === juggernautConfig.weakPointDamageMultiplier,
+        `the ${stats.name} flashes while it telegraphs, charges, then opens its weak point`);
+
+    clearAroundBoss(world, driver);
+    const weak = liveBosses(world)[0] ?? boss, beforeWeakHit = boss.enemy.hitPoints;
+    spawnAt(world, config.weapon.bullet, weak.x, weak.y).rootComponent(Bullet).remainingDamage = stats.armour + ONE_DAMAGE_THROUGH_ARMOUR;
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    const weakDamage = beforeWeakHit - boss.enemy.hitPoints;
+    expect(weakDamage === ONE_DAMAGE_THROUGH_ARMOUR * juggernautConfig.weakPointDamageMultiplier,
+        `a ${stats.armour + ONE_DAMAGE_THROUGH_ARMOUR}-damage bullet deals ${weakDamage} through armour ${stats.armour} at the weak point`);
+    driver.runUntil(() => juggernaut.action === JuggernautAction.Advancing, () => driver.hold(NO_KEYS));
+    clearAroundBoss(world, driver);
+    const armoured = liveBosses(world)[0] ?? boss, beforeArmouredHit = boss.enemy.hitPoints;
+    spawnAt(world, config.weapon.bullet, armoured.x, armoured.y).rootComponent(Bullet).remainingDamage = stats.armour + ONE_DAMAGE_THROUGH_ARMOUR;
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(beforeArmouredHit - boss.enemy.hitPoints === ONE_DAMAGE_THROUGH_ARMOUR && boss.enemy.damageTakenMultiplier === UNSCALED,
+        `outside the weak point the same bullet deals ${beforeArmouredHit - boss.enemy.hitPoints}`);
+
+    const limitX = arenaLimitOf(world.resources.get(SwarmArena).halfWidthUnits, bossRadiusOf(world, stats));
+    forceChargeRight(world, juggernaut, boss.entity, limitX - WALL_INSET_UNITS, juggernautConfig.chargeMs);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    const stopped = liveBosses(world)[0];
+    expect(juggernaut.action === JuggernautAction.Recovering && stopped !== undefined && stopped.x <= limitX + POSITION_TOLERANCE_UNITS,
+        `in phase one a charge into the wall stops there (x ${stopped?.x.toFixed(UNIT_DECIMALS)}, limit ${limitX.toFixed(UNIT_DECIMALS)})`);
+    boss.enemy.hitPoints = Math.floor(boss.boss.maxHitPoints * stats.phaseTwoHitPointFraction);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(boss.boss.phase === BossPhase.Second && boss.enemy.woundedTint === stats.phaseTwoTint,
+        `at ${stats.phaseTwoHitPointFraction * PERCENT}% hit points the ${stats.name} enters phase two and changes tint`);
+    forceChargeRight(world, juggernaut, boss.entity, limitX - WALL_INSET_UNITS, juggernautConfig.chargeMs);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    const bounced = liveBosses(world)[0];
+    expect(juggernaut.action === JuggernautAction.Charging && juggernaut.chargeX < 0 && bounced !== undefined && bounced.x <= limitX + POSITION_TOLERANCE_UNITS,
+        `in phase two the ${stats.name}'s charge bounces off the wall and keeps going`);
+    killBoss(world, driver, config, boss.entity);
+    pickBonusAugment(world, driver, config, stats.name, wave);
+}
+
+function checkTwinLancers(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
+    const lancersConfig = config.bosses.twinLancers, stats = lancersConfig.stats;
+    const wave = firstWaveOf(config, BossKind.TwinLancers);
+    const bodies = awaitBossWave(world, driver, wave, TWIN_LANCER_BODIES);
+    const hitPoints = bossHitPointsAt(stats, FIRST_CYCLE);
+    expect(bodies.length === TWIN_LANCER_BODIES && bodies.every(body => body.boss.kind === BossKind.TwinLancers && body.enemy.hitPoints === hitPoints
+        && body.boss.maxHitPoints === hitPoints * TWIN_LANCER_BODIES),
+        `wave ${wave} spawns ${TWIN_LANCER_BODIES} ${stats.name} bodies of ${hitPoints} hit points each`);
+    const anglesBefore = bodies.map(body => Math.atan2(body.y, body.x));
+    driver.step(ORBIT_FRAMES);
+    const anglesAfter = liveBosses(world).map(body => Math.atan2(body.y, body.x));
+    expect(anglesAfter.length === TWIN_LANCER_BODIES && anglesAfter.every((angle, index) => Math.abs(angle - anglesBefore[index]) > ANGLE_TOLERANCE_RAD),
+        `the ${stats.name} circle the arena centre`);
+    clearAroundBoss(world, driver);
+    const volleyed = driver.runUntil(() => countOf(world, EnemyShot) >= lancersConfig.volleyShots, () => driver.hold(NO_KEYS));
+    expect(volleyed, `the ${stats.name} fire ${lancersConfig.volleyShots}-shot volleys at the nearest ship`);
+
+    for (const body of bodies) body.enemy.hitPoints = Math.floor(hitPoints * stats.phaseTwoHitPointFraction);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(bodies.every(body => body.boss.phase === BossPhase.Second && body.enemy.woundedTint === stats.phaseTwoTint),
+        `at ${stats.phaseTwoHitPointFraction * PERCENT}% of their shared hit points both ${stats.name} enter phase two and change tint`);
+    killBoss(world, driver, config, bodies[0].entity);
+    driver.step();
+    const survivors = liveBosses(world);
+    expect(survivors.length === ONE_BOSS && survivors[0].boss.enraged && survivors[0].enemy.woundedTint === lancersConfig.enragedTint,
+        `killing one of the ${stats.name} enrages the other`);
+    if (survivors[0] !== undefined) killBoss(world, driver, config, survivors[0].entity);
+    pickBonusAugment(world, driver, config, stats.name, wave);
+}
+
+function checkBosses(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, screenText: () => string): void {
+    driver.hold(NO_KEYS);
+    driver.state.lives = SAFE_LIVES;
+    checkHiveQueen(world, driver, config, audio, screenText);
+    checkJuggernaut(world, driver, config);
+    checkTwinLancers(world, driver, config);
+    expect(audio.loadedFiles().every(file => file !== UNMATCHED_CLIP) && BOSS_SOUND_FILES.every(file => audio.loadedFiles().includes(file)),
+        `the boss warning and defeat sounds load from their swarm sound files (${BOSS_SOUND_FILES.join(", ")})`);
+}
+
+function stepTimesMs(world: DebugWorld, afterStep: () => void): number[] {
+    const times: number[] = [];
+    for (let frame = 0; frame < PERF_MEASURED_FRAMES; frame++) {
+        const started = performance.now();
+        world.step(FRAME_MS);
+        times.push(performance.now() - started);
+        afterStep();
+    }
+    return times;
+}
+
+function describeStepTimes(times: readonly number[], budgetMs: number): string {
+    const mean = times.reduce((sum, value) => sum + value, 0) / times.length;
+    return `step median ${median(times).toFixed(MS_DECIMALS)} ms, mean ${mean.toFixed(MS_DECIMALS)} ms, max ${Math.max(...times).toFixed(MS_DECIMALS)} ms (budget ${budgetMs} ms)`;
+}
+
+function sampleBossWave(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, afterStep: () => void): void {
+    const bosses = config.bosses, stats = bosses.hiveQueen.stats;
+    const wave = firstWaveOf(config, BossKind.HiveQueen) + bosses.order.length * bosses.everyWaves;
+    const queen = awaitBossWave(world, driver, wave, ONE_BOSS)[0];
+    const returnHitPoints = bossHitPointsAt(stats, SECOND_CYCLE);
+    expect(queen !== undefined && queen.boss.kind === BossKind.HiveQueen && queen.enemy.hitPoints === returnHitPoints && returnHitPoints > stats.hitPoints,
+        `the ${stats.name} returns on wave ${wave} with more hit points (${queen?.enemy.hitPoints}, first ${stats.hitPoints})`);
+    if (queen === undefined) return;
+    queen.enemy.hitPoints = Math.floor(queen.boss.maxHitPoints * stats.phaseTwoHitPointFraction);
+    driver.hold([Key.Right, Key.Up]);
+    driver.step(BOSS_PERF_WARMUP_FRAMES);
+    const times = stepTimesMs(world, afterStep);
+    const medianMs = median(times);
+    log(`boss wave ${wave}: ${stats.name} in phase ${queen.boss.phase}, ${driver.enemyCount()} enemies, ${countOf(world, EnemyShot)} enemy shots, ${world.enabledEntityCount} entities; `
+        + describeStepTimes(times, BOSS_WAVE_STEP_BUDGET_MS));
+    expect(medianMs < BOSS_WAVE_STEP_BUDGET_MS, `a boss wave ${wave} step stays under ${BOSS_WAVE_STEP_BUDGET_MS} ms (median ${medianMs.toFixed(MS_DECIMALS)} ms)`);
+    driver.hold(NO_KEYS);
+}
+
+function prepareSwarmWithoutBosses(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
+    destroyEnemies(world, INCLUDING_BOSSES);
+    config.bosses.everyWaves = NO_BOSS_WAVES;
+    driver.state.augmentPicks = [];
+    driver.state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
 function median(values: readonly number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length * HALF)];
@@ -1051,11 +1435,12 @@ async function runOnCells(): Promise<void> {
     await startCellsDemo(world, presenter, SWARM_PROJECT);
     const audio = new SwarmHostCommandLog();
     audio.install(world);
-    const driver = new SwarmDriver(world, () => {
+    const afterStep = () => {
         screen.write(terminal.text());
         terminal.clear();
         audio.drain();
-    });
+    };
+    const driver = new SwarmDriver(world, afterStep);
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
     const startLives = config.ship.startLives, startBombs = config.bomb.startBombs, bombRadiusUnits = config.bomb.radiusUnits;
@@ -1162,26 +1547,19 @@ async function runOnCells(): Promise<void> {
     checkEnemyBehaviours(world, driver, config, audio);
     checkGameFeel(world, driver, config, () => screen.text());
     checkGameOverSummary(world, driver, config, () => screen.text());
+    checkBosses(world, driver, config, audio, () => screen.text());
+    sampleBossWave(world, driver, config, afterStep);
+    prepareSwarmWithoutBosses(world, driver, config);
 
     expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${PERF_WAVE} sends ${perfWaveEnemies} enemies`);
     state.wave = PERF_WAVE;
     state.lives = SAFE_LIVES;
     driver.runUntil(() => state.waveEnemyTarget > 0 && state.waveEnemiesSpawned >= state.waveEnemyTarget * PERF_SPAWNED_FRACTION_BEFORE_MEASURING,
         () => driver.hold([Key.Right, Key.Up]));
-    const stepTimesMs: number[] = [];
-    for (let frame = 0; frame < PERF_MEASURED_FRAMES; frame++) {
-        const started = performance.now();
-        world.step(FRAME_MS);
-        stepTimesMs.push(performance.now() - started);
-        screen.write(terminal.text());
-        terminal.clear();
-        audio.drain();
-    }
+    const swarmStepTimesMs = stepTimesMs(world, afterStep);
     const alive = driver.enemyCount();
-    const meanMs = stepTimesMs.reduce((sum, value) => sum + value, 0) / stepTimesMs.length;
-    const medianMs = median(stepTimesMs);
-    log(`wave ${state.wave}: ${alive} enemies alive, ${world.enabledEntityCount} entities; step median ${medianMs.toFixed(MS_DECIMALS)} ms, `
-        + `mean ${meanMs.toFixed(MS_DECIMALS)} ms, max ${Math.max(...stepTimesMs).toFixed(MS_DECIMALS)} ms (budget ${WAVE_10_STEP_BUDGET_MS} ms)`);
+    const medianMs = median(swarmStepTimesMs);
+    log(`wave ${state.wave}: ${alive} enemies alive, ${world.enabledEntityCount} entities; ${describeStepTimes(swarmStepTimesMs, WAVE_10_STEP_BUDGET_MS)}`);
     expect(state.wave === PERF_WAVE && alive >= PERF_MIN_ENEMIES_ALIVE, `wave ${PERF_WAVE} fields thousands of enemies (${alive} alive)`);
     expect(medianMs < WAVE_10_STEP_BUDGET_MS, `a wave ${PERF_WAVE} step stays under ${WAVE_10_STEP_BUDGET_MS} ms (median ${medianMs.toFixed(MS_DECIMALS)} ms)`);
     expect(screen.text().includes(`WAVE ${PERF_WAVE}`) && screen.text().includes("FPS"), "the HUD shows the wave and FPS during the swarm");

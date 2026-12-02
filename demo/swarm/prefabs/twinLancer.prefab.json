@@ -1,0 +1,80 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "twinLancer",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            4
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "    #    ",
+              "   #o#   ",
+              "  ##o##  ",
+              " #=#o#=# ",
+              "#==#o#==#",
+              "   #o#   ",
+              "   # #   "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#40d0a0"
+              },
+              {
+                "char": "=",
+                "rgb": "#2080ff"
+              },
+              {
+                "char": "o",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Enemy": {
+          "hitPoints": 1,
+          "speedUnitsPerSecond": 0,
+          "points": 0,
+          "armour": 0,
+          "woundedTint": "#ffffff",
+          "steerCos": 1,
+          "steerSin": 0
+        },
+        "SteersItself": {},
+        "Boss": {
+          "kind": "TwinLancers",
+          "maxHitPoints": 1,
+          "phase": "First",
+          "enraged": false
+        },
+        "TwinLancer": {
+          "orbitOffsetRad": 0,
+          "orbitRad": 0,
+          "volleyCooldownMs": 0
+        },
+        "SphereCollider": {
+          "radiusUnits": 3.5
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 4,
+          "alwaysRelevant": true
+        }
+      }
+    }
+  ]
+}

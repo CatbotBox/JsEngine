@@ -23,6 +23,7 @@ const NOT_PICKED = 0;
 const ONE_PICK = 1;
 const NO_CHOICES = 0;
 const NO_AUGMENT_GHOSTS = 0;
+const NO_QUEUED_OFFERS = 0;
 const NOT_COMPUTED_TICK = -1;
 const BULLET_PREFAB_FIELD = "SwarmConfig.weapon.bullet";
 const AUGMENT_PREFAB_FIELD = "SwarmConfig.coop.augment";
@@ -242,8 +243,7 @@ export class AugmentPickSystem extends System {
         const loadout = shipLoadoutOf(this.world);
         state.lives = Math.min(loadout.maxLives, Math.max(MIN_LIVES, state.lives + augment.livesAdded));
         state.bombs = Math.min(state.bombs, loadout.maxBombs);
-        state.augmentChoices = [];
-        state.phase = SwarmPhase.Playing;
+        this.offerNextOrResume(state);
         this._capacity = loadout.magazineCapacity;
         this._ships.stream(REFILL_ROWS).consume(({ship}) => {
             ship.magazineShots = this._capacity;
@@ -254,6 +254,16 @@ export class AugmentPickSystem extends System {
             this._spots.push({entity, x: ship.xUnits, y: ship.yUnits});
         });
         presentPickBursts(this.world, this._spots);
+    }
+
+    private offerNextOrResume(state: SwarmState): void {
+        if (state.augmentOffersQueued > NO_QUEUED_OFFERS) {
+            state.augmentOffersQueued--;
+            offerAugments(this.world, state);
+            return;
+        }
+        state.augmentChoices = [];
+        state.phase = SwarmPhase.Playing;
     }
 }
 

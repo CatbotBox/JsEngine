@@ -3,9 +3,10 @@ import type {Entity} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, PrefabAsset, Rgb, TextLines} from "@jsengine/engine/scene";
-import {SwarmPhase} from "../generated/config";
+import {BossKind, SwarmPhase} from "../generated/config";
 
 export const HIDDEN_OPACITY = 0;
+export const NORMAL_DAMAGE_TAKEN = 1;
 
 const SWARM_CATEGORY = "Swarm";
 const NO_STEER_COS = 1;
@@ -101,6 +102,83 @@ export class Enemy extends Component {
     public steerCos = NO_STEER_COS;
     public steerSin = NO_STEER_SIN;
     public shownHitPoints = UNSEEN_COUNT;
+    public damageTakenMultiplier: Int = NORMAL_DAMAGE_TAKEN;
+}
+
+export const BossPhase = {
+    First: "first",
+    Second: "second",
+} as const;
+
+export type BossPhase = typeof BossPhase[keyof typeof BossPhase];
+
+export class Boss extends Component {
+    public static readonly schema = componentSchema(Boss, "Boss")
+        .enum("kind", BossKind).replicated()
+        .integer("maxHitPoints").replicated()
+        .enum("phase", BossPhase).replicated()
+        .boolean("enraged").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public kind: BossKind = BossKind.HiveQueen;
+    public maxHitPoints: Int = 0;
+    public phase: BossPhase = BossPhase.First;
+    public enraged = false;
+    public shownHitPoints = UNSEEN_COUNT;
+    public flashElapsedMs = 0;
+}
+
+export class HiveQueen extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public broodCooldownMs = 0;
+    public ringCooldownMs = 0;
+    public turnRad = 0;
+}
+
+export const JuggernautAction = {
+    Advancing: "advancing",
+    Telegraphing: "telegraphing",
+    Charging: "charging",
+    Recovering: "recovering",
+} as const;
+
+export type JuggernautAction = typeof JuggernautAction[keyof typeof JuggernautAction];
+
+export class Juggernaut extends Component {
+    public static readonly schema = componentSchema(Juggernaut, "Juggernaut")
+        .enum("action", JuggernautAction).replicated()
+        .number("actionRemainingMs")
+        .number("chargeX")
+        .number("chargeY")
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public action: JuggernautAction = JuggernautAction.Advancing;
+    public actionRemainingMs = 0;
+    public chargeX = 0;
+    public chargeY = 0;
+}
+
+export class TwinLancer extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public orbitOffsetRad = 0;
+    public orbitRad = 0;
+    public volleyCooldownMs = 0;
+}
+
+export class ExplosionChain extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public xUnits = 0;
+    public yUnits = 0;
+    public radiusUnits = 0;
+    public fired: Int = 0;
+    public remaining: Int = 0;
+    public intervalMs = 0;
+    public cooldownMs = 0;
 }
 
 export class SwarmScoreboard extends Component {
@@ -293,6 +371,7 @@ export class SwarmHud extends Component {
     public status: Entity = NULL_ENTITY;
     public stats: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
+    public bossBar: Entity = NULL_ENTITY;
 }
 
 export const SwarmSettingKind = {
