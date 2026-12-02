@@ -1,6 +1,7 @@
 import {checkboxMenuItem, menuItem, submenuItem, UI_MENU_SEPARATOR} from "@jsengine/engine/ui";
 import type {UiMenuBarMenu} from "@jsengine/engine/ui";
 import {CONSOLE_PANEL, HIERARCHY_PANEL, INSPECTOR_PANEL, ROWS_PANEL} from "./galleryDockLayout";
+import {galleryNotifyMenu} from "./galleryToasts";
 
 export const WORD_WRAP_ID = "view.wordWrap";
 export const LINE_NUMBERS_ID = "view.lineNumbers";
@@ -79,5 +80,6 @@ export function galleryMenuBarMenus({wordWrap, lineNumbers, canRedo, openPanels}
                 ...PANEL_ITEMS.map(({panel, title}) => checkboxMenuItem(PANEL_ITEM_PREFIX + panel, title, openPanels.includes(panel))),
             ],
         },
+        galleryNotifyMenu(),
     ];
 }

@@ -41,6 +41,7 @@ import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiGrid from "../../engine/ui/grid";
+import * as uiNotice from "../../engine/ui/notice";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
@@ -126,6 +127,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
+    {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/network", exports: network},
 ];
 
@@ -167,6 +169,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
+    {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/network", exports: network},
 ];
@@ -228,6 +231,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_FOLDOUT_SCHEMA_ENTRY,
             ui.UI_PICKER_SCHEMA_ENTRY,
             uiGrid.UI_GRID_SCHEMA_ENTRY,
+            uiNotice.UI_TOAST_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -278,6 +282,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: uiGrid.UI_GRID_SYSTEMS,
         broughtBy: [uiGrid.UI_GRID_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiNotice.UI_TOAST_SYSTEMS,
+        broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_LIST_SYSTEMS,
@@ -496,6 +504,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DOCK_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_FOLDOUT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

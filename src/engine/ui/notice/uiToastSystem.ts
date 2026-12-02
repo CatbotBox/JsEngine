@@ -1,0 +1,97 @@
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import type {Entity} from "../../core";
+import type {SystemCtor} from "../../core/system";
+import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import {Children} from "../../translation/children";
+import {TranslationSystemGroup} from "../../translation/translationSystemGroup";
+import {UiEvents} from "../input/uiEvents";
+import {UiToast, UiToasts} from "./uiToast";
+import type {LiveUiToast, PendingUiToast} from "./uiToast";
+import {toastComponents, toastStackComponents} from "./uiToastParts";
+import {toastThemeOf} from "./uiToastTheme";
+import type {UiToastTheme} from "./uiToastTheme";
+
+const STACK_NAME = "toasts";
+const TOAST_NAME = "toast";
+const RESTARTED_MS = 0;
+const OLDEST = 0;
+const NO_TOASTS = 0;
+
+export class UiToastSystem extends System {
+    private readonly _spawned = new Set<Entity>();
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(UiToasts);
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+    }
+
+    onUpdate(): void {
+        const toasts = this.world.resources.getOrCreate(UiToasts);
+        const theme = toastThemeOf(this.world);
+        const maxVisible = Math.max(NO_TOASTS, Math.floor(theme.maxVisible));
+        this.age(toasts, this.world.time.deltaTimeMs);
+        this.keepOrder(toasts);
+        this._spawned.clear();
+        const pending = toasts.pending.splice(0);
+        for (const shown of pending.slice(Math.max(NO_TOASTS, pending.length - maxVisible))) this.show(toasts, shown, theme);
+        while (toasts.live.length > maxVisible) this.dismiss(toasts, toasts.live[OLDEST]);
+    }
+
+    private toastOf(entity: Entity): UiToast | undefined {
+        return this.entityManager.exists(entity) ? this.entityManager.getComponent<UiToast>(entity, UiToast) : undefined;
+    }
+
+    private age(toasts: UiToasts, deltaMs: number): void {
+        const events = this.world.resources.tryGet(UiEvents);
+        for (const live of [...toasts.live]) {
+            const toast = this.toastOf(live.entity);
+            if (toast === undefined) {
+                if (!this._spawned.has(live.entity)) toasts.live.splice(toasts.live.indexOf(live), 1);
+                continue;
+            }
+            toast.elapsedMs += deltaMs;
+            if (toast.elapsedMs >= toast.durationMs || events?.clicked(live.entity) === true) this.dismiss(toasts, live);
+        }
+    }
+
+    private keepOrder(toasts: UiToasts): void {
+        const children = this.entityManager.exists(toasts.stack) ? this.entityManager.getComponent<Children>(toasts.stack, Children) : undefined;
+        if (children === undefined) return;
+        let index = 0;
+        for (const live of toasts.live) {
+            if (!children.has(live.entity)) continue;
+            if (children.indexOf(live.entity) !== index) children.moveChild(live.entity, index);
+            index++;
+        }
+    }
+
+    private show(toasts: UiToasts, pending: PendingUiToast, theme: Readonly<UiToastTheme>): void {
+        const newest = toasts.live[toasts.live.length - 1];
+        if (newest !== undefined && newest.text === pending.text) {
+            const toast = this.toastOf(newest.entity);
+            if (toast !== undefined) toast.elapsedMs = RESTARTED_MS;
+            return;
+        }
+        const buffer = commandBufferOf(this.world);
+        if (toasts.stack === NULL_ENTITY || (!this.entityManager.exists(toasts.stack) && !this._spawned.has(toasts.stack))) {
+            toasts.stack = buffer.createEntity(STACK_NAME, toastStackComponents(theme));
+            this._spawned.add(toasts.stack);
+        }
+        const entity = buffer.createEntity(TOAST_NAME, toastComponents(pending.text, pending.look, theme, toasts.stack));
+        this._spawned.add(entity);
+        toasts.live.push({entity, text: pending.text});
+    }
+
+    private dismiss(toasts: UiToasts, live: LiveUiToast): void {
+        toasts.live.splice(toasts.live.indexOf(live), 1);
+        commandBufferOf(this.world).destroyEntity(live.entity);
+    }
+}

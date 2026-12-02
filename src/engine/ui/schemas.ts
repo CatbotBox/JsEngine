@@ -101,7 +101,7 @@ function pickerItemFieldType(): StructFieldType {
     return {
         kind: "struct",
         typeName: UI_PICKER_ITEM_TYPE_NAME,
-        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").build(),
+        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").boolean("disabled").build(),
         create: () => new UiPickerItem(),
     };
 }
@@ -590,6 +590,6 @@ export const UI_PICKER_LIST_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_PICKER_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiPickerTheme, UI_PICKER_THEME_RESOURCE_NAME).textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
-        .textColor("searchBackground").textColor("highlightBackground").textColor("highlightForeground").textColor("emptyForeground").string("emptyText")
+        .textColor("searchBackground").textColor("highlightBackground").textColor("highlightForeground").textColor("emptyForeground").textColor("disabledForeground").string("emptyText")
         .string("groupSeparator").string("detailSeparator").number("minWidth").number("maxWidth").integer("maxVisibleRows").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

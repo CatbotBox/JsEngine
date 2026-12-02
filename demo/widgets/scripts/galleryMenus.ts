@@ -4,6 +4,7 @@ import {isDockPanelOpen, UiDock, UiEvents, UiMenuBar, UiText} from "@jsengine/en
 import type {DockLayout} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryMenus} from "./components";
 import {galleryDockLayout, toggledGalleryPanel} from "./galleryDockLayout";
+import {showGalleryToast} from "./galleryToasts";
 import {galleryMenuBarMenus, GalleryMenuToggles, LINE_NUMBERS_ID, PANEL_ITEM_PREFIX, PANEL_ITEMS, REDO_ID, RESET_LAYOUT_ID, UNDO_ID, WORD_WRAP_ID} from "./galleryMenuBar";
 
 const NO_CHOICE = "none";
@@ -58,6 +59,7 @@ export class GalleryMenuSystem extends GallerySystem {
         this._lastChoice = id;
         const toggles = this._toggles;
         const dockChange = galleryMenuDockChange(id);
+        if (showGalleryToast(this.world, id)) return;
         if (dockChange !== undefined) this._dockChanges.push(dockChange);
         else if (id === WORD_WRAP_ID) toggles.wordWrap = !toggles.wordWrap;
         else if (id === LINE_NUMBERS_ID) toggles.lineNumbers = !toggles.lineNumbers;
