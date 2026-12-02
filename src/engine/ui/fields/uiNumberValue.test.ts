@@ -1,0 +1,50 @@
+import {describe, expect, test} from "../../testing/harness";
+import {clampedNumber, formattedNumber, fractionOfRange, numberAtFraction, parsedNumber, roundToDecimals, snappedNumber, steppedNumber} from "./uiNumberValue";
+import type {UiNumberLimits} from "./uiNumberValue";
+
+const JITTER: UiNumberLimits = {min: 0, max: 1, step: 0.05, decimals: 2};
+const LIVES: UiNumberLimits = {min: 1, max: 9, step: 1, decimals: 0};
+const STEPLESS: UiNumberLimits = {min: 0, max: 10, step: 0, decimals: 1};
+const EMPTY_RANGE: UiNumberLimits = {min: 5, max: 5, step: 1, decimals: 0};
+const SINGLE_STEP = 1;
+const PAGE_STEPS = 10;
+
+describe("number values", () => {
+    test("a step is rounded to the decimals and clamped to the range, and steps multiply the step", () => {
+        expect(steppedNumber(0.25, SINGLE_STEP, JITTER)).toBe(0.3);
+        expect(steppedNumber(0.3, -SINGLE_STEP, JITTER)).toBe(0.25);
+        expect(steppedNumber(0.98, SINGLE_STEP, JITTER)).toBe(1);
+        expect(steppedNumber(0.02, -SINGLE_STEP, JITTER)).toBe(0);
+        expect(steppedNumber(0.25, PAGE_STEPS, JITTER)).toBe(0.75);
+        expect(steppedNumber(3, SINGLE_STEP, LIVES)).toBe(4);
+        expect(steppedNumber(9, SINGLE_STEP, LIVES)).toBe(9);
+        expect(Number.isInteger(steppedNumber(2.6, SINGLE_STEP, {...LIVES, min: 0}))).toBe(true);
+        expect(roundToDecimals(0.1 + 0.2, JITTER.decimals)).toBe(0.3);
+        expect([clampedNumber(-3, LIVES), clampedNumber(12, LIVES), clampedNumber(4.4, LIVES)]).toEqual([1, 9, 4]);
+    });
+
+    test("snapping lands on the nearest step counted from the minimum, inside the range, and a stepless range only rounds", () => {
+        expect([snappedNumber(4.4, LIVES), snappedNumber(4.6, LIVES), snappedNumber(42, LIVES)]).toEqual([4, 5, 9]);
+        expect([snappedNumber(0.26, JITTER), snappedNumber(0.274, JITTER)]).toEqual([0.25, 0.25]);
+        expect(snappedNumber(0.276, JITTER)).toBe(0.3);
+        expect(snappedNumber(3.14, STEPLESS)).toBe(3.1);
+    });
+
+    test("a fraction of the range is clamped to 0..1, an empty range is 0, and a fraction maps back onto a snapped value", () => {
+        expect([fractionOfRange(1, LIVES), fractionOfRange(5, LIVES), fractionOfRange(9, LIVES)]).toEqual([0, 0.5, 1]);
+        expect([fractionOfRange(-4, LIVES), fractionOfRange(20, LIVES), fractionOfRange(5, EMPTY_RANGE)]).toEqual([0, 1, 0]);
+        expect([numberAtFraction(0, LIVES), numberAtFraction(0.5, LIVES), numberAtFraction(0.55, LIVES), numberAtFraction(1, LIVES)]).toEqual([1, 5, 5, 9]);
+        expect([numberAtFraction(-1, LIVES), numberAtFraction(2, LIVES)]).toEqual([1, 9]);
+    });
+
+    test("values format to their fixed decimals", () => {
+        expect([formattedNumber(0.5, JITTER.decimals), formattedNumber(3, LIVES.decimals), formattedNumber(1.25, 1)]).toEqual(["0.50", "3", "1.3"]);
+    });
+
+    test("parsing trims, rounds to the decimals and clamps, and rejects empty or non-finite text", () => {
+        expect(parsedNumber(" 0.257 ", JITTER)).toBe(0.26);
+        expect(parsedNumber("5", JITTER)).toBe(1);
+        expect(parsedNumber("-1e3", JITTER)).toBe(0);
+        for (const text of ["", "  ", "abc", "1,5", "Infinity", "NaN"]) expect(parsedNumber(text, JITTER)).toBeUndefined();
+    });
+});

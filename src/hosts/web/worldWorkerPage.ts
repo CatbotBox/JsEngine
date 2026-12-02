@@ -2,9 +2,9 @@ import type {CellFrame} from "../../backends/cells/cellFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {UiScreenRect} from "../../engine/ui/uiHost";
-import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/uiPointerShape";
-import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
+import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/input/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {CellSurfaceSize, HostCommandsMessage, PageToWorldMessage, PixelSurfaceSize} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 

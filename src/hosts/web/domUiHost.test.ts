@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {UI_POINTER_SHAPES} from "../../engine/ui/uiPointerShape";
+import {UI_POINTER_SHAPES} from "../../engine/ui/input/uiPointerShape";
 import type {CellArea} from "./domInput";
 import {caretClientRect, CSS_CURSOR_OF_SHAPE} from "./domUiHost";
 

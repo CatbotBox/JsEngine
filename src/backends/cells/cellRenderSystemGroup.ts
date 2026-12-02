@@ -12,7 +12,7 @@ import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource"
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
 import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
 

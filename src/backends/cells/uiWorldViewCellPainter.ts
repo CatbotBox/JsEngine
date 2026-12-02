@@ -1,8 +1,8 @@
 import type {TextColor} from "../../engine/rendering/textColor";
-import type {UiDrawPainter} from "../../engine/ui/uiDrawList";
-import type {SnappedUiRect} from "../../engine/ui/uiSnapping";
-import type {ReadonlyUiWorldView} from "../../engine/ui/uiWorldView";
-import type {UiWorldViewDrawer} from "../../engine/ui/uiWorldViewDrawer";
+import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
+import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
+import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {CellKind, isCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {ScreenBuffer} from "./cellGrid";

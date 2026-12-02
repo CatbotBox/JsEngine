@@ -7,9 +7,9 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import {PIXEL_SCALE_LIMITS} from "../../engine/rendering/pixelScale";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {UiScreenRect} from "../../engine/ui/uiHost";
-import {isUiPointerShape} from "../../engine/ui/uiPointerShape";
-import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
+import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
+import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 
 export const DEFAULT_RENDER_BACKEND: RenderBackendKind = "cells";
 
