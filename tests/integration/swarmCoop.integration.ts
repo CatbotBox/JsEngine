@@ -52,6 +52,7 @@ const SAFE_LIVES = 99;
 const FIRST_CHOICE = 0;
 const ONE_PICK = 1;
 const NO_MAGAZINE = 0;
+const NO_COMBO = 0;
 const HELD_INTERMISSION_MS = 600000;
 const FAR_SHOT_X_UNITS = -35;
 const FAR_SHOT_Y_UNITS = -20;
@@ -412,6 +413,8 @@ async function main(): Promise<void> {
     expect(killed && server.state.score > 0, `the first player's bullets kill on the server (${server.state.kills} kills, score ${server.state.score})`);
     const scoreShown = await session.runUntil(() => sameScoreEverywhere(session));
     expect(scoreShown, `the shared score reaches both players' HUDs (server ${server.state.score}, ${session.clients.map(statusLineOf).join(" and ")})`);
+    const comboShown = await session.runUntil(() => server.state.bestCombo > NO_COMBO && session.clients.every(client => client.state.bestCombo === server.state.bestCombo));
+    expect(comboShown, `the team's best combo reaches both players (server ${server.state.bestCombo}, ${session.clients.map(client => client.state.bestCombo).join(" and ")})`);
 
     expect(session.clients.every(client => client.screen.text().includes(NETWORK_STATS_PREFIX)), "both players' HUDs show the network stats line");
 

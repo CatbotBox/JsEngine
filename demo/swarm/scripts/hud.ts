@@ -7,11 +7,13 @@ import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {Int} from "@jsengine/engine/scene";
+import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
 import {Enemy, Ship, SwarmHud} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
-import type {AugmentConfig, ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
+import type {AugmentConfig, ControlHint, EnemySpawn, GameOverBanner, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 import {ShipContactSystem} from "./combat";
 import {augmentsOwned, picksOf, shipLoadoutOf} from "./augments";
+import {comboMultiplierOf} from "./feel";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";
@@ -22,6 +24,13 @@ const BANNER_HIDDEN = false;
 const NOT_PICKED = 0;
 const FIRST_CHOICE_KEY = 1;
 const NO_MAGAZINE = 0;
+const NO_COMBO = 0;
+const LAST_LIFE = 1;
+const BLINK_PHASES = 2;
+const MIN_AUGMENTS_PER_LINE = 1;
+const SECONDS_DIGITS = 2;
+const ZERO_DIGIT = "0";
+const NO_INCOMING_LINE = "";
 const OWN_SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
 
 type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
@@ -38,8 +47,17 @@ function controlLines(controls: readonly ControlHint[], keyColumns: number): str
     return lines.map(line => line.padEnd(width));
 }
 
+function runTimeText(runTimeMs: number): string {
+    const seconds = Math.floor(runTimeMs / MS_PER_SECOND);
+    return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(SECONDS_DIGITS, ZERO_DIGIT)}`;
+}
+
 function stateValues(state: SwarmState, pilot: string): HudValues {
-    return {pilot, score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills};
+    return {pilot, score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills, bestCombo: state.bestCombo, time: runTimeText(state.runTimeMs)};
+}
+
+function onLastLife(state: SwarmState): boolean {
+    return state.lives === LAST_LIFE && (state.phase === SwarmPhase.Playing || state.phase === SwarmPhase.Choosing);
 }
 
 function titleLines(title: TitleBanner, values: HudValues): string[] {
@@ -50,8 +68,17 @@ function bombEarnedLines(banner: WaveBanner, state: SwarmState, values: HudValue
     return state.lastClearEarnedBomb ? formatHudLines(banner.bombEarnedLines, values) : [];
 }
 
-function waveLines(banner: WaveBanner, state: SwarmState, values: HudValues): string[] {
-    return [...formatHudLines(banner.lines, values), ...bombEarnedLines(banner, state, values)];
+function newEnemyLines(banner: WaveBanner, enemies: readonly EnemySpawn[], wave: number): string[] {
+    const lines: string[] = [];
+    for (const enemy of enemies) {
+        if (enemy.firstWave !== wave || enemy.incoming === NO_INCOMING_LINE) continue;
+        lines.push(...formatHudLines(banner.newEnemyLines, {name: enemy.name, incoming: enemy.incoming}));
+    }
+    return lines;
+}
+
+function waveLines(banner: WaveBanner, enemies: readonly EnemySpawn[], state: SwarmState, values: HudValues): string[] {
+    return [...formatHudLines(banner.lines, values), ...bombEarnedLines(banner, state, values), ...newEnemyLines(banner, enemies, state.wave)];
 }
 
 function ownedAugmentTexts(format: string, augments: readonly AugmentConfig[], picks: readonly Int[]): string[] {
@@ -61,6 +88,16 @@ function ownedAugmentTexts(format: string, augments: readonly AugmentConfig[], p
         if (count > NOT_PICKED) texts.push(formatHudText(format, {name: augments[index].name, tag: augments[index].tag, count}));
     }
     return texts;
+}
+
+function gameOverLines(banner: GameOverBanner, augments: readonly AugmentConfig[], state: SwarmState, values: HudValues): string[] {
+    const lines = formatHudLines(banner.lines, values);
+    const owned = ownedAugmentTexts(banner.augmentFormat, augments, state.augmentPicks);
+    lines.push(...formatHudLines(owned.length === 0 ? banner.noAugmentLines : banner.augmentLines, values));
+    const perLine = Math.max(MIN_AUGMENTS_PER_LINE, banner.augmentsPerLine);
+    for (let first = 0; first < owned.length; first += perLine) lines.push(owned.slice(first, first + perLine).join(banner.augmentSeparator));
+    lines.push(...formatHudLines(banner.promptLines, values));
+    return lines;
 }
 
 function augmentChoiceLines(config: SwarmHudConfig, augments: readonly AugmentConfig[], state: SwarmState, values: HudValues): string[] {
@@ -94,6 +131,9 @@ export class SwarmHudSystem extends System {
     private _shownMagazine = UNSHOWN;
     private _shownMagazineCapacity = UNSHOWN;
     private _shownAugmentsOwned = UNSHOWN;
+    private _shownCombo = UNSHOWN;
+    private _shownLastLife: boolean | undefined;
+    private _lastLifeBlinkMs = 0;
     private _shownBanner: BannerKind | undefined;
     private _shownBannerWave = UNSHOWN;
     private _shownBannerPilot: string | undefined;
@@ -153,9 +193,13 @@ export class SwarmHudSystem extends System {
         const capacity = shipLoadoutOf(this.world).magazineCapacity;
         const magazine = capacity > NO_MAGAZINE ? this.localMagazineShots() : NO_MAGAZINE;
         const owned = augmentsOwned(state.augmentPicks);
+        const lastLife = onLastLife(state);
+        this._lastLifeBlinkMs = lastLife ? this._lastLifeBlinkMs + this.world.time.deltaTimeMs : 0;
+        const lastLifeShown = lastLife && Math.floor(this._lastLifeBlinkMs / swarmConfig.hud.lastLife.blinkIntervalMs) % BLINK_PHASES === 0;
         if (state.phase === this._shownPhase && state.score === this._shownScore && state.wave === this._shownWave
             && state.lives === this._shownLives && state.bombs === this._shownBombs && pilot === this._shownPilot
-            && magazine === this._shownMagazine && capacity === this._shownMagazineCapacity && owned === this._shownAugmentsOwned) return;
+            && magazine === this._shownMagazine && capacity === this._shownMagazineCapacity && owned === this._shownAugmentsOwned
+            && state.combo === this._shownCombo && lastLifeShown === this._shownLastLife) return;
         this._shownPhase = state.phase;
         this._shownScore = state.score;
         this._shownWave = state.wave;
@@ -165,13 +209,20 @@ export class SwarmHudSystem extends System {
         this._shownMagazine = magazine;
         this._shownMagazineCapacity = capacity;
         this._shownAugmentsOwned = owned;
-        this.showText(this._status, state.phase === SwarmPhase.Title ? NO_TEXT : this.statusText(state, swarmConfig, pilot, magazine, capacity));
+        this._shownCombo = state.combo;
+        this._shownLastLife = lastLifeShown;
+        this.paint(this._status, lastLife ? swarmConfig.hud.lastLife.color : swarmConfig.hud.statusColor);
+        this.showText(this._status, state.phase === SwarmPhase.Title ? NO_TEXT : this.statusText(state, swarmConfig, pilot, magazine, capacity, lastLifeShown));
     }
 
-    private statusText(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, magazine: number, capacity: number): string {
+    private statusText(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, magazine: number, capacity: number, lastLifeShown: boolean): string {
         const config = swarmConfig.hud;
-        const format = capacity > NO_MAGAZINE ? config.statusFormat + config.magazineFormat : config.statusFormat;
-        const lines = [formatHudText(format, {...stateValues(state, pilot), magazine, capacity})];
+        let format = config.statusFormat;
+        if (state.combo > NO_COMBO) format += config.comboFormat;
+        if (capacity > NO_MAGAZINE) format += config.magazineFormat;
+        if (lastLifeShown) format += config.lastLife.format;
+        const multiplier = comboMultiplierOf(state.combo, swarmConfig.feel.combo);
+        const lines = [formatHudText(format, {...stateValues(state, pilot), combo: state.combo, multiplier, magazine, capacity})];
         const tags = ownedAugmentTexts(config.augmentTagFormat, swarmConfig.augments.list, state.augmentPicks);
         if (tags.length > 0) lines.push(tags.join(config.augmentTagSeparator));
         return lines.join(LINE_SEPARATOR);
@@ -199,13 +250,13 @@ export class SwarmHudSystem extends System {
                 this.showBanner(config.title.color, titleLines(config.title, values));
                 break;
             case "wave":
-                this.showBanner(config.wave.color, waveLines(config.wave, state, values));
+                this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig.waves.enemies, state, values));
                 break;
             case "augmentChoice":
                 this.showBanner(config.augmentChoice.color, augmentChoiceLines(config, swarmConfig.augments.list, state, values));
                 break;
             case "gameOver":
-                this.showBanner(config.gameOver.color, formatHudLines(config.gameOver.lines, values));
+                this.showBanner(config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values));
                 break;
             case "none":
                 this.setBannerShown(BANNER_HIDDEN);

@@ -111,8 +111,53 @@
         "AugmentConfig"
       ]
     },
+    "ComboConfig": {
+      "windowMs": "number",
+      "tierKills": [
+        "integer"
+      ],
+      "maxMultiplier": "integer"
+    },
+    "HitStopConfig": {
+      "timeScale": "number",
+      "lifeLostMs": "number",
+      "bigKillMs": "number",
+      "bombMs": "number",
+      "bossMinRadiusUnits": "number"
+    },
+    "ShakeKick": {
+      "amplitudeUnits": "number",
+      "durationMs": "number"
+    },
+    "ShakeConfig": {
+      "lifeLost": "ShakeKick",
+      "bomb": "ShakeKick",
+      "gameOver": "ShakeKick"
+    },
+    "PopupConfig": {
+      "prefab": "asset<prefab>?",
+      "maxLive": "integer",
+      "minKillPoints": "integer",
+      "comboOffsetYUnits": "number",
+      "bombOffsetYUnits": "number",
+      "killFormat": "string",
+      "bombFormat": "string",
+      "comboFormat": "string",
+      "killColor": "textColor",
+      "bombColor": "textColor",
+      "comboColor": "textColor"
+    },
+    "FeelConfig": {
+      "combo": "ComboConfig",
+      "hitFlashMs": "number",
+      "hitStop": "HitStopConfig",
+      "shake": "ShakeConfig",
+      "popups": "PopupConfig"
+    },
     "EnemySpawn": {
       "prefab": "asset<prefab>?",
+      "name": "string",
+      "incoming": "string",
       "firstWave": "integer",
       "spawnShare": "WaveCurve"
     },
@@ -151,6 +196,7 @@
     "WaveBanner": {
       "lines": "textLines",
       "bombEarnedLines": "textLines",
+      "newEnemyLines": "textLines",
       "color": "textColor"
     },
     "AugmentChoiceBanner": {
@@ -161,11 +207,25 @@
     },
     "GameOverBanner": {
       "lines": "textLines",
+      "augmentLines": "textLines",
+      "noAugmentLines": "textLines",
+      "augmentFormat": "string",
+      "augmentSeparator": "string",
+      "augmentsPerLine": "integer",
+      "promptLines": "textLines",
+      "color": "textColor"
+    },
+    "LastLifeWarning": {
+      "format": "string",
+      "blinkIntervalMs": "number",
       "color": "textColor"
     },
     "SwarmHudConfig": {
       "statusFormat": "string",
+      "statusColor": "textColor",
+      "comboFormat": "string",
       "magazineFormat": "string",
+      "lastLife": "LastLifeWarning",
       "augmentTagFormat": "string",
       "augmentTagSeparator": "string",
       "statsFormat": "string",
@@ -222,6 +282,7 @@
     "explosion": "ExplosionConfig",
     "effects": "EffectsConfig",
     "augments": "AugmentsConfig",
+    "feel": "FeelConfig",
     "waves": "WaveConfig",
     "hud": "SwarmHudConfig",
     "menu": "SettingsMenuConfig",
@@ -719,6 +780,61 @@
         }
       ]
     },
+    "feel": {
+      "combo": {
+        "windowMs": 1500,
+        "tierKills": [
+          10,
+          25,
+          50,
+          100
+        ],
+        "maxMultiplier": 5
+      },
+      "hitFlashMs": 60,
+      "hitStop": {
+        "timeScale": 0.15,
+        "lifeLostMs": 120,
+        "bigKillMs": 40,
+        "bombMs": 80,
+        "bossMinRadiusUnits": 3
+      },
+      "shake": {
+        "lifeLost": {
+          "amplitudeUnits": 1.5,
+          "durationMs": 300
+        },
+        "bomb": {
+          "amplitudeUnits": 2,
+          "durationMs": 350
+        },
+        "gameOver": {
+          "amplitudeUnits": 3,
+          "durationMs": 600
+        }
+      },
+      "popups": {
+        "prefab": {
+          "path": "prefabs/scorePopup.prefab.json"
+        },
+        "maxLive": 6,
+        "minKillPoints": 40,
+        "comboOffsetYUnits": -6,
+        "bombOffsetYUnits": 6,
+        "killFormat": "+{points}",
+        "bombFormat": "BOMB +{points}",
+        "comboFormat": "x{multiplier} COMBO",
+        "killColor": {
+          "palette": 11
+        },
+        "bombColor": {
+          "palette": 14
+        },
+        "comboColor": {
+          "palette": 13
+        }
+      }
+    },
     "waves": {
       "firstWave": 1,
       "intermissionMs": 2000,
@@ -750,6 +866,8 @@
           "prefab": {
             "path": "prefabs/brute.prefab.json"
           },
+          "name": "BRUTE",
+          "incoming": "slow, tough and worth 50",
           "firstWave": 1,
           "spawnShare": {
             "base": 0,
@@ -762,6 +880,8 @@
           "prefab": {
             "path": "prefabs/dasher.prefab.json"
           },
+          "name": "DASHER",
+          "incoming": "flashes, then lunges at you",
           "firstWave": 2,
           "spawnShare": {
             "base": 0.05,
@@ -774,6 +894,8 @@
           "prefab": {
             "path": "prefabs/weaver.prefab.json"
           },
+          "name": "WEAVER",
+          "incoming": "snakes side to side as it closes in",
           "firstWave": 3,
           "spawnShare": {
             "base": 0.06,
@@ -786,6 +908,8 @@
           "prefab": {
             "path": "prefabs/splitter.prefab.json"
           },
+          "name": "SPLITTER",
+          "incoming": "bursts into swarmers when it dies",
           "firstWave": 4,
           "spawnShare": {
             "base": 0.04,
@@ -798,6 +922,8 @@
           "prefab": {
             "path": "prefabs/spitter.prefab.json"
           },
+          "name": "SPITTER",
+          "incoming": "keeps its distance and shoots",
           "firstWave": 5,
           "spawnShare": {
             "base": 0.03,
@@ -810,6 +936,8 @@
           "prefab": {
             "path": "prefabs/armoured.prefab.json"
           },
+          "name": "ARMOURED",
+          "incoming": "armour blunts every hit, bring heavy shots",
           "firstWave": 7,
           "spawnShare": {
             "base": 0.03,
@@ -822,6 +950,8 @@
           "prefab": {
             "path": "prefabs/swarmer.prefab.json"
           },
+          "name": "SWARMER",
+          "incoming": "rushes straight at you",
           "firstWave": 1,
           "spawnShare": {
             "base": 1,
@@ -834,7 +964,18 @@
     },
     "hud": {
       "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
+      "statusColor": {
+        "palette": 10
+      },
+      "comboFormat": "   x{multiplier} COMBO {combo}",
       "magazineFormat": "   MAG {magazine}/{capacity}",
+      "lastLife": {
+        "format": "   !! LAST LIFE !!",
+        "blinkIntervalMs": 400,
+        "color": {
+          "palette": 9
+        }
+      },
       "augmentTagFormat": "{tag} x{count}",
       "augmentTagSeparator": "  ",
       "statsFormat": "ENEMIES {enemies}   FPS {fps}",
@@ -895,6 +1036,10 @@
           "",
           "+1 BOMB"
         ],
+        "newEnemyLines": [
+          "",
+          "NEW: {name} - {incoming}"
+        ],
         "color": {
           "palette": 11
         }
@@ -924,6 +1069,20 @@
           "GAME OVER",
           "",
           "SCORE {score}   WAVE {wave}   KILLS {kills}",
+          "BEST COMBO {bestCombo}   TIME {time}"
+        ],
+        "augmentLines": [
+          "",
+          "AUGMENTS"
+        ],
+        "noAugmentLines": [
+          "",
+          "no augments taken"
+        ],
+        "augmentFormat": "{name} x{count}",
+        "augmentSeparator": "   ",
+        "augmentsPerLine": 3,
+        "promptLines": [
           "",
           "press R to restart   ESC to quit"
         ],

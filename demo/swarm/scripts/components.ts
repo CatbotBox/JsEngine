@@ -113,6 +113,9 @@ export class SwarmScoreboard extends Component {
         .integer("bombs").replicated()
         .number("intermissionRemainingMs").replicated()
         .boolean("lastClearEarnedBomb").replicated()
+        .integer("combo").replicated()
+        .integer("bestCombo").replicated()
+        .number("runTimeMs").replicated()
         .category(SWARM_CATEGORY)
         .build();
 
@@ -124,6 +127,9 @@ export class SwarmScoreboard extends Component {
     public bombs: Int = 0;
     public intermissionRemainingMs = 0;
     public lastClearEarnedBomb = false;
+    public combo: Int = 0;
+    public bestCombo: Int = 0;
+    public runTimeMs = 0;
 }
 
 export class Bullet extends Component {
@@ -263,6 +269,10 @@ export class Spark extends Component {
 }
 
 export class BombShockwave extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class ScorePopup extends Component {
     public static readonly category = SWARM_CATEGORY;
 }
 
