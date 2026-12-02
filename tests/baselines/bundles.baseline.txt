@@ -9354,7 +9354,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
+src/editor/app terminal cells main: 954 modules, 1090119 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9381,6 +9381,7 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.cells.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
@@ -9407,6 +9408,12 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/scripts/consoleRowLook.ts
   src/editor/app/scripts/consoleStackToggles.ts
   src/editor/app/scripts/consoleToggleMemory.ts
+  src/editor/app/scripts/dataAssetDetails.ts
+  src/editor/app/scripts/dataAssetDrawer.ts
+  src/editor/app/scripts/dataAssetRowFill.ts
+  src/editor/app/scripts/dataAssetsComponents.ts
+  src/editor/app/scripts/dataAssetsPanel.ts
+  src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
@@ -9416,6 +9423,9 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/fieldForm.ts
+  src/editor/app/scripts/fieldFormBuilder.ts
+  src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/gameInput.ts
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
@@ -9430,6 +9440,9 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/historyComponents.ts
+  src/editor/app/scripts/historyPanel.ts
+  src/editor/app/scripts/historyRowFill.ts
   src/editor/app/scripts/inputMapActions.ts
   src/editor/app/scripts/inputMapPage.ts
   src/editor/app/scripts/inspection.ts
@@ -9462,6 +9475,7 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/scripts/paletteChoices.ts
   src/editor/app/scripts/paletteSystem.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/prefabBreadcrumb.ts
   src/editor/app/scripts/preferences.ts
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
@@ -9495,13 +9509,21 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
   src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneTabsComponents.ts
+  src/editor/app/scripts/sceneTabsStrip.ts
   src/editor/app/scripts/sceneViewDrops.ts
   src/editor/app/scripts/sceneViewInput.ts
   src/editor/app/scripts/sceneViewOverlay.ts
   src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
+  src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
+  src/editor/app/scripts/settingsPanel.ts
+  src/editor/app/scripts/settingsPanelState.ts
+  src/editor/app/scripts/settingsToolbar.ts
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
@@ -9551,6 +9573,8 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/model/consoleToggles.ts
   src/editor/model/consoleViewState.ts
   src/editor/model/dataAssetDrafts.ts
+  src/editor/model/dataAssetsPanel.ts
+  src/editor/model/dataAssetsPanelView.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -9650,6 +9674,7 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/model/sceneOverlayInfo.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabStrip.ts
   src/editor/model/sceneTabs.ts
   src/editor/model/sceneTransformChanges.ts
   src/editor/model/sceneTransformDrag.ts
@@ -9658,11 +9683,18 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/model/sceneViewCamera.ts
   src/editor/model/sceneViewCameras.ts
   src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewDocking.ts
   src/editor/model/sceneViewGestures.ts
   src/editor/model/sceneViewLink.ts
   src/editor/model/sceneViewMessages.ts
   src/editor/model/sceneViewPicking.ts
+  src/editor/model/schemaAuthoring.ts
+  src/editor/model/schemaDocuments.ts
+  src/editor/model/schemaFieldMatches.ts
+  src/editor/model/schemaTypeChoices.ts
   src/editor/model/scrubMath.ts
+  src/editor/model/settingsLooks.ts
+  src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
@@ -9675,6 +9707,7 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
+  src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
@@ -9861,6 +9894,7 @@ src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/engine/scene/dataAssetDocument.ts
   src/engine/scene/dataAssetSchemaDocument.ts
   src/engine/scene/dataAssetSchemaSyntax.ts
+  src/engine/scene/dataAssetSchemaTypes.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -10315,7 +10349,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 912 modules, 1032077 bytes minified
+src/editor/app web cells worker: 946 modules, 1075488 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10343,6 +10377,7 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.cells.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
@@ -10369,6 +10404,12 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/scripts/consoleRowLook.ts
   src/editor/app/scripts/consoleStackToggles.ts
   src/editor/app/scripts/consoleToggleMemory.ts
+  src/editor/app/scripts/dataAssetDetails.ts
+  src/editor/app/scripts/dataAssetDrawer.ts
+  src/editor/app/scripts/dataAssetRowFill.ts
+  src/editor/app/scripts/dataAssetsComponents.ts
+  src/editor/app/scripts/dataAssetsPanel.ts
+  src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
@@ -10378,6 +10419,9 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/fieldForm.ts
+  src/editor/app/scripts/fieldFormBuilder.ts
+  src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/gameInput.ts
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
@@ -10392,6 +10436,9 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/historyComponents.ts
+  src/editor/app/scripts/historyPanel.ts
+  src/editor/app/scripts/historyRowFill.ts
   src/editor/app/scripts/inputMapActions.ts
   src/editor/app/scripts/inputMapPage.ts
   src/editor/app/scripts/inspection.ts
@@ -10424,6 +10471,7 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/scripts/paletteChoices.ts
   src/editor/app/scripts/paletteSystem.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/prefabBreadcrumb.ts
   src/editor/app/scripts/preferences.ts
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
@@ -10457,13 +10505,21 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
   src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneTabsComponents.ts
+  src/editor/app/scripts/sceneTabsStrip.ts
   src/editor/app/scripts/sceneViewDrops.ts
   src/editor/app/scripts/sceneViewInput.ts
   src/editor/app/scripts/sceneViewOverlay.ts
   src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
+  src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
+  src/editor/app/scripts/settingsPanel.ts
+  src/editor/app/scripts/settingsPanelState.ts
+  src/editor/app/scripts/settingsToolbar.ts
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
@@ -10513,6 +10569,8 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/model/consoleToggles.ts
   src/editor/model/consoleViewState.ts
   src/editor/model/dataAssetDrafts.ts
+  src/editor/model/dataAssetsPanel.ts
+  src/editor/model/dataAssetsPanelView.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -10612,6 +10670,7 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/model/sceneOverlayInfo.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabStrip.ts
   src/editor/model/sceneTabs.ts
   src/editor/model/sceneTransformChanges.ts
   src/editor/model/sceneTransformDrag.ts
@@ -10620,11 +10679,18 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/model/sceneViewCamera.ts
   src/editor/model/sceneViewCameras.ts
   src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewDocking.ts
   src/editor/model/sceneViewGestures.ts
   src/editor/model/sceneViewLink.ts
   src/editor/model/sceneViewMessages.ts
   src/editor/model/sceneViewPicking.ts
+  src/editor/model/schemaAuthoring.ts
+  src/editor/model/schemaDocuments.ts
+  src/editor/model/schemaFieldMatches.ts
+  src/editor/model/schemaTypeChoices.ts
   src/editor/model/scrubMath.ts
+  src/editor/model/settingsLooks.ts
+  src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
@@ -10637,6 +10703,7 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
+  src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
@@ -10822,6 +10889,7 @@ src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/engine/scene/dataAssetDocument.ts
   src/engine/scene/dataAssetSchemaDocument.ts
   src/engine/scene/dataAssetSchemaSyntax.ts
+  src/engine/scene/dataAssetSchemaTypes.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -11261,7 +11329,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
+src/editor/app web pixels worker: 951 modules, 1076631 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11293,6 +11361,7 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.pixels.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
@@ -11319,6 +11388,12 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/scripts/consoleRowLook.ts
   src/editor/app/scripts/consoleStackToggles.ts
   src/editor/app/scripts/consoleToggleMemory.ts
+  src/editor/app/scripts/dataAssetDetails.ts
+  src/editor/app/scripts/dataAssetDrawer.ts
+  src/editor/app/scripts/dataAssetRowFill.ts
+  src/editor/app/scripts/dataAssetsComponents.ts
+  src/editor/app/scripts/dataAssetsPanel.ts
+  src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
@@ -11328,6 +11403,9 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/fieldForm.ts
+  src/editor/app/scripts/fieldFormBuilder.ts
+  src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/gameInput.ts
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
@@ -11342,6 +11420,9 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/historyComponents.ts
+  src/editor/app/scripts/historyPanel.ts
+  src/editor/app/scripts/historyRowFill.ts
   src/editor/app/scripts/inputMapActions.ts
   src/editor/app/scripts/inputMapPage.ts
   src/editor/app/scripts/inspection.ts
@@ -11374,6 +11455,7 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/scripts/paletteChoices.ts
   src/editor/app/scripts/paletteSystem.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/prefabBreadcrumb.ts
   src/editor/app/scripts/preferences.ts
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
@@ -11407,13 +11489,21 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
   src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneTabsComponents.ts
+  src/editor/app/scripts/sceneTabsStrip.ts
   src/editor/app/scripts/sceneViewDrops.ts
   src/editor/app/scripts/sceneViewInput.ts
   src/editor/app/scripts/sceneViewOverlay.ts
   src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
+  src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
+  src/editor/app/scripts/settingsPanel.ts
+  src/editor/app/scripts/settingsPanelState.ts
+  src/editor/app/scripts/settingsToolbar.ts
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
@@ -11463,6 +11553,8 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/model/consoleToggles.ts
   src/editor/model/consoleViewState.ts
   src/editor/model/dataAssetDrafts.ts
+  src/editor/model/dataAssetsPanel.ts
+  src/editor/model/dataAssetsPanelView.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -11562,6 +11654,7 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/model/sceneOverlayInfo.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabStrip.ts
   src/editor/model/sceneTabs.ts
   src/editor/model/sceneTransformChanges.ts
   src/editor/model/sceneTransformDrag.ts
@@ -11570,11 +11663,18 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/model/sceneViewCamera.ts
   src/editor/model/sceneViewCameras.ts
   src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewDocking.ts
   src/editor/model/sceneViewGestures.ts
   src/editor/model/sceneViewLink.ts
   src/editor/model/sceneViewMessages.ts
   src/editor/model/sceneViewPicking.ts
+  src/editor/model/schemaAuthoring.ts
+  src/editor/model/schemaDocuments.ts
+  src/editor/model/schemaFieldMatches.ts
+  src/editor/model/schemaTypeChoices.ts
   src/editor/model/scrubMath.ts
+  src/editor/model/settingsLooks.ts
+  src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
@@ -11587,6 +11687,7 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
+  src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
@@ -11773,6 +11874,7 @@ src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/engine/scene/dataAssetDocument.ts
   src/engine/scene/dataAssetSchemaDocument.ts
   src/engine/scene/dataAssetSchemaSyntax.ts
+  src/engine/scene/dataAssetSchemaTypes.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -12211,7 +12313,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
+src/editor/app web gpu worker: 985 modules, 1133401 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12273,6 +12375,7 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.gpu.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
@@ -12299,6 +12402,12 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/scripts/consoleRowLook.ts
   src/editor/app/scripts/consoleStackToggles.ts
   src/editor/app/scripts/consoleToggleMemory.ts
+  src/editor/app/scripts/dataAssetDetails.ts
+  src/editor/app/scripts/dataAssetDrawer.ts
+  src/editor/app/scripts/dataAssetRowFill.ts
+  src/editor/app/scripts/dataAssetsComponents.ts
+  src/editor/app/scripts/dataAssetsPanel.ts
+  src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
@@ -12308,6 +12417,9 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/fieldForm.ts
+  src/editor/app/scripts/fieldFormBuilder.ts
+  src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/gameInput.ts
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
@@ -12322,6 +12434,9 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/scripts/hierarchySelection.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/historyComponents.ts
+  src/editor/app/scripts/historyPanel.ts
+  src/editor/app/scripts/historyRowFill.ts
   src/editor/app/scripts/inputMapActions.ts
   src/editor/app/scripts/inputMapPage.ts
   src/editor/app/scripts/inspection.ts
@@ -12354,6 +12469,7 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/scripts/paletteChoices.ts
   src/editor/app/scripts/paletteSystem.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/prefabBreadcrumb.ts
   src/editor/app/scripts/preferences.ts
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
@@ -12387,13 +12503,21 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
   src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneTabsComponents.ts
+  src/editor/app/scripts/sceneTabsStrip.ts
   src/editor/app/scripts/sceneViewDrops.ts
   src/editor/app/scripts/sceneViewInput.ts
   src/editor/app/scripts/sceneViewOverlay.ts
   src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
+  src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
+  src/editor/app/scripts/settingsPanel.ts
+  src/editor/app/scripts/settingsPanelState.ts
+  src/editor/app/scripts/settingsToolbar.ts
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
@@ -12443,6 +12567,8 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/model/consoleToggles.ts
   src/editor/model/consoleViewState.ts
   src/editor/model/dataAssetDrafts.ts
+  src/editor/model/dataAssetsPanel.ts
+  src/editor/model/dataAssetsPanelView.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -12542,6 +12668,7 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/model/sceneOverlayInfo.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabStrip.ts
   src/editor/model/sceneTabs.ts
   src/editor/model/sceneTransformChanges.ts
   src/editor/model/sceneTransformDrag.ts
@@ -12550,11 +12677,18 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/model/sceneViewCamera.ts
   src/editor/model/sceneViewCameras.ts
   src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewDocking.ts
   src/editor/model/sceneViewGestures.ts
   src/editor/model/sceneViewLink.ts
   src/editor/model/sceneViewMessages.ts
   src/editor/model/sceneViewPicking.ts
+  src/editor/model/schemaAuthoring.ts
+  src/editor/model/schemaDocuments.ts
+  src/editor/model/schemaFieldMatches.ts
+  src/editor/model/schemaTypeChoices.ts
   src/editor/model/scrubMath.ts
+  src/editor/model/settingsLooks.ts
+  src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
   src/editor/model/sourceMaps.ts
@@ -12567,6 +12701,7 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
+  src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
@@ -12756,6 +12891,7 @@ src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/engine/scene/dataAssetDocument.ts
   src/engine/scene/dataAssetSchemaDocument.ts
   src/engine/scene/dataAssetSchemaSyntax.ts
+  src/engine/scene/dataAssetSchemaTypes.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
