@@ -18,6 +18,8 @@ export const NETWORK_TIMER_STEP_MS = 1 / 1024;
 export const NETWORK_SHOT_STEP = 1 / 1024;
 export const UNSEEN_COUNT = -1;
 export const NO_AUGMENT_CHOICE = -1;
+export const NO_RUN_OPTION_CHOICE = -1;
+export const FIRST_SHIP_MODEL = 0;
 
 export class Ship extends Component {
     public static readonly schema = componentSchema(Ship, "Ship")
@@ -30,6 +32,7 @@ export class Ship extends Component {
         .number("invulnerableRemainingMs").replicated({quantizeStep: NETWORK_TIMER_STEP_MS})
         .integer("bombsDropped").replicated()
         .integer("hitsTaken").replicated()
+        .integer("model").replicated()
         .category(SWARM_CATEGORY)
         .build();
 
@@ -42,8 +45,10 @@ export class Ship extends Component {
     public invulnerableRemainingMs = 0;
     public bombsDropped: Int = 0;
     public hitsTaken: Int = 0;
+    public model: Int = FIRST_SHIP_MODEL;
     public shownBombsDropped = UNSEEN_COUNT;
     public shownHitsTaken = UNSEEN_COUNT;
+    public shownModel = UNSEEN_COUNT;
 }
 
 export class ShipCommand extends Component {
@@ -55,6 +60,10 @@ export class ShipCommand extends Component {
         .integer("restartPresses").replicated()
         .integer("augmentChoice").replicated()
         .integer("augmentPresses").replicated()
+        .integer("rerollPresses").replicated()
+        .integer("skipPresses").replicated()
+        .integer("ship").replicated()
+        .integer("difficulty").replicated()
         .category(SWARM_CATEGORY)
         .build();
 
@@ -64,9 +73,15 @@ export class ShipCommand extends Component {
     public restartPresses: Int = NO_PRESSES;
     public augmentChoice: Int = NO_AUGMENT_CHOICE;
     public augmentPresses: Int = NO_PRESSES;
+    public rerollPresses: Int = NO_PRESSES;
+    public skipPresses: Int = NO_PRESSES;
+    public ship: Int = NO_RUN_OPTION_CHOICE;
+    public difficulty: Int = NO_RUN_OPTION_CHOICE;
     public appliedBombPresses = NO_PRESSES;
     public appliedRestartPresses = NO_PRESSES;
     public appliedAugmentPresses = NO_PRESSES;
+    public appliedRerollPresses = NO_PRESSES;
+    public appliedSkipPresses = NO_PRESSES;
 }
 
 export class SwarmAugment extends Component {
@@ -194,6 +209,8 @@ export class SwarmScoreboard extends Component {
         .integer("combo").replicated()
         .integer("bestCombo").replicated()
         .number("runTimeMs").replicated()
+        .integer("rerolls").replicated()
+        .integer("difficulty").replicated()
         .category(SWARM_CATEGORY)
         .build();
 
@@ -208,6 +225,8 @@ export class SwarmScoreboard extends Component {
     public combo: Int = 0;
     public bestCombo: Int = 0;
     public runTimeMs = 0;
+    public rerolls: Int = 0;
+    public difficulty: Int = 0;
 }
 
 export class Bullet extends Component {
@@ -372,6 +391,9 @@ export class SwarmHud extends Component {
     public stats: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
     public bossBar: Entity = NULL_ENTITY;
+    public selection: Entity = NULL_ENTITY;
+    public selectionText: Entity = NULL_ENTITY;
+    public shipPreview: Entity = NULL_ENTITY;
 }
 
 export const SwarmSettingKind = {
@@ -419,4 +441,28 @@ export class SwarmSettingButton extends Component {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmSettingAction = SwarmSettingAction.Close;
+}
+
+export const SwarmPauseAction = {
+    Resume: "resume",
+    Settings: "settings",
+    Restart: "restart",
+    QuitToTitle: "quitToTitle",
+    QuitGame: "quitGame",
+} as const;
+
+export type SwarmPauseAction = typeof SwarmPauseAction[keyof typeof SwarmPauseAction];
+
+export class SwarmPauseMenu extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmPauseNote extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmPauseButton extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public action: SwarmPauseAction = SwarmPauseAction.Resume;
 }

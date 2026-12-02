@@ -1,10 +1,10 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Ghost, GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {Ship} from "./components";
+import {Ship, ShipCommand} from "./components";
 import {SwarmConfig} from "../generated/config";
 import type {CoopConfig, ShipSpawnPoint} from "../generated/config";
 import {isNetworked, SWARM_CONFIG_FILE} from "./session";
@@ -12,8 +12,10 @@ import {EnemyLookSystem, ShipEventEffectsSystem} from "./observedEffects";
 import {ShipCommandSystem, ShipLookSystem} from "./ship";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
 import {shipLoadoutOf} from "./augments";
+import {isShipModel} from "./runOptions";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
+const CHOICE_ROWS = {read: {command: ShipCommand}, write: {ship: Ship}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
 const NO_SPAWN_POINTS_REASON = "SwarmConfig.coop.spawnPoints is empty: list at least one point to spawn players at";
 const NOT_FOUND = -1;
@@ -30,6 +32,7 @@ export class PlayerShipSystem extends System {
     private readonly _shipNames = new Map<number, string>();
     private _connections: readonly NetworkServerConnection[] = [];
     private _buffer!: EntityCommandBuffer;
+    private _config!: SwarmConfig;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -63,7 +66,13 @@ export class PlayerShipSystem extends System {
             this.claim(owner.connectionId, ship.spawnXUnits, ship.spawnYUnits);
             this.nameShip(entity, owner.connectionId);
         });
-        const connections = this._connections, coop = this.world.resources.get(SwarmConfig).coop;
+        this._config = this.world.resources.get(SwarmConfig);
+        this._ships.stream(CHOICE_ROWS, INCLUDING_DISABLED).consume(({command, ship}) => {
+            if (command.ship === ship.model || !isShipModel(this._config, command.ship)) return Unchanged;
+            ship.model = command.ship;
+            return undefined;
+        });
+        const connections = this._connections, coop = this._config.coop;
         for (let i = 0; i < connections.length; i++) {
             if (!this._owners.includes(connections[i].id)) this.spawnShip(connections[i].id, coop);
         }
@@ -101,8 +110,8 @@ export class PlayerShipSystem extends System {
         ship.spawnYUnits = point.yUnits;
         ship.xUnits = point.xUnits;
         ship.yUnits = point.yUnits;
-        ship.invulnerableRemainingMs = this.world.resources.get(SwarmConfig).ship.startInvulnerabilityMs;
-        ship.magazineShots = shipLoadoutOf(this.world).magazineCapacity;
+        ship.invulnerableRemainingMs = this._config.ship.startInvulnerabilityMs;
+        ship.magazineShots = shipLoadoutOf(this.world, ship.model).magazineCapacity;
         const position = spawned.rootComponent(LocalPosition);
         position.x = point.xUnits;
         position.y = point.yUnits;

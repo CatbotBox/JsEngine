@@ -78,9 +78,9 @@
       }
     },
     {
-      "id": 6,
-      "name": "swarmBanner",
-      "enabled": false,
+      "id": 10,
+      "name": "titlePanel",
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 3
@@ -92,15 +92,28 @@
           "anchorY": 0.5
         },
         "UiLayout": {
+          "direction": "column",
           "paddingLeft": 2,
           "paddingTop": 1,
           "paddingRight": 2,
-          "paddingBottom": 1
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
         },
         "UiBox": {
           "background": {
             "palette": 0
           }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "swarmBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
         },
         "UiText": {
           "text": "",
@@ -108,6 +121,51 @@
             "palette": 14
           },
           "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "titleSelection",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "shipPreview",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiImage": {
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "selectionText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
         }
       }
     },
@@ -120,7 +178,10 @@
           "hud": 3,
           "status": 4,
           "stats": 5,
-          "banner": 6
+          "banner": 6,
+          "selection": 11,
+          "selectionText": 13,
+          "shipPreview": 12
         }
       }
     },
