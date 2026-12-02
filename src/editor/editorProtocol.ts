@@ -1,5 +1,7 @@
 import type {Entity} from "../engine/core";
 import type {ComponentPersistence, NumberFieldOptions, PlainFieldKind, SceneJsonObject, SceneJsonValue, SceneLoadReport, SceneSaveReport} from "../engine/scene";
+import {GAME_VIEW_ID} from "./project/dockPanelIds";
+import type {EditorViewportId, SceneViewId} from "./project/dockPanelIds";
 
 export const EDITOR_MESSAGE_TYPE = "jsengine-editor";
 
@@ -8,16 +10,13 @@ export const ENTITY_HANDLE_LIMIT = 2 ** 32;
 
 export const MAX_FIELD_OF_VIEW_DEGREES = 180;
 
-const VEC3_LENGTH = 3;
-const QUATERNION_LENGTH = 4;
-
 export type EditorMode = "edit" | "play" | "paused";
 
 export const EDITOR_MODES: readonly EditorMode[] = ["edit", "play", "paused"];
 
-export type EditorView = "scene" | "game";
+export type EditorView = EditorViewportId;
 
-export const EDITOR_VIEWS: readonly EditorView[] = ["scene", "game"];
+export const GAME_VIEW = GAME_VIEW_ID;
 
 export type EditorProjection = "orthographic" | "perspective";
 
@@ -30,6 +29,10 @@ export type EditorVec3 = readonly [number, number, number];
 export type EditorQuaternion = readonly [number, number, number, number];
 
 export type EditorComponentValues = {readonly [typeName: string]: SceneJsonObject};
+
+export type UnlistedResources = "keep" | "reset";
+
+export const UNLISTED_RESOURCE_POLICIES: readonly UnlistedResources[] = ["keep", "reset"];
 
 export interface DescribeSchemasRequest {
     readonly op: "describeSchemas";
@@ -144,6 +147,20 @@ export interface GetPrefabOverridesRequest {
     readonly entity: Entity;
 }
 
+export interface GetEntitySystemsRequest {
+    readonly op: "getEntitySystems";
+    readonly entity: Entity;
+}
+
+export interface ListSystemsRequest {
+    readonly op: "listSystems";
+}
+
+export interface GetSystemRequest {
+    readonly op: "getSystem";
+    readonly name: string;
+}
+
 export interface RevertPrefabInstanceRequest {
     readonly op: "revertPrefabInstance";
     readonly entity: Entity;
@@ -170,6 +187,7 @@ export interface PickEntitiesRequest {
 
 export interface SetEditorCameraRequest {
     readonly op: "setEditorCamera";
+    readonly view: SceneViewId;
     readonly position: EditorVec3;
     readonly rotation: EditorQuaternion;
     readonly fieldOfViewDegrees?: number;
@@ -179,6 +197,11 @@ export interface GetViewInfoRequest {
     readonly op: "getViewInfo";
     readonly view: EditorView;
     readonly entities?: readonly Entity[];
+}
+
+export interface SetSelectionRequest {
+    readonly op: "setSelection";
+    readonly entities: readonly Entity[];
 }
 
 export interface SaveSceneRequest {
@@ -214,6 +237,7 @@ export interface ImportSnapshotRequest {
     readonly editSnapshotRecords?: readonly number[];
     readonly mode: EditorMode;
     readonly gameplayTicks?: number;
+    readonly unlistedResources?: UnlistedResources;
 }
 
 export interface SetModeRequest {
@@ -245,6 +269,17 @@ export interface SetResourceFieldRequest {
     readonly value: SceneJsonValue;
 }
 
+export interface AddResourceRequest {
+    readonly op: "addResource";
+    readonly typeName: string;
+    readonly fields?: SceneJsonObject;
+}
+
+export interface RemoveResourceRequest {
+    readonly op: "removeResource";
+    readonly typeName: string;
+}
+
 export interface ListSettingsRequest {
     readonly op: "listSettings";
 }
@@ -262,6 +297,23 @@ export interface ReloadPrefabRequest {
 export interface DefaultResourceFieldsRequest {
     readonly op: "defaultResourceFields";
     readonly typeName: string;
+}
+
+export interface StartTweenPreviewRequest {
+    readonly op: "startTweenPreview";
+    readonly entities: readonly Entity[];
+}
+
+export interface StopTweenPreviewRequest {
+    readonly op: "stopTweenPreview";
+}
+
+export interface StartNetworkServerRequest {
+    readonly op: "startNetworkServer";
+}
+
+export interface GetNetworkStatsRequest {
+    readonly op: "getNetworkStats";
 }
 
 export type EditorRequest =
@@ -282,12 +334,16 @@ export type EditorRequest =
     | SerializeEntitiesRequest
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
+    | GetEntitySystemsRequest
+    | ListSystemsRequest
+    | GetSystemRequest
     | RevertPrefabInstanceRequest
     | ApplyPrefabInstanceRequest
     | UpdatePrefabInstancesRequest
     | PickEntitiesRequest
     | SetEditorCameraRequest
     | GetViewInfoRequest
+    | SetSelectionRequest
     | SaveSceneRequest
     | LoadSceneRequest
     | UnloadSceneRequest
@@ -300,10 +356,16 @@ export type EditorRequest =
     | GetTickStatsRequest
     | GetResourceRequest
     | SetResourceFieldRequest
+    | AddResourceRequest
+    | RemoveResourceRequest
     | ListSettingsRequest
     | ReloadDataAssetRequest
     | ReloadPrefabRequest
-    | DefaultResourceFieldsRequest;
+    | DefaultResourceFieldsRequest
+    | StartTweenPreviewRequest
+    | StopTweenPreviewRequest
+    | StartNetworkServerRequest
+    | GetNetworkStatsRequest;
 
 export type EditorOp = EditorRequest["op"];
 
@@ -465,13 +527,6 @@ export interface EditorResourceDetails {
     readonly fields: {readonly [key: string]: EditorFieldValue};
 }
 
-export interface EditorSettingsEntity {
-    readonly entity: Entity;
-    readonly name: string | null;
-    readonly enabled: boolean;
-    readonly settingsComponentTypeNames: readonly string[];
-}
-
 export interface EditorResourceSummary {
     readonly typeName: string;
     readonly dataAssetPath: string | null;
@@ -490,7 +545,6 @@ export interface DefaultResourceFieldsResult {
 }
 
 export interface ListSettingsResult {
-    readonly entities: readonly EditorSettingsEntity[];
     readonly resources: readonly EditorResourceSummary[];
 }
 
@@ -522,6 +576,66 @@ export interface PrefabOverridesResult {
     readonly overrides: readonly string[];
 }
 
+export type EditorComponentAccess = "write" | "read" | "optional" | "required";
+
+export interface EditorSystemComponentAccess {
+    readonly typeName: string;
+    readonly access: EditorComponentAccess;
+}
+
+export interface EditorSystemRunState {
+    readonly enabled: boolean;
+    readonly running: boolean;
+    readonly suspendedWhileEditing: boolean;
+}
+
+export interface EditorEntitySystem extends EditorSystemRunState {
+    readonly name: string;
+    readonly groupPath: readonly string[];
+    readonly accessRecorded: boolean;
+    readonly components: readonly EditorSystemComponentAccess[];
+}
+
+export interface EntitySystemsResult {
+    readonly systems: readonly EditorEntitySystem[];
+}
+
+export interface EditorSystemNode extends EditorSystemRunState {
+    readonly name: string;
+    readonly depth: number;
+    readonly isGroup: boolean;
+    readonly rerunOf?: string;
+    readonly averageMs?: number;
+}
+
+export interface SystemTreeResult {
+    readonly systems: readonly EditorSystemNode[];
+}
+
+export interface EditorSystemStreamAccess {
+    readonly read: readonly string[];
+    readonly write: readonly string[];
+    readonly optional: readonly string[];
+}
+
+export interface EditorSystemQuery {
+    readonly required: readonly string[];
+    readonly excluded: readonly string[];
+    readonly streams: readonly EditorSystemStreamAccess[];
+}
+
+export interface EditorSystemDetails extends EditorSystemRunState {
+    readonly name: string;
+    readonly groupPath: readonly string[];
+    readonly isGroup: boolean;
+    readonly rerunOf?: string;
+    readonly updateAfter: readonly string[];
+    readonly updateBefore: readonly string[];
+    readonly averageMs?: number;
+    readonly accessRecorded: boolean;
+    readonly queries: readonly EditorSystemQuery[];
+}
+
 export interface ApplyPrefabInstanceResult {
     readonly documentText: string;
 }
@@ -548,6 +662,11 @@ export interface EditorEntityBounds {
     readonly rotation: EditorQuaternion;
 }
 
+export type EditorColliderShape =
+    | {readonly kind: "sphere", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly radius: number}
+    | {readonly kind: "box", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axes: readonly [EditorVec3, EditorVec3, EditorVec3], readonly halfExtents: EditorVec3}
+    | {readonly kind: "capsule", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axis: EditorVec3, readonly halfHeight: number, readonly radius: number};
+
 export interface EditorViewInfo {
     readonly view: EditorView;
     readonly projection: EditorProjection;
@@ -556,6 +675,13 @@ export interface EditorViewInfo {
     readonly screenHeight: number;
     readonly camera: EditorCameraPose;
     readonly bounds: readonly EditorEntityBounds[];
+    readonly colliders: readonly EditorColliderShape[];
+    readonly sceneViews: readonly SceneViewId[];
+    readonly presentedFrames?: number;
+}
+
+export interface SetSelectionResult {
+    readonly entities: readonly Entity[];
 }
 
 export interface SaveSceneResult {
@@ -601,6 +727,34 @@ export interface EditorServiceState extends EditorPlayState {
     readonly worldStoppedError: string | null;
 }
 
+export interface TweenPreviewState {
+    readonly previewing: boolean;
+}
+
+export interface NetworkServerState {
+    readonly listening: boolean;
+}
+
+export interface EditorNetworkStats {
+    readonly roundTripMs: number;
+    readonly bytesSentPerSecond: number;
+    readonly bytesReceivedPerSecond: number;
+    readonly lastSnapshotBytes: number;
+    readonly ghostCount: number;
+    readonly deferredGhostCount: number;
+    readonly connectionCount: number;
+    readonly inputMarginTicks: number;
+    readonly lateInputCount: number;
+    readonly earlyInputCount: number;
+    readonly mispredictionCount: number;
+    readonly resimulatedTickCount: number;
+    readonly predictedSpawnMissCount: number;
+}
+
+export interface NetworkStatsResult {
+    readonly stats: EditorNetworkStats | null;
+}
+
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
@@ -619,12 +773,16 @@ export interface EditorResultByOp {
     readonly serializeEntities: SerializeEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
+    readonly getEntitySystems: EntitySystemsResult;
+    readonly listSystems: SystemTreeResult;
+    readonly getSystem: EditorSystemDetails;
     readonly revertPrefabInstance: PrefabOverridesResult;
     readonly applyPrefabInstance: ApplyPrefabInstanceResult;
     readonly updatePrefabInstances: UpdatePrefabInstancesResult;
     readonly pickEntities: PickEntitiesResult;
     readonly setEditorCamera: EditorViewInfo;
     readonly getViewInfo: EditorViewInfo;
+    readonly setSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
     readonly loadScene: LoadSceneResult;
     readonly unloadScene: UnloadSceneResult;
@@ -637,10 +795,16 @@ export interface EditorResultByOp {
     readonly getTickStats: EditorTickStats;
     readonly getResource: EditorResourceDetails;
     readonly setResourceField: SetFieldResult;
+    readonly addResource: EditorResourceDetails;
+    readonly removeResource: EditorResourceDetails;
     readonly listSettings: ListSettingsResult;
     readonly reloadDataAsset: ReloadDataAssetResult;
     readonly reloadPrefab: ReloadPrefabResult;
     readonly defaultResourceFields: DefaultResourceFieldsResult;
+    readonly startTweenPreview: TweenPreviewState;
+    readonly stopTweenPreview: TweenPreviewState;
+    readonly startNetworkServer: NetworkServerState;
+    readonly getNetworkStats: NetworkStatsResult;
 }
 
 export type EditorResultOf<R extends EditorRequest> = EditorResultByOp[R["op"]];
@@ -672,7 +836,11 @@ export interface EditorGameCameraChangedEvent {
     readonly present: boolean;
 }
 
-export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent;
+export interface EditorTweenPreviewChangedEvent extends TweenPreviewState {
+    readonly kind: "tweenPreviewChanged";
+}
+
+export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent | EditorTweenPreviewChangedEvent;
 
 export interface EditorRequestMessage {
     readonly type: typeof EDITOR_MESSAGE_TYPE;
@@ -703,212 +871,3 @@ export interface EditorEventMessage {
 }
 
 export type EditorWorldMessage = EditorResponseMessage | EditorEventMessage;
-
-type MessageFields = {readonly [key: string]: unknown};
-
-function isRecord(value: unknown): value is MessageFields {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isRequestId(value: unknown): value is number {
-    return typeof value === "number" && Number.isSafeInteger(value);
-}
-
-function isEntityHandle(value: unknown): value is Entity {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < ENTITY_HANDLE_LIMIT;
-}
-
-function isNullableEntityHandle(value: unknown): boolean {
-    return value === null || isEntityHandle(value);
-}
-
-function isEntityList(value: unknown): boolean {
-    return Array.isArray(value) && value.every(isEntityHandle);
-}
-
-function isEditorMode(value: unknown): value is EditorMode {
-    return EDITOR_MODES.some(mode => mode === value);
-}
-
-function isEditorView(value: unknown): value is EditorView {
-    return EDITOR_VIEWS.some(view => view === value);
-}
-
-function isConsoleLevel(value: unknown): value is EditorConsoleLevel {
-    return EDITOR_CONSOLE_LEVELS.some(level => level === value);
-}
-
-function isString(value: unknown): value is string {
-    return typeof value === "string";
-}
-
-function isStringList(value: unknown): boolean {
-    return Array.isArray(value) && value.every(isString);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-    return typeof value === "number" && Number.isFinite(value);
-}
-
-function isWholeNumber(value: unknown): value is number {
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isRecordIndexList(value: unknown): boolean {
-    return Array.isArray(value) && value.every(index => typeof index === "number" && Number.isSafeInteger(index) && index >= -1);
-}
-
-function isFiniteTuple(value: unknown, length: number): boolean {
-    return Array.isArray(value) && value.length === length && value.every(isFiniteNumber);
-}
-
-function isFieldOfViewDegrees(value: unknown): boolean {
-    return isFiniteNumber(value) && value > 0 && value < MAX_FIELD_OF_VIEW_DEGREES;
-}
-
-function isAbsentOr(value: unknown, guard: (present: unknown) => boolean): boolean {
-    return value === undefined || guard(value);
-}
-
-function targetsComponent(request: MessageFields): boolean {
-    return isEntityHandle(request.entity) && isString(request.typeName);
-}
-
-function isFieldEdit(value: unknown): boolean {
-    return isRecord(value) && targetsComponent(value) && isString(value.key) && value.value !== undefined;
-}
-
-function isComponentValues(value: unknown): boolean {
-    return isRecord(value) && Object.values(value).every(isRecord);
-}
-
-function isSceneRef(value: unknown): boolean {
-    return isRecord(value) && isWholeNumber(value.id) && (value.path === null || isString(value.path));
-}
-
-function isBoolean(value: unknown): boolean {
-    return typeof value === "boolean";
-}
-
-export function isEditorRequest(value: unknown): value is EditorRequest {
-    if (!isRecord(value)) return false;
-    switch (value.op) {
-        case "describeSchemas":
-        case "listEntities":
-        case "exportSnapshot":
-        case "step":
-        case "describeAssetTypes":
-        case "getTickStats":
-        case "listSettings":
-            return true;
-        case "getEntity":
-        case "destroyEntity":
-        case "getPrefabOverrides":
-        case "applyPrefabInstance":
-            return isEntityHandle(value.entity);
-        case "getField":
-            return targetsComponent(value) && isString(value.key);
-        case "setField":
-            return isFieldEdit(value);
-        case "setFields":
-            return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
-        case "addComponent":
-            return targetsComponent(value) && isAbsentOr(value.values, isRecord);
-        case "removeComponent":
-            return targetsComponent(value);
-        case "createEntity":
-            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues);
-        case "setEnabled":
-            return isEntityHandle(value.entity) && typeof value.enabled === "boolean";
-        case "renameEntity":
-            return isEntityHandle(value.entity) && (value.name === null || isString(value.name));
-        case "setParent":
-            return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber);
-        case "duplicateEntities":
-        case "serializeEntities":
-            return isEntityList(value.entities);
-        case "instantiateEntities":
-            return isString(value.documentText)
-                && isAbsentOr(value.parent, isNullableEntityHandle)
-                && isAbsentOr(value.siblingIndex, isWholeNumber)
-                && isAbsentOr(value.prefabSourcePath, isString)
-                && isAbsentOr(value.scene, isSceneRef);
-        case "revertPrefabInstance":
-            return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList);
-        case "updatePrefabInstances":
-            return isString(value.sourcePath) && isString(value.documentText);
-        case "pickEntities":
-            return isFiniteNumber(value.x) && isFiniteNumber(value.y) && isEditorView(value.view);
-        case "setEditorCamera":
-            return isFiniteTuple(value.position, VEC3_LENGTH)
-                && isFiniteTuple(value.rotation, QUATERNION_LENGTH)
-                && isAbsentOr(value.fieldOfViewDegrees, isFieldOfViewDegrees);
-        case "getViewInfo":
-            return isEditorView(value.view) && isAbsentOr(value.entities, isEntityList);
-        case "saveScene":
-            return isAbsentOr(value.scene, isSceneRef);
-        case "loadScene":
-            return isString(value.sceneText) && isAbsentOr(value.path, isString) && isAbsentOr(value.additive, isBoolean);
-        case "unloadScene":
-            return isWholeNumber(value.sceneId);
-        case "setActiveScene":
-            return isSceneRef(value.scene);
-        case "importSnapshot":
-            return isString(value.documentText)
-                && isEditorMode(value.mode)
-                && isAbsentOr(value.editSnapshotText, isString)
-                && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
-                && isAbsentOr(value.gameplayTicks, isWholeNumber);
-        case "setMode":
-            return isEditorMode(value.mode);
-        case "getResource":
-        case "defaultResourceFields":
-            return isString(value.typeName);
-        case "reloadDataAsset":
-        case "reloadPrefab":
-            return isString(value.path);
-        case "setResourceField":
-            return isString(value.typeName) && isString(value.key) && value.value !== undefined;
-        default:
-            return false;
-    }
-}
-
-export function isEditorEvent(value: unknown): value is EditorEvent {
-    if (!isRecord(value)) return false;
-    switch (value.kind) {
-        case "console":
-            return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString);
-        case "worldStopped":
-            return isString(value.error) && isAbsentOr(value.stack, isString);
-        case "modeChanged":
-            return isEditorMode(value.mode) && isWholeNumber(value.gameplayTicks);
-        case "gameCameraChanged":
-            return isBoolean(value.present);
-        default:
-            return false;
-    }
-}
-
-function isEditorMessage(message: unknown): message is MessageFields {
-    return isRecord(message) && message.type === EDITOR_MESSAGE_TYPE && isRequestId(message.requestId);
-}
-
-export function isEditorRequestMessage(message: unknown): message is EditorRequestMessage {
-    return isEditorMessage(message) && isEditorRequest(message.request);
-}
-
-export function isEditorResponseMessage(message: unknown): message is EditorResponseMessage {
-    if (!isEditorMessage(message)) return false;
-    if (message.ok === true) return "result" in message;
-    return message.ok === false && isString(message.error) && isAbsentOr(message.stack, isString);
-}
-
-export function isEditorEventMessage(message: unknown): message is EditorEventMessage {
-    return isRecord(message) && message.type === EDITOR_MESSAGE_TYPE && !("requestId" in message) && isEditorEvent(message.event);
-}
-
-export function requestIdOfMalformedEditorRequest(message: unknown): number | undefined {
-    if (!isEditorMessage(message) || "ok" in message || isEditorRequest(message.request)) return undefined;
-    return message.requestId as number;
-}

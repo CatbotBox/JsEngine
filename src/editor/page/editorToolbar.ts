@@ -1,24 +1,19 @@
-import type {SceneLoadReport, SceneSaveReport, SkippedComponentType} from "../../engine/scene";
-import type {EditorMode, EditorPlayState, LoadSceneResult} from "../editorProtocol";
 import {commandButton, dropdownButton} from "./commandButtons";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {createElement} from "./dom";
 import type {EditorCommands} from "./editorCommands";
 import {gameViewAspectMenu, snapMenu} from "./editorMenus";
-import {EDITOR_TOOLS} from "./editorTools";
-import type {EditorTool} from "./editorTools";
-import type {EditorWorkspace} from "./editorWorkspace";
-import {GAME_VIEW_OPTIONS} from "./gameViewOptions";
-import {HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "./handleModes";
-import type {HandleModes} from "./handleModes";
-import type {GameViewOption} from "./gameViewOptions";
+import {EDITOR_TOOLS} from "../model/editorTools";
+import type {EditorTool} from "../model/editorTools";
+import type {EditorWorkspace} from "../model/editorWorkspace";
+import {playStateText, worldStoppedReason, worldStoppedText} from "../model/playModeRules";
+import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
+import {HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "../model/handleModes";
+import type {HandleModes} from "../model/handleModes";
+import type {GameViewOption} from "../model/gameViewOptions";
 import {EDITOR_TITLE_HOOK} from "../project/editorUiHooks";
 import type {DropdownId} from "../project/editorUiHooks";
 
-export const SCENE_FILE_NAME = "scene.json";
-export const MAX_LISTED_REPORT_PATHS = 3;
-
-const MODE_LABELS: Readonly<Record<EditorMode, string>> = {edit: "Editing", play: "Playing", paused: "Paused"};
 const HANDLE_POSITION_HINT = "where the handles sit: the primary selection's pivot or the selection's bounds centre";
 const HANDLE_ROTATION_HINT = "which way the move handles point: along the primary selection's rotation (Local) or along the world axes (Global)";
 const SNAP_HINT = "moves land on the grid, rotation on angle steps and scale on scale steps; hold Ctrl while dragging to flip it for that drag";
@@ -46,61 +41,6 @@ const DIRTY_MARK = " *";
 const TITLE_SEPARATOR = " - ";
 const NOT_SAVED_TITLE = "Not saved yet";
 const DROPDOWN_IDS: Readonly<Record<DropdownId, DropdownId>> = {snapSteps: "snapSteps", gameTarget: "gameTarget", gameViewAspect: "gameViewAspect"};
-
-interface CountedPhrase {
-    readonly one: string;
-    readonly many: string;
-}
-
-const ENTITIES: CountedPhrase = {one: "entity", many: "entities"};
-const DANGLING_SAVED: CountedPhrase = {one: "dangling reference saved as null", many: "dangling references saved as null"};
-const UNSAVED_ASSETS: CountedPhrase = {one: "asset without a file saved as null", many: "assets without a file saved as null"};
-const DANGLING_LOADED: CountedPhrase = {one: "dangling reference loaded as null", many: "dangling references loaded as null"};
-const DROPPED_COMPONENTS: CountedPhrase = {one: "dropped component", many: "dropped components"};
-
-function counted(count: number, phrase: CountedPhrase): string {
-    return `${count} ${count === 1 ? phrase.one : phrase.many}`;
-}
-
-function listedPaths(paths: readonly string[]): string {
-    const listed = paths.slice(0, MAX_LISTED_REPORT_PATHS).join(", ");
-    const more = paths.length - MAX_LISTED_REPORT_PATHS;
-    return more > 0 ? `${listed} and ${more} more` : listed;
-}
-
-function skippedText(skipped: readonly SkippedComponentType[]): string[] {
-    if (skipped.length === 0) return [];
-    return [`skipped ${skipped.map(type => `${type.typeName} (${counted(type.entityCount, ENTITIES)})`).join(", ")}`];
-}
-
-function pathsText(paths: readonly string[], phrase: CountedPhrase): string[] {
-    return paths.length === 0 ? [] : [`${counted(paths.length, phrase)}: ${listedPaths(paths)}`];
-}
-
-function withWarnings(summary: string, warnings: readonly string[]): string {
-    return warnings.length === 0 ? summary : `${summary}; ${warnings.join("; ")}`;
-}
-
-export function sceneSaveStatus(report: SceneSaveReport, fileName: string = SCENE_FILE_NAME): string {
-    return withWarnings(`Saved ${fileName}`, [
-        ...skippedText(report.skippedComponentTypes),
-        ...pathsText(report.danglingEntityRefs, DANGLING_SAVED),
-        ...pathsText(report.unsavedAssets, UNSAVED_ASSETS),
-    ]);
-}
-
-export function sceneLoadStatus(result: LoadSceneResult): string {
-    const report: SceneLoadReport = result.report;
-    return withWarnings(`Loaded ${counted(result.entityCount, ENTITIES)}`, [
-        ...skippedText(report.skippedComponentTypes),
-        ...pathsText(report.danglingEntityRefs, DANGLING_LOADED),
-        ...pathsText(report.droppedComponents, DROPPED_COMPONENTS),
-    ]);
-}
-
-export function playStateText(state: EditorPlayState): string {
-    return state.mode === "edit" ? MODE_LABELS.edit : `${MODE_LABELS[state.mode]} (tick ${state.gameplayTicks})`;
-}
 
 export function editorTitleText(projectName: string, documentName: string, dirty: boolean): string {
     const document = `${documentName}${dirty ? DIRTY_MARK : ""}`;
@@ -202,8 +142,8 @@ export class EditorStatusView {
         this.mode.textContent = playStateText({mode, gameplayTicks});
         this.mode.dataset.mode = mode;
         this.stopped.hidden = !stopped;
-        this.stopped.textContent = stopped ? `World stopped: ${worldStoppedError}` : "";
-        this.stopped.title = stopped ? `World stopped: ${worldStoppedError}. Load a scene to reset it.` : "";
+        this.stopped.textContent = stopped ? worldStoppedText(worldStoppedError) : "";
+        this.stopped.title = worldStoppedReason(worldStoppedError) ?? "";
     }
 
     private showTitle(): void {

@@ -14,6 +14,7 @@ export interface ProjectGenerator {
     readonly name: string;
     readonly version: number;
     readonly files: readonly string[];
+    readonly emitsProjectSources?: boolean;
     generate(project: ProjectSources): GeneratorOutput;
 }
 

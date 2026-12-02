@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {Component, ComponentType, FrameLoopSettings, Resource} from "../core";
+import {Component, ComponentType, FrameLoopSettings, Resource, World} from "../core";
 import type {Entity} from "../core";
 import {NULL_ENTITY} from "../core/entity";
 import {consoleOverride} from "../debugging";
@@ -7,6 +7,7 @@ import {originalConsole} from "../debugging/originalConsole";
 import {Vec2} from "../math/types/vec";
 import type {Mesh} from "../rendering/3d/mesh";
 import {MESH_ASSET_TYPE} from "../rendering/3d/meshAssetType";
+import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ENGINE_ASSET_TYPES} from "./assetTypes";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema, resourceSchema, structFields} from "./componentSchemaBuilder";
@@ -14,11 +15,13 @@ import {DATA_ASSET_FILE_SUFFIX} from "./dataAssetDocument";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import type {FieldSchema, FieldTypeDefinition} from "./fieldSchema";
 import type {PrefabAsset} from "./prefabAsset";
+import {serializeWorld} from "./sceneSerialization";
 
 const CURVE_TYPE_NAME = "Curve";
 const PERCENT_TYPE_NAME = "Percent";
 const COUNT_TYPE_NAME = "Count";
 const PERCENT_OPTIONS = {min: 0, max: 1, slider: true};
+const LABEL_TYPE_NAME = "Label";
 
 class Curve {
     public keys: number[] = [];
@@ -68,6 +71,11 @@ class Plain extends Component {
 
 class Leftover extends Resource {
     public level = 1;
+}
+
+class Labelled extends Component {
+    public label = "start";
+    public note = "plain";
 }
 
 function rangeStruct(): FieldSchema {
@@ -289,10 +297,10 @@ describe("ComponentSchemaRegistry field types", () => {
             .toThrow(`field "targets" does not fit kind "list": Scene field Mover.targets[0]: expected a string`);
     });
 
-    test("the engine registers FrameLoopSettings as a Settings component with uncapped rates", () => {
+    test("the engine registers FrameLoopSettings as a Settings resource with uncapped rates", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
-        const schema = registry.byType(ComponentType.of(FrameLoopSettings))!;
+        const schema = registry.resourceByCtor(FrameLoopSettings)!;
         expect(schema.category).toBe("Settings");
         expect(schema.fields).toEqual([
             {key: "simulationTickRate", kind: "number"},
@@ -301,5 +309,19 @@ describe("ComponentSchemaRegistry field types", () => {
             {key: "cpuRenderRateLimit", kind: "number", uncapped: true},
             {key: "maxCatchUpTicks", kind: "integer"},
         ]);
+    });
+
+    test("a string field keeps its typeName through registration, and the saved value stays a plain string", () => {
+        const schema = componentSchema(Labelled, "Labelled").string("label", {typeName: LABEL_TYPE_NAME}).string("note").build();
+        expect(schema.fields).toEqual([
+            {key: "label", kind: "string", nullable: false, typeName: LABEL_TYPE_NAME},
+            {key: "note", kind: "string", nullable: false},
+        ]);
+        const registry = new ComponentSchemaRegistry();
+        registry.register(schema);
+        expect(registry.byName("Labelled")).toBe(schema);
+        const world = new World({platform: new MemoryPlatform()});
+        world.entityManager.createEntity("labelled", [new Labelled()]);
+        expect(serializeWorld(world, registry).document.entities[0].components.Labelled).toEqual({label: "start", note: "plain"});
     });
 });

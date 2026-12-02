@@ -9,8 +9,8 @@ import {DISPLAY_CAPPED_PACING, displayPacing, INTERVAL_CAPPED_PACING, intervalPa
 import {animationFrameHostOf, animationFrameScheduler, displayFrameScheduler} from "./animationFrameScheduler";
 import type {AnimationFrameHost} from "./animationFrameScheduler";
 import type {FrameScheduler} from "../../engine/platform/platform";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
-const MS_PER_SECOND = 1000;
 const SIXTY_HZ_MS = MS_PER_SECOND / 60;
 const HUNDRED_FORTY_FOUR_HZ_MS = MS_PER_SECOND / 144;
 const THIRTY_HZ_MS = MS_PER_SECOND / 30;
@@ -90,7 +90,7 @@ function displayWorldRig(refreshIntervalMs: number): DisplayWorldRig {
     const world = new World({platform});
     world.renderers.add(GPU_RENDERER);
     const settings = new FrameLoopSettings();
-    world.entityManager.createEntity("frameLoop", [settings]);
+    world.resources.insert(settings);
     const refreshAt = (timestampMs: number): void => {
         platform.setNow(timestampMs);
         display.refresh(timestampMs);

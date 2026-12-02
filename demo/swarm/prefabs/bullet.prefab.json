@@ -33,6 +33,10 @@
         "RenderBounds": {},
         "Bullet": {
           "remainingDamage": 3,
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0
+        },
+        "SphereCollider": {
           "radiusUnits": 0.5
         },
         "Lifetime": {
@@ -43,6 +47,14 @@
           "xUnitsPerSecond": 0,
           "yUnitsPerSecond": 0,
           "zUnitsPerSecond": 0
+        },
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": false
+        },
+        "GhostOwner": {
+          "connectionId": 0
         }
       }
     }

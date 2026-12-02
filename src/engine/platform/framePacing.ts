@@ -1,6 +1,6 @@
 import type {CappedPacingKind, FramePacing} from "./platform";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const ASSUMED_DISPLAY_REFRESH_RATE = 60;
 const NO_MINIMUM_INTERVAL_MS = 0;
 

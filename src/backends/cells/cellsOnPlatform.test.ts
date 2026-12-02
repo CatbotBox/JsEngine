@@ -22,10 +22,14 @@ import type {CellFrame} from "./cellFrame";
 import {CellRenderSettings} from "./cellRenderSettings";
 import {CellAspectRatio} from "./cellAspectRatio";
 import {MeshCellPassSettings} from "./3d/meshCellPassSettings";
+import {UiCellPassSystem} from "./uiCellPassSystem";
+import {UiText} from "../../engine/ui/node/uiText";
 
 const DEFAULT_COLUMNS = 80;
 const DEFAULT_ROWS = 24;
 const DISABLED = false;
+const SCENE_UI_ENABLED = false;
+const HUD_TEXT = "SCORE 7";
 
 class RecordingPresenter implements CellPresenter {
     public readonly frames: {frame: CellFrame, repaint: CellRepaint}[] = [];
@@ -198,7 +202,7 @@ describe("CellRenderSystemGroup frames", () => {
         }
     });
 
-    test("the background style comes from the CellRenderSettings singleton", () => {
+    test("the background style comes from the CellRenderSettings resource", () => {
         const presenter = new RecordingPresenter({columns: 4, rows: 3});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
@@ -208,7 +212,7 @@ describe("CellRenderSystemGroup frames", () => {
         settings.backgroundGlyph = "·";
         settings.backgroundGlyphColor = TextColor.BRIGHT_BLACK;
         settings.backgroundColor = TextColor.rgb(10, 20, 30);
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         const group = world.getOrCreateSystem(CellRenderSystemGroup);
         try {
             root.update();
@@ -391,6 +395,30 @@ describe("CellRenderSystemGroup render targets", () => {
             world.resources.remove(CellRenderTargets);
             group.update();
             expect(world.resources.tryGet(RenderCameraOverride)).toBe(displaced);
+        } finally {
+            group.enabled = false;
+        }
+    });
+
+    test("a target with UI switched off draws no UI while the other targets draw the one laid-out UI", () => {
+        const host = new RecordingPresenter({columns: 40, rows: 10});
+        const scene = new RecordingPresenter({columns: 30, rows: 6});
+        const world = worldPresentingOn(host);
+        const em = world.entityManager;
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const group = world.getOrCreateSystem(CellRenderSystemGroup);
+        world.getOrCreateSystem(UiCellPassSystem);
+        em.createEntity("game camera", [new Camera()]);
+        const sceneCamera = em.createEntity("scene camera", [new Camera(), new LocalToWorld()]);
+        em.setEnabledState(sceneCamera, DISABLED);
+        em.createEntity("hud", [Object.assign(new UiText(), {text: HUD_TEXT})]);
+        try {
+            world.resources.insert(new CellRenderTargets([{camera: sceneCamera, presenter: scene, uiEnabled: SCENE_UI_ENABLED}, {camera: undefined, presenter: host}]));
+            root.update();
+            expect([frameText(scene.frames[0].frame, 0), frameText(host.frames[0].frame, 0)]).toEqual(["", HUD_TEXT]);
+            world.resources.insert(new CellRenderTargets([{camera: sceneCamera, presenter: scene}, {camera: undefined, presenter: host}]));
+            root.update();
+            expect(frameText(scene.frames[1].frame, 0)).toBe(HUD_TEXT);
         } finally {
             group.enabled = false;
         }

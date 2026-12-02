@@ -6,7 +6,10 @@ import type {PixelPresenter} from "../../backends/pixels/pixelPresenter";
 import {pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {UiHost} from "../../engine/ui/node/uiHost";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, SurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {isPageToWorldMessage} from "./worldWorkerProtocol";
 import {browserWorkersIfIsolated} from "./browserWorkers";
@@ -28,6 +31,12 @@ const MAX_FRAMES_IN_FLIGHT = 2;
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
+const PAGE_SENDS_CLIPBOARD_EVENTS = true;
+const NO_QUERY = "";
+
+function copiedScreenRect(rect: UiScreenRect): UiScreenRect {
+    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+}
 
 function surfaceMismatch(surface: SurfaceSize, wanted: RenderBackendKind): Error {
     return new Error(`The page shows a ${surface.kind} surface, so this world cannot present ${wanted}: `
@@ -41,6 +50,7 @@ function missingCanvas(): Error {
 
 export class PageConnection {
     public readonly platform: Platform;
+    public readonly query: string;
 
     private surface: SurfaceSize;
     private readonly canvas: OffscreenCanvas | undefined;
@@ -59,6 +69,7 @@ export class PageConnection {
     private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource) {
         this.surface = init.surface;
         this.canvas = init.canvas;
+        this.query = init.query ?? NO_QUERY;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
         const canvasDrivesDisplayFrames = init.canvas !== undefined;
@@ -139,6 +150,19 @@ export class PageConnection {
         this.scope.postMessage({type: "screenUnit", pixelsPerScreenUnitX, pixelsPerScreenUnitY});
     }
 
+    public uiHost(): UiHost {
+        return new UiHost({
+            clipboard: {
+                nativeEvents: PAGE_SENDS_CLIPBOARD_EVENTS,
+                setCopyText: text => this.scope.postMessage({type: "clipboardText", text}),
+            },
+            textInput: {
+                setActive: state => this.scope.postMessage({type: "textInputState", caretRect: state === null ? null : copiedScreenRect(state.caretRect)}),
+            },
+            pointerShape: shape => this.scope.postMessage({type: "pointerShape", shape}),
+        });
+    }
+
     public connectInput(sink: InputEventSink): () => void {
         this.inputSink = sink;
         return () => {
@@ -152,6 +176,12 @@ export class PageConnection {
         return () => {
             this.dataAssetReloadListeners.delete(entry);
         };
+    }
+
+    public postHostCommands(batch: HostCommandBatch): void {
+        const records = batch.records.slice();
+        const payloads = [...batch.payloads];
+        this.scope.postMessage({type: "hostCommands", channels: [...batch.channels], records, payloads}, [records.buffer, ...payloads]);
     }
 
     public showStatus(text: string): void {

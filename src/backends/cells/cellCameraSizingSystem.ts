@@ -7,6 +7,9 @@ import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, render
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenterSize} from "./cellPresenter";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../../engine/core/system";
 
 const NO_RESERVED_ROWS = 0;
 const SCREEN_SIZE_SPEC = {screenSize: ScreenSize};
@@ -35,6 +38,14 @@ export class CellCameraSizingSystem extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

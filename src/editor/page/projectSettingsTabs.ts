@@ -1,3 +1,4 @@
+import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {Key} from "../../engine/input/key";
 import {
     PIXEL_SCALE_LIMITS,
@@ -7,35 +8,66 @@ import {
     targetDrawsPixels,
 } from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {createButton, createElement} from "./dom";
+import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
+import {
+    INPUT_MAP_ACTION_HOOK,
+    INPUT_MAP_ADD_HOOK,
+    INPUT_MAP_BINDING_HOOK,
+    INPUT_MAP_CREATE_HOOK,
+    INPUT_MAP_PATH_HOOK,
+    NETWORK_SETTING_HOOK,
+} from "../project/editorUiHooks";
+import type {InputMapAddKind} from "../project/editorUiHooks";
+import {createButton, createElement, isFocusWithin} from "./dom";
 import {
     bindingOfCapturedKey,
+    bindingOfPadAxis,
+    bindingOfPadButton,
     bindingText,
     INPUT_BUTTON_NAMES,
     INPUT_KEY_NAMES,
+    INPUT_PAD_BUTTON_NAMES,
+    INPUT_PAD_STICK_CHOICES,
     isModifierKey,
+    PAD_AXIS_THRESHOLD_LIMITS,
+    padStickBinding,
+    padStickText,
     withActionMoved,
     withActionRenamed,
     withBinding,
+    withBindingThreshold,
     withNewAction,
     withoutAction,
     withoutBinding,
-} from "./inputMapDraft";
-import type {InputBinding, InputMapDraft} from "./inputMapDraft";
-import {projectFileKind} from "./projectFiles";
-import {DEFAULT_TARGET_SETTING} from "./projectManifestEdits";
-import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "./projectManifestEdits";
+} from "../model/inputMapDraft";
+import type {InputBinding, InputMapDraft} from "../model/inputMapDraft";
+import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "../model/networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayField} from "../model/networkPlayDraft";
+import {projectFileKind} from "../model/projectFiles";
+import {DEFAULT_TARGET_SETTING} from "../model/projectManifestEdits";
+import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "../model/projectManifestEdits";
 import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
 import type {ProjectSettingsModel} from "./projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";
 
-export type ProjectSettingsTabName = "manifest" | "inputMap" | "render";
+export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
+
+export type UncapturedInputReason = "noEngineName" | "padWithoutStandardLayout";
+
+export interface GamepadInputInstallOptions {
+    readonly sink: InputEventSink;
+    readonly windowOf: () => Window;
+    readonly focused: boolean;
+}
+
+export type GamepadInputInstaller = (target: HTMLElement, options: GamepadInputInstallOptions) => () => void;
 
 export interface ProjectSettingsTabContext {
     readonly document: Document;
     readonly model: ProjectSettingsModel;
     readonly typeNames: () => readonly string[];
     readonly keyOfEvent?: (event: KeyboardEvent) => Key | undefined;
+    readonly installGamepadInput?: GamepadInputInstaller;
     rebuild(): void;
 }
 
@@ -45,8 +77,8 @@ export interface ProjectSettingsTab {
     showState(): void;
 }
 
-export const PROJECT_SETTINGS_TAB_LABELS: Readonly<Record<ProjectSettingsTabName, string>> = {manifest: "Manifest", inputMap: "Input Map", render: "Render"};
-export const PROJECT_SETTINGS_TABS: readonly ProjectSettingsTabName[] = ["manifest", "inputMap", "render"];
+export const PROJECT_SETTINGS_TAB_LABELS: Readonly<Record<ProjectSettingsTabName, string>> = {manifest: "Manifest", inputMap: "Input Map", render: "Render", network: "Network"};
+export const PROJECT_SETTINGS_TABS: readonly ProjectSettingsTabName[] = ["manifest", "inputMap", "render", "network"];
 
 const TARGET_LABELS: Readonly<Record<ProjectTarget, string>> = {web: "Web", window: "Window", terminal: "Terminal"};
 const TARGET_BACKEND_HINTS: Readonly<Record<ProjectTarget, string>> = {
@@ -56,7 +88,7 @@ const TARGET_BACKEND_HINTS: Readonly<Record<ProjectTarget, string>> = {
 };
 const PIXEL_SCALE_HINT = `Device pixels per framebuffer pixel (${PIXEL_SCALE_LIMITS.min} to ${PIXEL_SCALE_LIMITS.max}); empty follows the screen's pixel ratio. ?scale= still overrides it.`;
 const PIXEL_SCALE_PLACEHOLDER = "screen's pixel ratio";
-const PASS_SETTINGS_NOTE = "Per-backend render settings (PixelRenderSettings, MeshPixelPassSettings, CellRenderSettings, ...) are components on the start scene's settings entity; select it in the Hierarchy to edit them.";
+const PASS_SETTINGS_NOTE = "Per-backend render settings (PixelRenderSettings, MeshPixelPassSettings, CellRenderSettings, ...) are resources in the scene's resources block; edit them in the Settings view.";
 const UNDECLARED_TARGET_TEXT = "Not a target of this project; tick it under Targets on the Manifest tab.";
 const LOADING_TEXT = "Loading…";
 const NO_START_SCENE_LABEL = "(none: the game starts empty)";
@@ -69,16 +101,28 @@ const TARGETS_HINT = "Leaving every target ticked with no render settings keeps 
 const TYPE_NAME_PLACEHOLDER = "Type name";
 const SYSTEM_NAME_PLACEHOLDER = "System class name";
 const SCHEMAS_HINT = "Component and resource types the generated schema list leaves out.";
-const SYSTEMS_HINT = "System classes the generated system lists leave out.";
+const SYSTEMS_INCLUDE_HINT = "Engine system classes no component brings, such as MotionSystem, that the generated system list adds.";
+const SYSTEMS_EXCLUDE_HINT = "System classes the generated system lists leave out.";
 const KEEP_HINT = "Types only named at runtime (a prefab from a computed path, a lookup by name), kept when stripping a build.";
 const INPUT_MAP_UNBOUND_TEXT = "This project binds no InputMap resource, so its code cannot resolve input actions.";
 const MANIFEST_DIRTY_REASON = "Save or revert the manifest first";
-const NO_ACTIONS_TEXT = "No actions yet. Add one, then give it keys, chords or mouse buttons.";
+const NO_ACTIONS_TEXT = "No actions yet. Add one, then give it keys, chords, mouse buttons or pad buttons and sticks.";
 const LISTEN_TEXT = "Listen…";
-const LISTENING_TEXT = "Press a key… (click to cancel)";
-const UNNAMED_KEY_TEXT = "That key has no engine name; pick it from the list instead";
+const LISTEN_TITLE = "Press the key, chord or pad button, or push the pad stick, to bind";
+const LISTENING_TEXT = "Press a key or pad button… (click to cancel)";
+const UNNAMED_KEY_TEXT = "That key or pad button has no engine name; pick it from the list instead";
+const PAD_WITHOUT_STANDARD_LAYOUT_TEXT = "That pad has no standard layout, so its buttons and sticks have no engine names here; pick the binding from the list instead";
+const UNCAPTURED_INPUT_TEXT: Readonly<Record<UncapturedInputReason, string>> = {
+    noEngineName: UNNAMED_KEY_TEXT,
+    padWithoutStandardLayout: PAD_WITHOUT_STANDARD_LAYOUT_TEXT,
+};
 const ADD_KEY_TEXT = "Add key…";
 const ADD_BUTTON_TEXT = "Add mouse button…";
+const ADD_PAD_BUTTON_TEXT = "Add pad button…";
+const ADD_PAD_STICK_TEXT = "Add pad stick…";
+const THRESHOLD_STEP = 0.05;
+const THRESHOLD_TITLE = `How far the stick must be pushed to hold the action (${PAD_AXIS_THRESHOLD_LIMITS.min} to ${PAD_AXIS_THRESHOLD_LIMITS.max})`;
+const THRESHOLD_CLASS = "input-map-threshold";
 const NO_CHOICE = "";
 const GENERATED_FOLDER_PREFIX = "generated/";
 const MOVE_UP = -1;
@@ -87,6 +131,19 @@ const WITH_MODIFIERS = true;
 const CAPTURE: AddEventListenerOptions = {capture: true};
 const ACTION_NAME_CLASS = "input-map-name";
 const UNSUPPORTED_SUFFIX = " (not supported)";
+const NETWORK_UNAVAILABLE_TEXT = "This editor has nowhere to keep network play settings for the project.";
+const CLIENT_COUNT_HINT = `Client sessions Play starts beside the server (${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}), each in its own Game panel; ${NO_PLAY_CLIENTS} plays single-player. During a multiplayer Play the edited world is the server and the Game view shows it.`;
+const CONDITIONS_NOTE = "Each client's link to the server, both ways: a message arrives after the one-way latency plus up to the jitter; a lost one (loss is its chance) arrives the retransmit delay later and holds back everything sent after it. Saved conditions apply to running clients at once.";
+const NETWORK_FIELD_LABELS: Readonly<Record<NetworkPlayField, string>> = {
+    clientCount: "Clients",
+    oneWayLatencyMs: "One-way latency (ms)",
+    jitterMs: "Jitter (ms)",
+    lossFraction: "Loss (0 to 1)",
+    retransmitDelayMs: "Retransmit delay (ms)",
+};
+const CLIENT_COUNT_FIELD: NetworkPlayField = "clientCount";
+const WHOLE_NUMBER_INPUT_MODE = "numeric";
+const FRACTION_INPUT_MODE = "decimal";
 
 function section(document: Document, title: string): HTMLElement {
     const element = createElement(document, "section", "settings-section");
@@ -212,7 +269,8 @@ export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSet
     };
     lists.append(
         listRow("Schemas: exclude", "schemasExclude", draft().schemasExclude, TYPE_NAME_PLACEHOLDER, SCHEMAS_HINT, next => current => ({...current, schemasExclude: next}), typeNames),
-        listRow("Systems: exclude", "systemsExclude", draft().systemsExclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_HINT, next => current => ({...current, systemsExclude: next})),
+        listRow("Systems: include", "systemsInclude", draft().systemsInclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_INCLUDE_HINT, next => current => ({...current, systemsInclude: next})),
+        listRow("Systems: exclude", "systemsExclude", draft().systemsExclude, SYSTEM_NAME_PLACEHOLDER, SYSTEMS_EXCLUDE_HINT, next => current => ({...current, systemsExclude: next})),
         listRow("Keep", "keep", draft().keep, TYPE_NAME_PLACEHOLDER, KEEP_HINT, next => current => ({...current, keep: next}), typeNames),
     );
     element.append(typeNames, codeFiles, general, project, lists);
@@ -266,6 +324,83 @@ export function buildRenderTab(context: ProjectSettingsTabContext): ProjectSetti
     return {element, showState: () => slots.show(model.manifestCheck()?.problems ?? new Map())};
 }
 
+export function buildNetworkTab(context: ProjectSettingsTabContext): ProjectSettingsTab {
+    const {document, model} = context;
+    if (model.manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    const network = model.network;
+    if (network.kind === "unavailable") return loadingTab(document, NETWORK_UNAVAILABLE_TEXT);
+    const draft = (): NetworkPlayDraft => model.network.kind === "loaded" ? model.network.draft : network.draft;
+    const element = createElement(document, "div", "project-settings-tab");
+    const play = section(document, "Multiplayer Play");
+    const conditions = section(document, "Simulated network");
+    const problemSlots = new Map<NetworkPlayField, HTMLElement>();
+    for (const field of NETWORK_PLAY_FIELDS) {
+        const clientCount = field === CLIENT_COUNT_FIELD;
+        const input = textInput(document, draft()[field], value => model.setNetworkDraft(withNetworkPlayField(draft(), field, value)));
+        input.inputMode = clientCount ? WHOLE_NUMBER_INPUT_MODE : FRACTION_INPUT_MODE;
+        input.setAttribute(NETWORK_SETTING_HOOK, field);
+        const row = formRow(document, NETWORK_FIELD_LABELS[field], input, clientCount ? CLIENT_COUNT_HINT : undefined);
+        problemSlots.set(field, row.problem);
+        (clientCount ? play : conditions).append(row.row);
+    }
+    conditions.append(createElement(document, "p", "settings-form-hint", CONDITIONS_NOTE));
+    element.append(play, conditions);
+    return {
+        element,
+        showState: () => {
+            const problems = model.networkProblems();
+            for (const [field, slot] of problemSlots) {
+                const problem = problems.get(field);
+                showProblems(slot, problem === undefined ? undefined : [problem]);
+            }
+        },
+    };
+}
+
+export function padCaptureSink(captured: (binding: InputBinding) => void, uncaptured: (reason: UncapturedInputReason) => void): InputEventSink {
+    const unarmedPads = new Set<number>();
+    const padsWithoutStandardLayout = new Set<number>();
+    let done = false;
+    const finish = (binding: InputBinding): void => {
+        done = true;
+        captured(binding);
+    };
+    return {
+        enqueue: (event: InputEvent): void => {
+            if (done) return;
+            if (event.type === "gamepadDisconnected") {
+                padsWithoutStandardLayout.delete(event.pad);
+                return;
+            }
+            if (event.type === "gamepadConnected") {
+                if (event.standardMapping) padsWithoutStandardLayout.delete(event.pad);
+                else padsWithoutStandardLayout.add(event.pad);
+                unarmedPads.add(event.pad);
+                queueMicrotask(() => unarmedPads.delete(event.pad));
+                return;
+            }
+            if (event.type !== "gamepadButton" && event.type !== "gamepadAxis") return;
+            if (unarmedPads.has(event.pad)) return;
+            const withoutStandardLayout = padsWithoutStandardLayout.has(event.pad);
+            if (event.type === "gamepadButton") {
+                if (!event.pressed) return;
+                if (withoutStandardLayout) {
+                    uncaptured("padWithoutStandardLayout");
+                    return;
+                }
+                const binding = bindingOfPadButton(event.button);
+                if (binding === undefined) uncaptured("noEngineName");
+                else finish(binding);
+                return;
+            }
+            const binding = bindingOfPadAxis(event.axis, event.value);
+            if (binding === undefined) return;
+            if (withoutStandardLayout) uncaptured("padWithoutStandardLayout");
+            else finish(binding);
+        },
+    };
+}
+
 export class BindingListener {
     private stop: (() => void) | undefined;
     private actionIndex: number | undefined;
@@ -274,25 +409,28 @@ export class BindingListener {
         return this.stop !== undefined && this.actionIndex === index;
     }
 
-    public start(index: number, target: HTMLElement, keyOfEvent: (event: KeyboardEvent) => Key | undefined, captured: (binding: InputBinding) => void, unnamed: () => void): void {
+    public start(index: number, target: HTMLElement, keyOfEvent: (event: KeyboardEvent) => Key | undefined, captured: (binding: InputBinding) => void, uncaptured: (reason: UncapturedInputReason) => void, installGamepadInput?: GamepadInputInstaller): void {
         this.cancel();
         this.actionIndex = index;
         let heldModifier: Key | undefined;
+        const capture = (binding: InputBinding): void => {
+            this.cancel();
+            captured(binding);
+        };
         const finish = (key: Key, event: KeyboardEvent, withModifiers: boolean): void => {
             const binding = bindingOfCapturedKey({key, ctrl: withModifiers && event.ctrlKey, alt: withModifiers && event.altKey, shift: withModifiers && event.shiftKey, meta: withModifiers && event.metaKey});
             if (binding === undefined) {
-                unnamed();
+                uncaptured("noEngineName");
                 return;
             }
-            this.cancel();
-            captured(binding);
+            capture(binding);
         };
         const onKeyDown = (event: KeyboardEvent): void => {
             event.preventDefault();
             event.stopPropagation();
             const key = keyOfEvent(event);
             if (key === undefined) {
-                unnamed();
+                uncaptured("noEngineName");
                 return;
             }
             if (isModifierKey(key)) {
@@ -309,9 +447,15 @@ export class BindingListener {
         };
         target.addEventListener("keydown", onKeyDown, CAPTURE);
         target.addEventListener("keyup", onKeyUp, CAPTURE);
+        const uninstallGamepadInput = installGamepadInput?.(target, {
+            sink: padCaptureSink(capture, uncaptured),
+            windowOf: () => target.ownerDocument.defaultView ?? window,
+            focused: isFocusWithin(target),
+        });
         this.stop = () => {
             target.removeEventListener("keydown", onKeyDown, CAPTURE);
             target.removeEventListener("keyup", onKeyUp, CAPTURE);
+            uninstallGamepadInput?.();
         };
     }
 
@@ -337,6 +481,7 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
         const path = inputMap.kind === "missing" ? inputMap.path : DEFAULT_INPUT_MAP_PATH;
         const text = inputMap.kind === "missing" ? `The manifest binds the input map to ${path}, which does not exist.` : INPUT_MAP_UNBOUND_TEXT;
         const create = createButton(document, {className: "primary", text: `Create ${path}`, title: `Write an empty input map to ${path}${inputMap.kind === "unbound" ? " and bind it under \"resources\"" : ""}`, onClick: () => void model.createInputMap()});
+        create.setAttribute(INPUT_MAP_CREATE_HOOK, path);
         create.disabled = model.manifestDirty;
         if (model.manifestDirty) create.title = MANIFEST_DIRTY_REASON;
         return inputMapMessage(document, text, create);
@@ -357,8 +502,10 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
         names[Math.min(focusIndex, names.length - 1)]?.focus();
     };
     const header = createElement(document, "div", "input-map-header");
+    const path = createElement(document, "span", "input-map-path", inputMap.path);
+    path.setAttribute(INPUT_MAP_PATH_HOOK, inputMap.path);
     header.append(
-        createElement(document, "span", "input-map-path", inputMap.path),
+        path,
         createButton(document, {className: "", text: "Add Action", title: "Add an action to the input map", onClick: () => {
             structural(current => withNewAction(current), draft().actions.length);
         }}),
@@ -369,40 +516,64 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
     if (actions.length === 0) element.append(createElement(document, "p", "settings-form-hint", NO_ACTIONS_TEXT));
     actions.forEach((action, index) => {
         const row = createElement(document, "div", "input-map-action");
+        row.setAttribute(INPUT_MAP_ACTION_HOOK, String(index));
         const nameInput = textInput(document, action.name, value => model.setInputMapDraft(withActionRenamed(draft(), index, value)));
         nameInput.classList.add(ACTION_NAME_CLASS);
         nameInput.setAttribute("aria-label", `Action ${index + 1} name`);
         const bindings = createElement(document, "div", "input-map-bindings");
         action.bindings.forEach((binding, bindingIndex) => {
+            const label = binding.kind === "gamepadAxis" ? padStickText(binding) : bindingText(binding);
             const chip = createElement(document, "span", "input-map-binding");
-            chip.append(
-                createElement(document, "span", "", bindingText(binding)),
-                createButton(document, {className: "string-list-remove", text: "×", title: `Remove ${bindingText(binding)} from ${action.name}`, onClick: () => structural(current => withoutBinding(current, index, bindingIndex), index)}),
-            );
+            chip.setAttribute(INPUT_MAP_BINDING_HOOK, label);
+            chip.append(createElement(document, "span", "", label));
+            if (binding.kind === "gamepadAxis") {
+                const threshold = createElement(document, "input", `field-input ${THRESHOLD_CLASS}`);
+                threshold.type = "number";
+                threshold.min = String(PAD_AXIS_THRESHOLD_LIMITS.min);
+                threshold.max = String(PAD_AXIS_THRESHOLD_LIMITS.max);
+                threshold.step = String(THRESHOLD_STEP);
+                threshold.value = String(binding.threshold);
+                threshold.title = THRESHOLD_TITLE;
+                threshold.setAttribute("aria-label", `${label} threshold`);
+                threshold.addEventListener("input", () => model.setInputMapDraft(withBindingThreshold(draft(), index, bindingIndex, threshold.valueAsNumber)));
+                chip.append(threshold);
+            }
+            chip.append(createButton(document, {className: "string-list-remove", text: "×", title: `Remove ${label} from ${action.name}`, onClick: () => structural(current => withoutBinding(current, index, bindingIndex), index)}));
             bindings.append(chip);
         });
         const controls = createElement(document, "div", "input-map-controls");
         const keyOfEvent = context.keyOfEvent;
         if (keyOfEvent !== undefined) {
-            const listen = createButton(document, {className: "", text: LISTEN_TEXT, title: "Press the key or chord to bind", onClick: () => {
+            const listen = createButton(document, {className: "", text: LISTEN_TEXT, title: LISTEN_TITLE, onClick: () => {
                 if (keyListener.listeningTo(index)) {
                     keyListener.cancel();
                     listen.textContent = LISTEN_TEXT;
                     return;
                 }
                 listen.textContent = LISTENING_TEXT;
-                keyListener.start(index, element, keyOfEvent, binding => structural(current => withBinding(current, index, binding), index), () => {
-                    listen.textContent = UNNAMED_KEY_TEXT;
-                });
+                keyListener.start(index, element, keyOfEvent, binding => structural(current => withBinding(current, index, binding), index), reason => {
+                    listen.textContent = UNCAPTURED_INPUT_TEXT[reason];
+                }, context.installGamepadInput);
             }});
             controls.append(listen);
         }
+        const addSelect = (kind: InputMapAddKind, prompt: string, choices: readonly {readonly value: string, readonly label: string}[], bindingOf: (value: string) => InputBinding | undefined): HTMLSelectElement => {
+            const select = selectOf(document, [{value: NO_CHOICE, label: prompt}, ...choices], NO_CHOICE, value => {
+                const binding = value === NO_CHOICE ? undefined : bindingOf(value);
+                if (binding !== undefined) structural(current => withBinding(current, index, binding), index);
+            });
+            select.setAttribute(INPUT_MAP_ADD_HOOK, kind);
+            return select;
+        };
+        const namedChoices = (names: readonly string[]) => names.map(name => ({value: name, label: name}));
+        const stickChoices = INPUT_PAD_STICK_CHOICES.map(stick => ({value: padStickText(stick), label: padStickText(stick)}));
         controls.append(
-            selectOf(document, [{value: NO_CHOICE, label: ADD_KEY_TEXT}, ...INPUT_KEY_NAMES.map(key => ({value: key, label: key}))], NO_CHOICE, key => {
-                if (key !== NO_CHOICE) structural(current => withBinding(current, index, {kind: "key", key}), index);
-            }),
-            selectOf(document, [{value: NO_CHOICE, label: ADD_BUTTON_TEXT}, ...INPUT_BUTTON_NAMES.map(button => ({value: button, label: button}))], NO_CHOICE, button => {
-                if (button !== NO_CHOICE) structural(current => withBinding(current, index, {kind: "button", button}), index);
+            addSelect("key", ADD_KEY_TEXT, namedChoices(INPUT_KEY_NAMES), key => ({kind: "key", key})),
+            addSelect("mouseButton", ADD_BUTTON_TEXT, namedChoices(INPUT_BUTTON_NAMES), button => ({kind: "button", button})),
+            addSelect("padButton", ADD_PAD_BUTTON_TEXT, namedChoices(INPUT_PAD_BUTTON_NAMES), button => ({kind: "gamepadButton", button})),
+            addSelect("padStick", ADD_PAD_STICK_TEXT, stickChoices, text => {
+                const stick = INPUT_PAD_STICK_CHOICES.find(choice => padStickText(choice) === text);
+                return stick === undefined ? undefined : padStickBinding(stick);
             }),
             createButton(document, {className: "", text: "↑", title: "Move up", onClick: () => structural(current => withActionMoved(current, index, MOVE_UP), Math.max(index + MOVE_UP, 0))}),
             createButton(document, {className: "", text: "↓", title: "Move down", onClick: () => structural(current => withActionMoved(current, index, MOVE_DOWN), index + MOVE_DOWN)}),

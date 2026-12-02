@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform, MemoryTerminal} from "../../../engine/testing/memoryPlatform";
-import {ScreenBuffer} from "../../../backends/cells/cellGrid";
+import {ScreenBuffer} from "../../../backends/cells/screenBuffer";
 import type {CellBackgroundStyle, CellFrame} from "../../../backends/cells/cellFrame";
 import {CellPresenterResource} from "../../../backends/cells/cellPresenterResource";
 import {CellRenderSystemGroup} from "../../../backends/cells/cellRenderSystemGroup";

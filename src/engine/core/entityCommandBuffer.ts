@@ -14,6 +14,7 @@ import {allocEntityHandle, freeEntityHandle, requireOwner, setOwner} from "./own
 
 const INITIAL_MOVE_COLUMN_CAPACITY = 16;
 const ENABLED_BY_DEFAULT = true;
+const NOT_ATTACHING_COMPANIONS = 0;
 
 type Pending = {
     set: Map<AnyCT, Component>;
@@ -21,6 +22,10 @@ type Pending = {
     remove: Set<AnyCT>;
     enabled?: boolean;
 };
+
+function hasPendingWriteOf(pending: Pending, token: AnyCT): boolean {
+    return pending.add.has(token) || pending.set.has(token);
+}
 
 export class EntityCommandBuffer implements EntityWriteOptions {
     private createOps: Set<Entity> = new Set();
@@ -34,6 +39,7 @@ export class EntityCommandBuffer implements EntityWriteOptions {
     private moveTypes: AnyCT[] = [];
     private moveColumnMap: Int32Array = new Int32Array(INITIAL_MOVE_COLUMN_CAPACITY);
     private moveSupplied: (Component | undefined)[] = [];
+    private companionAttachDepth = NOT_ATTACHING_COMPANIONS;
 
     public get isEmpty(): boolean {
         return !
@@ -61,26 +67,46 @@ export class EntityCommandBuffer implements EntityWriteOptions {
     }
 
     public addComponent<T extends Component>(entity: Entity, component: T): Readonly<T> {
-        this.recordAdd(this.pendingFor(entity), this.tokenOf(component), component);
-        component.setup(entity, this);
+        const token = this.tokenOf(component);
+        const pending = this.pendingFor(entity);
+        if (this.isPendingCompanion(pending, token)) return component;
+        this.recordAdd(pending, token, component);
+        this.attachCompanionsOf(token, entity, component);
         return component
     }
 
     public addTrackedComponent<T extends Component>(entity: Entity, component: T): T {
-        this.recordAdd(this.pendingFor(entity), this.tokenOf(component), component);
-        component.setup(entity, this);
+        const token = this.tokenOf(component);
+        this.recordAdd(this.pendingFor(entity), token, component);
+        this.attachCompanionsOf(token, entity, component);
         return persistentTrackComponent(entity, component);
     }
 
     public addComponents(entity: Entity, components: readonly Component[]): void {
         if (components.length === 0) return;
         const pending = this.pendingFor(entity);
-        const tokens = components.map(c => this.tokenOf(c));
-        this.recordFirstInstances(pending, tokens, components);
+        const added = this.companionAttachDepth === NOT_ATTACHING_COMPANIONS
+            ? components
+            : components.filter(component => !hasPendingWriteOf(pending, this.tokenOf(component)));
+        const tokens = added.map(c => this.tokenOf(c));
+        this.recordFirstInstances(pending, tokens, added);
         for (let i = 0; i < tokens.length; i++) {
-            if (tokens.indexOf(tokens[i]) === i) components[i].setup(entity, this);
+            if (tokens.indexOf(tokens[i]) === i) this.attachCompanionsOf(tokens[i], entity, added[i]);
         }
-        this.recordFirstInstances(pending, tokens, components);
+        this.recordFirstInstances(pending, tokens, added);
+    }
+
+    private isPendingCompanion(pending: Pending, token: AnyCT): boolean {
+        return this.companionAttachDepth !== NOT_ATTACHING_COMPANIONS && hasPendingWriteOf(pending, token);
+    }
+
+    private attachCompanionsOf(token: AnyCT, entity: Entity, component: Component): void {
+        this.companionAttachDepth++;
+        try {
+            token.attachCompanions(entity, component, this);
+        } finally {
+            this.companionAttachDepth--;
+        }
     }
 
     private recordFirstInstances(pending: Pending, tokens: readonly AnyCT[], components: readonly Component[]): void {
@@ -91,10 +117,10 @@ export class EntityCommandBuffer implements EntityWriteOptions {
 
     public setComponent<T extends Component>(entity: Entity, component: Component): void {
         const pending = this.pendingFor(entity);
-        const token = ComponentType.of<T>(component.constructor as ComponentCtor<T>);
+        const token = this.tokenOf(component);
         pending.remove.delete(token);
         pending.set.set(token, component);
-        component.setup(entity, this);
+        this.attachCompanionsOf(token, entity, component);
     }
 
     public setEnabledState(entity: Entity, enabled: boolean): void {
@@ -112,6 +138,12 @@ export class EntityCommandBuffer implements EntityWriteOptions {
         pending.set.delete(token);
         pending.add.delete(token);
         pending.remove.add(token);
+    }
+
+    public hasPendingWrite(entity: Entity, key: TokenOrCtor): boolean {
+        const pending = this.perEntity.get(entity);
+        if (pending === undefined) return false;
+        return hasPendingWriteOf(pending, this.toToken(key));
     }
 
     public playback(em: EntityManager): void {

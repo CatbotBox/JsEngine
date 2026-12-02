@@ -1,0 +1,144 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 2,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "AudioListener": {
+          "ignoreZ": true
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "controls",
+      "enabled": true,
+      "components": {
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "controlsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "Space: beep. O: one-shot beep at the emitter. M: hum on/off. Left/Right: move the emitter. Up/Down: music volume. Esc: quit.",
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "musicVolume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": ""
+        },
+        "MusicVolumeReadout": {
+          "busName": "music",
+          "volumeStep": 0.1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "emitter",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " # ",
+              "###",
+              " # "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffcc33"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AudioSource": {
+          "clip": {
+            "path": "sounds/hum.wav"
+          },
+          "loop": true,
+          "playOnEnable": false,
+          "bus": "music",
+          "spatial": true,
+          "minDistanceUnits": 4,
+          "maxDistanceUnits": 60
+        },
+        "HumEmitter": {
+          "moveStepUnits": 4
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "beep",
+      "enabled": true,
+      "components": {
+        "AudioSource": {
+          "clip": {
+            "path": "sounds/beep.wav"
+          },
+          "playOnEnable": false,
+          "bus": "sfx"
+        },
+        "BeepEmitter": {}
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

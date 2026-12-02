@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {TextColor} from "../../../engine/rendering/textColor";
-import {TRANSPARENT_GLYPH} from "../../../engine/rendering/textSprite";
-import type {TextCellRow} from "../../../engine/rendering/textSprite";
+import {TRANSPARENT_GLYPH} from "../../../engine/rendering/textCellRow";
+import type {TextCellRow} from "../../../engine/rendering/textCellRow";
 import {Ansi} from "./ansiEncoding";
 import {ansiTextRows, ansiTextSprite} from "./ansiTextRows";
 

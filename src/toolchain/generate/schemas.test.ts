@@ -72,6 +72,7 @@ import type {Mesh} from "@jsengine/engine/rendering/3d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {ShaderSource} from "@jsengine/engine/rendering";
+import type {SpriteAnimation} from "@jsengine/engine/animation";
 import type {Int, PrefabAsset, Quat, Rgb, TextLines} from "@jsengine/engine/scene";
 
 export type Health = Int;
@@ -118,6 +119,7 @@ export class Mapping extends Component {
     public sprite?: SpriteImage;
     public prefab: PrefabAsset | undefined = undefined;
     public shader: ShaderSource | undefined = undefined;
+    public animation: SpriteAnimation | undefined = undefined;
     public settings: GameSettings | undefined = undefined;
     public health: Health = 1;
     public speed: Speed = 1;
@@ -425,6 +427,7 @@ describe("generateProjectSchemas type mapping", () => {
         ["sprite", `{key: "sprite", kind: "asset", assetType: "spriteImage"},`],
         ["prefab", `{key: "prefab", kind: "asset", assetType: "prefab"},`],
         ["shader", `{key: "shader", kind: "asset", assetType: "shader"},`],
+        ["animation", `{key: "animation", kind: "asset", assetType: "spriteAnimation"},`],
         ["settings", `{key: "settings", kind: "asset", assetType: "GameSettings"},`],
         ["health", `{key: "health", kind: "integer", typeName: "Health"},`],
         ["speed", `{key: "speed", kind: "number", typeName: "Speed"},`],
@@ -771,5 +774,33 @@ describe("generateProjectSchemas conventions", () => {
         expect(result.source.includes("Count")).toBe(false);
         expect(result.warnings.includes(`schemas.exclude: "Renamed" matches no component, resource, field alias or field type; remove it from jsengine.project.json`)).toBe(true);
         expect(result.warnings.some(warning => warning.includes(`"DebugOverlay"`) || warning.includes(`"Count"`))).toBe(false);
+    });
+});
+
+function ownSchemaFixture(builders: string): FixtureFiles {
+    return {
+        "owned.ts": `
+import {Component} from "@jsengine/engine/core";
+import {componentSchema} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset} from "@jsengine/engine/scene";
+
+export class Owned extends Component {
+    public static readonly schema = componentSchema(Owned, "Owned")${builders}.build();
+    public count: Int = 0;
+    public prefab: PrefabAsset | undefined = undefined;
+}
+`,
+    };
+}
+
+describe("generateProjectSchemas asset types of own static schemas", () => {
+    test("an own static schema built only from asset-free fields brings no engine asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").replicated().category("Game")`)).source;
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
+    });
+
+    test("an own static schema with an asset field brings every engine asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").prefab("prefab")`)).source;
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(true);
     });
 });

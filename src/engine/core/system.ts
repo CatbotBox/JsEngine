@@ -11,12 +11,16 @@ import type {OccupancyWatcher} from "./entityArchetype";
 import type {Resource, ResourceCtor} from "./resource";
 import type {ResourceListener} from "./resourceManager";
 import {QueryOrResourceRequirement} from "./queryOrResourceRequirement";
+import type {NetworkRoles} from "./networkRoles";
 
 export type SystemCtor<T extends System> = new () => T;
+
+export const CLIENT_AND_SERVER_ROLES: NetworkRoles = 3;
 
 const CREATE_GROUP_IF_MISSING = true;
 const EXISTING_GROUP_ONLY = false;
 const NONE = 0;
+const NO_ORDER_EDGES: readonly SystemCtor<System>[] = [];
 
 export abstract class System extends WorldSource {
     private _enabled = true;
@@ -59,14 +63,26 @@ export abstract class System extends WorldSource {
         this._ownedQueries.push(query);
     }
 
+    public get ownedQueries(): readonly EntityQuery[] {
+        return this._ownedQueries;
+    }
+
     private disposeOwnedQueries(): void {
         const queries = this._ownedQueries;
         for (let i = 0; i < queries.length; i++) queries[i].dispose();
         queries.length = 0;
     }
 
-    public priority(): number {
-        return 0;
+    public updateBefore(): readonly SystemCtor<System>[] {
+        return NO_ORDER_EDGES;
+    }
+
+    public updateAfter(): readonly SystemCtor<System>[] {
+        return NO_ORDER_EDGES;
+    }
+
+    public networkRoles(): NetworkRoles {
+        return CLIENT_AND_SERVER_ROLES;
     }
 
     protected systemGroup(): (new () => SystemGroup) | undefined {

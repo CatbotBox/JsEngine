@@ -2,12 +2,13 @@ export {decodeImageFile, registerImageDecoder, registerImageDecoders} from "./im
 export type {DecodedImage, ImageDecoder, ImageDecoderEntry} from "./image/decodedImage";
 export {BUILTIN_IMAGE_DECODERS, registerBuiltinImageDecoders} from "./image/builtinDecoders";
 export {decodePng, encodePng, PNG_IMAGE_DECODER} from "./image/png";
-export {decodeJpeg, encodeJpeg, JPEG_IMAGE_DECODER} from "./image/jpeg";
-export type {JpegEncodeOptions} from "./image/jpeg";
+export {decodeJpeg, JPEG_IMAGE_DECODER} from "./image/jpeg";
+export {encodeJpeg} from "./image/jpegEncoder";
+export type {JpegEncodeOptions} from "./image/jpegEncoder";
 export {decodePpm, encodePpm, PPM_IMAGE_DECODER} from "./image/ppm";
 export {deflate, deflateStored} from "./image/deflate";
 export {inflate, inflateRaw} from "./image/inflate";
-export {MESH_CACHE_EXTENSION, MESH_CACHE_FORMAT_VERSION, meshCachePathFor, readMeshCache, writeMeshCache} from "./meshCache";
+export {MESH_CACHE_EXTENSION, MESH_CACHE_FOLDER, MESH_CACHE_FORMAT_VERSION, meshCachePathFor, readMeshCache, writeMeshCache} from "./meshCache";
 export type {CachedGeometry, CachedMesh} from "./meshCache";
 export {parseMtl} from "./mtlParser";
 export type {MaterialLibrary} from "./mtlParser";

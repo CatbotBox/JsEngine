@@ -48,7 +48,7 @@ export class FakeGpuError {
 }
 
 export class FakeGpuTextureView {
-    public constructor(public readonly texture: FakeGpuTexture) {
+    public constructor(public readonly texture: FakeGpuTexture, public readonly descriptor: GPUTextureViewDescriptor = {}) {
     }
 }
 
@@ -58,8 +58,8 @@ export class FakeGpuTexture {
     public constructor(public readonly descriptor: GPUTextureDescriptor) {
     }
 
-    public createView(): GPUTextureView {
-        return new FakeGpuTextureView(this) as unknown as GPUTextureView;
+    public createView(descriptor: GPUTextureViewDescriptor = {}): GPUTextureView {
+        return new FakeGpuTextureView(this, descriptor) as unknown as GPUTextureView;
     }
 
     public destroy(): undefined {
@@ -108,6 +108,10 @@ export class FakeRenderPass {
         return this.record("drawIndexed", args);
     }
 
+    public setScissorRect(...args: unknown[]): undefined {
+        return this.record("setScissorRect", args);
+    }
+
     public end(): undefined {
         this.ended = true;
         return undefined;
@@ -154,9 +158,16 @@ export interface RecordedTextureWrite {
     readonly size: GPUExtent3DStrict;
 }
 
+export interface RecordedExternalImageCopy {
+    readonly source: GPUCopyExternalImageSourceInfo;
+    readonly texture: FakeGpuTexture;
+    readonly size: GPUExtent3DStrict;
+}
+
 export class FakeGpuQueue implements GpuQueue {
     public readonly bufferWrites: RecordedBufferWrite[] = [];
     public readonly textureWrites: RecordedTextureWrite[] = [];
+    public readonly externalImageCopies: RecordedExternalImageCopy[] = [];
     public readonly submissions: FakeCommandBuffer[][] = [];
     private readonly pendingWork: (() => void)[] = [];
 
@@ -175,6 +186,11 @@ export class FakeGpuQueue implements GpuQueue {
     public writeTexture(destination: GPUTexelCopyTextureInfo, data: GPUAllowSharedBufferSource, layout: GPUTexelCopyBufferLayout, size: GPUExtent3DStrict): undefined {
         const view = data as unknown as CopyableView;
         this.textureWrites.push({destination, texture: destination.texture as unknown as FakeGpuTexture, data: view.slice(), layout, size});
+        return undefined;
+    }
+
+    public copyExternalImageToTexture(source: GPUCopyExternalImageSourceInfo, destination: GPUCopyExternalImageDestInfo, size: GPUExtent3DStrict): undefined {
+        this.externalImageCopies.push({source, texture: destination.texture as unknown as FakeGpuTexture, size});
         return undefined;
     }
 

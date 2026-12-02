@@ -2,16 +2,18 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
-import {createProjectServer, externalOpenCommand, splitCommandLine} from "./projectServer";
-import type {ProjectServer, ToolchainOutput} from "./projectServer";
+import {createProjectServer} from "./projectServer";
+import {externalOpenCommand, splitCommandLine} from "./externalEditor";
+import type {ProjectServer} from "./projectServer";
+import type {ToolchainOutput} from "./projectToolchain";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
-import type {GameTarget} from "../project/editorSettings";
+import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import type {ToolchainServerEvents} from "./toolchainServerClient";
+import type {ToolchainServerEvents} from "./toolchainServerProcess";
 import {parseToolchainRequest, toolchainReplyRecord} from "./toolchainServerProtocol";
 import type {ToolchainRequest} from "./toolchainServerProtocol";
 
@@ -30,6 +32,9 @@ const HTTP_INTERNAL_ERROR = 500;
 const SERVER_SOURCE = "projectServer.ts:";
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WINDOW_GPU: GameTarget = {target: "window", backend: "gpu"};
+const TWO_CLIENTS_ON_A_SLOW_LINK: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 75, jitterMs: 10, lossFraction: 0.02, retransmitDelayMs: 200};
+const TOO_MANY_PLAY_CLIENTS = 5;
+const LOSS_ABOVE_ONE = 1.5;
 const BUN_STUB = "bun-stub";
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
@@ -435,6 +440,22 @@ describe("project server", () => {
         expect(await (await request(route)).json()).toEqual({});
     });
 
+    test("editor settings keep the network play settings beside the target and refuse ones out of range", async () => {
+        const {id} = await opened(folder);
+        const route = `${id}/editor-settings`;
+        const settingsFile = path.join(folder, EDITOR_SETTINGS_FILE);
+        expect((await patch(route, {gameTarget: TERMINAL})).status).toBe(HTTP_OK);
+        const saved = await patch(route, {network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        expect(saved.status).toBe(HTTP_OK);
+        expect(await saved.json()).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        expect(JSON.parse(fs.readFileSync(settingsFile, "utf8"))).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
+        const tooMany = await patch(route, {network: {...TWO_CLIENTS_ON_A_SLOW_LINK, clientCount: TOO_MANY_PLAY_CLIENTS}});
+        expect(tooMany.status).toBe(HTTP_BAD_REQUEST);
+        expect((await tooMany.json()).error.includes("clientCount")).toBe(true);
+        expect((await patch(route, {network: {...TWO_CLIENTS_ON_A_SLOW_LINK, lossFraction: LOSS_ABOVE_ONE}})).status).toBe(HTTP_BAD_REQUEST);
+        expect(await (await request(route)).json()).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
+    });
+
     test("browse lists folders and drive or root shortcuts", async () => {
         fs.mkdirSync(path.join(folder, "child"));
         fs.mkdirSync(path.join(folder, ".hidden"));
@@ -579,6 +600,65 @@ describe("project server toolchain server", () => {
         expect(await becomesTrue(() => started[0].killed, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
         expect("workerUrl" in await buildProject(project.id)).toBe(true);
         expect(started.length).toBe(2);
+    });
+
+    describe("saving a data document", () => {
+        const SYSTEMS_FILE = "generated/systems.ts";
+        const SYSTEMS_WITHOUT_PHYSICS = "export const SYSTEMS = [];\n";
+        const SYSTEMS_WITH_PHYSICS = "export const SYSTEMS = [...PHYSICS_SYSTEMS];\n";
+        const SCENE_WITH_COLLIDER = JSON.stringify({entities: [{components: {BoxCollider: {}}}]});
+        const SCENE_WITHOUT_COLLIDER = JSON.stringify({entities: [{components: {LocalPosition: {}}}]});
+        const SAVE_NOTICE_MS = 5_000;
+        const SETTLE_AFTER_GENERATE_MS = 1_000;
+
+        function opsOf(fake: FakeToolchainServer): string[] {
+            return fake.requests.map(each => each.op);
+        }
+
+        function writeSystems(text: string): void {
+            fs.mkdirSync(path.join(folder, path.dirname(SYSTEMS_FILE)), {recursive: true});
+            fs.writeFileSync(path.join(folder, SYSTEMS_FILE), text);
+        }
+
+        function serverRegeneratingTo(systemsText: string, bundle: string): FakeToolchainServer[] {
+            return serverWithToolchainServer((request, fake) => {
+                if (request.op === "build-editor") {
+                    replyTo(request, fake, {...builtReport(bundle) as object, generatedFiles: [SYSTEMS_FILE]});
+                    return;
+                }
+                const changed = fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8") !== systemsText;
+                if (changed) writeSystems(systemsText);
+                replyTo(request, fake, {ok: true, written: changed ? [SYSTEMS_FILE] : [], unchanged: changed ? [] : [SYSTEMS_FILE], warnings: []});
+            });
+        }
+
+        async function builtAndWatched(name: string): Promise<OpenProjectResult> {
+            const project = await createProject(name);
+            writeSystems(SYSTEMS_WITHOUT_PHYSICS);
+            expect("workerUrl" in await buildProject(project.id)).toBe(true);
+            await request(`${project.id}/events`);
+            return project;
+        }
+
+        test("regenerates, and a changed generated file rebuilds the game", async () => {
+            const started = serverRegeneratingTo(SYSTEMS_WITH_PHYSICS, writeBundle());
+            await builtAndWatched("Collider");
+            fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITH_COLLIDER);
+
+            expect(await becomesTrue(() => opsOf(started[0]).length === 3, SAVE_NOTICE_MS)).toBe(true);
+            expect(opsOf(started[0])).toEqual(["build-editor", "generate", "build-editor"]);
+        });
+
+        test("regenerates, and generated files that stay the same rebuild nothing", async () => {
+            const started = serverRegeneratingTo(SYSTEMS_WITHOUT_PHYSICS, writeBundle());
+            await builtAndWatched("Plain");
+            fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITHOUT_COLLIDER);
+
+            expect(await becomesTrue(() => opsOf(started[0]).includes("generate"), SAVE_NOTICE_MS)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_GENERATE_MS));
+            expect(opsOf(started[0])).toEqual(["build-editor", "generate"]);
+            expect(fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8")).toBe(SYSTEMS_WITHOUT_PHYSICS);
+        });
     });
 
     test("a toolchain server that cannot start fails the generate with the reason, like a failed spawn", async () => {

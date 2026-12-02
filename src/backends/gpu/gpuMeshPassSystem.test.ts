@@ -5,7 +5,8 @@ import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import {Vec} from "../../engine/math/types/vec";
 import {Camera} from "../../engine/rendering/camera";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
-import {Mesh, MeshBuilder} from "../../engine/rendering/3d/mesh";
+import {Mesh} from "../../engine/rendering/3d/mesh";
+import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../engine/rendering/3d/material";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {createUnitCubeMesh} from "../../engine/rendering/3d/meshAssetType";
@@ -34,6 +35,7 @@ import {MATERIAL_BIND_GROUP, MATERIAL_SAMPLER_BINDING, MATERIAL_TEXTURED_OFFSET,
 import {compilationError, FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeRenderPass, FakeGpuTexture, FakeGpuTextureView} from "./testing/fakeGpuDevice";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {HALF, MS_PER_SECOND} from "../../engine/math/units";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
@@ -86,8 +88,6 @@ const BROKEN_TOKEN = "oops";
 const BROKEN_COLUMN = 12;
 const MANY_FRAMES = 8;
 const CLOCK_ADVANCE_MS = 20;
-const MS_PER_SECOND = 1000;
-const HALF = 2;
 
 function ignore(): void {
 }
@@ -187,7 +187,8 @@ function softwareLodStats(mesh: Mesh, placements: readonly Placement[], {lod, lo
     const root = world.getOrCreateSystem(RootSystemGroup);
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     const settings = Object.assign(new MeshPixelPassSettings(), {framebufferPixelsPerRasterPixel: 1, lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL});
-    world.entityManager.createEntity("settings", [settings, Object.assign(new MeshRenderSettings(), {lod, lodBias})]);
+    world.resources.insert(settings);
+    world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
     place(world, mesh, placements);
     world.getOrCreateSystem(MeshPixelPassSystem);
     for (let i = 0; i < SETTLE_STEPS; i++) root.update();
@@ -199,7 +200,8 @@ async function gpuLodPass(
 ): Promise<{stats: MeshRenderStats, device: FakeGpuDevice}> {
     const rig = gpuWorld();
     const settings = Object.assign(new GpuMeshPassSettings(), {lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL, renderScale});
-    rig.world.entityManager.createEntity("gpu settings", [settings, Object.assign(new MeshRenderSettings(), {lod, lodBias})]);
+    rig.world.resources.insert(settings);
+    rig.world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
     place(rig.world, mesh, placements);
     rig.world.getOrCreateSystem(GpuMeshPassSystem);
     await step(rig, SETTLE_STEPS);
@@ -368,7 +370,7 @@ describe("GpuMeshPassSystem", () => {
     test("defaults without settings: 4x multisampling over the pixel background; a single sample count switches to one sample, and textures off", async () => {
         const rig = gpuWorld();
         const {world, device} = rig;
-        world.entityManager.createEntity("render settings", [Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND})]);
+        world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
         world.getOrCreateSystem(GpuMeshPassSystem);
         const material = new Material("textured");
         addQuads(world, quad(material), 1);
@@ -378,8 +380,8 @@ describe("GpuMeshPassSystem", () => {
         expect(colorOf(lastScenePass(device)!).clearValue).toEqual(clearColorOf(BACKGROUND));
         expect(sampleCountOf(lastScenePass(device)!)).toBe(MULTISAMPLE_COUNT);
 
-        world.entityManager.createEntity("gpu settings", [Object.assign(new GpuMeshPassSettings(), {sampleCount: SINGLE_SAMPLE_COUNT})]);
-        world.entityManager.createEntity("mesh settings", [Object.assign(new MeshRenderSettings(), {textures: false})]);
+        world.resources.insert(Object.assign(new GpuMeshPassSettings(), {sampleCount: SINGLE_SAMPLE_COUNT}));
+        world.resources.insert(Object.assign(new MeshRenderSettings(), {textures: false}));
         await step(rig, SETTLE_STEPS);
         expect(sampleCountOf(lastScenePass(device)!)).toBe(SINGLE_SAMPLE_COUNT);
         const materialWrites = device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "material textured");
@@ -465,7 +467,7 @@ describe("GpuMeshPassSystem", () => {
         const rig = gpuWorld();
         const {world, device} = rig;
         const settings = new GpuMeshPassSettings();
-        world.entityManager.createEntity("gpu settings", [settings]);
+        world.resources.insert(settings);
         world.getOrCreateSystem(GpuMeshPassSystem);
         addQuads(world, quad(), 1);
         const filterAfter = async (filtering: GpuTextureFiltering) => {
@@ -547,7 +549,7 @@ describe("GpuMeshPassSystem", () => {
         const first = writes[0][FRAME_TIME_OFFSET], last = writes.at(-1)![FRAME_TIME_OFFSET];
         expect(writes[0].length).toBe(FRAME_UNIFORM_FLOATS);
         expect(first >= 0).toBe(true);
-        expect(last - first).toBeGreaterThan(CLOCK_ADVANCE_MS / HALF / MS_PER_SECOND);
+        expect(last - first).toBeGreaterThan(CLOCK_ADVANCE_MS * HALF / MS_PER_SECOND);
     });
 
     test("draws the built-in unit cube as one indexed call over its twelve triangles, culling back faces", async () => {

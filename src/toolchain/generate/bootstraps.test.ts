@@ -3,11 +3,19 @@ import {tmpdir} from "os";
 import {basename, dirname, join, resolve} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {editorWorkerMainFile, GENERATED_GAME_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
+import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
+import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
+import {editorWorkerMainFile, GENERATED_GAME_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
-import {MAINS_GENERATED_HEADER, MAINS_GENERATOR} from "./mains";
+import {MAINS_GENERATED_HEADER, MAINS_GENERATOR, mainsOf} from "./mains";
+import type {HostFeatureMain} from "./hostFeatureMains";
+import {AUDIO_SYSTEMS} from "../../engine/audio";
+import {PHYSICS_SYSTEMS} from "../../engine/physics";
 import {isInside, ProjectSources} from "./projectSources";
+import {backendTypeNames} from "./reachability";
 import {linkEnginePackages} from "../enginePackageLinks";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
@@ -100,10 +108,39 @@ describe("game bootstrap generator", () => {
 });
 
 describe("mains generator", () => {
-    test("writes one main per target and backend, each with the mains header", () => {
+    test("writes one main per render target and backend, each with the mains header, and no server main without the server target", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Game"});
-        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files.filter(file => file !== SERVER_MAIN_FILE));
         expect(output.sources.every(source => source.source.startsWith(MAINS_GENERATED_HEADER + LINE_BREAK))).toBe(true);
+    });
+
+    test("a manifest with the server target also gets a server main that starts the game in the server role on its port", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {web: {}, server: {port: 9000}}});
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        expect(sourceOf(output, SERVER_MAIN_FILE).split(LINE_BREAK)).toEqual([
+            MAINS_GENERATED_HEADER,
+            `import {startProject} from "./game";`,
+            `import {NetworkRoles} from "@jsengine/engine/core";`,
+            `import type {SchemaEntry} from "@jsengine/engine/scene";`,
+            `import {runGameServer} from "@jsengine/hosts/server";`,
+            `import {nodePlatform} from "@jsengine/hosts/terminal";`,
+            "",
+            "const PROJECT_DIRECTORY = `${__dirname}/..`;",
+            `const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: [${backendTypeNames().map(name => JSON.stringify(name)).join(", ")}]}];`,
+            "",
+            `void runGameServer(nodePlatform(), "Arena", {defaultPort: 9000}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));`,
+            "",
+        ]);
+    });
+
+    test("the server main skips every render backend's types, so scenes with render settings load on a server", () => {
+        const names = backendTypeNames();
+        expect(names.includes("SpriteCellPassSettings") && names.includes("SpritePixelPassSettings") && names.includes("GpuMeshPassSettings")).toBe(true);
+    });
+
+    test("the server main listens on the default game server port when the server target names none", () => {
+        const lines = linesOf(generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {server: {}}}).output, SERVER_MAIN_FILE);
+        expectLine(lines, `void runGameServer(nodePlatform(), "Arena", {defaultPort: ${DEFAULT_GAME_SERVER_PORT}}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));`);
     });
 
     test("the terminal main installs the cells backend and starts the generated game from the project folder", () => {
@@ -161,12 +198,15 @@ describe("mains generator", () => {
         expectLine(cells, `    installCellsBackend(world, presenter, CELLS_STANDARD_PASSES);`);
         expect(cells.some(line => line.includes("Pixels") || line.includes("Gpu"))).toBe(false);
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
+        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems}, async (world, page, gameView) => {`);
         expectLine(gpu, `    const device = await requestGpuDevice(page);`);
+        expectLine(gpu, `    const presenter = gameViewGpuPresenter(page, device, gameView);`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
+        expectLine(gpu, `import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";`);
         expectLine(gpu, `    return {canvasPresenter: gpuCanvasPresenterFactory(device)};`);
         const pixels = linesOf(output, editorWorkerMainFile("pixels"));
         expectLine(pixels, `    installPixelsBackend(world, presenter, PIXELS_STANDARD_PASSES);`);
-        expect([...cells, ...pixels].some(line => line.includes("canvasPresenter"))).toBe(false);
+        expect([...cells, ...pixels].some(line => line.includes("canvasPresenter") || line.includes("gameView"))).toBe(false);
     });
 
     test("every main starts the manifest's own entry when it names one", () => {
@@ -174,5 +214,180 @@ describe("mains generator", () => {
         const starting = output.sources.filter(source => source.source.includes("startProject"));
         expect(starting.length).toBeGreaterThan(0);
         expect(starting.every(source => source.source.includes(`import {startProject} from "../src/main";`))).toBe(true);
+    });
+});
+
+describe("mains generator host features", () => {
+    const SLUG_PLACEHOLDER = "<slug>";
+    const AUDIO_MANIFEST = {name: "Loud", resources: [{type: "AudioMixer", path: "assets/audio.asset.json"}]};
+    const NETWORK_INSTALL = {entryPoint: "hosts/terminal", name: "installNetworkClient"};
+    const INPUT_MAP_FILE = "assets/input.asset.json";
+    const PAD_MANIFEST = {name: "Padded", resources: [{type: "InputMap", path: INPUT_MAP_FILE}]};
+    const PAD_BUTTONS: readonly string[] = ["South"];
+    const NO_PAD_BUTTONS: readonly string[] = [];
+    const GAMEPAD_FEATURE_NAME = "GAMEPAD_PAGE_FEATURE";
+    const GAMEPAD_ENTRY_POINT = "@jsengine/hosts/web/gamepad";
+    const GAMEPAD_IMPORT = `import {${GAMEPAD_FEATURE_NAME}} from "${GAMEPAD_ENTRY_POINT}";`;
+    const START_WORLD_PAGE_CALL = "startWorldPage(";
+    const NETWORK_INSTALL_NAME = "installNetworkClient";
+    const NETWORK_WORKER_IMPORT = `import {${NETWORK_INSTALL_NAME}} from "@jsengine/hosts/web/worker/network";`;
+    const CODE_FILE = "game.ts";
+    const CODE_NAMING_NETWORK_CLIENT = `import {NetworkClient} from "@jsengine/engine/network";\nexport const CLIENT_RESOURCE = NetworkClient;\n`;
+    const LAUNCH_PARAMETERS_INSTALLER = "installLaunchParameters";
+    const CODE_NAMING_LAUNCH_PARAMETERS = `import {LaunchParameters} from "@jsengine/engine/project";\nexport const PARAMETERS_RESOURCE = LaunchParameters;\n`;
+    const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
+    const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
+    const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
+    const HOST_COMMANDS_INSTALL = `    ${HOST_COMMANDS_INSTALLER}(world, page);`;
+    const TERMINAL_TABLE: readonly HostFeatureMain[] = [
+        {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
+        {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
+        {name: "unreachable", systemList: PHYSICS_SYSTEMS, terminal: {entryPoint: "hosts/terminal", name: "installPhysicsHost"}},
+    ];
+
+    function padInputMapFiles(gamepadButtons: readonly string[]): FixtureFiles {
+        const actions = [{name: "jump", keys: ["Space"], chords: [], buttons: [], gamepadButtons, gamepadAxes: []}];
+        return {[INPUT_MAP_FILE]: JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "InputMap", fields: {actions}})};
+    }
+
+    function prefabNaming(...componentNames: readonly string[]): string {
+        const components = Object.fromEntries(componentNames.map(name => [name, {}]));
+        return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "ship", enabled: true, components}]});
+    }
+
+    function expectNetworkClientInstalled(output: GeneratorOutput): void {
+        for (const file of RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)])) {
+            const lines = linesOf(output, file);
+            expectLine(lines, NETWORK_WORKER_IMPORT);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    ${NETWORK_INSTALL_NAME}(world, page);`);
+        }
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {${NETWORK_INSTALL_NAME}, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        expect(terminal[terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`) + 1]).toBe(`    ${NETWORK_INSTALL_NAME}(world);`);
+        expect(RENDER_BACKEND_KINDS.some(kind => sourceOf(output, webPageMainFile(kind)).includes(NETWORK_INSTALL_NAME))).toBe(false);
+    }
+
+    function mainsWith(table: readonly HostFeatureMain[]): ProjectGenerator {
+        return {...MAINS_GENERATOR, generate: sources => mainsOf(sources, table)};
+    }
+
+    test("a project that reaches audio passes the Web Audio feature to its pages and installs page host commands in both kinds of worker", () => {
+        const {folder, output} = generateFixture(MAINS_GENERATOR, AUDIO_MANIFEST);
+        const slug = basename(folder).toLowerCase();
+        const page = linesOf(output, webPageMainFile("pixels"));
+        expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
+        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Loud", pixelCanvasDisplayFromQuery, [webAudioPageFeature]);`);
+        for (const file of [webWorkerMainFile("cells"), editorWorkerMainFile("cells"), webWorkerMainFile("gpu"), editorWorkerMainFile("gpu")]) {
+            const lines = linesOf(output, file);
+            expectLine(lines, `import {installPageHostCommands} from "@jsengine/hosts/web/worker/hostCommands";`);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    installPageHostCommands(world, page);`);
+        }
+        expect(sourceOf(output, TERMINAL_MAIN_FILE).includes("installPageHostCommands")).toBe(false);
+    });
+
+    test("a project whose InputMap binds a pad passes the gamepad feature to each web page main and to no other main", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        const pageFiles = RENDER_BACKEND_KINDS.map(webPageMainFile);
+        for (const file of pageFiles) {
+            const page = linesOf(output, file);
+            expectLine(page, GAMEPAD_IMPORT);
+            expect(page.filter(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith(", [GAMEPAD_PAGE_FEATURE]);")).length).toBe(1);
+        }
+        expect(output.sources.filter(source => !pageFiles.includes(source.file) && source.source.includes(GAMEPAD_FEATURE_NAME)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project whose InputMap binds no pad gets neither the gamepad import nor the feature", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(NO_PAD_BUTTONS));
+        expect(output.sources.filter(source => source.source.includes(GAMEPAD_FEATURE_NAME) || source.source.includes(GAMEPAD_ENTRY_POINT)).map(source => source.file)).toEqual([]);
+        for (const kind of RENDER_BACKEND_KINDS) {
+            expect(linesOf(output, webPageMainFile(kind)).some(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith("FromQuery);"))).toBe(true);
+        }
+    });
+
+    test("a project that reaches audio and pads passes both page features in table order", () => {
+        const manifest = {...PAD_MANIFEST, resources: [...AUDIO_MANIFEST.resources, ...PAD_MANIFEST.resources]};
+        const {folder, output} = generateFixture(MAINS_GENERATOR, manifest, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        const slug = basename(folder).toLowerCase();
+        const page = linesOf(output, webPageMainFile("pixels"));
+        expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
+        expectLine(page, GAMEPAD_IMPORT);
+        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Padded", pixelCanvasDisplayFromQuery, [webAudioPageFeature, GAMEPAD_PAGE_FEATURE]);`);
+    });
+
+    test("a project whose InputMap binds a pad installs page host commands in both kinds of worker and not in the terminal main", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        for (const kind of RENDER_BACKEND_KINDS) {
+            for (const file of [webWorkerMainFile(kind), editorWorkerMainFile(kind)]) {
+                const lines = linesOf(output, file);
+                expectLine(lines, HOST_COMMANDS_IMPORT);
+                expectLine(lines, HOST_COMMANDS_INSTALL);
+            }
+        }
+        expect(sourceOf(output, TERMINAL_MAIN_FILE).includes(HOST_COMMANDS_INSTALLER)).toBe(false);
+    });
+
+    test("a project that reaches audio and pads imports and calls installPageHostCommands once in each worker main", () => {
+        const manifest = {...PAD_MANIFEST, resources: [...AUDIO_MANIFEST.resources, ...PAD_MANIFEST.resources]};
+        const {output} = generateFixture(MAINS_GENERATOR, manifest, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        for (const kind of RENDER_BACKEND_KINDS) {
+            for (const file of [webWorkerMainFile(kind), editorWorkerMainFile(kind)]) {
+                const lines = linesOf(output, file);
+                expect(lines.filter(line => line.includes(HOST_COMMANDS_INSTALLER))).toEqual([HOST_COMMANDS_IMPORT, HOST_COMMANDS_INSTALL]);
+            }
+        }
+    });
+
+    test("a project without host features generates the same mains as with no table, so only the header moved from v6", () => {
+        const withTable = generateFixture(MAINS_GENERATOR, {name: "Quiet"});
+        const withoutTable = generateFixture(mainsWith([]), {name: "Quiet"});
+        const bodies = ({folder, output}: Generated) => output.sources.map(source => source.source.split(basename(folder).toLowerCase()).join(SLUG_PLACEHOLDER));
+        expect(bodies(withTable)).toEqual(bodies(withoutTable));
+        const withTableOutput = withTable.output;
+        expect(withTableOutput.sources.some(source => source.source.includes("webAudioPageFeature") || source.source.includes("installPageHostCommands"))).toBe(false);
+        expect(sourceOf(withTableOutput, webPageMainFile("cells")).includes(", cellCanvasDisplayFromQuery);")).toBe(true);
+    });
+
+    test("a project whose code names NetworkClient installs the network client after the backend in every worker main and in the terminal main", () => {
+        expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Online"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_NETWORK_CLIENT}).output);
+    });
+
+    test("a project with a Ghost prefab installs the network client in every worker main and in the terminal main", () => {
+        expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Ghosted"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition", "Ghost")}).output);
+    });
+
+    test("a project whose code names LaunchParameters installs them from the page query after the backend in every worker main, and nowhere else", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Launched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LAUNCH_PARAMETERS});
+        const workerFiles = RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)]);
+        for (const file of workerFiles) {
+            const lines = linesOf(output, file);
+            expectLine(lines, `import {${LAUNCH_PARAMETERS_INSTALLER}} from "@jsengine/hosts/web/worker/launchParameters";`);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    ${LAUNCH_PARAMETERS_INSTALLER}(world, page);`);
+        }
+        expect(output.sources.filter(source => !workerFiles.includes(source.file) && source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project that never names LaunchParameters gets no launch parameters installer", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Unlaunched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_NETWORK_CLIENT});
+        expect(output.sources.filter(source => source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project without networking installs no network client anywhere", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Offline"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition")});
+        expect(output.sources.filter(source => source.source.includes(NETWORK_INSTALL_NAME)).map(source => source.file)).toEqual([]);
+    });
+
+    test("terminal installs of reachable entries follow the cells backend once per name, in table order", () => {
+        const {output} = generateFixture(mainsWith(TERMINAL_TABLE), AUDIO_MANIFEST);
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {installNetworkClient, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        const installer = terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`);
+        expect(terminal[installer + 1]).toBe(`    installNetworkClient(world);`);
+        expect(terminal.filter(line => line.includes("installNetworkClient(world")).length).toBe(1);
+        expect(terminal.some(line => line.includes("installPhysicsHost"))).toBe(false);
+        expectLine(linesOf(output, webWorkerMainFile("pixels")), `    installNetworkClient(world, page);`);
+        expect(sourceOf(output, webPageMainFile("pixels")).includes(", pixelCanvasDisplayFromQuery);")).toBe(true);
     });
 });

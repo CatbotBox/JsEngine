@@ -1,0 +1,12 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "FrameLoopSettings",
+  "fields": {
+    "simulationTickRate": 60,
+    "renderRate": 60,
+    "matchDisplay": false,
+    "cpuRenderRateLimit": 60,
+    "maxCatchUpTicks": 5
+  }
+}

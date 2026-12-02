@@ -1,16 +1,17 @@
 import type {Entity} from "../../engine/core";
+import type {AudioClipPreview} from "../model/audioClipPreview";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorEntitySummary, EditorFieldDescription, EditorFieldValue} from "../editorProtocol";
 import {capturePointer, createElement} from "./dom";
-import {numberOfWire} from "./fieldValueText";
-import type {ParsedFieldText} from "./fieldValueText";
-import type {InlineImageTarget} from "./imageExtraction";
-import {LatestOnly} from "./latestOnly";
-import {fieldValuesEqual} from "./multiSelection";
-import type {ProjectFileKind} from "./projectFiles";
-import type {RotationEulerCache} from "./rotationEulerCache";
-import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "./scrubMath";
-import type {ScrubKind, StepDirection, StepModifiers} from "./scrubMath";
+import {numberOfWire} from "../model/fieldValueText";
+import type {ParsedFieldText} from "../model/fieldValueText";
+import type {ImageFieldTarget} from "../model/imageExtraction";
+import {LatestOnly} from "../model/latestOnly";
+import {fieldValuesEqual} from "../model/multiSelection";
+import type {ProjectFileKind} from "../model/projectFiles";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
+import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "../model/scrubMath";
+import type {ScrubKind, StepDirection, StepModifiers} from "../model/scrubMath";
 import {FIELD_INPUT_HOOK} from "../project/editorUiHooks";
 import type {FieldInputKind} from "../project/editorUiHooks";
 
@@ -21,6 +22,7 @@ export interface DraggedAsset {
 
 export interface FieldEditorServices {
     readonly rotations: RotationEulerCache;
+    readonly audioClipPreview?: AudioClipPreview;
 
     entityChoices(): readonly EditorEntitySummary[];
 
@@ -46,7 +48,15 @@ export interface FieldEditorServices {
 
     isReadOnly(): boolean;
 
-    extractInlineImage?(target: InlineImageTarget): void;
+    readProjectText(path: string): Promise<string>;
+
+    openProjectFile(path: string): void;
+
+    extractInlineImage?(target: ImageFieldTarget): void;
+
+    inlinePatternFile?(target: ImageFieldTarget): void;
+
+    animationClipNames?(path: string): Promise<readonly string[] | undefined>;
 }
 
 export interface FieldEditorContext {
@@ -57,6 +67,8 @@ export interface FieldEditorContext {
     readonly services: FieldEditorServices;
 
     commit(before: readonly EditorFieldValue[], after: readonly SceneJsonValue[], coalesceKey?: string): Promise<readonly EditorFieldValue[] | undefined>;
+
+    siblingValues?(key: string): readonly EditorFieldValue[] | undefined;
 }
 
 export interface FieldEditor {
@@ -380,7 +392,7 @@ export abstract class FieldEditorBase implements FieldEditor {
     }
 
     protected hasFocus(): boolean {
-        const active = this.document.activeElement;
+        const active = this.element.ownerDocument.activeElement;
         return active !== null && this.element.contains(active);
     }
 

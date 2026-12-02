@@ -1,17 +1,21 @@
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {installDomInput, keyOf} from "../../hosts/web/domInput";
+import {installDomInput} from "../../hosts/web/domInput";
+import {keyOf} from "../../hosts/web/domKeys";
+import {installGamepadInput} from "../../hosts/web/gamepadInput";
 import {webGpuUsable} from "../../hosts/web/renderBackendBootstrap";
 import {askForText} from "../page/dialogs";
 import {createEditorShell} from "../page/editorShell";
 import type {ProjectBuildServices} from "../page/editorShell";
 import {DirectoryHandleProjectFileSystem} from "../project/directoryHandleProjectFileSystem";
-import type {DirectoryHandleLike} from "../project/directoryHandleProjectFileSystem";
+import type {DirectoryHandleLike} from "../project/directoryHandles";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {targetRenderDefaults} from "../../engine/project/projectTargets";
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {EDITOR_SETTINGS_FILE, gameTargetKey, parseEditorSettings, sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import {CachedNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {
     isBuildFailedEvent,
@@ -19,24 +23,24 @@ import {
     isRebuiltEvent,
     PROJECT_EVENT_BUILD_FAILED,
     PROJECT_EVENT_REBUILT,
+    PROJECT_QUERY_PARAMETER,
 } from "../project/projectServerApi";
 import {readPrebuiltProjectCode} from "../project/prebuiltProjectCode";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
 import {SAMPLE_PROJECTS} from "../project/sampleProjects";
+import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream} from "../project/serverEvents";
-import {editorViewportFor} from "./editorViewport";
+import {EditorGamepads} from "./editorGamepads";
+import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
-import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, registerGameTargetCommand, webGpuAvailability} from "./gameTargets";
+import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, webGpuAvailability} from "./gameTargets";
+import {registerGameTargetCommand} from "./gameTargetCommand";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
-import type {EditorViewports} from "./projectWorkerSession";
-import {ProjectServerClient} from "./projectServerClient";
 import {browserStorageOrUndefined, forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
-
-export const PROJECT_QUERY_PARAMETER = "project";
 
 export type EditorPageState = "start" | "loading" | "ready" | "failed" | "stopped";
 
@@ -47,8 +51,6 @@ const EDITOR_TITLE_SUFFIX = " - JsEngine editor";
 const SCRIPT_TYPE = "text/javascript";
 const ABORT_ERROR_NAME = "AbortError";
 const PATH_SEPARATORS = /[\\/]+/;
-const VISIBLE = true;
-const HIDDEN = false;
 const NO_SETTINGS: EditorSettings = {};
 const SERVER_MODE_NOTE = "Pick any folder: a JsEngine project has a jsengine.project.json naming its entry module. Its code is built for the editor on open and rebuilt when it changes.";
 const SERVER_WITHOUT_BUILD_NOTE = "This host cannot build project code";
@@ -57,6 +59,7 @@ const NOT_BUNDLED = "Open it with the dev server (jsengine edit) or the desktop 
 const CREATE_NEEDS_SERVER = "Creating a project needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
 const NO_FOLDER_ACCESS = "This browser cannot open folders (it has no File System Access API). Use a Chromium-based browser, the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
 const BUILD_WARNINGS_TITLE = "The game code built with warnings:";
+const NO_TYPE_DIAGNOSTICS: readonly string[] = [];
 const PROJECT_QUERY_NEEDS_SERVER ="?project= opens a folder on the dev server or in the desktop editor, and neither is answering here.";
 const SWITCH_NEEDS_SERVER = "Switching the target rebuilds the game code, which needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window)";
 const NEW_PROJECT_TITLE = "New project";
@@ -76,11 +79,13 @@ interface ProjectLaunch {
     readonly target: GameTargetChoice;
     readonly switching?: TargetSwitching;
     readonly buildWarnings?: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
     readonly events?: ServerEventStream;
     readonly editorExtensionsUrl?: string;
     readonly launchWarnings?: readonly string[];
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly projectBuild?: ProjectBuildServices;
+    readonly networkPlay: NetworkPlaySettingsStore;
 }
 
 interface DirectoryPickerWindow {
@@ -260,7 +265,13 @@ class EditorStart {
             packageProject: () => server.packageProject(opened.id),
             ...(unavailableReason === undefined ? {} : {unavailableReason}),
         };
-        await this.launch({manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild});
+        const networkPlay = new CachedNetworkPlaySettings({
+            read: async () => (await server.editorSettings(opened.id)).network,
+            write: async settings => (await server.updateEditorSettings(opened.id, {network: settings})).network ?? settings,
+        });
+        await this.launch({
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
+        });
     }
 
     private async openWithDirectoryPicker(): Promise<void> {
@@ -294,7 +305,8 @@ class EditorStart {
             return;
         }
         const editorExtensionsUrl = code.editorExtensions === undefined ? {} : {editorExtensionsUrl: scriptUrlOf(code.editorExtensions)};
-        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, ...editorExtensionsUrl});
+        const networkPlay = new CachedNetworkPlaySettings(storageNetworkPlaySettings(this.storage, validation.manifest.name));
+        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, ...editorExtensionsUrl});
     }
 
     private async launch(launch: ProjectLaunch): Promise<void> {
@@ -306,6 +318,8 @@ class EditorStart {
             targetLabel: gameTargetLabelText(initialTarget),
             closeProject: () => location.assign(addressKeepingBackendOverride(location.pathname, location.search)),
             keyOfEvent: keyOf,
+            installGamepadInput,
+            networkPlay: launch.networkPlay,
             ...(launch.generate === undefined ? {} : {generate: launch.generate}),
             ...(launch.projectBuild === undefined ? {} : {projectBuild: launch.projectBuild}),
         });
@@ -327,14 +341,13 @@ class EditorStart {
             shell.notice("warn", notice);
         }
         showGameTarget(initialTarget);
-        const viewportsFor = (gameTarget: GameTarget, visible: boolean): EditorViewports => ({
-            scene: editorViewportFor(gameTarget, shell.sceneViewport, location.search, visible, pixelScaleOf(gameTarget)),
-            game: editorViewportFor(gameTarget, shell.viewport, location.search, visible, pixelScaleOf(gameTarget)),
-        });
+        const gamepads = new EditorGamepads(() => shell.viewport.ownerDocument.defaultView ?? window);
         const runner = new ProjectRunner({
             shell,
-            viewports: viewportsFor(initialTarget, VISIBLE),
-            createHiddenViewports: gameTarget => viewportsFor(gameTarget, HIDDEN),
+            gameTarget: initialTarget,
+            gameContainer: shell.viewport,
+            viewportFor: (gameTarget, container, visible) => editorViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
+            sceneViewportFor: (gameTarget, container, visible) => sceneViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
             onTargetChanged: gameTarget => {
                 shell.showTargetLabel(gameTargetLabelText(gameTarget));
                 showGameTarget(gameTarget);
@@ -344,9 +357,16 @@ class EditorStart {
             search: location.search,
             onReady: () => setPageState("ready"),
             onStopped: () => setPageState("stopped"),
+            gamepads,
+            networkPlay: launch.networkPlay,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
-        shell.onSceneViewShown(shown => runner.setSceneViewShown(shown));
+        gamepads.install(shell.viewport, {
+            sink: runner.input,
+            focused: shell.viewport.contains(shell.viewport.ownerDocument.activeElement),
+        });
+        shell.watchSceneViews(runner.sceneViews);
+        shell.watchGameView(runner.gameView);
         window.addEventListener("pagehide", () => runner.exit());
         let desiredTarget = initialTarget;
         const switchTarget = async (gameTarget: GameTarget): Promise<void> => {
@@ -386,6 +406,7 @@ class EditorStart {
             if (warnings.length > 0) shell.notice("warn", `${BUILD_WARNINGS_TITLE}\n${text}`);
         };
         showBuildWarnings(launch.buildWarnings ?? []);
+        shell.showTypeDiagnostics(launch.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
         for (const warning of launch.launchWarnings ?? []) shell.notice("warn", warning);
         const extensions = new EditorExtensionLoader({reportError: text => shell.notice("error", text)});
         let extensionsUrl = launch.editorExtensionsUrl;
@@ -394,6 +415,7 @@ class EditorStart {
             if (!isRebuiltEvent(data) || !sameGameTarget(data.gameTarget, desiredTarget)) return;
             showBuildWarnings(data.warnings);
             runner.reload(data);
+            shell.showTypeDiagnostics(data.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
             extensionsUrl = data.editorExtensionsUrl;
             if (sessionStarted) void extensions.load(extensionsUrl);
         });

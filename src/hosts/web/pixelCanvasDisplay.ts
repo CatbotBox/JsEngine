@@ -1,59 +1,13 @@
 import {CanvasPixelPresenter} from "../../backends/pixels/canvas/canvasPixelPresenter";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
-import {CanvasDisplayShell, currentDevicePixelRatio} from "./canvasDisplayShell";
-import type {CellArea} from "./domInput";
-import type {PixelWorldDisplay} from "./worldWorkerPage";
-import {FIXED_FRAMEBUFFER_LIMITS, fixedFramebufferSizeFromQuery, PIXEL_SCALE_LIMITS, pixelScaleFromQuery} from "./worldWorkerProtocol";
-import type {FixedFramebufferSize, PixelSurfaceSize} from "./worldWorkerProtocol";
-
-export const PIXELATED_IMAGE_RENDERING = "pixelated";
-export const NO_SCREEN_UNITS = 0;
+import {CanvasDisplayShell} from "./canvasDisplayShell";
+import type {CellArea} from "./cellArea";
+import type {PixelWorldDisplay} from "./worldDisplay";
+import type {PixelSurfaceSize} from "./worldWorkerProtocol";
+import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
+import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./framebufferFit";
 
 const VISIBLE = true;
-
-export interface PixelCanvasDisplayOptions {
-    readonly fixed?: FixedFramebufferSize;
-    readonly devicePixelsPerFramebufferPixel?: number;
-}
-
-export interface ScreenUnitPx {
-    readonly x: number;
-    readonly y: number;
-}
-
-export interface FramebufferFit {
-    readonly widthPx: number;
-    readonly heightPx: number;
-    readonly cssWidthPx: number;
-    readonly cssHeightPx: number;
-}
-
-export interface ContainerSize {
-    readonly width: number;
-    readonly height: number;
-}
-
-function fittedPixels(availableDevicePx: number, devicePixelsPerFramebufferPixel: number): number {
-    return Math.min(FIXED_FRAMEBUFFER_LIMITS.maxPx, Math.max(FIXED_FRAMEBUFFER_LIMITS.minPx, Math.floor(availableDevicePx / devicePixelsPerFramebufferPixel)));
-}
-
-function defaultDevicePixelsPerFramebufferPixel(devicePixelRatio: number): number {
-    return Math.min(PIXEL_SCALE_LIMITS.max, Math.max(PIXEL_SCALE_LIMITS.min, Math.round(devicePixelRatio)));
-}
-
-export function fitFramebuffer(container: ContainerSize, devicePixelRatio: number, options: PixelCanvasDisplayOptions): FramebufferFit {
-    const scale = options.devicePixelsPerFramebufferPixel ?? defaultDevicePixelsPerFramebufferPixel(devicePixelRatio);
-    const widthPx = options.fixed?.widthPx ?? fittedPixels(container.width * devicePixelRatio, scale);
-    const heightPx = options.fixed?.heightPx ?? fittedPixels(container.height * devicePixelRatio, scale);
-    return {widthPx, heightPx, cssWidthPx: widthPx * scale / devicePixelRatio, cssHeightPx: heightPx * scale / devicePixelRatio};
-}
-
-export function pixelCanvasDisplayOptionsFromQuery(search: string, defaultPixelScale?: number): PixelCanvasDisplayOptions {
-    return {
-        fixed: fixedFramebufferSizeFromQuery(search),
-        devicePixelsPerFramebufferPixel: pixelScaleFromQuery(search) ?? defaultPixelScale,
-    };
-}
 
 export class PixelCanvasDisplay implements PixelWorldDisplay {
     private readonly shell: CanvasDisplayShell<PixelFrame>;
@@ -77,6 +31,14 @@ export class PixelCanvasDisplay implements PixelWorldDisplay {
 
     public dispose(): void {
         this.shell.dispose();
+    }
+
+    public focus(): void {
+        this.shell.focus();
+    }
+
+    public setCursor(cursor: string): void {
+        this.shell.setCursor(cursor);
     }
 
     public surfaceSize(): PixelSurfaceSize {
@@ -125,7 +87,7 @@ export class PixelCanvasDisplay implements PixelWorldDisplay {
     }
 
     private readonly fit = (): void => {
-        const fitted = fitFramebuffer(this.shell.containerBounds(), currentDevicePixelRatio(), this.options);
+        const fitted = fitFramebuffer(this.shell.containerBounds(), this.shell.devicePixelRatio(), this.options);
         this.presenter.resize(fitted.widthPx, fitted.heightPx);
         const style = this.shell.canvas.style;
         style.width = `${fitted.cssWidthPx}px`;

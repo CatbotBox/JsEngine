@@ -4,14 +4,13 @@ import {World} from "../../engine/core/world";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {Component, Entity} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
-import {HudElement} from "../../engine/rendering/hudElement";
-import {ScreenAnchor} from "../../engine/rendering/screenAnchor";
-import type {AnchorPosition} from "../../engine/rendering/screenAnchor";
 import {TextColor} from "../../engine/rendering/textColor";
 import {TextSprite} from "../../engine/rendering/textSprite";
 import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {LocalPosition, LocalToWorld} from "../../engine/translation";
+import {UiOffset} from "../../engine/ui/node/uiOffset";
+import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
@@ -19,10 +18,9 @@ import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {PixelRenderSettings} from "../pixels/pixelRenderSettings";
 import {TextSpritePixelPassSystem} from "../pixels/textSpritePixelPassSystem";
-import {HudTextSpritePixelPassSystem} from "../pixels/hudTextSpritePixelPassSystem";
 import {SpritePixelPassSettings} from "../pixels/2d/spritePixelPassSettings";
 import {SpritePixelPassSystem} from "../pixels/2d/spritePixelPassSystem";
-import {HudSpritePixelPassSystem} from "../pixels/2d/hudSpritePixelPassSystem";
+import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {GpuFrame} from "./gpuFrame";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeGpuTexture, RecordedTextureWrite} from "./testing/fakeGpuDevice";
@@ -35,11 +33,21 @@ const FRAMES_PER_STEP = 2;
 const WHITE_RGB = 0xFFFFFF, RED_RGB = 0xFF0000;
 const OTHER_BACKGROUND_RGB = 0x102030;
 const OVERLAY_LABEL = "overlay";
+const START = 0;
+const END = 1;
 
 interface Origin {
     readonly x?: number;
     readonly y?: number;
 }
+
+interface Anchor {
+    readonly anchorX: number;
+    readonly anchorY: number;
+}
+
+const TOP_LEFT: Anchor = {anchorX: START, anchorY: START};
+const BOTTOM_RIGHT: Anchor = {anchorX: END, anchorY: END};
 
 interface Extent {
     readonly width: number;
@@ -91,14 +99,11 @@ function text(line: string): TextSprite {
     return sprite;
 }
 
-function anchored(position: AnchorPosition): ScreenAnchor {
-    const anchor = new ScreenAnchor();
-    anchor.anchorPosition = position;
-    return anchor;
-}
-
-function hudText(line: string, position: AnchorPosition): Component[] {
-    return [text(line), new HudElement(), anchored(position)];
+function uiLabel(line: string, anchor: Anchor): Component[] {
+    const label = new UiText();
+    label.text = line;
+    label.foreground = TextColor.GREEN;
+    return [label, Object.assign(new UiOffset(), anchor)];
 }
 
 function worldText(line: string, x: number, y: number): Component[] {
@@ -131,11 +136,10 @@ class OverlayRig {
         this.root = this.world.getOrCreateSystem(RootSystemGroup);
         const em = this.world.entityManager;
         em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
-        em.createEntity("settings", [new SpritePixelPassSettings()]);
+        this.world.resources.insert(new SpritePixelPassSettings());
         this.world.getOrCreateSystem(TextSpritePixelPassSystem);
-        this.world.getOrCreateSystem(HudTextSpritePixelPassSystem);
         this.world.getOrCreateSystem(SpritePixelPassSystem);
-        this.world.getOrCreateSystem(HudSpritePixelPassSystem);
+        this.world.getOrCreateSystem(UiPixelPassSystem);
     }
 
     public show(...entities: Component[][]): void {
@@ -147,7 +151,7 @@ class OverlayRig {
     public setBackground(rgb: number): void {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = rgb;
-        this.world.entityManager.createEntity("background", [settings]);
+        this.world.resources.insert(settings);
     }
 
     public framesMatchingTheTexture(): number[] {
@@ -176,19 +180,19 @@ describe("GpuOverlayPass uploads", () => {
     test("the overlay texture always equals the frame while only the drawn and just-cleared tiles are uploaded", () => {
         const rig = new OverlayRig();
         expect(rig.gpuFrame.stats.uploadedBytes).toBe(WHOLE_FRAME_BYTES);
-        rig.show(worldText("AB", 0, 0), hudText("FPS 1", "top-left"), sprite(WHITE_RGB, 4, 1));
+        rig.show(worldText("AB", 0, 0), uiLabel("FPS 1", TOP_LEFT), sprite(WHITE_RGB, 4, 1));
         rig.framesMatchingTheTexture();
 
-        rig.show(worldText("AB", 0, 0), hudText("FPS 22", "top-left"), sprite(WHITE_RGB, -6, 2));
+        rig.show(worldText("AB", 0, 0), uiLabel("FPS 22", TOP_LEFT), sprite(WHITE_RGB, -6, 2));
         for (const upload of rig.framesMatchingTheTexture()) {
             expect(upload).toBeGreaterThan(0);
             expect(upload).toBeLessThan(WHOLE_FRAME_BYTES);
         }
 
-        rig.show(worldText("AB", 0, 0), hudText("FPS 22", "top-left"), hudText("Z", "bottom-right"), sprite(RED_RGB, 6, -2));
+        rig.show(worldText("AB", 0, 0), uiLabel("FPS 22", TOP_LEFT), uiLabel("Z", BOTTOM_RIGHT), sprite(RED_RGB, 6, -2));
         rig.framesMatchingTheTexture();
 
-        rig.show(hudText("FPS 3", "top-left"));
+        rig.show(uiLabel("FPS 3", TOP_LEFT));
         rig.framesMatchingTheTexture();
         const [unchangedUpload] = rig.framesMatchingTheTexture();
         expect(unchangedUpload).toBeLessThan(WHOLE_FRAME_BYTES / 4);
@@ -201,20 +205,20 @@ describe("GpuOverlayPass uploads", () => {
 
     test("a new background or size uploads the whole frame again", () => {
         const rig = new OverlayRig();
-        rig.show(hudText("HUD", "top-left"));
+        rig.show(uiLabel("HUD", TOP_LEFT));
         rig.framesMatchingTheTexture();
         rig.setBackground(OTHER_BACKGROUND_RGB);
         expect(rig.framesMatchingTheTexture()[0]).toBe(WHOLE_FRAME_BYTES);
         rig.presenter.resize(RESIZED.widthPx, RESIZED.heightPx);
         expect(rig.framesMatchingTheTexture()[0]).toBe(RESIZED.widthPx * RESIZED.heightPx * RGBA_BYTES_PER_PIXEL);
-        rig.show(hudText("HUD", "bottom-right"), sprite(WHITE_RGB, 3, 1));
+        rig.show(uiLabel("HUD", BOTTOM_RIGHT), sprite(WHITE_RGB, 3, 1));
         rig.framesMatchingTheTexture();
     });
 
     test("a frame without drawn tiles is uploaded whole, and the next tracked frame too", () => {
         const rig = new OverlayRig();
         const untracked: PixelFrame = {widthPx: SIZE.widthPx, heightPx: SIZE.heightPx, rgba: new Uint8ClampedArray(WHOLE_FRAME_BYTES), pixelsPerScreenUnitX: 8, pixelsPerScreenUnitY: 16};
-        rig.show(hudText("HUD", "top-left"));
+        rig.show(uiLabel("HUD", TOP_LEFT));
         rig.framesMatchingTheTexture();
         const before = rig.gpuFrame.stats.uploadedBytes;
         rig.gpuFrame.finish(untracked);

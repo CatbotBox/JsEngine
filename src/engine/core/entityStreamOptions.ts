@@ -13,3 +13,6 @@ export interface EntityFilterOptions {
 }
 
 export type EntityStreamOptions<Include extends boolean = false> = EntityInclusionOptions<Include> & EntityFilterOptions;
+
+export const INCLUDING_DISABLED = {includeDisabled: true} as const;
+export const ENTITIES_INCLUDING_DISABLED = {includeEntity: true, includeDisabled: true} as const;

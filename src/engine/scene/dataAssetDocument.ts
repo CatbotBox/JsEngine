@@ -33,12 +33,12 @@ export function rememberDataAssetPath(asset: Resource, path: string): void {
     sourcePathByDataAsset.set(asset, path);
 }
 
-function documentLabel(path: string | undefined): string {
+export function dataAssetLabel(path: string | undefined): string {
     return path === undefined ? "Data asset" : `Data asset "${path}"`;
 }
 
-function documentError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
-    return new Error(`${documentLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
+export function dataAssetDocumentError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
+    return new Error(`${dataAssetLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
 export function migrateDataAssetJson(source: unknown, path?: string): SceneJsonObject {
@@ -46,21 +46,21 @@ export function migrateDataAssetJson(source: unknown, path?: string): SceneJsonO
     try {
         value = typeof source === "string" ? JSON.parse(source) as unknown : source;
     } catch (error) {
-        throw new Error(`${documentLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+        throw new Error(`${dataAssetLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (!isSceneJsonObject(value)) throw documentError(path, "the document", "an object", value);
-    if (value.format !== DATA_ASSET_FORMAT) throw documentError(path, "format", JSON.stringify(DATA_ASSET_FORMAT), value.format);
+    if (!isSceneJsonObject(value)) throw dataAssetDocumentError(path, "the document", "an object", value);
+    if (value.format !== DATA_ASSET_FORMAT) throw dataAssetDocumentError(path, "format", JSON.stringify(DATA_ASSET_FORMAT), value.format);
     const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw documentError(path, "version", "a whole number", version);
-    return migrateDocumentJson(value, version, DATA_ASSET_MIGRATIONS, documentLabel(path));
+    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw dataAssetDocumentError(path, "version", "a whole number", version);
+    return migrateDocumentJson(value, version, DATA_ASSET_MIGRATIONS, dataAssetLabel(path));
 }
 
 export function parseDataAssetDocument(source: unknown, path?: string): DataAssetDocument {
     const value = migrateDataAssetJson(source, path);
     const type = value.type;
-    if (typeof type !== "string" || type.length === 0) throw documentError(path, "type", "a resource type name", type);
+    if (typeof type !== "string" || type.length === 0) throw dataAssetDocumentError(path, "type", "a resource type name", type);
     const fields = value.fields ?? {};
-    if (!isSceneJsonObject(fields)) throw documentError(path, "fields", "an object of field values", fields);
+    if (!isSceneJsonObject(fields)) throw dataAssetDocumentError(path, "fields", "an object of field values", fields);
     return {format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, fields};
 }
 

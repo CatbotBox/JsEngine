@@ -1,9 +1,9 @@
-import {CanvasDisplayShell, currentDevicePixelRatio} from "./canvasDisplayShell";
-import type {CellArea} from "./domInput";
-import type {GpuWorldDisplay} from "./worldWorkerPage";
+import {CanvasDisplayShell} from "./canvasDisplayShell";
+import type {CellArea} from "./cellArea";
+import type {GpuWorldDisplay} from "./worldDisplay";
 import type {PixelSurfaceSize} from "./worldWorkerProtocol";
-import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./pixelCanvasDisplay";
-import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./pixelCanvasDisplay";
+import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
+import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./framebufferFit";
 
 const VISIBLE = true;
 
@@ -38,6 +38,10 @@ export class GpuCanvasDisplay implements GpuWorldDisplay {
 
     public focus(): void {
         this.shell.focus();
+    }
+
+    public setCursor(cursor: string): void {
+        this.shell.setCursor(cursor);
     }
 
     public dispose(): void {
@@ -93,7 +97,7 @@ export class GpuCanvasDisplay implements GpuWorldDisplay {
     }
 
     private readonly fit = (): void => {
-        const fitted = fitFramebuffer(this.shell.containerBounds(), currentDevicePixelRatio(), this.options);
+        const fitted = fitFramebuffer(this.shell.containerBounds(), this.shell.devicePixelRatio(), this.options);
         const canvas = this.shell.canvas;
         if (!this.transferred) {
             canvas.width = fitted.widthPx;

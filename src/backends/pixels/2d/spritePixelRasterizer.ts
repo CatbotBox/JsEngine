@@ -1,11 +1,8 @@
-import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
-import {SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from "../../../engine/rendering/screenUnits";
-import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
+import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
+import {SpriteSourceRow} from "./spriteSourceRow";
 
-const ALPHA_BYTE_OFFSET = 3;
-const GREEN_BYTE_OFFSET = 1;
-const BLUE_BYTE_OFFSET = 2;
+const NO_LOADED_SOURCE_ROW = -1;
 
 export interface SpritePixelRasterizerConfig {
     maxDepthFade: number;
@@ -17,27 +14,24 @@ export interface SpritePixelSource {
     readonly rgba: Uint8Array;
 }
 
-export function spriteWidthPx(sizeX: number, unitWidthPx: number): number {
-    return Math.round(sizeX * unitWidthPx / SPRITE_PIXELS_PER_SCREEN_UNIT_X);
+export interface SpritePixelClip {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
 }
 
-export function spriteHeightPx(sizeY: number, unitHeightPx: number): number {
-    return Math.round(sizeY * unitHeightPx / SPRITE_PIXELS_PER_SCREEN_UNIT_Y);
-}
+const UNCLIPPED: SpritePixelClip = {left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity};
 
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
-}
-
-function depthFadeOf(depth: number, maxDepthFade: number): number {
-    if (maxDepthFade === Number.POSITIVE_INFINITY) return 1;
-    const fade = 1 - depth / maxDepthFade;
-    return fade < 0 ? 0 : fade > 1 ? 1 : fade;
+export function spritePixelsToPx(spritePixels: number, pxPerSpritePixel: number): number {
+    return Math.round(spritePixels * pxPerSpritePixel);
 }
 
 export class SpritePixelRasterizer {
     private framebuffer!: PixelFramebuffer;
     private config!: SpritePixelRasterizerConfig;
+    private sourceColumns = new Int32Array(0);
+    private readonly sourceRow = new SpriteSourceRow();
 
     public beginFrame(framebuffer: PixelFramebuffer, config: SpritePixelRasterizerConfig): void {
         this.framebuffer = framebuffer;
@@ -46,7 +40,7 @@ export class SpritePixelRasterizer {
 
     public blitSprite(
         image: SpritePixelSource, xPx: number, yPx: number, destinationWidthPx: number, destinationHeightPx: number,
-        depth: number, tint: number = WHITE_RGB, opacity: number = 1,
+        depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpritePixelClip = UNCLIPPED,
     ): void {
         if (opacity <= 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -54,37 +48,52 @@ export class SpritePixelRasterizer {
 
         const framebuffer = this.framebuffer;
         const framebufferWidthPx = framebuffer.widthPx;
-        const left = Math.max(0, xPx), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx);
-        const top = Math.max(0, yPx), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx);
+        const left = Math.max(0, xPx, clip.left), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx, clip.right);
+        const top = Math.max(0, yPx, clip.top), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx, clip.bottom);
         if (left >= right || top >= bottom) return;
         framebuffer.markDrawn(left, top, right, bottom);
 
-        const fade = depthFadeOf(depth, this.config.maxDepthFade);
-        const tinted = tint !== WHITE_RGB;
-        const tintR = ((tint >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
-        const tintG = ((tint >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
-        const tintB = (tint & CHANNEL_MASK) / CHANNEL_MAX;
+        const spanPx = Math.ceil(right - left);
+        if (this.sourceColumns.length < spanPx) this.sourceColumns = new Int32Array(spanPx);
+        const sourceColumns = this.sourceColumns;
+        for (let i = 0; i < spanPx; i++) sourceColumns[i] = Math.floor((left + i - xPx) * sizeX / destinationWidthPx);
+        const firstColumn = sourceColumns[0], lastColumn = sourceColumns[spanPx - 1];
+
+        const row = this.sourceRow;
+        row.begin(sizeX, tint, opacity, depth, this.config.maxDepthFade);
+        const pixels = framebuffer.pixels, depths = framebuffer.depth;
+        let loadedSourceRow = NO_LOADED_SOURCE_ROW;
 
         for (let y = top; y < bottom; y++) {
-            const sourceRow = Math.floor((y - yPx) * sizeY / destinationHeightPx) * sizeX;
-            const rowIndex = y * framebufferWidthPx;
-            for (let x = left; x < right; x++) {
-                const p = (sourceRow + Math.floor((x - xPx) * sizeX / destinationWidthPx)) * RGBA_BYTES_PER_PIXEL;
-                const alpha = (rgba[p + ALPHA_BYTE_OFFSET] / CHANNEL_MAX) * opacity;
+            const sourceRow = Math.floor((y - yPx) * sizeY / destinationHeightPx);
+            if (sourceRow !== loadedSourceRow) {
+                loadedSourceRow = sourceRow;
+                row.load(rgba, sourceRow * sizeX, firstColumn, lastColumn);
+            }
+            const rowAlpha = row.alpha, rowPixels = row.pixels, rowRgb = row.rgb;
+            const rowStart = y * framebufferWidthPx + left;
+            if (firstColumn === lastColumn && rowAlpha[firstColumn] >= 1) {
+                const pixel = rowPixels[firstColumn];
+                for (let i = 0; i < spanPx; i++) {
+                    const index = rowStart + i;
+                    if (depths[index] < depth) continue;
+                    depths[index] = depth;
+                    pixels[index] = pixel;
+                }
+                continue;
+            }
+            for (let i = 0; i < spanPx; i++) {
+                const column = sourceColumns[i];
+                const alpha = rowAlpha[column];
                 if (alpha <= 0) continue;
-
-                let r: number = rgba[p], g: number = rgba[p + GREEN_BYTE_OFFSET], b: number = rgba[p + BLUE_BYTE_OFFSET];
-                if (tinted) {
-                    r *= tintR;
-                    g *= tintG;
-                    b *= tintB;
+                const index = rowStart + i;
+                if (alpha < 1) {
+                    framebuffer.blendRgb(index, depth, rowRgb[column], alpha);
+                    continue;
                 }
-                if (fade < 1) {
-                    r *= fade;
-                    g *= fade;
-                    b *= fade;
-                }
-                framebuffer.blendRgb(rowIndex + x, depth, (clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(b), alpha);
+                if (depths[index] < depth) continue;
+                depths[index] = depth;
+                pixels[index] = rowPixels[column];
             }
         }
     }

@@ -1,5 +1,5 @@
 import {joinPath} from "../../engine/platform/paths";
-import type {AssetPreload} from "../../engine/scene/sceneAssets";
+import type {AssetPreload} from "../../engine/scene/assetPreload";
 import type {PreloadedFileSource} from "./preloadedFileSource";
 
 export function projectFilePreload(files: PreloadedFileSource, directory: string): AssetPreload {

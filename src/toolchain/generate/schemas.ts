@@ -2,9 +2,11 @@ import * as ts from "typescript";
 import {PROJECT_MANIFEST_FILE, SCHEMAS_MANIFEST_KEY} from "../../engine/project/projectManifest";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {ENGINE_ASSET_TYPES} from "../../engine/scene/assetTypes";
+import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import {STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
+import {CliError} from "../cliArguments";
 import {
+    GENERATED_CONFIG_FILE,
     GENERATED_SCHEMAS_EXPORT,
     GENERATED_SCHEMAS_FILE,
     generatedBackendSchemasExport,
@@ -45,6 +47,12 @@ const ENGINE_FIELD_ALIAS_TYPE = "FieldAlias";
 const ENGINE_VEC_ALIAS = "Vec";
 const FIELD_TYPE_CODEC_MEMBERS: readonly string[] = ["encode", "decode", "defaultValue"];
 const NO_EXCLUDED_NAMES: readonly string[] = [];
+const SCHEMA_BUILDER_FUNCTIONS: ReadonlySet<string> = new Set(["componentSchema", "resourceSchema"]);
+const ASSET_FREE_BUILDER_METHODS: ReadonlySet<string> = new Set([
+    "number", "nullableNumber", "integer", "nullableInteger", "boolean", "string", "nullableString", "textLines",
+    "vec2", "vec3", "rotation", "rgb", "textColor", "enum", "entity",
+    "presenceOnly", "implied", "category", "create", "replicated", "build",
+]);
 
 const UNSUPPORTED = "unsupported";
 const SKIPPED = "skipped";
@@ -82,6 +90,7 @@ interface SchemaClass {
     readonly relativeFile: string;
     readonly symbol: ts.Symbol;
     readonly hasOwnSchema: boolean;
+    readonly ownSchemaMayNameAssets: boolean;
     readonly category?: string;
 }
 
@@ -114,7 +123,8 @@ export interface GeneratedProjectSchemas {
     readonly warnings: readonly string[];
 }
 
-const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = ENGINE_ASSET_TYPES.map(type => [type.valueName, {kind: "asset", assetType: type.name}]);
+const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = ENGINE_SCHEMAS.flatMap((entry): (readonly [string, GeneratedType])[] =>
+    entry.kind === "assetType" ? [[entry.type.valueName, {kind: "asset", assetType: entry.type.name}]] : []);
 
 const ENGINE_NAMED_TYPES: ReadonlyMap<string, GeneratedType> = new Map<string, GeneratedType>([
     ["Int", {kind: "integer"}],
@@ -244,7 +254,9 @@ class SchemaGenerator {
     }
 
     public analyze(files: readonly string[], exclude: readonly string[]): ProjectSchemaAnalysis {
-        const schemaClasses = this.uniqueByName(files.flatMap(file => this.schemaClassesIn(file)), schemaClass => schemaClass.className);
+        const foundClasses = files.flatMap(file => this.schemaClassesIn(file));
+        requireConfigTypesUnclaimed(foundClasses);
+        const schemaClasses = this.uniqueByName(foundClasses, schemaClass => schemaClass.className);
         const fieldTypings = this.uniqueByName(files.flatMap(file => this.fieldTypingsIn(file)), typing => typing.typeName);
         const excluded = new Set(exclude);
         const matched = new Set<string>();
@@ -280,9 +292,11 @@ class SchemaGenerator {
                 this.warn(`${className}: default-exported classes are skipped; export it by name (${relativeFile})`);
                 continue;
             }
-            const hasOwnSchema = symbol.exports?.has(STATIC_SCHEMA_KEY as ts.__String) === true;
+            const ownSchema = symbol.exports?.get(STATIC_SCHEMA_KEY as ts.__String);
+            const hasOwnSchema = ownSchema !== undefined;
+            const ownSchemaMayNameAssets = ownSchema !== undefined && !buildsOnlyAssetFreeFields(ownSchema);
             const category = hasOwnSchema ? undefined : this.staticCategoryOf(symbol, role, className, relativeFile);
-            found.push({role, className, relativeFile, symbol, reference, hasOwnSchema, ...(category === undefined ? {} : {category})});
+            found.push({role, className, relativeFile, symbol, reference, hasOwnSchema, ownSchemaMayNameAssets, ...(category === undefined ? {} : {category})});
         }
         return found.sort((a, b) => compareText(a.className, b.className));
     }
@@ -671,6 +685,26 @@ class SchemaGenerator {
 
 }
 
+function requireConfigTypesUnclaimed(schemaClasses: readonly SchemaClass[]): void {
+    for (const generated of schemaClasses.filter(schemaClass => schemaClass.relativeFile === GENERATED_CONFIG_FILE)) {
+        const handWritten = schemaClasses.find(schemaClass => schemaClass.className === generated.className && schemaClass !== generated);
+        if (handWritten === undefined) continue;
+        throw new CliError(`${generated.className} is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
+    }
+}
+
+function buildsOnlyAssetFreeFields(schema: ts.Symbol): boolean {
+    const declaration = schema.valueDeclaration;
+    let step = declaration !== undefined && ts.isPropertyDeclaration(declaration) ? declaration.initializer : undefined;
+    while (step !== undefined && ts.isCallExpression(step)) {
+        const callee = step.expression;
+        if (ts.isIdentifier(callee)) return SCHEMA_BUILDER_FUNCTIONS.has(callee.text);
+        if (!ts.isPropertyAccessExpression(callee) || !ASSET_FREE_BUILDER_METHODS.has(callee.name.text)) return false;
+        step = callee.expression;
+    }
+    return false;
+}
+
 function collectAssetKinds(type: GeneratedType, kinds: Set<string>): void {
     if (type.kind === "asset") kinds.add(type.assetType);
     if (type.kind === "list") collectAssetKinds(type.element, kinds);
@@ -683,7 +717,7 @@ function summaryOf(schemas: readonly GeneratedSchema[]): ProjectSchemaSummary {
     return {
         typeNames: schemas.map(schema => schema.schemaClass.className),
         assetKinds: [...assetKinds],
-        hasOwnSchemaClasses: schemas.some(schema => schema.schemaClass.hasOwnSchema),
+        mayNameAnyAssetKind: schemas.some(schema => schema.schemaClass.ownSchemaMayNameAssets),
     };
 }
 
@@ -729,10 +763,14 @@ function renderProjectSchemas(sources: ProjectSources, analysis: ProjectSchemaAn
     return schemaListText(sources, GENERATED_SCHEMAS_FILE, GENERATED_SCHEMAS_EXPORT, imports, entries);
 }
 
+export function otherBackendTypesEntryText(names: readonly string[]): string {
+    const list = `[${names.map(name => JSON.stringify(name)).join(", ")}]`;
+    return renderObject([["kind", JSON.stringify(OTHER_BACKEND_TYPES_KIND)], ["names", list]]);
+}
+
 function renderOtherBackendTypes(names: readonly string[]): string[] {
     if (names.length === 0) return [];
-    const list = `[${names.map(name => JSON.stringify(name)).join(", ")}]`;
-    return [`${INDENT}${renderObject([["kind", JSON.stringify(OTHER_BACKEND_TYPES_KIND)], ["names", list]])},`];
+    return [`${INDENT}${otherBackendTypesEntryText(names)},`];
 }
 
 function renderBackendSchemas(sources: ProjectSources, reachability: ProjectReachability, kind: RenderBackendKind): GeneratedSource {

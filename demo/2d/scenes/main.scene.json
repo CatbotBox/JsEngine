@@ -3,22 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "2dRenderSettings",
-      "enabled": true,
-      "components": {
-        "SpriteCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "backgroundColor": "#000000",
-          "halfBlockCells": true
-        },
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "cameraEntity",
       "enabled": true,
@@ -38,7 +22,7 @@
         "RenderBounds": {},
         "PanCamera": {
           "stepXUnits": 1,
-          "stepYUnits": 1
+          "stepYUnits": 2
         }
       }
     },
@@ -88,7 +72,7 @@
         "LocalPosition": {
           "xyz": [
             -5,
-            -5,
+            -10,
             0
           ]
         },
@@ -125,7 +109,7 @@
         "LocalPosition": {
           "xyz": [
             -5,
-            5,
+            10,
             0
           ]
         },
@@ -162,7 +146,7 @@
         "LocalPosition": {
           "xyz": [
             5,
-            -5,
+            -10,
             0
           ]
         },
@@ -199,7 +183,7 @@
         "LocalPosition": {
           "xyz": [
             5,
-            5,
+            10,
             0
           ]
         },
@@ -230,54 +214,63 @@
     },
     {
       "id": 8,
-      "name": "entityCounter",
+      "name": "hud",
       "enabled": true,
-      "components": {
-        "TextSprite": {
-          "image": [
-            "HUD element"
-          ],
-          "transparentChar": null,
-          "foreground": {
-            "palette": 2
-          },
-          "background": "default"
-        },
-        "ScreenAnchor": {
-          "anchorPosition": "bottom-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
-      }
+      "components": {}
     },
     {
       "id": 9,
-      "name": "fpsCounter",
+      "name": "entityCounter",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            "FPS: 0"
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "HUD element",
           "foreground": {
             "palette": 2
-          },
-          "background": "default"
+          }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        }
       }
     },
     {
       "id": 10,
+      "name": "fpsCounter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "FPS: 0",
+          "foreground": {
+            "palette": 2
+          }
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 11,
       "name": "hudCross",
       "enabled": true,
       "components": {
-        "Sprite": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiImage": {
           "image": {
             "rows": [
               " # ",
@@ -294,23 +287,36 @@
           "tint": "#00ffcc",
           "opacity": 1
         },
-        "ScreenAnchor": {
-          "anchorPosition": "bottom-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 1
+        }
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "name": "demo2dHud",
       "enabled": true,
       "components": {
         "Demo2dHud": {
-          "entityCounter": 8,
-          "fpsCounter": 9
+          "hud": 8,
+          "entityCounter": 9,
+          "fpsCounter": 10
         }
       }
     }
-  ]
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
 }

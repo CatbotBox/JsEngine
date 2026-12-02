@@ -1,0 +1,17 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "Demo3dState",
+  "schema": {
+    "lightsOn": "boolean",
+    "lampOn": "boolean",
+    "renderPacingIndex": "integer",
+    "showcaseLightIndex": "integer"
+  },
+  "fields": {
+    "lightsOn": true,
+    "lampOn": true,
+    "renderPacingIndex": 0,
+    "showcaseLightIndex": -1
+  }
+}

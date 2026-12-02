@@ -7,9 +7,7 @@ import {dataAssetType} from "./dataAssetDocument";
 import {DEFAULT_COMPONENT_CATEGORY, STATIC_SCHEMA_KEY} from "./fieldSchema";
 import type {
     ComponentSchema,
-    EnumFieldType,
     FieldAlias,
-    FieldKind,
     FieldSchema,
     FieldType,
     FieldTypeDefinition,
@@ -18,6 +16,7 @@ import type {
     NumberFieldType,
     ResourceSchema,
 } from "./fieldSchema";
+import {isNonEmptyString, listElementPath, quoted, validateFieldShapes} from "./fieldSchemaShape";
 import {encodeFieldValue} from "./fieldValueCodec";
 import type {FieldEncodeContext} from "./fieldValueCodec";
 
@@ -35,36 +34,8 @@ interface FieldHolderSchema {
     create(): object;
 }
 
-function isFieldKind(kind: unknown): kind is FieldKind {
-    switch (kind) {
-        case "number":
-        case "integer":
-        case "boolean":
-        case "string":
-        case "textLines":
-        case "vec2":
-        case "vec3":
-        case "rotation":
-        case "rgb":
-        case "textColor":
-        case "enum":
-        case "entity":
-        case "asset":
-        case "list":
-        case "struct":
-        case "custom":
-            return true;
-        default:
-            return false;
-    }
-}
-
 function isPersistence(persistence: unknown): boolean {
     return persistence === "fields" || persistence === "presenceOnly" || persistence === "implied";
-}
-
-function isNonEmptyString(value: unknown): value is string {
-    return typeof value === "string" && value.length > 0;
 }
 
 function findPropertyDescriptor(target: object, key: string): PropertyDescriptor | undefined {
@@ -73,63 +44,6 @@ function findPropertyDescriptor(target: object, key: string): PropertyDescriptor
         if (descriptor !== undefined) return descriptor;
     }
     return undefined;
-}
-
-function quoted(keys: readonly string[]): string {
-    return keys.map(key => JSON.stringify(key)).join(", ");
-}
-
-function listElementPath(path: string): string {
-    return `${path}[]`;
-}
-
-function validateEnumMembers(type: EnumFieldType, label: string, path: string): void {
-    if (type.members.length === 0) throw new Error(`${label}: enum field "${path}" has no members`);
-    const names = new Set<string>();
-    const values = new Set<string | number>();
-    for (const member of type.members) {
-        if (names.has(member.name)) throw new Error(`${label}: enum field "${path}" repeats the member name "${member.name}"`);
-        if (values.has(member.value)) throw new Error(`${label}: enum field "${path}" repeats the value ${JSON.stringify(member.value)}`);
-        names.add(member.name);
-        values.add(member.value);
-    }
-}
-
-function validateTypeShape(type: FieldType, label: string, path: string): void {
-    if (!isFieldKind(type.kind)) throw new Error(`${label}: field "${path}" has the unknown kind ${JSON.stringify(type.kind)}`);
-    switch (type.kind) {
-        case "enum":
-            validateEnumMembers(type, label, path);
-            return;
-        case "asset":
-            if (!isNonEmptyString(type.assetType)) throw new Error(`${label}: asset field "${path}" needs a non-empty assetType`);
-            return;
-        case "custom":
-            if (!isNonEmptyString(type.typeName)) throw new Error(`${label}: custom field "${path}" needs a non-empty typeName`);
-            return;
-        case "list":
-            if (typeof type.element !== "object" || type.element === null) throw new Error(`${label}: list field "${path}" needs an element type`);
-            validateTypeShape(type.element, label, listElementPath(path));
-            return;
-        case "struct":
-            if (!Array.isArray(type.fields)) throw new Error(`${label}: struct field "${path}" needs a fields array`);
-            if (type.create !== undefined && typeof type.create !== "function") throw new Error(`${label}: struct field "${path}" has a create that is not a function`);
-            validateFieldShapes(type.fields, label, `${path}.`);
-            return;
-        default:
-            return;
-    }
-}
-
-function validateFieldShapes(fields: readonly FieldSchema[], label: string, prefix: string): void {
-    const keys = new Set<string>();
-    for (const field of fields) {
-        if (typeof field.key !== "string" || field.key.length === 0) throw new Error(`${label}: every field needs a non-empty key`);
-        const path = prefix + field.key;
-        validateTypeShape(field, label, path);
-        if (keys.has(field.key)) throw new Error(`${label}: field "${path}" is listed twice`);
-        keys.add(field.key);
-    }
 }
 
 function validateFieldAccess(instance: object, schema: FieldHolderSchema, label: string): void {
@@ -302,6 +216,7 @@ export class ComponentSchemaRegistry implements FieldTypeResolver {
         if (!isLoader) throw new Error(`${label} needs isAsset, load and pathOf functions`);
         const editableStruct = type.inline?.editableStruct;
         if (editableStruct !== undefined && typeof editableStruct !== "function") throw new Error(`${label} has an inline editableStruct that is not a function`);
+        if (type.referencedAssets !== undefined && typeof type.referencedAssets !== "function") throw new Error(`${label} has a referencedAssets that is not a function`);
         if (this._assetTypes.has(name)) throw new Error(`${label} is already registered`);
         this._assetTypes.set(name, type as AssetType);
     }
@@ -431,7 +346,8 @@ export class ComponentSchemaRegistry implements FieldTypeResolver {
             const type = this.resolveType(field, label, prefix + field.key);
             if (type === field) return field;
             changed = true;
-            return {key: field.key, ...type} as FieldSchema;
+            const replicated = field.replicated === undefined ? {} : {replicated: field.replicated};
+            return {key: field.key, ...type, ...replicated} as FieldSchema;
         });
         return changed ? Object.freeze(resolved) : fields;
     }

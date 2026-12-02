@@ -3,11 +3,63 @@ export type {GpuBufferDevice, GpuCanvasContext, GpuCanvasSurface, GpuDevice, Gpu
 export {GpuDeviceResource} from "./gpuDeviceResource";
 export type {GpuCanvasAttacher, GpuEntryPoint} from "./gpuDeviceResource";
 export {GpuFrame, DEPTH_FORMAT, clearColorOf} from "./gpuFrame";
+export {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 export {GpuCanvasPixelPresenter, gpuCanvasPresenterFactory, gpuFrameOf, MAX_GPU_FRAMES_IN_FLIGHT} from "./gpuCanvasPixelPresenter";
-export type {GpuCanvasPresenterFactory, GpuCanvasSurfaceSize, ScreenUnitReport} from "./gpuCanvasPixelPresenter";
+export type {GpuCanvasPresenterFactory, GpuCanvasPresenterSurface, ScreenUnitReport} from "./gpuCanvasPixelPresenter";
 export {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 export type {GpuSampleCount, GpuTextureFiltering} from "./gpuMeshPassSettings";
 export {GpuMeshPassSystem, GPU_BACKEND_EXPERIMENTAL_NOTICE} from "./gpuMeshPassSystem";
+export {
+    GpuShadowSettings,
+    MAX_POINT_SHADOWS,
+    MAX_SHADOW_MAP_SIZE,
+    MAX_SHADOWED_LIGHTS,
+    MIN_SHADOW_MAP_SIZE,
+    NO_SHADOW_MAP,
+    pointShadowBudgetOf,
+    pointShadowMapSizeOf,
+    shadowedLightBudgetOf,
+    shadowMapSizeOf,
+    spotShadowMapSizeOf,
+} from "./gpuShadowSettings";
+export {GpuShadowFit} from "./gpuShadowFit";
+export type {GpuShadowView} from "./gpuShadowFit";
+export {GpuShadowFrustum} from "./gpuShadowFrustum";
+export type {ShadowCasterView} from "./gpuShadowFrustum";
+export {CUBE_FACE_BASES, GpuShadowCube} from "./gpuShadowCube";
+export {GpuShadowSelection} from "./gpuShadowSelection";
+export {canCastShadows, shadowReachOf, usesCubeShadow} from "./gpuLightShadowTraits";
+export {GpuShadowMapArray} from "./gpuShadowMapArray";
+export {
+    GpuShadowPacking,
+    NO_SHADOWED_LIGHT,
+    SHADOW_MAP_STRIDE_FLOATS,
+    SHADOW_PROJECTION_CUBE,
+    SHADOW_PROJECTION_ORTHOGRAPHIC,
+    SHADOW_PROJECTION_PERSPECTIVE,
+} from "./gpuShadowPacking";
+export {packCubeShadowMap, packDirectionalShadowMap, packPerspectiveShadowMap, packShadowsOff} from "./gpuShadowMapPacking";
+export {GpuShadowInput, GpuShadowPass} from "./gpuShadowPass";
+export {GpuShadowPipelineCache, SHADOW_CASTER_CULL_MODE, SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
+export {SHADOW_CASTER_WGSL} from "./shaders/shadowCasterShader";
+export {
+    ACES_TONE_MAPPING,
+    AGX_TONE_MAPPING,
+    GpuPostProcessSettings,
+    NO_BLOOM_LEVELS,
+    REINHARD_TONE_MAPPING,
+    requestedBloomLevelsOf,
+    toneMappingOf,
+} from "./gpuPostProcessSettings";
+export type {GpuToneMapping} from "./gpuPostProcessSettings";
+export {GpuPostProcessPass} from "./gpuPostProcessPass";
+export {GpuPostProcessPipelineCache, canvasEncodesSrgb} from "./gpuPostProcessPipelineCache";
+export {GpuHdrTargets, bloomLevelCountFor, bloomLevelPx} from "./gpuHdrTargets";
+export type {GpuHdrSceneComposer, GpuPostProcessBindings} from "./gpuHdrTargets";
+export {DISPLAY_SCENE_OUTPUT, HDR_SCENE_FORMAT, HDR_SCENE_OUTPUT} from "./gpuSceneOutput";
+export type {GpuSceneOutput} from "./gpuSceneOutput";
+export {displayToLinear, linearClearColorOf, linearToDisplay} from "./gpuColorSpace";
+export {POST_PROCESS_WGSL} from "./shaders/postProcessShader";
 export {
     FRAME_PROJECTION_OFFSET,
     FRAME_TIME_OFFSET,
@@ -19,15 +71,19 @@ export {
     writeFrameTime,
     writeFrameUniforms,
 } from "./gpuCamera";
-export {GpuLightPacking, packSceneLights} from "./gpuLightPacking";
+export {assignLightShadowMap, GpuLightPacking, NO_SHADOW_MAP_SLOT} from "./gpuLightPacking";
+export {packSceneLights} from "./gpuSceneLightPacking";
 export {packMeshForGpu} from "./gpuMeshPacking";
 export type {GpuMaterialRange, PackedGpuMesh} from "./gpuMeshPacking";
 export {GpuMeshCache} from "./gpuMeshCache";
 export type {GpuMesh} from "./gpuMeshCache";
 export {GpuTextureCache, packTextureLevel} from "./gpuTextureCache";
-export {GpuMaterialCache, materialSamplerDescriptor, packMaterial, specularCutoffOf} from "./gpuMaterialCache";
+export {GpuMaterialCache, materialSamplerDescriptor} from "./gpuMaterialCache";
+export {packMaterial, specularCutoffOf} from "./gpuMaterialPacking";
 export type {GpuMaterial} from "./gpuMaterialCache";
-export {GpuPipelineCache, cullModeOf, describeCompilationErrors, surfaceShaderFailureMessage} from "./gpuPipelineCache";
+export {GpuPipelineCache} from "./gpuPipelineCache";
+export {cullModeOf} from "./gpuFaceCulling";
+export {describeCompilationErrors, surfaceShaderFailureMessage} from "./gpuShaderDiagnostics";
 export {GpuInstanceBatcher, INSTANCE_FLOATS, INSTANCE_PARAMS_OFFSET} from "./gpuInstanceBatcher";
 export type {GpuInstanceBatch} from "./gpuInstanceBatcher";
 export {GpuOverlayPass} from "./gpuOverlayPass";
@@ -38,5 +94,9 @@ export {OVERLAY} from "./shaders/overlayShader";
 export {GPU_HOST_SCHEMAS, GPU_SCHEMAS, registerGpuComponentSchemas} from "./gpuComponentSchemas";
 export {installGpuBackend} from "./gpuBackend";
 export {GPU_MESH_PASSES} from "./gpuMeshPasses";
-export {GPU_STANDARD_PASSES} from "./gpuStandardPasses";
-export {GPU_MESH_PASS_SETTINGS_SCHEMA_ENTRY, GPU_SURFACE_SHADER_SCHEMA_ENTRY} from "./schemas";
+export {
+    GPU_MESH_PASS_SETTINGS_SCHEMA_ENTRY,
+    GPU_POST_PROCESS_SETTINGS_SCHEMA_ENTRY,
+    GPU_SHADOW_SETTINGS_SCHEMA_ENTRY,
+    GPU_SURFACE_SHADER_SCHEMA_ENTRY,
+} from "./schemas";

@@ -1,16 +1,11 @@
-import {existsSync, watch} from "fs";
-import {join} from "path";
+import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
-import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {CliError} from "../cliArguments";
-import {isWebProjectDataFile} from "../build/webDistFiles";
-import {isInside} from "../generate/projectSources";
-import {GENERATED_FOLDER} from "../projectLayout";
 import {builtProjectSite} from "../projectSites";
-import {CLI_ENTRY, REPO_ROOT, repoRelative, slashed, webDistOf} from "../repoPaths";
-import {classifyDevChanges, devPageEventOf, servedProjectFolders} from "./devChanges";
+import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
+import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
 
 export interface DevServerOptions {
@@ -27,17 +22,7 @@ const HTTP_FOUND = 302;
 const DEV_LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
-const WATCHED_REPO_DIRECTORIES: readonly string[] = ["src", "demo"];
-const REBUILD_DEBOUNCE_MS = 300;
-const IGNORED_CHANGE_MARKERS: readonly string[] = [".jsengine", "node_modules"];
-const IGNORED_CHANGE_FOLDERS: readonly string[] = [GENERATED_FOLDER];
 const PATH_SEPARATOR = "/";
-const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX];
-const WATCH_RECURSIVE = {recursive: true} as const;
-const WEB_BUILD_ARGUMENTS: readonly string[] = ["build", "--target", "web"];
-const PROD_FLAG = "--prod";
-const PROJECT_FLAG = "--project";
-const NO_GENERATE_FLAG = "--no-generate";
 
 function browserOpenCommand(url: string): string[] {
     if (process.platform === "win32") return ["cmd", "/c", "start", "", url];
@@ -45,77 +30,10 @@ function browserOpenCommand(url: string): string[] {
     return ["xdg-open", url];
 }
 
-function buildArguments(prod: boolean, project: string | undefined, regenerated: boolean): string[] {
-    return [process.execPath, CLI_ENTRY, ...WEB_BUILD_ARGUMENTS, ...(prod ? [PROD_FLAG] : []), ...(project === undefined ? [] : [PROJECT_FLAG, project]), ...(regenerated ? [NO_GENERATE_FLAG] : [])];
-}
-
-function watchedDirectories(project: string | undefined): string[] {
-    const repoDirectories = WATCHED_REPO_DIRECTORIES.map(directory => join(REPO_ROOT, directory));
-    if (project === undefined || repoDirectories.some(directory => isInside(directory, project))) return repoDirectories;
-    return [...repoDirectories, project];
-}
-
-function watchedLabel(directory: string): string {
-    return isInside(REPO_ROOT, directory) ? repoRelative(directory) : slashed(directory);
-}
-
 function folderPageLocation(dist: string, url: URL): string | undefined {
     if (url.pathname.endsWith(PATH_SEPARATOR)) return undefined;
     const folder = url.pathname + PATH_SEPARATOR;
     return distFileFor(dist, folder) === undefined ? undefined : folder + url.search;
-}
-
-function isIgnoredChange(filename: string): boolean {
-    const lower = slashed(filename).toLowerCase();
-    if (IGNORED_CHANGE_MARKERS.some(marker => lower.includes(marker))) return true;
-    const folders = lower.split(PATH_SEPARATOR).slice(0, -1);
-    if (folders.some(folder => IGNORED_CHANGE_FOLDERS.includes(folder))) return true;
-    return !REBUILT_EXTENSIONS.some(extension => lower.endsWith(extension)) && !isWebProjectDataFile(lower);
-}
-
-function watchAndRebuild(events: ServerSentEventChannel, prod: boolean, dist: string, project: string | undefined, siteGenerator: DevSiteGenerator): void {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let building = false;
-    let buildAgain = false;
-    const changedFiles = new Set<string>();
-    const rebuild = async (): Promise<void> => {
-        if (building) {
-            buildAgain = true;
-            return;
-        }
-        building = true;
-        const builtChanges = [...changedFiles];
-        changedFiles.clear();
-        const started = performance.now();
-        const regenerated = siteGenerator.regenerate(false);
-        const child = Bun.spawn(buildArguments(prod, project, regenerated), {cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe"});
-        const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-        building = false;
-        if (exitCode === 0) {
-            const pageEvent = devPageEventOf(classifyDevChanges(builtChanges, servedProjectFolders(project)));
-            console.log(`rebuilt ${repoRelative(dist)} in ${Math.round(performance.now() - started)} ms; ${pageEvent.action} on ${events.subscriberCount} page(s)`);
-            events.send(pageEvent.event, pageEvent.data);
-        } else {
-            for (const file of builtChanges) changedFiles.add(file);
-            console.error(`dev rebuild failed (exit ${exitCode}):\n${stdout}${stderr}`);
-        }
-        if (buildAgain) {
-            buildAgain = false;
-            void rebuild();
-        }
-    };
-    for (const watched of watchedDirectories(project)) {
-        if (!existsSync(watched)) continue;
-        watch(watched, WATCH_RECURSIVE, (_event, filename) => {
-            if (filename === null || isIgnoredChange(String(filename))) return;
-            changedFiles.add(join(watched, String(filename)));
-            if (timer !== undefined) clearTimeout(timer);
-            timer = setTimeout(() => {
-                timer = undefined;
-                void rebuild();
-            }, REBUILD_DEBOUNCE_MS);
-        });
-    }
 }
 
 export function serveSite(options: DevServerOptions): void {

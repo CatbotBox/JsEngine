@@ -2,21 +2,43 @@ import {existsSync} from "fs";
 import {join, resolve} from "path";
 import type {RenderBackendKind} from "../engine/rendering/renderBackend";
 import {SAMPLE_PROJECTS} from "../editor/project/sampleProjects";
-import {BACKEND_QUERY_PARAMETER, PIXEL_SCALE_QUERY_PARAMETER} from "../hosts/web/worldWorkerProtocol";
+import {PROJECT_QUERY_PARAMETER} from "../editor/project/projectServerApi";
+import {BACKEND_QUERY_PARAMETER, PIXEL_SCALE_QUERY_PARAMETER} from "../hosts/web/pageQueryParameters";
 import {CliError} from "./cliArguments";
 import {projectSlug} from "./projectLayout";
 import {REPO_ROOT, repoRelative} from "./repoPaths";
 
-const PROJECT_QUERY_PARAMETER = "project";
-const SAMPLE_PATH_SEPARATOR = "/";
+const PROJECT_PATH_SEPARATOR = "/";
+const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio"];
+const EDITOR_APP_PROJECT_PATH = "src/editor/app";
 const SITE_FOLDER_SEPARATOR = "/";
 
 export function sampleProjectPaths(): string[] {
     return SAMPLE_PROJECTS.map(sample => sample.path);
 }
 
+export function separatelyBuiltProjectPaths(): string[] {
+    return [...GALLERY_PROJECT_PATHS, EDITOR_APP_PROJECT_PATH];
+}
+
+export function checkedProjectPaths(): string[] {
+    return [...sampleProjectPaths(), ...separatelyBuiltProjectPaths()];
+}
+
+function repoFolderOf(path: string): string {
+    return join(REPO_ROOT, ...path.split(PROJECT_PATH_SEPARATOR));
+}
+
+export function editorAppFolder(): string {
+    return repoFolderOf(EDITOR_APP_PROJECT_PATH);
+}
+
 export function sampleProjectFolders(): string[] {
-    return sampleProjectPaths().map(path => join(REPO_ROOT, ...path.split(SAMPLE_PATH_SEPARATOR)));
+    return sampleProjectPaths().map(repoFolderOf);
+}
+
+export function checkedProjectFolders(): string[] {
+    return checkedProjectPaths().map(repoFolderOf);
 }
 
 export function siteProjectFolders(project: string | undefined): string[] {

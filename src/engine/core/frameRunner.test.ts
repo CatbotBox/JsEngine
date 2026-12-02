@@ -10,7 +10,7 @@ import {Resource} from "./resource";
 import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
 import {Component} from "./component";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {commandBufferOf} from "./entityCommandBufferSystem";
 import {FrameLoopSettings, resolveLoopTiming, UNCAPPED_RENDER_RATE} from "./frameLoopSettings";
 import {MAX_FRAME_DELTA_MS} from "./frameLoop";
 import {DISPLAY_CAPPED_PACING, displayPacing, intervalPacing, UNCAPPED_PACING} from "../platform/framePacing";
@@ -18,8 +18,8 @@ import {Input} from "../input/input";
 import {Key} from "../input/key";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {KeyDownEvent} from "../input/inputEvent";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const LONG_WORK_MS = 20;
@@ -30,7 +30,6 @@ const DEFAULT_MAX_CATCH_UP_TICKS = 5;
 const DELTA_DECIMALS = 2;
 const NO_WORK_MS = 0;
 const NOT_REPEATED = false;
-const LATE_PRESENTATION_PRIORITY = 1000;
 const CPU_RENDERER: RendererKind = "cpu";
 const GPU_RENDERER: RendererKind = "gpu";
 const NO_RENDERER = undefined;
@@ -65,7 +64,6 @@ type GroupCtor = new () => SystemGroup;
 
 interface WorkOptions {
     readonly name: string;
-    readonly priority: number;
     readonly workMs?: number;
     readonly group?: () => GroupCtor;
     readonly run?: (world: World) => void;
@@ -73,10 +71,6 @@ interface WorkOptions {
 
 function workSystem(options: WorkOptions): SystemCtor<System> {
     return class extends System {
-        override priority(): number {
-            return options.priority;
-        }
-
         override systemGroup(): GroupCtor | undefined {
             return options.group?.();
         }
@@ -89,12 +83,8 @@ function workSystem(options: WorkOptions): SystemCtor<System> {
     };
 }
 
-function barrierGroup(priority: number, parent?: () => GroupCtor): GroupCtor {
+function barrierGroup(parent?: () => GroupCtor): GroupCtor {
     return class extends SystemGroup {
-        override priority(): number {
-            return priority;
-        }
-
         override systemGroup(): GroupCtor | undefined {
             return parent?.();
         }
@@ -105,12 +95,8 @@ function barrierGroup(priority: number, parent?: () => GroupCtor): GroupCtor {
     };
 }
 
-function plainGroup(priority: number, parent: () => GroupCtor): GroupCtor {
+function plainGroup(parent: () => GroupCtor): GroupCtor {
     return class extends SystemGroup {
-        override priority(): number {
-            return priority;
-        }
-
         override systemGroup(): GroupCtor {
             return parent();
         }
@@ -118,9 +104,6 @@ function plainGroup(priority: number, parent: () => GroupCtor): GroupCtor {
 }
 
 class FramePresentation extends PresentationSystemGroup {
-    override priority(): number {
-        return LATE_PRESENTATION_PRIORITY;
-    }
 }
 
 class Marker extends Component {
@@ -172,8 +155,8 @@ function displayCappedLoopRig(...systems: readonly SystemCtor<System>[]): LoopRi
 function loopRigOn(scheduler: ManualFrameScheduler, systems: readonly SystemCtor<System>[]): LoopRig {
     const platform = new MemoryPlatform({frameScheduler: scheduler});
     const world = new World({platform});
-    world.ensureSystemExists(FrameProbe);
     for (const system of systems) world.ensureSystemExists(system);
+    world.ensureSystemExists(FrameProbe);
     return {
         world,
         platform,
@@ -195,7 +178,7 @@ function renderedLoopRig(...systems: readonly SystemCtor<System>[]): LoopRig {
 function withSettings(world: World, configure: (settings: FrameLoopSettings) => void): void {
     const settings = new FrameLoopSettings();
     configure(settings);
-    world.entityManager.createEntity("frameLoop", [settings]);
+    world.resources.insert(settings);
 }
 
 function keyDown(key: Key): KeyDownEvent {
@@ -208,7 +191,7 @@ function frameEntry(deltaMs: number): string {
 
 describe("World loop pacing", () => {
     test("by default the loop asks for 60 Hz frames and runs exactly one tick before each", () => {
-        const rig = renderedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = renderedLoopRig(workSystem({name: "tick"}));
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
         expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);
@@ -235,7 +218,7 @@ describe("World loop pacing", () => {
         expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display", capIntervalMs: TICK_MS});
         settings.renderRate = UNCAPPED_RENDER_RATE;
         expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display"});
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "display"});
     });
@@ -254,11 +237,11 @@ describe("World loop pacing", () => {
     });
 
     test("settings changed while running take effect after the frame, restarting the scheduler only for new pacing", () => {
-        const rig = renderedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = renderedLoopRig(workSystem({name: "tick"}));
         rig.world.startLoop();
         const settings = new FrameLoopSettings();
         settings.renderRate = UNCAPPED_RENDER_RATE;
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.frameAt(TICK_MS);
         expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([2, {kind: "uncapped"}]);
         expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);
@@ -271,7 +254,7 @@ describe("World loop pacing", () => {
     });
 
     test("a frame long after the last runs at most maxCatchUpTicks ticks and drops the rest", () => {
-        const rig = renderedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = renderedLoopRig(workSystem({name: "tick"}));
         rig.world.startLoop();
         rig.frameAt(STALL_MS);
         expect(rig.world.time.tickCount).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
@@ -282,7 +265,7 @@ describe("World loop pacing", () => {
 
     test("a frame without a tick leaves input queued, and of several ticks in a frame only the first sees it", () => {
         const seen: number[] = [];
-        const rig = renderedLoopRig(workSystem({name: "tick", priority: 1, run: world => seen.push(world.resources.getOrCreate(Input).events.length)}));
+        const rig = renderedLoopRig(workSystem({name: "tick", run: world => seen.push(world.resources.getOrCreate(Input).events.length)}));
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
         const input = rig.world.resources.getOrCreate(Input);
         rig.world.startLoop();
@@ -313,7 +296,7 @@ describe("World loop without a renderer", () => {
     });
 
     test("an uncapped headless loop asks the scheduler for one frame per tick instead of spinning", () => {
-        const rig = loopRig(workSystem({name: "tick", priority: 1}));
+        const rig = loopRig(workSystem({name: "tick"}));
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
@@ -322,7 +305,7 @@ describe("World loop without a renderer", () => {
     });
 
     test("a renderer appearing switches the running loop to render pacing, and its going away switches back to the tick rate", () => {
-        const rig = loopRig(workSystem({name: "tick", priority: 1}));
+        const rig = loopRig(workSystem({name: "tick"}));
         withSettings(rig.world, settings => {
             settings.simulationTickRate = SLOW_TICK_RATE;
             settings.renderRate = UNCAPPED_RENDER_RATE;
@@ -346,7 +329,7 @@ describe("World loop without a renderer", () => {
     });
 
     test("a tick longer than the maximum frame delta is paced at that delta, so its ticks still run at the tick rate", () => {
-        const rig = loopRig(workSystem({name: "tick", priority: 1}));
+        const rig = loopRig(workSystem({name: "tick"}));
         withSettings(rig.world, settings => settings.simulationTickRate = TICK_RATE_BELOW_MAX_FRAME_DELTA);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: MAX_FRAME_DELTA_MS});
@@ -357,7 +340,7 @@ describe("World loop without a renderer", () => {
 
 describe("World loop catch-up limit", () => {
     test("a tick rate above the render rate catches up maxCatchUpTicks frames' worth of ticks after a stall", () => {
-        const rig = renderedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = renderedLoopRig(workSystem({name: "tick"}));
         withSettings(rig.world, settings => settings.simulationTickRate = FAST_TICK_RATE);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
@@ -454,7 +437,7 @@ describe("World loop CPU render rate limit", () => {
     });
 
     test("the running loop re-resolves its pacing when renderers appear or go away", () => {
-        const rig = loopRig(workSystem({name: "tick", priority: 1}));
+        const rig = loopRig(workSystem({name: "tick"}));
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
         rig.world.renderers.add("cpu");
         rig.world.startLoop();
@@ -503,9 +486,9 @@ describe("World loop on a scheduler that caps frames on the display", () => {
     });
 
     test("a running world asks for display frames, falls back to tick-rate intervals without a renderer, and keeps its pacing when matchDisplay toggles", () => {
-        const rig = displayCappedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = displayCappedLoopRig(workSystem({name: "tick"}));
         const settings = new FrameLoopSettings();
-        rig.world.entityManager.createEntity("frameLoop", [settings]);
+        rig.world.resources.insert(settings);
         rig.world.startLoop();
         expect(rig.scheduler.pacing).toEqual(displayPacing(TICK_MS));
         expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);
@@ -524,7 +507,7 @@ describe("World loop on a scheduler that caps frames on the display", () => {
     });
 
     test("a stalled display resumes with at most maxCatchUpTicks ticks", () => {
-        const rig = displayCappedLoopRig(workSystem({name: "tick", priority: 1}));
+        const rig = displayCappedLoopRig(workSystem({name: "tick"}));
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
         rig.frameAt(TICK_MS + STALL_MS);
@@ -534,8 +517,8 @@ describe("World loop on a scheduler that caps frames on the display", () => {
 
     test("a long tick interleaves at the assumed display rate, not at a faster capped render rate", () => {
         const systems = [
-            workSystem({name: "a", priority: 1, workMs: WORK_BETWEEN_FAST_AND_60HZ_FRAME_MS}),
-            workSystem({name: "b", priority: 2}),
+            workSystem({name: "a", workMs: WORK_BETWEEN_FAST_AND_60HZ_FRAME_MS}),
+            workSystem({name: "b"}),
         ];
         const fastRenderRate = (rig: LoopRig): LoopRig => {
             withSettings(rig.world, settings => settings.renderRate = FAST_RENDER_RATE);
@@ -554,8 +537,8 @@ describe("World loop on a scheduler that caps frames on the display", () => {
 
 describe("World loop command playback", () => {
     test("commands recorded in a tick are played back as the next tick starts, so frames between ticks never show them half done", () => {
-        const rig = renderedLoopRig(workSystem({name: "spawner", priority: 1, run: world => {
-            if (world.time.tickCount === 1) world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("marked", [new Marker()]);
+        const rig = renderedLoopRig(workSystem({name: "spawner", run: world => {
+            if (world.time.tickCount === 1) commandBufferOf(world).createEntity("marked", [new Marker()]);
         }}));
         rig.world.ensureSystemExists(MarkerProbe);
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
@@ -583,7 +566,7 @@ describe("World loop control", () => {
     });
 
     test("an error thrown in a frame stops the loop and reaches the scheduler", () => {
-        const rig = loopRig(workSystem({name: "boom", priority: 1, run: () => {
+        const rig = loopRig(workSystem({name: "boom", run: () => {
             throw new Error("boom");
         }}));
         rig.world.startLoop();
@@ -594,8 +577,8 @@ describe("World loop control", () => {
 
     test("stopping the world inside a tick ends the frame without presenting it", () => {
         const rig = loopRig(
-            workSystem({name: "stopper", priority: 1, run: world => world.stop()}),
-            workSystem({name: "after", priority: 2}),
+            workSystem({name: "stopper", run: world => world.stop()}),
+            workSystem({name: "after"}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -607,8 +590,8 @@ describe("World loop control", () => {
 describe("World loop interleaving", () => {
     test("a long tick presents a due frame between its systems, then resumes with the tick delta", () => {
         const rig = loopRig(
-            workSystem({name: "slow", priority: 1, workMs: LONG_WORK_MS}),
-            workSystem({name: "next", priority: 2, run: world => recordOf(world).push(`next sees ${world.time.deltaTimeMs.toFixed(DELTA_DECIMALS)}`)}),
+            workSystem({name: "slow", workMs: LONG_WORK_MS}),
+            workSystem({name: "next", run: world => recordOf(world).push(`next sees ${world.time.deltaTimeMs.toFixed(DELTA_DECIMALS)}`)}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -618,9 +601,9 @@ describe("World loop interleaving", () => {
 
     test("an uncapped loop interleaves a long tick at the assumed display rate, not at every boundary", () => {
         const rig = renderedLoopRig(
-            workSystem({name: "quick", priority: 1, workMs: SHORT_WORK_MS}),
-            workSystem({name: "slow", priority: 2, workMs: LONG_WORK_MS}),
-            workSystem({name: "next", priority: 3}),
+            workSystem({name: "quick", workMs: SHORT_WORK_MS}),
+            workSystem({name: "slow", workMs: LONG_WORK_MS}),
+            workSystem({name: "next"}),
         );
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
         rig.world.startLoop();
@@ -630,8 +613,8 @@ describe("World loop interleaving", () => {
 
     test("a tick that fits in a frame never interleaves", () => {
         const rig = loopRig(
-            workSystem({name: "quick", priority: 1, workMs: SHORT_WORK_MS}),
-            workSystem({name: "next", priority: 2, workMs: SHORT_WORK_MS}),
+            workSystem({name: "quick", workMs: SHORT_WORK_MS}),
+            workSystem({name: "next", workMs: SHORT_WORK_MS}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -639,11 +622,11 @@ describe("World loop interleaving", () => {
     });
 
     test("a barrier group delays a due frame until the whole group has run", () => {
-        const Barrier = barrierGroup(1);
+        const Barrier = barrierGroup();
         const rig = loopRig(
-            workSystem({name: "a", priority: 1, workMs: LONG_WORK_MS, group: () => Barrier}),
-            workSystem({name: "b", priority: 2, group: () => Barrier}),
-            workSystem({name: "after", priority: 2}),
+            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Barrier}),
+            workSystem({name: "b", group: () => Barrier}),
+            workSystem({name: "after"}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -651,11 +634,11 @@ describe("World loop interleaving", () => {
     });
 
     test("a due frame may present before a barrier group starts", () => {
-        const Barrier = barrierGroup(2);
+        const Barrier = barrierGroup();
         const rig = loopRig(
-            workSystem({name: "before", priority: 1, workMs: LONG_WORK_MS}),
-            workSystem({name: "a", priority: 1, group: () => Barrier}),
-            workSystem({name: "b", priority: 2, group: () => Barrier}),
+            workSystem({name: "before", workMs: LONG_WORK_MS}),
+            workSystem({name: "a", group: () => Barrier}),
+            workSystem({name: "b", group: () => Barrier}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -663,12 +646,12 @@ describe("World loop interleaving", () => {
     });
 
     test("groups nested in a barrier group are blocked too", () => {
-        const Barrier = barrierGroup(1);
-        const Nested = plainGroup(1, () => Barrier);
+        const Barrier = barrierGroup();
+        const Nested = plainGroup(() => Barrier);
         const rig = loopRig(
-            workSystem({name: "a", priority: 1, workMs: LONG_WORK_MS, group: () => Nested}),
-            workSystem({name: "b", priority: 2, workMs: LONG_WORK_MS, group: () => Nested}),
-            workSystem({name: "c", priority: 2, group: () => Barrier}),
+            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Nested}),
+            workSystem({name: "b", workMs: LONG_WORK_MS, group: () => Nested}),
+            workSystem({name: "c", group: () => Barrier}),
         );
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
@@ -676,7 +659,7 @@ describe("World loop interleaving", () => {
     });
 
     test("a slow presentation leaves the tick at least as long to run before the next interleaved frame", () => {
-        const work = Array.from({length: 10}, (_, index) => workSystem({name: `s${index + 1}`, priority: index + 1, workMs: SHORT_WORK_MS}));
+        const work = Array.from({length: 10}, (_, index) => workSystem({name: `s${index + 1}`, workMs: SHORT_WORK_MS}));
         const rig = loopRig(...work);
         rig.world.getOrCreateSystem(FrameProbe).presentationMs = SLOW_PRESENTATION_MS;
         rig.world.startLoop();
@@ -688,7 +671,7 @@ describe("World loop interleaving", () => {
     });
 
     test("ticks of one frame may be separated by an interleaved frame", () => {
-        const rig = loopRig(workSystem({name: "tick", priority: 1, workMs: LONG_WORK_MS}));
+        const rig = loopRig(workSystem({name: "tick", workMs: LONG_WORK_MS}));
         rig.world.startLoop();
         rig.frameAt(2 * TICK_MS);
         expect(rig.record).toEqual(["tick", frameEntry(2 * TICK_MS + LONG_WORK_MS), "tick", frameEntry(LONG_WORK_MS)]);
@@ -696,8 +679,8 @@ describe("World loop interleaving", () => {
 
     test("World.step never interleaves, however long the tick runs", () => {
         const rig = loopRig(
-            workSystem({name: "slow", priority: 1, workMs: MS_PER_SECOND}),
-            workSystem({name: "next", priority: 2}),
+            workSystem({name: "slow", workMs: MS_PER_SECOND}),
+            workSystem({name: "next"}),
         );
         rig.world.step();
         expect(rig.record).toEqual(["slow", "next", frameEntry(TICK_MS)]);

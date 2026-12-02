@@ -8,6 +8,7 @@ import {LocalToWorldSystem} from "./localToWorldSystem";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {Children} from "./children";
 import {MAT4_FLOATS, MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
+import type {SystemCtor} from "../core/system";
 
 
 export class ParentTransformSyncSystem extends System {
@@ -18,8 +19,8 @@ export class ParentTransformSyncSystem extends System {
         return TranslationSystemGroup;
     }
 
-    priority(): number {
-        return this.world.getOrCreateSystem(LocalToWorldSystem).priority() + 1;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [LocalToWorldSystem, HierarchySyncSystem];
     }
 
     protected onCreate() {

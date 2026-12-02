@@ -1,10 +1,11 @@
-import {EntityCommandBufferSystem} from "../../engine/core";
+import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
+import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {Entity, RequestedQuitHandling, Resource, System, SystemCtor, World, WorldStoppedEvent} from "../../engine/core";
 import {timerFrameScheduler} from "../../engine/platform";
 import type {FrameCallback, FrameScheduler} from "../../engine/platform";
-import {errorFramesOf} from "../../engine/debugging/errorStack";
+import {adoptStackFrames, errorFramesOf} from "../../engine/debugging/errorStack";
 import {
     applySceneInPlace,
     DataAssets,
@@ -34,23 +35,29 @@ import type {
     ScenePreload,
     SceneSnapshot,
 } from "../../engine/scene";
-import {EDITOR_MESSAGE_TYPE, isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocol";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import {isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocolGuards";
 import type {
+    AddResourceRequest,
     EditorComponentValues,
     EditorEvent,
     EditorMode,
+    EditorOp,
     EditorRequest,
     EditorRequestMessage,
     EditorFailureMessage,
+    EditorResourceDetails,
     EditorResponseMessage,
     EditorResult,
     EditorSceneRef,
     EditorServiceState,
+    EditorViewInfo,
     EditorWorldMessage,
     ExportSnapshotResult,
     ImportSnapshotRequest,
     ImportSnapshotResult,
     InstantiateEntitiesRequest,
+    NetworkServerState,
     InstantiateEntitiesResult,
     ListEntitiesResult,
     LoadSceneRequest,
@@ -61,40 +68,54 @@ import type {
     SetActiveSceneResult,
     SetFieldResult,
     SetResourceFieldRequest,
+    TweenPreviewState,
     UnloadSceneResult,
+    UnlistedResources,
 } from "../editorProtocol";
+import {editorNetworkStatsOf} from "./editorNetworkServer";
+import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
-import {describeSchemas, entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
-import {SceneMembership, serializeSceneRoots} from "./sceneMembership";
+import {entitySystems} from "./entitySystems";
+import {systemDetails, systemTree} from "./systemTree";
+import {QueryAccessRecorder} from "./systemIntrospection";
+import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
+import {describeSchemas} from "./schemaDescription";
+import {SceneMembership} from "./sceneMembership";
+import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
-    assetReferencesOf,
-    assetReferencesOfEdits,
-    assignField,
-    assignFields,
     createEditorEntity,
     destroyAllEntities,
     destroyWithDescendants,
-    fullFieldValueOf,
     removeComponentFrom,
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
+import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {duplicateEntities, setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
+import type {SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
+import {EditorErrorReporter, errorText} from "./editorErrorReporter";
 import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} from "./editorSnapshots";
+import {TweenPreview} from "./tweenPreview";
+import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS} from "./tweenPreviewEffects";
+import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
 import {
+    addResource,
     assignResourceField,
+    dataAssetPathOfResource,
     defaultResourceFields,
     describeAssetTypes,
     listSettings,
+    removeResource,
+    resourceAssetReferences,
     resourceDetails,
-    resourceFieldAssetReferences,
     withoutDataAssetResources,
 } from "./settingsInspection";
+import {EditorSceneResources} from "./editorSceneResources";
 
 export interface EditorServiceScope {
     postMessage(message: EditorWorldMessage): void;
@@ -107,6 +128,7 @@ export interface EditorWorldServiceOptions {
     readonly scenes?: SceneManager;
     readonly refetchFiles?: (paths: readonly string[]) => Promise<void>;
     readonly onFirstFrame?: () => void;
+    readonly networkServer?: EditorNetworkServerHost;
 }
 
 const SCENE_TEXT_INDENT_SPACES = 2;
@@ -124,6 +146,12 @@ const NO_GAMEPLAY_SYSTEMS: readonly SystemCtor<System>[] = [];
 const QUIT_HANDLED_BY_EDITOR: RequestedQuitHandling = "handled";
 const QUIT_LEFT_TO_APP: RequestedQuitHandling = "proceed";
 const GAME_CAMERA_ASSUMED_PRESENT = true;
+const WORLD_STOPS_ON_SYSTEM_ERRORS: SystemErrorHandler | undefined = undefined;
+const PREVIEWING: TweenPreviewState = {previewing: true};
+const NOT_PREVIEWING: TweenPreviewState = {previewing: false};
+const NOT_LISTENING = false;
+const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
+const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -131,10 +159,6 @@ export function editorSceneManager(world: World, registry: ComponentSchemaRegist
 
 function warnDataAssetSchemaChanges(report: DataAssetSchemaChanges): void {
     for (const change of report.changes) console.warn(`Data asset ${report.path}: ${describeSchemaChange(change)}`);
-}
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function failureMessage(requestId: number, text: string, cause: unknown): EditorFailureMessage {
@@ -164,15 +188,19 @@ export class EditorWorldService {
     private stoppedError: string | undefined;
     private firstFrameListener: (() => void) | undefined;
     private reportedGameCamera = GAME_CAMERA_ASSUMED_PRESENT;
+    private tweenPreview: TweenPreview | undefined;
     private readonly gate: GameplaySystemGate;
     private readonly tickCounter: GameplayTickCounterSystem;
     private readonly scenes: SceneManager;
     private readonly membership: SceneMembership;
+    private readonly sceneResources: EditorSceneResources;
     private readonly editedScenes = new Set<number>();
     private readonly assets: SceneAssetLoader;
     private readonly views: EditorViews;
     private readonly prefabs: PrefabLibrary;
     private readonly consoleForwarder: ConsoleForwarder;
+    private readonly errorReporter = new EditorErrorReporter();
+    private readonly queryAccess: QueryAccessRecorder;
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
 
@@ -186,11 +214,13 @@ export class EditorWorldService {
         this.tickCounter = world.getOrCreateSystem(GameplayTickCounterSystem);
         this.scenes = options.scenes ?? editorSceneManager(world, registry, options.preloadAssets);
         this.membership = new SceneMembership(world, this.scenes);
+        this.sceneResources = new EditorSceneResources(world, registry);
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
         this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event));
         this.firstFrameListener = options.onFirstFrame;
+        this.queryAccess = new QueryAccessRecorder(world);
     }
 
     public get mode(): EditorMode {
@@ -201,8 +231,20 @@ export class EditorWorldService {
         return this.tickCounter.ticks;
     }
 
-    public showSceneView(view: SceneViewPresenter): void {
-        if (this.attached) this.views.showScene(view);
+    public showSceneView(view: SceneViewId, presenter: SceneViewPresenter): void {
+        if (this.attached) this.views.showScene(view, presenter);
+    }
+
+    public closeSceneView(view: SceneViewId): void {
+        if (this.attached) this.views.closeScene(view);
+    }
+
+    public sceneCameraOf(view: SceneViewId): Entity | undefined {
+        return this.views.editorCameraOf(view);
+    }
+
+    public sceneFrameInfo(view: SceneViewId): EditorViewInfo | undefined {
+        return this.attached ? this.views.frameInfo(view) : undefined;
     }
 
     public get sceneCamera(): Entity | undefined {
@@ -216,7 +258,9 @@ export class EditorWorldService {
     public attach(): void {
         this.world.pause();
         this.gate.suspend();
+        this.queryAccess.attach();
         this.world.onStopped.add(this.onWorldStopped);
+        this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
         this.reportDataAssetSchemaChanges();
         this.views.apply();
@@ -226,13 +270,20 @@ export class EditorWorldService {
 
     public detach(): void {
         this.attached = false;
+        this.endTweenPreview();
         this.stopLoop();
         this.world.onStopped.remove(this.onWorldStopped);
+        this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
+        this.queryAccess.detach();
         this.views.dispose();
         this.world.pause();
         this.gate.resume();
+    }
+
+    private setSystemErrorHandler(handlerOrUndefined: SystemErrorHandler | undefined): void {
+        if (this.world instanceof DebugWorld) this.world.systemErrorHandler = handlerOrUndefined;
     }
 
     public handleRequestedQuit(): RequestedQuitHandling {
@@ -327,6 +378,7 @@ export class EditorWorldService {
 
     private async perform(request: EditorRequest): Promise<EditorResult> {
         const {world, registry} = this;
+        this.settleTweenPreviewFor(request.op);
         switch (request.op) {
             case "describeSchemas":
                 return describeSchemas(world, registry);
@@ -398,6 +450,12 @@ export class EditorWorldService {
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":
                 return this.prefabs.overridesOf(request.entity);
+            case "getEntitySystems":
+                return entitySystems(world, registry, this.queryAccess, this.gate, request.entity);
+            case "listSystems":
+                return systemTree(world, this.queryAccess, this.gate);
+            case "getSystem":
+                return systemDetails(world, registry, this.queryAccess, this.gate, request.name);
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
                 const reverted = this.prefabs.revert(request.entity, request.paths);
@@ -417,10 +475,12 @@ export class EditorWorldService {
             case "pickEntities":
                 return {entities: this.views.pick(request.x, request.y, request.view)};
             case "setEditorCamera":
-                this.views.setEditorCamera(request.position, request.rotation, request.fieldOfViewDegrees);
-                return this.views.viewInfo("scene", NO_ENTITIES);
+                this.views.setEditorCamera(request.view, request.position, request.rotation, request.fieldOfViewDegrees);
+                return this.views.viewInfo(request.view, NO_ENTITIES);
             case "getViewInfo":
                 return this.views.viewInfo(request.view, request.entities ?? NO_ENTITIES);
+            case "setSelection":
+                return {entities: this.views.setSelection(request.entities)};
             case "saveScene":
                 return this.saveScene(request.scene);
             case "loadScene":
@@ -447,13 +507,78 @@ export class EditorWorldService {
                 return resourceDetails(world, registry, request.typeName);
             case "setResourceField":
                 return this.setResourceField(request);
+            case "addResource":
+                return this.addResource(request);
+            case "removeResource":
+                return this.removeResource(request.typeName);
             case "reloadDataAsset":
                 return this.reloadDataAsset(request.path);
             case "reloadPrefab":
                 return this.reloadPrefab(request.path);
             case "defaultResourceFields":
                 return {fields: defaultResourceFields(registry, request.typeName)};
+            case "startTweenPreview":
+                return this.startTweenPreview(request.entities);
+            case "stopTweenPreview":
+                return NOT_PREVIEWING;
+            case "startNetworkServer":
+                return this.startNetworkServer();
+            case "getNetworkStats":
+                return {stats: editorNetworkStatsOf(world)};
         }
+    }
+
+    private startNetworkServer(): NetworkServerState {
+        if (this._mode === "edit") throw new Error(HOST_WHILE_EDITING_TEXT);
+        this.requireRunningWorld("host a network session");
+        return {listening: this.options.networkServer?.listen() ?? NOT_LISTENING};
+    }
+
+    private settleTweenPreviewFor(op: EditorOp): void {
+        if (this.tweenPreview === undefined) return;
+        switch (TWEEN_PREVIEW_EFFECTS[op]) {
+            case "keeps":
+                return;
+            case "ends":
+                this.endTweenPreview();
+                return;
+            case "rejects":
+                throw new Error(EDIT_DURING_TWEEN_PREVIEW_TEXT);
+        }
+    }
+
+    private startTweenPreview(entities: readonly Entity[]): TweenPreviewState {
+        this.requireEditing("preview tweens");
+        this.requireRunningWorld("preview tweens");
+        const preview = TweenPreview.start(this.world, this.registry, entities);
+        for (const tweenType of preview.tweenTypes) this.ensureGatedSystems(tweenSystemsOf(tweenType));
+        this.tweenPreview = preview;
+        this.postEvent({kind: "tweenPreviewChanged", ...PREVIEWING});
+        return PREVIEWING;
+    }
+
+    private ensureGatedSystems(systems: readonly SystemCtor<System>[]): void {
+        for (const system of systems) this.world.getOrCreateSystem(system);
+        this.gate.addGameplaySystems(systems);
+    }
+
+    private endTweenPreview(): void {
+        const preview = this.tweenPreview;
+        if (preview === undefined) return;
+        this.tweenPreview = undefined;
+        this.gate.suspend();
+        this.discardPendingCommands();
+        this.restoreInPlace(preview.snapshot);
+        this.postEvent({kind: "tweenPreviewChanged", ...NOT_PREVIEWING});
+    }
+
+    private endFinishedTweenPreview(): void {
+        if (this.tweenPreview?.hasFinished(this.world) === true) this.endTweenPreview();
+    }
+
+    private restoreInPlace(snapshot: SceneSnapshot): void {
+        applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
+        snapInterpolatedTransforms(this.world);
     }
 
     private reportDataAssetSchemaChanges(): void {
@@ -497,11 +622,40 @@ export class EditorWorldService {
     }
 
     private async setResourceField(request: SetResourceFieldRequest): Promise<SetFieldResult> {
-        if (this._mode === "edit") {
-            throw new Error(`${request.typeName} is read-only while editing: resources are live game state, so edit them while the game plays or is paused`);
+        if (this.recordsSceneEdits()) this.requireNotFromDataAsset(request.typeName);
+        await this.preloadForEdit(resourceAssetReferences(this.registry, request.typeName, {[request.key]: request.value}));
+        const value = assignResourceField(this.world, this.registry, this.assets, request);
+        this.resourceEdited(request.typeName);
+        return {value};
+    }
+
+    private requireNotFromDataAsset(typeName: string): void {
+        const dataAssetPath = dataAssetPathOfResource(this.world, this.registry, typeName);
+        if (dataAssetPath !== undefined) {
+            throw new Error(`${typeName} is loaded from the data asset ${dataAssetPath}; while editing, change it in that file, which the scene does not save`);
         }
-        await this.preloadForEdit(resourceFieldAssetReferences(this.registry, request));
-        return {value: assignResourceField(this.world, this.registry, this.assets, request)};
+    }
+
+    private async addResource(request: AddResourceRequest): Promise<EditorResourceDetails> {
+        this.requireEditing(`add a ${request.typeName} resource`);
+        const fields = request.fields ?? NO_VALUES;
+        await this.preloadForEdit(resourceAssetReferences(this.registry, request.typeName, fields));
+        const added = addResource(this.world, this.registry, this.assets, request.typeName, fields);
+        this.resourceEdited(request.typeName);
+        return added;
+    }
+
+    private removeResource(typeName: string): EditorResourceDetails {
+        this.requireEditing(`remove the ${typeName} resource`);
+        const removed = removeResource(this.world, this.registry, typeName);
+        this.resourceEdited(typeName);
+        return removed;
+    }
+
+    private resourceEdited(typeName: string): void {
+        if (!this.recordsSceneEdits()) return;
+        this.sceneResources.hold(typeName);
+        this.markScenesEdited([this.membership.activeSceneId()]);
     }
 
     private async instantiateEntities(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
@@ -621,6 +775,8 @@ export class EditorWorldService {
                 persistentEntities: OPENED_SCENE_PERSISTENT_ENTITIES,
                 path: request.path,
             });
+            this.sceneResources.holdListed(document);
+            this.sceneResources.resetUnlistedForOpenedScene(document);
             this.editedScenes.clear();
             this.clearWorldStop();
             return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
@@ -631,6 +787,7 @@ export class EditorWorldService {
         this.requireEditing("add a scene");
         this.membership.adoptUntaggedRoots();
         const loaded = this.scenes.loadDocument(document, {mode: ADDED_SCENE_MODE, path});
+        this.sceneResources.holdListed(document);
         return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
     }
 
@@ -641,6 +798,7 @@ export class EditorWorldService {
         if (editDocument !== undefined) await this.preloadDocument(editDocument);
         return this.changeMode(() => {
             const loaded = this.replaceWorldWith(document);
+            if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
             if (request.mode === "play") this.play();
             else if (request.mode === "paused") this.pause();
             if (request.mode !== "edit" && editDocument !== undefined) {
@@ -709,15 +867,14 @@ export class EditorWorldService {
         if (this._mode === "edit") return;
         this.scenes.cancelPendingLoads();
         this.gate.suspend();
+        this.options.networkServer?.close();
         this.discardPendingCommands();
+        this.world.resources.getOrCreate(PlaySessions).end();
         this._mode = "edit";
         this.tickCounter.ticks = 0;
         const snapshot = this.snapshot;
         this.snapshot = undefined;
-        if (snapshot !== undefined) {
-            applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
-            snapInterpolatedTransforms(this.world);
-        }
+        if (snapshot !== undefined) this.restoreInPlace(snapshot);
     }
 
     private step(): EditorServiceState {
@@ -728,8 +885,7 @@ export class EditorWorldService {
         try {
             this.world.step();
         } catch (error) {
-            this.worldStopped(error);
-            throw new Error(`The step failed and the world stopped: ${errorText(error)}`);
+            throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), errorFramesOf(error));
         } finally {
             this.stepping = false;
             this.gate.suspend();
@@ -796,9 +952,10 @@ export class EditorWorldService {
     private runFrame(onFrame: FrameCallback, frameTimeMs: number): void {
         try {
             onFrame(frameTimeMs);
+            this.errorReporter.frameCompleted();
         } catch (error) {
-            console.error(`Editor: a ${this._mode} frame failed, so the editor stopped running the world: ${errorText(error)}`);
-            this.worldStopped(error);
+            this.errorReporter.frameFailed(this._mode, error);
+            if (this.attached && this.stoppedError === undefined) this.startLoop();
         }
         this.reportFirstFrame();
     }
@@ -813,12 +970,18 @@ export class EditorWorldService {
     private simulateTick(tickDeltaMs: number): void {
         const startedMs = performance.now();
         this.views.apply();
-        if (this._mode === "play") this.gate.resume();
-        else this.gate.suspend();
+        this.applyGameplayGate();
         this.world.stepSimulation(tickDeltaMs);
+        this.endFinishedTweenPreview();
         this.reportGameCameraChange();
         this.tickCount++;
         this.tickMsTotal += performance.now() - startedMs;
+    }
+
+    private applyGameplayGate(): void {
+        if (this._mode === "play") this.gate.resume();
+        else if (this.tweenPreview !== undefined) this.gate.admitOnly(isTweenSystem);
+        else this.gate.suspend();
     }
 
     private reportGameCameraChange(): void {

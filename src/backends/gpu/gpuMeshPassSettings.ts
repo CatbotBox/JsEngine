@@ -1,4 +1,4 @@
-import {Component} from "../../engine/core";
+import {Resource} from "../../engine/core";
 
 export type GpuSampleCount = 1 | 4;
 export type GpuTextureFiltering = "nearest" | "linear";
@@ -14,7 +14,7 @@ const DEFAULT_EVICT_UNUSED_AFTER_FRAMES = 600;
 const DEFAULT_LOD_TRIANGLES_PER_PIXEL = 0.25;
 const DEFAULT_RENDER_SCALE = MIN_RENDER_SCALE;
 
-export class GpuMeshPassSettings extends Component {
+export class GpuMeshPassSettings extends Resource {
     public textureFiltering: GpuTextureFiltering = NEAREST_TEXTURE_FILTERING;
     public sampleCount: GpuSampleCount = MULTISAMPLE_COUNT;
     public orthographicDepthRange: number = DEFAULT_ORTHOGRAPHIC_DEPTH_RANGE;

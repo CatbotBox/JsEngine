@@ -1,36 +1,30 @@
-import {System} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
-import {SupersamplePresetKeys} from "../../supersamplePresetKeys";
-import {Demo3dConfig} from "../../config";
-import {INCLUDING_DISABLED} from "../../worldAccess";
+import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
+import {Demo3dConfig} from "../../generated/config";
+import {projectInputActionsOf} from "../../generated/inputActions";
+import type {ProjectInputActions} from "../../generated/inputActions";
 
-const CELLS_CONTROLS_PRIORITY = -20;
-
-const Demo3dCellsAction = {
-    ToggleHalfBlock: "toggleHalfBlock",
-} as const;
 
 export class Demo3dCellsControlsSystem extends System {
-    private _settings = this.createEntityQuery([MeshCellPassSettings]);
-    private _actions!: ResolvedInputActions<typeof Demo3dCellsAction>;
+    private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
 
-    override priority(): number {
-        return CELLS_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(CellsRenderBackend);
         this.requireResourceForUpdate(Demo3dConfig);
-        this._actions = resolveInputActions(this.world, Demo3dCellsAction);
+        this._actions = projectInputActionsOf(this.world);
         this._supersamplePresets = new SupersamplePresetKeys(this.world);
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(Input).actionPressed(this._actions.ToggleHalfBlock)) {
+        if (this.world.resources.get(Input).actionPressed(this._actions.toggleHalfBlock)) {
             this.changeSettings(settings => settings.halfBlockCells = !settings.halfBlockCells);
         }
         const preset = this._supersamplePresets.pressedPreset();
@@ -42,6 +36,7 @@ export class Demo3dCellsControlsSystem extends System {
     }
 
     private changeSettings(change: (settings: MeshCellPassSettings) => void): void {
-        this._settings.stream({write: {settings: MeshCellPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(MeshCellPassSettings);
+        if (settings !== undefined) change(settings);
     }
 }

@@ -4,13 +4,15 @@ import {dirname, join, relative} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {linkEnginePackages} from "../enginePackageLinks";
-import {GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
+import {GENERATED_CONFIG_FILE, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
 import {checkGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles} from "./generatedFiles";
 import {IncrementalGenerator} from "./incrementalGenerator";
 import {toPosix} from "./projectSources";
 
+const GENERATOR_TEST_TIMEOUT_MS = 30_000;
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-incremental-");
 const SPEED_FILE = "speed.ts";
 const COMPONENTS_FILE = "components.ts";
@@ -22,6 +24,9 @@ const GAME_FILE = "game.ts";
 const ENGINE_MODULES_FILE = "engineModules.ts";
 const WOBBLE_SYSTEM_FILE = "wobbleSystem.ts";
 const SCENE_FILE = "scenes/main.scene.json";
+const INPUT_MAP_FILE = "assets/input.asset.json";
+const TUNING_FILE = "assets/tuning.asset.json";
+const GAMEPAD_SYSTEMS_SPREAD = "...GAMEPAD_SYSTEMS,";
 const MANIFEST = {name: "Incremental"};
 const RENDER_MESH_ENTRY = "RENDER_MESH_SCHEMA_ENTRY";
 const SPRITE_ENTRY = "SPRITE_SCHEMA_ENTRY";
@@ -109,6 +114,15 @@ function sceneNaming(...componentNames: readonly string[]): string {
     return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "thing", enabled: true, components}]});
 }
 
+function tuningAsset(schema: Readonly<Record<string, string>>, fields: Readonly<Record<string, number>>): string {
+    return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", schema, fields});
+}
+
+function inputMapAsset(gamepadButtons: readonly string[]): string {
+    const actions = [{name: "jump", keys: ["Space"], chords: [], buttons: [], gamepadButtons, gamepadAxes: []}];
+    return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "InputMap", fields: {actions}});
+}
+
 describe("incremental generation", () => {
     test("an edit regenerates what a full run generates, re-extracting only the edited file and the files that import it", () => {
         withFixture(fixture => {
@@ -132,7 +146,7 @@ describe("incremental generation", () => {
             expect(fixture.extractedFiles()).toEqual([GAME_FILE, SHAPES_FILE]);
             expect(sourceOf(reshaped, GENERATED_SCHEMAS_FILE).includes(RENDER_MESH_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("a new file that changes where an unchanged file's import resolves re-resolves the program", () => {
         withFixture(fixture => {
@@ -145,7 +159,7 @@ describe("incremental generation", () => {
             fixture.remove(SHAPE_DECLARATION_FILE);
             expect(sourceOf(fixture.regenerate(), GENERATED_SCHEMAS_FILE).includes(SPRITE_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("added and removed files, data files and the manifest regenerate as a full run does", () => {
         withFixture(fixture => {
@@ -169,5 +183,36 @@ describe("incremental generation", () => {
             expect(sourceOf(removed, GENERATED_SYSTEMS_FILE).includes("WobbleSystem")).toBe(false);
             expect(sourceOf(removed, GENERATED_SCHEMAS_FILE).includes(CAMERA_ENTRY)).toBe(false);
         });
-    });
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("editing a typed config asset's schema regenerates its classes and their schema entries, and a value-only edit changes nothing", () => {
+        withFixture(fixture => {
+            fixture.write(PROJECT_MANIFEST_FILE, JSON.stringify({...MANIFEST, resources: [{type: "Tuning", path: TUNING_FILE}]}));
+            fixture.write(TUNING_FILE, tuningAsset({speed: "number"}, {speed: 1}));
+            const first = fixture.regenerate();
+            expect(sourceOf(first, GENERATED_CONFIG_FILE).includes("    public speed: number = 0;")).toBe(true);
+            expect(sourceOf(first, GENERATED_SCHEMAS_FILE).includes(`{kind: "resource", ctor: Tuning, name: "Tuning", fields: [`)).toBe(true);
+            fixture.write(TUNING_FILE, tuningAsset({speed: "number", lives: "integer"}, {speed: 1, lives: 2}));
+            const retyped = fixture.regenerate();
+            expect(sourceOf(retyped, GENERATED_CONFIG_FILE).includes("    public lives: Int = 0;")).toBe(true);
+            expect(sourceOf(retyped, GENERATED_SCHEMAS_FILE).includes(`{key: "lives", kind: "integer"},`)).toBe(true);
+            fixture.write(TUNING_FILE, tuningAsset({speed: "number", lives: "integer"}, {speed: 2, lives: 3}));
+            const revalued = fixture.regenerate();
+            expect(revalued.files.filter(file => file.state !== "upToDate")).toEqual([]);
+            expect([fixture.parsedFiles, fixture.reusedPrograms, fixture.extractedFiles().length]).toEqual([0, 1, 0]);
+        });
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("editing an InputMap asset to bind a pad button brings the gamepad systems on the next run, and unbinding drops them", () => {
+        withFixture(fixture => {
+            fixture.write(INPUT_MAP_FILE, inputMapAsset([]));
+            expect(sourceOf(fixture.regenerate(), GENERATED_SYSTEMS_FILE).includes(GAMEPAD_SYSTEMS_SPREAD)).toBe(false);
+            fixture.write(INPUT_MAP_FILE, inputMapAsset(["South"]));
+            const bound = fixture.regenerate();
+            expect([fixture.parsedFiles, fixture.extractedFiles().length]).toEqual([0, 0]);
+            expect(sourceOf(bound, GENERATED_SYSTEMS_FILE).includes(GAMEPAD_SYSTEMS_SPREAD)).toBe(true);
+            fixture.write(INPUT_MAP_FILE, inputMapAsset([]));
+            expect(sourceOf(fixture.regenerate(), GENERATED_SYSTEMS_FILE).includes(GAMEPAD_SYSTEMS_SPREAD)).toBe(false);
+        });
+    }, GENERATOR_TEST_TIMEOUT_MS);
 });

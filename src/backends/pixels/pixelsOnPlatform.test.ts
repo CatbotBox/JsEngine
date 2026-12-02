@@ -128,7 +128,7 @@ describe("PixelRenderSystemGroup frames", () => {
         }
     });
 
-    test("the background and screen unit come from the PixelRenderSettings singleton", () => {
+    test("the background and screen unit come from the PixelRenderSettings resource", () => {
         const presenter = new MemoryPixelPresenter({widthPx: 12, heightPx: 12});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
@@ -137,7 +137,7 @@ describe("PixelRenderSystemGroup frames", () => {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = BACKGROUND_RGB;
         settings.pixelsPerScreenUnitX = 3.7;
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         const group = world.getOrCreateSystem(PixelRenderSystemGroup);
         try {
             root.update();
@@ -191,6 +191,31 @@ describe("PixelRenderSystemGroup frames", () => {
             presenter.isBacklogged = false;
             group.update();
             expect(presenter.frames.length).toBe(presented + 1);
+        } finally {
+            group.enabled = false;
+        }
+    });
+
+    test("a zero-size presenter gets no frame, the passes skip and the camera keeps its screen size", () => {
+        const presenter = new MemoryPixelPresenter({widthPx: 640, heightPx: 384});
+        const world = worldPresentingOn(presenter);
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const em = world.entityManager;
+        const camera = em.createEntity("camera", [new Camera()]);
+        const group = world.getOrCreateSystem(PixelRenderSystemGroup);
+        const probe = world.getOrCreateSystem(PixelPassProbeSystem);
+        try {
+            root.update();
+            const presented = presenter.frames.length, probed = probe.frames;
+            const size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
+            presenter.resize(0, 384);
+            root.update();
+            presenter.resize(0, 0);
+            root.update();
+            expect([presenter.frames.length, probe.frames, size.x, size.y]).toEqual([presented, probed, 80, 24]);
+            presenter.resize(320, 160);
+            root.update();
+            expect([presenter.frames.length, probe.frames, size.x, size.y]).toEqual([presented + 1, probed + 1, 40, 10]);
         } finally {
             group.enabled = false;
         }
@@ -459,7 +484,7 @@ describe("PixelCameraSizingSystem", () => {
         const camera = em.createEntity("camera");
         em.addComponent(camera, new Camera());
         const settings = new PixelRenderSettings();
-        em.addComponent(em.createEntity("settings"), settings);
+        world.resources.insert(settings);
         root.update();
         const size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
         expect([size.x, size.y]).toEqual([40, 10]);

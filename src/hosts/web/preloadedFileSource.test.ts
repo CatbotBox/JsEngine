@@ -3,7 +3,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {PreloadProgress} from "./preloadedFileSource";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
-import type {FetchedFile} from "./preloadedFileSource";
+import type {FetchedFile} from "./fetchedByteStreams";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {meshCachePathFor, readMeshCache} from "../../engine/assets/meshCache";
 import {inflate} from "../../engine/assets/image/inflate";
@@ -127,7 +127,7 @@ describe("PreloadedFileSource", () => {
     });
 
     test("loaders read through it, and a mesh cache is not trusted without an mtime", async () => {
-        const files = new PreloadedFileSource({fetch: stubFetch({"models/tri.obj": TRIANGLE_OBJ, "models/tri.obj.meshcache": "junk"})});
+        const files = new PreloadedFileSource({fetch: stubFetch({"models/tri.obj": TRIANGLE_OBJ, [meshCachePathFor("models/tri.obj")]: "junk"})});
         await files.preload(["models/tri.obj", meshCachePathFor("models/tri.obj")]);
         expect(readMeshCache("models/tri.obj", files)).toBeUndefined();
         const mesh = Mesh.fromFile("./models/tri.obj", {files, inflate});

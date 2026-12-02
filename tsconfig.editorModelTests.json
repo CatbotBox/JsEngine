@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.editorModel.json",
+  "compilerOptions": {"types": ["node"]},
+  "include": ["src/editor/model/**/*.test.ts", "src/editor/app/**/*.test.ts", "src/engine/platform/features.d.ts"],
+  "exclude": []
+}

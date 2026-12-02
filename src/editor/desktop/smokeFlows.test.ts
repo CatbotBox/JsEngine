@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlows";
-import type {SmokeFlow, SmokeFlowResult, SmokeFlowRunOptions, SmokeHost} from "./smokeFlows";
+import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
+import type {SmokeFlow, SmokeFlowResult, SmokeHost} from "./smokeFlows";
+import type {SmokeFlowRunOptions} from "./smokeFlowRunner";
 import type {SmokeInputEvent} from "./smokeInput";
 import type {SmokeClock, SmokePage, SmokeUi} from "./smokeUi";
 
@@ -32,6 +33,10 @@ const NO_HOST: SmokeHost = {
     answerFolderPick: () => undefined,
     fileExists: async () => false,
     writeFile: async () => undefined,
+    readTextFile: async () => "",
+    floatingWindows: () => [],
+    reloadPage: async () => undefined,
+    viewports: async () => [],
 };
 
 function flow(name: string, run: SmokeFlow["run"], requires?: readonly string[]): SmokeFlow {

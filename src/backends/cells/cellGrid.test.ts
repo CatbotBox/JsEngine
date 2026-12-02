@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {ScreenBuffer} from "./cellGrid";
+import {ScreenBuffer} from "./screenBuffer";
 import {CellKind, NO_COLOR, copyCellFrame, isCellFrame, cellFrameBuffers} from "./cellFrame";
 import type {CellBackgroundStyle} from "./cellFrame";
 import {ScreenSize} from "../../engine/rendering/screenSize";

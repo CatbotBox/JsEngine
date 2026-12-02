@@ -1,4 +1,4 @@
-import {Component} from "../../../engine/core";
+import {Resource} from "../../../engine/core";
 import {clampSupersample, RasterWorkerPool} from "../../../engine/rendering/3d/software";
 import type {MeshRasterizerConfig} from "../../../engine/rendering/3d/software";
 import type {MeshRenderSettings} from "../../../engine/rendering/3d/meshRenderSettings";
@@ -21,7 +21,7 @@ function wholeFramebufferPixelsPerRasterPixel(requested: number): number {
         : MIN_FRAMEBUFFER_PIXELS_PER_RASTER_PIXEL;
 }
 
-export class MeshPixelPassSettings extends Component {
+export class MeshPixelPassSettings extends Resource {
     public maxDepthFade: number = Number.POSITIVE_INFINITY;
     public supersampleX: number = DEFAULT_SUPERSAMPLE;
     public supersampleY: number = DEFAULT_SUPERSAMPLE;

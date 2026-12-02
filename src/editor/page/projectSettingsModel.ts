@@ -1,20 +1,29 @@
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import type {NetworkPlaySettings} from "../project/editorSettings";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import type {EditorNoticeLevel} from "./editorSession";
-import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "./inputMapDraft";
-import type {InputMapDraft} from "./inputMapDraft";
-import {normalizeProjectPath} from "./projectFiles";
-import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "./projectManifestEdits";
-import type {ManifestDraft, ManifestDraftCheck} from "./projectManifestEdits";
+import type {EditorNoticeLevel} from "../model/editorSession";
+import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "../model/inputMapDraft";
+import type {InputMapDraft} from "../model/inputMapDraft";
+import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf} from "../model/networkPlayDraft";
+import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "../model/networkPlayDraft";
+import {normalizeProjectPath} from "../model/projectFiles";
+import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "../model/projectManifestEdits";
+import type {ManifestDraft, ManifestDraftCheck} from "../model/projectManifestEdits";
 
 export interface ProjectSettingsServices {
     readonly files: () => ProjectFileSystem;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly manifestSaved?: () => Promise<void>;
+    readonly networkPlay?: NetworkPlaySettingsStore;
 }
+
+export type NetworkPlayState =
+    | {readonly kind: "unavailable"}
+    | {readonly kind: "loaded", readonly saved: NetworkPlaySettings, readonly draft: NetworkPlayDraft};
 
 export type ManifestState =
     | {readonly kind: "loaded", readonly savedText: string, readonly draft: ManifestDraft}
@@ -37,6 +46,7 @@ export const DEFAULT_INPUT_MAP_PATH = "assets/input.asset.json";
 export const GENERATE_UNAVAILABLE_TEXT = `Saved ${PROJECT_MANIFEST_FILE}, but this editor has no project server to run jsengine generate; run it in a terminal to update generated/`;
 
 const RESOURCES_KEY = "resources";
+const NETWORK_SAVED_TEXT = "Saved the network play settings; running clients use the new conditions now";
 const GENERATE_LABEL = "jsengine generate";
 const LINE_BREAK = "\n";
 
@@ -71,6 +81,7 @@ function describeError(error: unknown): string {
 export class ProjectSettingsModel {
     public manifest: ManifestState | undefined;
     public inputMap: InputMapState = {kind: "unbound"};
+    public network: NetworkPlayState = {kind: "unavailable"};
     public projectFiles: ReadonlySet<string> = new Set();
     public readonly changedOnDisk = new Set<ProjectSettingsDocument>();
     public saving = false;
@@ -95,8 +106,22 @@ export class ProjectSettingsModel {
         return inputMap.kind === "loaded" && isInputMapDirty(inputMap.saved, inputMap.draft);
     }
 
+    public get networkDirty(): boolean {
+        const network = this.network;
+        return network.kind === "loaded" && isNetworkPlayDraftDirty(network.saved, network.draft);
+    }
+
     public get dirty(): boolean {
-        return this.manifestDirty || this.inputMapDirty;
+        return this.manifestDirty || this.inputMapDirty || this.networkDirty;
+    }
+
+    public networkCheck(): NetworkPlayDraftCheck | undefined {
+        const network = this.network;
+        return network.kind === "loaded" ? checkNetworkPlayDraft(network.draft) : undefined;
+    }
+
+    public networkProblems(): ReadonlyMap<NetworkPlayField, string> {
+        return this.networkCheck()?.problems ?? new Map();
     }
 
     public manifestCheck(): ManifestDraftCheck | undefined {
@@ -113,7 +138,8 @@ export class ProjectSettingsModel {
         if (!this.dirty || this.saving) return false;
         const manifestValid = !this.manifestDirty || this.manifestCheck()?.valid === true;
         const inputMapValid = !this.inputMapDirty || this.inputMapProblems().size === 0;
-        return manifestValid && inputMapValid;
+        const networkValid = !this.networkDirty || this.networkProblems().size === 0;
+        return manifestValid && inputMapValid && networkValid;
     }
 
     public async load(): Promise<void> {
@@ -121,6 +147,14 @@ export class ProjectSettingsModel {
         await this.refreshFiles();
         await this.loadManifest();
         await this.loadInputMap();
+        await this.loadNetwork();
+        this.changed();
+    }
+
+    public setNetworkDraft(draft: NetworkPlayDraft): void {
+        const network = this.network;
+        if (network.kind !== "loaded") return;
+        this.network = {...network, draft};
         this.changed();
     }
 
@@ -143,6 +177,7 @@ export class ProjectSettingsModel {
         this.saving = true;
         this.changed();
         try {
+            if (this.networkDirty) await this.saveNetwork();
             if (this.inputMapDirty) await this.saveInputMap();
             if (this.manifestDirty) await this.saveManifest();
             this.changedOnDisk.clear();
@@ -259,6 +294,27 @@ export class ProjectSettingsModel {
             }
         }
         await this.loadInputMap();
+    }
+
+    private async loadNetwork(): Promise<void> {
+        this.revision++;
+        const store = this.services.networkPlay;
+        if (store === undefined) {
+            this.network = {kind: "unavailable"};
+            return;
+        }
+        const saved = await store.load();
+        this.network = {kind: "loaded", saved, draft: networkPlayDraftOf(saved)};
+    }
+
+    private async saveNetwork(): Promise<void> {
+        const store = this.services.networkPlay;
+        const settings = this.networkCheck()?.settings;
+        if (store === undefined || settings === undefined) return;
+        const saved = await store.save(settings);
+        this.network = {kind: "loaded", saved, draft: networkPlayDraftOf(saved)};
+        this.revision++;
+        this.services.report("info", NETWORK_SAVED_TEXT);
     }
 
     private async saveInputMap(): Promise<void> {

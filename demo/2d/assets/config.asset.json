@@ -1,0 +1,52 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "Demo2dConfig",
+  "types": {
+    "Demo2dHudConfig": {
+      "fpsWindowMs": "number",
+      "fpsFormat": "string",
+      "fpsDecimals": "integer",
+      "fadingPixelsFormat": "string",
+      "fadeSystemInactiveText": "string",
+      "presentationWindowMs": "number",
+      "presentationFormat": "string",
+      "presentationDecimals": "integer"
+    }
+  },
+  "schema": {
+    "randomSeed": "integer?",
+    "pixelPrefab": "asset<prefab>?",
+    "pixelsPerSpawn": "integer",
+    "spawnAreaXUnits": "number",
+    "spawnAreaYUnits": "number",
+    "fadeMinMs": "number",
+    "fadeJitterMs": "number",
+    "playerStepXUnits": "number",
+    "playerStepYUnits": "number",
+    "hud": "Demo2dHudConfig"
+  },
+  "fields": {
+    "randomSeed": null,
+    "pixelPrefab": {
+      "path": "prefabs/pixel.prefab.json"
+    },
+    "pixelsPerSpawn": 1000,
+    "spawnAreaXUnits": 100,
+    "spawnAreaYUnits": 200,
+    "fadeMinMs": 5000,
+    "fadeJitterMs": 5000,
+    "playerStepXUnits": 1,
+    "playerStepYUnits": 1,
+    "hud": {
+      "fpsWindowMs": 500,
+      "fpsFormat": "FPS: {fps}",
+      "fpsDecimals": 2,
+      "fadingPixelsFormat": "Fading pixels: {fading}",
+      "fadeSystemInactiveText": "Fade System Not Active",
+      "presentationWindowMs": 500,
+      "presentationFormat": "GPU: {submits} submits/s  overlay upload: {upload} KB/frame",
+      "presentationDecimals": 1
+    }
+  }
+}

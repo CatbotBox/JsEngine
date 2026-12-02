@@ -1,26 +1,31 @@
-import {spawn} from "child_process";
 import {randomBytes} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
 import {homedir} from "os";
-import {basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep} from "path";
+import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
+import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../project/editorExtensions";
 import {createProjectFiles} from "../project/projectTemplate";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
-import {DEFAULT_GAME_TARGET, EDITOR_SETTINGS_FILE, editorSettingsOf, gameTargetProblem, isGameTarget, parseEditorSettings} from "../project/editorSettings";
+import {
+    DEFAULT_GAME_TARGET,
+    EDITOR_SETTINGS_FILE,
+    editorSettingsOf,
+    gameTargetProblem,
+    isGameTarget,
+    isNetworkPlaySettings,
+    networkPlaySettingsProblem,
+    parseEditorSettings,
+} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
+    EDITOR_EXTENSIONS_BUNDLE_FILE,
     EDITOR_SETTINGS_UPDATE_METHOD,
     isBuildSuccess,
-    isGenerateProjectReport,
-    isTargetFeatureReport,
-    PACKAGED_TARGET,
     PROJECT_API_PREFIX,
     PROJECT_EDITOR_EXTENSIONS_COPY_PATH,
     PROJECT_EDITOR_SETTINGS_ROUTE,
@@ -45,32 +50,29 @@ import type {
     PickFolderResult,
     ProjectApiError,
     ProjectCapabilities,
-    TargetFeatureReport,
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
-import {spawnToolchainServer, toolchainCliPath, ToolchainServerClient, watchSourceTree} from "./toolchainServerClient";
-import type {ToolchainServerStarter} from "./toolchainServerClient";
-import {TOOLCHAIN_SERVER_COMMAND} from "./toolchainServerProtocol";
+import {ToolchainServerClient} from "./toolchainServerClient";
+import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
+import type {ToolchainServerStarter} from "./toolchainServerProcess";
+import {openWithExternalEditor} from "./externalEditor";
+import {
+    buildProjectEditorWorker,
+    checkProjectTarget,
+    EXIT_SUCCESS,
+    failedTargetReport,
+    generateProjectFiles,
+    linesOf,
+    packageProjectWindow,
+    PROJECT_ARGUMENT,
+    spawnToolchainCommand,
+} from "./projectToolchain";
+import type {BunLocation, ToolchainRunner} from "./projectToolchain";
 
 export type ExternalOpener = (absolutePath: string) => Promise<void>;
-
-export interface ExternalOpenCommand {
-    readonly command: string;
-    readonly args: readonly string[];
-}
-
-export type BunLocation = {readonly path: string} | {readonly unavailableReason: string};
-
-export interface ToolchainOutput {
-    readonly stdout: string;
-    readonly stderr: string;
-    readonly exitCode: number | null;
-}
-
-export type ToolchainRunner = (repoRoot: string, bunPath: string, args: readonly string[]) => Promise<ToolchainOutput>;
 
 export interface ProjectServerOptions {
     readonly repoRoot?: string;
@@ -83,33 +85,6 @@ export interface ProjectServerOptions {
     readonly runToolchain?: ToolchainRunner;
     readonly startToolchainServer?: ToolchainServerStarter;
 }
-
-export type ProjectWorkerBuildReport =
-    | {
-        readonly ok: true;
-        readonly bundlePath: string;
-        readonly editorExtensionsPath?: string;
-        readonly inputs: readonly string[];
-        readonly warnings: readonly string[];
-        readonly generatedFiles: readonly string[];
-    }
-    | {readonly ok: false; readonly errors: readonly string[]; readonly generatedFiles: readonly string[]};
-
-export interface ProjectGenerateRequest {
-    readonly repoRoot: string;
-    readonly bunPath: string;
-    readonly folder: string;
-}
-
-export interface ProjectBuildRequest extends ProjectGenerateRequest {
-    readonly gameTarget: GameTarget;
-}
-
-export interface ProjectTargetRequest extends ProjectGenerateRequest {
-    readonly target: ProjectTarget;
-}
-
-export type ProjectBuildOutcome = ProjectWorkerBuildReport;
 
 export const LOOPBACK_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -124,15 +99,7 @@ const PROJECT_ID_BYTES = 12;
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
-const BUILD_COMMAND = "build";
-const PACKAGE_COMMAND = "package";
 const LINK_COMMAND = "link";
-const TARGET_ARGUMENT = "--target";
-const REPORT_JSON_ARGUMENTS: readonly string[] = ["--report", "json"];
-const EXIT_SUCCESS = 0;
-const LINE_BREAKS = /\r?\n/;
-const NOT_FOUND_INDEX = -1;
-const PROJECT_ARGUMENT = "--project";
 const SOURCE_DIRECTORY = "src";
 const BUILD_OUTPUT_DIRECTORY = "dist";
 const IGNORED_LISTING_DIRECTORIES: ReadonlySet<string> = new Set([".git", "node_modules", ".jsengine"]);
@@ -147,14 +114,10 @@ const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
 const EXCLUSIVE_WRITE = {flag: "wx"} as const;
-const EDITOR_ENVIRONMENT_VARIABLES: readonly string[] = ["JSENGINE_EDITOR", "VISUAL", "EDITOR"];
-const DEFAULT_OPENER_BY_PLATFORM: Readonly<Partial<Record<NodeJS.Platform, string>>> = {win32: "explorer.exe", darwin: "open"};
-const FALLBACK_OPENER = "xdg-open";
-const COMMAND_QUOTES = "\"'";
-const COMMAND_WHITESPACE = /\s/;
 const GAME_TARGET_SETTING = "gameTarget";
+const NETWORK_SETTING = "network";
 const TARGET_FIELD = "target";
-const EDITOR_SETTING_KEYS: readonly string[] = [GAME_TARGET_SETTING];
+const EDITOR_SETTING_KEYS: readonly string[] = [GAME_TARGET_SETTING, NETWORK_SETTING];
 const EDITOR_SETTINGS_INDENT = 2;
 const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
@@ -217,166 +180,6 @@ function isCodeFile(path: string): boolean {
 
 function isBuildInput(path: string): boolean {
     return isCodeFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
-}
-
-function bunExecutableName(): string {
-    return process.platform === "win32" ? "bun.exe" : "bun";
-}
-
-export function locateBun(explicitPath?: string): BunLocation {
-    if (explicitPath !== undefined && existsSync(explicitPath)) return {path: explicitPath};
-    if (process.versions.bun !== undefined) return {path: process.execPath};
-    const name = bunExecutableName();
-    for (const directory of (process.env.PATH ?? "").split(delimiter)) {
-        if (directory.length === 0) continue;
-        const candidate = join(directory, name);
-        if (existsSync(candidate)) return {path: candidate};
-    }
-    return {unavailableReason: `bun is not on PATH, and building project code needs it (install it from https://bun.sh)`};
-}
-
-export function spawnToolchainCommand(repoRoot: string, bunPath: string, args: readonly string[]): Promise<ToolchainOutput> {
-    const command = [toolchainCliPath(repoRoot), ...args];
-    return new Promise((resolveRun, rejectRun) => {
-        const child = spawn(bunPath, command, {
-            cwd: repoRoot,
-            stdio: ["ignore", "pipe", "pipe"],
-            windowsHide: true,
-        });
-        let stdout = "";
-        let stderr = "";
-        child.stdout.setEncoding("utf8");
-        child.stderr.setEncoding("utf8");
-        child.stdout.on("data", (chunk: string) => stdout += chunk);
-        child.stderr.on("data", (chunk: string) => stderr += chunk);
-        child.on("error", rejectRun);
-        child.on("close", exitCode => resolveRun({stdout, stderr, exitCode}));
-    });
-}
-
-function linesOf(text: string): string[] {
-    return text.split(LINE_BREAKS).map(line => line.trimEnd()).filter(line => line.trim().length > 0);
-}
-
-function isJsonLine(line: string): boolean {
-    try {
-        JSON.parse(line);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-function failedTargetReport(target: ProjectTarget, errors: readonly string[]): TargetFeatureReport {
-    return {ok: false, target, bundles: [], errors};
-}
-
-function isStringArray(value: unknown): value is readonly string[] {
-    return Array.isArray(value) && value.every(item => typeof item === "string");
-}
-
-function isBuildReport(value: unknown): value is ProjectWorkerBuildReport {
-    if (typeof value !== "object" || value === null) return false;
-    const report = value as {ok?: unknown, bundlePath?: unknown, editorExtensionsPath?: unknown, inputs?: unknown, warnings?: unknown, errors?: unknown, generatedFiles?: unknown};
-    if (!isStringArray(report.generatedFiles)) return false;
-    const extensionsPathValid = report.editorExtensionsPath === undefined || typeof report.editorExtensionsPath === "string";
-    const succeeded = report.ok === true && typeof report.bundlePath === "string" && extensionsPathValid && isStringArray(report.inputs) && isStringArray(report.warnings);
-    return succeeded || (report.ok === false && isStringArray(report.errors));
-}
-
-export async function generateProjectFiles(request: ProjectGenerateRequest, toolchain: ToolchainServerClient): Promise<GenerateProjectReport> {
-    let report: unknown;
-    try {
-        report = await toolchain.generate(resolve(request.folder));
-    } catch (error) {
-        return {ok: false, errors: [`Could not run ${request.bunPath}: ${describeError(error)}`]};
-    }
-    if (isGenerateProjectReport(report)) return report;
-    return {ok: false, errors: [`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a generate report`]};
-}
-
-export async function buildProjectEditorWorker(request: ProjectBuildRequest, toolchain: ToolchainServerClient): Promise<ProjectBuildOutcome> {
-    let report: unknown;
-    try {
-        report = await toolchain.buildEditor(resolve(request.folder), request.gameTarget);
-    } catch (error) {
-        return {ok: false, errors: [`Could not run ${request.bunPath}: ${describeError(error)}`], generatedFiles: []};
-    }
-    if (isBuildReport(report)) return report.ok ? {...report, inputs: report.inputs.map(input => resolve(input))} : report;
-    return {ok: false, errors: [`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a build report`], generatedFiles: []};
-}
-
-export async function checkProjectTarget(request: ProjectTargetRequest, runToolchain: ToolchainRunner = spawnToolchainCommand): Promise<TargetReportResult> {
-    const {target} = request;
-    let run: ToolchainOutput;
-    try {
-        run = await runToolchain(request.repoRoot, request.bunPath, [BUILD_COMMAND, TARGET_ARGUMENT, target, ...REPORT_JSON_ARGUMENTS, PROJECT_ARGUMENT, resolve(request.folder)]);
-    } catch (error) {
-        return {report: failedTargetReport(target, [`Could not run ${request.bunPath}: ${describeError(error)}`]), output: []};
-    }
-    const stdoutLines = linesOf(run.stdout);
-    const reportIndex = stdoutLines.findLastIndex(isJsonLine);
-    const report: unknown = reportIndex === NOT_FOUND_INDEX ? undefined : JSON.parse(stdoutLines[reportIndex]);
-    const output = stdoutLines.filter((_, index) => index !== reportIndex);
-    if (isTargetFeatureReport(report) && report.target === target) return {report, output: [...output, ...linesOf(run.stderr)]};
-    const exited = `jsengine build --target ${target} exited with ${run.exitCode}`;
-    const stderrLines = linesOf(run.stderr);
-    return {report: failedTargetReport(target, stderrLines.length === 0 ? [`${exited} and no report`] : [`${exited}:`, ...stderrLines]), output};
-}
-
-export async function packageProjectWindow(request: ProjectGenerateRequest, runToolchain: ToolchainRunner = spawnToolchainCommand): Promise<PackageResult> {
-    let run: ToolchainOutput;
-    try {
-        run = await runToolchain(request.repoRoot, request.bunPath, [PACKAGE_COMMAND, TARGET_ARGUMENT, PACKAGED_TARGET, PROJECT_ARGUMENT, resolve(request.folder)]);
-    } catch (error) {
-        return {ok: false, output: [`Could not run ${request.bunPath}: ${describeError(error)}`]};
-    }
-    return {ok: run.exitCode === EXIT_SUCCESS, output: [...linesOf(run.stdout), ...linesOf(run.stderr)]};
-}
-
-export function splitCommandLine(text: string): string[] {
-    const tokens: string[] = [];
-    let token = "";
-    let quote: string | undefined;
-    let started = false;
-    for (const character of text) {
-        if (quote !== undefined) {
-            if (character === quote) quote = undefined;
-            else token += character;
-        } else if (COMMAND_QUOTES.includes(character)) {
-            quote = character;
-            started = true;
-        } else if (COMMAND_WHITESPACE.test(character)) {
-            if (started) tokens.push(token);
-            token = "";
-            started = false;
-        } else {
-            token += character;
-            started = true;
-        }
-    }
-    if (started) tokens.push(token);
-    return tokens;
-}
-
-export function externalOpenCommand(absolutePath: string, environment: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform): ExternalOpenCommand {
-    for (const name of EDITOR_ENVIRONMENT_VARIABLES) {
-        const [command, ...args] = splitCommandLine(environment[name] ?? "");
-        if (command !== undefined && command.length > 0) return {command, args: [...args, absolutePath]};
-    }
-    return {command: DEFAULT_OPENER_BY_PLATFORM[platform] ?? FALLBACK_OPENER, args: [absolutePath]};
-}
-
-export function openWithExternalEditor(absolutePath: string): Promise<void> {
-    const {command, args} = externalOpenCommand(absolutePath, process.env, process.platform);
-    return new Promise((resolveOpen, rejectOpen) => {
-        const child = spawn(command, args, {detached: true, stdio: "ignore"});
-        child.once("error", error => rejectOpen(new Error(`could not start ${command} (set JSENGINE_EDITOR to your editor's executable): ${describeError(error)}`)));
-        child.once("spawn", () => {
-            child.unref();
-            resolveOpen();
-        });
-    });
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -691,6 +494,8 @@ export class ProjectServer {
         if (unknown !== undefined) throw new HttpError(HTTP_BAD_REQUEST, `"${unknown}" is not an editor setting; the settings are ${EDITOR_SETTING_KEYS.join(", ")}`);
         const gameTarget = body[GAME_TARGET_SETTING];
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, gameTargetProblem(gameTarget));
+        const network = body[NETWORK_SETTING];
+        if (network !== undefined && !isNetworkPlaySettings(network)) throw new HttpError(HTTP_BAD_REQUEST, networkPlaySettingsProblem(network));
         const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
         const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
         await mkdir(dirname(path), RECURSIVE);
@@ -914,7 +719,7 @@ export class ProjectServer {
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
         const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings};
+        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
     }
 
     private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {
@@ -1046,9 +851,20 @@ export class ProjectServer {
             const paths = [...project.pendingChanges].sort();
             project.pendingChanges.clear();
             project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
+            if (project.bundlePath === undefined) return;
             const codePaths = paths.filter(isBuildInput);
-            if (project.bundlePath !== undefined && codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+            if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+            if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
         }, CHANGE_DEBOUNCE_MS);
+    }
+
+    private async regenerateForDataChanges(project: OpenProject): Promise<void> {
+        const report = await this.generate(project);
+        if (!report.ok) {
+            project.events.send(PROJECT_EVENT_BUILD_FAILED, {errors: report.errors});
+            return;
+        }
+        if (report.written.length > 0) await this.rebuildForCodeChanges(project, report.written);
     }
 
     private async rebuildForCodeChanges(project: OpenProject, paths: readonly string[]): Promise<void> {
