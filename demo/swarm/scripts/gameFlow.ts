@@ -14,6 +14,7 @@ import {KillEffects} from "./feel";
 import {PlayerShipSystem} from "./players";
 import {ShipCommandSystem} from "./ship";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
+import {titleChoiceUnlocked} from "./titleMenu";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
 
@@ -172,7 +173,7 @@ export class SwarmGameFlowSystem extends System {
             }
         }
         const startPressed = this.world.resources.get(Input).actionPressed(this._actions.start);
-        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && !this._sceneLoading && startPressed) {
+        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && !this._sceneLoading && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
             this.loadScene(GAMEPLAY_SCENE_FILE);
             return;

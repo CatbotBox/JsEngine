@@ -65,7 +65,9 @@
       "ShipLoadouts",
       "KillEffects",
       "HitFlashes",
-      "SwarmRunRequests"
+      "SwarmRunRequests",
+      "SwarmProgress",
+      "SwarmTitleMenu"
     ]
   },
   "targets": {

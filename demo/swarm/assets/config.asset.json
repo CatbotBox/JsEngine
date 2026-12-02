@@ -119,6 +119,14 @@
       "augment": "string",
       "picks": "integer"
     },
+    "UnlockKind": "enum<Unlocked=unlocked|ReachWave=reachWave|ClearWave=clearWave|DefeatBoss=defeatBoss>",
+    "UnlockCondition": {
+      "kind": "UnlockKind",
+      "wave": "integer",
+      "boss": "BossKind",
+      "difficulty": "string",
+      "hint": "string"
+    },
     "ShipModel": {
       "name": "string",
       "description": "string",
@@ -129,7 +137,8 @@
       "bombRadiusMultiplier": "number",
       "startingAugments": [
         "StartingAugment"
-      ]
+      ],
+      "unlock": "UnlockCondition"
     },
     "DifficultyConfig": {
       "name": "string",
@@ -139,7 +148,8 @@
       "enemyHitPointsMultiplier": "number",
       "bossHitPointsMultiplier": "number",
       "startBombsAdded": "integer",
-      "scoreMultiplier": "number"
+      "scoreMultiplier": "number",
+      "unlock": "UnlockCondition"
     },
     "ComboConfig": {
       "windowMs": "number",
@@ -300,9 +310,14 @@
         "ControlHint"
       ],
       "controlKeyColumns": "integer",
-      "selectionLines": "textLines",
+      "shipLines": "textLines",
+      "difficultyLines": "textLines",
+      "lockedLines": "textLines",
       "promptLines": "textLines",
-      "color": "textColor"
+      "lockedPromptLines": "textLines",
+      "color": "textColor",
+      "lockedColor": "textColor",
+      "lockedTint": "rgb"
     },
     "WaveBanner": {
       "lines": "textLines",
@@ -342,6 +357,25 @@
       "blinkIntervalMs": "number",
       "color": "textColor"
     },
+    "HighScoresConfig": {
+      "tableSize": "integer",
+      "titleLines": "textLines",
+      "titleRowFormat": "string",
+      "titleHintLines": "textLines",
+      "gameOverLines": "textLines",
+      "gameOverRowFormat": "string",
+      "emptyLines": "textLines",
+      "newEntryMarker": "string",
+      "soloName": "string",
+      "coopName": "string"
+    },
+    "UnlockBannerConfig": {
+      "format": "string",
+      "shipKind": "string",
+      "difficultyKind": "string",
+      "shownMs": "number",
+      "color": "textColor"
+    },
     "SwarmHudConfig": {
       "statusFormat": "string",
       "statusColor": "textColor",
@@ -356,11 +390,15 @@
       "title": "TitleBanner",
       "wave": "WaveBanner",
       "augmentChoice": "AugmentChoiceBanner",
-      "gameOver": "GameOverBanner"
+      "gameOver": "GameOverBanner",
+      "highScores": "HighScoresConfig",
+      "unlockBanner": "UnlockBannerConfig"
     },
     "SettingsMenuConfig": {
       "settingsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
+      "resetConfigQuestion": "string",
+      "resetProgressQuestion": "string",
       "pausePrefab": "asset<prefab>?",
       "pausedNote": "string",
       "coopPauseNote": "string"
@@ -456,7 +494,14 @@
         "moveSpeedMultiplier": 1,
         "fireRateMultiplier": 1,
         "bombRadiusMultiplier": 1,
-        "startingAugments": []
+        "startingAugments": [],
+        "unlock": {
+          "kind": "Unlocked",
+          "wave": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": ""
+        }
       },
       {
         "name": "BULWARK",
@@ -468,7 +513,14 @@
         "moveSpeedMultiplier": 0.85,
         "fireRateMultiplier": 0.9,
         "bombRadiusMultiplier": 1.2,
-        "startingAugments": []
+        "startingAugments": [],
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 5,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 5"
+        }
       },
       {
         "name": "STRIKER",
@@ -485,7 +537,14 @@
             "augment": "SCATTERSHOT",
             "picks": 1
           }
-        ]
+        ],
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "boss": "Juggernaut",
+          "difficulty": "",
+          "hint": "defeat the Juggernaut"
+        }
       }
     ],
     "difficulties": [
@@ -497,7 +556,14 @@
         "enemyHitPointsMultiplier": 1,
         "bossHitPointsMultiplier": 1,
         "startBombsAdded": 0,
-        "scoreMultiplier": 1
+        "scoreMultiplier": 1,
+        "unlock": {
+          "kind": "Unlocked",
+          "wave": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": ""
+        }
       },
       {
         "name": "HARD",
@@ -507,7 +573,14 @@
         "enemyHitPointsMultiplier": 1.5,
         "bossHitPointsMultiplier": 1.5,
         "startBombsAdded": -1,
-        "scoreMultiplier": 1.5
+        "scoreMultiplier": 1.5,
+        "unlock": {
+          "kind": "ClearWave",
+          "wave": 10,
+          "boss": "HiveQueen",
+          "difficulty": "NORMAL",
+          "hint": "clear wave 10 on Normal"
+        }
       }
     ],
     "weapon": {
@@ -1345,24 +1418,41 @@
             "effect": "toggle HUD, settings"
           },
           {
+            "keys": "H",
+            "effect": "high scores, solo and co-op"
+          },
+          {
             "keys": "ESC",
             "effect": "pause (quits from the title)"
           }
         ],
         "controlKeyColumns": 11,
-        "selectionLines": [
+        "shipLines": [
           "SHIP        < {ship} >   A D",
-          "{shipDescription}",
+          "{shipDescription}"
+        ],
+        "difficultyLines": [
           "DIFFICULTY  < {difficulty} >   W S",
           "{difficultyDescription}"
+        ],
+        "lockedLines": [
+          "LOCKED - {hint}"
         ],
         "promptLines": [
           "",
           "press ENTER to start"
         ],
+        "lockedPromptLines": [
+          "",
+          "locked: choose an unlocked ship and difficulty"
+        ],
         "color": {
           "palette": 14
-        }
+        },
+        "lockedColor": {
+          "palette": 8
+        },
+        "lockedTint": "#505050"
       },
       "wave": {
         "lines": [
@@ -1439,6 +1529,38 @@
         "color": {
           "palette": 9
         }
+      },
+      "highScores": {
+        "tableSize": 10,
+        "titleLines": [
+          "HIGH SCORES   {mode}   {difficulty}",
+          ""
+        ],
+        "titleRowFormat": "{rank}. {score}   W{wave}   {ship}   x{bestCombo}   {date}",
+        "titleHintLines": [
+          "",
+          "H  next table"
+        ],
+        "gameOverLines": [
+          "",
+          "HIGH SCORES   {mode}   {difficulty}"
+        ],
+        "gameOverRowFormat": "{rank}. {score}   W{wave}   {ship}   x{bestCombo}{marker}",
+        "emptyLines": [
+          "no scores yet"
+        ],
+        "newEntryMarker": "   NEW HIGH SCORE",
+        "soloName": "SOLO",
+        "coopName": "CO-OP"
+      },
+      "unlockBanner": {
+        "format": "{kind} UNLOCKED   {name}",
+        "shipKind": "SHIP",
+        "difficultyKind": "DIFFICULTY",
+        "shownMs": 3000,
+        "color": {
+          "palette": 11
+        }
       }
     },
     "menu": {
@@ -1448,6 +1570,8 @@
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
       },
+      "resetConfigQuestion": "Reset config?",
+      "resetProgressQuestion": "Reset progress? High scores and unlocks are lost.",
       "pausePrefab": {
         "path": "prefabs/pauseMenu.prefab.json"
       },

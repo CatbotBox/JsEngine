@@ -392,8 +392,11 @@ export class SwarmHud extends Component {
     public banner: Entity = NULL_ENTITY;
     public bossBar: Entity = NULL_ENTITY;
     public selection: Entity = NULL_ENTITY;
-    public selectionText: Entity = NULL_ENTITY;
+    public shipText: Entity = NULL_ENTITY;
+    public difficultyText: Entity = NULL_ENTITY;
+    public promptText: Entity = NULL_ENTITY;
     public shipPreview: Entity = NULL_ENTITY;
+    public unlockBanner: Entity = NULL_ENTITY;
 }
 
 export const SwarmSettingKind = {
@@ -410,11 +413,18 @@ export const SwarmSettingAction = {
     Open: "open",
     Close: "close",
     Reset: "reset",
+    ResetProgress: "resetProgress",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
 } as const;
 
 export type SwarmSettingAction = typeof SwarmSettingAction[keyof typeof SwarmSettingAction];
+
+export class SwarmResetConfirm extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public question: Entity = NULL_ENTITY;
+}
 
 export class SwarmSettingsMenu extends Component {
     public static readonly category = SWARM_CATEGORY;
