@@ -19,6 +19,8 @@ import {EDITOR_VIEWPORT_HOOK, hookSelector} from "../project/editorUiHooks";
 import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnPixelsIn, pixelHashIn, scaledRect} from "./capturedViews";
 import type {CapturedRect} from "./capturedViews";
 import {smokePageOf, smokeWindowPageOf} from "./electronSmokePages";
+import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
+import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
 
 const SCHEME = "app";
 const HOST = "bundle";
@@ -144,6 +146,7 @@ const VIEWPORTS_SCRIPT = `(() => {
 })()`;
 const repoRoot = flagValue("repo");
 const requestedFlows = flagValue("flows");
+const devicePixelRatioChange = flagValue("device-pixel-ratio");
 const smokeFolderAnswers: string[] = [];
 const smokeTempFolders: string[] = [];
 const goneChildProcesses: Details[] = [];
@@ -340,11 +343,18 @@ async function smokeTest(window: BrowserWindow, pageErrors: string[]): Promise<v
     const pagePassed = report.crossOriginIsolated && canvas && editorReady && backendMatches && drawnPixels >= MIN_DRAWN_PIXELS && pageErrors.length === 0;
     const loadErrors = [...pageErrors];
     const flows = pagePassed && editorState !== undefined ? await runEditorFlows(window, pageErrors) : [];
-    const passed = pagePassed && smokeFlowsPassed(flows);
+    const ratioChange = pagePassed && devicePixelRatioChange !== undefined ? await checkDevicePixelRatioChange(window, Number(devicePixelRatioChange)) : undefined;
+    const passed = pagePassed && smokeFlowsPassed(flows) && (ratioChange?.passed ?? true);
     if (pendingSmokeFailure !== undefined) return;
     const {crossOriginIsolated, renderBackend} = report;
-    console.log(JSON.stringify({page, crossOriginIsolated, canvas, renderBackend, requestedBackend, editorState, drawnPixels, viewportDrawnPixels, pageErrors: loadErrors, flows, childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
+    console.log(JSON.stringify({page, crossOriginIsolated, canvas, renderBackend, requestedBackend, editorState, drawnPixels, viewportDrawnPixels, pageErrors: loadErrors, flows, ratioChange, childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
     app.exit(passed ? SMOKE_PASSED_EXIT_CODE : SMOKE_FAILED_EXIT_CODE);
+}
+
+async function checkDevicePixelRatioChange(window: BrowserWindow, toRatio: number): Promise<DevicePixelRatioChange & {readonly drawnPixels: number}> {
+    const change = await changeDevicePixelRatio(window, toRatio);
+    const drawnPixels = drawnPixelCount((await window.webContents.capturePage()).toBitmap());
+    return {...change, drawnPixels, passed: change.passed && drawnPixels >= MIN_DRAWN_PIXELS};
 }
 
 function failSmoke(failure: SmokeFailure): void {

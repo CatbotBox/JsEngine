@@ -9,6 +9,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--join <url>]                      terminal only: joins the game server at that URL (ws://host:port)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
+            [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--port <n>]                        server only: overrides targets.server.port (default ${DEFAULT_GAME_SERVER_PORT}; 0 = any free port)
             --target server runs only projects whose manifest declares targets.server
   build     [--target web|window|terminal|editor] [--project <dir>]
@@ -28,6 +29,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   edit      [--project <dir>] [--target web|window] [--backend cells|pixels|gpu] [--no-build]
             [--smoke] [--screenshot <png>]      window only
             [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
+            [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
