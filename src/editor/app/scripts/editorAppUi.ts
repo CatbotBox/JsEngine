@@ -7,6 +7,7 @@ import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
 import {editorAppDockLayout} from "./appDockLayout";
 import {appPanelHomesOf} from "./appPanelHomes";
 import {EditorAppDock, EditorAppGameView} from "./components";
+import type {EditorAppSceneViews} from "./sceneViews";
 import type {EditorAppDialogKind, EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppCommandPalette} from "./menuComponents";
 import type {CommandPaletteChoices} from "./paletteChoices";
@@ -31,6 +32,8 @@ export interface EditorAppUiHooks {
     openDialog(kind: EditorAppDialogKind): void;
 
     focusGameView(): void;
+
+    focusSceneView(): void;
 }
 
 export const NO_MAXIMIZED_STACK = "";
@@ -44,7 +47,7 @@ export class EditorAppUi implements EditorAppUiHooks {
     private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
     private _gameViews: EntityQuery<[typeof EditorAppGameView]> | undefined;
 
-    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs) {
+    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs, private readonly _sceneViews: EditorAppSceneViews) {
     }
 
     public bind(world: World): void {
@@ -120,6 +123,13 @@ export class EditorAppUi implements EditorAppUiHooks {
     public focusGameView(): void {
         const view = this._gameViews?.tryGetSingleton({view: EditorAppGameView}, {includeEntity: true});
         if (this._world !== undefined && view !== undefined) this._world.resources.getOrCreate(UiFocus).focus(view.entity, KEYBOARD_FOCUS);
+    }
+
+    public focusSceneView(): void {
+        const view = this._sceneViews.focused;
+        if (this._world === undefined || view === undefined) return;
+        this.showPanel("scene");
+        this._world.resources.getOrCreate(UiFocus).focus(view.entity, KEYBOARD_FOCUS);
     }
 
     public dock(): UiDock | undefined {

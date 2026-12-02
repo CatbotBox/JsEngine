@@ -1,0 +1,65 @@
+import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NOT_IN_TREE, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
+import {isSceneViewId} from "../../project/dockPanelIds";
+import type {SceneViewId} from "../../project/dockPanelIds";
+import {EditorAppSceneView} from "./components";
+import {EditorAppProject} from "./editorAppProject";
+import {gameViewArea} from "./gameViewArea";
+
+const VIEW_COMPONENTS = {read: {marker: EditorAppSceneView, rect: UiRect}, write: {view: UiWorldView}};
+const WITH_ENTITY = {includeEntity: true as const};
+const UNSCALED = 1;
+
+export class EditorAppSceneViewSystem extends System {
+    private readonly _views = this.createEntityQuery([EditorAppSceneView, UiWorldView, UiRect]);
+    private readonly _seen = new Set<SceneViewId>();
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireAnyForUpdate(this._views);
+    }
+
+    onUpdate(): void {
+        const resources = this.world.resources;
+        const project = resources.getOrCreate(EditorAppProject);
+        const session = project.session, workspace = project.workspace, tree = resources.tryGet(UiTreeIndex), registry = project.sceneViews;
+        this._seen.clear();
+        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, marker, rect, view}) => {
+            const id = marker.view;
+            if (!isSceneViewId(id)) return Unchanged;
+            this._seen.add(id);
+            const frames = session?.sceneViews.open(id);
+            if (workspace === undefined) {
+                registry.unbind(id);
+            } else {
+                const bound = registry.bind(id, entity, workspace);
+                const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);
+                bound.rootScale = tree === undefined || node === NOT_IN_TREE ? UNSCALED : tree.rootScaleOf(node);
+                bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames);
+            }
+            if (view.source === frames) return Unchanged;
+            view.source = frames;
+            return undefined;
+        });
+        for (const bound of registry.all) {
+            if (this._seen.has(bound.view)) continue;
+            registry.unbind(bound.view);
+            session?.sceneViews.close(bound.view);
+        }
+        const elapsedSeconds = this.world.time.frameDeltaTimeMs / MS_PER_SECOND;
+        for (const bound of registry.all) {
+            if (bound.area !== undefined) bound.controller.tick(elapsedSeconds);
+        }
+    }
+}

@@ -5671,7 +5671,7 @@ demo/swarm web gpu worker: 634 modules, 818517 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 588 modules, 603149 bytes minified
+demo/widgets terminal cells main: 588 modules, 603173 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6291,7 +6291,7 @@ demo/widgets web cells page: 24 modules, 32253 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 576 modules, 594391 bytes minified
+demo/widgets web cells worker: 576 modules, 594415 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6892,7 +6892,7 @@ demo/widgets web pixels page: 23 modules, 24375 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 581 modules, 595634 bytes minified
+demo/widgets web pixels worker: 581 modules, 595658 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7497,7 +7497,7 @@ demo/widgets web gpu page: 22 modules, 23884 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 611 modules, 648557 bytes minified
+demo/widgets web gpu worker: 611 modules, 648581 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -9354,7 +9354,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 885 modules, 999584 bytes minified
+src/editor/app terminal cells main: 920 modules, 1046713 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9365,11 +9365,14 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
+  src/backends/cells/cellsUiLinesPasses.ts
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/cellsUiWorldViewPasses.ts
   src/backends/cells/screenBuffer.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/backends/cells/uiLinesCellPainter.ts
+  src/backends/cells/uiLinesCellPassSystem.ts
   src/backends/cells/uiWorldViewCellPainter.ts
   src/backends/cells/uiWorldViewCellPassSystem.ts
   src/editor/app/generated/game.ts
@@ -9491,6 +9494,12 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/editor/app/scripts/savePathPrompt.ts
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
+  src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneViewDrops.ts
+  src/editor/app/scripts/sceneViewInput.ts
+  src/editor/app/scripts/sceneViewOverlay.ts
+  src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
   src/editor/app/scripts/shortcuts.ts
@@ -9526,6 +9535,7 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandPaletteEntries.ts
@@ -9604,6 +9614,8 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSceneView.ts
+  src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
@@ -9632,9 +9644,24 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/editor/model/savePathAnswers.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneFrameListeners.ts
+  src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/sceneTransformChanges.ts
+  src/editor/model/sceneTransformDrag.ts
+  src/editor/model/sceneTransformTargets.ts
+  src/editor/model/sceneViewArea.ts
+  src/editor/model/sceneViewCamera.ts
+  src/editor/model/sceneViewCameras.ts
+  src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewGestures.ts
+  src/editor/model/sceneViewLink.ts
+  src/editor/model/sceneViewMessages.ts
+  src/editor/model/sceneViewPicking.ts
   src/editor/model/scrubMath.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
@@ -9644,12 +9671,14 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/editor/model/systemSelection.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
+  src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
+  src/editor/model/viewProjection.ts
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
@@ -10038,6 +10067,12 @@ src/editor/app terminal cells main: 885 modules, 999584 bytes minified
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/lines/uiLineClip.ts
+  src/engine/ui/lines/uiLineWalk.ts
+  src/engine/ui/lines/uiLines.ts
+  src/engine/ui/lines/uiLinesDrawer.ts
+  src/engine/ui/lines/uiLinesPainter.ts
+  src/engine/ui/lines/uiLinesSchema.ts
   src/engine/ui/list/uiCellNavigation.ts
   src/engine/ui/list/uiList.ts
   src/engine/ui/list/uiListColumns.ts
@@ -10280,7 +10315,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 877 modules, 984941 bytes minified
+src/editor/app web cells worker: 912 modules, 1032077 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10291,11 +10326,14 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/backends/cells/cellRenderSettings.ts
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
+  src/backends/cells/cellsUiLinesPasses.ts
   src/backends/cells/cellsUiPasses.ts
   src/backends/cells/cellsUiWorldViewPasses.ts
   src/backends/cells/screenBuffer.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/backends/cells/uiLinesCellPainter.ts
+  src/backends/cells/uiLinesCellPassSystem.ts
   src/backends/cells/uiWorldViewCellPainter.ts
   src/backends/cells/uiWorldViewCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
@@ -10418,6 +10456,12 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/editor/app/scripts/savePathPrompt.ts
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
+  src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneViewDrops.ts
+  src/editor/app/scripts/sceneViewInput.ts
+  src/editor/app/scripts/sceneViewOverlay.ts
+  src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
   src/editor/app/scripts/shortcuts.ts
@@ -10453,6 +10497,7 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandPaletteEntries.ts
@@ -10531,6 +10576,8 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSceneView.ts
+  src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
@@ -10559,9 +10606,24 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/editor/model/savePathAnswers.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneFrameListeners.ts
+  src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/sceneTransformChanges.ts
+  src/editor/model/sceneTransformDrag.ts
+  src/editor/model/sceneTransformTargets.ts
+  src/editor/model/sceneViewArea.ts
+  src/editor/model/sceneViewCamera.ts
+  src/editor/model/sceneViewCameras.ts
+  src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewGestures.ts
+  src/editor/model/sceneViewLink.ts
+  src/editor/model/sceneViewMessages.ts
+  src/editor/model/sceneViewPicking.ts
   src/editor/model/scrubMath.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
@@ -10571,12 +10633,14 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/editor/model/systemSelection.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
+  src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
+  src/editor/model/viewProjection.ts
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
@@ -10964,6 +11028,12 @@ src/editor/app web cells worker: 877 modules, 984941 bytes minified
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/lines/uiLineClip.ts
+  src/engine/ui/lines/uiLineWalk.ts
+  src/engine/ui/lines/uiLines.ts
+  src/engine/ui/lines/uiLinesDrawer.ts
+  src/engine/ui/lines/uiLinesPainter.ts
+  src/engine/ui/lines/uiLinesSchema.ts
   src/engine/ui/list/uiCellNavigation.ts
   src/engine/ui/list/uiList.ts
   src/engine/ui/list/uiListColumns.ts
@@ -11191,7 +11261,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 882 modules, 985927 bytes minified
+src/editor/app web pixels worker: 917 modules, 1033209 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11207,8 +11277,11 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
+  src/backends/pixels/pixelsUiLinesPasses.ts
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/pixelsUiWorldViewPasses.ts
+  src/backends/pixels/uiLinesPixelPainter.ts
+  src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -11333,6 +11406,12 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/editor/app/scripts/savePathPrompt.ts
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
+  src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneViewDrops.ts
+  src/editor/app/scripts/sceneViewInput.ts
+  src/editor/app/scripts/sceneViewOverlay.ts
+  src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
   src/editor/app/scripts/shortcuts.ts
@@ -11368,6 +11447,7 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandPaletteEntries.ts
@@ -11446,6 +11526,8 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSceneView.ts
+  src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
@@ -11474,9 +11556,24 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/editor/model/savePathAnswers.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneFrameListeners.ts
+  src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/sceneTransformChanges.ts
+  src/editor/model/sceneTransformDrag.ts
+  src/editor/model/sceneTransformTargets.ts
+  src/editor/model/sceneViewArea.ts
+  src/editor/model/sceneViewCamera.ts
+  src/editor/model/sceneViewCameras.ts
+  src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewGestures.ts
+  src/editor/model/sceneViewLink.ts
+  src/editor/model/sceneViewMessages.ts
+  src/editor/model/sceneViewPicking.ts
   src/editor/model/scrubMath.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
@@ -11486,12 +11583,14 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/editor/model/systemSelection.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
+  src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
+  src/editor/model/viewProjection.ts
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
@@ -11880,6 +11979,12 @@ src/editor/app web pixels worker: 882 modules, 985927 bytes minified
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/lines/uiLineClip.ts
+  src/engine/ui/lines/uiLineWalk.ts
+  src/engine/ui/lines/uiLines.ts
+  src/engine/ui/lines/uiLinesDrawer.ts
+  src/engine/ui/lines/uiLinesPainter.ts
+  src/engine/ui/lines/uiLinesSchema.ts
   src/engine/ui/list/uiCellNavigation.ts
   src/engine/ui/list/uiList.ts
   src/engine/ui/list/uiListColumns.ts
@@ -12106,7 +12211,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
+src/editor/app web gpu worker: 951 modules, 1089986 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12155,7 +12260,10 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
+  src/backends/pixels/pixelsUiLinesPasses.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/uiLinesPixelPainter.ts
+  src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -12278,6 +12386,12 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/editor/app/scripts/savePathPrompt.ts
   src/editor/app/scripts/savePathPromptModal.ts
   src/editor/app/scripts/sceneChooser.ts
+  src/editor/app/scripts/sceneOverlayLines.ts
+  src/editor/app/scripts/sceneViewDrops.ts
+  src/editor/app/scripts/sceneViewInput.ts
+  src/editor/app/scripts/sceneViewOverlay.ts
+  src/editor/app/scripts/sceneViewPanel.ts
+  src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
   src/editor/app/scripts/shortcuts.ts
@@ -12313,6 +12427,7 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
   src/editor/model/commandMenuEntries.ts
   src/editor/model/commandPaletteEntries.ts
@@ -12391,6 +12506,8 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSceneView.ts
+  src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
@@ -12419,9 +12536,24 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/editor/model/savePathAnswers.ts
   src/editor/model/sceneCommands.ts
   src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneFrameListeners.ts
+  src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabs.ts
+  src/editor/model/sceneTransformChanges.ts
+  src/editor/model/sceneTransformDrag.ts
+  src/editor/model/sceneTransformTargets.ts
+  src/editor/model/sceneViewArea.ts
+  src/editor/model/sceneViewCamera.ts
+  src/editor/model/sceneViewCameras.ts
+  src/editor/model/sceneViewController.ts
+  src/editor/model/sceneViewGestures.ts
+  src/editor/model/sceneViewLink.ts
+  src/editor/model/sceneViewMessages.ts
+  src/editor/model/sceneViewPicking.ts
   src/editor/model/scrubMath.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
@@ -12431,12 +12563,14 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/editor/model/systemSelection.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
+  src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoStack.ts
   src/editor/model/vectorFieldValues.ts
   src/editor/model/viewCommands.ts
+  src/editor/model/viewProjection.ts
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
@@ -12828,6 +12962,12 @@ src/editor/app web gpu worker: 916 modules, 1042681 bytes minified
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/lines/uiLineClip.ts
+  src/engine/ui/lines/uiLineWalk.ts
+  src/engine/ui/lines/uiLines.ts
+  src/engine/ui/lines/uiLinesDrawer.ts
+  src/engine/ui/lines/uiLinesPainter.ts
+  src/engine/ui/lines/uiLinesSchema.ts
   src/engine/ui/list/uiCellNavigation.ts
   src/engine/ui/list/uiList.ts
   src/engine/ui/list/uiListColumns.ts

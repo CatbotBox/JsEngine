@@ -28,17 +28,16 @@ import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
 import type {EditorAppUiHooks} from "./editorAppUi";
+import type {EditorAppSceneViews} from "./sceneViews";
 
 export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
 export const NO_HISTORY_PANEL_REASON = "The editor app has no History panel yet";
-export const NO_SCENE_VIEW_REASON = "The editor app has no Scene view yet";
+export const ONE_SCENE_VIEW_REASON = "The editor app shows one Scene view for now";
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
 export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
-const NO_KEY_CAPTURE = false;
-const ROTATION_UNKNOWN_WITHOUT_SCENE_VIEW = true;
 const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
 
 export interface EditorAppCommandSources {
@@ -49,6 +48,8 @@ export interface EditorAppCommandSources {
     play(): PlayControls;
 
     buildUnavailableReason(): string | undefined;
+
+    readonly sceneViews: EditorAppSceneViews;
 }
 
 export class EditorAppCommands implements EditorCommands {
@@ -82,7 +83,7 @@ export class EditorAppCommands implements EditorCommands {
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
             showHistory: {plannedReason: NO_HISTORY_PANEL_REASON},
-            frameSelection: {plannedReason: NO_SCENE_VIEW_REASON},
+            frameSelection: {run: () => void sources.sceneViews.focusSelection()},
             openPreferences: {run: () => ui.openDialog("preferences")},
             beginRename: entity => this.renameRequest = entity,
             textSelected: () => NO_TEXT_SELECTION,
@@ -91,14 +92,14 @@ export class EditorAppCommands implements EditorCommands {
         this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
         this.play = registerPlayCommands(scope, () => sources.play());
-        this.tools = registerToolCommands(scope, {capturesKeys: () => NO_KEY_CAPTURE, selectionRotated: () => ROTATION_UNKNOWN_WITHOUT_SCENE_VIEW});
+        this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
-            focusView: {scene: {plannedReason: NO_SCENE_VIEW_REASON}, game: {run: () => ui.focusGameView()}},
+            focusView: {scene: {run: () => ui.focusSceneView()}, game: {run: () => ui.focusGameView()}},
             aspect: {unavailableReason: NO_ASPECT_REASON},
             unavailableOptions: new Map(),
         });
         this.window = registerWindowCommands(this.registry, {
-            newSceneView: {plannedReason: NO_SCENE_VIEW_REASON},
+            newSceneView: {plannedReason: ONE_SCENE_VIEW_REASON},
             maximizing: ui,
             floating: {unavailableReason: NO_FLOATING_WINDOWS_REASON},
             showPanel: panel => ui.showPanel(panel),
