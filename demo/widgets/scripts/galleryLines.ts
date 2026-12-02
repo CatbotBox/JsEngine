@@ -38,13 +38,14 @@ export function drawGalleryLines(lines: UiLines, widthUnits: number, heightUnits
     const left = MARGIN_UNITS, top = MARGIN_UNITS, right = widthUnits - MARGIN_UNITS, bottom = heightUnits - MARGIN_UNITS;
     if (right <= left || bottom <= top) return;
     lines.polyline([left, right, right, left, left], [top, top, bottom, bottom, top], TextColor.BRIGHT_BLACK);
-    const centreX = (left + right) * STAR_SHARE, centreY = (top + bottom) * HALF;
-    const radius = Math.min(right - left, (bottom - top) * SCREEN_UNIT_HEIGHT_PER_WIDTH) * STAR_SHARE;
+    const starWidth = (right - left) * STAR_SHARE, starHeight = bottom - top - ZIGZAG_HEIGHT_UNITS - MARGIN_UNITS;
+    const radius = Math.max(0, Math.min(starWidth, starHeight * SCREEN_UNIT_HEIGHT_PER_WIDTH) * HALF - MARGIN_UNITS);
+    const centreX = left + starWidth * HALF, centreY = top + starHeight * HALF;
     for (let spoke = 0; spoke < SPOKES; spoke++) {
         const angle = spoke * FULL_TURN_RAD / SPOKES;
         lines.line(centreX, centreY, centreX + Math.cos(angle) * radius, centreY + Math.sin(angle) * radius / SCREEN_UNIT_HEIGHT_PER_WIDTH, SPOKE_COLORS[spoke % SPOKE_COLORS.length]);
     }
-    const waveLeft = centreX + radius + MARGIN_UNITS, amplitude = (bottom - top) * WAVE_HEIGHT_SHARE;
+    const waveLeft = left + starWidth + MARGIN_UNITS, amplitude = starHeight * WAVE_HEIGHT_SHARE;
     const [waveX, waveY] = polylineAlong(WAVE_POINTS, point => waveLeft + (right - waveLeft) * point / WAVE_POINTS, point => centreY + Math.sin(point * WAVE_TURNS * FULL_TURN_RAD / WAVE_POINTS) * amplitude);
     lines.polyline(waveX, waveY, TextColor.BRIGHT_MAGENTA, THICK);
     const [zigzagX, zigzagY] = polylineAlong(ZIGZAG_TEETH, tooth => left + (right - left) * tooth / ZIGZAG_TEETH, tooth => tooth % TEETH_PER_PEAK === 0 ? bottom : bottom - ZIGZAG_HEIGHT_UNITS);

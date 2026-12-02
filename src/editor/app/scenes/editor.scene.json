@@ -1018,6 +1018,38 @@
       }
     },
     {
+      "id": 76,
+      "name": "sceneView",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiWorldView": {},
+        "UiLines": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset"
+          ],
+          "indicator": false
+        },
+        "EditorAppSceneView": {
+          "view": "scene"
+        }
+      }
+    },
+    {
       "id": 16,
       "name": "gameView",
       "enabled": true,

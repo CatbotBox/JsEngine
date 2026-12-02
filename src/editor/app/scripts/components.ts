@@ -4,6 +4,7 @@ const EDITOR_CATEGORY = "Editor";
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
 const DEFAULT_PANEL_MINIMUM_HEIGHT = 3;
 const DEFAULT_CONSOLE_LEVEL = "log";
+const DEFAULT_SCENE_VIEW = "scene";
 
 export class EditorAppDock extends Component {
     public static readonly category = EDITOR_CATEGORY;
@@ -11,6 +12,12 @@ export class EditorAppDock extends Component {
 
 export class EditorAppGameView extends Component {
     public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppSceneView extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public view = DEFAULT_SCENE_VIEW;
 }
 
 export class EditorAppPlayState extends Component {

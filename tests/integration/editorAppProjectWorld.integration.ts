@@ -15,6 +15,7 @@ import {CommandUiMenuBar} from "../../src/editor/app/scripts/commandMenuBar";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
+import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
 import {editorMenuBar} from "../../src/editor/model/editorMenuBar";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
@@ -24,6 +25,8 @@ import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import type {ProjectWorldConsole} from "../../src/editor/model/projectWorldConsole";
 import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
+import type {SceneGizmoHandle} from "../../src/editor/model/sceneGizmos";
+import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -92,6 +95,12 @@ const SAVED_AS_NAME = "savedByTheApp";
 const SAVED_AS_PATH = `${SAVED_AS_FOLDER}${PROJECT_PATH_SEPARATOR}${SAVED_AS_NAME}.scene.json`;
 const SAVE_TIMEOUT_MS = 30_000;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
+const SCENE_PIXELS_PER_UNIT_X = 8;
+const SCENE_PIXELS_PER_UNIT_Y = 16;
+const ARROW_GRAB_SHARE = 0.7;
+const ARROW_DRAG_UNITS = 3;
+const X_AXIS = 0;
+const MOVE_LABEL = "Move";
 const ENTITY_MENU = "Entity";
 const EDIT_MENU = "Edit";
 const MENU_ITEM_ID_SEPARATOR = ":";
@@ -455,6 +464,46 @@ async function verifyMenuCreateAndUndo(session: ProjectWorldSession, project: Ed
     expect(undone && restored.length === before.length && !restored.some(summary => added.some(created => created.entity === summary.entity)), `Edit > Undo from the app's menu bar removed it again, as the client lists the entities (${restored.length} of ${before.length})`);
 }
 
+type MoveArrow = Extract<SceneGizmoHandle, {readonly kind: "moveAxis"}>;
+
+async function sceneMoveArrow(scene: SceneViewTestWorld): Promise<MoveArrow | undefined> {
+    let arrow: MoveArrow | undefined;
+    await waitUntil(() => {
+        scene.world.step();
+        const handles = scene.bound?.controller.overlay()?.handles ?? [];
+        arrow = handles.find((handle): handle is MoveArrow => handle.kind === "moveAxis" && handle.axisIndex === X_AXIS);
+        return arrow !== undefined;
+    }, FRAME_TIMEOUT_MS);
+    return arrow;
+}
+
+async function verifySceneViewGizmoDrag(session: ProjectWorldSession, project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
+    const moved = (await listedEntities(session)).find(summary => summary.name === INSPECTED_ENTITY);
+    const scene = new SceneViewTestWorld(new MemoryPlatform(), project);
+    await scene.settle();
+    const frames = session.sceneViews.framesOf(FIRST_SCENE_VIEW);
+    expect(frames !== undefined && moved !== undefined, `the app's Scene view opens the project's scene view and the gallery has a ${INSPECTED_ENTITY} to move`);
+    if (frames === undefined || moved === undefined) return;
+    frames.show(SCENE_SCREEN_WIDTH * SCENE_PIXELS_PER_UNIT_X, SCENE_SCREEN_HEIGHT * SCENE_PIXELS_PER_UNIT_Y);
+    workspace.select([moved.entity]);
+    const arrow = await sceneMoveArrow(scene);
+    expect(arrow !== undefined, `the Scene view shows frames (${frames.frameNumber}) and a move arrow for the selected ${INSPECTED_ENTITY}`);
+    if (arrow === undefined) return;
+    const before = await fieldOf(session, moved.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
+    const {from, to} = arrow.segment;
+    const grab = {x: from.x + (to.x - from.x) * ARROW_GRAB_SHARE, y: from.y + (to.y - from.y) * ARROW_GRAB_SHARE};
+    const direction = {x: (to.x - from.x) / Math.hypot(to.x - from.x, to.y - from.y), y: (to.y - from.y) / Math.hypot(to.x - from.x, to.y - from.y)};
+    await scene.drag(grab, {x: grab.x + direction.x * ARROW_DRAG_UNITS, y: grab.y + direction.y * ARROW_DRAG_UNITS});
+    await workspaceIdle(workspace);
+    const after = await fieldOf(session, moved.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
+    const movedAlongX = Array.isArray(before) && Array.isArray(after) && (after[X_AXIS] as number) > (before[X_AXIS] as number) && after[1] === before[1] && after[2] === before[2];
+    expect(movedAlongX && workspace.undo.undoLabel === MOVE_LABEL, `dragging the Scene view's X arrow through the panel's input moved ${INSPECTED_ENTITY} along X in the project's world (${JSON.stringify(before)} -> ${JSON.stringify(after)}, undo: ${workspace.undo.undoLabel})`);
+    await workspace.undoLast();
+    const undone = await fieldOf(session, moved.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
+    expect(JSON.stringify(undone) === JSON.stringify(before), `one undo puts ${INSPECTED_ENTITY} back as the client reads it (${JSON.stringify(undone)})`);
+    workspace.select([]);
+}
+
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
     const editedNames = await entityNamesOf(session);
     await play.togglePlay();
@@ -507,6 +556,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const selected = await verifyWorkspaceEdits(session, workspace);
         await verifyInspectorEdits(session, inspector, workspace);
         await verifyReferenceAndListEdits(session, inspector, workspace);
+        await verifySceneViewGizmoDrag(session, project, workspace);
         await verifyProjectFileOperations(project, workspace, folder);
         await verifySaveSceneAs(project, workspace, folder);
         if (selected !== undefined) workspace.select([selected.entity]);

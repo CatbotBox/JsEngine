@@ -8,10 +8,11 @@ import {UiFocus, UiShortcut, UiTextField} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
-import {EditorAppCommands, NO_SCENE_VIEW_REASON} from "./editorAppCommands";
+import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppUi} from "./editorAppUi";
 import type {PlayControls} from "../../model/playCommands";
+import type {EditorAppSceneViews} from "./sceneViews";
 
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SELECTED = 7 as Entity;
@@ -28,16 +29,24 @@ function fixture() {
     const entityManager = world.entityManager;
     const calls: string[] = [];
     const workspace = {
-        closed: false, recording: true, mode: "edit", entities: [], selection: [SELECTED], primary: SELECTED,
+        closed: false, recording: true, mode: "edit", entities: [], selection: [SELECTED], primary: SELECTED, sceneViewShown: true,
         undo: {canUndo: true, canRedo: false, undoLabel: "Rename", redoLabel: undefined},
         undoLast: () => calls.push("undo"),
         copy: (entities: readonly Entity[]) => calls.push(`copy ${entities.join(",")}`),
         destroy: (entities: readonly Entity[]) => calls.push(`destroy ${entities.join(",")}`),
         notice: (level: string, text: string) => calls.push(`${level}: ${text}`),
     } as unknown as EditorWorkspace;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined}, new EditorAppUi(() => {
+    const sceneViews = {
+        capturesKeys: false,
+        selectionRotated: false,
+        focusSelection: () => {
+            calls.push("frame");
+            return Promise.resolve();
+        },
+    } as unknown as EditorAppSceneViews;
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, sceneViews}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
-    }, new EditorAppDialogs()));
+    }, new EditorAppDialogs(), sceneViews));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);
     const hierarchy = entityManager.createEntity("hierarchy", [new EditorAppHierarchy()]);
     const consoleRows = entityManager.createEntity("consoleRows", [Object.assign(new UiShortcut(), {chord: "Ctrl+C", name: "console.copy"})]);
@@ -76,9 +85,9 @@ describe("EditorAppCommandKeys (editor shortcuts through the shared command regi
         expect(calls).toEqual([]);
     });
 
-    test("a planned command bound to a key is consumed and explains itself in the workspace's notices", () => {
+    test("F frames the selection in the Scene view", () => {
         const {keys, hierarchy, calls} = fixture();
         expect(keys.keyDown(keyDown(Key.F), hierarchy)).toBe(true);
-        expect(calls).toEqual([`info: Frame Selected: ${NO_SCENE_VIEW_REASON}`]);
+        expect(calls).toEqual(["frame"]);
     });
 });

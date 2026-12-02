@@ -23,9 +23,10 @@ import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
 import {failingProjectOpener} from "./projectSessionOpening";
+import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver" | "services">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -37,8 +38,9 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
     public readonly dialogs = new EditorAppDialogs();
-    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs);
     public storage: EditorStorage = new MemoryEditorStorage();
+    public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
+    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
         storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
@@ -46,7 +48,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly commands: EditorAppCommands = new EditorAppCommands({workspaceOrNone: () => this.workspace, projectOrNone: () => this.projectPanel, play: () => this.play, buildUnavailableReason: () => this.session?.services?.buildUnavailableReason}, this.ui);
+    public readonly commands: EditorAppCommands = new EditorAppCommands({workspaceOrNone: () => this.workspace, projectOrNone: () => this.projectPanel, play: () => this.play, buildUnavailableReason: () => this.session?.services?.buildUnavailableReason, sceneViews: this.sceneViews}, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
     public projectPanel: ProjectPanel | undefined = undefined;
@@ -85,11 +87,12 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
-        this.workspaceHost.sessionChanged(change, session, remap).catch(error => this.notice("error", errorText(error)));
+        this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
         this.notices.follow(this.workspace);
     }
 
     public dispose(): void {
+        this.sceneViews.dispose();
         this.session?.dispose();
         this.session = undefined;
         this.projectPanel?.dispose();
