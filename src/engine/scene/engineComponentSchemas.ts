@@ -159,6 +159,7 @@ import {
     UI_WORLD_VIEW_SCHEMA_ENTRY,
 } from "../ui/schemas";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
+import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
 import {UI_TOAST_SCHEMA_ENTRY, UI_TOAST_STACK_SCHEMA_ENTRY} from "../ui/notice/uiToastSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
@@ -278,6 +279,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_FOLDOUT_PART_SCHEMA_ENTRY,
     UI_PICKER_SCHEMA_ENTRY,
     UI_GRID_SCHEMA_ENTRY,
+    UI_LINES_SCHEMA_ENTRY,
     UI_TOAST_SCHEMA_ENTRY,
     UI_TOAST_STACK_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,

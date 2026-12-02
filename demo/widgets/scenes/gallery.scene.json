@@ -729,6 +729,30 @@
       }
     },
     {
+      "id": 67,
+      "name": "galleryLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLines": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "GalleryLines": {},
+        "GalleryPanel": {
+          "panel": "lines",
+          "title": "Lines",
+          "minimumWidth": 16,
+          "minimumHeight": 6
+        }
+      }
+    },
+    {
       "id": 36,
       "name": "galleryTweens",
       "enabled": true,

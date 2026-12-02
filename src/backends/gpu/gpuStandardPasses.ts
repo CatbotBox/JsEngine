@@ -1,7 +1,9 @@
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
+import {PIXELS_UI_LINES_PASSES} from "../pixels/pixelsUiLinesPasses";
 import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
 import {PIXELS_WORLD_TEXT_PASSES} from "../pixels/pixelsWorldTextPasses";
 import {TextSpritePixelPassSystem} from "../pixels/textSpritePixelPassSystem";
+import {UiLinesPixelPassSystem} from "../pixels/uiLinesPixelPassSystem";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePasses";
 import {GpuSpritePassSystem} from "./2d/gpuSpritePassSystem";
@@ -16,6 +18,7 @@ export const GPU_PASS_LISTS: readonly (readonly RenderPassCtor[])[] = [
     PIXELS_WORLD_TEXT_PASSES,
     PIXELS_UI_PASSES,
     GPU_UI_WORLD_VIEW_PASSES,
+    PIXELS_UI_LINES_PASSES,
 ];
 
 export const GPU_STANDARD_PASSES: readonly RenderPassCtor[] = [
@@ -24,4 +27,5 @@ export const GPU_STANDARD_PASSES: readonly RenderPassCtor[] = [
     TextSpritePixelPassSystem,
     UiPixelPassSystem,
     UiWorldViewGpuPassSystem,
+    UiLinesPixelPassSystem,
 ];
