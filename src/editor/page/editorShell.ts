@@ -6,7 +6,8 @@ import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./c
 import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
 import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
-import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
+import {DataAssetsView} from "./dataAssetsView";
+import {DATA_ASSET_DIRTY_MARKER} from "../model/dataAssetsPanelView";
 import {createBrowserPreviewContext} from "./browserPreviewAudio";
 import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
@@ -921,7 +922,7 @@ class EditorShellImplementation implements EditorShell {
     }
 
     private showDataAssetsTitle(dataAssets: DataAssetsView): void {
-        this.dock.setTabTitle(ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (dataAssets.dirty ? DIRTY_MARKER : ""));
+        this.dock.setTabTitle(ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (dataAssets.dirty ? DATA_ASSET_DIRTY_MARKER : ""));
     }
 
     private showConsoleBadge(workspace: EditorWorkspace): void {
