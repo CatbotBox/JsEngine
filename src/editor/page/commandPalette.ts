@@ -1,3 +1,4 @@
+import {searchNeedle, searchRank} from "../../engine/ui/text/searchRanking";
 import type {CommandRegistry, RegisteredCommand} from "../model/commandRegistry";
 import {COMMAND_HOOK, COMMAND_PALETTE_HOOK, COMMAND_PALETTE_SEARCH_HOOK} from "../project/editorUiHooks";
 import {createElement, isDomNode, isHtmlElement} from "./dom";
@@ -17,13 +18,6 @@ export interface PaletteEntry {
 
 export const PALETTE_PLACEHOLDER = "Type a command";
 
-const LABEL_PREFIX_RANK = 0;
-const WORD_START_RANK = 1;
-const SUBSTRING_RANK = 2;
-const SUBSEQUENCE_RANK = 3;
-const WHITESPACE = /\s+/;
-const WORD_CHARACTER = /[a-z0-9]/;
-const NOT_FOUND = -1;
 const CATEGORY_SEPARATOR = ": ";
 const NO_MATCH_TEXT = "No command matches";
 const HIGHLIGHT_CLASS = "highlighted";
@@ -57,37 +51,11 @@ export function paletteEntryText(entry: PaletteEntry): string {
     return `${entry.category}${CATEGORY_SEPARATOR}${entry.label}`;
 }
 
-function startsWord(haystack: string, token: string): boolean {
-    for (let at = haystack.indexOf(token); at !== NOT_FOUND; at = haystack.indexOf(token, at + 1)) {
-        if (at === 0 || !WORD_CHARACTER.test(haystack.charAt(at - 1))) return true;
-    }
-    return false;
-}
-
-function isSubsequence(needle: string, haystack: string): boolean {
-    let at = 0;
-    for (const character of needle) {
-        at = haystack.indexOf(character, at);
-        if (at === NOT_FOUND) return false;
-        at++;
-    }
-    return true;
-}
-
-function matchRank(entry: PaletteEntry, needle: string): number | undefined {
-    const label = entry.label.toLowerCase();
-    if (label.startsWith(needle)) return LABEL_PREFIX_RANK;
-    const haystack = paletteEntryText(entry).toLowerCase();
-    const tokens = needle.split(WHITESPACE).filter(token => token.length > 0);
-    if (tokens.every(token => haystack.includes(token))) return tokens.every(token => startsWord(haystack, token)) ? WORD_START_RANK : SUBSTRING_RANK;
-    return isSubsequence(tokens.join(""), haystack) ? SUBSEQUENCE_RANK : undefined;
-}
-
 export function filterPaletteEntries(entries: readonly PaletteEntry[], query: string): PaletteEntry[] {
-    const needle = query.trim().toLowerCase();
+    const needle = searchNeedle(query);
     const ranked: RankedEntry[] = [];
     entries.forEach((entry, index) => {
-        const rank = needle.length === 0 ? LABEL_PREFIX_RANK : matchRank(entry, needle);
+        const rank = searchRank(needle, entry.label, paletteEntryText(entry));
         if (rank !== undefined) ranked.push({entry, rank, index});
     });
     return ranked

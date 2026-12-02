@@ -1,0 +1,82 @@
+import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
+import type {Entity} from "../core";
+import {PointerButton} from "../input/pointerButton";
+import {UiEvents} from "./uiEvents";
+import type {UiClickEvent} from "./uiEvents";
+import {UiFocus} from "./uiFocus";
+import {EMITS_CANCEL} from "./uiHierarchyClose";
+import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {acceptsUiInput} from "./uiInputTarget";
+import {UiKeyHandlers} from "./uiKeyHandlers";
+import {UiListRow} from "./uiListRow";
+import {listRowUnder} from "./uiListRowUnder";
+import {UiPicker} from "./uiPicker";
+import {UiPickerFilter} from "./uiPickerFilter";
+import {UiPickerKeys} from "./uiPickerKeys";
+import {UiPickerList} from "./uiPickerList";
+import {chooseUiPickerItem, closeUiPicker, forgetUiPicker, openUiPicker} from "./uiPickerPopup";
+import {UiPickerState} from "./uiPickerState";
+import {pickerOfPopup} from "./uiPickerTarget";
+import {UI_PICKER_PRIORITY} from "./uiSystemPriorities";
+
+export class UiPickerSystem extends System {
+    private readonly _pickers = this.createEntityQuery([UiPicker, UiPickerState]);
+    private _keys!: UiPickerKeys;
+    private _filter!: UiPickerFilter;
+
+    override systemGroup() {
+        return UiInputSystemGroup;
+    }
+
+    override priority(): number {
+        return UI_PICKER_PRIORITY;
+    }
+
+    protected onCreate() {
+        this.requireAnyForUpdate(this._pickers);
+        this.world.ensureSystemExists(EntityCommandBufferSystem);
+        const resources = this.world.resources;
+        resources.getOrCreate(UiEvents);
+        resources.getOrCreate(UiFocus);
+        this._keys = new UiPickerKeys(this.world);
+        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+        this._filter = new UiPickerFilter(this.world);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+    }
+
+    onUpdate() {
+        const events = this.world.resources.getOrCreate(UiEvents).events;
+        const count = events.length;
+        for (let i = 0; i < count; i++) {
+            const event = events[i];
+            if (event.type === "click" && event.button === PointerButton.Left) this.click(event);
+            else if (event.type === "cancel") this.forgetDismissed(event.target);
+        }
+        this._filter.settle();
+    }
+
+    private click(click: UiClickEvent): void {
+        const target = click.target;
+        const entityManager = this.entityManager;
+        if (!acceptsUiInput(entityManager, target)) return;
+        const state = entityManager.getComponent<UiPickerState>(target, UiPickerState);
+        if (state !== undefined && entityManager.hasComponent(target, UiPicker)) {
+            if (state.popup === NULL_ENTITY) openUiPicker(this.world, target);
+            else closeUiPicker(this.world, target, EMITS_CANCEL);
+            return;
+        }
+        const pickerList = entityManager.getComponent<UiPickerList>(target, UiPickerList);
+        const row = pickerList === undefined ? NULL_ENTITY : listRowUnder(this.world, target, click.origin);
+        if (pickerList === undefined || row === NULL_ENTITY) return;
+        const item = pickerList.filtered[entityManager.getComponent<UiListRow>(row, UiListRow)!.index];
+        if (item !== undefined) chooseUiPickerItem(this.world, pickerList.picker, item, click.origin, click.x, click.y);
+    }
+
+    private forgetDismissed(popup: Entity): void {
+        const picker = pickerOfPopup(this.world, popup);
+        if (picker !== NULL_ENTITY) forgetUiPicker(this.entityManager.getComponent<UiPickerState>(picker, UiPickerState)!);
+    }
+}

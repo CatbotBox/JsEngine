@@ -27,6 +27,14 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "fields",
+        "keys": [
+          "F6"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }

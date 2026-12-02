@@ -1,0 +1,47 @@
+import {Resource} from "../core";
+import type {World} from "../core";
+import {TextColor} from "../rendering/textColor";
+import type {UiBorderStyle} from "./layout/flexStyle";
+import {UiThemeWatch} from "./uiThemeWatch";
+
+export const UI_PICKER_THEME_RESOURCE_NAME = "UiPickerTheme";
+export const DEFAULT_PICKER_VISIBLE_ROWS = 10;
+export const DEFAULT_PICKER_MIN_WIDTH = 28;
+export const DEFAULT_PICKER_MAX_WIDTH = 60;
+export const DEFAULT_PICKER_EMPTY_TEXT = "No matches";
+export const DEFAULT_PICKER_GROUP_SEPARATOR = ": ";
+export const DEFAULT_PICKER_DETAIL_SEPARATOR = "  ";
+
+const SEARCH_BACKGROUND_PALETTE_INDEX = 236;
+
+export class UiPickerTheme extends Resource {
+    public popupBackground: TextColor = TextColor.BLACK;
+    public popupBorder: UiBorderStyle = "single";
+    public popupBorderColor: TextColor = TextColor.DEFAULT;
+    public searchBackground: TextColor = TextColor.palette(SEARCH_BACKGROUND_PALETTE_INDEX);
+    public highlightBackground: TextColor = TextColor.BLUE;
+    public highlightForeground: TextColor = TextColor.BRIGHT_WHITE;
+    public emptyForeground: TextColor = TextColor.BRIGHT_BLACK;
+    public emptyText = DEFAULT_PICKER_EMPTY_TEXT;
+    public groupSeparator = DEFAULT_PICKER_GROUP_SEPARATOR;
+    public detailSeparator = DEFAULT_PICKER_DETAIL_SEPARATOR;
+    public minWidth = DEFAULT_PICKER_MIN_WIDTH;
+    public maxWidth = DEFAULT_PICKER_MAX_WIDTH;
+    public maxVisibleRows = DEFAULT_PICKER_VISIBLE_ROWS;
+}
+
+let builtInPickerTheme: UiPickerTheme | undefined;
+
+export function builtInUiPickerTheme(): Readonly<UiPickerTheme> {
+    return builtInPickerTheme ??= new UiPickerTheme();
+}
+
+export function pickerThemeOf(world: World): Readonly<UiPickerTheme> {
+    return world.resources.tryGet(UiPickerTheme) ?? builtInUiPickerTheme();
+}
+
+export class UiPickerThemeWatch extends UiThemeWatch<UiPickerTheme> {
+    public constructor() {
+        super(builtInUiPickerTheme());
+    }
+}

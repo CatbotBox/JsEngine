@@ -58,12 +58,12 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: [
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
-                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiBlocksGameInput",
+                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiBlocksGameInput",
                 ],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_SCROLL_LAYOUT_SYSTEMS"},
-                broughtBy: ["UiScroll", "UiDropdown", "UiList", "UiTreeView", "UiTabs", "UiDock"],
+                broughtBy: ["UiScroll", "UiDropdown", "UiList", "UiTreeView", "UiTabs", "UiDock", "UiPicker"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
@@ -87,7 +87,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_POPUP_SYSTEMS"},
-                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip", "UiMenu", "UiMenuBar", "UiColorField"],
+                broughtBy: ["UiPopup", "UiDropdown", "UiTooltip", "UiMenu", "UiMenuBar", "UiColorField", "UiPicker"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_COLOR_FIELD_SYSTEMS"},
@@ -107,7 +107,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_LIST_SYSTEMS"},
-                broughtBy: ["UiList", "UiTreeView"],
+                broughtBy: ["UiList", "UiTreeView", "UiPicker"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TREE_VIEW_SYSTEMS"},
@@ -133,6 +133,8 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_DOCK_SYSTEMS"},
                 broughtBy: ["UiDock"],
             },
+            {source: {entryPoint: "engine/ui", name: "UI_FOLDOUT_SYSTEMS"}, broughtBy: ["UiFoldout"]},
+            {source: {entryPoint: "engine/ui", name: "UI_PICKER_SYSTEMS"}, broughtBy: ["UiPicker"]},
             {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
             {source: {entryPoint: "engine/animation", name: "TEXT_SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["TextSpriteAnimator"]},
             {source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"}, broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"]},

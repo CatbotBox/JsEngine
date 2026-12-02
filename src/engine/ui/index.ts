@@ -418,6 +418,54 @@ export {
     UiDockTheme,
 } from "./uiDockTheme";
 export {UI_TAB_STRIP_ROWS} from "./uiDockBuilder";
+export {UiFoldout} from "./uiFoldout";
+export {NO_HIDDEN_BODY, UiFoldoutState} from "./uiFoldoutState";
+export {foldoutOfHeader, UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "./uiFoldoutPart";
+export type {UiFoldoutPartRole} from "./uiFoldoutPart";
+export {foldoutTitleText} from "./uiFoldoutParts";
+export {CLOSED_FOLDOUT, OPEN_FOLDOUT, setUiFoldoutOpen} from "./uiFoldoutOpening";
+export {
+    builtInUiFoldoutTheme,
+    DEFAULT_FOLDOUT_CLOSED_GLYPH,
+    DEFAULT_FOLDOUT_GLYPH_GAP,
+    DEFAULT_FOLDOUT_OPEN_GLYPH,
+    DEFAULT_FOLDOUT_TRAILING_GAP,
+    foldoutThemeOf,
+    UI_FOLDOUT_THEME_RESOURCE_NAME,
+    UiFoldoutTheme,
+} from "./uiFoldoutTheme";
+export {UiFoldoutSystem} from "./uiFoldoutSystem";
+export {UiFoldoutLookSystem} from "./uiFoldoutLookSystem";
+export {UI_FOLDOUT_SYSTEMS} from "./uiFoldoutSystems";
+export {DEFAULT_PICKER_PLACEHOLDER, NO_PICKER_CHOICE, NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UiPicker, UiPickerItem} from "./uiPicker";
+export {NO_PICKER_ITEMS, NO_PICKER_QUERY, UiPickerState} from "./uiPickerState";
+export {NO_FILTERED_ITEMS, UiPickerList} from "./uiPickerList";
+export {filteredPickerItems, pickerItemRowText, pickerItemSearchText, pickerPopupWidth} from "./uiPickerItems";
+export {chooseUiPickerItem, closeUiPicker, openUiPicker} from "./uiPickerPopup";
+export {
+    builtInUiPickerTheme,
+    DEFAULT_PICKER_DETAIL_SEPARATOR,
+    DEFAULT_PICKER_EMPTY_TEXT,
+    DEFAULT_PICKER_GROUP_SEPARATOR,
+    DEFAULT_PICKER_MAX_WIDTH,
+    DEFAULT_PICKER_MIN_WIDTH,
+    DEFAULT_PICKER_VISIBLE_ROWS,
+    pickerThemeOf,
+    UI_PICKER_THEME_RESOURCE_NAME,
+    UiPickerTheme,
+} from "./uiPickerTheme";
+export {UiPickerSystem} from "./uiPickerSystem";
+export {UiPickerRowSystem} from "./uiPickerRowSystem";
+export {UI_PICKER_SYSTEMS} from "./uiPickerSystems";
+export {
+    PREFIX_SEARCH_RANK,
+    rankedSearchIndices,
+    searchNeedle,
+    searchRank,
+    SUBSEQUENCE_SEARCH_RANK,
+    SUBSTRING_SEARCH_RANK,
+    WORD_START_SEARCH_RANK,
+} from "./text/searchRanking";
 export {UiDockSystem} from "./uiDockSystem";
 export {UiDockOrderSystem} from "./uiDockOrderSystem";
 export {UI_DOCK_SYSTEMS} from "./uiDockSystems";
@@ -508,6 +556,10 @@ export {
     UI_SPLIT_PRIORITY,
     UI_TABS_PAGE_PRIORITY,
     UI_TABS_PRIORITY,
+    UI_FOLDOUT_LOOK_PRIORITY,
+    UI_FOLDOUT_PRIORITY,
+    UI_PICKER_PRIORITY,
+    UI_PICKER_ROW_PRIORITY,
 } from "./uiSystemPriorities";
 export {UiInputSystemGroup} from "./uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./uiInputSystems";
@@ -712,4 +764,12 @@ export {
     UI_TABS_SCHEMA_ENTRY,
     UI_TABS_STATE_SCHEMA_ENTRY,
     UI_TABS_THEME_SCHEMA_ENTRY,
+    UI_FOLDOUT_PART_SCHEMA_ENTRY,
+    UI_FOLDOUT_SCHEMA_ENTRY,
+    UI_FOLDOUT_STATE_SCHEMA_ENTRY,
+    UI_FOLDOUT_THEME_SCHEMA_ENTRY,
+    UI_PICKER_LIST_SCHEMA_ENTRY,
+    UI_PICKER_SCHEMA_ENTRY,
+    UI_PICKER_STATE_SCHEMA_ENTRY,
+    UI_PICKER_THEME_SCHEMA_ENTRY,
 } from "./schemas";

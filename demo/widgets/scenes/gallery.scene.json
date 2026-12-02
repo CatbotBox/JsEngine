@@ -824,6 +824,573 @@
           }
         }
       }
+    },
+    {
+      "id": 39,
+      "name": "galleryFields",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "GalleryFields": {
+          "status": 60,
+          "picked": 63
+        },
+        "GalleryPanel": {
+          "panel": "fields",
+          "title": "Fields",
+          "minimumWidth": 30,
+          "minimumHeight": 8
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "fieldsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiText": {
+          "text": "Fields: two selected objects, A and B. F6 hides it.",
+          "foreground": {
+            "palette": 14
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "fieldsFoldout",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiFoldout": {
+          "open": true,
+          "label": "Selection (2 objects)",
+          "trailing": 42
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "fieldsFoldoutTrailing",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "fieldsEnabled",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiText": {
+          "text": ""
+        },
+        "GallerySampleField": {
+          "key": "enabled"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "fieldsMenu",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiText": {
+          "text": "…"
+        },
+        "GalleryFieldsMenu": {}
+      }
+    },
+    {
+      "id": 45,
+      "name": "fieldsSpeedRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "fieldsSpeedLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "Speed"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "fieldsSpeed",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiNumberField": {
+          "value": 0,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "decimals": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiBox": {
+          "background": {
+            "palette": 236
+          },
+          "focusedBackground": {
+            "palette": 238
+          }
+        },
+        "GallerySampleField": {
+          "key": "speed"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "fieldsPositionRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "fieldsPositionLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": "Position"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "fieldsPosition",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiVectorField": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "GallerySampleField": {
+          "key": "position"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "fieldsVisibleRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "fieldsVisibleLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "Visible"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "fieldsVisible",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiText": {
+          "text": ""
+        },
+        "GallerySampleField": {
+          "key": "visible"
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "fieldsLayerRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "fieldsLayerLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiText": {
+          "text": "Layer"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "fieldsLayer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiDropdown": {
+          "options": [
+            "Default",
+            "UI",
+            "Player",
+            "Enemies"
+          ],
+          "selected": 0
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "GallerySampleField": {
+          "key": "layer"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "fieldsTintRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "fieldsTintLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "Tint"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "fieldsTint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiColorField": {
+          "value": "#ffffff"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "GallerySampleField": {
+          "key": "tint"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "fieldsStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "fieldsPickerRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "fieldsPicker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiPicker": {
+          "items": [
+            {
+              "label": "Sprite",
+              "group": "Rendering",
+              "detail": ""
+            },
+            {
+              "label": "Text Sprite",
+              "group": "Rendering",
+              "detail": ""
+            },
+            {
+              "label": "Camera",
+              "group": "Rendering",
+              "detail": ""
+            },
+            {
+              "label": "Box Collider",
+              "group": "Physics",
+              "detail": "3D"
+            },
+            {
+              "label": "Sphere Collider",
+              "group": "Physics",
+              "detail": ""
+            },
+            {
+              "label": "Capsule Collider",
+              "group": "Physics",
+              "detail": "3D"
+            },
+            {
+              "label": "Physics Body",
+              "group": "Physics",
+              "detail": ""
+            },
+            {
+              "label": "Audio Source",
+              "group": "Audio",
+              "detail": ""
+            },
+            {
+              "label": "Audio Listener",
+              "group": "Audio",
+              "detail": ""
+            },
+            {
+              "label": "Point Light",
+              "group": "Lighting",
+              "detail": "3D"
+            },
+            {
+              "label": "Spot Light",
+              "group": "Lighting",
+              "detail": "3D"
+            },
+            {
+              "label": "Tween Position",
+              "group": "Animation",
+              "detail": ""
+            },
+            {
+              "label": "Sprite Animator",
+              "group": "Animation",
+              "detail": ""
+            }
+          ],
+          "placeholder": "Search components",
+          "chosen": -1
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Add Component…"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "fieldsPicked",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiText": {
+          "text": "picked: none",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "sampleA",
+      "enabled": true,
+      "components": {
+        "GallerySample": {
+          "label": "A",
+          "enabled": true,
+          "speed": 2,
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "visible": true,
+          "layer": 1,
+          "tint": 16746496
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "sampleB",
+      "enabled": true,
+      "components": {
+        "GallerySample": {
+          "label": "B",
+          "enabled": false,
+          "speed": 5,
+          "x": 0,
+          "y": 1,
+          "z": 3,
+          "visible": false,
+          "layer": 2,
+          "tint": 3368703
+        }
+      }
     }
   ]
 }

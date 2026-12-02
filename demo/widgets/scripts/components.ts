@@ -1,7 +1,7 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 
-const GALLERY_CATEGORY = "Gallery";
+export const GALLERY_CATEGORY = "Gallery";
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
 const DEFAULT_PANEL_MINIMUM_HEIGHT = 3;
 

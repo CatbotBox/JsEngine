@@ -1,7 +1,7 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
-import {componentSchema, resourceSchema} from "../scene/componentSchemaBuilder";
+import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
-import type {FieldType} from "../scene/fieldSchema";
+import type {FieldType, StructFieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
@@ -24,6 +24,10 @@ import {UiDropdownState} from "./uiDropdownState";
 import {UI_DROPDOWN_THEME_RESOURCE_NAME, UiDropdownTheme} from "./uiDropdownTheme";
 import {UI_DROP_ZONE_MODES, UiDropTarget} from "./uiDropTarget";
 import {UiFocusable} from "./uiFocusable";
+import {UiFoldout} from "./uiFoldout";
+import {UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "./uiFoldoutPart";
+import {UiFoldoutState} from "./uiFoldoutState";
+import {UI_FOLDOUT_THEME_RESOURCE_NAME, UiFoldoutTheme} from "./uiFoldoutTheme";
 import {UiFocusScope} from "./uiFocusScope";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
 import {UiImage} from "./uiImage";
@@ -46,6 +50,10 @@ import {UiModal} from "./uiModal";
 import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./uiModalTheme";
 import {UiNumberField} from "./uiNumberField";
 import {UiOffset} from "./uiOffset";
+import {UiPicker, UiPickerItem} from "./uiPicker";
+import {UiPickerList} from "./uiPickerList";
+import {UiPickerState} from "./uiPickerState";
+import {UI_PICKER_THEME_RESOURCE_NAME, UiPickerTheme} from "./uiPickerTheme";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
@@ -86,6 +94,17 @@ const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
 const SPLIT_LENGTH_FIELD: FieldType = {kind: "number"};
 const LIST_ROW_INDEX_FIELD: FieldType = {kind: "integer"};
+const HIDDEN_BODY_ENTITY_FIELD: FieldType = {kind: "entity", nullable: false};
+const UI_PICKER_ITEM_TYPE_NAME = "UiPickerItem";
+
+function pickerItemFieldType(): StructFieldType {
+    return {
+        kind: "struct",
+        typeName: UI_PICKER_ITEM_TYPE_NAME,
+        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").build(),
+        create: () => new UiPickerItem(),
+    };
+}
 
 export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -528,4 +547,49 @@ export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_DISPLAY_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiDisplaySettings, "UiDisplaySettings").number("scale").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldout, "UiFoldout").boolean("open").string("label").entity("trailing").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldoutState, "UiFoldoutState").list("hiddenBody", HIDDEN_BODY_ENTITY_FIELD).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldoutPart, "UiFoldoutPart").entity("foldout").enum("role", UI_FOLDOUT_PART_ROLES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiFoldoutTheme, UI_FOLDOUT_THEME_RESOURCE_NAME).string("openGlyph").string("closedGlyph").number("glyphGap").number("trailingGap")
+        .textColor("titleForeground").textColor("headerBackground").textColor("hoveredHeaderBackground").textColor("focusedHeaderBackground")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPicker, "UiPicker").list("items", pickerItemFieldType()).string("placeholder").integer("chosen")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPickerState, "UiPickerState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_LIST_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPickerList, "UiPickerList").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiPickerTheme, UI_PICKER_THEME_RESOURCE_NAME).textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
+        .textColor("searchBackground").textColor("highlightBackground").textColor("highlightForeground").textColor("emptyForeground").string("emptyText")
+        .string("groupSeparator").string("detailSeparator").number("minWidth").number("maxWidth").integer("maxVisibleRows").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
