@@ -3,6 +3,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
+import {newSceneViewHomes, nextSceneView} from "../../model/sceneViewDocking";
 import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
 import {editorAppDockLayout} from "./appDockLayout";
 import {appPanelHomesOf} from "./appPanelHomes";
@@ -14,6 +15,8 @@ import type {CommandPaletteChoices} from "./paletteChoices";
 
 export interface EditorAppUiHooks {
     showPanel(panel: DockPanelKind): void;
+
+    newSceneView(): void;
 
     panelOpen(panel: DockPanelId): boolean;
 
@@ -59,8 +62,18 @@ export class EditorAppUi implements EditorAppUiHooks {
 
     public showPanel(panel: DockPanelKind): void {
         this.changeLayout(layout => openPanel(layout, panel, appPanelHomesOf(panel)));
-        const dock = this.dock();
-        if (dock !== undefined && dock.maximized !== NO_MAXIMIZED_STACK && stackOfPanel(dock.layout as AppDockLayout, panel)?.id !== dock.maximized) dock.maximized = NO_MAXIMIZED_STACK;
+        this.unmaximizeUnless(panel);
+    }
+
+    public newSceneView(): void {
+        const layout = this.dock()?.layout as AppDockLayout | undefined;
+        const view = layout === undefined ? undefined : nextSceneView(layout);
+        if (layout === undefined || view === undefined) return;
+        const focused = this._sceneViews.focusedView;
+        const homes = newSceneViewHomes(view, focused, isDockPanelOpen(layout, focused), appPanelHomesOf(view));
+        this.changeLayout(current => openPanel(current, view, homes));
+        this.unmaximizeUnless(view);
+        this._sceneViews.requestFocus(view);
     }
 
     public panelOpen(panel: DockPanelId): boolean {
@@ -134,6 +147,11 @@ export class EditorAppUi implements EditorAppUiHooks {
 
     public dock(): UiDock | undefined {
         return this._docks?.tryGetSingleton({dock: UiDock})?.dock;
+    }
+
+    private unmaximizeUnless(panel: DockPanelId): void {
+        const dock = this.dock();
+        if (dock !== undefined && dock.maximized !== NO_MAXIMIZED_STACK && stackOfPanel(dock.layout as AppDockLayout, panel)?.id !== dock.maximized) dock.maximized = NO_MAXIMIZED_STACK;
     }
 
     private changeLayout(change: (layout: AppDockLayout) => AppDockLayout): void {

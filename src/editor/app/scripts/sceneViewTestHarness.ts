@@ -3,6 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import type {Platform} from "@jsengine/engine/platform";
+import type {SchemaEntry} from "@jsengine/engine/scene";
 import {UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";
 import {SCENE_OVERLAY_UNITS_PER_ROW} from "../../model/sceneViewArea";
 import type {ScreenPoint} from "../../model/viewProjection";
@@ -13,9 +14,14 @@ import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneOverlaySystem} from "./sceneViewOverlay";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
+import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs} from "./sceneTabsComponents";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
 
 const SCENE_PANEL_NAME = "scenePanel";
+export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
+    {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
+    ...[EditorAppSceneTabs, EditorAppPrefabBreadcrumb].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+];
 const SCENE_VIEW_NAME = "sceneView";
 export const SCENE_SCREEN_WIDTH = 60;
 export const SCENE_SCREEN_HEIGHT = 30;
@@ -32,7 +38,7 @@ export class SceneViewTestWorld extends AppUiTestWorld {
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem]);
         const named = loadAppPanel(world, {
             panelName: SCENE_PANEL_NAME,
-            schemas: [{kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]}],
+            schemas: SCENE_PANEL_SCHEMAS,
             screenWidth: SCENE_SCREEN_WIDTH,
             screenHeight: SCENE_SCREEN_HEIGHT,
         });

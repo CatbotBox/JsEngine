@@ -1,0 +1,38 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "historyRow",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppHistoryRowLabel": {}
+      }
+    }
+  ]
+}

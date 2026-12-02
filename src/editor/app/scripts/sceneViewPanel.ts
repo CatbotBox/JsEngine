@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
+import {KEYBOARD_FOCUS, NOT_IN_TREE, UiFocus, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import {isSceneViewId} from "../../project/dockPanelIds";
 import type {SceneViewId} from "../../project/dockPanelIds";
 import {EditorAppSceneView} from "./components";
@@ -27,7 +27,7 @@ export class EditorAppSceneViewSystem extends System {
     }
 
     protected onCreate(): void {
-        this.requireAnyForUpdate(this._views);
+        this.requireQueryOrResourceForUpdate(this._views, EditorAppProject);
     }
 
     onUpdate(): void {
@@ -47,6 +47,7 @@ export class EditorAppSceneViewSystem extends System {
                 const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);
                 bound.rootScale = tree === undefined || node === NOT_IN_TREE ? UNSCALED : tree.rootScaleOf(node);
                 bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames);
+                if (registry.takeFocusRequest(id)) resources.getOrCreate(UiFocus).focus(entity, KEYBOARD_FOCUS);
             }
             if (view.source === frames) return Unchanged;
             view.source = frames;
