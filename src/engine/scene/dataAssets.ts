@@ -10,7 +10,8 @@ import {dataAssetDocumentText, newDataAssetDocument, parseDataAssetDocument, rem
 import type {DataAssetDocument} from "./dataAssetDocument";
 import {hasEntityFields} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
-import {assignFieldValue, decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
+import {decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
+import {assignFieldValue} from "./fieldAssignment";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {platformSceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetLoader} from "./sceneAssets";

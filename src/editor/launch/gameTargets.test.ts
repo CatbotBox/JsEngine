@@ -12,10 +12,10 @@ import {
     gameTargetName,
     PREFERRED_GAME_TARGET,
     projectGameTarget,
-    registerGameTargetCommand,
     webGpuAvailability,
 } from "./gameTargets";
-import type {GameTargetCommandOptions} from "./gameTargets";
+import {registerGameTargetCommand} from "./gameTargetCommand";
+import type {GameTargetCommandOptions} from "./gameTargetCommand";
 
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WEB_CELLS: GameTarget = {target: "web", backend: "cells"};

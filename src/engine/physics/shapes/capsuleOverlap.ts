@@ -2,7 +2,8 @@ import {SHAPE_SPHERE} from "../shapeRecords";
 import type {ShapeRecords} from "../shapeRecords";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./box";
 import {CAPSULE_AXIS, CAPSULE_HALF, SHAPE_CAPSULE} from "./capsule";
-import {closestParameterToPoint, OTHER_PARAMETER, OWN_PARAMETER, PARAMETER_PAIR, SegmentInBox, writeClosestCapsuleParameters} from "./segments";
+import {SegmentInBox} from "./segmentInBox";
+import {closestParameterToPoint, OTHER_PARAMETER, OWN_PARAMETER, PARAMETER_PAIR, writeClosestCapsuleParameters} from "./segments";
 
 let inBox: SegmentInBox;
 let parameters: Float64Array;

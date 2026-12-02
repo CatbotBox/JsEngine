@@ -3,8 +3,9 @@ import type {ComponentType} from "../core/componentType";
 import type {InputMap, InputMapAction} from "../input/inputMap";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {ComponentSchema} from "../scene/fieldSchema";
+import {fnv1a32} from "./fnv1a32";
 import {isInputCommandSchema} from "./inputCommand";
-import {fnv1a32, ReplicationLayout} from "./replicationLayout";
+import {ReplicationLayout} from "./replicationLayout";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 
 export const ACTION_INPUT_COMMAND_INDEX = 0;

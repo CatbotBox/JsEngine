@@ -1,7 +1,5 @@
 import {AUDIO_CHANNEL_NAME} from "../audio/audioCommands";
-import {consoleOverride} from "../debugging/consoleOverride";
-import {originalConsole} from "../debugging/originalConsole";
-import type {HostCommandBatch} from "../hostCommands/hostCommands";
+import type {HostCommandBatch} from "../hostCommands/hostCommandBatch";
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../audio/webAudioContext";
 
 export const TEST_CURRENT_TIME_SECONDS = 5;
@@ -148,30 +146,4 @@ export function audioBatch(records: readonly (readonly number[])[], payloads: re
 
 export function settled(): Promise<void> {
     return new Promise<void>(done => setTimeout(done, 0));
-}
-
-function ignore(): void {
-}
-
-export interface CapturedConsole {
-    readonly warnings: string[];
-    readonly errors: string[];
-}
-
-export async function capturedConsole(run: (captured: CapturedConsole) => void | Promise<void>): Promise<CapturedConsole> {
-    const captured: CapturedConsole = {warnings: [], errors: []};
-    const methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.warn = (...args: unknown[]) => captured.warnings.push(args.map(String).join(" "));
-    methods.error = (...args: unknown[]) => captured.errors.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        await run(captured);
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return captured;
 }

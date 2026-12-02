@@ -1,7 +1,8 @@
 import {NetworkCloseReason} from "./networkCloseReason";
 import type {NetworkLink} from "./networkLink";
+import type {NetworkMessageCodec} from "./networkMessageCodec";
 import {MalformedNetworkMessageError} from "./networkMessages";
-import type {NetworkMessage, NetworkMessageCodec} from "./networkMessages";
+import type {NetworkMessage} from "./networkMessages";
 
 export function decodedOrClosed(codec: NetworkMessageCodec, link: NetworkLink, payload: Uint8Array): NetworkMessage | undefined {
     try {

@@ -14,7 +14,10 @@ import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {EditorOnly} from "./editorOnly";
 import {parseSceneDocument} from "./sceneDocument";
 import {orderedSceneRoots, SceneRootOrder, setSceneRootOrder} from "./sceneHierarchy";
-import {applySceneInPlace, deserializeInto, instantiateDocument, sceneEntitiesInCreationOrder, serializeEntities, serializeWorld} from "./sceneSerialization";
+import {serializeEntities, serializeWorld} from "./sceneSerialization";
+import {deserializeInto, instantiateDocument} from "./sceneDeserialization";
+import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 
 const SETTLE_STEPS = 3;
 

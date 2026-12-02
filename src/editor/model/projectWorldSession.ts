@@ -3,7 +3,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {sameGameTarget} from "../project/editorSettings";
 import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
-import type {HttpFetch} from "../project/httpProjectFileSystem";
+import type {HttpFetch} from "../project/httpFetch";
 import {isBuildFailedEvent, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {StreamingFetch} from "../project/serverEvents";
 import {editorSessionOf} from "./editorSession";

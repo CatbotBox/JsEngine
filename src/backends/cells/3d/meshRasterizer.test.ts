@@ -1,9 +1,10 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {Vec} from "../../../engine/math/types/vec";
-import {Mesh, MeshBuilder} from "../../../engine/rendering/3d/mesh";
+import {Mesh} from "../../../engine/rendering/3d/mesh";
+import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../../engine/rendering/3d/material";
 import {Texture} from "../../../engine/rendering/3d/texture";
-import {ScreenBuffer} from "../cellGrid";
+import {ScreenBuffer} from "../screenBuffer";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {MeshRasterizer, MeshRasterizerConfig, TextureStore} from "../../../engine/rendering/3d/software";
 import {CellResolveConfig, CellResolveTarget} from "./cellResolveTarget";

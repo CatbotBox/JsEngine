@@ -1,9 +1,9 @@
 import {discardBitmapFrame} from "./bitmapFrame";
 import type {BitmapFrame} from "./bitmapFrame";
 import {CanvasDisplayShell} from "./canvasDisplayShell";
-import type {CellArea} from "./domInput";
-import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./pixelCanvasDisplay";
-import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./pixelCanvasDisplay";
+import type {CellArea} from "./cellArea";
+import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
+import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./framebufferFit";
 import type {PixelSurfaceSize} from "./worldWorkerProtocol";
 
 const VISIBLE = true;

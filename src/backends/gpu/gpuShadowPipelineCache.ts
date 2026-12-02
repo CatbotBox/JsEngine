@@ -1,5 +1,5 @@
 import type {GpuDevice} from "./gpuTypes";
-import {SOFTWARE_FRONT_FACE} from "./gpuPipelineCache";
+import {SOFTWARE_FRONT_FACE} from "./gpuFaceCulling";
 import {SHADOW_CASTER_SHADER_NAME, SHADOW_CASTER_VERTEX_BUFFERS, SHADOW_CASTER_VERTEX_ENTRY_POINT, SHADOW_CASTER_WGSL} from "./shaders/shadowCasterShader";
 
 export const SHADOW_MAP_FORMAT: GPUTextureFormat = "depth32float";

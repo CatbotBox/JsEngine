@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {browserWorkerFactory, browserWorkersIfIsolated} from "./browserWorkers";
 import {WORKER_ENTRY_POINT} from "../../engine/platform/platform";
-import {FakeBrowserWorker, fakeBrowserHost} from "./worldWorkerTestFixtures";
+import {FakeBrowserWorker, fakeBrowserHost} from "./browserWorkerTestFixtures";
 
 describe("browserWorkerFactory", () => {
     test("spawns from one blob URL per script and posts the spawn data first", () => {

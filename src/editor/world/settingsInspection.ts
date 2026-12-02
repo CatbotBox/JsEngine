@@ -26,7 +26,7 @@ import type {
     ListSettingsResult,
     SetResourceFieldRequest,
 } from "../editorProtocol";
-import {editorDecodeContext} from "./entityEditing";
+import {editorDecodeContext} from "./fieldEditing";
 import {encodeEditorFieldValue} from "./entityInspection";
 
 const NO_BUILT_IN_PATHS: readonly string[] = [];

@@ -1,7 +1,7 @@
 import {connectWorldWorker} from "./worldWorkerPage";
-import type {WorldDisplay} from "./worldWorkerPage";
+import type {WorldDisplay} from "./worldDisplay";
 import {projectPathsIn, siteFolderOf, takeDevDataAssetsChanges} from "./devReload";
-import {requestedRasterWorkersFromQuery} from "./worldWorkerProtocol";
+import {requestedRasterWorkersFromQuery} from "./pageQueryParameters";
 import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";

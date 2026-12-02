@@ -3,7 +3,8 @@ import {NetworkCloseReason} from "../../engine/network/networkCloseReason";
 import {PERFECT_NETWORK_CONDITIONS} from "../../engine/network/networkConditions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {NetworkListener, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network/networkTransport";
-import {MESSAGE_PORT_SERVER_URL, MessagePortClientTransport, MessagePortServerTransport} from "./messagePortNetwork";
+import {MESSAGE_PORT_SERVER_URL, MessagePortClientTransport} from "./messagePortClientTransport";
+import {MessagePortServerTransport} from "./messagePortServerTransport";
 
 const ANY_PORT = 0;
 const WAIT_TIMEOUT_MS = 3_000;

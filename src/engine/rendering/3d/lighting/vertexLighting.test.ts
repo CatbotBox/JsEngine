@@ -1,7 +1,8 @@
 import {describe, expect, test} from "../../../testing/harness";
 import {Vec, Vec4} from "../../../math/types/vec";
 import {LocalToWorld} from "../../../translation/localToWorld";
-import {Mesh, MeshBuilder} from "../mesh";
+import {Mesh} from "../mesh";
+import {MeshBuilder} from "../meshBuilder";
 import {Material} from "../material";
 import {Texture} from "../texture";
 import {ViewSpaceMesh} from "../viewSpaceMesh";

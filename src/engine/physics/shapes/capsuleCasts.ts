@@ -1,18 +1,8 @@
 import type {ShapeRecords} from "../shapeRecords";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./box";
 import {CAPSULE_AXIS, CAPSULE_HALF} from "./capsule";
-import {
-    CONTACT_NORMAL_X,
-    CONTACT_NORMAL_Y,
-    CONTACT_NORMAL_Z,
-    CONTACT_POINT_X,
-    CONTACT_POINT_Y,
-    CONTACT_POINT_Z,
-    hitWithin,
-    NO_HIT,
-    nearestOf,
-    sphereDistance,
-} from "./rayCasts";
+import {hitWithin, NO_HIT, nearestOf, sphereDistance} from "./rayCasts";
+import {CONTACT_NORMAL_X, CONTACT_NORMAL_Y, CONTACT_NORMAL_Z, CONTACT_POINT_X, CONTACT_POINT_Y, CONTACT_POINT_Z} from "./rayContacts";
 import {closestParameterToPoint} from "./segments";
 
 const START_INSIDE_DISTANCE = 0;
