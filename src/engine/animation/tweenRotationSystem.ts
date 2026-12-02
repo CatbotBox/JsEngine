@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
@@ -52,7 +52,7 @@ export class TweenRotationSystem extends System {
 
     onUpdate(): void {
         this.updateStepMs = this.stepMs();
-        this.bufferOrUndefined = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        this.bufferOrUndefined = commandBufferOf(this.world);
         this.tweens.stream({write: {tween: TweenRotation, target: LocalRotation}, optional: {curve: TweenRotationCurve}}).consumeSpans(this.advance);
     }
 

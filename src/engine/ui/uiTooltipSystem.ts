@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
 import type {Entity} from "../core";
 import {Input} from "../input/input";
 import {parentEntityOf} from "../scene/sceneHierarchy";
@@ -206,7 +206,7 @@ export class UiTooltipSystem extends System {
         const popup = this._popup;
         if (popup === NULL_ENTITY) return;
         this._popup = NULL_ENTITY;
-        if (this._popupQueued) this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().destroyEntity(popup);
+        if (this._popupQueued) commandBufferOf(this.world).destroyEntity(popup);
         else closeUiPopup(this.world, popup, WITHOUT_CANCEL);
         this._popupQueued = false;
     }

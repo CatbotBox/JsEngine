@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
+import {commandBufferOf, NULL_ENTITY} from "../core";
 import type {Component, Entity, World} from "../core";
 import {TextColor} from "../rendering/textColor";
 import {parentEntityOf} from "../scene/sceneHierarchy";
@@ -128,7 +128,7 @@ export function menuRowComponents(item: UiMenuItem, index: number, root: Entity,
 
 export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuItem[], popup: UiPopup, state: UiMenuState, scaleSource: Entity): SpawnedMenu {
     const theme = menuThemeOf(world);
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     const root = buffer.createEntity((world.entityManager.nameOf(owner) ?? UNNAMED_OWNER) + MENU_NAME_SUFFIX);
     const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
     const rowName = menuRowNameOf(world, owner);
@@ -165,7 +165,7 @@ export function closeSpawnedMenu(world: World, root: Entity, rows: readonly Enti
         closeUiPopup(world, root, emitsCancel);
         return;
     }
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     for (let i = 0; i < rows.length; i++) buffer.destroyEntity(rows[i]);
     buffer.destroyEntity(root);
     const focus = world.resources.getOrCreate(UiFocus);

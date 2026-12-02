@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
+import {commandBufferOf, NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
 import {UiBox} from "./uiBox";
 import {UiFocus} from "./uiFocus";
@@ -38,7 +38,7 @@ function reconciledRows(world: World, menuEntity: Entity, owner: Entity, state: 
     const theme = menuThemeOf(world);
     const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
     const rows = state.rows, kept = Math.min(rows.length, items.length);
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     for (let i = kept; i < rows.length; i++) buffer.destroyEntity(rows[i]);
     for (let i = 0; i < kept; i++) {
         const box = entityManager.getComponent<UiBox>(rows[i], UiBox), text = entityManager.getComponent<UiText>(rows[i], UiText);

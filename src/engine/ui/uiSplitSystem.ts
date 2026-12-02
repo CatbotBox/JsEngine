@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../core";
+import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {resizedLengths, sharesOf} from "./dock/dockGeometry";
@@ -130,7 +130,7 @@ export class UiSplitSystem extends System {
             if (owner === undefined || !owner.handles.includes(entity)) (orphans ??= []).push(entity);
         });
         if (orphans === undefined) return;
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (const orphan of orphans) buffer.destroyEntity(orphan);
     }
 

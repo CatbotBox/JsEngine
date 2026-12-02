@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
-import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, World} from "../core";
-import type {Entity, EntityCommandBuffer} from "../core";
+import {commandBufferOf, createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, World} from "../core";
+import type {Entity} from "../core";
 import {Input} from "../input/input";
 import {resolveInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
@@ -153,10 +153,6 @@ function tickUntilAdopted(rig: PredictedSpawnRig, client: FiringClient, roots: r
 
 function loadPrefab(world: World, path: string): PrefabAsset {
     return world.resources.get(DataAssets).assets.loadPrefab(path);
-}
-
-function commandBufferOf(world: World): EntityCommandBuffer {
-    return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
 }
 
 describe("predicted spawns over a 150 ms round trip with jitter", () => {

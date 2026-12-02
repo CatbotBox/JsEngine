@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {EntityCommandBufferSystem} from "../core";
+import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, FIRST_SCENE_ENTITY_ID} from "../scene/sceneDocument";
 import {deserializeInto} from "../scene/sceneDeserialization";
@@ -71,7 +71,7 @@ const X_DELTA_WITH_COMPONENT_MASK_BYTES = 7;
 const X_DELTA_WITHOUT_COMPONENT_MASK_BYTES = 6;
 
 function destroyLater(world: World, entity: Entity): void {
-    world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().destroyEntity(entity);
+    commandBufferOf(world).destroyEntity(entity);
 }
 
 function networkIdOf(world: World, entity: Entity): number | undefined {
@@ -396,7 +396,7 @@ describe("GhostSendSystem deltas", () => {
     test("a ghost whose replicated component set changed is sent as a full state listing its components", () => {
         const rig = new ReplicationRig();
         const {probe, drone} = spawnedDroneProbe(rig);
-        const commands = rig.server.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(rig.server.world);
         commands.removeComponent(drone, Beacon);
         runSnapshots(rig, [probe], SPAWN_SNAPSHOTS);
         const removed = probe.snapshots.find(snapshot => snapshot.fullStates.length > 0 && snapshot.spawned.length === 0)!;
@@ -404,7 +404,7 @@ describe("GhostSendSystem deltas", () => {
         expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
         const restored = new Beacon();
         restored.level = RAISED_LEVEL;
-        rig.server.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().addComponent(drone, restored);
+        commandBufferOf(rig.server.world).addComponent(drone, restored);
         runSnapshots(rig, [probe], SPAWN_SNAPSHOTS);
         expect(probe.valuesOf(FIRST_ID)).toEqual({Beacon: [RAISED_LEVEL], LocalPosition: [DRONE_X, 0, 0]});
     });

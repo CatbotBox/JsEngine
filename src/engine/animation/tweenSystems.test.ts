@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {World} from "../core/world";
 import {Quaternions} from "../math/quaternions";
 import {Vec, Vec3} from "../math/types/vec";
@@ -184,7 +184,7 @@ describe("tween systems", () => {
 
     test("start through the EntityCommandBuffer adds a tween and replaces a running one", () => {
         const world = newWorld(), entity = movingEntity(world);
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const first = TweenPosition.start(buffer, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
         buffer.playback(world.entityManager);
         expect(tweenPositionOf(world, entity)!.to).toBe(first.to);
@@ -198,7 +198,7 @@ describe("tween systems", () => {
 
     test("start through the EntityCommandBuffer right after spawning keeps the spawned position", () => {
         const world = newWorld();
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const entity = buffer.createEntity("spawned", [new LocalPosition(MOVED_X, 0, 0)]);
         TweenPosition.start(buffer, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
         buffer.playback(world.entityManager);
@@ -213,7 +213,7 @@ describe("tween systems", () => {
         const positioned = em.createEntity("positioned");
         TweenPosition.start(em, positioned, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
         const scaled = em.createEntity("scaled", [new TweenScale()]);
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const rotated = em.createEntity("rotated");
         TweenRotation.start(buffer, rotated, Quaternions.qFromAxisAngle(Z_AXIS, QUARTER_TURN_RADIANS), DURATION_MS);
         buffer.playback(em);
@@ -238,7 +238,7 @@ describe("tween systems", () => {
 
     test("start with a curve sets Ease.Curve and adds the companion; a later start without one removes it", () => {
         const world = newWorld(), entity = movingEntity(world);
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const curved = TweenPosition.start(buffer, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS, {ease: Ease.QuadIn, curve: HOP_CURVE});
         buffer.playback(world.entityManager);
         expect([curved.ease, positionCurveOf(world, entity)!.curve]).toEqual([Ease.Curve, HOP_CURVE]);
