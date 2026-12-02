@@ -45,7 +45,8 @@
           "speedUnitsPerSecond": 9,
           "points": 45,
           "armour": 0,
-          "woundedTint": "#ff7070"
+          "woundedTint": "#ff7070",
+          "hitFlashRemainingMs": 0
         },
         "SteersItself": {},
         "DeathPop": {},

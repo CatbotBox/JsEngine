@@ -20,6 +20,17 @@
     "augmentChoices": [],
     "augmentPicks": [],
     "shipX": 0,
-    "shipY": 0
+    "shipY": 0,
+    "combo": 0,
+    "comboRemainingMs": 0,
+    "bestCombo": 0,
+    "runTimeMs": 0,
+    "simulationTimeScale": 1,
+    "hitStopRemainingMs": 0,
+    "shakeAmplitudeUnits": 0,
+    "shakeDurationMs": 0,
+    "shakeRemainingMs": 0,
+    "shakeOffsetX": 0,
+    "shakeOffsetY": 0
   }
 }

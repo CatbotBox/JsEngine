@@ -31,6 +31,7 @@ export class Enemy extends Component {
     public woundedTint: Rgb = WHITE_RGB;
     public steerCos = NO_STEER_COS;
     public steerSin = NO_STEER_SIN;
+    public hitFlashRemainingMs = 0;
 }
 
 export class SteersItself extends Component {
@@ -140,6 +141,18 @@ export class SpriteAnimation extends Component {
     public frames: SpriteImage[] = [];
     public frameDurationMs = 0;
     public elapsedMs = 0;
+}
+
+export class RecycledAnimation extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public frames: SpriteImage[] = [];
+    public frameDurationMs = 0;
+    public elapsedMs = 0;
+}
+
+export class ScorePopup extends Component {
+    public static readonly category = SWARM_CATEGORY;
 }
 
 export class FollowsShip extends Component {

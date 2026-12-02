@@ -45,7 +45,8 @@
           "speedUnitsPerSecond": 5,
           "points": 25,
           "armour": 0,
-          "woundedTint": "#ff7070"
+          "woundedTint": "#ff7070",
+          "hitFlashRemainingMs": 0
         },
         "SteersItself": {},
         "Dasher": {

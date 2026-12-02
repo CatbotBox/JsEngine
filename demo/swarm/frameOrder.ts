@@ -1,3 +1,4 @@
+export const FEEL_PRIORITY = -240;
 export const ARENA_PRIORITY = -230;
 export const CONTROL_PRIORITY = -220;
 export const AUGMENT_CHOICE_PRIORITY = -210;
@@ -17,4 +18,5 @@ export const BOMB_PRIORITY = -80;
 export const SHIP_CONTACT_PRIORITY = -70;
 export const ENEMY_SHOT_HIT_PRIORITY = -60;
 export const ENEMY_DEATH_PRIORITY = -50;
+export const POPUP_PRIORITY = -45;
 export const HUD_PRIORITY = -40;

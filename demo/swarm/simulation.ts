@@ -4,6 +4,7 @@ import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {LocalPosition} from "@jsengine/engine/translation";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Random} from "@jsengine/engine/math";
+import {SwarmState} from "./resources";
 import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
 
 export const HALF = 0.5;
@@ -33,7 +34,7 @@ export function randomOf(world: World): Random {
 }
 
 export function simulationStepMs(world: World): number {
-    return Math.min(world.time.deltaTimeMs, world.resources.get(SwarmConfig).maxSimulationStepMs);
+    return Math.min(world.time.deltaTimeMs, world.resources.get(SwarmConfig).maxSimulationStepMs) * world.resources.get(SwarmState).simulationTimeScale;
 }
 
 export function commandBufferOf(world: World): EntityCommandBuffer {

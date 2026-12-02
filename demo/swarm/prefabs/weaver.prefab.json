@@ -40,7 +40,8 @@
           "speedUnitsPerSecond": 16,
           "points": 15,
           "armour": 0,
-          "woundedTint": "#ff7070"
+          "woundedTint": "#ff7070",
+          "hitFlashRemainingMs": 0
         },
         "SteersItself": {},
         "Weaver": {

@@ -46,7 +46,8 @@
           "armour": 0,
           "woundedTint": "#ff7070",
           "steerCos": 1,
-          "steerSin": 0
+          "steerSin": 0,
+          "hitFlashRemainingMs": 0
         }
       }
     }

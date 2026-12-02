@@ -7,7 +7,7 @@ import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {swarmActionsOf} from "./actions";
 import type {SwarmActions} from "./actions";
 import {startShipLoadout} from "./augments";
-import {Bullet, Enemy, EnemyShot, SpriteAnimation} from "./components";
+import {Bullet, Enemy, EnemyShot, ScorePopup, SpriteAnimation} from "./components";
 import {ARENA_PRIORITY, CONTROL_PRIORITY, LIFETIME_PRIORITY, MOTION_PRIORITY} from "./frameOrder";
 import {SwarmPhase, SwarmState} from "./resources";
 import {commandBufferOf, HALF, simulationStepMs, SwarmArena} from "./simulation";
@@ -58,6 +58,7 @@ export class SwarmControlSystem extends System {
     private _bullets = this.createEntityQuery([Bullet]);
     private _effects = this.createEntityQuery([SpriteAnimation]);
     private _enemyShots = this.createEntityQuery([EnemyShot]);
+    private _popups = this.createEntityQuery([ScorePopup]);
     private _actions!: SwarmActions;
     private _gameplaySceneLoading = false;
 
@@ -113,6 +114,7 @@ export class SwarmControlSystem extends System {
         buffer.destroyQuery(this._bullets);
         buffer.destroyQuery(this._effects);
         buffer.destroyQuery(this._enemyShots);
+        buffer.destroyQuery(this._popups);
         state.phase = SwarmPhase.Starting;
     }
 }

@@ -5,6 +5,7 @@ import {HomingSystem, RicochetSystem} from "../bulletBehaviours";
 import {BombSystem, BulletHitSystem, EnemyBroadphaseSystem, EnemyShotHitSystem, ShipContactSystem} from "../combat";
 import {SpriteAnimationSystem} from "../effects";
 import {DasherSystem, DeathPopSystem, ScatterSystem, SpitterSystem, SplitterSystem, WeaverSystem} from "../enemies";
+import {DeathPopPoolSystem, GameFeelSystem, ScorePopupSystem} from "../feel";
 import {SwarmArenaSystem, SwarmControlSystem, SwarmLifetimeSystem, SwarmMotionSystem} from "../game";
 import {SwarmHudSystem} from "../hud";
 import {ShipSystem, ShipWeaponSystem} from "../ship";
@@ -26,6 +27,9 @@ export const generatedSystems: readonly SystemCtor<System>[] = [
     SpitterSystem,
     SplitterSystem,
     WeaverSystem,
+    DeathPopPoolSystem,
+    GameFeelSystem,
+    ScorePopupSystem,
     SwarmArenaSystem,
     SwarmControlSystem,
     SwarmLifetimeSystem,

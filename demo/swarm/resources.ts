@@ -31,6 +31,17 @@ export class SwarmState extends Resource {
     public augmentPicks: Int[] = [];
     public shipX = 0;
     public shipY = 0;
+    public combo: Int = 0;
+    public comboRemainingMs = 0;
+    public bestCombo: Int = 0;
+    public runTimeMs = 0;
+    public simulationTimeScale = UNSCALED;
+    public hitStopRemainingMs = 0;
+    public shakeAmplitudeUnits = 0;
+    public shakeDurationMs = 0;
+    public shakeRemainingMs = 0;
+    public shakeOffsetX = 0;
+    public shakeOffsetY = 0;
 }
 
 export class ShipLoadout extends Resource {

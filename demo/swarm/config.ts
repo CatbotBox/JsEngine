@@ -117,6 +117,8 @@ export class AugmentsConfig {
 
 export class EnemySpawn {
     public prefab: PrefabAsset | undefined = undefined;
+    public name = "";
+    public incoming = "";
     public firstWave: Int = 0;
     public spawnShare = new WaveCurve();
 
@@ -162,6 +164,7 @@ export class TitleBanner {
 export class WaveBanner {
     public lines: TextLines = [];
     public bombEarnedLines: TextLines = [];
+    public newEnemyLines: TextLines = [];
     public color: TextColor = TextColor.DEFAULT;
 }
 
@@ -174,12 +177,27 @@ export class AugmentChoiceBanner {
 
 export class GameOverBanner {
     public lines: TextLines = [];
+    public augmentLines: TextLines = [];
+    public noAugmentLines: TextLines = [];
+    public augmentFormat = "";
+    public augmentSeparator = "";
+    public augmentsPerLine: Int = 0;
+    public promptLines: TextLines = [];
+    public color: TextColor = TextColor.DEFAULT;
+}
+
+export class LastLifeWarning {
+    public format = "";
+    public blinkIntervalMs = 0;
     public color: TextColor = TextColor.DEFAULT;
 }
 
 export class SwarmHudConfig {
     public statusFormat = "";
+    public statusColor: TextColor = TextColor.DEFAULT;
+    public comboFormat = "";
     public magazineFormat = "";
+    public lastLife = new LastLifeWarning();
     public augmentTagFormat = "";
     public augmentTagSeparator = "";
     public statsFormat = "";
@@ -192,6 +210,59 @@ export class SwarmHudConfig {
     public gameOver = new GameOverBanner();
 }
 
+export class ComboConfig {
+    public windowMs = 0;
+    public tierKills: Int[] = [];
+    public maxMultiplier: Int = 0;
+}
+
+export class HitStopConfig {
+    public timeScale = UNSCALED;
+    public lifeLostMs = 0;
+    public bigKillMs = 0;
+    public bombMs = 0;
+    public bossMinRadiusUnits = 0;
+}
+
+export class ShakeKick {
+    public amplitudeUnits = 0;
+    public durationMs = 0;
+}
+
+export class ShakeConfig {
+    public lifeLost = new ShakeKick();
+    public bomb = new ShakeKick();
+    public gameOver = new ShakeKick();
+}
+
+export class PopupConfig {
+    public prefab: PrefabAsset | undefined = undefined;
+    public maxLive: Int = 0;
+    public minKillPoints: Int = 0;
+    public comboOffsetYUnits = 0;
+    public bombOffsetYUnits = 0;
+    public killFormat = "";
+    public bombFormat = "";
+    public comboFormat = "";
+    public killColor: TextColor = TextColor.DEFAULT;
+    public bombColor: TextColor = TextColor.DEFAULT;
+    public comboColor: TextColor = TextColor.DEFAULT;
+}
+
+export class DeathPopPoolConfig {
+    public prefab: PrefabAsset | undefined = undefined;
+    public size: Int = 0;
+}
+
+export class FeelConfig {
+    public combo = new ComboConfig();
+    public hitFlashMs = 0;
+    public hitStop = new HitStopConfig();
+    public shake = new ShakeConfig();
+    public popups = new PopupConfig();
+    public deathPops = new DeathPopPoolConfig();
+}
+
 export class SwarmConfig extends Resource {
     public randomSeed: Int | undefined = undefined;
     public maxSimulationStepMs = 0;
@@ -202,5 +273,6 @@ export class SwarmConfig extends Resource {
     public effects = new EffectsConfig();
     public augments = new AugmentsConfig();
     public waves = new WaveConfig();
+    public feel = new FeelConfig();
     public hud = new SwarmHudConfig();
 }
