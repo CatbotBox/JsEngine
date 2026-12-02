@@ -3,7 +3,7 @@
   "version": 1,
   "type": "SwarmState",
   "types": {
-    "SwarmPhase": "enum<Title=title|Starting=starting|Playing=playing|GameOver=gameOver>"
+    "SwarmPhase": "enum<Title=title|Starting=starting|Playing=playing|Choosing=choosing|GameOver=gameOver>"
   },
   "schema": {
     "phase": "SwarmPhase",
@@ -16,7 +16,24 @@
     "waveEnemyTarget": "integer",
     "waveEnemiesSpawned": "integer",
     "spawnBudget": "number",
-    "lastClearEarnedBomb": "boolean"
+    "lastClearEarnedBomb": "boolean",
+    "augmentChoices": [
+      "integer"
+    ],
+    "augmentPicks": [
+      "integer"
+    ],
+    "combo": "integer",
+    "comboRemainingMs": "number",
+    "bestCombo": "integer",
+    "runTimeMs": "number",
+    "simulationTimeScale": "number",
+    "hitStopRemainingMs": "number",
+    "shakeAmplitudeUnits": "number",
+    "shakeDurationMs": "number",
+    "shakeRemainingMs": "number",
+    "shakeOffsetX": "number",
+    "shakeOffsetY": "number"
   },
   "fields": {
     "phase": "Title",
@@ -29,6 +46,19 @@
     "waveEnemyTarget": 0,
     "waveEnemiesSpawned": 0,
     "spawnBudget": 0,
-    "lastClearEarnedBomb": false
+    "lastClearEarnedBomb": false,
+    "augmentChoices": [],
+    "augmentPicks": [],
+    "combo": 0,
+    "comboRemainingMs": 0,
+    "bestCombo": 0,
+    "runTimeMs": 0,
+    "simulationTimeScale": 1,
+    "hitStopRemainingMs": 0,
+    "shakeAmplitudeUnits": 0,
+    "shakeDurationMs": 0,
+    "shakeRemainingMs": 0,
+    "shakeOffsetX": 0,
+    "shakeOffsetY": 0
   }
 }
