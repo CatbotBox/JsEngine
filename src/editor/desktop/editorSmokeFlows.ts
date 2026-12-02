@@ -411,6 +411,7 @@ const BOUND_PAD_STICK = {axis: "LeftX", direction: "Positive", text: "Pad LeftX+
 const GENERATED_FOLDER_PREFIX = "generated/";
 const INPUT_MAP_BUDGET_MS = 300_000;
 const GENERATE_TIMEOUT_MS = 90_000;
+const GAMEPAD_SYSTEMS_SPREAD = "...GAMEPAD_SYSTEMS,";
 const ANIMATION_SHEET_FILE = "SmokeSheet.pattern.json";
 const SPRITE_ANIMATION_FILE = "SmokeSprite.spriteanim.json";
 const TEXT_ANIMATION_FILE = "SmokeText.textanim.json";
@@ -2054,8 +2055,12 @@ const inputMapGamepadFlow: SmokeFlow = {
             await ui.waitFor("the input map to be saved", async () => await ui.attribute(save, DISABLED_ATTRIBUTE) !== null);
             const problem = savedPadBindingsProblem(await ui.read<string>(readProjectFileTextScript(path)));
             if (problem !== undefined) ui.fail(`${path} read back through the project server: ${problem}`);
-            const generatedChanged = await ui.waitFor("generated/ to pick up the pad bindings", async () => !sameTextsByPath(await ui.read<Record<string, string>>(generatedTextsScript()), generatedBefore), GENERATE_TIMEOUT_MS).then(() => true, () => false);
-            note(generatedChanged ? `saving pad bindings to ${path} regenerated generated/` : `generated/ did not change within ${GENERATE_TIMEOUT_MS} ms of saving pad bindings to ${path}`);
+            if (Object.values(generatedBefore).some(text => text.includes(GAMEPAD_SYSTEMS_SPREAD))) {
+                note(`generated/ already brought the gamepad systems before pad bindings were saved to ${path}`);
+            } else {
+                const generatedChanged = await ui.waitFor("generated/ to pick up the pad bindings", async () => !sameTextsByPath(await ui.read<Record<string, string>>(generatedTextsScript()), generatedBefore), GENERATE_TIMEOUT_MS).then(() => true, () => false);
+                note(generatedChanged ? `saving pad bindings to ${path} regenerated generated/` : `generated/ did not change within ${GENERATE_TIMEOUT_MS} ms of saving pad bindings to ${path}`);
+            }
         } finally {
             await ui.read<boolean>(writeProjectFileBytesScript(path, original));
         }
