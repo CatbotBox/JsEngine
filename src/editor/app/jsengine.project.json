@@ -3,6 +3,7 @@
   "startScene": "scenes/editor.scene.json",
   "schemas": {
     "exclude": [
+      "EditorAppConsolePanel",
       "EditorAppProject"
     ]
   }

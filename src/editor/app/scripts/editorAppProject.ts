@@ -6,6 +6,7 @@ import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlay
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
 import {ProjectWorldInput} from "../../model/projectWorldInput";
 import type {ProjectWorldSession} from "../../model/projectWorldSession";
+import type {StackMapper} from "../../model/stackMapper";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose">;
 
@@ -14,6 +15,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly play = new ProjectPlay(this, (level, text) => this.console.notice(level, text));
     public readonly gameInput = new ProjectWorldInput();
     public session: EditorAppProjectSession | undefined = undefined;
+    public stackMapper: StackMapper | undefined = undefined;
 
     public get running(): boolean {
         return this.session?.running === true;

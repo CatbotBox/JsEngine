@@ -408,6 +408,191 @@
       }
     },
     {
+      "id": 22,
+      "name": "consoleHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "consoleClear",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Clear"
+        },
+        "EditorAppConsoleClear": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "consoleCollapse",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Collapse"
+        },
+        "EditorAppConsoleCollapse": {}
+      }
+    },
+    {
+      "id": 25,
+      "name": "consoleLevelLog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {
+          "on": true
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Log 0"
+        },
+        "EditorAppConsoleLevelToggle": {
+          "level": "log"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "consoleLevelInfo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {
+          "on": true
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Info 0"
+        },
+        "EditorAppConsoleLevelToggle": {
+          "level": "info"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "consoleLevelWarnings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {
+          "on": true
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Warnings 0"
+        },
+        "EditorAppConsoleLevelToggle": {
+          "level": "warn"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "consoleLevelErrors",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {
+          "on": true
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Errors 0"
+        },
+        "EditorAppConsoleLevelToggle": {
+          "level": "error"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "consoleLevelDebug",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiToggle": {
+          "on": true
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Debug 0"
+        },
+        "EditorAppConsoleLevelToggle": {
+          "level": "debug"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "consoleSearch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiTextField": {
+          "placeholder": "Search"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppConsoleSearch": {}
+      }
+    },
+    {
       "id": 15,
       "name": "consoleRows",
       "enabled": true,
@@ -415,8 +600,11 @@
         "Parent": {
           "entity": 9
         },
-        "UiLayout": {
-          "direction": "column"
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/consoleRow.prefab.json"
+          },
+          "selection": "multi"
         },
         "UiSize": {
           "widthMode": "fill",
@@ -424,7 +612,10 @@
           "heightMode": "fill",
           "height": 1
         },
-        "UiScroll": {},
+        "UiShortcut": {
+          "chord": "Ctrl+C",
+          "name": "console.copy"
+        },
         "EditorAppConsole": {}
       }
     },

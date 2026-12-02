@@ -17,6 +17,7 @@ import {ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {ProjectWorldWorker} from "./projectWorldWorker";
+import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 
 export interface ProjectWorldHost {
@@ -31,6 +32,7 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange) => void;
+    readonly stackMapper?: BundleStackMapper;
 }
 
 const LINE_BREAK = "\n";
@@ -113,7 +115,8 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
-        const {spawnWorker, createCanvas} = this.options;
+        const {spawnWorker, createCanvas, stackMapper} = this.options;
+        stackMapper?.addBundle(workerUrl);
         return ProjectWorldWorker.start({
             workerUrl,
             files: project.files,

@@ -6,6 +6,7 @@ import {UiWorldView} from "@jsengine/engine/ui";
 import {errorText} from "../../model/errorText";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
+import {BundleStackMapper} from "../../model/stackMapper";
 import {PROJECT_QUERY_PARAMETER} from "../../project/projectServerApi";
 import {browserFetch} from "../../project/projectServerClient";
 import {EditorAppGameView} from "./components";
@@ -15,11 +16,16 @@ import {NO_PROJECT_STATUS, NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATU
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const GAME_VIEW_COMPONENTS = {write: {view: UiWorldView}};
 
-function workerProjectWorldHostOrNone(): ProjectWorldHost | undefined {
+interface WorkerProjectWorldHost extends ProjectWorldHost {
+    readonly stackMapper: BundleStackMapper;
+}
+
+function workerProjectWorldHostOrNone(): WorkerProjectWorldHost | undefined {
     return optionalFeature("dom", () => ({
         fetch: browserFetch(),
         spawnWorker: (url: string) => new Worker(url, MODULE_WORKER),
         createCanvas: (widthPx: number, heightPx: number) => new OffscreenCanvas(widthPx, heightPx),
+        stackMapper: new BundleStackMapper(location.href),
     }));
 }
 
@@ -59,6 +65,7 @@ export class EditorAppProjectWorldSystem extends System {
             onWorldChanged: change => project.worldChanged(change),
         });
         project.session = session;
+        project.stackMapper = host.stackMapper;
         session.open().catch(error => projectConsole.notice("error", errorText(error)));
     }
 

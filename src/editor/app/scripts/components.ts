@@ -3,7 +3,7 @@ import {Component} from "@jsengine/engine/core";
 const EDITOR_CATEGORY = "Editor";
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
 const DEFAULT_PANEL_MINIMUM_HEIGHT = 3;
-const NO_CONSOLE_ROW = -1;
+const DEFAULT_CONSOLE_LEVEL = "log";
 
 export class EditorAppDock extends Component {
     public static readonly category = EDITOR_CATEGORY;
@@ -21,10 +21,28 @@ export class EditorAppConsole extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
-export class EditorAppConsoleRow extends Component {
+export class EditorAppConsoleRowPart extends Component {
     public static readonly category = EDITOR_CATEGORY;
 
-    public index = NO_CONSOLE_ROW;
+    public part = "";
+}
+
+export class EditorAppConsoleLevelToggle extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public level = DEFAULT_CONSOLE_LEVEL;
+}
+
+export class EditorAppConsoleCollapse extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppConsoleSearch extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppConsoleClear extends Component {
+    public static readonly category = EDITOR_CATEGORY;
 }
 
 export class EditorAppCommandButton extends Component {

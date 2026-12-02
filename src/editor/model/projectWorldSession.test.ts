@@ -15,6 +15,7 @@ import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
 import {projectWorldTarget, ProjectWorldSession} from "./projectWorldSession";
+import {BundleStackMapper} from "./stackMapper";
 
 const PROJECT_PATH = "demo/2d";
 const PROJECT_ID = "p1";
@@ -39,6 +40,8 @@ const FAKE_CANVAS = {} as OffscreenCanvas;
 const VIEW_WIDTH_PX = 64;
 const VIEW_HEIGHT_PX = 48;
 const PIXEL_BYTES = 4;
+const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
+const SERVER_ORIGIN = "http://localhost:4000";
 
 interface ReadResult {
     readonly done: boolean;
@@ -146,7 +149,7 @@ function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
     worker.send({type: EDITOR_MESSAGE_TYPE, event});
 }
 
-function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer()): Opened {
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
     const events: EditorEvent[] = [];
@@ -165,6 +168,7 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
         report: (level, text) => lines.push(`${level}: ${text}`),
         onEvent: event => events.push(event),
         onWorldChanged: change => changes.push(change),
+        ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
     });
     return {server, session, lines, spawned, opening: session.open(), events, changes};
 }
@@ -226,6 +230,21 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         server.send(PROJECT_EVENT_BUILD_FAILED, {errors: ["syntax error"]});
         expect(await waitUntil(() => lines.includes("error: The game code did not build:\nsyntax error"))).toBe(true);
         expect(spawned.length).toBe(2);
+        session.dispose();
+    });
+
+    test("every editor worker bundle it starts, the hot-reloaded one included, is given to the stack mapper resolved against the app's own URL", async () => {
+        const fetched: string[] = [];
+        const stackMapper = new BundleStackMapper(APP_WORKER_URL, url => {
+            fetched.push(url);
+            return Promise.resolve(undefined);
+        });
+        const {server, lines, opening, session} = openSession(AUTO_READY, new FakeProjectServer(), stackMapper);
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(fetched).toEqual([`${SERVER_ORIGIN}${FIRST_WORKER_URL}`, `${SERVER_ORIGIN}${SECOND_WORKER_URL}`]);
         session.dispose();
     });
 
