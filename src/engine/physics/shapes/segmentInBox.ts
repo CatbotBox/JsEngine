@@ -1,9 +1,9 @@
 import {alongAxis, axisOffset, BOX_AXES, halfExtent} from "../contacts/boxAxes";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z} from "./box";
 import {CAPSULE_AXIS} from "./capsule";
+import {HALF} from "../../math/units";
 
 const MIDDLE = 0;
-const HALF = 0.5;
 const SEGMENT_ENDS = 2, CROSSINGS_PER_AXIS = 2;
 
 export class SegmentInBox {

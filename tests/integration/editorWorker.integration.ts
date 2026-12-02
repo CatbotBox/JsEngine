@@ -47,6 +47,7 @@ import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 import type {EditorViewports, SessionVisibility} from "../../src/editor/launch/projectWorkerSession";
 import {STARTER_SCENE_FILE} from "../../src/editor/project/projectTemplate";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
+import {HALF} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -92,7 +93,6 @@ const ADDED_SCENE_TEXT = JSON.stringify({
 });
 const OVERRIDDEN_TINT = "#123456";
 const UPDATED_OPACITY = 0.5;
-const HALF = 0.5;
 const AXES = 3;
 const BOUNDS_SETTLE_FRAMES = 3;
 

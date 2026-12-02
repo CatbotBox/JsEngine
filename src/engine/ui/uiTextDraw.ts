@@ -6,10 +6,10 @@ import {wrapTextLines} from "./text/wrapTextLines";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiDrawList} from "./uiDrawList";
 import type {UiText} from "./uiText";
+import {HALF} from "../math/units";
 
 export const ELLIPSIS_CODE_POINT = 0x2026;
 
-const HALF = 0.5;
 
 function addGlyphs(list: UiDrawList, line: string, maxColumns: number): void {
     let used = 0;

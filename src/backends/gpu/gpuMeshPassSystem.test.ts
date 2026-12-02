@@ -35,7 +35,7 @@ import {MATERIAL_BIND_GROUP, MATERIAL_SAMPLER_BINDING, MATERIAL_TEXTURED_OFFSET,
 import {compilationError, FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeRenderPass, FakeGpuTexture, FakeGpuTextureView} from "./testing/fakeGpuDevice";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
-import {MS_PER_SECOND} from "../../engine/math/units";
+import {HALF, MS_PER_SECOND} from "../../engine/math/units";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
@@ -88,7 +88,6 @@ const BROKEN_TOKEN = "oops";
 const BROKEN_COLUMN = 12;
 const MANY_FRAMES = 8;
 const CLOCK_ADVANCE_MS = 20;
-const HALF = 2;
 
 function ignore(): void {
 }
@@ -550,7 +549,7 @@ describe("GpuMeshPassSystem", () => {
         const first = writes[0][FRAME_TIME_OFFSET], last = writes.at(-1)![FRAME_TIME_OFFSET];
         expect(writes[0].length).toBe(FRAME_UNIFORM_FLOATS);
         expect(first >= 0).toBe(true);
-        expect(last - first).toBeGreaterThan(CLOCK_ADVANCE_MS / HALF / MS_PER_SECOND);
+        expect(last - first).toBeGreaterThan(CLOCK_ADVANCE_MS * HALF / MS_PER_SECOND);
     });
 
     test("draws the built-in unit cube as one indexed call over its twelve triangles, culling back faces", async () => {

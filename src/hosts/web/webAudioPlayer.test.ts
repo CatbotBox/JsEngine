@@ -5,6 +5,7 @@ import {audioBatch, audioRecord, FakeAudioContext, settled, TEST_CURRENT_TIME_SE
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import type {FakeGainNode, FakeSourceNode} from "../../engine/testing/webAudioFakes";
 import {PARAM_SMOOTHING_SECONDS, WebAudioPlayer} from "./webAudioPlayer";
+import {HALF} from "../../engine/math/units";
 
 const CLIP = 1;
 const OTHER_CLIP = 2;
@@ -16,7 +17,6 @@ const SFX = 2;
 const FIRST_PAYLOAD = 0;
 const BUFFER = {duration: 1};
 const LEFT = -1;
-const HALF = 0.5;
 const QUARTER = 0.25;
 const DOUBLE_RATE = 2;
 const NORMAL_RATE = 1;

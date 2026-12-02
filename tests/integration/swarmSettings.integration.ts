@@ -50,7 +50,7 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {SwarmHud, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {MS_PER_SECOND} from "../../src/engine/math/units";
+import {HALF, MS_PER_SECOND} from "../../src/engine/math/units";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -58,7 +58,6 @@ const TERMINAL_SIZE = {columns: 120, rows: 40};
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const SETTLE_FRAMES = 3;
 const KEEP_LAST_FRAME = 1;
-const HALF = 0.5;
 const WHEEL_DOWN = -1;
 const MAX_WHEEL_NOTCHES = 20;
 const LIVES_FIELD = "ship.startLives";

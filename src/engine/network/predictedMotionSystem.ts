@@ -9,9 +9,8 @@ import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {PredictedGhost} from "./predictedGhost";
 import {PredictedSimulationGroup} from "./predictedSimulationGroup";
-import {MS_PER_SECOND} from "../math/units";
+import {HALF, MS_PER_SECOND} from "../math/units";
 
-const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
 const STILL_UNITS_PER_SECOND = 0;
 const NO_TURN_RADIANS = 0;

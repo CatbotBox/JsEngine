@@ -1,8 +1,8 @@
 import {MAT4_ELEMENT, MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {BASIS_FORWARD_OFFSET, BASIS_RIGHT_OFFSET, BASIS_UP_OFFSET} from "./gpuLightBasis";
 import {multiplyInto} from "./gpuMatrixMath";
+import {HALF} from "../../engine/math/units";
 
-const HALF = 0.5;
 const NDC_SPAN = 2;
 
 export interface ShadowCasterView {
