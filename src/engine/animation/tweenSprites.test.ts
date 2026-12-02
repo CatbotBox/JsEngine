@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
@@ -10,7 +11,6 @@ import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {TweenEnd} from "./tweenEnd";
 import {lerpOpacity} from "./tweenOpacity";
-import {SPRITE_TWEEN_PRIORITY, TWEEN_PRIORITY} from "./tweenPriority";
 import {lerpPackedRgb} from "./tweenRgb";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
 import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
@@ -30,7 +30,6 @@ const SWEEP_STEPS = 97;
 const SWEEP_COLOURS = [0x000000, 0xffffff, 0xffb7ce, 0x123456, 0xfe01a7, 0x7f8081, 0x00ff00];
 const OVERSHOOT_T = 1.5;
 const UNDERSHOOT_T = -0.5;
-const GAME_LOGIC_PRIORITY = 0;
 const OVERSHOOT_STEPS = 4;
 const MID_GREY_TO_MAGENTA_AT_UNDERSHOOT = 0x41c041;
 const QUARTER = 0.25;
@@ -59,8 +58,8 @@ function referenceInterpolateRgb(from: number, to: number, progress: number): nu
 class GameTintSystem extends System {
     private readonly sprites = this.createEntityQuery([Sprite]);
 
-    override priority(): number {
-        return GAME_LOGIC_PRIORITY;
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     onUpdate(): void {
@@ -162,12 +161,12 @@ describe("sprite tween systems", () => {
     });
 
     test("sprite tweens run after game logic, so a running tween owns the sprite's value", () => {
-        expect(SPRITE_TWEEN_PRIORITY).toBeGreaterThan(GAME_LOGIC_PRIORITY);
-        expect(SPRITE_TWEEN_PRIORITY).toBeGreaterThan(TWEEN_PRIORITY);
         const world = newWorld();
         createSystems(world, [GameTintSystem]);
-        expect(world.getOrCreateSystem(TweenSpriteTintSystem).priority()).toBe(SPRITE_TWEEN_PRIORITY);
-        expect(world.getOrCreateSystem(TweenSpriteOpacitySystem).priority()).toBe(SPRITE_TWEEN_PRIORITY);
+        const root = world.rootSystemGroup!.systems;
+        const gameLogic = root.indexOf(world.getOrCreateSystem(BeforeTranslationSystemGroup));
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteTintSystem))).toBeGreaterThan(gameLogic);
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteOpacitySystem))).toBeGreaterThan(gameLogic);
         const entity = spriteEntity(world, BLACK);
         TweenSpriteTint.start(world.entityManager, entity, WHITE, DURATION_MS, {from: BLACK});
         world.step(HALF_MS);

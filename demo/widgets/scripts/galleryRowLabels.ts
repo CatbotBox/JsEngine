@@ -1,8 +1,9 @@
-import {System, Unchanged} from "@jsengine/engine/core";
+import {Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {NO_ROW_INDEX, UiListLabels, UiListRow, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {GalleryList} from "./components";
+import {GallerySystem} from "./gallerySystem";
 
 const ROW_NUMBER_DIGITS = 4;
 const ROW_NUMBER_PADDING = "0";
@@ -32,7 +33,7 @@ class GalleryRowLabels implements UiListLabelProvider {
     }
 }
 
-export class GalleryRowLabelSystem extends System {
+export class GalleryRowLabelSystem extends GallerySystem {
     private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
     private readonly _changedRows = {filterLastUpdated: 0, filterBlackList: FILLED_TEXT};
     private _labels!: GalleryRowLabels;

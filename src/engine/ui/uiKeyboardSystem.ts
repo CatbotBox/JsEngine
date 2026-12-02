@@ -12,10 +12,11 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiShortcut} from "./uiShortcut";
-import {UI_KEYBOARD_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal} from "./uiTabOrder";
 import {UiTextFieldKeys} from "./uiTextFieldKeys";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTextFieldSystem} from "./uiTextFieldSystem";
+import type {SystemCtor} from "../core/system";
 
 const NO_POSITION = 0;
 
@@ -35,8 +36,8 @@ export class UiKeyboardSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_KEYBOARD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldSystem];
     }
 
     protected onCreate() {

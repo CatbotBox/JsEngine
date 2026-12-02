@@ -4,7 +4,8 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiSplit} from "./uiSplit";
 import {UiSplitState} from "./uiSplitState";
-import {UI_SPLIT_HANDLE_SYNC_PRIORITY} from "./uiSystemPriorities";
+import {UiPointerSystem} from "./uiPointerSystem";
+import type {SystemCtor} from "../core/system";
 
 const READ_ONLY = true;
 const INCLUDE_DISABLED = true;
@@ -19,8 +20,8 @@ export class UiSplitHandleSyncSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SPLIT_HANDLE_SYNC_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPointerSystem];
     }
 
     protected onCreate() {

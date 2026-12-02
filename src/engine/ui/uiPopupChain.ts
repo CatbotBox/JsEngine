@@ -8,7 +8,9 @@ import {UiPopupHooks} from "./uiPopupHooks";
 import type {UiPopupChainHook} from "./uiPopupHooks";
 import {popupContaining} from "./uiPopupScope";
 import {UiSortOrder} from "./uiSortOrder";
-import {UI_POPUP_CHAIN_PRIORITY} from "./uiSystemPriorities";
+import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const NOT_CHAINED = -1;
 const ROOT_DEPTH = 0;
@@ -119,8 +121,8 @@ export class UiPopupChainSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_POPUP_CHAIN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiPopupDismissSystem];
     }
 
     protected onCreate() {

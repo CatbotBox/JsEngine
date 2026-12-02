@@ -43,7 +43,7 @@ describe("installPixelsBackend", () => {
         expect(activeRenderBackend(world)).toBe("pixels");
     });
 
-    test("creates the passes in the order given, which decides equal priorities", () => {
+    test("creates the passes in the order given, which orders the passes no edge orders", () => {
         const spritesFirst = [...PIXELS_SPRITE_PASSES, ...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_MESH_PASSES];
         const meshesFirst = [...PIXELS_MESH_PASSES, ...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_SPRITE_PASSES];
         for (const passes of [spritesFirst, meshesFirst]) {

@@ -37,7 +37,6 @@ import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "./uiState";
-import {UI_INPUT_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 
@@ -213,7 +212,6 @@ describe("UiPointerSystem", () => {
         const systems = world.getOrCreateSystem(RootSystemGroup).systems;
         expect(systems[0]).toBeInstanceOf(InputSystem);
         expect(systems[1]).toBeInstanceOf(UiInputSystemGroup);
-        expect(UI_INPUT_PRIORITY).toBe(-Number.MAX_VALUE);
     });
 
     test("the combined flag constants, written as literals so bundles can drop their modules, are the unions they name", () => {

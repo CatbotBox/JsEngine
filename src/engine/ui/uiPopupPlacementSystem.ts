@@ -11,8 +11,10 @@ import {isClippedAway, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./ui
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
-import {UI_POPUP_PLACEMENT_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiSplitLayoutGroup} from "./uiSplitLayoutGroup";
+import type {SystemCtor} from "../core/system";
 
 const OFFSET_ANCHOR = 0;
 
@@ -30,8 +32,12 @@ export class UiPopupPlacementSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_POPUP_PLACEMENT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem, UiSplitLayoutGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiDrawListSystem];
     }
 
     protected onCreate() {

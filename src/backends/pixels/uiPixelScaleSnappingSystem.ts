@@ -1,11 +1,13 @@
 import {System} from "../../engine/core";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
-import {UI_SCALE_SNAPPING_PRIORITY} from "../../engine/ui/uiSystemPriorities";
 import {UiRect} from "../../engine/ui/uiRect";
 import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
+import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
+import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
+import type {SystemCtor} from "../../engine/core/system";
 
 const MIN_UNIT_WIDTH_PX = 1;
 const NO_RULE_INSTALLED = 0;
@@ -39,8 +41,12 @@ export class UiPixelScaleSnappingSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SCALE_SNAPPING_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [PixelCameraSizingSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

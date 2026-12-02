@@ -2,7 +2,6 @@ import {Component} from "../core/component";
 import type {FrameClipLookup, FrameClipTiming} from "./frameAnimation";
 import {clipFrameAt, isClipFinished, wrappedClipTimeMs} from "./spriteAnimationTiming";
 
-export const FRAME_ANIMATION_PRIORITY = 200;
 
 export interface FrameAnimatorPlayOptions {
     readonly restart?: boolean;

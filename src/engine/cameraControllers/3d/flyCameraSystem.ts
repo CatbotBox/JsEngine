@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {System} from "../../core/system";
 import type {SystemCtor} from "../../core/system";
 import {Input} from "../../input/input";
@@ -11,8 +12,9 @@ import {FieldOfView} from "../../rendering/3d/fieldOfView";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../rendering/screenUnits";
 import {LocalPosition} from "../../translation/localPosition";
 import {LocalRotation} from "../../translation/localRotation";
-import {CAMERA_CONTROLLER_PRIORITY} from "../cameraControllerPriority";
 import {FlyCamera} from "./flyCamera";
+import {AngularMotionSystem} from "../../motion/angularMotionSystem";
+import {MotionSystem} from "../../motion/motionSystem";
 
 export const FlyCameraAction = {
     MoveForward: "flyCameraForward",
@@ -73,8 +75,12 @@ export class FlyCameraSystem extends System {
     private _lastPointerY = 0;
     private _looking = false;
 
-    override priority(): number {
-        return CAMERA_CONTROLLER_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MotionSystem, AngularMotionSystem];
     }
 
     protected onCreate(): void {

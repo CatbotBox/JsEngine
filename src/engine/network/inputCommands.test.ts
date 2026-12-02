@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
-import {createSystems, NetworkRoles, System} from "../core";
-import type {World} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
+import type {SystemCtor, World} from "../core";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Input} from "../input/input";
 import {inputMapOf} from "../input/inputMapDefinitions";
 import {resolveInputActions} from "../input/inputActionResolution";
@@ -17,12 +18,13 @@ import {probeLayout} from "../testing/snapshotProbe";
 import type {DeepReadonly} from "../util/tokenUtils";
 import {ACTION_HELD, ActionInput, actionInputHeld, actionInputValue, sizeActionInput} from "./actionInput";
 import type {ReadonlyActionInput} from "./actionInput";
-import {localGhostOwnerOf} from "./actionInputSystem";
+import {localGhostOwnerOf} from "./localGhostOwner";
 import {ClientInputCommands, INPUT_MARGIN_DEADBAND_TICKS, NO_PREDICTED_TICK, TARGET_INPUT_MARGIN_TICKS} from "./clientInputCommands";
 import {INPUT_BUFFER_CAPACITY_TICKS} from "./connectionInputCommands";
 import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {InputCommandWriter} from "./inputCommandCodec";
 import {inputCommandLayoutOf} from "./inputCommandLayout";
+import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
@@ -64,7 +66,6 @@ const SERVER_RESOLUTION_ORDER = {fire: "fire", throttle: "throttle", right: "rig
 const ONE_WAY_LATENCY_MS = 75;
 const JITTER_MS = 20;
 const LATENT_CONDITIONS: MemoryNetworkConditions = {oneWayLatencyMs: ONE_WAY_LATENCY_MS, jitterMs: JITTER_MS, lossFraction: 0, retransmitDelayMs: 0};
-const SENT_LOG_PRIORITY = 950;
 const ANGLE_PER_TICK = 0.0173;
 const ANGLE_PERIOD_TICKS = 97;
 const FIRING_PERIOD_TICKS = 5;
@@ -156,6 +157,10 @@ class AimWriter extends System {
         return NetworkRoles.Client;
     }
 
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     public onUpdate(): void {
         const tick = this.world.time.tickCount, local = localGhostOwnerOf(this.world);
         this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, {includeDisabled: true}).consume(({owner, aim}) => {
@@ -178,8 +183,12 @@ class SentInputLog extends System {
         return NetworkRoles.Client;
     }
 
-    public override priority(): number {
-        return SENT_LOG_PRIORITY;
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputCommandSendSystem];
+    }
+
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [EntityCommandBufferSystem];
     }
 
     protected override onCreate(): void {

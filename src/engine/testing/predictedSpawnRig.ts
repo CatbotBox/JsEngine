@@ -19,9 +19,11 @@ import {LocalPosition} from "../translation/localPosition";
 import type {DeepReadonly} from "../util/tokenUtils";
 import {PILOT_ACTIONS} from "./inputCommandRig";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
-import {PredictionRig} from "./predictionRig";
+import {PredictionRig, ShipMoveSystem} from "./predictionRig";
 import type {PredictingClient} from "./predictionRig";
 import {BULLET_PREFAB_PATH} from "./replicationPrefabs";
+import {PredictedMotionSystem} from "../network/predictedMotionSystem";
+import type {SystemCtor} from "../core/system";
 
 export const FIRE_INTERVAL_TICKS = 10;
 export const BULLET_SPREAD_UNITS_PER_SECOND = 6;
@@ -60,7 +62,6 @@ const SHIP_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: Local
 const BULLET_ROWS = {read: {position: LocalPosition, velocity: Velocity}, optional: {id: NetworkId, predicted: PredictedGhost, interpolated: InterpolatedGhost}};
 const INCLUDING_DISABLED = {includeDisabled: true};
 const WITH_ENTITY_INCLUDING_DISABLED = {includeEntity: true, includeDisabled: true} as const;
-const BULLET_FIRE_PRIORITY = 1;
 const NO_TICK = -1;
 const NO_REMAINDER = 0;
 
@@ -78,8 +79,12 @@ export class BulletFireSystem extends System {
         return PredictedSimulationGroup;
     }
 
-    public override priority(): number {
-        return BULLET_FIRE_PRIORITY;
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipMoveSystem];
+    }
+
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedMotionSystem];
     }
 
     protected override onCreate(): void {

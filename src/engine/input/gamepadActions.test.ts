@@ -73,10 +73,6 @@ class ActionProbeSystem extends System {
     public action: InputAction | undefined;
     public readonly seen: (boolean | number)[][] = [];
 
-    override priority(): number {
-        return 0;
-    }
-
     onUpdate(): void {
         const action = this.action;
         if (action === undefined) return;
@@ -117,7 +113,7 @@ class PadWorld {
 }
 
 describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
-    test("a bound pad button presses the action at value 1 before a game system at priority 0 reads it, and its release releases it", () => {
+    test("a bound pad button presses the action at value 1 before a simulation system reads it, and its release releases it", () => {
         const pads = new PadWorld();
         pads.tick(connected(PAD_0), press(PAD_0, GamepadButton.South));
         expect(pads.probe.seen).toEqual([[true, true, FULL_VALUE]]);

@@ -16,6 +16,8 @@ import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
 import {MeshPixelPassSettings} from "./meshPixelPassSettings";
 import {PixelResolveTarget} from "./pixelResolveTarget";
+import {UiPixelPassSystem} from "../uiPixelPassSystem";
+import type {SystemCtor} from "../../../engine/core/system";
 
 const SQUARE_PIXEL_HEIGHT_PER_WIDTH = 1;
 const CAMERA_SPEC = {camera: Camera, localToWorld: LocalToWorld, fov: FieldOfView};
@@ -35,8 +37,8 @@ export class MeshPixelPassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {
