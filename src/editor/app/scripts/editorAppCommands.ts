@@ -27,18 +27,18 @@ import type {ViewCommands} from "../../model/viewCommands";
 import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
+import type {DockPanelKind} from "../../project/dockPanelIds";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import type {EditorAppSceneViews} from "./sceneViews";
 
 export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
-export const NO_HISTORY_PANEL_REASON = "The editor app has no History panel yet";
-export const ONE_SCENE_VIEW_REASON = "The editor app shows one Scene view for now";
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
 export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
 const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
+const HISTORY_PANEL: DockPanelKind = "history";
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
@@ -82,7 +82,7 @@ export class EditorAppCommands implements EditorCommands {
         });
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
-            showHistory: {plannedReason: NO_HISTORY_PANEL_REASON},
+            showHistory: {run: () => ui.showPanel(HISTORY_PANEL)},
             frameSelection: {run: () => void sources.sceneViews.focusSelection()},
             openPreferences: {run: () => ui.openDialog("preferences")},
             beginRename: entity => this.renameRequest = entity,
@@ -99,7 +99,7 @@ export class EditorAppCommands implements EditorCommands {
             unavailableOptions: new Map(),
         });
         this.window = registerWindowCommands(this.registry, {
-            newSceneView: {plannedReason: ONE_SCENE_VIEW_REASON},
+            newSceneView: {run: () => ui.newSceneView()},
             maximizing: ui,
             floating: {unavailableReason: NO_FLOATING_WINDOWS_REASON},
             showPanel: panel => ui.showPanel(panel),

@@ -1,0 +1,35 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "sceneView",
+      "enabled": true,
+      "components": {
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiWorldView": {},
+        "UiLines": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset"
+          ],
+          "indicator": false
+        },
+        "EditorAppSceneView": {
+          "view": "scene"
+        }
+      }
+    }
+  ]
+}

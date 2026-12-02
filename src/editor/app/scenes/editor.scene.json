@@ -1018,6 +1018,41 @@
       }
     },
     {
+      "id": 78,
+      "name": "sceneTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiTabs": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppSceneTabs": {}
+      }
+    },
+    {
+      "id": 79,
+      "name": "prefabBreadcrumb",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppPrefabBreadcrumb": {}
+      }
+    },
+    {
       "id": 76,
       "name": "sceneView",
       "enabled": true,
@@ -1047,6 +1082,29 @@
         "EditorAppSceneView": {
           "view": "scene"
         }
+      }
+    },
+    {
+      "id": 77,
+      "name": "historyRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/historyRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppHistory": {}
       }
     },
     {

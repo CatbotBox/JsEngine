@@ -5,6 +5,7 @@
     "exclude": [
       "EditorAppConsolePanel",
       "EditorAppHierarchyPanel",
+      "EditorAppHistoryPanel",
       "EditorAppInspectorPanel",
       "EditorAppProject",
       "EditorAppProjectPanel"
