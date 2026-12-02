@@ -35,6 +35,7 @@ import {UiScroll} from "../node/uiScroll";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import type {SystemCtor} from "../../core/system";
+import {HALF} from "../../math/units";
 
 export const UI_DRAG_START_DISTANCE_UNITS = 0.5;
 export const DRAG_AUTO_SCROLL_EDGE_ROWS = 1;
@@ -44,7 +45,6 @@ const DRAGGABLE_COMPONENTS = {read: {interactable: UiInteractable}};
 const DRAGGABLE_OPTIONS = {includeEntity: true as const};
 const NO_POSITION = 0;
 const NO_SCROLL = 0;
-const HALF = 0.5;
 const NEVER_SWEPT = -1;
 const NO_WAIT_MS = 0;
 const SCROLL_UP = -1;

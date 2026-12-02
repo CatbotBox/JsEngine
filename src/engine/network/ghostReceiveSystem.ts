@@ -1,6 +1,6 @@
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {MovedOutsidePhysics} from "../motion/externallyMoved";
@@ -65,7 +65,7 @@ export class GhostReceiveSystem extends System {
         const client = resources.get(NetworkClient);
         const ghosts = resources.getOrCreate(ClientGhosts);
         const stats = resources.getOrCreate(NetworkStats);
-        const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(this.world);
         if (ghosts.connectionId !== client.connectionId) ghosts.reset(commands, client.connectionId);
         this.receiveAll(client, ghosts, stats, commands);
         ghosts.expirePredictedSpawns(commands);

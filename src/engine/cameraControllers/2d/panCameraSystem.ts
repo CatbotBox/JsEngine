@@ -1,4 +1,5 @@
 import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
+import {INCLUDING_DISABLED} from "../../core/entityStreamOptions";
 import {System} from "../../core/system";
 import type {SystemCtor} from "../../core/system";
 import {actionStepWithoutKeyDown} from "../../input/actionStepWithoutKeyDown";
@@ -20,7 +21,6 @@ type PanCameraActions = ResolvedInputActions<typeof PanCameraAction>;
 const NO_STEP = 0;
 const POSITIVE = 1;
 const NEGATIVE = -1;
-const INCLUDING_DISABLED = {includeDisabled: true} as const;
 
 export class PanCameraSystem extends System {
     private _cameras = this.createEntityQuery([PanCamera, LocalPosition]);

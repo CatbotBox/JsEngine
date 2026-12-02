@@ -4,13 +4,13 @@ import type {ReadonlyVec16} from "../../engine/math/types/vec";
 import {MAT4_ELEMENT, MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {NEAR_PLANE_Z} from "../../engine/rendering/3d/software/meshRasterizer";
 import {VEC4_FLOATS} from "./gpuLightPacking";
+import {HALF} from "../../engine/math/units";
 
 export const FRAME_VIEW_OFFSET = 0;
 export const FRAME_PROJECTION_OFFSET = FRAME_VIEW_OFFSET + MAT4_FLOATS;
 export const FRAME_TIME_OFFSET = FRAME_PROJECTION_OFFSET + MAT4_FLOATS;
 export const FRAME_UNIFORM_FLOATS = FRAME_TIME_OFFSET + VEC4_FLOATS;
 
-const HALF = 2;
 const W_IS_VIEW_Z = 1;
 const ORTHOGRAPHIC_W = 1;
 const ORTHOGRAPHIC_DEPTH_AT_CAMERA = 1;
@@ -28,7 +28,7 @@ export function writeFrameTime(frameUniforms: Float32Array, elapsedSeconds: numb
 }
 
 export function perspectiveFocalLength(fieldOfViewRadians: number, heightPx: number): number {
-    return heightPx / (Math.tan(fieldOfViewRadians / HALF) * HALF);
+    return heightPx * HALF / Math.tan(fieldOfViewRadians * HALF);
 }
 
 export function writeFrameUniforms(
@@ -43,7 +43,7 @@ export function writeFrameUniforms(
     LocalToWorld.invertAffine(cameraMatrix, fromFloat32Array<16>(frameViewMatrix(out)));
     const projection = frameProjectionMatrix(out);
     projection.fill(0);
-    const halfWidth = widthPx / HALF, halfHeight = heightPx / HALF;
+    const halfWidth = widthPx * HALF, halfHeight = heightPx * HALF;
     if (fieldOfViewRadians !== undefined) {
         const focalLength = perspectiveFocalLength(fieldOfViewRadians, heightPx);
         projection[MAT4_ELEMENT.m00] = pixelHeightPerWidth * focalLength / halfWidth;

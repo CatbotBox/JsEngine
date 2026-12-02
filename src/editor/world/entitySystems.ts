@@ -1,4 +1,4 @@
-import type {Entity, System, World} from "../../engine/core";
+import type {Entity, World} from "../../engine/core";
 import type {EntityArchetype} from "../../engine/core/entityArchetype";
 import {getOwner} from "../../engine/core/ownership";
 import type {ComponentSchemaRegistry} from "../../engine/scene";
@@ -6,7 +6,8 @@ import type {AnyCT} from "../../engine/util/tokenUtils";
 import type {EditorComponentAccess, EditorEntitySystem, EntitySystemsResult} from "../editorProtocol";
 import {componentTypeName, orderedComponentTypes, requireSceneEntity} from "./entityInspection";
 import type {GameplaySystemGate} from "./gameplaySystemGate";
-import {describeSystems, isRunningInHierarchy, queryMatches, streamReaches} from "./systemIntrospection";
+import {describeSystems, queryMatches, streamReaches} from "./systemIntrospection";
+import {systemName, systemRunState} from "./systemTree";
 import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "./systemIntrospection";
 
 const ACCESS_STRENGTH: Readonly<Record<EditorComponentAccess, number>> = {required: 0, optional: 1, read: 2, write: 3};
@@ -32,10 +33,6 @@ function accessByType(queries: readonly QueryDescription[], archetype: EntityArc
     return access;
 }
 
-function systemName(system: System): string {
-    return system.constructor.name;
-}
-
 function entitySystem(
     registry: ComponentSchemaRegistry,
     gate: GameplaySystemGate,
@@ -48,9 +45,7 @@ function entitySystem(
     return {
         name: systemName(system),
         groupPath: groupPath.map(systemName),
-        enabled: gate.enabledBeforeHold(system),
-        running: isRunningInHierarchy(description),
-        suspendedWhileEditing: gate.holds(system) || groupPath.some(group => gate.holds(group)),
+        ...systemRunState(gate, description),
         accessRecorded: matching.some(query => query.streams.length > 0),
         components: orderedComponentTypes(registry, [...access.keys()])
             .map(type => ({typeName: componentTypeName(registry, type), access: access.get(type)!})),

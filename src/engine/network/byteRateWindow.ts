@@ -1,6 +1,6 @@
+import {MS_PER_SECOND} from "../math/units";
 export const NETWORK_STATS_WINDOW_MS = 1000;
 
-const MS_PER_SECOND = 1000;
 const INITIAL_WINDOW_ENTRIES = 64;
 const WINDOW_GROWTH_FACTOR = 2;
 const NO_BYTES = 0;

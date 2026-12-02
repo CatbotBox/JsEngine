@@ -8,13 +8,13 @@ import type {UiMenuItem} from "@jsengine/engine/ui";
 import {DEFAULT_ENTITY_NAME} from "../../model/editorWorkspace";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
+import {HALF} from "@jsengine/engine/math";
 
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 const INDENT = "  ";
 const SCENE_ROW = 0;
-const HALF = 0.5;
 const DRAG_STEPS = 4;
 const COLLAPSED = false;
 

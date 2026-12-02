@@ -1,13 +1,13 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {mixRgb, OPAQUE_ALPHA, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelPacking";
+import {HALF} from "../../engine/math/units";
 
 const SIZE = {widthPx: 4, heightPx: 3};
 const BACKGROUND_RGB = 0x102030;
 const PIXELS_PER_UNIT_X = 8;
 const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF;
 const NEAR = 1, FAR = 5;
-const HALF = 0.5;
 const HALF_ALPHA = 128;
 
 function framebuffer(): PixelFramebuffer {

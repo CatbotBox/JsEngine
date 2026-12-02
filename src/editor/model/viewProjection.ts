@@ -2,6 +2,7 @@ import {pointerWorldPositionInto, SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, w
 import type {EditorViewInfo} from "../editorProtocol";
 import {addVectors, degreesToRadians, forwardOf, rightOf, rotateVector, scaleVector, upOf} from "./editorCameraMath";
 import type {Vector3} from "./editorCameraMath";
+import {HALF} from "../../engine/math/units";
 
 export interface ProjectedPoint {
     readonly x: number;
@@ -51,7 +52,6 @@ export type ViewInfoGeometry = Pick<EditorViewInfo, "projection" | "worldToScree
 export const MIN_PROJECTED_W = 1e-4;
 export const AXIS_PROBE_WORLD_UNITS = 0.01;
 
-const HALF = 0.5;
 const MAT4_SIZE = 4;
 const BOX_CORNER_COUNT = 8;
 const X_BIT = 1;

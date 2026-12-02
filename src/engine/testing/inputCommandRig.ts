@@ -1,4 +1,4 @@
-import {createSystems, EntityQuery, NetworkRoles, System} from "../core";
+import {createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
 import {inputMapOf} from "../input/inputMapDefinitions";
 import type {InputMap} from "../input/inputMap";
@@ -51,7 +51,7 @@ export interface OwnedGhost {
 export function ownedGhostsIn(world: World): OwnedGhost[] {
     const ghosts: OwnedGhost[] = [];
     const query = new EntityQuery(world, [GhostOwner, NetworkId]);
-    query.stream({read: {owner: GhostOwner, id: NetworkId}}, {includeEntity: true, includeDisabled: true}).consume(({entity, owner, id}) => {
+    query.stream({read: {owner: GhostOwner, id: NetworkId}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, owner, id}) => {
         ghosts.push({entity, ghostId: id.id, ownerId: owner.connectionId});
     });
     query.dispose();

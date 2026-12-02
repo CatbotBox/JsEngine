@@ -183,6 +183,31 @@
       }
     },
     {
+      "id": 36,
+      "name": "systemsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "systems",
+          "title": "System Hierarchy",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
       "id": 6,
       "name": "scenePanel",
       "enabled": true,
@@ -402,6 +427,31 @@
         "EditorAppPanel": {
           "panel": "inspector",
           "title": "Inspector",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "entitySystemsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "entitySystems",
+          "title": "Entity Systems",
           "minimumWidth": 16,
           "minimumHeight": 4
         }
@@ -747,7 +797,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 38,
       "name": "inspectorHeader",
       "enabled": true,
       "components": {
@@ -769,12 +819,12 @@
       }
     },
     {
-      "id": 37,
+      "id": 39,
       "name": "inspectorEnabled",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 36
+          "entity": 38
         },
         "UiToggle": {},
         "UiButton": {
@@ -788,12 +838,12 @@
       }
     },
     {
-      "id": 38,
+      "id": 40,
       "name": "inspectorName",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 36
+          "entity": 38
         },
         "UiTextField": {
           "placeholder": ""
@@ -807,12 +857,12 @@
       }
     },
     {
-      "id": 39,
+      "id": 41,
       "name": "inspectorHandle",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 36
+          "entity": 38
         },
         "UiText": {
           "text": "",
@@ -824,7 +874,7 @@
       }
     },
     {
-      "id": 40,
+      "id": 42,
       "name": "inspectorPlaceholder",
       "enabled": true,
       "components": {
@@ -846,7 +896,7 @@
       }
     },
     {
-      "id": 41,
+      "id": 43,
       "name": "inspectorComponents",
       "enabled": true,
       "components": {

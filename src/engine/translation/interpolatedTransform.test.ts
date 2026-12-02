@@ -12,6 +12,7 @@ import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "./interpolatedTransform";
 import {LocalPosition} from "./localPosition";
 import {LocalToWorld} from "./localToWorld";
+import {HALF} from "../math/units";
 
 const MATRIX_DIGITS = 5;
 const START = 0;
@@ -28,7 +29,6 @@ const WIDE_ANGLE = Math.PI * 5 / 9;
 const NO_RESTART = false;
 const RESTART = true;
 const INTERPOLATION_OFF = false;
-const HALF = 0.5;
 
 interface Pose {
     readonly x: number;

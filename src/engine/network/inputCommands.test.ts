@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, INCLUDING_DISABLED, NetworkRoles, System} from "../core";
 import type {SystemCtor, World} from "../core";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Input} from "../input/input";
@@ -163,7 +163,7 @@ class AimWriter extends System {
 
     public onUpdate(): void {
         const tick = this.world.time.tickCount, local = localGhostOwnerOf(this.world);
-        this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, {includeDisabled: true}).consume(({owner, aim}) => {
+        this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, INCLUDING_DISABLED).consume(({owner, aim}) => {
             if (owner.connectionId !== local) return;
             aim.angle = (tick % ANGLE_PERIOD_TICKS) * ANGLE_PER_TICK;
             aim.firing = tick % FIRING_PERIOD_TICKS < FIRING_TICKS;
@@ -200,7 +200,7 @@ class SentInputLog extends System {
         if (sentTick === this.lastSentTick || sentTick === NO_PREDICTED_TICK) return;
         this.lastSentTick = sentTick;
         const local = localGhostOwnerOf(this.world), actions = this.actions!;
-        this.pilots.stream(PILOT_ROWS, {includeDisabled: true}).consume(({owner, input, aim}) => {
+        this.pilots.stream(PILOT_ROWS, INCLUDING_DISABLED).consume(({owner, input, aim}) => {
             if (owner.connectionId !== local) return;
             this.labels.push(aim.label);
             this.sent.set(sentTick, {...pilotInputOf(actions, input, aim), angle: quantizedAngle(aim.angle), label: NO_LABEL});

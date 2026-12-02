@@ -1,10 +1,10 @@
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import {HALF} from "@jsengine/engine/math";
 import type {InputEvent} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, UiFocus, UiRect} from "@jsengine/engine/ui";
 
 const SETTLE_STEPS = 4;
-const HALF = 0.5;
 
 function settled(): Promise<void> {
     return new Promise(done => setTimeout(done, 0));

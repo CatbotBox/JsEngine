@@ -10,7 +10,7 @@ import {Parent, ParentTransform} from "./parent";
 import {LocalRotation} from "./localRotation";
 import {LocalScale} from "./localScale";
 import {Component} from "../core/component";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityManager} from "../core/entityManager";
 import {Children} from "./children";
 import {TranslationSystemGroup} from "./translationSystemGroup";
@@ -127,7 +127,7 @@ type EntityDestroyer = (world: World, entity: Entity) => void;
 
 const ENTITY_DESTROYERS: [string, EntityDestroyer][] = [
     ["the EntityManager", (world, entity) => world.entityManager.destroyEntity(entity)],
-    ["a command buffer", (world, entity) => world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().destroyEntity(entity)],
+    ["a command buffer", (world, entity) => commandBufferOf(world).destroyEntity(entity)],
 ];
 
 const PLAYBACK_TICKS = 1;
@@ -219,7 +219,7 @@ type ParentRemover = (world: World, child: Entity) => void;
 
 const PARENT_REMOVERS: [string, ParentRemover][] = [
     ["the EntityManager", (world, child) => world.entityManager.removeComponent(child, Parent)],
-    ["a command buffer", (world, child) => world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().removeComponent(child, Parent)],
+    ["a command buffer", (world, child) => commandBufferOf(world).removeComponent(child, Parent)],
 ];
 
 const childrenOf = (em: EntityManager, parent: Entity) => [...em.getComponent<Children>(parent, Children)!.children];

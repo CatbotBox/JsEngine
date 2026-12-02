@@ -33,12 +33,12 @@ import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart
 import {UI_VECTOR_FIELD_SYSTEMS} from "./uiVectorFieldSystems";
 import {UiVectorFieldState} from "./uiVectorFieldState";
 import {builtInUiVectorFieldTheme, UiVectorFieldTheme} from "./uiVectorFieldTheme";
+import {HALF} from "../../math/units";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 12;
 const FIELD_WIDTH = 40;
 const ROW_Y = 0;
-const HALF = 0.5;
 const SCRUB_STEPS = 3;
 const SETTLE_STEPS = 2;
 const X_AXIS = 0;

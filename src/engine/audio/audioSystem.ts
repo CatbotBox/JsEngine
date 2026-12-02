@@ -1,7 +1,7 @@
 import type {Entity} from "../core/entity";
 import {NULL_ENTITY} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
@@ -94,7 +94,7 @@ export class AudioSystem extends System {
 
     protected override onCreate(): void {
         const resources = this.world.resources;
-        this._commandBuffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        this._commandBuffer = commandBufferOf(this.world);
         this._playback = resources.getOrCreate(AudioPlayback);
         this._playback.refresh(resources);
         this.seenEndedSessions = this.endedSessions();

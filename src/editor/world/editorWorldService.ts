@@ -76,6 +76,7 @@ import {editorNetworkStatsOf} from "./editorNetworkServer";
 import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
 import {entitySystems} from "./entitySystems";
+import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "./systemIntrospection";
 import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
@@ -451,6 +452,10 @@ export class EditorWorldService {
                 return this.prefabs.overridesOf(request.entity);
             case "getEntitySystems":
                 return entitySystems(world, registry, this.queryAccess, this.gate, request.entity);
+            case "listSystems":
+                return systemTree(world, this.queryAccess, this.gate);
+            case "getSystem":
+                return systemDetails(world, registry, this.queryAccess, this.gate, request.name);
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
                 const reverted = this.prefabs.revert(request.entity, request.paths);

@@ -3,9 +3,9 @@ import {Mesh} from "../../engine/rendering/3d/mesh";
 import type {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {ProjectFileSource} from "../project/projectFileSource";
 import type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "../../engine/project/assetFiles";
+import {BYTES_PER_MB} from "../../engine/math/units";
 
 const MESH_EXTENSION = ".obj";
-const BYTES_PER_MB = 1024 * 1024;
 const MB_DECIMALS = 1;
 
 function describeError(error: unknown): string {

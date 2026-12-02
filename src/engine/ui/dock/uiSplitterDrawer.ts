@@ -14,10 +14,10 @@ import {UiSplitState} from "./uiSplitState";
 import {builtInUiSplitTheme, UiSplitTheme, UiSplitThemeWatch} from "./uiSplitTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
+import {HALF} from "../../math/units";
 
 const INCLUDE_DISABLED = true;
 const NO_COLUMNS = 0;
-const HALF = 2;
 const GLYPH_ROWS = 1;
 const DRAWN_SPLIT_COMPONENTS = {split: UiSplit, state: UiSplitState};
 const NO_GAPS: readonly number[] = [];
@@ -64,7 +64,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             const spans = childSpansAlong(entityManager, inFlowChildrenOf(entityManager, index, node, this._children), split.axis);
-            const gaps = spans.length < 2 ? NO_GAPS : spans.slice(1).map((span, gap) => (spans[gap].end + span.start - theme.thickness) / HALF);
+            const gaps = spans.length < 2 ? NO_GAPS : spans.slice(1).map((span, gap) => (spans[gap].end + span.start - theme.thickness) * HALF);
             this._lines.set(node, {axis: split.axis, gaps, dragged: state.dragged, focused: state.focusedGap});
         });
     }
@@ -86,7 +86,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
 
     private emitColumnLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
         const glyph = this._theme.rowGlyph;
-        const x = gapStart + (this._theme.thickness - lineColumns(glyph)) / HALF;
+        const x = gapStart + (this._theme.thickness - lineColumns(glyph)) * HALF;
         const rows = wholeColumnsIn(content.height);
         for (let row = 0; row < rows; row++) {
             list.beginText(x, content.top + row, color);
@@ -99,7 +99,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
         const glyphColumns = lineColumns(glyph);
         if (glyphColumns === NO_COLUMNS) return;
         const repeats = Math.floor(wholeColumnsIn(content.width) / glyphColumns);
-        list.beginText(content.left, gapStart + (this._theme.thickness - GLYPH_ROWS) / HALF, color);
+        list.beginText(content.left, gapStart + (this._theme.thickness - GLYPH_ROWS) * HALF, color);
         for (let i = 0; i < repeats; i++) addGlyphs(list, glyph);
     }
 

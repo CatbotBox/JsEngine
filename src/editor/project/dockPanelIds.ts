@@ -1,4 +1,4 @@
-export type DockPanelKind = "hierarchy" | "inspector" | "scene" | "game" | "project" | "console" | "history" | "settings" | "assets" | "network";
+export type DockPanelKind = "hierarchy" | "systems" | "inspector" | "entitySystems" | "scene" | "game" | "project" | "console" | "history" | "settings" | "assets" | "network";
 export type InstancedDockPanelKind = "scene";
 export type DockPanelInstanceId<Kind extends InstancedDockPanelKind> = Kind | `${Kind}:${number}`;
 export type SceneViewId = DockPanelInstanceId<"scene">;
@@ -7,7 +7,7 @@ export type DockPanelId = DockPanelKind | SceneViewId | ClientViewId;
 export type GameViewId = "game";
 export type EditorViewportId = GameViewId | SceneViewId;
 
-export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "inspector", "scene", "game", "project", "console", "history", "settings", "assets", "network"];
+export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "systems", "inspector", "entitySystems", "scene", "game", "project", "console", "history", "settings", "assets", "network"];
 export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets", "network"];
 export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
 export const CLIENT_VIEW_PREFIX = "client:";

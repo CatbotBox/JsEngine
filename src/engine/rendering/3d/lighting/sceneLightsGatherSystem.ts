@@ -15,6 +15,7 @@ import {MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../
 import {TransformInterpolationBlendSystem} from "../../transformInterpolationBlendSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../worldSpaceRenderBoundsComputeSystem";
 import type {SystemCtor} from "../../../core/system";
+import {HALF} from "../../../math/units";
 
 const GROUND_RGB_OFFSET = 3;
 const SKY_AND_GROUND_FLOATS = 6;
@@ -28,7 +29,6 @@ const LOCAL_X_AXIS_Z = 2;
 const LOCAL_Y_AXIS_X = 4;
 const LOCAL_Y_AXIS_Y = 5;
 const LOCAL_Y_AXIS_Z = 6;
-const HALF = 0.5;
 
 export class SceneLightsGatherSystem extends System {
     private _directionalQuery = this.createEntityQuery([DirectionalLight, LocalToWorld]);
