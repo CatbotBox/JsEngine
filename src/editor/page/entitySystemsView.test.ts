@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorEntitySystem} from "../editorProtocol";
-import {entitySystemState, entitySystemsTitle, groupPathText} from "./entitySystemsView";
+import {entitySystemState, groupPathText} from "./entitySystemRow";
+import {entitySystemsHeading} from "./entitySystemsView";
 
 const RUNNING: EditorEntitySystem = {
     name: "MoveSystem",
@@ -20,9 +21,9 @@ describe("entity systems view", () => {
         expect(entitySystemState({...RUNNING, enabled: false, suspendedWhileEditing: true})).toBe("disabled");
     });
 
-    test("counts the systems in the title once they are known", () => {
-        expect(entitySystemsTitle(undefined)).toBe("Systems");
-        expect(entitySystemsTitle({systems: [RUNNING, RUNNING]})).toBe("Systems (2)");
+    test("the heading counts the matching systems and names the entity", () => {
+        expect(entitySystemsHeading(1, "Player")).toBe("1 system matches Player");
+        expect(entitySystemsHeading(2, "Player")).toBe("2 systems match Player");
     });
 
     test("joins the group path", () => {

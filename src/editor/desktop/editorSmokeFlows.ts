@@ -44,6 +44,7 @@ import {
     EDITOR_MENU_IDS,
     EDITOR_TITLE_HOOK,
     EDITOR_VIEWPORT_HOOK,
+    ENTITY_SYSTEM_HOOK,
     FIELD_INPUT_HOOK,
     HIERARCHY_ENTITY_HOOK,
     HISTORY_STATE_HOOK,
@@ -55,8 +56,6 @@ import {
     INPUT_MAP_PATH_HOOK,
     INSPECTOR_COMPONENT_HOOK,
     INSPECTOR_FIELD_HOOK,
-    INSPECTOR_SYSTEM_HOOK,
-    INSPECTOR_SYSTEMS_TOGGLE_HOOK,
     MENU_HOOK,
     MODAL_HOOK,
     MODAL_INPUT_HOOK,
@@ -84,6 +83,7 @@ import {
     START_ACTION_HOOK,
     START_MESSAGE_ACTION_HOOK,
     SUBMENU_HOOK,
+    SYSTEM_INSPECTOR_HOOK,
     TOOLBAR_HOOK,
 } from "../project/editorUiHooks";
 import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource, SchemaAction, SettingsAction} from "../project/editorUiHooks";
@@ -210,6 +210,7 @@ const COMMANDS = {
     showConsole: "window.console",
     showDataAssets: "window.assets",
     showNetwork: "window.network",
+    showEntitySystems: "window.entitySystems",
     pivotCenter: "tools.togglePivotCenter",
     localGlobal: "tools.toggleLocalGlobal",
     moveTool: "tools.move",
@@ -247,7 +248,6 @@ const ENTITY_TEMPLATES: readonly TemplateCommand[] = [
     {command: "entity.createAmbientLight", name: "Ambient Light"},
 ];
 const TRANSFORM_SYSTEM_NAME = "LocalToWorldSystem";
-const INSPECTOR_SYSTEMS_TOGGLE = `${dockPanel("inspector")} ${hookSelector(INSPECTOR_SYSTEMS_TOGGLE_HOOK)}`;
 const ROTATED_TEMPLATE: TemplateCommand = {command: "entity.createDirectionalLight", name: "Directional Light"};
 const SPRITE_TEMPLATE: TemplateCommand = {command: "entity.createSprite", name: "Sprite"};
 const EDITED_PATTERN_ROW = "#";
@@ -1560,8 +1560,8 @@ async function createFirstOfferedTemplate(ui: SmokeUi, rowsBefore: number): Prom
     return undefined;
 }
 
-const inspectorSystemsFlow: SmokeFlow = {
-    name: "inspectorSystems",
+const entitySystemsFlow: SmokeFlow = {
+    name: "entitySystems",
     async run({ui, note}) {
         const rowsBefore = await ui.visibleCount(ENTITY_ROWS);
         const template = await createFirstOfferedTemplate(ui, rowsBefore);
@@ -1569,17 +1569,26 @@ const inspectorSystemsFlow: SmokeFlow = {
             note("this game offers no entity template, so no entity's systems were listed");
             return;
         }
-        await ui.waitForVisible(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section of the inspector");
-        await ui.click(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section toggle");
-        await ui.waitForVisible(inspectorSystem(TRANSFORM_SYSTEM_NAME), `${TRANSFORM_SYSTEM_NAME} among the systems acting on the new ${template.name}`);
-        await ui.click(INSPECTOR_SYSTEMS_TOGGLE, "the Systems section toggle again");
-        await ui.waitForNone(inspectorSystem(TRANSFORM_SYSTEM_NAME), "the collapsed Systems section to hide its rows");
+        const row = entitySystemRow(TRANSFORM_SYSTEM_NAME);
+        await runFromMenu(ui, "window", COMMANDS.showEntitySystems);
+        await ui.waitForVisible(row, `${TRANSFORM_SYSTEM_NAME} among the systems acting on the new ${template.name}`);
+        await ui.click(row, `the ${TRANSFORM_SYSTEM_NAME} row of the Entity Systems panel`);
+        await ui.waitForAttribute(row, ARIA_SELECTED, TRUE_TEXT, `the selected ${TRANSFORM_SYSTEM_NAME} row`);
+        ui.expect((await ui.texts(SELECTED_ENTITY_ROWS)).includes(template.name), `selecting ${TRANSFORM_SYSTEM_NAME} cleared the selected ${template.name}`);
+        await showDockTab(ui, "inspector");
+        await ui.waitForVisible(inspectedSystem(TRANSFORM_SYSTEM_NAME), `the inspector showing ${TRANSFORM_SYSTEM_NAME}`);
+        await ui.click(SELECTED_ENTITY_ROWS, `the selected ${template.name} in the hierarchy`);
+        await ui.waitForNone(inspectedSystem(TRANSFORM_SYSTEM_NAME), `the inspector to return to ${template.name} when it is selected again`);
         await undoCreation(ui, rowsBefore);
     },
 };
 
-function inspectorSystem(name: string): string {
-    return `${dockPanel("inspector")} ${hookSelector(INSPECTOR_SYSTEM_HOOK, name)}`;
+function entitySystemRow(name: string): string {
+    return `${dockPanel("entitySystems")} ${hookSelector(ENTITY_SYSTEM_HOOK, name)}`;
+}
+
+function inspectedSystem(name: string): string {
+    return `${dockPanel("inspector")} ${hookSelector(SYSTEM_INSPECTOR_HOOK, name)}`;
 }
 
 function inspectorComponent(typeName: string): string {
@@ -2557,7 +2566,7 @@ export function editorSmokeFlows(): SmokeFlow[] {
         snapFlow,
         entityTemplatesFlow,
         spritePatternFlow,
-        inspectorSystemsFlow,
+        entitySystemsFlow,
         tweenPreviewFlow,
         curveEditorFlow,
         localGlobalFlow,
