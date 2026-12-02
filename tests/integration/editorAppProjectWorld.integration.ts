@@ -1,4 +1,4 @@
-import {appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
+import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {basename, join, resolve} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
@@ -12,8 +12,11 @@ import {MemoryPlatform} from "../../src/engine/testing";
 import {openUiPicker, UiPicker, UiVectorFieldState} from "../../src/engine/ui";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
+import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
+import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
+import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import type {ProjectWorldConsole} from "../../src/editor/model/projectWorldConsole";
@@ -75,6 +78,11 @@ const LIST_KEY = "items";
 const ADDED_TYPE_NAME = "LocalScale";
 const FIRST_ITEM = 0;
 const LOADED_CHOICES = 2;
+const CREATED_FOLDER = "createdByTheApp";
+const RENAMED_FOLDER = "renamedByTheApp";
+const REBUILDS_ON_CODE_CHANGE = true;
+const DELETE_CONFIRMED = true;
+const PROMPT_TIMEOUT_MS = 10_000;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
 const PLAY_LOG_TEXT = "play log: the first gameplay tick ran";
 const SPAWNED_IN_PLAY = "spawnedInPlay";
@@ -353,6 +361,51 @@ async function verifyAddComponent(session: ProjectWorldSession, inspector: Inspe
     expect(!await hasComponent(session, camera, ADDED_TYPE_NAME), `undo removes the added ${ADDED_TYPE_NAME} as the client reads it`);
 }
 
+async function answerText(prompts: EditorAppPrompts, value: string): Promise<boolean> {
+    const asked = await waitUntil(() => prompts.pending.length > 0, PROMPT_TIMEOUT_MS);
+    prompts.pending.shift()?.answer(value);
+    return asked;
+}
+
+async function answerChoice(prompts: EditorAppPrompts, value: unknown): Promise<boolean> {
+    const asked = await waitUntil(() => prompts.pendingChoices.length > 0, PROMPT_TIMEOUT_MS);
+    prompts.pendingChoices.shift()?.answer(value);
+    return asked;
+}
+
+async function verifyProjectFileOperations(project: EditorAppProject, workspace: EditorWorkspace, folder: string): Promise<void> {
+    const panel = new ProjectPanel(workspace, {prompts: project.prompts, rebuildsOnCodeChange: REBUILDS_ON_CODE_CHANGE});
+    const created = join(folder, CREATED_FOLDER), renamed = join(folder, RENAMED_FOLDER);
+    try {
+        panel.bind();
+        await panel.reload();
+        const creating = panel.createFolder(ROOT_FOLDER_PATH);
+        const createAsked = await answerText(project.prompts, CREATED_FOLDER);
+        await creating;
+        expect(createAsked && existsSync(created) && workspace.undo.undoLabel === "Create Folder", `the app's Project panel created ${CREATED_FOLDER} on disk (undo: ${workspace.undo.undoLabel})`);
+        await workspace.undoLast();
+        expect(!existsSync(created), `undo removed ${CREATED_FOLDER} from disk`);
+        await workspace.redoLast();
+        await panel.reload();
+        const renaming = panel.rename(CREATED_FOLDER);
+        const renameAsked = await answerText(project.prompts, RENAMED_FOLDER);
+        await renaming;
+        expect(renameAsked && existsSync(renamed) && !existsSync(created) && workspace.undo.undoLabel === "Rename", `redo brought ${CREATED_FOLDER} back and Rename moved it to ${RENAMED_FOLDER} on disk (undo: ${workspace.undo.undoLabel})`);
+        await workspace.undoLast();
+        expect(existsSync(created) && !existsSync(renamed), `undo renamed it back to ${CREATED_FOLDER} on disk`);
+        await panel.reload();
+        const removing = panel.remove([CREATED_FOLDER]);
+        const removeAsked = await answerChoice(project.prompts, DELETE_CONFIRMED);
+        await removing;
+        expect(removeAsked && !existsSync(created) && workspace.undo.undoLabel === `Delete ${CREATED_FOLDER}`, `Delete asked first and removed ${CREATED_FOLDER} from disk (undo: ${workspace.undo.undoLabel})`);
+        await workspace.undoLast();
+        expect(existsSync(created), `undo restored ${CREATED_FOLDER} on disk`);
+    } finally {
+        await panel.reload();
+        panel.dispose();
+    }
+}
+
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
     const editedNames = await entityNamesOf(session);
     await play.togglePlay();
@@ -404,6 +457,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const selected = await verifyWorkspaceEdits(session, workspace);
         await verifyInspectorEdits(session, inspector, workspace);
         await verifyReferenceAndListEdits(session, inspector, workspace);
+        await verifyProjectFileOperations(project, workspace, folder);
         if (selected !== undefined) workspace.select([selected.entity]);
         const sessionBefore = workspace.session;
         appendFileSync(join(folder, EDITED_SCRIPT), "\n");

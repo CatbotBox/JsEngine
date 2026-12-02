@@ -3,6 +3,7 @@ import type {Component, Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UiPicker, UiPickerState, UiText} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
+import type {DragPayload} from "../../model/editorWorkspace";
 import type {FieldChoice} from "../../model/referenceChoices";
 import {NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
@@ -18,7 +19,7 @@ export interface PickerSource {
 
     choices(values: readonly EditorFieldValue[]): Promise<readonly PickerChoice[]>;
 
-    droppedValue?(entities: readonly Entity[]): SceneJsonValue | undefined;
+    droppedValue?(drag: DragPayload): SceneJsonValue | undefined;
 }
 
 const NO_CHOICES: readonly PickerChoice[] = [];
@@ -65,8 +66,8 @@ class PickerDrawer implements InspectorDrawer {
         return choice === undefined ? NO_EDIT : valuesEdit(sameValueForAll(values, choice.value));
     }
 
-    public dropped(target: Entity, entities: readonly Entity[], values: readonly EditorFieldValue[]): DrawerEdit | undefined {
-        const value = target === this.picker ? this.source.droppedValue?.(entities) : undefined;
+    public dropped(target: Entity, drag: DragPayload, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
+        const value = target === this.picker ? this.source.droppedValue?.(drag) : undefined;
         return value === undefined ? NO_EDIT : valuesEdit(sameValueForAll(values, value));
     }
 

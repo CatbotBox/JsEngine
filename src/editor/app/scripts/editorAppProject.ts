@@ -5,6 +5,7 @@ import type {EntityRemap} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
+import type {ProjectPanel} from "../../model/projectPanel";
 import {ProjectPlay} from "../../model/projectPlay";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
@@ -31,8 +32,9 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly commands = new EditorAppCommands(() => this.workspace);
+    public readonly commands = new EditorAppCommands(() => this.workspace, () => this.projectPanel);
     public session: EditorAppProjectSession | undefined = undefined;
+    public projectPanel: ProjectPanel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
 
     public get running(): boolean {
@@ -64,6 +66,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public dispose(): void {
         this.session?.dispose();
         this.session = undefined;
+        this.projectPanel?.dispose();
+        this.projectPanel = undefined;
         this.workspaceHost.dispose();
     }
 }

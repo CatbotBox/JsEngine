@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
 import {UiPicker, UiText, UiTextField} from "@jsengine/engine/ui";
+import {assetDragPayload} from "../../model/projectDrops";
 import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {CLIP_PICK_TEXT} from "./clipDrawer";
 import {ART, ANIMATION_ASSET_TYPE, DOT_IMAGE, FIELD_ASSET_TYPES, FIELD_SCHEMAS, FIXTURE_FILES, IMAGE_ASSET_TYPE, RING_IMAGE, WAVE_ANIMATION, WAVE_CLIPS} from "./inspectorFieldFixtures";
@@ -47,9 +48,9 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
     test("an entity dragged from the Hierarchy onto an entity field is written, but several dragged entities are not", async () => {
         await inspector.select(linked);
         const binding = inspector.binding(LINK, "target");
-        await binding.dropped(inspector.widget(LINK, "target"), [target, art]);
+        await binding.dropped(inspector.widget(LINK, "target"), {kind: "entities", entities: [target, art]});
         expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(null);
-        await binding.dropped(inspector.widget(LINK, "target"), [art]);
+        await binding.dropped(inspector.widget(LINK, "target"), {kind: "entities", entities: [art]});
         expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(art);
     });
 
@@ -62,6 +63,17 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
         await inspector.pickFrom(inspector.widget(ART, "image"), "none");
         expect([inspector.editorWorld.fieldOf(art, ART, "image"), labelOf(ART, "image")]).toEqual([null, NO_REFERENCE_LABEL]);
         expect([IMAGE_ASSET_TYPE, ANIMATION_ASSET_TYPE].map(type => inspector.workspace.assetTypes.has(type))).toEqual([true, true]);
+    });
+
+    test("a file of the field's asset type dragged from the Project panel is written; a file of another type is not accepted", async () => {
+        await inspector.select(art);
+        const binding = inspector.binding(ART, "image");
+        const field = inspector.widget(ART, "image");
+        const dot = assetDragPayload([], DOT_IMAGE, "image");
+        const animation = assetDragPayload([], WAVE_ANIMATION, "spriteAnimation");
+        expect([binding.acceptsDrop(field, dot), binding.acceptsDrop(field, animation), binding.acceptsDrop(field, {kind: "entities", entities: [target]})]).toEqual([true, false, false]);
+        await binding.dropped(field, dot);
+        expect([inspector.editorWorld.fieldOf(art, ART, "image"), inspector.workspace.undo.undoLabel]).toEqual([{path: DOT_IMAGE}, `Edit ${ART}.image`]);
     });
 
     test("an animation clip field keeps its text field and picks among the clips of the shared animation file", async () => {

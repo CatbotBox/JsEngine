@@ -1,7 +1,9 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldValue} from "../../editorProtocol";
+import type {DragPayload} from "../../model/editorWorkspace";
 import {FieldValueEdits, gestureKey, NOT_TYPING, showsStoredValues} from "../../model/fieldValueEdits";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
+import {NO_EDIT} from "./inspectorDrawer";
 import type {DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
 export interface FieldBindingHost {
@@ -47,8 +49,12 @@ export class InspectorFieldBinding {
         return this.apply(values => this.drawer.edited(target, event, values));
     }
 
-    public dropped(target: Entity, entities: readonly Entity[]): Promise<void> {
-        return this.apply(values => this.drawer.dropped?.(target, entities, values));
+    public dropped(target: Entity, drag: DragPayload): Promise<void> {
+        return this.apply(values => this.drawer.dropped?.(target, drag, values));
+    }
+
+    public acceptsDrop(target: Entity, drag: DragPayload): boolean {
+        return this.drawer.dropped?.(target, drag, this.edits.values) !== NO_EDIT;
     }
 
     private async apply(produce: (values: readonly EditorFieldValue[]) => DrawerEdit | undefined): Promise<void> {

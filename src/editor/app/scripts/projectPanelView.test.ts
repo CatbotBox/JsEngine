@@ -1,0 +1,175 @@
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {encodePpm} from "@jsengine/engine/assets";
+import {EntityQuery} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import type {Modifiers} from "@jsengine/engine/input";
+import {HALF} from "@jsengine/engine/math";
+import {UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewState} from "@jsengine/engine/ui";
+import type {UiMenuItem} from "@jsengine/engine/ui";
+import {EMPTY_FOLDER_TEXT, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
+import {EditorAppProjectItemPart, PROJECT_ITEM_PARTS} from "./projectComponents";
+import {EditorAppProjectPanel} from "./projectPanelResource";
+import {ProjectTestWorld} from "./projectTestHarness";
+
+const PIXEL_SIDE = 2;
+const PIXEL_GREY = 200;
+const RGBA_CHANNELS = 4;
+const PIXELS = encodePpm(PIXEL_SIDE, PIXEL_SIDE, new Uint8Array(PIXEL_SIDE * PIXEL_SIDE * RGBA_CHANNELS).fill(PIXEL_GREY));
+const FILES = {
+    "scenes/main.scene.json": "{\"format\": \"jsengine-scene\", \"version\": 3, \"entities\": []}",
+    "art/hero.ppm": PIXELS,
+    "art/sprites/coin.ppm": PIXELS,
+    "README.md": "readme",
+};
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const DRAG_STEPS = 4;
+
+describe("the editor app's Project panel", () => {
+    let app: ProjectTestWorld;
+
+    function cellOf(path: string): Entity {
+        const index = app.panel.shownItems().findIndex(item => item.path === path);
+        let found: Entity | undefined;
+        new EntityQuery(app.world, [UiListRow]).stream({read: {row: UiListRow}}, {includeEntity: true}).forEach(({entity, row}) => {
+            if (row.list === app.entity("projectItems") && row.index === index && app.world.entityManager.isEnabled(entity)) found = entity;
+        });
+        if (found === undefined) throw new Error(`no shown cell for ${path}`);
+        return found;
+    }
+
+    function partTexts(part: string): string[] {
+        const texts: string[] = [];
+        new EntityQuery(app.world, [EditorAppProjectItemPart, UiText]).stream({read: {part: EditorAppProjectItemPart, text: UiText}}, {includeEntity: true}).forEach(({entity, part: found, text}) => {
+            if (found.part === part && app.world.entityManager.isEnabled(entity) && text.text.length > 0) texts.push(text.text);
+        });
+        return texts.sort();
+    }
+
+    function folderRow(path: string): number {
+        const row = app.component(app.entity("projectFolders"), UiTreeViewState).rowOfKey.get(path);
+        if (row === undefined) throw new Error(`no folder row for ${path}`);
+        return row;
+    }
+
+    function folderRect(path: string): UiRect {
+        const tree = app.entity("projectFolders");
+        let found: UiRect | undefined;
+        new EntityQuery(app.world, [UiListRow, UiRect]).stream({read: {row: UiListRow, rect: UiRect}}, {includeEntity: true}).forEach(({entity, row, rect}) => {
+            if (row.list === tree && row.index === folderRow(path) && app.world.entityManager.isEnabled(entity)) found = rect as UiRect;
+        });
+        if (found === undefined) throw new Error(`no shown folder row for ${path}`);
+        return found;
+    }
+
+    async function doubleClick(entity: Entity): Promise<void> {
+        const rect = app.component(entity, UiRect);
+        const x = rect.x + rect.width * HALF, y = rect.y + 1;
+        const down = {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const, up = {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const;
+        await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, down, up, down, up);
+    }
+
+    async function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): Promise<void> {
+        await app.frame({type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers});
+    }
+
+    function menuLabels(): string[] {
+        const items: readonly UiMenuItem[] = app.world.resources.getOrCreate(EditorAppProjectPanel).menu?.items ?? [];
+        return items.map(item => item.kind === "separator" ? "-" : item.label);
+    }
+
+    beforeEach(async () => {
+        app = new ProjectTestWorld(new MemoryPlatform());
+        for (const [path, contents] of Object.entries(FILES)) await app.files.write(path, contents);
+        await app.open();
+    });
+
+    afterEach(() => app.dispose());
+
+    test("lists the root folder's folders then files as cells with badges, the folder tree and the path", async () => {
+        expect(app.component(app.entity("projectItems"), UiList).rowCount).toBe(3);
+        expect([partTexts(PROJECT_ITEM_PARTS.name), partTexts(PROJECT_ITEM_PARTS.badgeText)]).toEqual([["README.md", "art", "scenes"], ["DIR", "DIR", "FILE"]]);
+        expect(app.component(app.entity("projectPath"), UiText).text).toBe("fixture");
+        expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
+    });
+
+    test("a folder tree click opens the folder; a double-clicked folder cell opens it too, and images get thumbnails", async () => {
+        await app.click(cellOf("art"));
+        expect(app.panel.selectedPaths).toEqual(["art"]);
+        await doubleClick(cellOf("art"));
+        await app.settle();
+        expect([app.panel.currentFolder, app.component(app.entity("projectPath"), UiText).text]).toEqual(["art", "fixture / art"]);
+        const thumbnails: Entity[] = [];
+        new EntityQuery(app.world, [EditorAppProjectItemPart, UiImage]).stream({read: {image: UiImage}}, {includeEntity: true}).forEach(({entity, image}) => {
+            if (image.image !== undefined && app.world.entityManager.isEnabled(entity)) thumbnails.push(entity);
+        });
+        expect(thumbnails.length).toBe(1);
+        const rect = folderRect("scenes");
+        await app.frame({type: "pointerMove", x: rect.x + 1, y: rect.y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x: rect.x + 1, y: rect.y, ...NO_MODIFIERS});
+        await app.frame({type: "pointerUp", button: PointerButton.Left, x: rect.x + 1, y: rect.y, ...NO_MODIFIERS});
+        expect(app.panel.currentFolder).toBe("scenes");
+    });
+
+    test("the search field lists matches from every folder under Search results; an empty folder says so", async () => {
+        app.component(app.entity("projectSearch"), UiTextField).text = "t:image";
+        await app.settle();
+        expect([partTexts(PROJECT_ITEM_PARTS.name), app.component(app.entity("projectPath"), UiText).text]).toEqual([["coin.ppm", "hero.ppm"], SEARCH_RESULTS_TEXT]);
+        app.component(app.entity("projectSearch"), UiTextField).text = "";
+        await app.files.makeDirectory("empty");
+        await app.panel.reload();
+        app.panel.openFolder("empty");
+        await app.settle();
+        expect(app.component(app.entity("projectEmpty"), UiText).text).toBe(EMPTY_FOLDER_TEXT);
+    });
+
+    test("F2 renames through the text prompt, Ctrl+D duplicates and Delete asks before deleting, each undoable", async () => {
+        await app.click(cellOf("README.md"));
+        await app.focus(app.entity("projectItems"));
+        await key(Key.F2);
+        await app.frame({type: "text", text: "NOTES.md"});
+        await key(Key.Enter);
+        await app.settle();
+        expect([app.files.files.has("NOTES.md"), app.panel.selectedPaths]).toEqual([true, ["NOTES.md"]]);
+        await app.focus(app.entity("projectItems"));
+        await key(Key.D, CTRL);
+        await app.settle();
+        expect(app.files.files.has("NOTES 1.md")).toBe(true);
+        await app.focus(app.entity("projectItems"));
+        await key(Key.Delete);
+        await key(Key.Enter);
+        await app.settle();
+        expect([app.files.files.has("NOTES 1.md"), app.workspace.undo.undoLabel]).toEqual([false, "Delete NOTES 1.md"]);
+        await app.workspace.undoLast();
+        expect(app.files.files.has("NOTES 1.md")).toBe(true);
+    });
+
+    test("New Folder asks for a name and creates it in the shown folder", async () => {
+        await app.click(app.entity("projectNewFolder"));
+        await app.frame({type: "text", text: "levels"});
+        await key(Key.Enter);
+        await app.settle();
+        expect([app.files.directories.has("levels"), app.workspace.undo.undoLabel]).toEqual([true, "Create Folder"]);
+    });
+
+    test("a cell's context menu comes from the shared item menu, and the empty grid's from the folder menu", async () => {
+        const rect = app.component(cellOf("scenes"), UiRect);
+        await app.frame({type: "pointerMove", x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS},
+            {type: "pointerUp", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS});
+        expect(menuLabels()).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        app.panel.openFolder("scenes");
+        await app.settle();
+        const scene = app.component(cellOf("scenes/main.scene.json"), UiRect);
+        await app.frame({type: "pointerDown", button: PointerButton.Right, x: scene.x + 1, y: scene.y + 1, ...NO_MODIFIERS}, {type: "pointerUp", button: PointerButton.Right, x: scene.x + 1, y: scene.y + 1, ...NO_MODIFIERS});
+        expect(menuLabels().slice(0, 3)).toEqual(["Open", "Open Scene Additive", "Set as Start Scene"]);
+    });
+
+    test("a file dragged from the grid onto a folder in the tree moves there in one undo step", async () => {
+        const start = app.component(cellOf("README.md"), UiRect), end = folderRect("art");
+        const x = start.x + 1, y = start.y + 1, endX = end.x + 1, endY = end.y + end.height * HALF;
+        await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        for (let step = 1; step <= DRAG_STEPS; step++) await app.frame({type: "pointerMove", x: x + (endX - x) * step / DRAG_STEPS, y: y + (endY - y) * step / DRAG_STEPS, ...NO_MODIFIERS});
+        await app.frame({type: "pointerUp", button: PointerButton.Left, x: endX, y: endY, ...NO_MODIFIERS});
+        await app.settle();
+        expect([app.files.files.has("art/README.md"), app.workspace.undo.undoLabel, app.workspace.drag]).toEqual([true, "Move", undefined]);
+    });
+});

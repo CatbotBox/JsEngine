@@ -1,0 +1,126 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "projectItem",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "paddingTop": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "badge",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 3
+        },
+        "EditorAppProjectItemPart": {
+          "part": "badge"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "badgeText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppProjectItemPart": {
+          "part": "badgeText"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "thumbnail",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10,
+          "heightMode": "fixed",
+          "height": 3
+        },
+        "EditorAppProjectItemPart": {
+          "part": "thumbnail"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "thumbnailImage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiImage": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10,
+          "heightMode": "fixed",
+          "height": 3
+        },
+        "EditorAppProjectItemPart": {
+          "part": "thumbnailImage"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppProjectItemPart": {
+          "part": "name"
+        }
+      }
+    }
+  ]
+}

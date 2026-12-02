@@ -9,6 +9,8 @@ export interface InspectorServices {
 
     assetChoices(assetType: string): Promise<readonly string[]>;
 
+    assetFileSuffixes(assetType: string): readonly string[] | undefined;
+
     animationClipNames(path: string): Promise<readonly string[] | undefined>;
 
     foldoutOpen(path: string, openByDefault: boolean): boolean;
@@ -31,6 +33,7 @@ export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: E
     return {
         entityChoices: () => workspace.entities,
         assetChoices: assetType => workspace.assetChoices(assetType),
+        assetFileSuffixes: assetType => workspace.assetTypes.get(assetType)?.fileSuffixes,
         animationClipNames: path => clipNames.names(path),
         foldoutOpen: (path, openByDefault) => foldouts.openPaths.get(path) ?? openByDefault,
         trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),

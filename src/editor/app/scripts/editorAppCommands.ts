@@ -1,4 +1,6 @@
 import type {Entity} from "@jsengine/engine/core";
+import {registerAssetCommands} from "../../model/assetCommands";
+import type {AssetCommands, ProjectOperations} from "../../model/assetCommands";
 import {CommandRegistry} from "../../model/commandRegistry";
 import type {Command} from "../../model/commandRegistry";
 import {registerComponentCommands} from "../../model/componentCommands";
@@ -34,10 +36,11 @@ export class EditorAppCommands {
     public readonly entity: EntityCommands;
     public readonly component: ComponentCommands;
     public readonly prefab: PrefabCommands;
+    public readonly assets: AssetCommands;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
-    public constructor(workspaceOrNone: () => EditorWorkspace | undefined) {
+    public constructor(workspaceOrNone: () => EditorWorkspace | undefined, projectOrNone: () => ProjectOperations | undefined) {
         const scope = new WorkspaceCommandScope(this.registry, workspaceOrNone);
         this.file = {setStartScene: setStartSceneCommand(scope)};
         this.scene = registerSceneCommands(scope);
@@ -52,5 +55,6 @@ export class EditorAppCommands {
         this.entity = registerEntityCommands(scope);
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
+        this.assets = registerAssetCommands(scope, projectOrNone);
     }
 }

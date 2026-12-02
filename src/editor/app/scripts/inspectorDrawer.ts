@@ -3,6 +3,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {UiBox, UiButton, UiFocus, UiSize, UiState} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import type {DragPayload} from "../../model/editorWorkspace";
 import type {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {InspectedField} from "../../model/vectorFieldValues";
 import type {InspectorServices} from "./inspectorServices";
@@ -23,7 +24,7 @@ export interface InspectorDrawer {
 
     edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined;
 
-    dropped?(target: Entity, entities: readonly Entity[], values: readonly EditorFieldValue[]): DrawerEdit | undefined;
+    dropped?(target: Entity, drag: DragPayload, values: readonly EditorFieldValue[]): DrawerEdit | undefined;
 
     update?(): void;
 
