@@ -23,6 +23,7 @@
     "augmentPicks": [
       "integer"
     ],
+    "augmentOffersQueued": "integer",
     "combo": "integer",
     "comboRemainingMs": "number",
     "bestCombo": "integer",
@@ -49,6 +50,7 @@
     "lastClearEarnedBomb": false,
     "augmentChoices": [],
     "augmentPicks": [],
+    "augmentOffersQueued": 0,
     "combo": 0,
     "comboRemainingMs": 0,
     "bestCombo": 0,
