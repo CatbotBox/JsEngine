@@ -3,7 +3,8 @@ import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {World} from "../../core";
 import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
-import {deserializeInto, serializeWorld} from "../../scene/sceneSerialization";
+import {serializeWorld} from "../../scene/sceneSerialization";
+import {deserializeInto} from "../../scene/sceneDeserialization";
 import {parseSceneDocument} from "../../scene/sceneDocument";
 import {MeshRenderSettings} from "./meshRenderSettings";
 

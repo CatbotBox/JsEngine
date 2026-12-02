@@ -1,11 +1,11 @@
 import {PageConnection} from "./worldWorkerPlatform";
 import type {WorldWorkerScope} from "./worldWorkerPlatform";
-import type {BrowserWorker, BrowserWorkerHost} from "./browserWorkers";
+import type {BrowserWorkerHost} from "./browserWorkers";
 import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
 import type {CellFrame} from "../../backends/cells/cellFrame";
-import {ScreenBuffer} from "../../backends/cells/cellGrid";
+import {ScreenBuffer} from "../../backends/cells/screenBuffer";
 import {CellRenderSettings} from "../../backends/cells/cellRenderSettings";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {TextColor} from "../../engine/rendering/textColor";
@@ -82,72 +82,4 @@ export function frameWithText(columns: number, rows: number, glyph: number = LET
     buffer.beginFrame({screenSize}, CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
     buffer.setText(0, 0, 0, glyph, TextColor.GREEN, TextColor.DEFAULT);
     return buffer.toCellFrame();
-}
-
-export class FakeBrowserWorker implements BrowserWorker {
-    public static readonly created: FakeBrowserWorker[] = [];
-    public readonly posted: unknown[][] = [];
-    public terminated = false;
-    private readonly listeners = new Map<string, ((event: never) => void)[]>();
-
-    public constructor(public readonly url: string) {
-        FakeBrowserWorker.created.push(this);
-    }
-
-    public postMessage(...args: unknown[]): void {
-        this.posted.push(args);
-    }
-
-    public addEventListener(type: string, listener: (event: never) => void): void {
-        if (!this.listeners.has(type)) this.listeners.set(type, []);
-        this.listeners.get(type)!.push(listener);
-    }
-
-    public terminate(): void {
-        this.terminated = true;
-    }
-
-    public fire(type: string, event: object): void {
-        for (const listener of this.listeners.get(type) ?? []) listener(event as never);
-    }
-}
-
-class FakeBlob {
-    public constructor(public readonly parts: readonly string[], public readonly options: {readonly type: string}) {
-    }
-}
-
-export function fakeBrowserHost(extra: BrowserWorkerHost = {}): BrowserWorkerHost & {readonly blobs: FakeBlob[]} {
-    const blobs: FakeBlob[] = [];
-    return {
-        Worker: FakeBrowserWorker,
-        Blob: FakeBlob,
-        URL: {
-            createObjectURL(blob: unknown): string {
-                blobs.push(blob as FakeBlob);
-                return `blob:${blobs.length}`;
-            },
-        },
-        blobs,
-        ...extra,
-    };
-}
-
-class FakeOffscreenCanvas {
-}
-
-export function withOffscreenCanvasGlobal<T>(body: () => T): T {
-    const scope = globalThis as {OffscreenCanvas?: unknown};
-    const previous = scope.OffscreenCanvas;
-    scope.OffscreenCanvas = FakeOffscreenCanvas;
-    try {
-        return body();
-    } finally {
-        if (previous === undefined) delete scope.OffscreenCanvas;
-        else scope.OffscreenCanvas = previous;
-    }
-}
-
-export function offscreenCanvas(): OffscreenCanvas {
-    return new FakeOffscreenCanvas() as unknown as OffscreenCanvas;
 }

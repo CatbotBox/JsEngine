@@ -1,8 +1,6 @@
 import {createSystems, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
-import {Input} from "../input/input";
-import {NO_MODIFIERS} from "../input/inputEvent";
-import {inputMapOf} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
 import type {InputMap} from "../input/inputMap";
 import {Key} from "../input/key";
 import {GhostOwner} from "../network/ghostOwner";
@@ -10,11 +8,10 @@ import {NetworkId} from "../network/networkId";
 import {NetworkServer} from "../network/networkServer";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
 import type {ClientSession} from "./networkSessions";
-import {PILOT_PREFAB_PATH, ReplicationRig, spawnPrefab} from "./replicationRig";
+import {PILOT_PREFAB_PATH} from "./replicationPrefabs";
+import {ReplicationRig, spawnPrefab} from "./replicationRig";
 
 export const PILOT_ACTIONS = {left: "left", right: "right", fire: "fire", throttle: "throttle"} as const;
-
-const NOT_REPEATED = false;
 
 export function pilotInputMap(): InputMap {
     return inputMapOf({
@@ -23,14 +20,6 @@ export function pilotInputMap(): InputMap {
         fire: {keys: [Key.Space]},
         throttle: {keys: [Key.W]},
     });
-}
-
-export function pressKey(world: World, key: Key): void {
-    world.resources.getOrCreate(Input).enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
-}
-
-export function releaseKey(world: World, key: Key): void {
-    world.resources.getOrCreate(Input).enqueue({type: "keyUp", key, ...NO_MODIFIERS});
 }
 
 export class PilotSpawner extends System {

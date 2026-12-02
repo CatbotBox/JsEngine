@@ -1,6 +1,7 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {HttpProjectFileSystem, responseFailure} from "./httpProjectFileSystem";
-import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpProjectFileSystem";
+import {HttpProjectFileSystem} from "./httpProjectFileSystem";
+import {responseFailure} from "./httpFetch";
+import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {ServerEventStream} from "./serverEvents";
 import type {StreamingFetch} from "./serverEvents";
 import {editorSettingsOf} from "./editorSettings";

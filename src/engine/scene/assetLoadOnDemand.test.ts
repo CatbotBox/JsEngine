@@ -6,7 +6,8 @@ import {resourceSchema, structFields} from "./componentSchemaBuilder";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "./dataAssetDocument";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import type {PrefabAsset} from "./prefabAsset";
-import {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, preloadAssetReferences} from "./sceneAssets";
+import {preloadAssetReferences} from "./assetPreload";
+import {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY} from "./sceneAssetReferences";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 
 const CATALOG_PATH = "assets/catalog.asset.json";

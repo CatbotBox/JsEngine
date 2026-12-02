@@ -1,21 +1,16 @@
 import {MAT4_ELEMENT, MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {NEAR_PLANE_Z} from "../../engine/rendering/3d/software/meshRasterizer";
+import {BASIS_FLOATS, BASIS_RIGHT_OFFSET, BASIS_UP_OFFSET, writeLightBasis} from "./gpuLightBasis";
+import {largestAxisScaleOf, multiplyInto} from "./gpuMatrixMath";
 
 const HALF = 0.5;
-const MAT4_SIDE = 4;
 const ORTHOGRAPHIC_CAMERA_Z = 0;
 const NDC_SPAN = 2;
 const SNAP_MARGIN_TEXELS = 1;
-const UP_REFERENCE_MAX_COSINE = 0.99;
 const UNBOUNDED_CASTER_REACH_RADII = 1;
 const NEAR_MARGIN_RADII = 0.01;
 const AFFINE_W = 1;
 const RADIUS_QUANTUM_BITS = 8;
-
-export const BASIS_RIGHT_OFFSET = 0;
-export const BASIS_UP_OFFSET = 3;
-export const BASIS_FORWARD_OFFSET = 6;
-export const BASIS_FLOATS = 9;
 
 export interface GpuShadowView {
     readonly cameraMatrix: ArrayLike<number>;
@@ -178,46 +173,7 @@ export class GpuShadowFit {
     }
 }
 
-export function writeLightBasis(out: Float64Array, forwardX: number, forwardY: number, forwardZ: number): void {
-    const upReferenceIsY = Math.abs(forwardY) <= UP_REFERENCE_MAX_COSINE;
-    const referenceY = upReferenceIsY ? 1 : 0, referenceZ = upReferenceIsY ? 0 : 1;
-    let rightX = referenceY * forwardZ - referenceZ * forwardY;
-    let rightY = referenceZ * forwardX;
-    let rightZ = -referenceY * forwardX;
-    const rightLength = Math.hypot(rightX, rightY, rightZ);
-    rightX /= rightLength;
-    rightY /= rightLength;
-    rightZ /= rightLength;
-    out[BASIS_RIGHT_OFFSET] = rightX;
-    out[BASIS_RIGHT_OFFSET + 1] = rightY;
-    out[BASIS_RIGHT_OFFSET + 2] = rightZ;
-    out[BASIS_UP_OFFSET] = forwardY * rightZ - forwardZ * rightY;
-    out[BASIS_UP_OFFSET + 1] = forwardZ * rightX - forwardX * rightZ;
-    out[BASIS_UP_OFFSET + 2] = forwardX * rightY - forwardY * rightX;
-    out[BASIS_FORWARD_OFFSET] = forwardX;
-    out[BASIS_FORWARD_OFFSET + 1] = forwardY;
-    out[BASIS_FORWARD_OFFSET + 2] = forwardZ;
-}
-
 function stableRadiusOf(radius: number): number {
     const step = 2 ** (Math.floor(Math.log2(radius)) - RADIUS_QUANTUM_BITS);
     return Math.ceil(radius / step) * step;
-}
-
-export function largestAxisScaleOf(m: Float64Array): number {
-    return Math.max(
-        Math.hypot(m[MAT4_ELEMENT.m00], m[MAT4_ELEMENT.m10], m[MAT4_ELEMENT.m20]),
-        Math.hypot(m[MAT4_ELEMENT.m01], m[MAT4_ELEMENT.m11], m[MAT4_ELEMENT.m21]),
-        Math.hypot(m[MAT4_ELEMENT.m02], m[MAT4_ELEMENT.m12], m[MAT4_ELEMENT.m22]),
-    );
-}
-
-export function multiplyInto(out: Float32Array, a: Float64Array, b: Float64Array): void {
-    for (let column = 0; column < MAT4_SIDE; column++) {
-        for (let row = 0; row < MAT4_SIDE; row++) {
-            let sum = 0;
-            for (let k = 0; k < MAT4_SIDE; k++) sum += a[k * MAT4_SIDE + row] * b[column * MAT4_SIDE + k];
-            out[column * MAT4_SIDE + row] = sum;
-        }
-    }
 }

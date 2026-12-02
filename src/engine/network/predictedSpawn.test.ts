@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, World} from "../core";
 import type {Entity, EntityCommandBuffer} from "../core";
 import {Input} from "../input/input";
-import {resolveInputActions} from "../input/inputMap";
+import {resolveInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
 import {ExternallyMoved, MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionSystem} from "../motion/motionSystem";
@@ -10,24 +10,17 @@ import {DataAssets} from "../scene/dataAssets";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import {SceneManager} from "../scene/sceneManager";
 import {LocalPosition} from "../translation/localPosition";
-import {ownedGhostsIn, PILOT_ACTIONS, pilotInputMap, pressKey, releaseKey} from "../testing/inputCommandRig";
+import {ownedGhostsIn, PILOT_ACTIONS, pilotInputMap} from "../testing/inputCommandRig";
+import {pressKey, releaseKey} from "../testing/keyPresses";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {AimWriter} from "../testing/predictionRig";
 import {BULLET_SPREAD_UNITS_PER_SECOND, BulletFireSystem, bulletsIn, FIRE_INTERVAL_TICKS, PredictedSpawnRig} from "../testing/predictedSpawnRig";
 import type {Bullet, FiringClient} from "../testing/predictedSpawnRig";
-import {
-    BULLET_PREFAB_PATH,
-    BULLET_UNITS_PER_SECOND,
-    consoleMessagesDuring,
-    replicationProjectFiles,
-    replicationRegistry,
-    ReplicationRig,
-    RIG_TICK_MS,
-    ROCK_PREFAB_PATH,
-    SHIP_PREFAB_PATH,
-    spawnPrefab,
-} from "../testing/replicationRig";
+import {ReplicationRig, RIG_TICK_MS, spawnPrefab} from "../testing/replicationRig";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {replicationRegistry} from "../testing/replicationComponents";
+import {BULLET_PREFAB_PATH, BULLET_UNITS_PER_SECOND, replicationProjectFiles, ROCK_PREFAB_PATH, SHIP_PREFAB_PATH} from "../testing/replicationPrefabs";
 import {joinedProbe, runSnapshots, serverGhostsOf} from "../testing/snapshotProbe";
 import {ACTION_HELD, ActionInput, sizeActionInput} from "./actionInput";
 import {ClientGhosts, isProvisionalGhostId, PREDICTED_SPAWN_MISS_MARGIN_TICKS} from "./clientGhosts";

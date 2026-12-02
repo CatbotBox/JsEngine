@@ -18,7 +18,7 @@ import {platformSceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneEntityRecord, SceneFieldValues} from "./sceneDocument";
-import {deserializeInto} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
 
 const PREFAB_PATH = "prefabs/thing.prefab.json";
 const PATTERN_PATH = "sprites/thing.pattern.json";

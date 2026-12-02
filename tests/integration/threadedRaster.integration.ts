@@ -2,7 +2,7 @@
 import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builtinDecoders";
 import {MeshRasterizer, RasterWorkerPool} from "../../src/engine/rendering/3d/software";
 import {CellResolveTarget} from "../../src/backends/cells/3d/cellResolveTarget";
-import {ScreenBuffer} from "../../src/backends/cells/cellGrid";
+import {ScreenBuffer} from "../../src/backends/cells/screenBuffer";
 import {Mesh} from "../../src/engine/rendering/3d/mesh";
 import {LocalToWorld} from "../../src/engine/translation";
 import {ScreenSize} from "../../src/engine/rendering/screenSize";

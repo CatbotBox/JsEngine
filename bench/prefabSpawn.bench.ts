@@ -10,6 +10,8 @@ import type {PrefabAsset, PrefabSpawner} from "../src/engine/scene";
 import {LocalPosition, LocalToWorld} from "../src/engine/translation";
 import {nodePlatform} from "../src/hosts/terminal";
 import {formatMs, median} from "./_harness";
+import {detectGc, parseRounds, runtimeLabel} from "./benchRuntime";
+import type {GcMode} from "./benchRuntime";
 
 class Spark extends Component {
 }
@@ -23,9 +25,7 @@ const SPARK_PATTERN_RGB = 0xFFFFFF;
 const SPARK_TINTS = [0xFFD040, 0xFF8020, 0xFFFFFF];
 const SPARKS_PER_BOMB = 240;
 const BOMBS_PER_SAMPLE = 250;
-const DEFAULT_ROUNDS = 7;
 const US_PER_MS = 1000;
-const BLOCKING_GC = true;
 const RANDOM_SEED = 20261124;
 const MIN_LIFETIME_MS = 300;
 const MAX_LIFETIME_MS = 600;
@@ -145,29 +145,6 @@ function verifyBomb(fixture: Fixture, scenario: Scenario): void {
     if (!scenario.playsBack) return;
     const enabled = fixture.world.enabledEntityCount;
     if (enabled !== SPARKS_PER_BOMB) throw new Error(`${scenario.name}: ${enabled} entities after playback, expected ${SPARKS_PER_BOMB}`);
-}
-
-type GcMode = { label: string, collect: () => void };
-
-function detectGc(): GcMode {
-    const bun = (globalThis as { Bun?: { gc(force: boolean): void } }).Bun;
-    if (bun) return {label: "forced before each sample (Bun.gc)", collect: () => bun.gc(BLOCKING_GC)};
-    const gc = (globalThis as { gc?: () => void }).gc;
-    if (gc) return {label: "forced before each sample (global.gc)", collect: gc};
-    return {label: "not forced (run node with --expose-gc)", collect: () => {}};
-}
-
-function runtimeLabel(): string {
-    const bunVersion = (process.versions as Record<string, string | undefined>).bun;
-    return bunVersion ? `bun ${bunVersion}` : `node ${process.version}`;
-}
-
-function parseRounds(): number {
-    const i = process.argv.indexOf("--rounds");
-    if (i < 0) return DEFAULT_ROUNDS;
-    const n = Number(process.argv[i + 1]);
-    if (!Number.isInteger(n) || n < 1) throw new Error("--rounds expects a positive integer");
-    return n;
 }
 
 function sample(scenario: Scenario, gc: GcMode): number {

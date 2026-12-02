@@ -1,7 +1,7 @@
 import {Key, keyForCharacter} from "../../engine/input/key";
 import {PointerButton} from "../../engine/input/pointerButton";
 import type {InputEvent, InputEventSink, KeyDownEvent, Modifiers, PointerPosition} from "../../engine/input/inputEvent";
-import type {CellArea} from "../../hosts/web/domInput";
+import type {CellArea} from "../../hosts/web/cellArea";
 
 export type TerminalBytesSink = (data: string) => void;
 

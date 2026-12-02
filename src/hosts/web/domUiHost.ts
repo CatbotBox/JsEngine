@@ -1,6 +1,6 @@
 import type {UiScreenRect} from "../../engine/ui/uiHost";
 import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
-import type {CellArea} from "./domInput";
+import type {CellArea} from "./cellArea";
 import type {PageUiHost} from "./worldWorkerPage";
 
 export interface DomUiHostDisplay {

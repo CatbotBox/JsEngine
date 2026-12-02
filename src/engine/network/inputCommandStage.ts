@@ -1,54 +1,15 @@
-import type {Component} from "../core/component";
-import {sizeActionInput} from "./actionInput";
-import type {ActionInput} from "./actionInput";
 import type {InputCommandReader, InputCommandSink} from "./inputCommandCodec";
 import type {InputCommandLayout} from "./inputCommandLayout";
-import type {InputMapActionOrder} from "./inputMapActionOrder";
-import {writeReplicatedComponentSlots} from "./replicatedFieldCodec";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
+import {StagedActionInput, StagedComponentInput} from "./stagedInputs";
 
 export const NO_STAGED_TICK = 0;
 
-const NO_ACTIONS = 0;
 const NO_VERSION = 0;
 const NO_ENTRIES = 0;
-const FIRST_SLOT = 0;
 
 interface Versioned {
     readonly version: number;
-}
-
-export class StagedActionInput {
-    public held = new Uint8Array(NO_ACTIONS);
-    public values = new Uint8Array(NO_ACTIONS);
-    public actionCount = NO_ACTIONS;
-    public version = NO_VERSION;
-
-    public copyFrom(held: Uint8Array, values: Uint8Array, actionCount: number): void {
-        if (this.held.length < actionCount) {
-            this.held = new Uint8Array(actionCount);
-            this.values = new Uint8Array(actionCount);
-        }
-        for (let i = 0; i < actionCount; i++) {
-            this.held[i] = held[i];
-            this.values[i] = values[i];
-        }
-        this.actionCount = actionCount;
-    }
-}
-
-export class StagedComponentInput {
-    public readonly slots: Float64Array;
-    public version = NO_VERSION;
-
-    public constructor(slotCount: number) {
-        this.slots = new Float64Array(slotCount);
-    }
-
-    public copyFrom(slots: Float64Array): void {
-        const own = this.slots;
-        for (let i = 0; i < own.length; i++) own[i] = slots[i];
-    }
 }
 
 export class InputCommandStage implements InputCommandSink {
@@ -125,22 +86,4 @@ export class InputCommandStage implements InputCommandSink {
         this.componentInputs = layout.components.map(() => new Map<number, StagedComponentInput>());
         this.stagedComponentCounts = new Int32Array(layout.components.length);
     }
-}
-
-export function writeStagedActionInput(staged: StagedActionInput, target: ActionInput, order: InputMapActionOrder, handleCount: number): boolean {
-    let changed = target.held.length !== handleCount;
-    sizeActionInput(target, handleCount);
-    const held = target.held, values = target.values, count = Math.min(staged.actionCount, order.count);
-    for (let i = 0; i < count; i++) {
-        const action = order.handleAt(i);
-        if (held[action] === staged.held[i] && values[action] === staged.values[i]) continue;
-        held[action] = staged.held[i];
-        values[action] = staged.values[i];
-        changed = true;
-    }
-    return changed;
-}
-
-export function writeStagedComponentInput(staged: StagedComponentInput, component: ReplicatedComponentLayout, target: Component): void {
-    writeReplicatedComponentSlots(component, staged.slots, FIRST_SLOT, target);
 }

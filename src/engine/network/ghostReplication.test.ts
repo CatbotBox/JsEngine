@@ -9,23 +9,15 @@ import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {GhostSendSystem} from "./ghostSendSystem";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
 import type {ClientSession} from "../testing/networkSessions";
-import {
-    Beacon,
-    DRONE_PREFAB_PATH,
-    ghostPositionsIn,
-    networkIdsIn,
-    PREFAB_BEACON_GLOW,
-    PREFAB_BEACON_LEVEL,
-    ReplicationRig,
-    RIG_TICK_MS,
-    ROCK_PREFAB_PATH,
-    spawnPrefab,
-} from "../testing/replicationRig";
-import {ClientGhosts, NO_DESPAWN_TICK, NO_SAMPLED_TICK} from "./clientGhosts";
+import {ghostPositionsIn, networkIdsIn, ReplicationRig, RIG_TICK_MS, spawnPrefab} from "../testing/replicationRig";
+import {Beacon, PREFAB_BEACON_LEVEL} from "../testing/replicationComponents";
+import {DRONE_PREFAB_PATH, PREFAB_BEACON_GLOW, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
+import {NO_DESPAWN_TICK, NO_SAMPLED_TICK} from "./clientGhost";
+import {ClientGhosts} from "./clientGhosts";
+import {fnv1a32} from "./fnv1a32";
 import {NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS, DEFAULT_POSITION_QUANTIZE_STEP} from "./networkSettings";
-import {fnv1a32} from "./replicationLayout";
 
 interface Position {
     readonly x: number;

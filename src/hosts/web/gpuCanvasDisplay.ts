@@ -1,9 +1,9 @@
 import {CanvasDisplayShell} from "./canvasDisplayShell";
-import type {CellArea} from "./domInput";
-import type {GpuWorldDisplay} from "./worldWorkerPage";
+import type {CellArea} from "./cellArea";
+import type {GpuWorldDisplay} from "./worldDisplay";
 import type {PixelSurfaceSize} from "./worldWorkerProtocol";
-import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./pixelCanvasDisplay";
-import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./pixelCanvasDisplay";
+import {fitFramebuffer, NO_SCREEN_UNITS, PIXELATED_IMAGE_RENDERING, pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
+import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./framebufferFit";
 
 const VISIBLE = true;
 

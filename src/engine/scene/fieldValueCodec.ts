@@ -6,32 +6,22 @@ import {PACKED_RGB_MASK} from "../rendering/packedRgb";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {AssetType} from "./assetTypes";
 import {createStructValue, customFieldTypeOf} from "./fieldDefaults";
-import type {AssetFieldType, FieldSchema, FieldType, FieldTypeResolver, StructFieldType} from "./fieldSchema";
+import type {AssetFieldType, FieldType, FieldTypeResolver, StructFieldType} from "./fieldSchema";
 import {fieldValueError} from "./fieldValueError";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {describeJson, FIRST_SCENE_ENTITY_ID, isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
+import {HEX_COLOR_EXPECTATION, HEX_COLOR_PREFIX, hexColorOf, rgbOfHexColorText} from "./hexColor";
 
 const NOT_A_NUMBER_TEXT = "NaN";
 const POSITIVE_INFINITY_TEXT = "Infinity";
 const NEGATIVE_INFINITY_TEXT = "-Infinity";
 const DEFAULT_TEXT_COLOR_TEXT = "default";
-const HEX_COLOR_PREFIX = "#";
-const HEX_COLOR_DIGITS = 6;
-const HEX_RADIX = 16;
 const VEC2_LENGTH = 2;
 const VEC3_LENGTH = 3;
 const QUATERNION_LENGTH = 4;
 const PALETTE_SIZE = 256;
-const CODE_ZERO = 0x30;
-const CODE_NINE = 0x39;
-const CODE_LOWER_A = 0x61;
-const CODE_LOWER_F = 0x66;
-const CODE_A = 0x41;
-const CODE_F = 0x46;
 const PATH_ONLY_EXPECTATION = `{"path": "<file>"}`;
-
-export const HEX_COLOR_EXPECTATION = `a "#rrggbb" colour`;
 
 export interface FieldEncodeContext {
     sceneIdOf(entity: Entity): number | undefined;
@@ -56,26 +46,8 @@ export interface FieldDecodeContext {
     readonly fieldTypes?: FieldTypeResolver;
 }
 
-function isHexDigit(code: number): boolean {
-    return (code >= CODE_ZERO && code <= CODE_NINE)
-        || (code >= CODE_LOWER_A && code <= CODE_LOWER_F)
-        || (code >= CODE_A && code <= CODE_F);
-}
-
 function isPackedRgb(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= PACKED_RGB_MASK;
-}
-
-export function hexColorOf(rgb: number): string {
-    return HEX_COLOR_PREFIX + rgb.toString(HEX_RADIX).padStart(HEX_COLOR_DIGITS, "0");
-}
-
-export function rgbOfHexColorText(json: unknown): number | undefined {
-    if (typeof json !== "string" || json.length !== HEX_COLOR_PREFIX.length + HEX_COLOR_DIGITS || !json.startsWith(HEX_COLOR_PREFIX)) return undefined;
-    for (let i = HEX_COLOR_PREFIX.length; i < json.length; i++) {
-        if (!isHexDigit(json.charCodeAt(i))) return undefined;
-    }
-    return Number.parseInt(json.slice(HEX_COLOR_PREFIX.length), HEX_RADIX);
 }
 
 function rgbOfHexColor(json: SceneJsonValue, path: string): number {
@@ -283,35 +255,6 @@ function encodeList(element: FieldType, value: unknown, context: FieldEncodeCont
 function decodeList(element: FieldType, json: SceneJsonValue, context: FieldDecodeContext, path: string): unknown[] {
     if (!Array.isArray(json)) throw fieldValueError(path, "an array", json);
     return json.map((item, i) => decodeFieldValue(element, item, context, `${path}[${i}]`));
-}
-
-export type NumberSlots = {[index: number]: number, readonly length: number};
-
-export function isNumberSlots(value: unknown): value is NumberSlots {
-    return value instanceof Float32Array || Array.isArray(value);
-}
-
-function isVectorKind(kind: FieldType["kind"]): boolean {
-    return kind === "vec2" || kind === "vec3" || kind === "rotation";
-}
-
-function isOwnDataField(target: object, key: string): boolean {
-    const descriptor = Object.getOwnPropertyDescriptor(target, key);
-    return descriptor !== undefined && "value" in descriptor;
-}
-
-export function copiesVectorInPlace(target: object, field: FieldSchema): boolean {
-    return isVectorKind(field.kind) && isOwnDataField(target, field.key);
-}
-
-export function assignFieldValue(target: object, field: FieldSchema, value: unknown): void {
-    const values = target as Record<string, unknown>;
-    const current = values[field.key];
-    if (copiesVectorInPlace(target, field) && isNumberSlots(current) && isNumberSlots(value) && current.length === value.length) {
-        for (let i = 0; i < current.length; i++) current[i] = value[i];
-        return;
-    }
-    values[field.key] = value;
 }
 
 export function encodeFieldValue(field: FieldType, value: unknown, context: FieldEncodeContext, path: string): SceneJsonValue {

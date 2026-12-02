@@ -1,7 +1,7 @@
 import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
-import {resolveInputActions} from "../input/inputMap";
-import type {ResolvedInputActions} from "../input/inputMap";
+import {resolveInputActions} from "../input/inputActionResolution";
+import type {ResolvedInputActions} from "../input/inputActionResolution";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {ActionInput, actionInputHeld} from "../network/actionInput";
@@ -21,7 +21,7 @@ import {PILOT_ACTIONS} from "./inputCommandRig";
 import type {MemoryNetworkConditions} from "./memoryNetwork";
 import {PredictionRig, ShipMoveSystem} from "./predictionRig";
 import type {PredictingClient} from "./predictionRig";
-import {BULLET_PREFAB_PATH} from "./replicationRig";
+import {BULLET_PREFAB_PATH} from "./replicationPrefabs";
 import {PredictedMotionSystem} from "../network/predictedMotionSystem";
 import type {SystemCtor} from "../core/system";
 

@@ -3,13 +3,17 @@ import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from 
 import type {SystemCtor, World} from "../core";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Input} from "../input/input";
-import {inputMapOf, resolveInputActions} from "../input/inputMap";
-import type {InputMap, ResolvedInputActions} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
+import {resolveInputActions} from "../input/inputActionResolution";
+import type {InputMap} from "../input/inputMap";
+import type {ResolvedInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
-import {InputCommandRig, ownedGhostsIn, PILOT_ACTIONS, pilotInputMap, pressKey, releaseKey} from "../testing/inputCommandRig";
+import {InputCommandRig, ownedGhostsIn, PILOT_ACTIONS, pilotInputMap} from "../testing/inputCommandRig";
+import {pressKey, releaseKey} from "../testing/keyPresses";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
 import type {ClientSession} from "../testing/networkSessions";
-import {AIM_ANGLE_STEP, Aim, ReplicationRig, replicationRegistry} from "../testing/replicationRig";
+import {ReplicationRig} from "../testing/replicationRig";
+import {AIM_ANGLE_STEP, Aim, replicationRegistry} from "../testing/replicationComponents";
 import {probeLayout} from "../testing/snapshotProbe";
 import type {DeepReadonly} from "../util/tokenUtils";
 import {ACTION_HELD, ActionInput, actionInputHeld, actionInputValue, sizeActionInput} from "./actionInput";
@@ -25,7 +29,8 @@ import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink, NetworkLinkState} from "./networkLink";
-import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import {NetworkMessageCodec} from "./networkMessageCodec";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import {NetworkStats} from "./networkStats";
 
 interface PilotInput {

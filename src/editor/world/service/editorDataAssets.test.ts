@@ -5,7 +5,7 @@ import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, DataAssets, dataAssetsOf, resourceSchema} from "../../../engine/scene";
 import type {SceneFieldValues} from "../../../engine/scene";
-import {isEditorEventMessage} from "../../editorProtocol";
+import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorEvent} from "../../editorProtocol";
 import {attachEditorWorldService} from "../editorWorldService";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, waitUntil} from "./editorServiceTestHarness";
