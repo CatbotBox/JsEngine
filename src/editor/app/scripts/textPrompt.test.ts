@@ -4,7 +4,6 @@ import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {UiModal, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {ChoiceOptions, TextPromptOptions} from "../../model/editorPrompts";
-import {SAVE_PATH_PROMPT_UNAVAILABLE} from "./editorAppPrompts";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
 import {CANCEL_TEXT} from "./textPromptModal";
 
@@ -88,11 +87,6 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect([answers, shownTexts().includes("Second")]).toEqual([[undefined], true]);
         await key(Key.Enter);
         expect(answers).toEqual([undefined, OPTIONS.initialValue]);
-    });
-
-    test("save-path prompts are not drawn in the app yet and reject saying so", async () => {
-        const savePath = await app.project.prompts.askForSavePath({title: "Save", folders: [], folder: "", name: "a", extension: SUFFIX, rootLabel: "root", confirmText: "Save"}).catch((error: Error) => error.message);
-        expect(savePath).toBe(SAVE_PATH_PROMPT_UNAVAILABLE);
     });
 
     test("askForChoice shows the title, message, a button per choice and Cancel; Enter takes the primary choice", async () => {

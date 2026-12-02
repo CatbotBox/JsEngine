@@ -6,6 +6,8 @@ import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream, StreamingFetch} from "../project/serverEvents";
 import type {EditorNoticeLevel} from "./editorSession";
 import {errorText} from "./errorText";
+import {projectServerServicesOf} from "./projectServerServices";
+import type {ProjectServerServices} from "./projectServerServices";
 
 export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => void;
 
@@ -15,6 +17,7 @@ export interface OpenedProjectWorld {
     readonly workerUrl: string;
     readonly events: ServerEventStream;
     readonly files: ProjectFileSystem;
+    readonly services: ProjectServerServices;
 }
 
 export const NO_PROJECT_SERVER = "No project server answers here: the editor app opens projects under jsengine edit --app";
@@ -55,5 +58,6 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
         return undefined;
     }
     const events = server.events(opened.id);
-    return {name, startScene: validation.manifest.startScene ?? null, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events)};
+    const services = projectServerServicesOf(server, opened.id, opened.path, name);
+    return {name, startScene: validation.manifest.startScene ?? null, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services};
 }

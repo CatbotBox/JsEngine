@@ -72,8 +72,9 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
             "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(look("Edit", "Undo")).toEqual({shortcut: "Ctrl+Z", disabled: true, reason: WAITING_REASON});
-        expect(look("File", "Open Scene…")).toEqual({shortcut: "Ctrl+O", disabled: true, reason: NOT_IN_APP_YET_REASON});
-        expect(look("Help", "Keyboard Shortcuts")).toEqual({shortcut: undefined, disabled: true, reason: NOT_IN_APP_YET_REASON});
+        expect(look("File", "Open Scene…")).toEqual({shortcut: "Ctrl+O", disabled: true, reason: WAITING_REASON});
+        expect(look("File", "Close Project")).toEqual({shortcut: undefined, disabled: true, reason: NOT_IN_APP_YET_REASON});
+        expect(look("Help", "Keyboard Shortcuts")).toEqual({shortcut: undefined, disabled: false, reason: undefined});
         expect(look("Help", "Command Palette…")).toEqual({shortcut: "Ctrl+Shift+P", disabled: false, reason: undefined});
     });
 

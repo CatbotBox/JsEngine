@@ -2,11 +2,13 @@ import {Resource} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {noPreviewAudioContext} from "../../model/audioClipPreview";
 import type {EditorNoticeLevel, EntityRemap} from "../../model/editorSession";
+import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {ProjectPlay} from "../../model/projectPlay";
+import type {ProjectOpener} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
@@ -15,12 +17,15 @@ import type {ProjectWorldSession} from "../../model/projectWorldSession";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
 import type {StackMapper} from "../../model/stackMapper";
 import {EditorAppCommands} from "./editorAppCommands";
+import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppNotices} from "./editorAppNotices";
 import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
+import {failingProjectOpener} from "./projectSessionOpening";
+import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver" | "services">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -31,14 +36,17 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text));
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
-    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette);
+    public readonly dialogs = new EditorAppDialogs();
+    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs);
+    public storage: EditorStorage = new MemoryEditorStorage();
+    public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
-        storage: new MemoryEditorStorage(),
+        storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
         prompts: this.prompts,
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly commands: EditorAppCommands = new EditorAppCommands({workspaceOrNone: () => this.workspace, projectOrNone: () => this.projectPanel, play: () => this.play}, this.ui);
+    public readonly commands: EditorAppCommands = new EditorAppCommands({workspaceOrNone: () => this.workspace, projectOrNone: () => this.projectPanel, play: () => this.play, buildUnavailableReason: () => this.session?.services?.buildUnavailableReason}, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
     public projectPanel: ProjectPanel | undefined = undefined;

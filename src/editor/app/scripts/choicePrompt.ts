@@ -1,79 +1,34 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import type {Entity} from "@jsengine/engine/core";
+import type {UiEvents} from "@jsengine/engine/ui";
 import {spawnChoicePromptModal} from "./choicePromptModal";
 import type {ChoicePromptModal} from "./choicePromptModal";
-import {EditorAppProject} from "./editorAppProject";
-import type {PendingChoicePrompt} from "./editorAppPrompts";
-
-interface OpenChoicePrompt {
-    readonly prompt: PendingChoicePrompt;
-    readonly modal: ChoicePromptModal;
-    spawned: boolean;
-}
+import type {EditorAppPrompts, PendingChoicePrompt} from "./editorAppPrompts";
+import {EditorAppPromptSystem} from "./promptSystem";
 
 const NO_ANSWER = undefined;
 
-export class EditorAppChoicePromptSystem extends System {
-    private _open: OpenChoicePrompt | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
+export class EditorAppChoicePromptSystem extends EditorAppPromptSystem<unknown, PendingChoicePrompt, ChoicePromptModal> {
+    protected queueOf(prompts: EditorAppPrompts): PendingChoicePrompt[] {
+        return prompts.pendingChoices;
     }
 
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
+    protected spawn(prompt: PendingChoicePrompt): ChoicePromptModal {
+        return spawnChoicePromptModal(this.world, prompt.options);
     }
 
-    onUpdate(): void {
-        const open = this._open;
-        if (open !== undefined) {
-            this.follow(open);
+    protected firstFocusOf(modal: ChoicePromptModal): Entity {
+        return modal.primary;
+    }
+
+    protected follow(_prompt: PendingChoicePrompt, modal: ChoicePromptModal, events: UiEvents): void {
+        if (events.clicked(modal.cancel)) {
+            this.close(NO_ANSWER);
             return;
         }
-        const next = this.world.resources.getOrCreate(EditorAppProject).prompts.pendingChoices.shift();
-        if (next !== undefined) this._open = {prompt: next, modal: spawnChoicePromptModal(this.world, next.options), spawned: false};
-    }
-
-    protected override onDestroy(): void {
-        this._open?.prompt.answer(NO_ANSWER);
-        this._open = undefined;
-        const pending = this.world.resources.tryGet(EditorAppProject)?.prompts.pendingChoices ?? [];
-        for (const prompt of pending.splice(0)) prompt.answer(NO_ANSWER);
-    }
-
-    private follow(open: OpenChoicePrompt): void {
-        const {modal, cancel, choices, primary} = open.modal;
-        const exists = this.entityManager.exists(modal);
-        if (exists && !open.spawned) this.world.resources.getOrCreate(UiFocus).focus(primary, KEYBOARD_FOCUS);
-        if (exists) open.spawned = true;
-        else if (open.spawned) {
-            this.settle(NO_ANSWER);
-            return;
-        }
-        const events = this.world.resources.tryGet(UiEvents);
-        if (!exists || events === undefined) return;
-        if (events.clicked(cancel)) {
-            this.close(open, NO_ANSWER);
-            return;
-        }
-        for (const [button, value] of choices) {
+        for (const [button, value] of modal.choices) {
             if (!events.clicked(button)) continue;
-            this.close(open, value);
+            this.close(value);
             return;
         }
-    }
-
-    private close(open: OpenChoicePrompt, value: unknown): void {
-        closeUiModal(this.world, open.modal.modal, WITHOUT_CANCEL);
-        this.settle(value);
-    }
-
-    private settle(value: unknown): void {
-        const open = this._open;
-        this._open = undefined;
-        open?.prompt.answer(value);
     }
 }

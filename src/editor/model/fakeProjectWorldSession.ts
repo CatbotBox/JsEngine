@@ -3,11 +3,12 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorRequest, EditorResultOf, EditorServiceState} from "../editorProtocol";
 import type {EditorEventSource, EditorSession} from "./editorSession";
 import {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
 
 const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
 
-export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver"> {
+export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver" | "services"> {
     public running = true;
     public failing = false;
     public readonly frames: ProjectWorldFrames;
@@ -15,6 +16,7 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "runni
     public readonly sentInput: InputEvent[] = [];
     public state: EditorServiceState = {mode: "edit", gameplayTicks: 0, worldStoppedError: null};
     public editorSession: EditorSession | undefined = undefined;
+    public services: ProjectServerServices | undefined = undefined;
 
     public constructor(backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);

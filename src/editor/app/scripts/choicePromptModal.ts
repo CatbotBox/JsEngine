@@ -1,8 +1,9 @@
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Component, Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UiBox, UiButton, UiLayout, UiModal, UiSize, UiText} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiLayout, UiModal, UiText} from "@jsengine/engine/ui";
 import type {ChoiceOptions} from "../../model/editorPrompts";
+import {wrappedTextParts} from "./dialogTree";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 export interface ChoicePromptModal {
@@ -29,7 +30,7 @@ export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unkn
     const modal = buffer.createEntity(PROMPT_NAME, [new UiModal()]);
     const dialog = child(buffer, "dialog", modal, [new UiBox(), new UiLayout()]);
     const title = child(buffer, "title", dialog, [textOf(options.title)]);
-    const message = child(buffer, "message", dialog, [Object.assign(textOf(options.message), {wrap: "word"}), Object.assign(new UiSize(), {widthMode: "fixed", width: MESSAGE_WIDTH})]);
+    const message = child(buffer, "message", dialog, wrappedTextParts(options.message, MESSAGE_WIDTH));
     const buttons = child(buffer, "buttons", dialog, [Object.assign(new UiLayout(), {direction: "row", justify: "end", gap: BUTTON_GAP})]);
     const cancel = child(buffer, "cancel", buttons, [new UiButton(), textOf(CANCEL_TEXT)]);
     const choices = new Map<Entity, unknown>();

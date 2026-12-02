@@ -1559,6 +1559,30 @@
       }
     },
     {
+      "id": 75,
+      "name": "sceneChooser",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "anchorX": 0.5,
+          "anchorY": 0,
+          "y": 2
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64,
+          "heightMode": "fixed",
+          "height": 0
+        },
+        "UiPicker": {
+          "items": [],
+          "placeholder": "Search scenes and prefabs",
+          "chosen": -1
+        },
+        "EditorAppSceneChooser": {}
+      }
+    },
+    {
       "id": 74,
       "name": "gameStats",
       "enabled": false,
