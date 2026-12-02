@@ -9,6 +9,7 @@ import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageF
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
+import type {SceneViewPort} from "./sceneViewLink";
 
 export interface ProjectWorldWorkerStart {
     readonly workerUrl: string;
@@ -27,8 +28,12 @@ const QUIT_MESSAGE_TYPE = "quit";
 const QUIT_TEXT = "the game quit";
 const WORKER_FAILED_TEXT = "the editor worker failed";
 
+type WorkerMessageListener = (event: {readonly data: unknown}) => void;
+
 export class ProjectWorldWorker {
+    public readonly sceneViewPort: SceneViewPort;
     private disposed = false;
+    private readonly sceneViewListeners = new Set<WorkerMessageListener>();
 
     private constructor(
         private readonly worker: ProjectWorker,
@@ -37,6 +42,13 @@ export class ProjectWorldWorker {
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
     ) {
+        this.sceneViewPort = {
+            postMessage: (message, transfer) => {
+                if (!this.disposed) worker.postMessage(message, transfer);
+            },
+            addEventListener: (_type, listener) => this.sceneViewListeners.add(listener),
+            removeEventListener: (_type, listener) => this.sceneViewListeners.delete(listener),
+        };
     }
 
     public static start(start: ProjectWorldWorkerStart): Promise<ProjectWorldWorker> {
@@ -65,6 +77,7 @@ export class ProjectWorldWorker {
                 reject(new Error(text));
             };
             worker.addEventListener("message", event => {
+                if (world !== undefined && !world.disposed) for (const listener of [...world.sceneViewListeners]) listener(event);
                 const screenUnit = screenUnitMessageOf(event.data);
                 if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
                 const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
@@ -93,6 +106,7 @@ export class ProjectWorldWorker {
         if (this.disposed) return;
         this.disposed = true;
         this.stopResizing();
+        this.sceneViewListeners.clear();
         this.client.close();
         this.fileServing.dispose();
         this.worker.terminate();
