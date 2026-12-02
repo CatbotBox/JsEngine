@@ -5,6 +5,7 @@ import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {NEAR_PLANE_Z} from "../../engine/rendering/3d/software/meshRasterizer";
 import {GpuShadowFit} from "./gpuShadowFit";
 import type {GpuShadowView} from "./gpuShadowFit";
+import {HALF} from "../../engine/math/units";
 
 type Xyz = readonly [number, number, number];
 
@@ -23,7 +24,6 @@ const POSE_TURN: Xyz = [0.3, -0.6, 0.1];
 const NDC_EPSILON = 1e-4;
 const TEXEL_EPSILON = 2e-3;
 const SUB_TEXEL_FRACTION = 0.37;
-const HALF = 0.5;
 const UNBOUNDED = true;
 const BOUNDED_ONLY = false;
 const NO_EXTENT = 0;

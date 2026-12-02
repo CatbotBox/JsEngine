@@ -47,6 +47,7 @@ import {addableDockPanels, EDITOR_DOCK_RULES, releasedDockPanels} from "../model
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {FloatingWindow, FloatingWindowHost} from "./floatingWindows";
 import {DOCK_PANEL_HOOK, DOCK_TAB_CLOSE_HOOK, DOCK_TAB_HOOK} from "../project/editorUiHooks";
+import {HALF} from "../../engine/math/units";
 
 export interface DockPanel {
     readonly id: DockPanelId;
@@ -136,7 +137,6 @@ const POINTER_SAMPLE_INTERVAL_MS = 250;
 const FLOAT_TAB_OFFSET_PX = 32;
 const TITLE_SEPARATOR = ", ";
 const UNIT_SCALE = 1;
-const HALF = 2;
 const NO_HOMES: readonly DockViewHome[] = [];
 
 function homeShare(sizePx: number | undefined, lengthPx: number | undefined): {readonly share?: number} {
@@ -589,7 +589,7 @@ export class DockView {
         const chrome = this.chromeOf(window, metrics, scale);
         const origin = contentOrigin(metrics, chrome);
         if (placed === undefined) {
-            const centred = {x: (metrics.innerWidth - DEFAULT_FLOATING_SIZE.width) / HALF, y: (metrics.innerHeight - DEFAULT_FLOATING_SIZE.height) / HALF};
+            const centred = {x: (metrics.innerWidth - DEFAULT_FLOATING_SIZE.width) * HALF, y: (metrics.innerHeight - DEFAULT_FLOATING_SIZE.height) * HALF};
             return floatingWindowBounds(screenPointAt(centred, origin, scale), DEFAULT_FLOATING_SIZE, scale, chrome);
         }
         const topLeft = screenPointAt({x: placed.left + FLOAT_TAB_OFFSET_PX, y: placed.top + FLOAT_TAB_OFFSET_PX}, origin, scale);

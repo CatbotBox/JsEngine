@@ -7,6 +7,7 @@ import {writeAabb} from "./shapes/aabb";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE, writeAlignedBox, writeBoxBounds} from "./shapes/box";
 import {writeBoxFromMatrix} from "./shapes/boxFromMatrix";
 import {COLUMN_X, COLUMN_Y, COLUMN_Z, columnLength, longestColumnLength} from "./shapes/matrixColumns";
+import {HALF} from "../math/units";
 
 export const SHAPE_SPHERE = 0, SHAPE_AABB = 1, SHAPE_BOX = 2;
 
@@ -14,7 +15,6 @@ const BUILT_IN_SHAPE_BITS = 2;
 export const FIRST_EXTENSION_SHAPE = 1 << BUILT_IN_SHAPE_BITS;
 
 const GROWTH_FACTOR = 2;
-const HALF = 0.5;
 const NO_RADIUS = 0;
 const MATRIX_START = 0;
 const UNIT_SCALE = 1;

@@ -20,8 +20,8 @@ import type {ContactSolver} from "./solver/contactSolver";
 import {TranslationAfterPhysicsSystem} from "./translationAfterPhysicsSystem";
 import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
 import type {SystemCtor} from "../core/system";
+import {HALF} from "../math/units";
 
-const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
 const STILL = 0;
 const POSITION_FLOATS = 3;

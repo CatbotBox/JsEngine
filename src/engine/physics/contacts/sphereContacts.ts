@@ -5,11 +5,11 @@ import {FLAT_Z} from "./contactCandidates";
 import {SPHERE_FEATURE} from "./contactFeatures";
 import {NO_MANIFOLD} from "./contactManifolds";
 import type {ContactManifolds} from "./contactManifolds";
+import {HALF} from "../../math/units";
 
 export const SPHERE_AS_A = -1, SPHERE_AS_B = 1;
 
 const COINCIDENT_NORMAL_X = 0, COINCIDENT_NORMAL_Y = 1, COINCIDENT_NORMAL_Z = 0;
-const HALF = 0.5;
 const POSITIVE = 1, NEGATIVE = -1;
 const NO_AXIS = -1;
 

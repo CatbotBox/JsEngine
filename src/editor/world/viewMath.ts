@@ -2,6 +2,7 @@ import {Vec} from "../../engine/math/types/vec";
 import type {ReadonlyVec16} from "../../engine/math/types/vec";
 import {MAT4_ELEMENT, MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, worldViewRectInto} from "../../engine/rendering/screenUnits";
+import {HALF} from "../../engine/math/units";
 
 export type Mat4 = number[];
 
@@ -17,7 +18,6 @@ export interface Box {
     readonly max: Point3;
 }
 
-const HALF = 0.5;
 const PARALLEL_EPSILON = 1e-12;
 const SINGULAR_DETERMINANT_EPSILON = 1e-12;
 const AXES = 3;

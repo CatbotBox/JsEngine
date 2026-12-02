@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
 import {EaseCurve} from "./easeCurve";
 import type {EaseCurveKey} from "./easeCurve";
+import {HALF} from "../math/units";
 
 const DIGITS = 12;
 const QUARTER = 0.25;
-const HALF = 0.5;
 const THREE_QUARTERS = 0.75;
 const SMOOTHSTEP_AT_QUARTER = 0.15625;
 const CONSTANT_VALUE = 0.7;

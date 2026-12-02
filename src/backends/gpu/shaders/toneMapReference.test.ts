@@ -15,6 +15,7 @@ import {
     AGX_SMALLEST_INPUT,
     POST_PROCESS_WGSL,
 } from "./postProcessShader";
+import {HALF} from "../../../engine/math/units";
 
 type Rgb = [number, number, number];
 
@@ -32,7 +33,6 @@ const SRGB_HALF_IN_LINEAR = 0.21404;
 const MID_GREY_IN_SRGB = 0.46136;
 const AGX_MID_GREY_DISPLAY = 0.5;
 const VERY_BRIGHT = 1e4;
-const HALF = 0.5;
 const KNEE = 0.5;
 const THRESHOLD = 1;
 const SLOPE_STEP = 1e-4;

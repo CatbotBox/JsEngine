@@ -11,8 +11,8 @@ import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {turnRotationAt} from "./turnRotation";
 import {MotionSystem} from "./motionSystem";
+import {HALF} from "../math/units";
 
-const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
 const NO_TURN_RADIANS = 0;
 

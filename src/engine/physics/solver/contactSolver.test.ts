@@ -7,6 +7,7 @@ import {OwnerSnapshot} from "../ownerSnapshot";
 import {PhysicsSettings} from "../physicsSettings";
 import {INERTIA_STRIDE, INERTIA_ZZ} from "./bodyInertia";
 import {ContactSolver} from "./contactSolver";
+import {HALF} from "../../math/units";
 
 type ShapeKind = "box" | "aabb" | "sphere";
 
@@ -33,7 +34,6 @@ const KEEP_Z = false, IGNORE_Z = true;
 const WITH_SPIN = true, WITHOUT_SPIN = false;
 const UNIT_SCALE = 1;
 const MATRIX_START = 0;
-const HALF = 0.5;
 const PLANAR_TURN_RADIANS = 0.3;
 const OUT_OF_PLANE_UNITS_PER_SECOND = 2, TILT_X_RADIANS_PER_SECOND = 0.3, TILT_Y_RADIANS_PER_SECOND = -0.2, SPIN_Z_RADIANS_PER_SECOND = 0.5;
 const KINEMATIC_PUSH_UNITS_PER_SECOND = -2;

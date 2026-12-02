@@ -40,6 +40,7 @@ import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {UiPixelImages} from "./uiPixelImages";
 import {uiUnitWidthPx, UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
+import {HALF} from "../../engine/math/units";
 
 const UI_DEPTH = -Infinity;
 const UNIT_WIDTH_PX_PER_LINE_PX = 8;
@@ -47,7 +48,6 @@ const MIN_LINE_PX = 1;
 const THICK_LINE_FACTOR = 2;
 const DOUBLE_LINE_SPAN_FACTOR = 4;
 const DOUBLE_LINE_SECOND_OFFSET_FACTOR = 3;
-const HALF = 0.5;
 const NO_COVERAGE = 0;
 const CARET_WIDTH_PX = 1;
 const SQUARE_CORNER_RADIUS_PX = 0;

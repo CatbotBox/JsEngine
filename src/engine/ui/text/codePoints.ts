@@ -1,10 +1,10 @@
 import {isControlCodePoint} from "./textBoundaries";
 import {glyphColumnsOf} from "./textColumns";
+import {HALF} from "../../math/units";
 
 const SURROGATE_PAIR_MIN_CODE_POINT = 0x10000;
 const SURROGATE_PAIR_LENGTH = 2;
 const SINGLE_UNIT_LENGTH = 1;
-const HALF = 0.5;
 
 export function codeUnitLength(codePoint: number): number {
     return codePoint >= SURROGATE_PAIR_MIN_CODE_POINT ? SURROGATE_PAIR_LENGTH : SINGLE_UNIT_LENGTH;
