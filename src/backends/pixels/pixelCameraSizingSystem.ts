@@ -10,7 +10,7 @@ import type {PixelRenderTarget} from "./pixelPresenterResource";
 import {hasNoPixels} from "./pixelPresenter";
 import type {PixelPresenterSize} from "./pixelPresenter";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
-import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {SystemCtor} from "../../engine/core/system";
 

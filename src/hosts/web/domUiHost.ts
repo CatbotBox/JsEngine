@@ -1,5 +1,5 @@
-import type {UiScreenRect} from "../../engine/ui/uiHost";
-import type {UiPointerShape} from "../../engine/ui/uiPointerShape";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
+import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {CellArea} from "./cellArea";
 import type {PageUiHost} from "./worldWorkerPage";
 
