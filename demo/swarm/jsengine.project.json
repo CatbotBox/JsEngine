@@ -8,16 +8,61 @@
     },
     {
       "type": "SwarmConfig",
-      "path": "assets/swarm.config.asset.json"
+      "path": "assets/config.asset.json"
     },
     {
       "type": "SwarmState",
-      "path": "assets/swarm.state.asset.json"
+      "path": "assets/state.asset.json"
+    },
+    {
+      "type": "UiButtonTheme",
+      "path": "assets/uiButtonTheme.asset.json"
+    },
+    {
+      "type": "UiToggleTheme",
+      "path": "assets/uiToggleTheme.asset.json"
+    },
+    {
+      "type": "UiSliderTheme",
+      "path": "assets/uiSliderTheme.asset.json"
+    },
+    {
+      "type": "UiDropdownTheme",
+      "path": "assets/uiDropdownTheme.asset.json"
+    },
+    {
+      "type": "UiModalTheme",
+      "path": "assets/uiModalTheme.asset.json"
+    },
+    {
+      "type": "UiTooltipTheme",
+      "path": "assets/uiTooltipTheme.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
+    },
+    {
+      "type": "AudioMixer",
+      "path": "assets/audio.asset.json"
+    },
+    {
+      "type": "NetworkSettings",
+      "path": "assets/network.asset.json"
+    },
+    {
+      "type": "UiDisplaySettings",
+      "path": "assets/uiDisplay.asset.json"
     }
   ],
   "schemas": {
     "exclude": [
       "SwarmArena"
     ]
+  },
+  "targets": {
+    "server": {
+      "port": 7777
+    }
   }
 }

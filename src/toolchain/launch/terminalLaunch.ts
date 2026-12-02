@@ -1,33 +1,22 @@
-import {CliError} from "../cliArguments";
-import {REPO_ROOT} from "../repoPaths";
+import {runWithInheritedStdio} from "./inheritedProcess";
 
 export interface TerminalLaunchOptions {
     readonly node: boolean;
     readonly watch: boolean;
+    readonly joinUrl?: string;
 }
 
 const NODE_COMMAND: readonly string[] = ["node", "-r", "ts-node/register/transpile-only"];
 const WATCH_FLAG = "--watch";
-const INTERRUPT_SIGNAL = "SIGINT";
+const JOIN_FLAG = "--join";
 
-function commandFor(entry: string, options: TerminalLaunchOptions): string[] {
-    if (options.node) return [...NODE_COMMAND, entry];
-    return [process.execPath, ...(options.watch ? [WATCH_FLAG] : []), entry];
+export function terminalCommandFor(entry: string, options: TerminalLaunchOptions): string[] {
+    const gameArguments = options.joinUrl === undefined ? [] : [JOIN_FLAG, options.joinUrl];
+    if (options.node) return [...NODE_COMMAND, entry, ...gameArguments];
+    return [process.execPath, ...(options.watch ? [WATCH_FLAG] : []), entry, ...gameArguments];
 }
 
 export async function launchTerminal(entry: string, options: TerminalLaunchOptions): Promise<number> {
-    let child: ReturnType<typeof Bun.spawn>;
-    try {
-        child = Bun.spawn(commandFor(entry, options), {cwd: REPO_ROOT, stdio: ["inherit", "inherit", "inherit"]});
-    } catch (error) {
-        const fix = options.node ? "install node >= 22 or drop --node" : "check that bun can start";
-        throw new CliError(`could not start the game: ${error instanceof Error ? error.message : String(error)}; ${fix}`);
-    }
-    const ignoreInterrupt = (): void => undefined;
-    process.on(INTERRUPT_SIGNAL, ignoreInterrupt);
-    try {
-        return await child.exited;
-    } finally {
-        process.off(INTERRUPT_SIGNAL, ignoreInterrupt);
-    }
+    const fix = options.node ? "install node >= 22 or drop --node" : "check that bun can start";
+    return await runWithInheritedStdio(terminalCommandFor(entry, options), fix);
 }

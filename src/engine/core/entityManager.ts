@@ -35,7 +35,7 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
         arch.addEntityFromList(entity, tokens, components, PLACE_ENABLED);
         setOwner(this._world, entity, arch);
         for (let i = 0; i < components.length; i++) {
-            if (tokens.indexOf(tokens[i]) === i) components[i].setup(entity, this);
+            if (tokens.indexOf(tokens[i]) === i) tokens[i].attachCompanions(entity, components[i], this);
         }
         return entity;
     }
@@ -99,7 +99,7 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
         target.addEntity(entity, data, enabled);
         setOwner(this._world, entity, target);
 
-        for (const i of added) components[i].setup(entity, this);
+        for (const i of added) tokens[i].attachCompanions(entity, components[i], this);
     }
 
     public setEnabledState(entity: Entity, enabled: boolean): void {
@@ -123,7 +123,7 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
         currentArch.moveRowTo(entity, edge.target, edge, component);
         setOwner(this._world, entity, edge.target);
 
-        component.setup(entity, this);
+        token.attachCompanions(entity, component, this);
     }
 
     public setComponent<T extends Component>(entity: Entity, component: T): void {
@@ -137,7 +137,7 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
         const index = currentArch.getIndexOfEntity(entity)!;
 
         componentStore.set(index, component, this._world.changeStamps.current);
-        component.setup(entity, this);
+        token.attachCompanions(entity, component, this);
     }
 
     public removeComponent(entity: Entity, key: TokenOrCtor): void {

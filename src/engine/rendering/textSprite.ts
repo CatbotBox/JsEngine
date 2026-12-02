@@ -1,26 +1,13 @@
-﻿import {Component, Entity} from "../core";
-import {EntityWriteOptions} from "../core/entityWriteOptions";
+﻿import {Component} from "../core";
 import {RenderBounds} from "./renderBounds";
 import {TextColor} from "./textColor";
-
-export const TRANSPARENT_GLYPH = -1;
+import {TRANSPARENT_GLYPH} from "./textCellRow";
+import type {TextCellRow} from "./textCellRow";
 
 const NO_TRANSPARENT_CODE_POINT = -2;
 const FIRST_ASTRAL_CODE_POINT = 0x10000;
 const SURROGATE_PAIR_LENGTH = 2;
 const SPACE = " ";
-
-export interface TextCellRow {
-    readonly width: number;
-    readonly glyphs: ArrayLike<number>;
-    readonly foregrounds: ArrayLike<TextColor>;
-    readonly backgrounds: ArrayLike<TextColor>;
-}
-
-export interface BlittableText {
-    readonly sizeY: number;
-    rowAt(y: number): TextCellRow;
-}
 
 class TextSpriteRow implements TextCellRow {
     public width = 0;
@@ -50,6 +37,8 @@ function plainTextOf(row: TextCellRow): string {
 }
 
 export class TextSprite extends Component {
+    static readonly requires = [RenderBounds];
+
     private _image: string[] = [];
     private _transparentChar: string | undefined = SPACE;
     private _foreground: TextColor = TextColor.DEFAULT;
@@ -58,10 +47,6 @@ export class TextSprite extends Component {
     private _rows: TextSpriteRow[] = [];
     private _sizeX: number = 0;
     private _sizeY: number = 0;
-
-    public setup(entity: Entity, entityManager: EntityWriteOptions) {
-        entityManager.addComponent(entity, new RenderBounds())
-    }
 
     public get sizeX(): number {
         return this._sizeX;

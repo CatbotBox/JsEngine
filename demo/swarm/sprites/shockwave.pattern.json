@@ -1,0 +1,61 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "                                                                                                                                                                                                            DDDDDDDDD              ",
+    "                                                                                                                                                                                                         DDDDDDDDDDDDDDD           ",
+    "                                                                                                                                                                                                       DDDDD         DDDDD         ",
+    "                                                                                                                                                                       OOOOOOO                        DDDD             DDDD        ",
+    "                                                                                                                                                                    OOODDDDDDDOOO                   DDDD                 DDDD      ",
+    "                                                                                                                                                                  OODDD       DDDOO                DDD                     DDD     ",
+    "                                                                                                                                 YYYYYYY                         ODD             DDO              DDD                       DDD    ",
+    "                                                                                                                               YYOOOOOOOYY                      ODD               DDO             DD                         DD    ",
+    "                                                                                                                             YYOO       OOYY                   OD                   DO           DD                           DD   ",
+    "                                                                                           WWWWWWW                          YOO           OOY                 OD                     DO         DDD                           DDD  ",
+    "                                                                                         WWWYYYYYWWW                       YOO             OOY               ODD                     DDO        DD                             DD  ",
+    "                                                                                        WWYY     YYWW                     YOO               OOY              OD                       DO       DDD                             DDD ",
+    "                                                      YYYYY                            WYY         YYW                    YO                 OY             OD                         DO      DD                               DD ",
+    "                                                    YY     YY                         WWY           YWW                  YO                   OY            OD                         DO      DD                               DD ",
+    "                                                   YY       YY                        WY             YW                  YO                   OY            OD                         DO     DD                                 DD",
+    "                 WWW                               Y         Y                       WWY             YWW                YO                     OY          OD                           DO    DD                                 DD",
+    "                W   W                             Y           Y                      WY               YW                YO                     OY          OD                           DO    DD                                 DD",
+    "               W     W                            Y           Y                      WY               YW                YO                     OY          OD                           DO    DD                                 DD",
+    "               W     W                            Y           Y                      WY               YW                YO                     OY          OD                           DO    DD                                 DD",
+    "               W     W                            Y           Y                      WY               YW                YO                     OY          OD                           DO    DD                                 DD",
+    "                W   W                             Y           Y                      WY               YW                YO                     OY          OD                           DO    DD                                 DD",
+    "                 WWW                               Y         Y                       WWY             YWW                YO                     OY          OD                           DO    DD                                 DD",
+    "                                                   YY       YY                        WY             YW                  YO                   OY            OD                         DO     DD                                 DD",
+    "                                                    YY     YY                         WWY           YWW                  YO                   OY            OD                         DO      DD                               DD ",
+    "                                                      YYYYY                            WYY         YYW                    YO                 OY             OD                         DO      DD                               DD ",
+    "                                                                                        WWYY     YYWW                     YOO               OOY              OD                       DO       DDD                             DDD ",
+    "                                                                                         WWWYYYYYWWW                       YOO             OOY               ODD                     DDO        DD                             DD  ",
+    "                                                                                           WWWWWWW                          YOO           OOY                 OD                     DO         DDD                           DDD  ",
+    "                                                                                                                             YYOO       OOYY                   OD                   DO           DD                           DD   ",
+    "                                                                                                                               YYOOOOOOOYY                      ODD               DDO             DD                         DD    ",
+    "                                                                                                                                 YYYYYYY                         ODD             DDO              DDD                       DDD    ",
+    "                                                                                                                                                                  OODDD       DDDOO                DDD                     DDD     ",
+    "                                                                                                                                                                    OOODDDDDDDOOO                   DDDD                 DDDD      ",
+    "                                                                                                                                                                       OOOOOOO                        DDDD             DDDD        ",
+    "                                                                                                                                                                                                       DDDDD         DDDDD         ",
+    "                                                                                                                                                                                                         DDDDDDDDDDDDDDD           ",
+    "                                                                                                                                                                                                            DDDDDDDDD              "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#fff4c0"
+    },
+    {
+      "char": "Y",
+      "rgb": "#ffd040"
+    },
+    {
+      "char": "O",
+      "rgb": "#ff8020"
+    },
+    {
+      "char": "D",
+      "rgb": "#a02020"
+    }
+  ]
+}

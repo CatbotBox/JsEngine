@@ -1,65 +1,73 @@
-import {System} from "@jsengine/engine/core";
-import {Input, resolveInputActions} from "@jsengine/engine/input";
-import type {ResolvedInputActions} from "@jsengine/engine/input";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import type {Resource, SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
-import {
-    GpuMeshPassSettings,
-    LINEAR_TEXTURE_FILTERING,
-    MULTISAMPLE_COUNT,
-    NEAREST_TEXTURE_FILTERING,
-    SINGLE_SAMPLE_COUNT,
-} from "@jsengine/backends/gpu";
-import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../config";
-import type {SupersamplePreset} from "../../config";
-import {SupersamplePresetKeys} from "../../supersamplePresetKeys";
+import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
+import {Demo3dConfig} from "../../generated/config";
+import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
-import {INCLUDING_DISABLED} from "../../worldAccess";
-
-const GPU_CONTROLS_PRIORITY = -20;
-const SINGLE_SAMPLE_PER_PIXEL = 1;
-
-const Demo3dGpuAction = {
-    ToggleTextureFiltering: "toggleTextureFiltering",
-    CycleSurfaceShader: "cycleSurfaceShader",
-} as const;
-
-function otherTextureFiltering(filtering: GpuTextureFiltering): GpuTextureFiltering {
-    return filtering === LINEAR_TEXTURE_FILTERING ? NEAREST_TEXTURE_FILTERING : LINEAR_TEXTURE_FILTERING;
-}
-
-function sampleCountOf(preset: SupersamplePreset): GpuSampleCount {
-    return preset.x * preset.y > SINGLE_SAMPLE_PER_PIXEL ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;
-}
+import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";
+import {projectInputActionsOf} from "../../generated/inputActions";
+import type {ProjectInputActions} from "../../generated/inputActions";
+import {Demo3dDropBoxSystem} from "../../scripts/droppedBoxes";
+import {Demo3dLightingControlsSystem} from "../../scripts/lighting";
+import {Demo3dModelControlsSystem} from "../../scripts/modelControls";
 
 export class Demo3dGpuControlsSystem extends System {
-    private _settings = this.createEntityQuery([GpuMeshPassSettings]);
-    private _actions!: ResolvedInputActions<typeof Demo3dGpuAction>;
+    private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
+    private _parkedShadowSettings: GpuShadowSettings | undefined;
+    private _parkedPostProcessSettings: GpuPostProcessSettings | undefined;
 
-    override priority(): number {
-        return GPU_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [Demo3dDropBoxSystem, Demo3dLightingControlsSystem, Demo3dModelControlsSystem];
     }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(GpuRenderBackend);
         this.requireResourceForUpdate(Demo3dConfig);
-        this._actions = resolveInputActions(this.world, Demo3dGpuAction);
+        this._actions = projectInputActionsOf(this.world);
         this._supersamplePresets = new SupersamplePresetKeys(this.world);
     }
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        if (input.actionPressed(this._actions.ToggleTextureFiltering)) {
+        if (input.actionPressed(this._actions.toggleTextureFiltering)) {
             this.changeSettings(settings => settings.textureFiltering = otherTextureFiltering(settings.textureFiltering));
         }
-        if (input.actionPressed(this._actions.CycleSurfaceShader)) this.world.tryGetSystem(DemoSurfaceShaderSystem)?.cycle();
+        if (input.actionPressed(this._actions.cycleSurfaceShader)) this.world.tryGetSystem(DemoSurfaceShaderSystem)?.cycle();
+        if (input.actionPressed(this._actions.toggleShadows)) this.toggleShadows();
+        if (input.actionPressed(this._actions.togglePostProcessing)) this.togglePostProcessing();
         const preset = this._supersamplePresets.pressedPreset();
         if (preset === undefined) return;
         this.changeSettings(settings => settings.sampleCount = sampleCountOf(preset));
     }
 
     private changeSettings(change: (settings: GpuMeshPassSettings) => void): void {
-        this._settings.stream({write: {settings: GpuMeshPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(GpuMeshPassSettings);
+        if (settings !== undefined) change(settings);
+    }
+
+    private toggleShadows(): void {
+        this._parkedShadowSettings = this.toggle(GpuShadowSettings, this._parkedShadowSettings);
+    }
+
+    private togglePostProcessing(): void {
+        this._parkedPostProcessSettings = this.toggle(GpuPostProcessSettings, this._parkedPostProcessSettings);
+    }
+
+    private toggle<T extends Resource>(type: new () => T, parkedOrNone: T | undefined): T | undefined {
+        const resources = this.world.resources;
+        const current = resources.tryGet(type);
+        if (current !== undefined) {
+            resources.remove(type);
+            return current;
+        }
+        resources.insert(parkedOrNone ?? new type());
+        return undefined;
     }
 }

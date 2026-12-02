@@ -1,0 +1,47 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "spark",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Lifetime": {
+          "durationMs": 450,
+          "remainingMs": 450
+        },
+        "Spark": {},
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        }
+      }
+    }
+  ]
+}

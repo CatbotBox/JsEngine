@@ -1,7 +1,6 @@
 import type {SceneJsonValue} from "../../engine/scene/sceneDocument";
 
 export const EDITOR_EXTENSIONS_EXPORT = "registerEditorExtensions";
-export const EDITOR_EXTENSIONS_BUNDLE_FILE = "editor-extensions.js";
 
 export interface ExtensionFieldDescription {
     readonly key: string;

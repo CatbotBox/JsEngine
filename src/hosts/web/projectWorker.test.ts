@@ -6,7 +6,7 @@ import {resourceSchema} from "../../engine/scene/componentSchemaBuilder";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {dataAssetsOf} from "../../engine/scene/dataAssets";
 import {PreloadedFileSource} from "./preloadedFileSource";
-import type {FetchedFile} from "./preloadedFileSource";
+import type {FetchedFile} from "./fetchedByteStreams";
 import {reloadProjectDataAssets} from "./projectWorker";
 import type {DataAssetReloadLog} from "./projectWorker";
 

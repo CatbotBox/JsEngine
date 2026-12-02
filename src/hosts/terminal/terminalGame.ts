@@ -8,6 +8,7 @@ import {TerminalInput} from "../terminalInput/terminalInput";
 import {fileLogger} from "./fileLogger";
 import {nodePlatform} from "./nodePlatform";
 import {nodeTerminal} from "./nodeTerminal";
+import {terminalUiHost} from "./terminalUiHost";
 
 export type TerminalGameStart = (world: DebugWorld, presenter: CellPresenter) => Promise<unknown>;
 
@@ -33,6 +34,7 @@ export function runTerminalGame(gameName: string, start: TerminalGameStart): voi
     consoleOverride.addConsoleEventListener(fileLogger);
     const terminal = nodeTerminal();
     const world = new App({platform: nodePlatform()}).createDebugWorld();
+    world.resources.insert(terminalUiHost(terminal));
     const presenter = new AnsiCellPresenter(terminal);
     const terminalInput = new TerminalInput({
         terminal,

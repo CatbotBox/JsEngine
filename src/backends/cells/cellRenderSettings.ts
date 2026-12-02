@@ -1,11 +1,11 @@
-import {Component} from "../../engine/core";
+import {Resource} from "../../engine/core";
 import {TextColor} from "../../engine/rendering/textColor";
 import type {CellBackgroundStyle} from "./cellFrame";
 
 const SPACE = " ";
 const SPACE_CODE_POINT = 0x20;
 
-export class CellRenderSettings extends Component {
+export class CellRenderSettings extends Resource {
     public static readonly DEFAULT_BACKGROUND_STYLE: CellBackgroundStyle = Object.freeze({
         glyph: SPACE_CODE_POINT,
         foreground: TextColor.BLACK,

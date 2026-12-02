@@ -3,12 +3,12 @@ import {readdirSync} from "fs";
 import {join, relative, resolve} from "path";
 
 const ROOT = resolve(__dirname, "..");
-const TESTS = join(ROOT, "tests");
+const INTEGRATION_TESTS = join(ROOT, "tests", "integration");
 const INTEGRATION_SUFFIX = ".integration.ts";
 
-const files = readdirSync(TESTS).filter(name => name.endsWith(INTEGRATION_SUFFIX)).sort().map(name => join(TESTS, name));
+const files = readdirSync(INTEGRATION_TESTS).filter(name => name.endsWith(INTEGRATION_SUFFIX)).sort().map(name => join(INTEGRATION_TESTS, name));
 if (files.length === 0) {
-    console.error(`no *${INTEGRATION_SUFFIX} files found under tests/`);
+    console.error(`no *${INTEGRATION_SUFFIX} files found under tests/integration/`);
     process.exit(1);
 }
 

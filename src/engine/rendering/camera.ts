@@ -1,11 +1,12 @@
-﻿import {Component, Entity} from "../core";
-import {EntityWriteOptions} from "../core/entityWriteOptions";
+﻿import {Component} from "../core";
 import {ScreenSize} from "./screenSize";
 
 const DEFAULT_NEAR_PLANE_DISTANCE = 0.1;
 const DEFAULT_FAR_PLANE_DISTANCE = 100;
 
 export class Camera extends Component {
+    static readonly requires = [ScreenSize];
+
     private _nearPlaneDistance: number = DEFAULT_NEAR_PLANE_DISTANCE;
     private _farPlaneDistance: number = DEFAULT_FAR_PLANE_DISTANCE;
 
@@ -23,9 +24,5 @@ export class Camera extends Component {
 
     set farPlaneDistance(value: number) {
         this._farPlaneDistance = value;
-    }
-
-    setup(entity: Entity, entityManager: EntityWriteOptions) {
-        entityManager.addComponent(entity, new ScreenSize())
     }
 }

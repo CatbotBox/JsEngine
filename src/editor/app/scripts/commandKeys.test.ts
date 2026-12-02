@@ -1,0 +1,77 @@
+import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {NULL_ENTITY, World} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
+import type {KeyDownEvent, Modifiers} from "@jsengine/engine/input";
+import {Parent} from "@jsengine/engine/translation";
+import {UiFocus, UiShortcut, UiTextField} from "@jsengine/engine/ui";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
+import {EditorAppGameView, EditorAppHierarchy} from "./components";
+import {EditorAppCommands, NO_SCENE_VIEW_REASON} from "./editorAppCommands";
+
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const SELECTED = 7 as Entity;
+const NOT_REPEATED = false;
+
+function keyDown(key: Key, modifiers: Modifiers = NO_MODIFIERS): KeyDownEvent {
+    return {type: "keyDown", key, repeat: NOT_REPEATED, ...modifiers};
+}
+
+function fixture() {
+    const world = new World({platform: new MemoryPlatform()});
+    const entityManager = world.entityManager;
+    const calls: string[] = [];
+    const workspace = {
+        closed: false, recording: true, mode: "edit", entities: [], selection: [SELECTED], primary: SELECTED,
+        undo: {canUndo: true, canRedo: false, undoLabel: "Rename", redoLabel: undefined},
+        undoLast: () => calls.push("undo"),
+        copy: (entities: readonly Entity[]) => calls.push(`copy ${entities.join(",")}`),
+        destroy: (entities: readonly Entity[]) => calls.push(`destroy ${entities.join(",")}`),
+        notice: (level: string, text: string) => calls.push(`${level}: ${text}`),
+    } as unknown as EditorWorkspace;
+    const commands = new EditorAppCommands(() => workspace);
+    const keys = new EditorAppCommandKeys(world, commands, () => workspace);
+    const hierarchy = entityManager.createEntity("hierarchy", [new EditorAppHierarchy()]);
+    const consoleRows = entityManager.createEntity("consoleRows", [Object.assign(new UiShortcut(), {chord: "Ctrl+C", name: "console.copy"})]);
+    const gameView = entityManager.createEntity("gameView", [new EditorAppGameView()]);
+    const search = entityManager.createEntity("search", [new Parent(hierarchy), new UiTextField()]);
+    const focus = world.resources.getOrCreate(UiFocus);
+    return {world, calls, commands, keys, hierarchy, consoleRows, gameView, search, focus};
+}
+
+describe("EditorAppCommandKeys (editor shortcuts through the shared command registry)", () => {
+    test("engine keys become the registry's key names, arrows spelled the DOM's way", () => {
+        expect(commandKeyOf(keyDown(Key.Z, CTRL))).toEqual({key: "z", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false});
+        expect([Key.Up, Key.F2, Key.Delete].map(key => commandKeyOf(keyDown(key)).key)).toEqual(["ArrowUp", "f2", "delete"]);
+    });
+
+    test("with the Hierarchy or nothing focused, Ctrl+Z undoes, Ctrl+C copies and Delete deletes the selection", () => {
+        const {keys, calls, commands, hierarchy} = fixture();
+        expect(keys.keyDown(keyDown(Key.Z, CTRL), hierarchy)).toBe(true);
+        expect(commands.entityKeysFocused).toBe(true);
+        expect(keys.keyDown(keyDown(Key.C, CTRL), NULL_ENTITY)).toBe(true);
+        expect(keys.keyDown(keyDown(Key.Delete), hierarchy)).toBe(true);
+        expect(keys.keyDown(keyDown(Key.Q), hierarchy)).toBe(false);
+        expect(calls).toEqual(["undo", `copy ${SELECTED}`, `destroy ${SELECTED}`]);
+    });
+
+    test("a focused panel's own shortcut, Select All outside the Hierarchy, the game view, a text field and an open modal keep their keys", () => {
+        const {keys, calls, commands, consoleRows, gameView, search, focus, world} = fixture();
+        expect(keys.keyDown(keyDown(Key.C, CTRL), consoleRows)).toBe(false);
+        expect(keys.keyDown(keyDown(Key.A, CTRL), consoleRows)).toBe(false);
+        expect(commands.entityKeysFocused).toBe(false);
+        expect(keys.keyDown(keyDown(Key.Z, CTRL), gameView)).toBe(false);
+        expect(keys.keyDown(keyDown(Key.Delete), search)).toBe(false);
+        expect(keys.keyDown(keyDown(Key.Z, CTRL), search)).toBe(false);
+        focus.trapWithin(world.entityManager.createEntity("modal"));
+        expect(keys.keyDown(keyDown(Key.Z, CTRL), NULL_ENTITY)).toBe(false);
+        expect(calls).toEqual([]);
+    });
+
+    test("a planned command bound to a key is consumed and explains itself in the workspace's notices", () => {
+        const {keys, hierarchy, calls} = fixture();
+        expect(keys.keyDown(keyDown(Key.F), hierarchy)).toBe(true);
+        expect(calls).toEqual([`info: Frame Selected: ${NO_SCENE_VIEW_REASON}`]);
+    });
+});

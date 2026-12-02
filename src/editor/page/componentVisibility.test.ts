@@ -2,8 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_COMPONENT_CATEGORIES} from "../../engine/scene/componentCategories";
 import type {EditorComponentDescription, EditorResourceDescription} from "../editorProtocol";
 import {addableComponentGroups} from "./addComponentPopup";
-import {isHiddenComponent, isHiddenResource} from "./componentVisibility";
-import {isCreatableDataAssetType} from "./dataAssetDrafts";
+import {isHiddenComponent, isHiddenResource} from "../model/componentVisibility";
+import {isCreatableDataAssetType} from "../model/dataAssetDrafts";
 
 function described(typeName: string, category: string): EditorComponentDescription {
     return {typeName, persistence: "fields", fields: [], inferred: false, category};
@@ -35,5 +35,12 @@ describe("component visibility", () => {
         const groups = addableComponentGroups([SCENE_INSTANCE, PREFAB_INSTANCE, SHIP], new Set(), "");
         expect(groups.map(group => group.category)).toEqual(["Game", ENGINE_COMPONENT_CATEGORIES.prefab]);
         expect(addableComponentGroups([SCENE_INSTANCE], new Set(), "scene")).toEqual([]);
+    });
+
+    test("Add Component leaves out tween curve companions, which the tween's ease manages, but not a lone Tween…Curve", () => {
+        const animation = ENGINE_COMPONENT_CATEGORIES.animation;
+        const schemas = [described("TweenPosition", animation), described("TweenPositionCurve", animation), described("TweenOrphanCurve", animation)];
+        const offered = addableComponentGroups(schemas, new Set(), "").flatMap(group => group.components.map(component => component.typeName));
+        expect(offered).toEqual(["TweenOrphanCurve", "TweenPosition"]);
     });
 });

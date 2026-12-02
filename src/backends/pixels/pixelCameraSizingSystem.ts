@@ -7,8 +7,12 @@ import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity, renderTargetCamera} from "../../engine/rendering/renderCameraOverride";
 import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResource";
 import type {PixelRenderTarget} from "./pixelPresenterResource";
+import {hasNoPixels} from "./pixelPresenter";
 import type {PixelPresenterSize} from "./pixelPresenter";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../../engine/core/system";
 
 const NO_SCALE_APPLIED = 0;
 const SCREEN_SIZE_SPEC = {screenSize: ScreenSize};
@@ -26,7 +30,6 @@ interface TargetSizing {
 
 export class PixelCameraSizingSystem extends System {
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize]);
-    private _settingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _sizeStale: boolean = true;
     private _sizedCamera: Entity | undefined;
     private _appliedPixelsPerScreenUnitX = NO_SCALE_APPLIED;
@@ -39,6 +42,14 @@ export class PixelCameraSizingSystem extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {
@@ -55,7 +66,7 @@ export class PixelCameraSizingSystem extends System {
     }
 
     onUpdate() {
-        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this._settingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings));
         const targets = PixelRenderTargets.targetsOf(this.world);
         if (targets.length > 0) {
             this.sizeTargets(targets, pixelsPerScreenUnitX);
@@ -86,7 +97,7 @@ export class PixelCameraSizingSystem extends System {
             if (camera === undefined || (!sizing.stale && !unitChanged && camera === sizing.sizedCamera)) continue;
             const presented = target.presenter.size();
             const screenSize = cameraComponentsOf(this.world, camera, SCREEN_SIZE_SPEC)?.screenSize;
-            if (presented.widthPx <= 0 || presented.heightPx <= 0 || screenSize === undefined) {
+            if (hasNoPixels(presented) || screenSize === undefined) {
                 sizing.stale = true;
                 continue;
             }
@@ -131,12 +142,13 @@ export class PixelCameraSizingSystem extends System {
     }
 
     private refreshSize(pixelsPerScreenUnitX: number) {
-        const {x, y} = PixelCameraSizingSystem.screenSizeFor(PixelPresenterResource.presenterOf(this.world).size(), pixelsPerScreenUnitX);
+        const presented = PixelPresenterResource.presenterOf(this.world).size();
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, SCREEN_SIZE_SPEC);
-        if (cameraEntity === undefined) {
+        if (cameraEntity === undefined || hasNoPixels(presented)) {
             this._sizeStale = true;
             return;
         }
+        const {x, y} = PixelCameraSizingSystem.screenSizeFor(presented, pixelsPerScreenUnitX);
         const screenSize = cameraEntity.screenSize;
         if (screenSize.x === x && screenSize.y === y) return;
         screenSize.x = x;

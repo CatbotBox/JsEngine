@@ -13,6 +13,8 @@ export function reportGeneratedFiles(generated: GeneratedFiles, mode: GeneratedF
             if (mode !== "regenerate") console.log(`${path} is up to date`);
         } else if (mode === "check") {
             problems.push(`${path} ${describeGeneratedFileState(file)}`);
+        } else if (file.state === "unused") {
+            console.log(`removed ${path}`);
         } else {
             console.log(`wrote ${path}`);
         }

@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
-import {TextSprite, TRANSPARENT_GLYPH} from "./textSprite";
-import type {TextCellRow} from "./textSprite";
+import {TextSprite} from "./textSprite";
+import {TRANSPARENT_GLYPH} from "./textCellRow";
+import type {TextCellRow} from "./textCellRow";
 import {TextColor} from "./textColor";
 
 const TRANSPARENT_MARK = ".";

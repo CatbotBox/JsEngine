@@ -3,13 +3,16 @@ import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import type {ShaderSource} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../config";
-import type {SurfaceShaderChoice} from "../../config";
+import {Demo3dConfig} from "../../generated/config";
+import type {SurfaceShaderChoice} from "../../generated/config";
+import {Demo3dDroppedBoxDespawnSystem} from "../../scripts/droppedBoxes";
+import {ExternallyMovedSyncSystem, PhysicsSystemGroup} from "@jsengine/engine/physics";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {SystemCtor} from "@jsengine/engine/core";
 
 const FIRST_CHOICE = 0;
 const NEXT_CHOICE_STEP = 1;
 const CLEARED_PARAM = 0;
-const SURFACE_SHADER_PRIORITY = 10;
 
 function writeParams(choice: SurfaceShaderChoice, params: Float32Array, instanceIndex: number): void {
     params.fill(CLEARED_PARAM);
@@ -26,8 +29,12 @@ export class DemoSurfaceShaderSystem extends System {
     private _applied = FIRST_CHOICE;
     private _nextInstanceIndex = 0;
 
-    override priority(): number {
-        return SURFACE_SHADER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, ExternallyMovedSyncSystem, Demo3dDroppedBoxDespawnSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
     }
 
     public cycle(): void {

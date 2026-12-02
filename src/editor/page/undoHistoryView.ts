@@ -1,5 +1,5 @@
 import {createButton, createElement} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import {HISTORY_STATE_HOOK, HISTORY_STEP_HOOK} from "../project/editorUiHooks";
 import type {HistoryStepState} from "../project/editorUiHooks";
 

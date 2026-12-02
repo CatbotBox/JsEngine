@@ -18,6 +18,8 @@ import {MeshCellPassSettings} from "./meshCellPassSettings";
 import {RenderMeshBoundsSystem} from "../../../engine/rendering/3d/renderMeshBoundsSystem";
 import {SceneLights} from "../../../engine/rendering/3d/lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../../../engine/rendering/3d/lighting/sceneLightsGatherSystem";
+import {UiCellPassSystem} from "../uiCellPassSystem";
+import type {SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {
     camera: Camera,
@@ -30,8 +32,6 @@ const CELL_RATIO_SPEC = {cellAspectRatio: CellAspectRatio};
 export class MeshCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "meshes";
 
-    private _settingsQuery = this.createEntityQuery([MeshCellPassSettings]);
-    private _meshSettingsQuery = this.createEntityQuery([MeshRenderSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld, FieldOfView]);
     private _alwaysRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _selectiveRenderQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -44,8 +44,8 @@ export class MeshCellPassSystem extends System {
         return CellRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiCellPassSystem];
     }
 
     protected onCreate() {
@@ -54,7 +54,7 @@ export class MeshCellPassSystem extends System {
             meshesWithBounds: this._selectiveRenderQuery,
         }, this.world.platform.workers);
         this.world.resources.getOrCreate(MeshRenderStats);
-        this.requireAllForUpdate(this._settingsQuery);
+        this.requireResourceForUpdate(MeshCellPassSettings);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._alwaysRenderQuery);
         this.requireAnyForUpdate(this._selectiveRenderQuery);
@@ -69,8 +69,8 @@ export class MeshCellPassSystem extends System {
     }
 
     private draw(): void {
-        const settings = this._settingsQuery.getSingleton({settings: MeshCellPassSettings}).settings;
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: MeshRenderSettings})?.settings ?? this._defaultMeshSettings;
+        const settings = this.world.resources.get(MeshCellPassSettings);
+        const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;
 

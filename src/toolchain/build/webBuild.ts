@@ -9,8 +9,8 @@ import {targetSettingsOf} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
-import {projectAssetManifestPath} from "../../hosts/web/webProjectAssets";
-import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/webProjectAssets";
+import {projectAssetManifestPath} from "../../hosts/web/projectAssetManifest";
+import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {CliError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
@@ -27,18 +27,21 @@ import {
     webWorkerBundle,
     webWorkerMainFile,
 } from "../projectLayout";
-import {sampleProjectFolders, siteProjectFolders} from "../projectSites";
+import {checkedProjectFolders, editorAppFolder, siteProjectFolders} from "../projectSites";
 import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
+import {audioClipFormatWarnings} from "./audioClipFormats";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
-import {ENGINE_IMPORT_CHECK} from "./editorBuild";
-import {checkBundleFeatures, targetFeatureReport} from "./featureDetection";
-import type {FeatureCheckBundle, TargetFeatureReport} from "./featureDetection";
+import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
+import {checkBundleFeatures} from "./featureDetection";
+import type {FeatureCheckBundle} from "./featureDetection";
+import {targetFeatureReport} from "./featureReport";
+import type {TargetFeatureReport} from "./featureReport";
 import {projectPageHtml} from "./projectPage";
 
 export interface WebBuildOptions {
@@ -96,8 +99,10 @@ const ROOT_STATIC_FILES: readonly string[] = [HOST_HEADERS_FILE];
 const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
 const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET, ISOLATION_SCRIPT];
 const EDITOR_STATIC_FILES: readonly string[] = ["editor.html", "editor.css", "editorStart.css"];
-const EDITOR_ENTRY: EntryPoint = {source: join(EDITOR_LAUNCH, "editor.ts"), output: "editor", siteFolder: SITE_ROOT, backend: "pixels", role: "editor"};
+const EDITOR_ROLE: BundleRole = "editor";
+const EDITOR_ENTRY: EntryPoint = {source: join(EDITOR_LAUNCH, "editor.ts"), output: "editor", siteFolder: SITE_ROOT, backend: "pixels", role: EDITOR_ROLE};
 const DEFAULT_BUNDLE_ROLE: BundleRole = "game";
+const SAME_FOLDER = "";
 const WEB_TARGET: ProjectTarget = "web";
 const OUTPUT_EXTENSION_PLACEHOLDER = "[ext]";
 const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
@@ -114,7 +119,7 @@ const BACKEND_QUERY = "?backend=";
 
 const MIN_GZIP_SAVING_FRACTION = 0.1;
 const MIN_GZIP_BYTES = 64 * KB;
-const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip"]);
+const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip", ".mp3", ".ogg", ".opus"]);
 const GZIP_PART_BYTES = 20 * MB;
 const GZIP_LEVEL_MAX = 9;
 const GZIP_LEVEL_HOST_TRANSIT = 6;
@@ -171,13 +176,18 @@ function sitePathOf(reference: string, pageFolder: string): string {
     return path.startsWith(SITE_PATH_SEPARATOR) ? posix.normalize(path.slice(SITE_PATH_SEPARATOR.length)) : posix.join(pageFolder, path);
 }
 
+function worldWorkerRoleOf(project: SiteProject): BundleRole {
+    return relative(editorAppFolder(), project.folder) === SAME_FOLDER ? EDITOR_ROLE : DEFAULT_BUNDLE_ROLE;
+}
+
 function projectEntries(project: SiteProject): EntryPoint[] {
     const siteFolder = project.slug;
+    const workerRole = worldWorkerRoleOf(project);
     return [
         {source: join(project.folder, WEB_PAGE_BOOTSTRAP_FILE), output: webPageBootstrapBundle(project.slug), siteFolder},
         ...RENDER_BACKEND_KINDS.flatMap((backend): EntryPoint[] => [
             {source: join(project.folder, webPageMainFile(backend)), output: webPageBundle(project.slug, backend), siteFolder, backend},
-            {source: join(project.folder, webWorkerMainFile(backend)), output: webWorkerBundle(project.slug, backend), siteFolder, backend},
+            {source: join(project.folder, webWorkerMainFile(backend)), output: webWorkerBundle(project.slug, backend), siteFolder, backend, role: workerRole},
         ]),
     ];
 }
@@ -215,10 +225,15 @@ class WebSiteBuild {
         const folders = this.projects.map(project => project.slug + SITE_PATH_SEPARATOR).join(", ");
         console.log(`${this.options.prod ? "production" : "dev"} build of ${folders}${this.showcase ? " and the landing page" : ""} in ${repoRelative(this.out)}`);
         this.report(built);
-        const editorBundles = this.entries.filter(entry => roleOf(entry) === "editor").length;
+        for (const warning of this.audioClipWarnings(built)) console.warn(`warning: ${warning}`);
+        const editorBundles = this.entries.filter(entry => roleOf(entry) === EDITOR_ROLE).length;
         console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`
             + (this.options.withEditor ? "" : " (editor page and bundles skipped: --prod without --with-editor)"));
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
+    }
+
+    private audioClipWarnings(built: readonly BuiltProject[]): string[] {
+        return built.flatMap(({project, manifest}) => audioClipFormatWarnings(this.options.target, manifest.files.map(file => posix.join(project.slug, file.path))));
     }
 
     private siteRelative(path: string): string {
@@ -237,7 +252,7 @@ class WebSiteBuild {
         return [...textByEntry].flatMap(([entry, text]) => {
             const carriesEditor = text.includes(EDITOR_MESSAGE_TYPE);
             const bundle = this.siteRelative(this.bundlePath(entry));
-            if (roleOf(entry) === "editor") return carriesEditor ? [] : [`${bundle}: the editor bundle does not contain "${EDITOR_MESSAGE_TYPE}": the guard no longer matches the protocol`];
+            if (roleOf(entry) === EDITOR_ROLE) return carriesEditor ? [] : [`${bundle}: the editor bundle does not contain "${EDITOR_MESSAGE_TYPE}": the guard no longer matches the protocol`];
             return carriesEditor ? [`${bundle}: a game bundle contains "${EDITOR_MESSAGE_TYPE}", so it reaches the editor`] : [];
         });
     }
@@ -443,8 +458,8 @@ function regenerate(folders: readonly string[]): void {
     for (const folder of folders) reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
 }
 
-export function regenerateSampleProjects(): void {
-    regenerate(sampleProjectFolders());
+export function regenerateCheckedProjects(): void {
+    regenerate(checkedProjectFolders());
 }
 
 export async function buildWebSite(options: WebBuildOptions): Promise<TargetFeatureReport> {

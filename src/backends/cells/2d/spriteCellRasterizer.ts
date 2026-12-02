@@ -1,4 +1,5 @@
-import {ScreenBuffer} from "../cellGrid";
+import {ScreenBuffer} from "../screenBuffer";
+import {NO_COLOR} from "../cellFrame";
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 
 const HALF_ROWS_PER_CELL = 2;
@@ -17,8 +18,33 @@ export interface BlittableSpriteImage {
     readonly rgba: Uint8Array;
 }
 
+export interface SpriteCellClip {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
+export interface SpriteHalfRowClip {
+    readonly left: number;
+    readonly topHalfRow: number;
+    readonly right: number;
+    readonly bottomHalfRow: number;
+}
+
+const UNCLIPPED: SpriteHalfRowClip = {left: -Infinity, topHalfRow: -Infinity, right: Infinity, bottomHalfRow: Infinity};
+
 function clampToByte(value: number): number {
     return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
+}
+
+function averagedRgb(topCovered: boolean, topRgb: number, bottomCovered: boolean, bottomRgb: number, backgroundRgb: number, quantMask: number): number {
+    const a = topCovered ? topRgb : backgroundRgb;
+    const b = bottomCovered ? bottomRgb : backgroundRgb;
+    const r = (((a >> RED_SHIFT) & CHANNEL_MASK) + ((b >> RED_SHIFT) & CHANNEL_MASK)) >> 1;
+    const g = (((a >> GREEN_SHIFT) & CHANNEL_MASK) + ((b >> GREEN_SHIFT) & CHANNEL_MASK)) >> 1;
+    const bl = ((a & CHANNEL_MASK) + (b & CHANNEL_MASK)) >> 1;
+    return ((r << RED_SHIFT) | (g << GREEN_SHIFT) | bl) & quantMask;
 }
 
 export class SpriteCellRasterizer {
@@ -51,7 +77,7 @@ export class SpriteCellRasterizer {
         this.depthBottom.fill(Number.POSITIVE_INFINITY, 0, cellCount);
     }
 
-    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: number = WHITE_RGB, opacity: number = 1): void {
+    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpriteHalfRowClip = UNCLIPPED): void {
         const {width, height, config} = this;
         if (width === 0 || height === 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -66,10 +92,10 @@ export class SpriteCellRasterizer {
         const tintR = ((tint >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX, tintG = ((tint >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX, tintB = (tint & CHANNEL_MASK) / CHANNEL_MAX;
         const tinted = tint !== WHITE_RGB;
 
-        const colStart = dstX < 0 ? -dstX : 0;
-        const colEnd = Math.min(sizeX, width - dstX);
-        const rowStart = dstHalfRowY < 0 ? -dstHalfRowY : 0;
-        const rowEnd = Math.min(sizeY, height * HALF_ROWS_PER_CELL - dstHalfRowY);
+        const colStart = Math.max(dstX < 0 ? -dstX : 0, clip.left - dstX);
+        const colEnd = Math.min(sizeX, width - dstX, clip.right - dstX);
+        const rowStart = Math.max(dstHalfRowY < 0 ? -dstHalfRowY : 0, clip.topHalfRow - dstHalfRowY);
+        const rowEnd = Math.min(sizeY, height * HALF_ROWS_PER_CELL - dstHalfRowY, clip.bottomHalfRow - dstHalfRowY);
 
         const {depthTop, colorTop, depthBottom, colorBottom} = this;
 
@@ -134,14 +160,29 @@ export class SpriteCellRasterizer {
                 resolveDepth[i] = Number.POSITIVE_INFINITY;
                 continue;
             }
-            const a = topCovered ? colorTop[i] : bg;
-            const b = bottomCovered ? colorBottom[i] : bg;
-            const r = (((a >> RED_SHIFT) & CHANNEL_MASK) + ((b >> RED_SHIFT) & CHANNEL_MASK)) >> 1;
-            const g = (((a >> GREEN_SHIFT) & CHANNEL_MASK) + ((b >> GREEN_SHIFT) & CHANNEL_MASK)) >> 1;
-            const bl = ((a & CHANNEL_MASK) + (b & CHANNEL_MASK)) >> 1;
             resolveDepth[i] = dTop < dBottom ? dTop : dBottom;
-            resolveColor[i] = ((r << RED_SHIFT) | (g << GREEN_SHIFT) | bl) & quantMask;
+            resolveColor[i] = averagedRgb(topCovered, colorTop[i], bottomCovered, colorBottom[i], bg, quantMask);
         }
         this.screenBuffer.mergeRgbLayer(resolveDepth, resolveColor);
+    }
+
+    public paintOver(area: SpriteCellClip): void {
+        const {width, screenBuffer, config, depthTop, colorTop, depthBottom, colorBottom} = this;
+        const left = Math.max(0, area.left), right = Math.min(width, area.right);
+        const top = Math.max(0, area.top), bottom = Math.min(this.height, area.bottom);
+        for (let y = top; y < bottom; y++) {
+            for (let x = left; x < right; x++) {
+                const i = y * width + x;
+                const dTop = depthTop[i], dBottom = depthBottom[i];
+                const topCovered = dTop < Number.POSITIVE_INFINITY;
+                const bottomCovered = dBottom < Number.POSITIVE_INFINITY;
+                if (!topCovered && !bottomCovered) continue;
+                const depth = dTop < dBottom ? dTop : dBottom;
+                if (config.halfBlock) screenBuffer.setRgbSplit(x, y, depth, topCovered ? colorTop[i] : NO_COLOR, bottomCovered ? colorBottom[i] : NO_COLOR);
+                else screenBuffer.setRgb(x, y, depth, averagedRgb(topCovered, colorTop[i], bottomCovered, colorBottom[i], config.backgroundColor, config.colorQuantMask));
+                depthTop[i] = Number.POSITIVE_INFINITY;
+                depthBottom[i] = Number.POSITIVE_INFINITY;
+            }
+        }
     }
 }

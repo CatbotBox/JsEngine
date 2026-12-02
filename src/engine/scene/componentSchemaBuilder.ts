@@ -4,6 +4,7 @@ import type {Vec2, Vec3, Vec4} from "../math/types/vec";
 import type {TextColor} from "../rendering/textColor";
 import type {Mesh} from "../rendering/3d/mesh";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
+import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
 import {DEFAULT_COMPONENT_CATEGORY, MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME, STATIC_SCHEMA_KEY} from "./fieldSchema";
 import type {
     ComponentPersistence,
@@ -16,7 +17,9 @@ import type {
     NumberFieldOptions,
     NumberFieldType,
     PlainFieldKind,
+    ReplicatedFieldOptions,
     ResourceSchema,
+    StringFieldType,
     StructFieldType,
 } from "./fieldSchema";
 import type {PrefabAsset} from "./prefabAsset";
@@ -61,15 +64,25 @@ export interface IntegerFieldBuildOptions extends NumberFieldOptions {
     readonly typeName?: string;
 }
 
+export interface StringFieldBuildOptions {
+    readonly typeName?: string;
+}
+
 export interface StructFieldBuildOptions {
     readonly typeName?: string;
     readonly create?: () => object;
 }
 
+export interface AssetFieldBuildOptions<T> {
+    readonly preloadField?: FieldKey<T, AssetPreloadPolicy>;
+}
+
 const NULLABLE_ENTITY_FIELD: EntityFieldOptions = {nullable: true};
 const NO_NUMBER_OPTIONS: NumberFieldBuildOptions = {};
 const NO_INTEGER_OPTIONS: IntegerFieldBuildOptions = {};
+const NO_STRING_OPTIONS: StringFieldBuildOptions = {};
 const NO_STRUCT_OPTIONS: StructFieldBuildOptions = {};
+const NO_REPLICATION_OPTIONS: ReplicatedFieldOptions = {};
 const NULLABLE = true;
 const NOT_NULLABLE = false;
 
@@ -94,6 +107,10 @@ function integerFieldType(nullable: boolean, {typeName, ...options}: IntegerFiel
         ...(typeName === undefined ? {} : {typeName}),
         ...(hasNumberOptions(options) ? {options} : {}),
     };
+}
+
+function stringFieldType(nullable: boolean, {typeName}: StringFieldBuildOptions): StringFieldType {
+    return {kind: "string", nullable, ...(typeName === undefined ? {} : {typeName})};
 }
 
 function structFieldType(nullable: boolean, fields: readonly FieldSchema[], {typeName, create}: StructFieldBuildOptions): StructFieldType {
@@ -135,8 +152,8 @@ export abstract class FieldListBuilder<T extends object> {
         return this.plain(key, "boolean");
     }
 
-    public string(key: FieldKey<T, string>): this {
-        return this.field(key, {kind: "string", nullable: NOT_NULLABLE});
+    public string(key: FieldKey<T, string>, options: StringFieldBuildOptions = NO_STRING_OPTIONS): this {
+        return this.field(key, stringFieldType(NOT_NULLABLE, options));
     }
 
     public nullableString(key: FieldKey<T, string | undefined>): this {
@@ -188,8 +205,9 @@ export abstract class FieldListBuilder<T extends object> {
         return this.field(key, structFieldType(NULLABLE, fields, options));
     }
 
-    public asset(key: WritableKeys<T> & string, assetType: string): this {
-        return this.field(key, {kind: "asset", assetType});
+    public asset(key: WritableKeys<T> & string, assetType: string, options?: AssetFieldBuildOptions<T>): this {
+        const preloadField = options?.preloadField;
+        return this.field(key, preloadField === undefined ? {kind: "asset", assetType} : {kind: "asset", assetType, preloadField});
     }
 
     public mesh(key: FieldKey<T, Mesh | undefined>): this {
@@ -251,6 +269,13 @@ export class ComponentSchemaBuilder<T extends Component> extends FieldListBuilde
 
     public create(factory: () => T): this {
         this._create = factory;
+        return this;
+    }
+
+    public replicated(options: ReplicatedFieldOptions = NO_REPLICATION_OPTIONS): this {
+        const index = this._fields.length - 1;
+        if (index < 0) throw new Error(`${this._name}: replicated() needs a field before it`);
+        this._fields[index] = {...this._fields[index], replicated: options};
         return this;
     }
 

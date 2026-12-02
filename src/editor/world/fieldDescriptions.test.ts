@@ -17,7 +17,8 @@ import {
     structFields,
 } from "../../engine/scene";
 import type {FieldTypeDefinition, PrefabAsset} from "../../engine/scene";
-import {describeSchemas, entityDetails} from "./entityInspection";
+import {entityDetails} from "./entityInspection";
+import {describeSchemas} from "./schemaDescription";
 
 class Range {
     public min = 0;
@@ -90,6 +91,12 @@ class MaybeSpread extends Component {
     public spread: Range | undefined = undefined;
 }
 
+class Clipped extends Component {
+    public static readonly schema = componentSchema(Clipped, "Clipped").string("clip", {typeName: "AnimationClip"}).build();
+
+    public clip = "";
+}
+
 function registry(): ComponentSchemaRegistry {
     const result = new ComponentSchemaRegistry();
     result.registerFieldType(CURVE_TYPE);
@@ -151,6 +158,14 @@ describe("editor field descriptions", () => {
         }]);
         const entity = world.entityManager.createEntity("maybe", [new MaybeSpread()]);
         expect(entityDetails(world, schemas, entity).components[0].fields.spread).toBe(null);
+    });
+
+    test("a string field's typeName reaches its description", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        const schemas = registry();
+        schemas.registerComponentClass(Clipped);
+        const described = describeSchemas(world, schemas).components.find(component => component.typeName === "Clipped")!;
+        expect(described.fields).toEqual([{key: "clip", kind: "string", nullable: false, typeName: "AnimationClip"}]);
     });
 
     test("the active scene resource is described in the Scene category, like SceneInstance", () => {

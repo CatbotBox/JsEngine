@@ -1,0 +1,8 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "NetworkSettings",
+  "fields": {
+    "positionQuantizeStep": 0.03125
+  }
+}

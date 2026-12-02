@@ -5,8 +5,8 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {Children} from "../translation/children";
 import {TextSprite} from "../rendering/textSprite";
-import {ScreenAnchor} from "../rendering/screenAnchor";
 import {RenderMesh} from "../rendering/3d/renderMesh";
+import {UiText} from "../ui/node/uiText";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema} from "./componentSchemaBuilder";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -55,8 +55,8 @@ describe("ComponentSchemaRegistry", () => {
             {name: "FrontFaces", value: 1},
             {name: "None", value: 2},
         ]});
-        const anchor = registry.byType(ComponentType.of(ScreenAnchor))!.fields[0];
-        expect(anchor.kind === "enum" ? anchor.members.length : 0).toBe(9);
+        const alignX = registry.byType(ComponentType.of(UiText))!.fields.find(field => field.key === "alignX")!;
+        expect(alignX.kind === "enum" ? alignX.members.map(member => member.value) : []).toEqual(["start", "center", "end"]);
     });
 
     test("a duplicate name throws", () => {

@@ -3,22 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "swarmRenderSettings",
-      "enabled": true,
-      "components": {
-        "SpriteCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "backgroundColor": "#000000",
-          "halfBlockCells": true
-        },
-        "SpritePixelPassSettings": {
-          "maxDepthFade": "Infinity"
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "camera",
       "enabled": true,
@@ -39,14 +23,20 @@
     },
     {
       "id": 3,
+      "name": "hud",
+      "enabled": true,
+      "components": {}
+    },
+    {
+      "id": 4,
       "name": "swarmStatus",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 10
           },
@@ -54,23 +44,24 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "name": "swarmStats",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 2
           },
@@ -78,48 +69,112 @@
             "palette": 0
           }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
-      }
-    },
-    {
-      "id": 5,
-      "name": "swarmBanner",
-      "enabled": true,
-      "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          }
-        },
-        "ScreenAnchor": {
-          "anchorPosition": "middle-center"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        }
       }
     },
     {
       "id": 6,
+      "name": "swarmBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 7,
       "name": "swarmHud",
       "enabled": true,
       "components": {
         "SwarmHud": {
-          "status": 3,
-          "stats": 4,
-          "banner": 5
+          "hud": 3,
+          "status": 4,
+          "stats": 5,
+          "banner": 6
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "settingsButtonRoot",
+      "enabled": true,
+      "components": {
+        "UiLayout": {}
+      }
+    },
+    {
+      "id": 9,
+      "name": "settingsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiButton": {
+          "border": "single",
+          "borderColor": {
+            "palette": 14
+          },
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "SETTINGS"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmSettingButton": {
+          "action": "Open"
         }
       }
     }
-  ]
-}
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

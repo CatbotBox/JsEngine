@@ -1,5 +1,5 @@
-import type {RegisteredCommand} from "./commandRegistry";
-import {shortcutText} from "./commandRegistry";
+import type {RegisteredCommand} from "../model/commandRegistry";
+import {shortcutText} from "../model/commandRegistry";
 import {modalActionButton, openModal} from "./dialogs";
 import {createButton, createElement} from "./dom";
 

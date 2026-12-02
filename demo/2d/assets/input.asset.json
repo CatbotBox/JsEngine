@@ -10,7 +10,17 @@
           "Up"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "movePlayerDown",
@@ -18,7 +28,17 @@
           "Down"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "movePlayerLeft",
@@ -26,7 +46,17 @@
           "Left"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "movePlayerRight",
@@ -34,7 +64,17 @@
           "Right"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "panCameraUp",
@@ -42,7 +82,15 @@
           "W"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "panCameraDown",
@@ -50,7 +98,15 @@
           "S"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "panCameraLeft",
@@ -58,7 +114,15 @@
           "A"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "panCameraRight",
@@ -66,7 +130,15 @@
           "D"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "RightX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       },
       {
         "name": "spawnPixels",
@@ -74,7 +146,11 @@
           "Space"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "toggleRendering",
@@ -82,7 +158,9 @@
           "Enter"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "toggleSpritePass",
@@ -90,7 +168,9 @@
           "Backspace"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "toggleHalfBlockCells",
@@ -98,7 +178,9 @@
           "H"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "logSystemOrder",
@@ -106,7 +188,9 @@
           "G"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "toggleHud",
@@ -114,11 +198,15 @@
           "Tab"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "quit",
-        "keys": [],
+        "keys": [
+          "Escape"
+        ],
         "chords": [
           {
             "key": "C",
@@ -128,7 +216,9 @@
             "meta": false
           }
         ],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       }
     ]
   }

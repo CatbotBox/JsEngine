@@ -1,0 +1,29 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "       OYO   DOD   D  D",
+    "  Y   OYWYO D   D D    ",
+    " YWY  YWWWY O   O     D",
+    "  Y   OYWYO D   D D    ",
+    "       OYO   DOD   D D "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#fff4c0"
+    },
+    {
+      "char": "Y",
+      "rgb": "#ffd040"
+    },
+    {
+      "char": "O",
+      "rgb": "#ff8020"
+    },
+    {
+      "char": "D",
+      "rgb": "#a02020"
+    }
+  ]
+}

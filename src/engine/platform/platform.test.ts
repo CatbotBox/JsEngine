@@ -177,7 +177,7 @@ function triangleFiles(texture: "ppm" | "png"): Record<string, string | Uint8Arr
 }
 
 describe("loaders on a memory file source", () => {
-    test("an obj loads with its mtl and texture, and caches beside itself", () => {
+    test("an obj loads with its mtl and texture, and caches into the project's cache folder", () => {
         const files = new MemoryFileSource(triangleFiles("ppm"));
         const mesh = Mesh.fromFile("./models/tri.obj", {files, inflate});
         expect(mesh.triangleCount).toBe(1);

@@ -3,7 +3,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {CellCameraSizingSystem} from "./cellCameraSizingSystem";
 import {CellGrid} from "./cellGrid";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 import {CellRenderSettings} from "./cellRenderSettings";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
@@ -11,9 +11,12 @@ import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, 
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
+import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {System, SystemCtor} from "../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize};
-const PRIORITY_AFTER_CAMERA_SIZING = 100;
 const ERROR_TEXT_COLUMN = 0;
 const ERROR_TEXT_DEPTH = Number.NEGATIVE_INFINITY;
 const NO_WALKS = 0;
@@ -37,7 +40,6 @@ function multipleCamerasError(cameraCount: number): string {
 export class CellRenderSystemGroup extends SystemGroup {
 
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize]);
-    private _settingsQuery = this.createEntityQuery([CellRenderSettings]);
 
     private _repaint: CellRepaint = "full";
     private _backgroundStyle: MutableBackgroundStyle = {...CellRenderSettings.DEFAULT_BACKGROUND_STYLE};
@@ -53,8 +55,12 @@ export class CellRenderSystemGroup extends SystemGroup {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_AFTER_CAMERA_SIZING;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [CellCameraSizingSystem, WorldSpaceRenderBoundsComputeSystem, UiDrawListSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     protected onCreate() {
@@ -98,7 +104,7 @@ export class CellRenderSystemGroup extends SystemGroup {
 
     private refreshBackgroundStyle(): MutableBackgroundStyle {
         const style = this._backgroundStyle;
-        const settings = this._settingsQuery.tryGetSingleton({settings: CellRenderSettings})?.settings;
+        const settings = this.world.resources.tryGet(CellRenderSettings);
         if (settings === undefined) {
             const fallback = CellRenderSettings.DEFAULT_BACKGROUND_STYLE;
             style.glyph = fallback.glyph;
@@ -155,7 +161,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         const screenBuffer = grid.screenBuffer;
         if (components !== undefined) {
             screenBuffer.beginFrame(components, backgroundStyle);
-            this._targetCameras.lend(this.world, camera!);
+            this._targetCameras.lend(this.world, camera!, target.uiEnabled);
             this._walkCount++;
             super.onUpdate();
             presenter.present(screenBuffer.toCellFrame(), state.repaint);

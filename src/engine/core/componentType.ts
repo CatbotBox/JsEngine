@@ -1,8 +1,18 @@
 ﻿import type {Component} from "./component";
+import type {Entity} from "./entity";
+import type {EntityWriteOptions} from "./entityWriteOptions";
 
 export type ComponentCtor<T extends Component> = new (...args: any[]) => T;
 
+type ComponentStatics = typeof Component;
+type OnAttached = NonNullable<ComponentStatics["onAttached"]>;
+
 const OBJECT_BACKED_F32_WIDTH = 0;
+const NO_REQUIREMENTS: readonly ComponentCtor<Component>[] = [];
+
+function construct(ctor: ComponentCtor<Component>): Component {
+    return new ctor();
+}
 
 export class ComponentType<C extends Component = Component> {
     private static _registry = new WeakMap<Function, ComponentType<any>>();
@@ -13,6 +23,10 @@ export class ComponentType<C extends Component = Component> {
     public readonly id: number;
 
     public readonly f32Width: number;
+
+    private _hasCompanions: boolean | undefined;
+    private _requires: readonly ComponentCtor<Component>[] = NO_REQUIREMENTS;
+    private _onAttached: OnAttached | undefined;
 
     private constructor(public readonly ctor: ComponentCtor<C>) {
         this.f32Width = (ctor as unknown as { f32Width?: number }).f32Width ?? OBJECT_BACKED_F32_WIDTH;
@@ -26,6 +40,33 @@ export class ComponentType<C extends Component = Component> {
             this._registry.set(ctor, t);
         }
         return t;
+    }
+
+    public get hasCompanions(): boolean {
+        return this._hasCompanions ?? this.readCompanions();
+    }
+
+    public get requires(): readonly ComponentCtor<Component>[] {
+        return this.hasCompanions ? this._requires : NO_REQUIREMENTS;
+    }
+
+    public get onAttached(): OnAttached | undefined {
+        return this.hasCompanions ? this._onAttached : undefined;
+    }
+
+    public attachCompanions(entity: Entity, component: C, entityManager: EntityWriteOptions): void {
+        if (!this.hasCompanions) return;
+        const requires = this._requires;
+        if (requires.length === 1) entityManager.addComponent(entity, construct(requires[0]));
+        else if (requires.length > 1) entityManager.addComponents(entity, requires.map(construct));
+        this._onAttached?.call(this.ctor, entity, component, entityManager);
+    }
+
+    private readCompanions(): boolean {
+        const statics = this.ctor as unknown as ComponentStatics;
+        this._requires = statics.requires ?? NO_REQUIREMENTS;
+        this._onAttached = statics.onAttached;
+        return this._hasCompanions = this._requires.length > 0 || this._onAttached !== undefined;
     }
 }
 

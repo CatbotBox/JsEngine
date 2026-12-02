@@ -63,6 +63,86 @@ const NUMBER_SIGN_ROWS = [
     "........",
 ];
 
+const HORIZONTAL_ELLIPSIS_ROWS = [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "##.##.##",
+    "##.##.##",
+    "........",
+];
+
+const RIGHT_POINTING_SMALL_TRIANGLE_ROWS = [
+    "........",
+    "........",
+    "........",
+    "........",
+    "..#.....",
+    "..##....",
+    "..###...",
+    "..####..",
+    "..####..",
+    "..###...",
+    "..##....",
+    "..#.....",
+    "........",
+    "........",
+    "........",
+    "........",
+];
+
+const DOWN_POINTING_SMALL_TRIANGLE_ROWS = [
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    ".######.",
+    ".######.",
+    "..####..",
+    "..####..",
+    "...##...",
+    "...##...",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+];
+
+const CHECK_MARK_ROWS = [
+    "........",
+    "........",
+    "......##",
+    ".....##.",
+    "##..##..",
+    ".####...",
+    "..##....",
+    "........",
+];
+
+const DEGREE_SIGN_ROWS = [
+    "..###...",
+    ".##.##..",
+    ".##.##..",
+    "..###...",
+    "........",
+    "........",
+    "........",
+    "........",
+];
+
+const LIGHT_VERTICAL_ROWS = new Array<string>(ASCII_PIXEL_FONT_HEIGHT_PX).fill("...##...");
+
+const LIGHT_HORIZONTAL_ROWS = [
+    ...new Array<string>(7).fill("........"),
+    "########",
+    "########",
+    ...new Array<string>(7).fill("........"),
+];
+
 const HOLLOW_BOX_ROWS = [
     "........",
     ".######.",
@@ -122,6 +202,34 @@ describe("ASCII_PIXEL_FONT", () => {
         expect(litShare(ASCII_PIXEL_FONT, "░".codePointAt(0)!)).toBe(QUARTER);
         expect(litShare(ASCII_PIXEL_FONT, "▒".codePointAt(0)!)).toBe(HALF);
         expect(litShare(ASCII_PIXEL_FONT, "▓".codePointAt(0)!)).toBe(THREE_QUARTERS);
+    });
+
+    test("the horizontal ellipsis is three dots on the baseline with every row doubled", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "…".codePointAt(0)!)).toEqual(doubledRows(HORIZONTAL_ELLIPSIS_ROWS));
+    });
+
+    test("the small disclosure triangles are filled, centred in the cell and mirror-symmetric across their axis", () => {
+        const right = "▸".codePointAt(0)!, down = "▾".codePointAt(0)!;
+        expect([ASCII_PIXEL_FONT.hasGlyph(right), ASCII_PIXEL_FONT.hasGlyph(down)]).toEqual([true, true]);
+        const rightRows = renderedRows(ASCII_PIXEL_FONT, right), downRows = renderedRows(ASCII_PIXEL_FONT, down);
+        expect(rightRows).toEqual(RIGHT_POINTING_SMALL_TRIANGLE_ROWS);
+        expect(downRows).toEqual(DOWN_POINTING_SMALL_TRIANGLE_ROWS);
+        expect(rightRows).toEqual([...rightRows].reverse());
+        expect(downRows.map(row => row.split("").reverse().join(""))).toEqual(downRows);
+    });
+
+    test("the menu check mark has every row doubled and the light horizontal line crosses the middle of the cell", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "✓".codePointAt(0)!)).toEqual(doubledRows(CHECK_MARK_ROWS));
+        expect(renderedRows(ASCII_PIXEL_FONT, "─".codePointAt(0)!)).toEqual(LIGHT_HORIZONTAL_ROWS);
+    });
+
+    test("the light vertical line runs down the middle of the cell and the multiplication sign is the small x", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "│".codePointAt(0)!)).toEqual(LIGHT_VERTICAL_ROWS);
+        expect(renderedRows(ASCII_PIXEL_FONT, "×".codePointAt(0)!)).toEqual(renderedRows(ASCII_PIXEL_FONT, "x".codePointAt(0)!));
+    });
+
+    test("the degree sign is a small ring at the top of the cell with every row doubled", () => {
+        expect(renderedRows(ASCII_PIXEL_FONT, "°".codePointAt(0)!)).toEqual(doubledRows(DEGREE_SIGN_ROWS));
     });
 
     test("rows outside the glyph are blank", () => {

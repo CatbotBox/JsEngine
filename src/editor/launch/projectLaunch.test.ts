@@ -1,12 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {Entity} from "../../engine/core";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
-import {entityRemapOf, reloadNotices} from "./projectRunner";
 import {forgetRecentProject, MAX_RECENT_PROJECTS, readRecentProjects, RECENT_PROJECTS_KEY, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage} from "./recentProjects";
-import {WorkerEditorEvents} from "./projectWorkerSession";
-import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
-import type {EditorEvent} from "../editorProtocol";
 
 class MemoryStorage implements KeyValueStorage {
     public readonly values = new Map<string, string>();
@@ -18,18 +12,6 @@ class MemoryStorage implements KeyValueStorage {
     public setItem(key: string, value: string): void {
         this.values.set(key, value);
     }
-}
-
-const EMPTY_REPORT: SceneLoadReport = {
-    skippedComponentTypes: [],
-    skippedResourceTypes: [],
-    danglingEntityRefs: [],
-    droppedComponents: [],
-    changedSchemas: [],
-};
-
-function entities(...handles: number[]): Entity[] {
-    return handles as unknown as Entity[];
 }
 
 describe("recent projects", () => {
@@ -60,41 +42,5 @@ describe("recent projects", () => {
             },
         };
         expect(rememberRecentProject(throwing, "/a", "A", 1)).toEqual([{path: "/a", name: "A", openedAtMs: 1}]);
-    });
-});
-
-describe("hot reload helpers", () => {
-    test("the entity remap pairs exported and imported entities by position", () => {
-        const remap = entityRemapOf(entities(10, 11, 12), entities(20, 21));
-        expect([...remap]).toEqual([[10, 20], [11, 21]]);
-    });
-
-    test("report notices name changed schemas and everything that was dropped", () => {
-        const notices = reloadNotices({
-            ...EMPTY_REPORT,
-            changedSchemas: [{typeName: "Enemy", addedKeys: ["armor"], removedKeys: ["speed"]}],
-            skippedComponentTypes: [{typeName: "Loose", entityCount: 3}],
-            skippedResourceTypes: ["Score"],
-        }, 7);
-        expect(notices).toEqual([
-            {level: "info", text: "Reloaded the game code (7 entities carried over)"},
-            {level: "warn", text: "Enemy changed: new fields armor start at their defaults; removed fields speed were dropped"},
-            {level: "warn", text: "Loose was dropped from 3 entities: it has no registered schema in the new code"},
-            {level: "warn", text: "Resource Score was reset: it has no registered schema in the new code"},
-        ]);
-        expect(reloadNotices(EMPTY_REPORT, 0).length).toBe(1);
-    });
-
-    test("editor events are buffered until the first listener subscribes", () => {
-        let deliver: (event: {readonly data: unknown}) => void = () => undefined;
-        const events = new WorkerEditorEvents({addEventListener: (_type, listener) => deliver = listener});
-        const first: EditorEvent = {kind: "worldStopped", error: "boom"};
-        deliver({data: {type: EDITOR_MESSAGE_TYPE, event: first}});
-        deliver({data: {type: "status", text: "not an editor event"}});
-        const received: EditorEvent[] = [];
-        events.onEvent(event => received.push(event));
-        const second: EditorEvent = {kind: "modeChanged", mode: "play", gameplayTicks: 1};
-        deliver({data: {type: EDITOR_MESSAGE_TYPE, event: second}});
-        expect(received).toEqual([first, second]);
     });
 });

@@ -1,5 +1,5 @@
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {EntityCommandBufferSystem, World} from "@jsengine/engine/core";
+import {commandBufferOf, World} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
 import {Camera, GpuRenderBackend, ShaderSource} from "@jsengine/engine/rendering";
 import {FieldOfView, Material, Mesh, MeshBuilder, RenderMesh} from "@jsengine/engine/rendering/3d";
@@ -8,7 +8,7 @@ import {MemoryPixelPresenter, PixelPresenterResource} from "@jsengine/backends/p
 import {GpuCanvasPixelPresenter, GpuDeviceResource, GpuFrame, GpuMeshPassSystem, SURFACE_FUNCTION_SIGNATURE} from "@jsengine/backends/gpu";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "@jsengine/backends/gpu/testing";
 import type {FakeRenderPass} from "@jsengine/backends/gpu/testing";
-import {Demo3dConfig, SurfaceShaderChoice} from "../../config";
+import {Demo3dConfig, SurfaceShaderChoice} from "../../generated/config";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
@@ -84,7 +84,7 @@ describe("DemoSurfaceShaderSystem", () => {
         await step(world, device, SETTLE_STEPS);
         expect(shaderNamesDrawn(scenePasses(device).at(-1)!)).toEqual([TOON]);
 
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer()
+        commandBufferOf(world)
             .createEntity("spawned", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(1, 0, QUAD_DISTANCE)]);
         const drawnBefore = scenePasses(device).length;
         await step(world, device, SETTLE_STEPS);

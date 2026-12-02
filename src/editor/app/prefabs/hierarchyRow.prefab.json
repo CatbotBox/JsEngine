@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "hierarchyRow",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    }
+  ]
+}

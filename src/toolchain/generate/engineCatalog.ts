@@ -4,6 +4,7 @@ import * as cells3d from "../../backends/cells/3d";
 import {CELLS_SCHEMAS} from "../../backends/cells/cellsComponentSchemas";
 import {CELLS_PASS_LISTS} from "../../backends/cells/cellsStandardPasses";
 import * as gpu from "../../backends/gpu";
+import * as gpu2d from "../../backends/gpu/2d";
 import {GPU_HOST_SCHEMAS, GPU_SCHEMAS} from "../../backends/gpu/gpuComponentSchemas";
 import {GPU_PASS_LISTS} from "../../backends/gpu/gpuStandardPasses";
 import * as pixels from "../../backends/pixels";
@@ -11,27 +12,35 @@ import * as pixels2d from "../../backends/pixels/2d";
 import * as pixels3d from "../../backends/pixels/3d";
 import {PIXELS_SCHEMAS} from "../../backends/pixels/pixelsComponentSchemas";
 import {PIXELS_PASS_LISTS} from "../../backends/pixels/pixelsStandardPasses";
+import * as animation from "../../engine/animation";
 import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
+import * as audio from "../../engine/audio";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
+import type {System, SystemCtor} from "../../engine/core/system";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
+import * as network from "../../engine/network";
+import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
 import * as rendering3d from "../../engine/rendering/3d";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {RENDER_PASS_REQUIRED_TYPES} from "../../engine/rendering/renderPassTypes";
+import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import * as scene from "../../engine/scene";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
+import * as ui from "../../engine/ui";
+import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
     readonly entryPoint: string;
@@ -51,7 +60,7 @@ export interface CatalogSchema {
 
 export interface CatalogPassList {
     readonly source: SourceExport;
-    readonly requiredTypes: readonly string[];
+    readonly requiredTypes: readonly RequiredTypeAlternatives[];
 }
 
 export interface CatalogBackend {
@@ -65,23 +74,57 @@ export interface CatalogImageDecoder {
     readonly extensions: readonly string[];
 }
 
+export interface DataTypeRule {
+    readonly typeName: string;
+    readonly matches: (fields: unknown) => boolean;
+}
+
+export interface CatalogSystemList {
+    readonly source: SourceExport;
+    readonly broughtBy: readonly string[];
+    readonly broughtByClasses?: readonly string[];
+    readonly broughtByData?: readonly DataTypeRule[];
+}
+
+export interface CatalogCodeExport {
+    readonly source: SourceExport;
+    readonly brings: string;
+}
+
 interface SourceModule {
     readonly entryPoint: string;
     readonly exports: object;
 }
 
+interface SystemListRule {
+    readonly systems: readonly SystemCtor<System>[];
+    readonly broughtBy: readonly SchemaEntry[];
+    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByData?: readonly DataTypeRule[];
+}
+
+interface CodeExportRule {
+    readonly exports: readonly unknown[];
+    readonly brings: SchemaEntry;
+}
+
 const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
+    {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
     {entryPoint: "engine/rendering", exports: rendering},
     {entryPoint: "engine/scene", exports: scene},
     {entryPoint: "engine/translation", exports: translation},
+    {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/network", exports: network},
 ];
 
 const BACKEND_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -101,11 +144,223 @@ const PASS_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "backends/pixels/2d", exports: pixels2d},
     {entryPoint: "backends/pixels/3d", exports: pixels3d},
     {entryPoint: "backends/pixels", exports: pixels},
+    {entryPoint: "backends/gpu/2d", exports: gpu2d},
     {entryPoint: "backends/gpu", exports: gpu},
 ];
 
 const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/assets", exports: assets},
+];
+
+const ENGINE_SYSTEM_CLASS_MODULES: readonly SourceModule[] = [...ENGINE_SCHEMA_MODULES, ...IMAGE_DECODER_MODULES];
+
+const ABSTRACT_ENGINE_SYSTEMS: ReadonlySet<unknown> = new Set([core.System, core.SystemGroup, core.RerunSystem, core.PresentationSystemGroup]);
+
+const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
+    {entryPoint: "engine/animation", exports: animation},
+    {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
+    {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
+    {entryPoint: "engine/physics", exports: physics},
+    {entryPoint: "engine/audio", exports: audio},
+    {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/network", exports: network},
+];
+
+const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
+    {
+        systems: physics.PHYSICS_SYSTEMS,
+        broughtBy: [
+            physics.SPHERE_COLLIDER_SCHEMA_ENTRY,
+            physics.AABB_COLLIDER_SCHEMA_ENTRY,
+            physics.BOX_COLLIDER_SCHEMA_ENTRY,
+            physics.CAPSULE_COLLIDER_SCHEMA_ENTRY,
+            physics.PHYSICS_BODY_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: physics.CAPSULE_COLLIDER_SYSTEMS,
+        broughtBy: [physics.CAPSULE_COLLIDER_SCHEMA_ENTRY],
+    },
+    {
+        systems: physics.RIGID_BODY_SYSTEMS,
+        broughtBy: [physics.PHYSICS_BODY_SCHEMA_ENTRY],
+    },
+    {
+        systems: motion.ANGULAR_MOTION_SYSTEMS,
+        broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
+    },
+    {systems: cameraControllers2d.PAN_CAMERA_SYSTEMS, broughtBy: [cameraControllers2d.PAN_CAMERA_SCHEMA_ENTRY]},
+    {systems: cameraControllers3d.FLY_CAMERA_SYSTEMS, broughtBy: [cameraControllers3d.FLY_CAMERA_SCHEMA_ENTRY]},
+    {
+        systems: ui.UI_INPUT_SYSTEMS,
+        broughtBy: [
+            ui.UI_INTERACTABLE_SCHEMA_ENTRY,
+            ui.UI_BUTTON_SCHEMA_ENTRY,
+            ui.UI_TOGGLE_SCHEMA_ENTRY,
+            ui.UI_SLIDER_SCHEMA_ENTRY,
+            ui.UI_SCROLL_SCHEMA_ENTRY,
+            ui.UI_FOCUSABLE_SCHEMA_ENTRY,
+            ui.UI_FOCUS_SCOPE_SCHEMA_ENTRY,
+            ui.UI_SHORTCUT_SCHEMA_ENTRY,
+            ui.UI_TEXT_FIELD_SCHEMA_ENTRY,
+            ui.UI_NUMBER_FIELD_SCHEMA_ENTRY,
+            ui.UI_VECTOR_FIELD_SCHEMA_ENTRY,
+            ui.UI_COLOR_FIELD_SCHEMA_ENTRY,
+            ui.UI_DROPDOWN_SCHEMA_ENTRY,
+            ui.UI_POPUP_SCHEMA_ENTRY,
+            ui.UI_MODAL_SCHEMA_ENTRY,
+            ui.UI_TOOLTIP_SCHEMA_ENTRY,
+            ui.UI_HIT_TEST_SCHEMA_ENTRY,
+            ui.UI_LIST_SCHEMA_ENTRY,
+            ui.UI_TREE_VIEW_SCHEMA_ENTRY,
+            ui.UI_DRAGGABLE_SCHEMA_ENTRY,
+            ui.UI_DROP_TARGET_SCHEMA_ENTRY,
+            ui.UI_MENU_SCHEMA_ENTRY,
+            ui.UI_MENU_BAR_SCHEMA_ENTRY,
+            ui.UI_SPLIT_SCHEMA_ENTRY,
+            ui.UI_TABS_SCHEMA_ENTRY,
+            ui.UI_DOCK_SCHEMA_ENTRY,
+            ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
+        broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_BUTTON_SYSTEMS,
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOGGLE_SYSTEMS,
+        broughtBy: [ui.UI_TOGGLE_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_SLIDER_SYSTEMS,
+        broughtBy: [ui.UI_SLIDER_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_NUMBER_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_NUMBER_FIELD_SCHEMA_ENTRY, ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_VECTOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_VECTOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_POPUP_SYSTEMS,
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_COLOR_FIELD_SYSTEMS,
+        broughtBy: [ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DROPDOWN_SYSTEMS,
+        broughtBy: [ui.UI_DROPDOWN_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_MODAL_SYSTEMS,
+        broughtBy: [ui.UI_MODAL_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TOOLTIP_SYSTEMS,
+        broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_LIST_SYSTEMS,
+        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TREE_VIEW_SYSTEMS,
+        broughtBy: [ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DRAG_DROP_SYSTEMS,
+        broughtBy: [ui.UI_DRAGGABLE_SCHEMA_ENTRY, ui.UI_DROP_TARGET_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_MENU_SYSTEMS,
+        broughtBy: [ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_SPLIT_SYSTEMS,
+        broughtBy: [ui.UI_SPLIT_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_TABS_SYSTEMS,
+        broughtBy: [ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_DOCK_SYSTEMS,
+        broughtBy: [ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
+    {
+        systems: audio.AUDIO_SYSTEMS,
+        broughtBy: [
+            audio.AUDIO_SOURCE_SCHEMA_ENTRY,
+            audio.AUDIO_ONE_SHOT_SCHEMA_ENTRY,
+            audio.AUDIO_LISTENER_SCHEMA_ENTRY,
+            audio.AUDIO_MIXER_SCHEMA_ENTRY,
+        ],
+    },
+    {
+        systems: animation.TWEEN_POSITION_SYSTEMS,
+        broughtBy: [animation.TWEEN_POSITION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SCALE_SYSTEMS,
+        broughtBy: [animation.TWEEN_SCALE_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_ROTATION_SYSTEMS,
+        broughtBy: [animation.TWEEN_ROTATION_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_SPRITE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_OFFSET_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_OFFSET_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_OPACITY_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_OPACITY_SCHEMA_ENTRY],
+    },
+    {
+        systems: animation.TWEEN_UI_IMAGE_TINT_SYSTEMS,
+        broughtBy: [animation.TWEEN_UI_IMAGE_TINT_SCHEMA_ENTRY],
+    },
+    {
+        systems: input.GAMEPAD_SYSTEMS,
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
+        broughtByClasses: [input.Gamepads],
+        broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
+    {
+        systems: network.NETWORK_SYSTEMS,
+        broughtBy: [
+            network.NETWORK_CONNECTION_SCHEMA_ENTRY,
+            network.NETWORK_SETTINGS_SCHEMA_ENTRY,
+            network.GHOST_SCHEMA_ENTRY,
+            network.GHOST_OWNER_SCHEMA_ENTRY,
+            network.ACTION_INPUT_SCHEMA_ENTRY,
+        ],
+        broughtByClasses: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
+    },
+];
+
+const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
+    {exports: [ui.openUiContextMenu], brings: ui.UI_MENU_SCHEMA_ENTRY},
 ];
 
 const NAMED_BY_CODE = true;
@@ -131,6 +386,12 @@ function sourceExportOf(modules: readonly SourceModule[], value: unknown, label:
         if (name !== undefined) return {entryPoint: module.entryPoint, name};
     }
     throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+}
+
+function namedSourceExport(modules: readonly SourceModule[], name: string): SourceExport {
+    const module = modules.find(candidate => Object.keys(candidate.exports).includes(name));
+    if (module === undefined) throw new Error(`no engine entry point exports ${name}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return {entryPoint: module.entryPoint, name};
 }
 
 function collectAssetKinds(type: FieldType, kinds: Set<string>): void {
@@ -201,7 +462,99 @@ function catalogImageDecoder(decoder: ImageDecoderEntry): CatalogImageDecoder {
 export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     ...ENGINE_SCHEMAS.map(entry => catalogSchemaOnce(ENGINE_SCHEMA_MODULES, entry, NAMED_BY_CODE)),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, RANDOM_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_BUTTON_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TOGGLE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_SLIDER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DROPDOWN_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MODAL_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TOOLTIP_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_LIST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TREE_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_MENU_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_COLOR_FIELD_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_SPLIT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TABS_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DOCK_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
+
+function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
+    const schema = catalogSchemas.get(entry);
+    if (schema === undefined || !ENGINE_CATALOG.includes(schema)) throw new Error(`${listLabel} is brought by a schema entry that ENGINE_SCHEMAS does not list`);
+    return schema.name;
+}
+
+function engineClassNameOf(ctor: AnyCtor, listLabel: string): string {
+    sourceExportOf(ENGINE_SCHEMA_MODULES, ctor, `the class ${ctor.name}, which brings ${listLabel}`);
+    return ctor.name;
+}
+
+function catalogSystemList(rule: SystemListRule): CatalogSystemList {
+    const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
+    const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
+    const classes = rule.broughtByClasses ?? [];
+    const dataRules = rule.broughtByData ?? [];
+    const withClasses = classes.length === 0 ? list : {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
+    return dataRules.length === 0 ? withClasses : {...withClasses, broughtByData: dataRules};
+}
+
+const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();
+const engineSystemListsByClassName = new Map<string, CatalogSystemList[]>();
+const NO_SYSTEM_LISTS: readonly CatalogSystemList[] = [];
+
+function indexSystemList(rule: SystemListRule, list: CatalogSystemList): void {
+    catalogSystemListsBySystems.set(rule.systems, list);
+    for (const system of rule.systems) {
+        const lists = engineSystemListsByClassName.get(system.name);
+        if (lists === undefined) engineSystemListsByClassName.set(system.name, [list]);
+        else if (!lists.includes(list)) lists.push(list);
+    }
+}
+
+export const ENGINE_ASSET_VALUE_SOURCES: ReadonlyMap<string, SourceExport> = new Map(ENGINE_SCHEMAS.flatMap(entry =>
+    entry.kind === "assetType" ? [[entry.type.name, namedSourceExport(ENGINE_SCHEMA_MODULES, entry.type.valueName)] as const] : []));
+
+export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
+    const list = catalogSystemList(rule);
+    indexSystemList(rule, list);
+    return list;
+});
+
+export function engineSystemListOf(systems: readonly SystemCtor<System>[]): CatalogSystemList | undefined {
+    return catalogSystemListsBySystems.get(systems);
+}
+
+export function engineSystemListsContaining(className: string): readonly CatalogSystemList[] {
+    return engineSystemListsByClassName.get(className) ?? NO_SYSTEM_LISTS;
+}
+
+function isConcreteSystemClass(value: unknown): boolean {
+    return typeof value === "function" && value.prototype instanceof core.System && !ABSTRACT_ENGINE_SYSTEMS.has(value);
+}
+
+function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
+    const classes = new Map<string, {readonly source: SourceExport, readonly value: unknown}>();
+    for (const module of ENGINE_SYSTEM_CLASS_MODULES) {
+        for (const [name, value] of Object.entries(module.exports)) {
+            if (!isConcreteSystemClass(value)) continue;
+            const known = classes.get(name);
+            if (known === undefined) classes.set(name, {source: {entryPoint: module.entryPoint, name}, value});
+            else if (known.value !== value) throw new Error(`engine entry points ${known.source.entryPoint} and ${module.entryPoint} export different system classes named ${name}; rename one so a project can name it in systems.include`);
+        }
+    }
+    return new Map([...classes].map(([name, known]) => [name, known.source]));
+}
+
+export const ENGINE_SYSTEM_CLASSES: ReadonlyMap<string, SourceExport> = engineSystemClasses();
+
+const CODE_EXPORT_LABEL = "a code export that brings a schema";
+
+function catalogCodeExports(rule: CodeExportRule): CatalogCodeExport[] {
+    const brings = engineSchemaNameOf(rule.brings, CODE_EXPORT_LABEL);
+    return rule.exports.map(value => ({source: sourceExportOf(ENGINE_SCHEMA_MODULES, value, CODE_EXPORT_LABEL), brings}));
+}
+
+export const ENGINE_CODE_EXPORTS: readonly CatalogCodeExport[] = CODE_EXPORT_RULES.flatMap(catalogCodeExports);
 
 export const BACKEND_SCHEMA_CATALOG: readonly CatalogSchema[] = EVERY_BACKEND_SCHEMA.map(entry => catalogSchemaOnce(BACKEND_SCHEMA_MODULES, entry, NAMED_BY_CODE));
 

@@ -1,0 +1,28 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "scoreboard",
+      "enabled": true,
+      "components": {
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "SwarmScoreboard": {
+          "phase": "Title",
+          "score": 0,
+          "kills": 0,
+          "wave": 0,
+          "lives": 0,
+          "bombs": 0,
+          "intermissionRemainingMs": 0,
+          "lastClearEarnedBomb": false
+        }
+      }
+    }
+  ]
+}

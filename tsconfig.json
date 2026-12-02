@@ -1,19 +1,17 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
-    "outDir": "dist",
-    "rootDir": "src",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
     "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "declaration": true,
     "resolveJsonModule": true,
-    "sourceMap": true
+    "paths": {"@electron/fuses": ["./node_modules/@electron/fuses/dist/index.d.ts"]}
   },
-  "include": ["src/engine/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts", "src/engine/testing"]
+  "ts-node": {"compilerOptions": {"module": "CommonJS", "moduleResolution": "Node"}},
+  "include": ["src/**/*", "demo/**/*", "bench/**/*", "scripts/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }
-

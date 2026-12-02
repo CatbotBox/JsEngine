@@ -3,64 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "settings",
-      "enabled": true,
-      "components": {
-        "FrameLoopSettings": {
-          "simulationTickRate": 60,
-          "renderRate": 60,
-          "matchDisplay": false,
-          "cpuRenderRateLimit": 60,
-          "maxCatchUpTicks": 5
-        },
-        "MeshRenderSettings": {
-          "textures": true,
-          "lod": true,
-          "lodBias": 0
-        },
-        "CellRenderSettings": {
-          "backgroundGlyph": " ",
-          "backgroundGlyphColor": {
-            "palette": 0
-          },
-          "backgroundColor": {
-            "palette": 0
-          }
-        },
-        "MeshCellPassSettings": {
-          "maxDepthFade": "Infinity",
-          "colorQuantMask": 16579836,
-          "supersampleX": 2,
-          "supersampleY": 4,
-          "backgroundColor": "#000000",
-          "threadTriangleThreshold": 2048,
-          "threadAreaThreshold": 50000,
-          "halfBlockCells": true,
-          "lodTrianglesPerCell": 32
-        },
-        "PixelRenderSettings": {
-          "backgroundColor": "#000000",
-          "pixelsPerScreenUnitX": 8
-        },
-        "MeshPixelPassSettings": {
-          "maxDepthFade": "Infinity",
-          "supersampleX": 2,
-          "supersampleY": 2,
-          "threadTriangleThreshold": 2048,
-          "threadAreaThreshold": 50000,
-          "lodTrianglesPerPixel": 0.25
-        },
-        "GpuMeshPassSettings": {
-          "textureFiltering": "nearest",
-          "sampleCount": "multisample4",
-          "orthographicDepthRange": 1000,
-          "evictUnusedAfterFrames": 600,
-          "lodTrianglesPerPixel": 0.25
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "cameraEntity",
       "enabled": true,
@@ -151,7 +93,8 @@
         "PointLight": {
           "range": 14,
           "color": "#4fa3f7",
-          "intensity": 1.2
+          "intensity": 1.2,
+          "castsShadows": true
         },
         "LocalToWorld": {}
       }
@@ -173,9 +116,10 @@
       "enabled": true,
       "components": {
         "Demo3dHud": {
-          "preview": 7,
-          "entityCounter": 10,
-          "fpsCounter": 11
+          "hud": 7,
+          "preview": 8,
+          "entityCounter": 11,
+          "fpsCounter": 12
         },
         "ModelGrid": {
           "spacingUnits": 5,
@@ -195,53 +139,56 @@
     },
     {
       "id": 7,
-      "name": "spawnPreview",
+      "name": "hud",
       "enabled": true,
-      "components": {
-        "TextSprite": {
-          "image": [
-            ""
-          ],
-          "transparentChar": null,
-          "foreground": {
-            "palette": 6
-          },
-          "background": "default"
-        },
-        "ScreenAnchor": {
-          "anchorPosition": "bottom-right"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
-      }
+      "components": {}
     },
     {
       "id": 8,
-      "name": "controls",
+      "name": "spawnPreview",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            "camera  wasd move  q/e down/up  drag look  wheel z/x fov  esc quit",
-            "models  space spawn  bksp despawn  n next  r reload  arrows rotate  [ ] scale",
-            "render  1-4 aa  b halfblock  t textures  m filter  f lod  - = detail  o shader  v 3d  tab hud  g order  y pacing",
-            "lights  h all  p lamp  i/k j/l sun"
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
           "foreground": {
             "palette": 6
-          },
-          "background": "default"
+          }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 1
+        }
       }
     },
     {
       "id": 9,
+      "name": "controls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "camera  wasd move  q/e down/up  drag look  wheel z/x fov  esc quit\nmodels  space spawn  bksp despawn  n next  r reload  arrows rotate  [ ] scale  enter drop box\nrender  1-4 aa  b halfblock  t textures  m filter  f lod  - = detail  o shader  v 3d  tab hud  g order  y pacing\nlights  h all  p lamp  i/k j/l sun",
+          "foreground": {
+            "palette": 6
+          }
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 10,
       "name": "cube",
       "enabled": true,
       "components": {
@@ -269,13 +216,13 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "cube.obj"
+            "path": "models/cube/cube.obj"
           },
           "color": "#ffffff",
           "faceCulling": "BackFaces"
         },
         "PrefabInstance": {
-          "sourcePath": "prefabs/models/cube.prefab.json",
+          "sourcePath": "prefabs/cube.prefab.json",
           "overrides": []
         },
         "LocalToWorld": {},
@@ -286,48 +233,136 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "name": "entityCounter",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            "HUD element"
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "HUD element",
           "foreground": {
             "palette": 2
-          },
-          "background": "default"
+          }
         },
-        "ScreenAnchor": {
-          "anchorPosition": "bottom-left"
-        },
-        "HudElement": {},
-        "RenderBounds": {}
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        }
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "name": "fpsCounter",
       "enabled": true,
       "components": {
-        "TextSprite": {
-          "image": [
-            "FPS: 0"
-          ],
-          "transparentChar": null,
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "FPS: 0",
           "foreground": {
             "palette": 2
+          }
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -5,
+            0
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ground/ground.obj"
           },
-          "background": "default"
+          "color": "#8c8678",
+          "faceCulling": "BackFaces"
         },
-        "ScreenAnchor": {
-          "anchorPosition": "top-right"
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 40
         },
-        "HudElement": {},
+        "LocalToWorld": {},
         "RenderBounds": {}
       }
     }
-  ]
+  ],
+  "resources": {
+    "CellRenderSettings": {
+      "backgroundGlyph": " ",
+      "backgroundGlyphColor": {
+        "palette": 0
+      },
+      "backgroundColor": {
+        "palette": 0
+      }
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "supersampleX": 2,
+      "supersampleY": 4,
+      "backgroundColor": "#000000",
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "halfBlockCells": true,
+      "lodTrianglesPerCell": 32
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#000000",
+      "pixelsPerScreenUnitX": 8
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity",
+      "supersampleX": 2,
+      "supersampleY": 2,
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuMeshPassSettings": {
+      "textureFiltering": "nearest",
+      "sampleCount": "multisample4",
+      "orthographicDepthRange": 1000,
+      "evictUnusedAfterFrames": 600,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuShadowSettings": {
+      "mapSize": 2048,
+      "maxDistance": 30,
+      "fadeFraction": 0.1,
+      "depthBiasTexels": 0.5,
+      "normalBiasTexels": 1.5,
+      "slopeBias": 1,
+      "filterRadiusTexels": 1,
+      "strength": 1
+    },
+    "GpuPostProcessSettings": {
+      "exposure": 1,
+      "toneMapping": "aces",
+      "bloomEnabled": true,
+      "bloomThreshold": 1,
+      "bloomKnee": 0.5,
+      "bloomIntensity": 0.08,
+      "bloomMipLevels": 6
+    }
+  }
 }

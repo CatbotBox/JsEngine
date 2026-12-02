@@ -1,28 +1,34 @@
 import type {Entity} from "../../engine/core";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {SceneJsonObject} from "../../engine/scene";
-import type {EditorResourceDescription} from "../editorProtocol";
-import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
+import type {EditorFieldDescription, EditorResourceDescription} from "../editorProtocol";
+import {dataAssetTypeOf, filesWithSuffixes} from "../model/assetChoices";
 import {
     dataAssetText,
     describeFieldChanges,
+    fieldsToSave,
     groupDataAssetsByType,
     hasFieldChanges,
     isDraftDirty,
-    knownFields,
     openDataAssetDraft,
     savedDraft,
     withDraftField,
-} from "./dataAssetDrafts";
-import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
-import {createButton, createElement, errorText} from "./dom";
-import type {EditorWorkspace} from "./editorWorkspace";
+} from "../model/dataAssetDrafts";
+import type {DataAssetDraft, DataAssetListing} from "../model/dataAssetDrafts";
+import {authorSchemaEdit, enumNameSuggestionsOf, schemaTypeContextOf} from "../model/schemaAuthoring";
+import {draftWithSchemaEdit} from "../model/schemaDocuments";
+import type {SchemaEdit} from "../model/schemaEdits";
+import {editableFieldsOf} from "../model/schemaFieldMatches";
+import {SchemaSection} from "./schemaSection";
+import {createButton, createElement, isDomNode, isFocusWithin} from "./dom";
+import {errorText} from "../model/errorText";
+import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
-import {baseNameOf, normalizeProjectPath, parentFolderOf} from "./projectFiles";
-import type {RotationEulerCache} from "./rotationEulerCache";
+import {baseNameOf, normalizeProjectPath, parentFolderOf} from "../model/projectFiles";
+import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {DATA_ASSET_DIRTY_HOOK, DATA_ASSET_FIELDS_HOOK, DATA_ASSET_HOOK, DATA_ASSETS_ACTION_HOOK} from "../project/editorUiHooks";
 import type {DataAssetsAction} from "../project/editorUiHooks";
 
@@ -39,10 +45,12 @@ const NO_DEFAULTS: SceneJsonObject = {};
 const SELECTED_CLASS = "selected";
 const DIRTY_CLASS = "dirty";
 const UNREGISTERED_CLASS = "unregistered";
+const KEY_LIST_SEPARATOR = "|";
 
 interface OpenedEditors {
     readonly path: string;
     readonly description: EditorResourceDescription;
+    readonly editableKeys: string;
     readonly editors: ReadonlyMap<string, FieldEditor>;
 }
 
@@ -55,6 +63,10 @@ function unregisteredTypeText(type: string): string {
     return `${type} is not a resource type registered by this project's code, so this file cannot be edited here.`;
 }
 
+function pendingBuildText(type: string): string {
+    return `${type} is generated from this file's schema; its values can be edited here once the game code has rebuilt.`;
+}
+
 export class DataAssetsView {
     private readonly document: Document;
     private readonly list: HTMLElement;
@@ -63,6 +75,7 @@ export class DataAssetsView {
     private readonly saveButton: HTMLButtonElement;
     private readonly revertButton: HTMLButtonElement;
     private readonly fieldServices: FieldEditorServices;
+    private readonly schemaSection: SchemaSection;
     private readonly drafts = new Map<string, DataAssetDraft>();
     private readonly problems = new Map<string, string>();
     private readonly changedOnDisk = new Set<string>();
@@ -77,11 +90,18 @@ export class DataAssetsView {
     private scanning = false;
     private scanAgain = false;
     private wasDirty = false;
+    private schemasStale = false;
 
     public constructor(private readonly container: HTMLElement, private readonly workspace: EditorWorkspace, rotations: RotationEulerCache) {
         const document = container.ownerDocument;
         this.document = document;
         this.fieldServices = workspaceFieldServices(workspace, rotations);
+        this.schemaSection = new SchemaSection(document, {
+            page: document,
+            typeContext: types => schemaTypeContextOf(workspace, types),
+            enumNameSuggestions: types => enumNameSuggestionsOf(workspace, types),
+            apply: (label, edit) => this.editSchema(label, edit),
+        });
         const toolbar = createElement(document, "div", "data-assets-toolbar");
         this.note = createElement(document, "span", "data-assets-note");
         this.saveButton = dataAssetsActionButton(createButton(document, {className: "", text: "Save", title: "Write the selected data asset to its file (Ctrl+S while this panel has focus)", onClick: () => void this.save()}), "save");
@@ -103,6 +123,9 @@ export class DataAssetsView {
             if (path !== undefined) void this.open(path);
         });
         workspace.on("schemas", () => this.schemasChanged());
+        this.details.addEventListener("focusout", event => {
+            if (this.schemasStale && !(isDomNode(event.relatedTarget) && this.details.contains(event.relatedTarget))) this.schemasChanged();
+        });
         this.rebind();
     }
 
@@ -127,7 +150,7 @@ export class DataAssetsView {
     }
 
     public hasFocus(): boolean {
-        const active = this.document.activeElement;
+        const active = this.container.ownerDocument.activeElement;
         return active !== null && this.container.contains(active);
     }
 
@@ -150,14 +173,25 @@ export class DataAssetsView {
             return;
         }
         try {
-            const fields = knownFields(description, draft.fields, await this.defaultsOf(draft.type));
-            await this.workspace.session.files.write(path, dataAssetText(draft.type, fields));
+            const fields = fieldsToSave(draft, description, await this.defaultsOf(draft.type));
+            await this.workspace.session.files.write(path, dataAssetText(draft, fields));
             this.drafts.set(path, savedDraft(this.drafts.get(path) ?? draft, fields));
             this.changedOnDisk.delete(path);
             this.workspace.notice("info", `Saved the data asset ${path}`);
         } catch (error) {
             this.workspace.reportError(error);
         }
+        this.render();
+    }
+
+    private async editSchema(label: string, edit: SchemaEdit): Promise<void> {
+        const path = this.selectedPath;
+        if (path === undefined) return;
+        const saved = await authorSchemaEdit(this.workspace, path, label, edit);
+        const draft = this.drafts.get(path);
+        if (saved === undefined || draft === undefined) return;
+        this.drafts.set(path, draftWithSchemaEdit(draft, edit, saved));
+        this.changedOnDisk.delete(path);
         this.render();
     }
 
@@ -192,12 +226,17 @@ export class DataAssetsView {
 
     private async noteChangedOnDisk(path: string, draft: DataAssetDraft): Promise<void> {
         const text = await this.workspace.session.files.readText(path).catch(() => undefined);
-        if (text === dataAssetText(draft.type, draft.savedFields)) return;
+        if (text === dataAssetText(draft, draft.savedFields)) return;
         this.changedOnDisk.add(path);
         this.render();
     }
 
     private schemasChanged(): void {
+        if (isFocusWithin(this.details)) {
+            this.schemasStale = true;
+            return;
+        }
+        this.schemasStale = false;
         this.defaultsByType.clear();
         this.opened = undefined;
         for (const [path, draft] of [...this.drafts]) {
@@ -261,6 +300,10 @@ export class DataAssetsView {
     }
 
     private render(): void {
+        if (this.schemasStale && !isFocusWithin(this.details)) {
+            this.schemasChanged();
+            return;
+        }
         this.renderList();
         this.renderDetails();
         this.renderToolbar();
@@ -344,14 +387,18 @@ export class DataAssetsView {
             this.details.replaceChildren(createElement(document, "p", problem === undefined ? "data-assets-empty" : "data-assets-warning", problem ?? LOADING_TEXT));
             return;
         }
+        this.schemaSection.show(draft, draft.fields);
         const description = this.workspace.resourceSchemas.get(draft.type);
         if (description === undefined) {
             this.opened = undefined;
-            this.details.replaceChildren(this.header(draft), createElement(document, "p", "data-assets-warning", unregisteredTypeText(draft.type)));
+            const text = draft.schema === undefined ? unregisteredTypeText(draft.type) : pendingBuildText(draft.type);
+            this.details.replaceChildren(this.header(draft), createElement(document, "p", "data-assets-warning", text), this.schemaSection.element);
             return;
         }
+        const editable = editableFieldsOf(draft, description);
+        const editableKeys = editable.map(field => field.key).join(KEY_LIST_SEPARATOR);
         const opened = this.opened;
-        if (opened === undefined || opened.path !== path || opened.description !== description) this.buildEditors(draft, description);
+        if (opened === undefined || opened.path !== path || opened.description !== description || opened.editableKeys !== editableKeys) this.buildEditors(draft, description, editable, editableKeys);
         for (const [key, editor] of this.opened!.editors) {
             const value = draft.fields[key];
             if (value !== undefined) editor.show([value]);
@@ -375,15 +422,15 @@ export class DataAssetsView {
         warnings.replaceChildren(...texts.map(text => createElement(this.document, "p", "data-assets-warning", text)));
     }
 
-    private buildEditors(draft: DataAssetDraft, description: EditorResourceDescription): void {
+    private buildEditors(draft: DataAssetDraft, description: EditorResourceDescription, editable: readonly EditorFieldDescription[], editableKeys: string): void {
         const document = this.document;
         const path = draft.path;
         const fields = createElement(document, "div", "data-assets-fields");
         fields.setAttribute("aria-label", `${draft.type} fields in ${path}`);
         fields.setAttribute(DATA_ASSET_FIELDS_HOOK, path);
-        if (description.fields.length === 0) fields.append(createElement(document, "p", "component-empty", NO_FIELDS_TEXT));
+        if (editable.length === 0) fields.append(createElement(document, "p", "component-empty", NO_FIELDS_TEXT));
         const editors = new Map<string, FieldEditor>();
-        for (const field of description.fields) {
+        for (const field of editable) {
             const label = fieldLabelElement(document, field.key, field);
             const editor = createFieldEditor(document, {
                 typeName: draft.type,
@@ -407,7 +454,7 @@ export class DataAssetsView {
             fields.append(row);
             editors.set(field.key, editor);
         }
-        this.details.replaceChildren(this.header(draft), createElement(document, "div", "data-assets-warnings"), fields);
-        this.opened = {path, description, editors};
+        this.details.replaceChildren(this.header(draft), createElement(document, "div", "data-assets-warnings"), this.schemaSection.element, fields);
+        this.opened = {path, description, editableKeys, editors};
     }
 }

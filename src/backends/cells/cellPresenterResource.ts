@@ -1,5 +1,6 @@
 import {Resource} from "../../engine/core";
 import type {Entity, World} from "../../engine/core";
+import type {RenderTarget} from "../../engine/rendering/renderCameraOverride";
 import type {CellPresenter} from "./cellPresenter";
 
 const MISSING_PRESENTER = "This world has no CellPresenterResource: the host must insert one "
@@ -18,8 +19,7 @@ export class CellPresenterResource extends Resource {
     }
 }
 
-export interface CellRenderTarget {
-    readonly camera: Entity | undefined;
+export interface CellRenderTarget extends RenderTarget {
     readonly presenter: CellPresenter;
 }
 

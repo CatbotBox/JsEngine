@@ -3,6 +3,19 @@ import type {FileSource} from "../platform";
 
 export const MESH_CACHE_FORMAT_VERSION = 4;
 export const MESH_CACHE_EXTENSION = ".meshcache";
+export const MESH_CACHE_FOLDER = ".jsengine/cache/meshes";
+
+const PATH_SEPARATOR = "/";
+const ANY_PATH_SEPARATOR = /[\\/]/;
+const CURRENT_SEGMENT = ".";
+const PARENT_SEGMENT = "..";
+const DRIVE_LETTER = /^([a-zA-Z]):/;
+const DRIVE_COLON = ":";
+const MARKER_PREFIX = "@";
+const MARKER_SEPARATOR = "-";
+const DRIVE_MARKER = "drive-";
+const ROOT_MARKER = "root";
+const PARENT_MARKER = "up-";
 
 const MAGIC = "JSENGINE_MESHCACHE";
 const HEADER_LENGTH_OFFSET = MAGIC.length;
@@ -40,7 +53,28 @@ interface CacheHeader extends GeometryHeader {
 }
 
 export function meshCachePathFor(objPath: string): string {
-    return objPath + MESH_CACHE_EXTENSION;
+    return `${MESH_CACHE_FOLDER}${PATH_SEPARATOR}${cacheRelativePathOf(objPath)}${MESH_CACHE_EXTENSION}`;
+}
+
+function cacheRelativePathOf(objPath: string): string {
+    const driveLetter = DRIVE_LETTER.exec(objPath)?.[1];
+    const withoutDrive = driveLetter === undefined ? objPath : objPath.slice(driveLetter.length + DRIVE_COLON.length);
+    const absolute = ANY_PATH_SEPARATOR.test(withoutDrive.charAt(0));
+    const inside: string[] = [];
+    let parentCount = 0;
+    for (const segment of withoutDrive.split(ANY_PATH_SEPARATOR)) {
+        if (segment.length === 0 || segment === CURRENT_SEGMENT) continue;
+        if (segment !== PARENT_SEGMENT) inside.push(segment);
+        else if (inside.length > 0) inside.pop();
+        else if (!absolute) parentCount++;
+    }
+    const markers: string[] = [];
+    if (driveLetter !== undefined) markers.push(DRIVE_MARKER + driveLetter);
+    if (absolute) markers.push(ROOT_MARKER);
+    if (parentCount > 0) markers.push(PARENT_MARKER + parentCount);
+    if (markers.length > 0) return [MARKER_PREFIX + markers.join(MARKER_SEPARATOR), ...inside].join(PATH_SEPARATOR);
+    if (inside.length > 0 && inside[0].startsWith(MARKER_PREFIX)) inside[0] = MARKER_PREFIX + inside[0];
+    return inside.join(PATH_SEPARATOR);
 }
 
 export function readMeshCache(objPath: string, files: FileSource): CachedMesh | undefined {

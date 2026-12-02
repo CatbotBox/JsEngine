@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {parseSceneDocument, UNIT_CUBE_MESH_PATH} from "../../engine/scene";
-import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "../world/editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "../world/service/editorServiceTestHarness";
 import {
     ENTITY_TEMPLATE_NAMES,
     ENTITY_TEMPLATES,
@@ -11,8 +11,8 @@ import {
     PERSPECTIVE_CAMERA_DISTANCE,
     SPRITE_TEMPLATE_SIZE,
     TEXT_TEMPLATE_LINE,
-} from "./entityTemplates";
-import type {EntityTemplateContext} from "./entityTemplates";
+} from "../model/entityTemplates";
+import type {EntityTemplateContext} from "../model/entityTemplates";
 
 const EVERY_TYPE = new Set([
     "Camera", "FieldOfView", "LocalPosition", "LocalRotation", "LocalScale", "Sprite", "TextSprite", "RenderMesh",

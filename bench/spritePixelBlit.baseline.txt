@@ -1,0 +1,14 @@
+# bench/spritePixelBlit.bench.ts, recorded 2026-12-02 with: bun bench/spritePixelBlit.bench.ts (bun 1.4.4, win32 x64)
+# hashes cover pixels + depth; identical before and after = bit-identical output
+
+## before (per-pixel source sampling, divides and blendRgb)
+sprites   frame ms   hash
+   1000     4.62   e0b030bd8357
+  10000    51.16   d839745ea638
+  50000   246.83   f354106d580b
+
+## after (column table, tinted source row loaded once per source row, opaque fill without blendRgb)
+sprites   frame ms   hash
+   1000     1.44   e0b030bd8357
+  10000    14.95   d839745ea638
+  50000    78.02   f354106d580b

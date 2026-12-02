@@ -1,0 +1,97 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "consoleRow",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "marker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1
+        },
+        "EditorAppConsoleRowPart": {
+          "part": "marker"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        },
+        "EditorAppConsoleRowPart": {
+          "part": "time"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "text",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppConsoleRowPart": {
+          "part": "text"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppConsoleRowPart": {
+          "part": "count"
+        }
+      }
+    }
+  ]
+}

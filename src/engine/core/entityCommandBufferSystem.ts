@@ -1,7 +1,8 @@
 ﻿import {System} from "./system";
 import {EntityCommandBuffer} from "./entityCommandBuffer";
-
-const UPDATE_LAST_PRIORITY = Number.POSITIVE_INFINITY;
+import {GcSystem} from "./gcSystem";
+import type {SystemCtor} from "./system";
+import type {World} from "./world";
 
 export class EntityCommandBufferSystem extends System {
   private _buffer: EntityCommandBuffer = new EntityCommandBuffer();
@@ -10,12 +11,16 @@ export class EntityCommandBufferSystem extends System {
     return this._buffer;
   }
 
-  priority(): number {
-    return UPDATE_LAST_PRIORITY
+  override updateAfter(): readonly SystemCtor<System>[] {
+    return [GcSystem];
   }
 
   public onUpdate(): void {
     if (this._buffer.isEmpty) return;
     this._buffer.playback(this.entityManager);
   }
+}
+
+export function commandBufferOf(world: World): EntityCommandBuffer {
+  return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
 }

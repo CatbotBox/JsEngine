@@ -1,12 +1,12 @@
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
+import {GcSystem} from "../core/gcSystem";
 import {Input} from "./input";
 import {InputMap} from "./inputMap";
 
-const UPDATE_FIRST_PRIORITY = Number.NEGATIVE_INFINITY;
-
 export class InputSystem extends System {
-    override priority(): number {
-        return UPDATE_FIRST_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [GcSystem];
     }
 
     public onUpdate(): void {

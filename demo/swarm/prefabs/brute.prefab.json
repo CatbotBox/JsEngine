@@ -40,14 +40,19 @@
         "RenderBounds": {},
         "Enemy": {
           "hitPoints": 6,
-          "radiusUnits": 2,
           "speedUnitsPerSecond": 6.5,
           "points": 50,
-          "armour": 0,
           "woundedTint": "#ff7070",
           "steerCos": 1,
-          "steerSin": 0,
-          "hitFlashRemainingMs": 0
+          "steerSin": 0
+        },
+        "SphereCollider": {
+          "radiusUnits": 2
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": false
         }
       }
     }

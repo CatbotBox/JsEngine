@@ -8,8 +8,8 @@ import type {CellPresenter} from "./cellPresenter";
 import {CellPresenterResource} from "./cellPresenterResource";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_HUD_TEXT_PASSES} from "./cellsHudTextPasses";
 import {CELLS_PASS_LISTS, CELLS_STANDARD_PASSES} from "./cellsStandardPasses";
+import {CELLS_UI_PASSES} from "./cellsUiPasses";
 import {CELLS_SPRITE_PASSES} from "./2d/cellsSpritePasses";
 import {CELLS_WORLD_TEXT_PASSES} from "./2d/cellsWorldTextPasses";
 import {CELLS_MESH_PASSES} from "./3d/cellsMeshPasses";
@@ -53,13 +53,13 @@ describe("installCellsBackend", () => {
         expect(activeRenderBackend(world)).toBe("cells");
     });
 
-    test("creates the passes in the order given, which decides equal priorities", () => {
+    test("creates the passes in the order given, which orders the passes no edge orders", () => {
         const spritesFirst = [...CELLS_SPRITE_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_MESH_PASSES];
         const meshesFirst = [...CELLS_MESH_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_SPRITE_PASSES];
         for (const passes of [spritesFirst, meshesFirst]) {
             const world = newWorld();
-            installCellsBackend(world, idlePresenter(), [...passes, ...CELLS_HUD_TEXT_PASSES]);
-            expect(passOrder(world, [...passes, ...CELLS_HUD_TEXT_PASSES])).toEqual([...passes, ...CELLS_HUD_TEXT_PASSES]);
+            installCellsBackend(world, idlePresenter(), [...passes, ...CELLS_UI_PASSES]);
+            expect(passOrder(world, [...passes, ...CELLS_UI_PASSES])).toEqual([...passes, ...CELLS_UI_PASSES]);
         }
     });
 

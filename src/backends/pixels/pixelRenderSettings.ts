@@ -1,10 +1,10 @@
-import {Component} from "../../engine/core";
+import {Resource} from "../../engine/core";
 import {BLACK_RGB} from "../../engine/rendering/packedRgb";
 
 const DEFAULT_PIXELS_PER_SCREEN_UNIT_X = 8;
 const MIN_PIXELS_PER_SCREEN_UNIT_X = 1;
 
-export class PixelRenderSettings extends Component {
+export class PixelRenderSettings extends Resource {
     public static readonly DEFAULT_BACKGROUND_COLOR = BLACK_RGB;
     public static readonly DEFAULT_PIXELS_PER_SCREEN_UNIT_X = DEFAULT_PIXELS_PER_SCREEN_UNIT_X;
 

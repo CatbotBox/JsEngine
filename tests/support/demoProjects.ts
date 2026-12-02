@@ -1,5 +1,5 @@
 import type {System, SystemCtor, World} from "../../src/engine/core";
-import type {ProjectHost, StartedGame, StartProject} from "../../src/engine/project/startGame";
+import type {ProjectHost, StartedGame, StartProject} from "../../src/engine/project/startGameTypes";
 import type {RenderPassCtor} from "../../src/engine/rendering/renderPasses";
 import type {SchemaEntry} from "../../src/engine/scene/schemaEntries";
 import {installCellsBackend} from "../../src/backends/cells/cellsBackend";
@@ -21,6 +21,11 @@ import {generatedCellsSchemas as swarmCellsSchemas} from "../../demo/swarm/gener
 import {generatedPixelsSchemas as swarmPixelsSchemas} from "../../demo/swarm/generated/schemas.pixels";
 import {generatedCellsPasses as swarmCellsPasses, generatedCellsSystems as swarmCellsSystems} from "../../demo/swarm/generated/systems.cells";
 import {generatedPixelsPasses as swarmPixelsPasses, generatedPixelsSystems as swarmPixelsSystems} from "../../demo/swarm/generated/systems.pixels";
+import {startProject as startWidgetsProject} from "../../demo/widgets/generated/game";
+import {generatedCellsSchemas as widgetsCellsSchemas} from "../../demo/widgets/generated/schemas.cells";
+import {generatedPixelsSchemas as widgetsPixelsSchemas} from "../../demo/widgets/generated/schemas.pixels";
+import {generatedCellsPasses as widgetsCellsPasses, generatedCellsSystems as widgetsCellsSystems} from "../../demo/widgets/generated/systems.cells";
+import {generatedPixelsPasses as widgetsPixelsPasses, generatedPixelsSystems as widgetsPixelsSystems} from "../../demo/widgets/generated/systems.pixels";
 
 export interface DemoBackendHost {
     readonly passes: readonly RenderPassCtor[];
@@ -56,6 +61,13 @@ export const SWARM_PROJECT: DemoProject = {
     startProject: startSwarmProject,
     cells: {passes: swarmCellsPasses, systems: swarmCellsSystems, schemas: swarmCellsSchemas},
     pixels: {passes: swarmPixelsPasses, systems: swarmPixelsSystems, schemas: swarmPixelsSchemas},
+};
+
+export const WIDGETS_PROJECT: DemoProject = {
+    directory: "demo/widgets",
+    startProject: startWidgetsProject,
+    cells: {passes: widgetsCellsPasses, systems: widgetsCellsSystems, schemas: widgetsCellsSchemas},
+    pixels: {passes: widgetsPixelsPasses, systems: widgetsPixelsSystems, schemas: widgetsPixelsSchemas},
 };
 
 function startDemo(world: World, project: DemoProject, backend: DemoBackendHost, host: DemoHost): Promise<StartedGame> {

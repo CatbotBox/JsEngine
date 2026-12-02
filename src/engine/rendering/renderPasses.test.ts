@@ -19,8 +19,8 @@ class SecondSpritePass extends System {
     }
 }
 
-class HudTextPass extends System {
-    public static readonly renderPass: RenderPassKind = "hudText";
+class UiPass extends System {
+    public static readonly renderPass: RenderPassKind = "ui";
 
     public onUpdate(): void {
     }
@@ -34,16 +34,16 @@ function newWorld(): World {
 }
 
 function installed(world: World): RenderPasses {
-    createRenderPasses(world, [SpritePass, SecondSpritePass, HudTextPass]);
+    createRenderPasses(world, [SpritePass, SecondSpritePass, UiPass]);
     return world.resources.get(RenderPasses);
 }
 
 describe("createRenderPasses", () => {
     test("creates the passes in the order given", () => {
         const world = newWorld();
-        createRenderPasses(world, [HudTextPass, SecondSpritePass, SpritePass]);
-        const order = world.rootSystemGroup!.systems.filter(system => system instanceof SpritePass || system instanceof SecondSpritePass || system instanceof HudTextPass);
-        expect(order.map(system => system.constructor)).toEqual([HudTextPass, SecondSpritePass, SpritePass]);
+        createRenderPasses(world, [UiPass, SecondSpritePass, SpritePass]);
+        const order = world.rootSystemGroup!.systems.filter(system => system instanceof SpritePass || system instanceof SecondSpritePass || system instanceof UiPass);
+        expect(order.map(system => system.constructor)).toEqual([UiPass, SecondSpritePass, SpritePass]);
     });
 
     test("registers a pass once when it is installed again", () => {
@@ -63,7 +63,7 @@ describe("RenderPasses", () => {
         passes.toggle("sprites");
         expect(world.tryGetSystem(SpritePass)!.enabled).toBe(false);
         expect(world.tryGetSystem(SecondSpritePass)!.enabled).toBe(false);
-        expect(world.tryGetSystem(HudTextPass)!.enabled).toBe(true);
+        expect(world.tryGetSystem(UiPass)!.enabled).toBe(true);
         expect(passes.isEnabled("sprites")).toBe(false);
         passes.toggle("sprites");
         expect(world.tryGetSystem(SpritePass)!.enabled).toBe(true);
@@ -73,9 +73,9 @@ describe("RenderPasses", () => {
     test("setEnabled sets the kind's systems, and a kind is enabled while any of its systems is", () => {
         const world = newWorld();
         const passes = installed(world);
-        passes.setEnabled("hudText", DISABLED);
-        expect(world.tryGetSystem(HudTextPass)!.enabled).toBe(false);
-        expect(passes.isEnabled("hudText")).toBe(false);
+        passes.setEnabled("ui", DISABLED);
+        expect(world.tryGetSystem(UiPass)!.enabled).toBe(false);
+        expect(passes.isEnabled("ui")).toBe(false);
         world.tryGetSystem(SecondSpritePass)!.enabled = false;
         expect(passes.isEnabled("sprites")).toBe(true);
         passes.toggle("sprites");
@@ -93,17 +93,17 @@ describe("RenderPasses", () => {
         passes.setEnabled("worldText", ENABLED);
         expect(passes.isEnabled("meshes")).toBe(false);
         expect(passes.isEnabled("worldText")).toBe(false);
-        expect([SpritePass, SecondSpritePass, HudTextPass].every(pass => world.tryGetSystem(pass)!.enabled)).toBe(true);
+        expect([SpritePass, SecondSpritePass, UiPass].every(pass => world.tryGetSystem(pass)!.enabled)).toBe(true);
     });
 
     test("a removed pass no longer counts and is not toggled", () => {
         const world = newWorld();
         const passes = installed(world);
-        const removed = world.tryGetSystem(HudTextPass)!;
-        world.removeSystem(HudTextPass);
-        expect(passes.isEnabled("hudText")).toBe(false);
-        passes.toggle("hudText");
+        const removed = world.tryGetSystem(UiPass)!;
+        world.removeSystem(UiPass);
+        expect(passes.isEnabled("ui")).toBe(false);
+        passes.toggle("ui");
         expect(removed.enabled).toBe(true);
-        expect(world.tryGetSystem(HudTextPass)).toBeUndefined();
+        expect(world.tryGetSystem(UiPass)).toBeUndefined();
     });
 });

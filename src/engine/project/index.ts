@@ -1,10 +1,11 @@
 export type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "./assetFiles";
 export {AssetFiles} from "./assetFiles";
-export type {GameHost, GameOptions, ProjectHost, StartedGame, StartProject} from "./startGame";
+export {LaunchParameters} from "./launchParameters";
+export type {GameHost, GameOptions, ProjectHost, StartedGame, StartProject} from "./startGameTypes";
 export {startGame} from "./startGame";
 export type {ProjectSchemaSources} from "./projectSchemas";
 export {createProjectSchemaRegistry} from "./projectSchemas";
-export type {GeneratedListSettings, ProjectManifest, ProjectManifestValidation, ProjectResourceBinding} from "./projectManifest";
+export type {GeneratedListSettings, ProjectManifest, ProjectManifestValidation, ProjectResourceBinding, SystemListSettings} from "./projectManifest";
 export {
     KEEP_MANIFEST_KEY,
     PROJECT_ENTRY_EXTENSIONS,
@@ -13,12 +14,16 @@ export {
     SCHEMAS_MANIFEST_KEY,
     validateProjectManifest,
 } from "./projectManifest";
-export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, TargetRenderDefaults} from "./projectTargets";
+export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, TargetRenderDefaults} from "./projectTargets";
 export {
     declaredTargets,
+    DEFAULT_GAME_SERVER_PORT,
     isProjectTarget,
     PIXEL_SCALE_LIMITS,
     PROJECT_TARGETS,
+    SERVER_TARGET,
+    serverPortOf,
+    serverTargetOf,
     TARGET_DEFAULT_BACKENDS,
     TARGET_RENDER_BACKENDS,
     targetDrawsPixels,

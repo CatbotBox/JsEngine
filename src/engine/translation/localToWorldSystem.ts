@@ -8,7 +8,6 @@ import {ParentTransformSyncSystem} from "./parentTransformSyncSystem";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
 
-const EARLY_TRANSLATION_PRIORITY = -10;
 const POSITION_FLOATS = 3;
 const ROTATION_FLOATS = 4;
 const SCALE_FLOATS = 3;
@@ -18,10 +17,6 @@ export class LocalToWorldSystem extends System {
 
     override systemGroup() {
         return TranslationSystemGroup;
-    }
-
-    override priority(): number {
-        return EARLY_TRANSLATION_PRIORITY;
     }
 
     protected onCreate() {

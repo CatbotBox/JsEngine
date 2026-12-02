@@ -29,21 +29,25 @@ class Velocity extends Component {
 class Tag extends Component {
 }
 
-let setupLog: string[] = [];
+class NeedsPosition extends Component {
+    static readonly requires = [Position];
+}
+
+let attachLog: string[] = [];
 
 class LoggedA extends Component {
     constructor(public label = "A") {
         super();
     }
 
-    setup(entity: Entity, entityManager: EntityWriteOptions) {
-        setupLog.push(this.label);
+    static onAttached(entity: Entity, component: LoggedA, entityManager: EntityWriteOptions) {
+        attachLog.push(component.label);
     }
 }
 
 class LoggedB extends Component {
-    setup(entity: Entity, entityManager: EntityWriteOptions) {
-        setupLog.push("B");
+    static onAttached(entity: Entity, component: LoggedB, entityManager: EntityWriteOptions) {
+        attachLog.push("B");
     }
 }
 
@@ -55,7 +59,7 @@ beforeEach(() => {
     world = new World({platform: new MemoryPlatform()});
     em = world.entityManager;
     created = [];
-    setupLog = [];
+    attachLog = [];
     world.archetypes.onCreateArchetype.add(a => created.push(a));
 });
 
@@ -163,18 +167,18 @@ describe("EntityCommandBuffer playback semantics", () => {
         expect(em.getComponent<Position>(e, Position)!.x).toBe(42);
     });
 
-    test("setup() runs at record time, once, and its companions play back", () => {
+    test("onAttached runs at record time, once, and required companions play back", () => {
         const parent = em.createEntity();
         em.addComponent(parent, new Position());
         const ecb = new EntityCommandBuffer();
         const child = ecb.createEntity();
         ecb.addComponent(child, new LoggedA());
         ecb.addComponent(child, new Parent(parent));
-        expect(setupLog).toEqual(["A"]);
+        expect(attachLog).toEqual(["A"]);
 
         ecb.playback(em);
 
-        expect(setupLog).toEqual(["A"]);
+        expect(attachLog).toEqual(["A"]);
         expect(em.hasComponent(child, ParentTransform)).toBe(true);
         expect(em.hasComponent(parent, Children)).toBe(true);
     });
@@ -258,35 +262,35 @@ describe("EntityManager.createEntity with components", () => {
         expect(getEntityName(a)).toBe("bare");
     });
 
-    test("setup() runs once per component in array order, after every component is placed", () => {
-        let sawBWhileSettingUpA = false;
+    test("onAttached runs once per component in array order, after every component is placed", () => {
+        let sawBWhileAttachingA = false;
         class ProbeA extends LoggedA {
-            setup(entity: Entity, entityManager: EntityWriteOptions) {
-                super.setup(entity, entityManager);
-                sawBWhileSettingUpA = em.hasComponent(entity, LoggedB);
+            static override onAttached(entity: Entity, component: ProbeA, entityManager: EntityWriteOptions) {
+                super.onAttached(entity, component, entityManager);
+                sawBWhileAttachingA = em.hasComponent(entity, LoggedB);
             }
         }
 
         em.createEntity(undefined, [new LoggedB(), new ProbeA()]);
-        expect(setupLog).toEqual(["B", "A"]);
+        expect(attachLog).toEqual(["B", "A"]);
 
-        setupLog = [];
+        attachLog = [];
         em.createEntity(undefined, [new ProbeA(), new LoggedB()]);
-        expect(setupLog).toEqual(["A", "B"]);
-        expect(sawBWhileSettingUpA).toBe(true);
+        expect(attachLog).toEqual(["A", "B"]);
+        expect(sawBWhileAttachingA).toBe(true);
     });
 
-    test("a type listed twice keeps the first instance and sets up only that one", () => {
+    test("a type listed twice keeps the first instance and attaches only that one", () => {
         const first = new LoggedA("first");
         const e = em.createEntity(undefined, [first, new Position(), new LoggedA("second")]);
 
         const arch = ownerOf(e);
         expect(arch.componentTypes.length).toBe(2);
         expect(arch.getColumn(ComponentType.of(LoggedA))!.get(arch.getIndexOfEntity(e)!)).toBe(first);
-        expect(setupLog).toEqual(["first"]);
+        expect(attachLog).toEqual(["first"]);
     });
 
-    test("a setup() companion already in the batch is a no-op: the passed instance stays", () => {
+    test("a required companion already in the batch is a no-op: the passed instance stays", () => {
         const parent = em.createEntity(undefined, [new Position()]);
         const transform = new ParentTransform();
 
@@ -298,7 +302,7 @@ describe("EntityManager.createEntity with components", () => {
         expect(em.hasComponent(parent, Children)).toBe(true);
     });
 
-    test("a setup() companion missing from the batch is added", () => {
+    test("a required companion missing from the batch is added", () => {
         const parent = em.createEntity(undefined, [new Position()]);
 
         const child = em.createEntity(undefined, [new LocalPosition(1, 2, 3), new Parent(parent)]);
@@ -340,17 +344,17 @@ describe("EntityManager.addComponents", () => {
         expect(em.getComponent<Velocity>(e, Velocity)!.dx).toBe(2);
     });
 
-    test("types already present keep their instance and get no setup(); new ones set up in order", () => {
+    test("types already present keep their instance and are not attached again; new ones attach in order", () => {
         const original = new LoggedA("original");
         const e = em.createEntity(undefined, [original]);
-        setupLog = [];
+        attachLog = [];
 
         em.addComponents(e, [new LoggedB(), new LoggedA("replacement"), new Position(), new LoggedB()]);
 
         const arch = ownerOf(e);
         expect(arch).toBe(world.archetypes.getOrCreate([LoggedA, LoggedB, Position]));
         expect(arch.getColumn(ComponentType.of(LoggedA))!.get(arch.getIndexOfEntity(e)!)).toBe(original);
-        expect(setupLog).toEqual(["B"]);
+        expect(attachLog).toEqual(["B"]);
     });
 
     test("keeps the enabled state and existing column-backed values across the move", () => {
@@ -415,7 +419,7 @@ describe("EntityCommandBuffer batch playback", () => {
         const ecb = new EntityCommandBuffer();
         const first = new LoggedA("first");
         const e = ecb.createEntity("recorded", [new LoggedB(), first, new LoggedA("second")]);
-        expect(setupLog).toEqual(["B", "first"]);
+        expect(attachLog).toEqual(["B", "first"]);
 
         ecb.playback(em);
 
@@ -423,10 +427,10 @@ describe("EntityCommandBuffer batch playback", () => {
         expect(arch).toBe(world.archetypes.getOrCreate([LoggedA, LoggedB]));
         expect(arch.getColumn(ComponentType.of(LoggedA))!.get(arch.getIndexOfEntity(e)!)).toBe(first);
         expect(getEntityName(e)).toBe("recorded");
-        expect(setupLog).toEqual(["B", "first"]);
+        expect(attachLog).toEqual(["B", "first"]);
     });
 
-    test("a setup() companion already in the batch keeps the passed instance, as EntityManager does", () => {
+    test("a required companion already in the batch keeps the passed instance, as EntityManager does", () => {
         const parent = em.createEntity(undefined, [new Position()]);
         const transform = new ParentTransform();
         const ecb = new EntityCommandBuffer();
@@ -438,6 +442,36 @@ describe("EntityCommandBuffer batch playback", () => {
         expect(arch).toBe(world.archetypes.getOrCreate([Parent, ParentTransform]));
         expect(arch.getColumn(ComponentType.of(ParentTransform))!.get(arch.getIndexOfEntity(child)!)).toBe(transform);
         expect(em.hasComponent(parent, Children)).toBe(true);
+    });
+
+    test("a required companion keeps a write of its type already pending from an earlier call", () => {
+        const ecb = new EntityCommandBuffer();
+        const spawnedPosition = new Position(5, 6);
+        const spawned = ecb.createEntity(undefined, [spawnedPosition]);
+        ecb.addComponent(spawned, new NeedsPosition());
+        const existing = em.createEntity(undefined, [new Tag()]);
+        const setPosition = new Position(7, 8);
+        ecb.setComponent(existing, setPosition);
+        ecb.addComponents(existing, [new NeedsPosition()]);
+
+        ecb.playback(em);
+
+        for (const [entity, position] of [[spawned, spawnedPosition], [existing, setPosition]] as const) {
+            const arch = ownerOf(entity);
+            expect(arch.getColumn(ComponentType.of(Position))!.get(arch.getIndexOfEntity(entity)!)).toBe(position);
+        }
+    });
+
+    test("a direct add still replaces an add of the same type pending from an earlier call", () => {
+        const ecb = new EntityCommandBuffer();
+        const later = new Position(2);
+        const e = ecb.createEntity(undefined, [new Position(1)]);
+        ecb.addComponent(e, later);
+
+        ecb.playback(em);
+
+        const arch = ownerOf(e);
+        expect(arch.getColumn(ComponentType.of(Position))!.get(arch.getIndexOfEntity(e)!)).toBe(later);
     });
 
     test("addComponents on an existing entity plays back as one move", () => {

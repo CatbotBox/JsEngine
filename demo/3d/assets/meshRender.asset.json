@@ -1,0 +1,10 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MeshRenderSettings",
+  "fields": {
+    "textures": true,
+    "lod": true,
+    "lodBias": 0
+  }
+}

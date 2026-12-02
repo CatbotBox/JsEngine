@@ -1,4 +1,5 @@
 import {join, resolve} from "path";
+import {COMPONENTS_MOVED_TO_RESOURCES} from "../../engine/scene";
 import {CliError, EXIT_SUCCESS, parseOptions} from "../cliArguments";
 import {displayPath, projectFolderOf} from "../project";
 import {pendingMigrations, writeMigrations} from "../projectMigration";
@@ -6,7 +7,8 @@ import type {MigratedDocument} from "../projectMigration";
 import {PROJECT_OPTION} from "../targets";
 import type {CommandResult} from "./command";
 
-const UP_TO_DATE_TEXT = "every scene, prefab and data asset is at the current version";
+const UP_TO_DATE_TEXT = "every scene, prefab, data asset, sprite pattern, sprite animation and text animation is at the current version, "
+    + "and no scene or prefab has a component that is now a resource";
 
 const OPTIONS = {
     project: PROJECT_OPTION,
@@ -18,14 +20,19 @@ function migrateCommandFor(folder: string): string {
     return isCurrentFolder ? "jsengine migrate" : `jsengine migrate --project ${displayPath(folder)}`;
 }
 
-function describeMigration(folder: string, document: MigratedDocument): string {
-    return `${displayPath(join(folder, document.path))} (version ${document.fromVersion} -> ${document.toVersion})`;
+function describeChange(document: MigratedDocument): string {
+    if (document.fromVersion === document.toVersion) return `version ${document.toVersion}, components moved to resources`;
+    return `version ${document.fromVersion} -> ${document.toVersion}`;
 }
 
-export async function migrateCommand(args: readonly string[]): Promise<CommandResult> {
+function describeMigration(folder: string, document: MigratedDocument): string {
+    return `${displayPath(join(folder, document.path))} (${describeChange(document)})`;
+}
+
+export async function migrateCommand(args: readonly string[], movedComponentTypeNames: readonly string[] = COMPONENTS_MOVED_TO_RESOURCES): Promise<CommandResult> {
     const options = parseOptions("migrate", args, OPTIONS);
     const folder = projectFolderOf(options.value("project"));
-    const pending = pendingMigrations(folder);
+    const pending = pendingMigrations(folder, movedComponentTypeNames);
     if (pending.length === 0) {
         console.log(`${displayPath(folder)}: ${UP_TO_DATE_TEXT}`);
         return EXIT_SUCCESS;

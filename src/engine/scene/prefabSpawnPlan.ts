@@ -5,8 +5,10 @@ import type {ReadonlyVec} from "../math/types/vec";
 import {createStructValue} from "./fieldDefaults";
 import {isEntityField} from "./fieldSchema";
 import type {ComponentSchema, FieldSchema, FieldType, StructFieldType} from "./fieldSchema";
-import {copiesVectorInPlace, decodeFieldValue, isNumberSlots, readSceneEntityId} from "./fieldValueCodec";
-import type {FieldDecodeContext, NumberSlots} from "./fieldValueCodec";
+import {decodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+import {copiesVectorInPlace, isNumberSlots} from "./fieldAssignment";
+import type {FieldDecodeContext} from "./fieldValueCodec";
+import type {NumberSlots} from "./fieldAssignment";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
 export const NO_SPAWNED_ENTITIES: readonly Entity[] = [];
@@ -276,6 +278,10 @@ export class ComponentSpawnPlan {
 
     public get ctor(): ComponentCtor<Component> {
         return this.schema.ctor;
+    }
+
+    public withPropertyValue(key: string, value: unknown): ComponentSpawnPlan {
+        return new ComponentSpawnPlan(this.schema, [...this.writes, new SharedPropertyWrite(key, value)]);
     }
 
     public create(entities: readonly Entity[]): Component {

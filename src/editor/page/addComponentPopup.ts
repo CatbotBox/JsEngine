@@ -1,6 +1,8 @@
 import type {EditorComponentDescription, EditorFieldDescription} from "../editorProtocol";
-import {isHiddenComponent} from "./componentVisibility";
-import {createElement} from "./dom";
+import {isHiddenComponent} from "../model/componentVisibility";
+import {createElement, isDomNode} from "./dom";
+import {isCurveCompanion} from "../model/tweenCurveCompanions";
+import {ADD_COMPONENT_CHOICE_HOOK} from "../project/editorUiHooks";
 
 export interface AddableComponent {
     readonly typeName: string;
@@ -34,9 +36,11 @@ export function requiredEntityFields(schema: EditorComponentDescription): Editor
 
 export function addableComponentGroups(schemas: Iterable<EditorComponentDescription>, presentInAll: ReadonlySet<string>, search: string): AddableComponentGroup[] {
     const needle = search.trim().toLowerCase();
+    const described = [...schemas];
+    const knownTypeNames = new Set(described.map(schema => schema.typeName));
     const byCategory = new Map<string, AddableComponent[]>();
-    for (const schema of schemas) {
-        if (!isAddableSchema(schema) || presentInAll.has(schema.typeName)) continue;
+    for (const schema of described) {
+        if (!isAddableSchema(schema) || presentInAll.has(schema.typeName) || isCurveCompanion(schema.typeName, knownTypeNames)) continue;
         if (needle.length > 0 && !schema.typeName.toLowerCase().includes(needle)) continue;
         let group = byCategory.get(schema.category);
         if (group === undefined) byCategory.set(schema.category, group = []);
@@ -74,7 +78,7 @@ export class AddComponentPopup {
         this.search.addEventListener("input", () => this.render());
         this.search.addEventListener("keydown", event => this.onKey(event));
         this.element.addEventListener("focusout", event => {
-            if (event.relatedTarget instanceof Node && this.element.contains(event.relatedTarget)) return;
+            if (isDomNode(event.relatedTarget) && this.element.contains(event.relatedTarget)) return;
             this.close();
         });
         this.render();
@@ -95,6 +99,7 @@ export class AddComponentPopup {
                 const item = createElement(document, "button", "add-component-item", component.typeName + (component.inferred ? INFERRED_SUFFIX : ""));
                 item.type = "button";
                 item.setAttribute("role", "option");
+                item.setAttribute(ADD_COMPONENT_CHOICE_HOOK, component.typeName);
                 item.addEventListener("pointerdown", event => event.preventDefault());
                 item.addEventListener("click", () => this.choose(component.typeName));
                 this.items.push({typeName: component.typeName, element: item});

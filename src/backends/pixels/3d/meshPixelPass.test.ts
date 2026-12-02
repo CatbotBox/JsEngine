@@ -4,7 +4,8 @@ import {World} from "../../../engine/core/world";
 import {RootSystemGroup} from "../../../engine/core/rootSystemGroup";
 import {Vec} from "../../../engine/math/types/vec";
 import {Camera} from "../../../engine/rendering/camera";
-import {Mesh, MeshBuilder} from "../../../engine/rendering/3d/mesh";
+import {Mesh} from "../../../engine/rendering/3d/mesh";
+import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../../engine/rendering/3d/material";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
@@ -97,7 +98,7 @@ describe("MeshPixelPassSystem", () => {
         root.update();
         expect([stats.trianglesDrawn, centerRgb()]).toEqual([0, 0x000000]);
 
-        em.createEntity("settings", [new MeshPixelPassSettings()]);
+        world.resources.insert(new MeshPixelPassSettings());
         root.update();
         root.update();
         expect(stats.trianglesDrawn).toBe(2);
@@ -113,7 +114,7 @@ function centreRgbOfCubeAt(cubeZ: number): number {
     const em = world.entityManager;
     em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     em.createEntity("cube", [new RenderMesh(createUnitCubeMesh(), CUBE_RGB), new LocalToWorld(), new LocalPosition(0, 0, cubeZ)]);
-    em.createEntity("settings", [new MeshPixelPassSettings()]);
+    world.resources.insert(new MeshPixelPassSettings());
     world.getOrCreateSystem(MeshPixelPassSystem);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step(FRAME_MS);
     const frame = presenter.lastFrame!;
@@ -141,7 +142,7 @@ function drawingWorld(): DrawingWorld {
     const em = world.entityManager;
     em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
     em.createEntity("quad", [new RenderMesh(quad()), new LocalToWorld(), new LocalPosition(0, 0, QUAD_DISTANCE)]);
-    em.createEntity("settings", [new MeshPixelPassSettings()]);
+    world.resources.insert(new MeshPixelPassSettings());
     const pass = world.getOrCreateSystem(MeshPixelPassSystem);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step(FRAME_MS);
     return {world, pass, stats: world.resources.get(MeshRenderStats), group: world.tryGetSystem(PixelRenderSystemGroup)!};

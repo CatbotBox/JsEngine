@@ -25,13 +25,14 @@ export type {
     PlainFieldKind,
     PlainFieldSchema,
     PlainFieldType,
+    ReplicatedFieldOptions,
     ResourceSchema,
     StringFieldSchema,
     StringFieldType,
     StructFieldType,
 } from "./fieldSchema";
 export {categoryOf, DEFAULT_COMPONENT_CATEGORY, fieldAlias, hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
-export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./fieldSchema";
+export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./builtInAssets";
 export type {Int, Quat, Rgb, TextLines} from "./fieldTypeAliases";
 export {createStructValue, defaultFieldValue} from "./fieldDefaults";
 export {
@@ -44,6 +45,7 @@ export {
     structFields,
 } from "./componentSchemaBuilder";
 export type {
+    AssetFieldBuildOptions,
     EntityFieldOptions,
     FieldKey,
     IntegerFieldBuildOptions,
@@ -51,6 +53,7 @@ export type {
     ListKey,
     NullableStructKey,
     NumberFieldBuildOptions,
+    StringFieldBuildOptions,
     StructFieldBuildOptions,
     StructKey,
     WritableKeys,
@@ -91,9 +94,14 @@ export {
     SPRITE_IMAGE_ASSET_TYPE_NAME,
 } from "./assetTypes";
 export type {AssetType, InlineAssetCodec} from "./assetTypes";
+export {AssetPreloadPolicy} from "./assetPreloadPolicy";
+export {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 export {PrefabAsset} from "./prefabAsset";
-export {PrefabSpawner, prefabSpawnerOf, PrefabTemplate, SpawnedPrefab} from "./prefabSpawner";
-export type {PrefabSpawnerSettings} from "./prefabSpawner";
+export {requirePrefab} from "./requirePrefab";
+export {PrefabSpawner, prefabSpawnerOf} from "./prefabSpawner";
+export {PrefabTemplate, SpawnedPrefab} from "./prefabTemplate";
+export type {PrefabSourcePathReceiver} from "./prefabSpawner";
+export type {PrefabSpawnerSettings} from "./prefabCompiler";
 export {
     DATA_ASSET_FILE_SUFFIX,
     DATA_ASSET_FORMAT,
@@ -117,6 +125,14 @@ export {
     spritePatternColorFieldType,
 } from "./engineComponentSchemas";
 export {
+    GAMEPAD_AXIS_BINDING_FIELD_TYPE,
+    GAMEPAD_AXIS_BINDING_TYPE_NAME,
+    GAMEPAD_AXIS_DIRECTION_FIELD_TYPE,
+    GAMEPAD_AXIS_DIRECTION_TYPE_NAME,
+    GAMEPAD_AXIS_FIELD_TYPE,
+    GAMEPAD_AXIS_TYPE_NAME,
+    GAMEPAD_BUTTON_FIELD_TYPE,
+    GAMEPAD_BUTTON_TYPE_NAME,
     INPUT_MAP_ACTION_FIELD_TYPE,
     INPUT_MAP_ACTION_TYPE_NAME,
     INPUT_MAP_SCHEMA,
@@ -162,9 +178,11 @@ export {
     untrackedComponentOf,
 } from "./sceneHierarchy";
 export type {SiblingOrder} from "./sceneHierarchy";
-export {assignFieldValue, decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+export {decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+export {assignFieldValue} from "./fieldAssignment";
 export type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 export {
+    COMPONENTS_MOVED_TO_RESOURCES,
     FIRST_SCENE_ENTITY_ID,
     SCENE_DOCUMENT_FORMAT,
     SCENE_DOCUMENT_MIGRATIONS,
@@ -178,31 +196,20 @@ export {
 export {migrateDocumentJson, oldestMigratedVersion, withRenamedKey} from "./documentMigrations";
 export type {DocumentMigration, DocumentMigrations} from "./documentMigrations";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
-export {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, platformSceneAssetLoader, preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
-export type {AssetPreload, DataAssetSource, SceneAssetKind, SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
-export {
-    applySceneInPlace,
-    deserializeInto,
-    instantiateDocument,
-    isSceneEntity,
-    PARENT_COMPONENT_NAME,
-    PARENT_ENTITY_KEY,
-    sceneEntitiesInCreationOrder,
-    serializeEntities,
-    serializeWorld,
-} from "./sceneSerialization";
-export type {
-    InstantiatedDocument,
-    InstantiateOptions,
-    SceneLoadOptions,
-    SceneLoadReport,
-    SceneLoadResult,
-    SceneSaveReport,
-    SceneSnapshot,
-    SchemaChange,
-    SchemaChangePolicy,
-    SerializedScene,
-    SkippedComponentType,
-    UnknownComponentTypePolicy,
-} from "./sceneSerialization";
+export {platformSceneAssetLoader} from "./sceneAssets";
+export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";
+export {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, sceneAssetPaths} from "./sceneAssetReferences";
+export type {DataAssetSource, SceneAssetKind, SceneAssetLoader} from "./sceneAssets";
+export type {AssetPreload} from "./assetPreload";
+export type {SceneAssetReference} from "./sceneAssetReferences";
+export {serializeEntities, serializeWorld} from "./sceneSerialization";
+export {deserializeInto, instantiateDocument} from "./sceneDeserialization";
+export {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
+export {isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+export {applySceneInPlace} from "./sceneInPlaceApply";
+export type {SceneSnapshot, SerializedScene} from "./sceneSerialization";
+export type {InstantiatedDocument, InstantiateOptions} from "./sceneDeserialization";
+export type {SceneLoadOptions, SceneLoadResult, UnknownComponentTypePolicy} from "./sceneLoadPlan";
+export type {SceneLoadReport, SceneSaveReport, SkippedComponentType} from "./sceneReports";
+export type {SchemaChange, SchemaChangePolicy} from "./schemaChanges";
 export {decodeBase64, encodeBase64} from "./base64";

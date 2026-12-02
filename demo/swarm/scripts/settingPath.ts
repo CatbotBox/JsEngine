@@ -1,0 +1,56 @@
+export type SettingValue = number | undefined;
+
+const PATH_SEPARATOR = ".";
+const NUMBER_FIELD = "number";
+const TEXT_FIELD = "text";
+
+type FieldHolder = Record<string, unknown>;
+
+interface ResolvedField {
+    readonly holder: FieldHolder;
+    readonly key: string;
+}
+
+function isFieldHolder(value: unknown): value is FieldHolder {
+    return typeof value === "object" && value !== null;
+}
+
+function isSettingValue(value: unknown): boolean {
+    return value === undefined || value === null || typeof value === "number";
+}
+
+function isText(value: unknown): boolean {
+    return typeof value === "string";
+}
+
+function resolveField(root: object, path: string, rootName: string, holds: (value: unknown) => boolean, fieldKind: string): ResolvedField {
+    const keys = path.split(PATH_SEPARATOR);
+    const key = keys.pop()!;
+    let holder: unknown = root;
+    for (const step of keys) holder = isFieldHolder(holder) ? holder[step] : undefined;
+    if (!isFieldHolder(holder) || !(key in holder) || !holds(holder[key])) {
+        throw new Error(`"${path}" names no ${fieldKind} field of ${rootName}`);
+    }
+    return {holder, key};
+}
+
+export function readSetting(root: object, path: string, rootName: string): SettingValue {
+    const {holder, key} = resolveField(root, path, rootName, isSettingValue, NUMBER_FIELD);
+    const value = holder[key];
+    return typeof value === "number" ? value : undefined;
+}
+
+export function writeSetting(root: object, path: string, rootName: string, value: SettingValue): void {
+    const {holder, key} = resolveField(root, path, rootName, isSettingValue, NUMBER_FIELD);
+    holder[key] = value;
+}
+
+export function readTextSetting(root: object, path: string, rootName: string): string {
+    const {holder, key} = resolveField(root, path, rootName, isText, TEXT_FIELD);
+    return holder[key] as string;
+}
+
+export function writeTextSetting(root: object, path: string, rootName: string, value: string): void {
+    const {holder, key} = resolveField(root, path, rootName, isText, TEXT_FIELD);
+    holder[key] = value;
+}

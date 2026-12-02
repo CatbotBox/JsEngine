@@ -2,12 +2,12 @@ import {asFloat32Array} from "../../math/types/vec";
 import type {ReadonlyVec16} from "../../math/types/vec";
 import {MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../math/mat4Layout";
 import {NEAR_PLANE_Z} from "./software/meshRasterizer";
+import {HALF} from "../../math/units";
 
 const AABB_CORNERS = 8;
 const MAX_X_CORNER_BIT = 1;
 const MAX_Y_CORNER_BIT = 2;
 const MAX_Z_CORNER_BIT = 4;
-const HALF = 2;
 const ORTHOGRAPHIC_PIXELS_PER_UNIT = 1;
 const SQUARE_CELL_RATIO = 1;
 
@@ -33,7 +33,7 @@ export class ScreenProjectedBounds {
         const m = this._view;
         const focalLength = this._focalLength, cellRatio = this._cellRatio;
         const width = this._screenWidth, height = this._screenHeight;
-        const halfW = width / HALF, halfH = height / HALF;
+        const halfW = width * HALF, halfH = height * HALF;
 
         let anyInFront = false;
         let anyBehindNearPlane = false;

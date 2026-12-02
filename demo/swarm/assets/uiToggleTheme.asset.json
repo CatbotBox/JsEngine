@@ -1,0 +1,10 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiToggleTheme",
+  "fields": {
+    "look": "switch",
+    "onColor": "default",
+    "offColor": "default"
+  }
+}

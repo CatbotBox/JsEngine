@@ -1,5 +1,6 @@
-import {Key} from "./key";
-import {POINTER_BUTTONS} from "./pointerButton";
+import type {GamepadAxis} from "./gamepadAxis";
+import type {GamepadButton} from "./gamepadButton";
+import type {Key} from "./key";
 import type {PointerButton} from "./pointerButton";
 
 export interface Modifiers {
@@ -8,6 +9,11 @@ export interface Modifiers {
     readonly shift: boolean;
     readonly meta: boolean;
 }
+
+export const ANY_PAD = -1;
+export const GAMEPAD_SLOT_LIMIT = 16;
+export const CHROMIUM_GAMEPAD_BUTTON_LIMIT = 128;
+export const CHROMIUM_GAMEPAD_AXIS_LIMIT = 16;
 
 export const NO_MODIFIERS: Modifiers = Object.freeze({ctrl: false, alt: false, shift: false, meta: false});
 
@@ -56,6 +62,51 @@ export interface FocusChangeEvent {
     readonly focused: boolean;
 }
 
+export interface TextPastedEvent {
+    readonly type: "paste";
+    readonly text: string;
+}
+
+export type ClipboardCommand = "cut";
+
+export interface ClipboardCommandEvent {
+    readonly type: "clipboard";
+    readonly command: ClipboardCommand;
+}
+
+export interface TextCompositionEvent {
+    readonly type: "composition";
+    readonly text: string;
+    readonly caret: number;
+}
+
+export interface GamepadConnectedEvent {
+    readonly type: "gamepadConnected";
+    readonly pad: number;
+    readonly id: string;
+    readonly standardMapping: boolean;
+}
+
+export interface GamepadDisconnectedEvent {
+    readonly type: "gamepadDisconnected";
+    readonly pad: number;
+}
+
+export interface GamepadButtonEvent {
+    readonly type: "gamepadButton";
+    readonly pad: number;
+    readonly button: GamepadButton;
+    readonly pressed: boolean;
+    readonly value: number;
+}
+
+export interface GamepadAxisEvent {
+    readonly type: "gamepadAxis";
+    readonly pad: number;
+    readonly axis: GamepadAxis;
+    readonly value: number;
+}
+
 export type InputEvent =
     | KeyDownEvent
     | KeyUpEvent
@@ -64,41 +115,17 @@ export type InputEvent =
     | PointerUpEvent
     | PointerMoveEvent
     | WheelScrollEvent
-    | FocusChangeEvent;
+    | FocusChangeEvent
+    | TextPastedEvent
+    | ClipboardCommandEvent
+    | TextCompositionEvent
+    | GamepadConnectedEvent
+    | GamepadDisconnectedEvent
+    | GamepadButtonEvent
+    | GamepadAxisEvent;
 
 export type InputEventType = InputEvent["type"];
 
 export interface InputEventSink {
     enqueue(event: InputEvent): void;
-}
-
-type EventFields = Readonly<Record<string, unknown>>;
-
-const KEYS: ReadonlySet<unknown> = new Set<unknown>(Object.values(Key));
-const BUTTONS: ReadonlySet<unknown> = new Set<unknown>(POINTER_BUTTONS);
-
-const isBoolean = (value: unknown): boolean => typeof value === "boolean";
-const isFiniteNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value);
-const hasModifiers = (event: EventFields): boolean =>
-    isBoolean(event.ctrl) && isBoolean(event.alt) && isBoolean(event.shift) && isBoolean(event.meta);
-const hasPosition = (event: EventFields): boolean => isFiniteNumber(event.x) && isFiniteNumber(event.y);
-const isButtonEvent = (event: EventFields): boolean => BUTTONS.has(event.button) && hasPosition(event) && hasModifiers(event);
-
-const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) => boolean>> = {
-    keyDown: event => KEYS.has(event.key) && isBoolean(event.repeat) && hasModifiers(event),
-    keyUp: event => KEYS.has(event.key) && hasModifiers(event),
-    text: event => typeof event.text === "string",
-    pointerDown: isButtonEvent,
-    pointerUp: isButtonEvent,
-    pointerMove: event => hasPosition(event) && hasModifiers(event),
-    wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
-    focus: event => isBoolean(event.focused),
-};
-
-export function isInputEvent(value: unknown): value is InputEvent {
-    if (typeof value !== "object" || value === null) return false;
-    const event = value as EventFields;
-    const type = event.type;
-    if (typeof type !== "string" || !Object.prototype.hasOwnProperty.call(HAS_FIELDS_OF_TYPE, type)) return false;
-    return HAS_FIELDS_OF_TYPE[type as InputEventType](event);
 }

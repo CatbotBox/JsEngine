@@ -2,13 +2,12 @@ import {System, Unchanged} from "../../core";
 import {RenderBounds} from "../renderBounds";
 import {RenderingSystemGroup} from "../renderingSystemGroup";
 import {LocalToWorld} from "../../translation";
-import {anchorFractionX, anchorFractionY, ScreenAnchor} from "../screenAnchor";
 import {Sprite} from "./sprite";
 import {WorldSpaceRenderBoundsComputeSystem} from "../worldSpaceRenderBoundsComputeSystem";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../datatypes/aabb";
-import {SPRITE_PIXELS_PER_SCREEN_UNIT_X, SPRITE_PIXELS_PER_SCREEN_UNIT_Y} from "../screenUnits";
+import {TransformInterpolationBlendSystem} from "../transformInterpolationBlendSystem";
+import type {SystemCtor} from "../../core/system";
 
-const PRIORITY_BEFORE_WORLD_BOUNDS = -20;
 const CENTER_FRACTION = 0.5;
 const FLAT_Z_MIN = 0;
 const FLAT_Z_MAX = 1;
@@ -20,8 +19,12 @@ export class SpriteBoundsSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_BEFORE_WORLD_BOUNDS;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
     }
 
     protected onCreate() {
@@ -33,7 +36,6 @@ export class SpriteBoundsSystem extends System {
         this._query.stream({
             read: {sprite: Sprite},
             write: {bounds: RenderBounds},
-            optional: {anchor: ScreenAnchor},
         }, {
             filterLastUpdated: this.lastUpdateStamp,
             structuralFilter: "additions",
@@ -41,24 +43,16 @@ export class SpriteBoundsSystem extends System {
         }).consumeSpans(({start, end, cols, stores}) => {
             const rb = cols.bounds!;
             const sprites = stores.sprite!;
-            const anchors = stores.anchor;
 
             let wrote = false;
             for (let i = start; i < end; i++) {
                 const sprite = sprites.get(i) as Sprite;
 
-                let ax = CENTER_FRACTION, ay = CENTER_FRACTION;
-                const anchor = anchors?.get(i) as ScreenAnchor | undefined;
-                if (anchor !== undefined) {
-                    ax = anchorFractionX(anchor.anchorPosition);
-                    ay = anchorFractionY(anchor.anchorPosition);
-                }
-
                 const image = sprite.image;
-                const sizeX = (image?.sizeX ?? 0) / SPRITE_PIXELS_PER_SCREEN_UNIT_X;
-                const sizeY = (image?.sizeY ?? 0) / SPRITE_PIXELS_PER_SCREEN_UNIT_Y;
-                const x0 = -ax * sizeX;
-                const y0 = -ay * sizeY;
+                const sizeX = image?.sizeX ?? 0;
+                const sizeY = image?.sizeY ?? 0;
+                const x0 = -CENTER_FRACTION * sizeX;
+                const y0 = -CENTER_FRACTION * sizeY;
                 const x1 = x0 + sizeX;
                 const y1 = y0 + sizeY;
 

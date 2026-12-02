@@ -3,4 +3,5 @@ export interface TerminalInputSource {
     start(onData: (data: string) => void): void;
     stop(): void;
     write(chunk: string): void;
+    onResize?(listener: () => void): () => void;
 }

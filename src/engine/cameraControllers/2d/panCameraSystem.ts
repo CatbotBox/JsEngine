@@ -1,9 +1,12 @@
+import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
+import {INCLUDING_DISABLED} from "../../core/entityStreamOptions";
 import {System} from "../../core/system";
+import type {SystemCtor} from "../../core/system";
+import {actionStepWithoutKeyDown} from "../../input/actionStepWithoutKeyDown";
 import {Input} from "../../input/input";
-import {resolveInputActions} from "../../input/inputMap";
-import type {ResolvedInputActions} from "../../input/inputMap";
+import {resolveInputActions} from "../../input/inputActionResolution";
+import type {ResolvedInputActions} from "../../input/inputActionResolution";
 import {LocalPosition} from "../../translation/localPosition";
-import {CAMERA_CONTROLLER_PRIORITY} from "../cameraControllerPriority";
 import {PanCamera} from "./panCamera";
 
 export const PanCameraAction = {
@@ -18,14 +21,13 @@ type PanCameraActions = ResolvedInputActions<typeof PanCameraAction>;
 const NO_STEP = 0;
 const POSITIVE = 1;
 const NEGATIVE = -1;
-const INCLUDING_DISABLED = {includeDisabled: true} as const;
 
 export class PanCameraSystem extends System {
     private _cameras = this.createEntityQuery([PanCamera, LocalPosition]);
     private _actions!: PanCameraActions;
 
-    override priority(): number {
-        return CAMERA_CONTROLLER_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {
@@ -42,6 +44,10 @@ export class PanCameraSystem extends System {
             if (input.isActionEvent(event, actions.Left)) this.pan(NEGATIVE, NO_STEP);
             if (input.isActionEvent(event, actions.Right)) this.pan(POSITIVE, NO_STEP);
         }
+        if (actionStepWithoutKeyDown(this.world, actions.Up)) this.pan(NO_STEP, NEGATIVE);
+        if (actionStepWithoutKeyDown(this.world, actions.Down)) this.pan(NO_STEP, POSITIVE);
+        if (actionStepWithoutKeyDown(this.world, actions.Left)) this.pan(NEGATIVE, NO_STEP);
+        if (actionStepWithoutKeyDown(this.world, actions.Right)) this.pan(POSITIVE, NO_STEP);
     }
 
     private pan(directionX: number, directionY: number): void {
@@ -51,3 +57,5 @@ export class PanCameraSystem extends System {
         });
     }
 }
+
+export const PAN_CAMERA_SYSTEMS: readonly SystemCtor<System>[] = [PanCameraSystem];

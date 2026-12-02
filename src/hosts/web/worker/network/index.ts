@@ -1,0 +1,1 @@
+export {installNetworkClient} from "../../pageNetworkClient";

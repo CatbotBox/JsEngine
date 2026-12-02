@@ -25,6 +25,24 @@ function typeNames(tokens: readonly AnyCT[]): string {
 
 const AMBIGUOUS = Symbol("ambiguous singleton");
 
+export interface QueryStreamSpec {
+    readonly read?: CompMap;
+    readonly write?: CompMap;
+    readonly optional?: CompMap;
+}
+
+export type QueryStreamObserver = (query: EntityQuery, spec: QueryStreamSpec) => void;
+
+let streamObserver: QueryStreamObserver | undefined;
+
+export function observeQueryStreams(observer: QueryStreamObserver | undefined): void {
+    streamObserver = observer;
+}
+
+export function queryStreamObserver(): QueryStreamObserver | undefined {
+    return streamObserver;
+}
+
 export class EntityQuery<
     IncSpec extends readonly TokenOrCtor[] = readonly[],
     ExcSpec extends readonly TokenOrCtor[] = readonly[],
@@ -57,6 +75,14 @@ export class EntityQuery<
 
     public get source(): WorldSource {
         return this._source;
+    }
+
+    public get includedTypes(): readonly AnyCT[] {
+        return this._include;
+    }
+
+    public get excludedTypes(): readonly AnyCT[] {
+        return this._exclude;
     }
 
     public describeTypes(): string {
@@ -158,7 +184,7 @@ export class EntityQuery<
         if (this._tracked) arch.removeOccupancyWatcher(this._archetypeWatcher);
     };
 
-    private matches(arch: EntityArchetype<AnyCT>): boolean {
+    public matches(arch: EntityArchetype<AnyCT>): boolean {
         const include = this._include, exclude = this._exclude;
         for (let i = 0; i < include.length; i++) if (arch.columnIndexOf(include[i]) === NO_SOURCE_COLUMN) return false;
         for (let i = 0; i < exclude.length; i++) if (arch.columnIndexOf(exclude[i]) !== NO_SOURCE_COLUMN) return false;
@@ -259,6 +285,7 @@ export class EntityQuery<
         spec: { read?: R; write?: W; optional?: O },
         options?: EntityStreamOptions<IncludeEntity>
     ): EntityQueryStream<R, W, O, IncludeEntity> {
+        if (streamObserver !== undefined) streamObserver(this as unknown as EntityQuery, spec);
         return new EntityQueryStream<R, W, O, IncludeEntity>(this.archetypes, spec, options);
     }
 }

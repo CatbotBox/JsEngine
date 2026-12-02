@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {ServerEventParser, ServerEventStream} from "./serverEvents";
+import {ServerEventStream} from "./serverEvents";
+import {ServerEventParser} from "./serverEventParser";
 import type {StreamingFetch, StreamingResponse} from "./serverEvents";
 
 const RETRY_DELAY_MS = 1;

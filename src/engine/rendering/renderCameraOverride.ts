@@ -23,7 +23,14 @@ export function cameraComponentsOf<S extends RenderCameraSpec>(world: World, cam
     return components as RenderCameraRow<S>;
 }
 
+export interface RenderTarget {
+    readonly camera: Entity | undefined;
+    readonly uiEnabled?: boolean;
+}
+
 export class RenderCameraOverride extends Resource {
+    declare public uiEnabled: boolean | undefined;
+
     public constructor(public camera: Entity) {
         super();
     }
@@ -53,7 +60,7 @@ export class RenderTargetCameras {
     private readonly lent = new RenderCameraOverride(NULL_ENTITY);
     private displaced: RenderCameraOverride | undefined;
 
-    public lend(world: World, camera: Entity): void {
+    public lend(world: World, camera: Entity, uiEnabled?: boolean): void {
         const resources = world.resources;
         const present = resources.tryGet(RenderCameraOverride);
         if (present !== this.lent) {
@@ -61,6 +68,7 @@ export class RenderTargetCameras {
             resources.insert(this.lent);
         }
         this.lent.camera = camera;
+        this.lent.uiEnabled = uiEnabled;
     }
 
     public release(world: World): void {

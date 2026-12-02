@@ -1,5 +1,5 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../../scene/componentCategories";
-import {componentSchema} from "../../scene/componentSchemaBuilder";
+import {componentSchema, resourceSchema} from "../../scene/componentSchemaBuilder";
 import type {SchemaEntry} from "../../scene/schemaEntries";
 import {FaceCulling} from "./faceCulling";
 import {FieldOfView} from "./fieldOfView";
@@ -22,8 +22,8 @@ export const RENDER_MESH_SCHEMA_ENTRY: SchemaEntry = {
 };
 
 export const MESH_RENDER_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
-    kind: "componentSchema",
-    build: () => componentSchema(MeshRenderSettings, "MeshRenderSettings").boolean("textures").boolean("lod").number("lodBias")
+    kind: "resourceSchema",
+    build: () => resourceSchema(MeshRenderSettings, "MeshRenderSettings").boolean("textures").boolean("lod").number("lodBias")
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build(),
 };
 

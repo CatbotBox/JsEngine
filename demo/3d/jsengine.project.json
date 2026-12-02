@@ -8,12 +8,29 @@
     },
     {
       "type": "Demo3dConfig",
-      "path": "assets/demo3d.asset.json"
+      "path": "assets/config.asset.json"
+    },
+    {
+      "type": "Demo3dState",
+      "path": "assets/state.asset.json"
+    },
+    {
+      "type": "FrameLoopSettings",
+      "path": "assets/frameLoop.asset.json"
+    },
+    {
+      "type": "MeshRenderSettings",
+      "path": "assets/meshRender.asset.json"
     }
   ],
   "schemas": {
     "exclude": [
       "Demo3dSession"
+    ]
+  },
+  "systems": {
+    "include": [
+      "MotionSystem"
     ]
   }
 }

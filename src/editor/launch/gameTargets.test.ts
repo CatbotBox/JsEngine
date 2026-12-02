@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {GameTarget} from "../project/editorSettings";
 import {menuItemsOf} from "../page/commandMenus";
-import {CommandRegistry} from "../page/commandRegistry";
+import {CommandRegistry} from "../model/commandRegistry";
 import {filterPaletteEntries, paletteEntries} from "../page/commandPalette";
 import type {MenuAction, MenuItem, MenuSubmenu} from "../page/popupMenu";
 import {
@@ -12,10 +12,10 @@ import {
     gameTargetName,
     PREFERRED_GAME_TARGET,
     projectGameTarget,
-    registerGameTargetCommand,
     webGpuAvailability,
 } from "./gameTargets";
-import type {GameTargetCommandOptions} from "./gameTargets";
+import {registerGameTargetCommand} from "./gameTargetCommand";
+import type {GameTargetCommandOptions} from "./gameTargetCommand";
 
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WEB_CELLS: GameTarget = {target: "web", backend: "cells"};

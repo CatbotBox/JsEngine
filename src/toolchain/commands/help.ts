@@ -1,12 +1,16 @@
+import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {EXIT_SUCCESS} from "../cliArguments";
 import type {CommandResult} from "./command";
 
 export const USAGE = `jsengine <command> [options] (runs under bun)
 
-  run       [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
+  run       [--project <dir>] [--target web|window|terminal|server] [--backend cells|pixels|gpu]
             [--node] [--watch]                  terminal only
+            [--join <url>]                      terminal only: joins the game server at that URL (ws://host:port)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
+            [--port <n>]                        server only: overrides targets.server.port (default ${DEFAULT_GAME_SERVER_PORT}; 0 = any free port)
+            --target server runs only projects whose manifest declares targets.server
   build     [--target web|window|terminal|editor] [--project <dir>]
             fails when a bundle uses a feature its target lacks; the terminal is checked, not written
             web and window write the project to dist/web/<folder name>/, its page from <dir>/web/index.html
@@ -16,7 +20,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--simulate web|window|terminal] [--backend cells|pixels|gpu]
                                                 editor only: the editor worker with that target's features and backend
             [--report json]                     the result as JSON on the last line
-  build     --report bundles [--update-baseline]  every sample project bundle against tests/bundles.baseline.txt and its target's features
+  build     --report bundles [--update-baseline]  every sample project bundle against tests/baselines/bundles.baseline.txt and its target's features
   package   --target window [--project <dir>] [--backend cells|pixels|gpu] [--no-build] [--no-zip]
             a desktop app of that project alone, named after the manifest's "name"
   generate  [--project <dir>] [--check | --print | --report json]
@@ -24,10 +28,15 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   edit      [--project <dir>] [--target web|window] [--backend cells|pixels|gpu] [--no-build]
             [--smoke] [--screenshot <png>]      window only
             [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
+            [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
   link      [--project <dir>]                   points the project's package.json at this checkout's engine packages
             (link:), writes a tsconfig.json if it has none and runs bun install
+  import    aseprite <json> [--project <dir>] [--out <path>] [--force]
+            writes a .spriteanim.json from a sprite sheet JSON Aseprite exported (its frame tags become clips);
+            <json> and --out resolve from the current folder and lie inside the project; without --out it goes
+            next to the JSON as <json stem>.spriteanim.json; --force overwrites an existing file
   toolchain-server                              answers editor build and generate requests, one JSON line each on stdin,
             with one reply record each on stdout, from a warm generator until stdin closes (the editor's project server runs it)
   help

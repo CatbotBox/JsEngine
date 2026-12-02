@@ -1,0 +1,100 @@
+import type {InputEvent} from "../../engine/input/inputEvent";
+import type {ProjectFileSystem} from "../project/projectFileSystem";
+import {serveProjectFiles} from "../project/projectFileServing";
+import type {ProjectFileServing} from "../project/projectFileServing";
+import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
+import {WorkerEditorEvents} from "./workerEditorEvents";
+import {inputEventsMessage, screenUnitMessageOf} from "./projectWorldInputMessages";
+import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageFieldsOf} from "./projectWorldMessages";
+import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
+import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
+
+export interface ProjectWorldWorkerStart {
+    readonly workerUrl: string;
+    readonly files: ProjectFileSystem;
+    readonly frames: ProjectWorldFrames;
+    readonly spawnWorker: ProjectWorkerFactory;
+    readonly createCanvas: ProjectWorldCanvasFactory;
+    readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
+    readonly onFailed: (world: ProjectWorldWorker, text: string) => void;
+}
+
+const RESIZE_MESSAGE_TYPE = "resize";
+const READY_MESSAGE_TYPE = "ready";
+const ERROR_MESSAGE_TYPE = "error";
+const QUIT_MESSAGE_TYPE = "quit";
+const QUIT_TEXT = "the game quit";
+const WORKER_FAILED_TEXT = "the editor worker failed";
+
+export class ProjectWorldWorker {
+    private disposed = false;
+
+    private constructor(
+        private readonly worker: ProjectWorker,
+        private readonly fileServing: ProjectFileServing,
+        private readonly stopResizing: () => void,
+        public readonly client: EditorClient,
+        public readonly events: WorkerEditorEvents,
+    ) {
+    }
+
+    public static start(start: ProjectWorldWorkerStart): Promise<ProjectWorldWorker> {
+        const worker = start.spawnWorker(start.workerUrl);
+        const events = new WorkerEditorEvents(worker);
+        const fileServing = serveProjectFiles(worker, start.files);
+        let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
+        let stopped = false;
+        const post = (message: unknown, transfer: Transferable[] = []): void => {
+            if (!stopped && world?.disposed !== true) worker.postMessage(message, transfer);
+        };
+        if (start.frames.backend === "gpu") initGpuWorld(worker, start.frames.surface, start.createCanvas);
+        else initCellsOrPixelsWorld(worker, start.frames.surface);
+        const stopResizing = start.frames.onResize(surface => post({type: RESIZE_MESSAGE_TYPE, surface}));
+        return new Promise<ProjectWorldWorker>((resolve, reject) => {
+            const fail = (text: string): void => {
+                if (world !== undefined) {
+                    if (!world.disposed) start.onFailed(world, text);
+                    return;
+                }
+                if (stopped) return;
+                stopped = true;
+                stopResizing();
+                fileServing.dispose();
+                worker.terminate();
+                reject(new Error(text));
+            };
+            worker.addEventListener("message", event => {
+                const screenUnit = screenUnitMessageOf(event.data);
+                if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
+                const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
+                if (frame !== undefined) {
+                    if (world === undefined || world.disposed) frame.release();
+                    else start.onFrame(world, frame);
+                    return;
+                }
+                const fields = worldMessageFieldsOf(event.data);
+                if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
+                    world = new ProjectWorldWorker(worker, fileServing, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events);
+                    resolve(world);
+                } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
+                    fail(fields.type === QUIT_MESSAGE_TYPE ? QUIT_TEXT : String(fields.message));
+                }
+            });
+            worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
+        });
+    }
+
+    public sendInput(events: readonly InputEvent[]): void {
+        if (!this.disposed && events.length > 0) this.worker.postMessage(inputEventsMessage(events));
+    }
+
+    public dispose(): void {
+        if (this.disposed) return;
+        this.disposed = true;
+        this.stopResizing();
+        this.client.close();
+        this.fileServing.dispose();
+        this.worker.terminate();
+    }
+}

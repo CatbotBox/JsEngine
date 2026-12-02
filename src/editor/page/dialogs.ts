@@ -1,26 +1,7 @@
-import {createButton, createElement} from "./dom";
+import {createButton, createElement, isHtmlElement} from "./dom";
 import {MODAL_ACTION_HOOK, MODAL_HOOK, MODAL_INPUT_HOOK} from "../project/editorUiHooks";
 import type {ModalAction, ModalKind} from "../project/editorUiHooks";
-
-export interface TextPromptOptions {
-    readonly title: string;
-    readonly label: string;
-    readonly initialValue: string;
-    readonly confirmText: string;
-    readonly validate?: (value: string) => string | undefined;
-}
-
-export interface ChoiceOption<T> {
-    readonly label: string;
-    readonly value: T;
-    readonly primary?: boolean;
-}
-
-export interface ChoiceOptions<T> {
-    readonly title: string;
-    readonly message: string;
-    readonly choices: readonly ChoiceOption<T>[];
-}
+import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "../model/editorPrompts";
 
 const CANCEL_TEXT = "Cancel";
 const CONFIRM_ACTION: ModalAction = "confirm";
@@ -66,7 +47,7 @@ export function openModal(document: Document, title: string, kind: ModalKind, on
         buttons,
         close: () => {
             backdrop.remove();
-            if (previousFocus instanceof HTMLElement) previousFocus.focus();
+            if (isHtmlElement(previousFocus)) previousFocus.focus();
         },
     };
 }
@@ -113,22 +94,6 @@ export function askForText(document: Document, options: TextPromptOptions): Prom
         input.focus();
         input.select();
     });
-}
-
-export interface SavePathOptions {
-    readonly title: string;
-    readonly folders: readonly string[];
-    readonly folder: string;
-    readonly name: string;
-    readonly extension: string;
-    readonly rootLabel: string;
-    readonly confirmText: string;
-    readonly validate?: (folder: string, name: string) => string | undefined;
-}
-
-export interface ChosenSavePath {
-    readonly folder: string;
-    readonly name: string;
 }
 
 export function askForSavePath(document: Document, options: SavePathOptions): Promise<ChosenSavePath | undefined> {
@@ -205,4 +170,21 @@ export function askForChoice<T>(document: Document, options: ChoiceOptions<T>): 
         modal.buttons.append(modalActionButton(createButton(document, {className: "", text: CANCEL_TEXT, title: CANCEL_TEXT, onClick: () => finish(undefined)}), CANCEL_ACTION));
         (primary ?? modal.buttons.querySelector("button"))?.focus();
     });
+}
+
+export class DialogPrompts implements EditorPrompts {
+    public constructor(private readonly dialogDocument: () => Document) {
+    }
+
+    public askForText(options: TextPromptOptions): Promise<string | undefined> {
+        return askForText(this.dialogDocument(), options);
+    }
+
+    public askForSavePath(options: SavePathOptions): Promise<ChosenSavePath | undefined> {
+        return askForSavePath(this.dialogDocument(), options);
+    }
+
+    public askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined> {
+        return askForChoice(this.dialogDocument(), options);
+    }
 }

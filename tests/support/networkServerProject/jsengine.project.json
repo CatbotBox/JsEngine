@@ -1,0 +1,9 @@
+{
+  "name": "Network server fixture",
+  "startScene": "scenes/arena.scene.json",
+  "targets": {
+    "server": {
+      "port": 0
+    }
+  }
+}

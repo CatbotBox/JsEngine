@@ -1,0 +1,21 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "AudioMixer",
+  "fields": {
+    "volume": 1,
+    "muted": false,
+    "buses": [
+      {
+        "name": "music",
+        "volume": 0.5,
+        "muted": false
+      },
+      {
+        "name": "sfx",
+        "volume": 1,
+        "muted": false
+      }
+    ]
+  }
+}

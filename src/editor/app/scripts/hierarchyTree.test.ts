@@ -1,0 +1,94 @@
+import {describe, expect, test} from "@jsengine/engine/testing";
+import type {Entity} from "@jsengine/engine/core";
+import type {EditorEntitySummary} from "../../editorProtocol";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+import type {SceneEntry} from "../../model/sceneTabs";
+import {EditorAppHierarchyTree, isEntityKey} from "./hierarchyTree";
+
+const VIEW = 99 as Entity;
+const MAIN_ID = 1;
+const LEVEL_ID = 2;
+const HERO = 10 as Entity;
+const HAT = 11 as Entity;
+const DOOR = 12 as Entity;
+const MAIN_PATH = "scenes/main.scene.json";
+const LEVEL_PATH = "scenes/level.scene.json";
+const MAIN_ENTRY_KEY = 0;
+const LEVEL_ENTRY_KEY = 1;
+const FIRST_SIBLING = 0;
+
+interface FakeScenes {
+    entities: readonly EditorEntitySummary[];
+    entries: SceneEntry[];
+    worldScenes: {readonly scenes: readonly []; readonly activeSceneId: number};
+}
+
+function summary(entity: Entity, name: string | null, parent: Entity | null, sceneId: number, componentTypeNames: readonly string[] = []): EditorEntitySummary {
+    return {entity, name, enabled: true, parent, siblingIndex: FIRST_SIBLING, prefabSourcePath: null, componentTypeNames, sceneId};
+}
+
+function workspaceOf(scenes: FakeScenes): EditorWorkspace {
+    return {
+        get entities() { return scenes.entities; },
+        scenes: {
+            startScene: MAIN_PATH,
+            get worldScenes() { return scenes.worldScenes; },
+            get activeTab() { return {scenes: scenes.entries}; },
+        },
+    } as unknown as EditorWorkspace;
+}
+
+function fixture(): FakeScenes {
+    return {
+        entities: [summary(HERO, "hero", null, MAIN_ID), summary(HAT, "hat", HERO, MAIN_ID, ["Sprite"]), summary(DOOR, null, null, LEVEL_ID)],
+        entries: [{key: MAIN_ENTRY_KEY, sceneId: MAIN_ID, path: MAIN_PATH, loaded: true, dirty: true}, {key: LEVEL_ENTRY_KEY, sceneId: LEVEL_ID, path: LEVEL_PATH, loaded: true, dirty: false}],
+        worldScenes: {scenes: [], activeSceneId: MAIN_ID},
+    };
+}
+
+function labelsUnder(tree: EditorAppHierarchyTree, keys: readonly (string | number)[]): string[] {
+    return keys.flatMap(key => [tree.labelOf(VIEW, key), ...labelsUnder(tree, tree.childrenOf(VIEW, key)).map(label => `-${label}`)]);
+}
+
+describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)", () => {
+    test("roots are the loaded scenes with their dirty marks and start badge, holding each scene's entity tree", () => {
+        const tree = new EditorAppHierarchyTree();
+        tree.show(workspaceOf(fixture()));
+        expect(labelsUnder(tree, tree.rootsOf())).toEqual(["main * (start)", "-hero", "--hat", "level", `-Entity ${DOOR}`]);
+        expect(tree.rootsOf().every(key => !isEntityKey(key))).toBe(true);
+        expect([tree.summaryOf(HAT)?.parent, tree.groupOf(tree.rootsOf()[1])?.sceneId]).toEqual([HERO, LEVEL_ID]);
+    });
+
+    test("its version moves only when what the rows show changed, not on every listing", () => {
+        const tree = new EditorAppHierarchyTree();
+        const scenes = fixture();
+        const workspace = workspaceOf(scenes);
+        tree.show(workspace);
+        const shown = tree.versionOf();
+        scenes.entities = scenes.entities.map(entry => ({...entry}));
+        tree.show(workspace);
+        expect(tree.versionOf()).toBe(shown);
+        scenes.entities = scenes.entities.map(entry => entry.entity === HAT ? {...entry, name: "cap"} : entry);
+        tree.show(workspace);
+        expect([tree.versionOf(), tree.labelOf(VIEW, HAT)]).toEqual([shown + 1, "cap"]);
+        scenes.entries[1].loaded = false;
+        tree.show(workspace);
+        expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[1]), tree.childrenOf(VIEW, tree.rootsOf()[1])]).toEqual([shown + 2, "level (not loaded)", []]);
+    });
+
+    test("search matches entity labels and t: component filters through the shared hierarchy search, never scene rows", () => {
+        const tree = new EditorAppHierarchyTree();
+        tree.show(workspaceOf(fixture()));
+        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "ha"))).toEqual([HAT]);
+        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "t:spr"))).toEqual([HAT]);
+        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, `entity ${DOOR}`))).toEqual([DOOR]);
+        expect(tree.rootsOf().some(key => tree.matches(VIEW, key, "main"))).toBe(false);
+    });
+
+    test("it serves only the views it was given", () => {
+        const tree = new EditorAppHierarchyTree();
+        expect(tree.sourcesTreeOf(VIEW)).toBe(false);
+        tree.views = new Set([VIEW]);
+        expect(tree.sourcesTreeOf(VIEW)).toBe(true);
+    });
+});

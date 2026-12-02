@@ -1,0 +1,1 @@
+export {installPageHostCommands} from "../../pageHostCommands";

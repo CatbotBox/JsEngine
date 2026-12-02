@@ -1,8 +1,10 @@
 import {describe, expect, test} from "../../testing/harness";
 import {Vec} from "../../math/types/vec";
-import {Mesh, MeshBuilder} from "./mesh";
+import {Mesh} from "./mesh";
+import {MeshBuilder} from "./meshBuilder";
 import {Material} from "./material";
-import {buildLodParts, selectLodLevel} from "./meshLod";
+import {buildLodParts} from "./meshLod";
+import {selectLodLevel} from "./meshLodSelection";
 import {meshCachePathFor} from "../../assets/meshCache";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
@@ -252,5 +254,7 @@ describe("mesh detail levels", () => {
         }
 
         expect(Mesh.fromFile(objPath, {...disk, lod: false}).lods.length).toBe(1);
+        fs.rmSync(directory, {recursive: true, force: true});
+        fs.rmSync(path.dirname(meshCachePathFor(objPath)), {recursive: true, force: true});
     });
 });

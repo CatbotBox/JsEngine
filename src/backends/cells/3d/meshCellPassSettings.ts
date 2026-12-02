@@ -1,4 +1,4 @@
-import {Component} from "../../../engine/core";
+import {Resource} from "../../../engine/core";
 import type {MeshRasterizerConfig} from "../../../engine/rendering/3d/software";
 import type {MeshRenderSettings} from "../../../engine/rendering/3d/meshRenderSettings";
 import {resolveRasterWorkerCount} from "../../../engine/rendering/3d/software/rasterWorkerCount";
@@ -13,7 +13,7 @@ const DEFAULT_THREAD_TRIANGLE_THRESHOLD = 2048;
 const DEFAULT_THREAD_AREA_THRESHOLD_CELLS = 50_000;
 const DEFAULT_LOD_TRIANGLES_PER_CELL = 32;
 
-export class MeshCellPassSettings extends Component {
+export class MeshCellPassSettings extends Resource {
     public maxDepthFade: number = Number.POSITIVE_INFINITY;
     public colorQuantMask: number = SIX_BITS_PER_CHANNEL_MASK;
     public supersampleX: number = DEFAULT_SUPERSAMPLE_X;

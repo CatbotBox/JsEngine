@@ -15,8 +15,8 @@ import {
     withMovedListItem,
     withoutListItem,
     withStructMember,
-} from "./compoundValues";
-import type {MoveDirection} from "./compoundValues";
+} from "../model/compoundValues";
+import type {MoveDirection} from "../model/compoundValues";
 import {createButton, createElement} from "./dom";
 import {FieldEditorBase, fieldLabelElement, isNullValue, MIXED_CLASS, nestedFieldContext, showToggle, toggleControl} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorContext, FieldEditorFactory} from "./fieldEditorBase";

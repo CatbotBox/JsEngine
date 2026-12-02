@@ -1,9 +1,10 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {EditorEvent} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import type {EditorClient} from "./editorClient";
-import type {EditorEventSource, EditorSession} from "./editorSession";
-import {EditorWorkspace} from "./editorWorkspace";
+import type {EditorClient} from "../model/editorClient";
+import type {EditorEventSource, EditorSession} from "../model/editorSession";
+import {EditorWorkspace} from "../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../model/editorWorkspaceTestHarness";
 import {GameCameraNotice, NO_GAME_CAMERA_TEXT} from "./gameCameraNotice";
 
 const PROJECT_NAME = "Notice fixture";
@@ -34,10 +35,7 @@ function fakeElement(): FakeElement {
 }
 
 function pageDocument(): Document {
-    const stored = new Map<string, string>();
-    const localStorage = {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value)};
     return {
-        defaultView: {localStorage},
         createElement: () => fakeElement(),
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
@@ -78,7 +76,7 @@ afterEach(() => {
 
 function noticePage(events: ScriptedEvents = new ScriptedEvents()): {workspace: EditorWorkspace, notice: GameCameraNotice, element: FakeElement} {
     const document = pageDocument();
-    const workspace = new EditorWorkspace(session(events), document);
+    const workspace = new EditorWorkspace(session(events), memoryWorkspaceServices());
     workspaces.push(workspace);
     const notice = new GameCameraNotice(document, workspace);
     return {workspace, notice, element: notice.element as unknown as FakeElement};

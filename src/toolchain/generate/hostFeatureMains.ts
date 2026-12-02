@@ -1,0 +1,59 @@
+import {AUDIO_SYSTEMS} from "../../engine/audio";
+import {GAMEPAD_SYSTEMS} from "../../engine/input";
+import {NETWORK_SYSTEMS} from "../../engine/network";
+import {LaunchParameters} from "../../engine/project";
+import type {System, SystemCtor} from "../../engine/core/system";
+import type {AnyCtor} from "../../engine/util/tokenUtils";
+import {engineSystemListOf} from "./engineCatalog";
+import type {CatalogSystemList} from "./engineCatalog";
+import type {ModuleExport} from "./generatedModule";
+import type {ProjectReachability} from "./reachability";
+
+export interface HostFeatureMain {
+    readonly name: string;
+    readonly systemList?: readonly SystemCtor<System>[];
+    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly page?: ModuleExport;
+    readonly worker?: ModuleExport;
+    readonly terminal?: ModuleExport;
+}
+
+export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
+    {
+        name: "audio",
+        systemList: AUDIO_SYSTEMS,
+        page: {entryPoint: "hosts/web/audio", name: "webAudioPageFeature"},
+        worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "gamepad",
+        systemList: GAMEPAD_SYSTEMS,
+        page: {entryPoint: "hosts/web/gamepad", name: "GAMEPAD_PAGE_FEATURE"},
+        worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "network",
+        systemList: NETWORK_SYSTEMS,
+        worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},
+        terminal: {entryPoint: "hosts/terminal", name: "installNetworkClient"},
+    },
+    {
+        name: "launch parameters",
+        broughtByClasses: [LaunchParameters],
+        worker: {entryPoint: "hosts/web/worker/launchParameters", name: "installLaunchParameters"},
+    },
+];
+
+const NO_CLASSES: readonly AnyCtor[] = [];
+
+export type HostFeatureReachability = Pick<ProjectReachability, "engineSystemLists" | "engineCodeNames">;
+
+function broughtBySystemList(entry: HostFeatureMain, reachableSystemLists: readonly CatalogSystemList[]): boolean {
+    const list = entry.systemList === undefined ? undefined : engineSystemListOf(entry.systemList);
+    return list !== undefined && reachableSystemLists.includes(list);
+}
+
+export function reachableHostFeatureMains(table: readonly HostFeatureMain[], reachability: HostFeatureReachability): HostFeatureMain[] {
+    return table.filter(entry => broughtBySystemList(entry, reachability.engineSystemLists)
+        || (entry.broughtByClasses ?? NO_CLASSES).some(ctor => reachability.engineCodeNames.has(ctor.name)));
+}
