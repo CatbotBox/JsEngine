@@ -12,6 +12,7 @@ export interface EditorClientOptions {
 }
 
 export const DEFAULT_EDITOR_REQUEST_TIMEOUT_MS = 10_000;
+export const PROJECT_WORKER_REQUEST_TIMEOUT_MS = 60_000;
 
 const FIRST_REQUEST_ID = 1;
 
