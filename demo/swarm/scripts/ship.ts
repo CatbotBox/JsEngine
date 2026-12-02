@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
+import type {Component, Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {
@@ -27,7 +27,7 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_SHOT_STEP, NETWORK_TIMER_STEP_MS, NO_AUGMENT_CHOICE, Ship, ShipCommand} from "./components";
+import {Bullet, Explosive, HIDDEN_OPACITY, Homing, Needle, NETWORK_POSITION_STEP_UNITS, NETWORK_SHOT_STEP, NETWORK_TIMER_STEP_MS, NO_AUGMENT_CHOICE, Ricochet, Ship, ShipCommand} from "./components";
 import {SwarmArena} from "./arena";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {MagazineConfig, WeaponConfig} from "../generated/config";
@@ -57,6 +57,7 @@ const JITTER_SPREAD = 2;
 const UINT32_RANGE = 2 ** 32;
 const BULLET_FIELD = "SwarmConfig.weapon.bullet";
 const HEAVY_BULLET_FIELD = "SwarmConfig.weapon.heavyBullet";
+const NEEDLE_BULLET_FIELD = "SwarmConfig.weapon.needleBullet";
 const REAR_MUZZLE_FIELD = "SwarmConfig.effects.rearMuzzle";
 const MAGAZINE_FULL_FIELD = "SwarmConfig.effects.magazineFull";
 const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwner}};
@@ -80,6 +81,33 @@ function shotUnitOf(tick: number, ownerId: number, ordinal: number): number {
     return (mixedBits(mixedBits(seeded)) >>> 0) / UINT32_RANGE;
 }
 
+function bulletBehavioursOf(loadout: ShipLoadout, weapon: WeaponConfig): Component[] {
+    const behaviours: Component[] = [];
+    if (loadout.ricochetBounces > 0) {
+        const ricochet = new Ricochet();
+        ricochet.remainingBounces = loadout.ricochetBounces;
+        behaviours.push(ricochet);
+    }
+    if (loadout.homingTurnRadPerSecond > 0) {
+        const homing = new Homing();
+        homing.turnRadPerSecond = loadout.homingTurnRadPerSecond;
+        homing.searchRadiusUnits = weapon.homingSearchRadiusUnits;
+        behaviours.push(homing);
+    }
+    if (loadout.explosionRadiusUnits > 0) {
+        const explosive = new Explosive();
+        explosive.radiusUnits = loadout.explosionRadiusUnits;
+        explosive.damage = weapon.explosionDamage;
+        behaviours.push(explosive);
+    }
+    if (loadout.needleStacks > 0) {
+        const needle = new Needle();
+        needle.damageLossPerHit = weapon.needleDamageLossPerHit;
+        behaviours.push(needle);
+    }
+    return behaviours;
+}
+
 function fireRateOf(ship: Ship, loadout: ShipLoadout, magazine: MagazineConfig): number {
     if (loadout.magazineCapacity <= 0) return loadout.fireRateShotsPerSecond;
     const multiplier = ship.magazineShots >= ONE_SHOT ? magazine.loadedFireRateMultiplier : magazine.emptyFireRateMultiplier;
@@ -87,6 +115,7 @@ function fireRateOf(ship: Ship, loadout: ShipLoadout, magazine: MagazineConfig):
 }
 
 function bulletPrefabOf(weapon: WeaponConfig, loadout: ShipLoadout): PrefabAsset {
+    if (loadout.needleStacks > 0) return requirePrefab(weapon.needleBullet, NEEDLE_BULLET_FIELD, SWARM_CONFIG_FILE);
     if (loadout.firesHeavyBullets) return requirePrefab(weapon.heavyBullet, HEAVY_BULLET_FIELD, SWARM_CONFIG_FILE);
     return requirePrefab(weapon.bullet, BULLET_FIELD, SWARM_CONFIG_FILE);
 }
@@ -230,6 +259,7 @@ export class ShipWeaponSystem extends System {
     private _actions!: ProjectInputActions;
     private _snapsToNetworkSteps = false;
     private _presentsEffects = false;
+    private _carriesBehaviours = false;
     private _stepMs = 0;
     private _tick = 0;
     private _config!: SwarmConfig;
@@ -262,6 +292,7 @@ export class ShipWeaponSystem extends System {
         this._stepMs = simulationStepMs(this.world);
         this._snapsToNetworkSteps = isNetworked(this.world);
         this._presentsEffects = presentsPredictedEffects(this.world);
+        this._carriesBehaviours = !isConnectedClient(this.world);
         this._tick = isConnectedClient(this.world) ? resources.getOrCreate(PredictionTick).tick : this.world.time.tickCount;
         this._config = resources.get(SwarmConfig);
         this._weapon = this._config.weapon;
@@ -355,6 +386,9 @@ export class ShipWeaponSystem extends System {
         position.x = ship.xUnits;
         position.y = ship.yUnits;
         bullet.rootComponent(GhostOwner).connectionId = ownerId;
+        if (!this._carriesBehaviours) return;
+        const behaviours = bulletBehavioursOf(loadout, this._weapon);
+        if (behaviours.length > 0) this._buffer.addComponents(bullet.root, behaviours);
     }
 
     private bulletSpeedOf(unitsPerSecond: number): number {

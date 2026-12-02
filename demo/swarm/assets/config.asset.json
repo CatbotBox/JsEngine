@@ -26,6 +26,8 @@
       "bullet": "asset<prefab>?",
       "heavyBullet": "asset<prefab>?",
       "heavyBulletExtraDamage": "integer",
+      "needleBullet": "asset<prefab>?",
+      "needleDamageLossPerHit": "integer",
       "minBulletDamage": "integer",
       "fireRateShotsPerSecond": "number",
       "bulletSpeedUnitsPerSecond": "number",
@@ -33,6 +35,12 @@
       "fanSpacingDegrees": "number",
       "aimJitterDegrees": "number",
       "rearShots": "integer",
+      "ricochetBounces": "integer",
+      "homingTurnDegreesPerSecond": "number",
+      "homingSearchRadiusUnits": "number",
+      "explosionRadiusUnits": "number",
+      "explosionDamage": "integer",
+      "needleStacks": "integer",
       "magazine": "MagazineConfig"
     },
     "ShockwaveVariant": {
@@ -84,6 +92,10 @@
       "aimJitterDegreesAdded": "number",
       "rearShotsAdded": "integer",
       "magazineCapacityAdded": "integer",
+      "ricochetBouncesAdded": "integer",
+      "homingTurnDegreesPerSecondAdded": "number",
+      "explosionRadiusAdded": "number",
+      "needleStacksAdded": "integer",
       "moveSpeedMultiplier": "number",
       "enemySpeedMultiplier": "number",
       "bombRadiusMultiplier": "number",
@@ -101,6 +113,7 @@
     },
     "EnemySpawn": {
       "prefab": "asset<prefab>?",
+      "firstWave": "integer",
       "spawnShare": "WaveCurve"
     },
     "WaveConfig": {
@@ -171,7 +184,9 @@
       "hit": "asset<audioClip>?",
       "bomb": "asset<audioClip>?",
       "waveStart": "asset<audioClip>?",
-      "gameOver": "asset<audioClip>?"
+      "gameOver": "asset<audioClip>?",
+      "enemyShot": "asset<audioClip>?",
+      "burst": "asset<audioClip>?"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -240,6 +255,10 @@
         "path": "prefabs/heavyBullet.prefab.json"
       },
       "heavyBulletExtraDamage": 3,
+      "needleBullet": {
+        "path": "prefabs/needleBullet.prefab.json"
+      },
+      "needleDamageLossPerHit": 1,
       "minBulletDamage": 1,
       "fireRateShotsPerSecond": 12,
       "bulletSpeedUnitsPerSecond": 90,
@@ -247,6 +266,12 @@
       "fanSpacingDegrees": 9,
       "aimJitterDegrees": 0,
       "rearShots": 0,
+      "ricochetBounces": 0,
+      "homingTurnDegreesPerSecond": 0,
+      "homingSearchRadiusUnits": 16,
+      "explosionRadiusUnits": 0,
+      "explosionDamage": 2,
+      "needleStacks": 0,
       "magazine": {
         "capacity": 0,
         "refillShotsPerSecond": 12,
@@ -342,6 +367,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -364,6 +393,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 12,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -386,6 +419,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -408,6 +445,10 @@
           "aimJitterDegreesAdded": 8,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -430,6 +471,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -452,6 +497,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 1,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -474,6 +523,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 0.9,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -496,6 +549,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1.3,
           "enemySpeedMultiplier": 1.1,
           "bombRadiusMultiplier": 1,
@@ -518,6 +575,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1.4,
@@ -540,6 +601,10 @@
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
           "moveSpeedMultiplier": 0.85,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
@@ -547,6 +612,110 @@
           "bombEarnedEveryWavesAdded": 0,
           "maxLivesAdded": 1,
           "livesAdded": 1
+        },
+        {
+          "name": "RICOCHET",
+          "tag": "RICOCHET",
+          "upside": "bullets bounce off the arena edges (+1 bounce)",
+          "downside": "-1 bullet damage (never below 1)",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": -1,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 1,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "HOMING",
+          "tag": "HOMING",
+          "upside": "bullets steer toward the nearest enemy (+180 deg/s turn)",
+          "downside": "bullet speed x0.8",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 0.8,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 180,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "EXPLOSIVE ROUNDS",
+          "tag": "BOOM",
+          "upside": "a bullet's last hit bursts for 2 damage around it (+3 radius)",
+          "downside": "fire rate x0.7",
+          "fireRateMultiplier": 0.7,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 3,
+          "needleStacksAdded": 0,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
+        },
+        {
+          "name": "PIERCING NEEDLES",
+          "tag": "NEEDLE",
+          "upside": "bullets pass through enemies, losing 1 damage each; range x1.15",
+          "downside": "-1 bullet damage (never below 1)",
+          "fireRateMultiplier": 1,
+          "bulletsPerShotAdded": 0,
+          "fanSpacingMultiplier": 1,
+          "bulletDamageAdded": -1,
+          "bulletSpeedMultiplier": 1,
+          "bulletLifetimeMultiplier": 1.15,
+          "aimJitterDegreesAdded": 0,
+          "rearShotsAdded": 0,
+          "magazineCapacityAdded": 0,
+          "ricochetBouncesAdded": 0,
+          "homingTurnDegreesPerSecondAdded": 0,
+          "explosionRadiusAdded": 0,
+          "needleStacksAdded": 1,
+          "moveSpeedMultiplier": 1,
+          "enemySpeedMultiplier": 1,
+          "bombRadiusMultiplier": 1,
+          "maxBombsAdded": 0,
+          "bombEarnedEveryWavesAdded": 0,
+          "maxLivesAdded": 0,
+          "livesAdded": 0
         }
       ]
     },
@@ -581,17 +750,79 @@
           "prefab": {
             "path": "prefabs/brute.prefab.json"
           },
+          "firstWave": 1,
           "spawnShare": {
             "base": 0,
             "perWave": 0.04,
             "perWaveSquared": 0,
-            "max": 0.3
+            "max": 0.2
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/dasher.prefab.json"
+          },
+          "firstWave": 2,
+          "spawnShare": {
+            "base": 0.05,
+            "perWave": 0.015,
+            "perWaveSquared": 0,
+            "max": 0.1
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/weaver.prefab.json"
+          },
+          "firstWave": 3,
+          "spawnShare": {
+            "base": 0.06,
+            "perWave": 0.015,
+            "perWaveSquared": 0,
+            "max": 0.12
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/splitter.prefab.json"
+          },
+          "firstWave": 4,
+          "spawnShare": {
+            "base": 0.04,
+            "perWave": 0.01,
+            "perWaveSquared": 0,
+            "max": 0.08
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/spitter.prefab.json"
+          },
+          "firstWave": 5,
+          "spawnShare": {
+            "base": 0.03,
+            "perWave": 0.005,
+            "perWaveSquared": 0,
+            "max": 0.05
+          }
+        },
+        {
+          "prefab": {
+            "path": "prefabs/armoured.prefab.json"
+          },
+          "firstWave": 7,
+          "spawnShare": {
+            "base": 0.03,
+            "perWave": 0.01,
+            "perWaveSquared": 0,
+            "max": 0.06
           }
         },
         {
           "prefab": {
             "path": "prefabs/swarmer.prefab.json"
           },
+          "firstWave": 1,
           "spawnShare": {
             "base": 1,
             "perWave": 0,
@@ -724,6 +955,12 @@
       },
       "gameOver": {
         "path": "sounds/gameOver.wav"
+      },
+      "enemyShot": {
+        "path": "sounds/enemyShot.wav"
+      },
+      "burst": {
+        "path": "sounds/burst.wav"
       }
     },
     "bombRumble": {
