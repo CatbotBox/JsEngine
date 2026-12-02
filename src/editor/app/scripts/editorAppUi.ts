@@ -1,4 +1,5 @@
-import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
+import {parentEntityOf} from "@jsengine/engine/scene";
 import type {Entity, World} from "@jsengine/engine/core";
 import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
@@ -7,7 +8,7 @@ import {newSceneViewHomes, nextSceneView} from "../../model/sceneViewDocking";
 import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
 import {editorAppDockLayout} from "./appDockLayout";
 import {appPanelHomesOf} from "./appPanelHomes";
-import {EditorAppDock, EditorAppGameView} from "./components";
+import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
 import type {EditorAppSceneViews} from "./sceneViews";
 import type {EditorAppDialogKind, EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppCommandPalette} from "./menuComponents";
@@ -37,6 +38,8 @@ export interface EditorAppUiHooks {
     focusGameView(): void;
 
     focusSceneView(): void;
+
+    panelFocused(panel: DockPanelKind): boolean;
 }
 
 export const NO_MAXIMIZED_STACK = "";
@@ -49,6 +52,7 @@ export class EditorAppUi implements EditorAppUiHooks {
     private _docks: EntityQuery<[typeof EditorAppDock, typeof UiDock]> | undefined;
     private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
     private _gameViews: EntityQuery<[typeof EditorAppGameView]> | undefined;
+    private _panels: EntityQuery<[typeof EditorAppPanel]> | undefined;
 
     public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs, private readonly _sceneViews: EditorAppSceneViews) {
     }
@@ -58,6 +62,7 @@ export class EditorAppUi implements EditorAppUiHooks {
         this._docks = new EntityQuery(world, [EditorAppDock, UiDock]);
         this._palettes = new EntityQuery(world, [EditorAppCommandPalette, UiPicker, UiPickerState]);
         this._gameViews = new EntityQuery(world, [EditorAppGameView]);
+        this._panels = new EntityQuery(world, [EditorAppPanel]);
     }
 
     public showPanel(panel: DockPanelKind): void {
@@ -143,6 +148,19 @@ export class EditorAppUi implements EditorAppUiHooks {
         if (this._world === undefined || view === undefined) return;
         this.showPanel("scene");
         this._world.resources.getOrCreate(UiFocus).focus(view.entity, KEYBOARD_FOCUS);
+    }
+
+    public panelFocused(panel: DockPanelKind): boolean {
+        const world = this._world;
+        if (world === undefined) return false;
+        let content: Entity = NULL_ENTITY;
+        this._panels?.stream({read: {shown: EditorAppPanel}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, shown}) => {
+            if (shown.panel === panel) content = entity;
+        });
+        for (let node: Entity | undefined = world.resources.tryGet(UiFocus)?.focused; node !== undefined && node !== NULL_ENTITY; node = parentEntityOf(world, node)) {
+            if (node === content) return true;
+        }
+        return false;
     }
 
     public dock(): UiDock | undefined {

@@ -1250,6 +1250,192 @@
       }
     },
     {
+      "id": 86,
+      "name": "assetsToolbar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 87,
+      "name": "assetsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppDataAssetsNote": {}
+      }
+    },
+    {
+      "id": 88,
+      "name": "assetsSave",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Save"
+        },
+        "UiTooltip": {
+          "text": "Write the selected data asset to its file (Ctrl+S while this panel has focus)"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "save"
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "assetsRevert",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Revert"
+        },
+        "UiTooltip": {
+          "text": "Discard your edits and load the file again"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "revert"
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "assetsRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "UiTooltip": {
+          "text": "List the project's data assets again"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "refresh"
+        }
+      }
+    },
+    {
+      "id": 91,
+      "name": "assetsBody",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 92,
+      "name": "assetsList",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/dataAssetRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppDataAssetsList": {}
+      }
+    },
+    {
+      "id": 93,
+      "name": "assetsDetails",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppDataAssetsDetails": {}
+      }
+    },
+    {
       "id": 16,
       "name": "gameView",
       "enabled": true,

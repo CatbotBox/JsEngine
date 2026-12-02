@@ -20,22 +20,27 @@ export const FIELD_FORM_UI_SYSTEMS: readonly SystemCtor<System>[] = [
 
 export interface FieldFormPanelLoad {
     readonly panelName: string;
-    readonly markers: readonly ComponentCtor<Component>[];
+    readonly schemas: readonly SchemaEntry[];
     readonly systems: readonly SystemCtor<System>[];
     readonly screenWidth: number;
     readonly screenHeight: number;
+}
+
+export function markerSchemas(markers: readonly ComponentCtor<Component>[]): SchemaEntry[] {
+    return markers.map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []}));
 }
 
 export class FieldFormTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     private readonly named: ReadonlyMap<string, Entity>;
 
-    public constructor(platform: Platform, load: FieldFormPanelLoad) {
+    public constructor(platform: Platform, load: FieldFormPanelLoad, sharedProjectOrNone?: EditorAppProject) {
         super(new World({platform}));
+        if (sharedProjectOrNone !== undefined) this.world.resources.insert(sharedProjectOrNone);
         createSystems(this.world, [...FIELD_FORM_UI_SYSTEMS, ...load.systems]);
         this.named = loadAppPanel(this.world, {
             panelName: load.panelName,
-            schemas: load.markers.map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+            schemas: load.schemas,
             screenWidth: load.screenWidth,
             screenHeight: load.screenHeight,
         });

@@ -1,6 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {noPreviewAudioContext} from "../../model/audioClipPreview";
+import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -48,10 +49,18 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly commands: EditorAppCommands = new EditorAppCommands({workspaceOrNone: () => this.workspace, projectOrNone: () => this.projectPanel, play: () => this.play, buildUnavailableReason: () => this.session?.services?.buildUnavailableReason, sceneViews: this.sceneViews}, this.ui);
+    public readonly commands: EditorAppCommands = new EditorAppCommands({
+        workspaceOrNone: () => this.workspace,
+        projectOrNone: () => this.projectPanel,
+        dataAssetsOrNone: () => this.dataAssets,
+        play: () => this.play,
+        buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
+        sceneViews: this.sceneViews,
+    }, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
     public projectPanel: ProjectPanel | undefined = undefined;
+    public dataAssets: DataAssetsPanel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
 
     public get running(): boolean {
@@ -97,6 +106,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.session = undefined;
         this.projectPanel?.dispose();
         this.projectPanel = undefined;
+        this.dataAssets?.dispose();
+        this.dataAssets = undefined;
         this.notices.follow(NO_WORKSPACE);
         this.workspaceHost.dispose();
     }

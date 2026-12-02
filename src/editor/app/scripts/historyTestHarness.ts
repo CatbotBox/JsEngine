@@ -12,6 +12,7 @@ import {EditorAppHistorySystem} from "./historyPanel";
 import {EditorAppHistoryRowFillSystem} from "./historyRowFill";
 
 export interface ShownHistoryRow {
+    readonly index: number;
     readonly label: string;
     readonly text: Readonly<UiText>;
     readonly row: Entity;
@@ -48,13 +49,13 @@ export class HistoryTestWorld extends AppUiTestWorld {
         const rows: {index: number, shown: ShownHistoryRow}[] = [];
         new EntityQuery(this.world, [EditorAppHistoryRowLabel, UiText, Parent]).stream({read: {text: UiText, parent: Parent}}).forEach(({text, parent}) => {
             const row = entityManager.getComponent<UiListRow>(parent.entity, UiListRow);
-            if (row !== undefined && entityManager.isEnabled(parent.entity)) rows.push({index: row.index, shown: {label: text.text, text, row: parent.entity}});
+            if (row !== undefined && entityManager.isEnabled(parent.entity)) rows.push({index: row.index, shown: {index: row.index, label: text.text, text, row: parent.entity}});
         });
         return rows.sort((a, b) => a.index - b.index).map(entry => entry.shown);
     }
 
     public async clickRow(index: number): Promise<void> {
-        const shown = this.shownRows()[index];
+        const shown = this.shownRows().find(row => row.index === index);
         if (shown === undefined) throw new Error(`the History panel shows no row ${index}`);
         await this.click(shown.row);
     }

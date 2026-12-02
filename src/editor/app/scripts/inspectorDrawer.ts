@@ -14,7 +14,8 @@ export type DrawerEvent = "change" | "submit" | "click";
 
 export type DrawerEdit =
     | {readonly kind: "values", readonly after: readonly SceneJsonValue[], readonly stored?: (values: readonly EditorFieldValue[]) => void}
-    | {readonly kind: "invalid", readonly reason: string};
+    | {readonly kind: "invalid", readonly reason: string}
+    | {readonly kind: "later", readonly edit: Promise<DrawerEdit | undefined>};
 
 export interface InspectorDrawer {
     readonly widgets: readonly Entity[];
@@ -61,6 +62,10 @@ const NO_PADDING = 0;
 
 export function valuesEdit(after: readonly SceneJsonValue[], stored?: (values: readonly EditorFieldValue[]) => void): DrawerEdit {
     return stored === undefined ? {kind: "values", after} : {kind: "values", after, stored};
+}
+
+export function laterEdit(edit: Promise<DrawerEdit | undefined>): DrawerEdit {
+    return {kind: "later", edit};
 }
 
 export function invalidEdit(reason: string): DrawerEdit {

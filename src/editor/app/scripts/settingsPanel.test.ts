@@ -4,7 +4,7 @@ import {UiFoldout, UiInteractable, UiPicker, UiText} from "@jsengine/engine/ui";
 import {FakeSettingsWorld} from "../../model/fakeSettingsWorld";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {openFakeWorkspace} from "./appTestWorkspace";
-import {FieldFormTestWorld} from "./fieldFormTestHarness";
+import {FieldFormTestWorld, markerSchemas} from "./fieldFormTestHarness";
 import * as settingsComponents from "./settingsComponents";
 import {EditorAppSettingsSystem} from "./settingsPanel";
 import {EditorAppSettingsPanel} from "./settingsPanelState";
@@ -28,7 +28,7 @@ afterEach(() => {
 async function opened() {
     const app = new FieldFormTestWorld(new MemoryPlatform(), {
         panelName: "settingsPanel",
-        markers: Object.values(settingsComponents),
+        schemas: markerSchemas(Object.values(settingsComponents)),
         systems: [EditorAppSettingsSystem, EditorAppSettingsToolbarSystem],
         screenWidth: SCREEN_WIDTH,
         screenHeight: SCREEN_HEIGHT,

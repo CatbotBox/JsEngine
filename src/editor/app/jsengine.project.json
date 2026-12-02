@@ -4,6 +4,7 @@
   "schemas": {
     "exclude": [
       "EditorAppConsolePanel",
+      "EditorAppDataAssetsPanel",
       "EditorAppFieldForms",
       "EditorAppHierarchyPanel",
       "EditorAppHistoryPanel",

@@ -16,6 +16,9 @@ import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProje
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
+import {DataAssetsPanelWorld} from "../../src/editor/app/scripts/dataAssetsTestHarness";
+import {HistoryTestWorld} from "../../src/editor/app/scripts/historyTestHarness";
+import type {World} from "../../src/engine/core";
 import {editorMenuBar} from "../../src/editor/model/editorMenuBar";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
@@ -95,6 +98,23 @@ const SAVED_AS_NAME = "savedByTheApp";
 const SAVED_AS_PATH = `${SAVED_AS_FOLDER}${PROJECT_PATH_SEPARATOR}${SAVED_AS_NAME}.scene.json`;
 const SAVE_TIMEOUT_MS = 30_000;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
+const TUNING_SCRIPT = join("scripts", "galleryTuning.ts");
+const TUNING_TYPE_NAME = "GalleryTuning";
+const TUNING_KEY = "speed";
+const TUNING_ASSET = "assets/tuning.asset.json";
+const TUNING_FILE_NAME = "tuning.asset.json";
+const TYPED_TUNING = "7";
+const SAVED_TUNING = 7;
+const TUNING_SCRIPT_SOURCE = `import {Resource} from "@jsengine/engine/core";
+
+export class ${TUNING_TYPE_NAME} extends Resource {
+    public ${TUNING_KEY} = 1;
+}
+`;
+const TUNING_ASSET_SOURCE = JSON.stringify({format: "jsengine-asset", version: 1, type: TUNING_TYPE_NAME, fields: {[TUNING_KEY]: 1}});
+const HISTORY_FIRST_NAME = "historyFirst";
+const HISTORY_SECOND_NAME = "historySecond";
+const HISTORY_RENAMES = 2;
 const SCENE_PIXELS_PER_UNIT_X = 8;
 const SCENE_PIXELS_PER_UNIT_Y = 16;
 const ARROW_GRAB_SHARE = 0.7;
@@ -157,6 +177,8 @@ function copyProject(folder: string): void {
     });
     writeFileSync(join(folder, PLAY_SCRIPT), PLAY_SCRIPT_SOURCE);
     writeFileSync(join(folder, PATTERN_PATH), PATTERN_SOURCE);
+    writeFileSync(join(folder, TUNING_SCRIPT), TUNING_SCRIPT_SOURCE);
+    writeFileSync(join(folder, TUNING_ASSET), TUNING_ASSET_SOURCE);
 }
 
 class BundleWorkers {
@@ -504,6 +526,63 @@ async function verifySceneViewGizmoDrag(session: ProjectWorldSession, project: E
     workspace.select([]);
 }
 
+async function appShows(world: World, condition: () => boolean): Promise<boolean> {
+    const deadline = performance.now() + WORKSPACE_TIMEOUT_MS;
+    while (!condition()) {
+        if (performance.now() > deadline) return false;
+        await sleep(POLL_INTERVAL_MS);
+        world.step();
+    }
+    return true;
+}
+
+async function nameOf(session: ProjectWorldSession, entity: Entity): Promise<string | null | undefined> {
+    return summaryOf(await listedEntities(session), entity)?.name;
+}
+
+async function verifyHistoryJump(session: ProjectWorldSession, project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
+    const renamed = (await listedEntities(session)).find(summary => summary.name === INSPECTED_ENTITY);
+    expect(renamed !== undefined, `the gallery has a ${INSPECTED_ENTITY} to rename for the History panel`);
+    if (renamed === undefined) return;
+    await workspace.rename(renamed.entity, HISTORY_FIRST_NAME);
+    await workspace.rename(renamed.entity, HISTORY_SECOND_NAME);
+    const history = new HistoryTestWorld(new MemoryPlatform(), project);
+    const depth = workspace.undo.depth;
+    const shown = await appShows(history.world, () => history.shownRows().some(row => row.index === depth - 1));
+    expect(shown, `the app's History panel shows the step before the current one (${depth} steps)`);
+    if (!shown) return;
+    await history.settle();
+    await history.clickRow(depth - 1);
+    await workspaceIdle(workspace);
+    await history.settle();
+    const back = await nameOf(session, renamed.entity);
+    await history.clickRow(depth);
+    await workspaceIdle(workspace);
+    const forward = await nameOf(session, renamed.entity);
+    expect(back === HISTORY_FIRST_NAME && forward === HISTORY_SECOND_NAME && workspace.undo.depth === depth, `clicking History rows jumped back to ${back} and forward to ${forward} in the project's world`);
+    for (let step = 0; step < HISTORY_RENAMES; step++) await workspace.undoLast();
+    expect(await nameOf(session, renamed.entity) === INSPECTED_ENTITY, `undo puts the name ${INSPECTED_ENTITY} back`);
+}
+
+async function verifyDataAssetEditAndSave(project: EditorAppProject, folder: string): Promise<void> {
+    const assets = new DataAssetsPanelWorld(new MemoryPlatform(), project);
+    const listed = await appShows(assets.world, () => assets.rowOf(TUNING_FILE_NAME) !== undefined);
+    expect(listed, `the app's Data Assets panel lists ${TUNING_ASSET} (${JSON.stringify(assets.rowNames())})`);
+    if (!listed) return;
+    await assets.settle();
+    await assets.click(assets.rowOf(TUNING_FILE_NAME)!);
+    const field = (): Entity | undefined => assets.state.form.bindingOf(TUNING_TYPE_NAME, TUNING_KEY)?.drawer.widgets[0];
+    const opened = await appShows(assets.world, () => field() !== undefined && assets.world.entityManager.exists(field()!));
+    expect(opened, `the Data Assets panel opens ${TUNING_ASSET} with a ${TUNING_TYPE_NAME}.${TUNING_KEY} drawer`);
+    if (!opened) return;
+    await assets.typeAndSubmit(field()!, TYPED_TUNING);
+    const dirty = project.dataAssets?.dirty === true;
+    await assets.click(assets.entity("assetsSave"));
+    const savedText = (): unknown => JSON.parse(readFileSync(join(folder, ...TUNING_ASSET.split(PROJECT_PATH_SEPARATOR)), "utf8")).fields?.[TUNING_KEY];
+    const saved = await waitUntil(() => savedText() === SAVED_TUNING, SAVE_TIMEOUT_MS);
+    expect(dirty && saved && project.dataAssets?.dirty === false, `editing ${TUNING_TYPE_NAME}.${TUNING_KEY} marked the draft dirty and Save wrote ${JSON.stringify(savedText())} to ${TUNING_ASSET} on disk`);
+}
+
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
     const editedNames = await entityNamesOf(session);
     await play.togglePlay();
@@ -569,6 +648,8 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const rebound = await waitUntil(() => workspace.session !== sessionBefore, RELOAD_TIMEOUT_MS);
         const reselected = summaryOf(await listedEntities(session), workspace.selection[0]);
         expect(rebound && project.workspace === workspace && reselected?.name === selected?.name, `the same workspace is rebound to the reloaded world with its selection remapped (${reselected?.name})`);
+        await verifyHistoryJump(session, project, workspace);
+        await verifyDataAssetEditAndSave(project, folder);
         const consoleErrors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
         const errorLines = lines.filter(line => line.startsWith("error: "));
         expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);

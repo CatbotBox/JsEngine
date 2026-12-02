@@ -7,6 +7,7 @@ import type {DragPayload} from "../../model/editorWorkspace";
 import {areEditableInlineValues, assetText, entityLabel} from "../../model/fieldValueText";
 import {assetFieldChoices, entityFieldChoices, NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {shownChoiceOf} from "./choiceDrawers";
+import {dataAssetDrawer} from "./dataAssetDrawer";
 import {HIERARCHY_DRAG_KIND} from "./hierarchyDropTargets";
 import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
 import {fieldButton, fillWidth} from "./inspectorDrawer";
@@ -59,10 +60,11 @@ export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription
         if (value === null) return NO_REFERENCE_LABEL;
         return editableStruct !== undefined && areEditableInlineValues([value], editableStruct) ? EDITABLE_INLINE_TEXT : assetText(value);
     };
-    return pickerDrawer(context, {
+    const picker = pickerDrawer(context, {
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: async () => assetFieldChoices(await context.services.assetChoices(asset.assetType)),
         droppedValue: drag => droppedAssetPath(drag, context.services.assetFileSuffixes(asset.assetType)),
     }, values, "asset", [fieldButton(), fillWidth(), assetDropTarget]);
+    return context.services.isDataAssetType(asset.assetType) ? dataAssetDrawer(context, asset.assetType, picker, values) : picker;
 }
