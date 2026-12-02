@@ -1,5 +1,5 @@
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {Input} from "../input/input";
@@ -26,7 +26,6 @@ interface LocalInputRow {
 }
 
 const LOCAL_INPUT_ROWS = {write: {input: ActionInput}, optional: {owner: GhostOwner}};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_ACTIONS = 0;
 
 export class ActionInputSystem extends System {

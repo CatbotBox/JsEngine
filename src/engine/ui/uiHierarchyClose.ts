@@ -1,4 +1,4 @@
-import {EntityQuery, NULL_ENTITY} from "../core";
+import {ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY} from "../core";
 import type {Entity, EntityCommandBuffer, World} from "../core";
 import {childEntitiesOf, parentEntityOf} from "../scene/sceneHierarchy";
 import {Parent} from "../translation/parent";
@@ -9,7 +9,6 @@ import {acceptsUiInput} from "./uiInputTarget";
 export const EMITS_CANCEL = true;
 export const WITHOUT_CANCEL = false;
 
-const EVERY_PARENTED_ENTITY = {includeEntity: true, includeDisabled: true} as const;
 
 function createParentedQuery(world: World) {
     return new EntityQuery(world, [Parent]);
@@ -38,7 +37,7 @@ function destroyListedChildren(world: World, buffer: EntityCommandBuffer, entity
 
 export function destroyUiHierarchy(world: World, buffer: EntityCommandBuffer, entity: Entity): void {
     destroyListedChildren(world, buffer, entity);
-    parentedQueryOf(world).stream({read: {parent: Parent}}, EVERY_PARENTED_ENTITY).consume(({entity: linked}) => {
+    parentedQueryOf(world).stream({read: {parent: Parent}}, ENTITIES_INCLUDING_DISABLED).consume(({entity: linked}) => {
         if (descendsFrom(world, linked, entity)) buffer.destroyEntity(linked);
     });
 }
