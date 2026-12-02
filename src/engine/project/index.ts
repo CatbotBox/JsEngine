@@ -1,5 +1,6 @@
 export type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "./assetFiles";
 export {AssetFiles} from "./assetFiles";
+export {LaunchParameters} from "./launchParameters";
 export type {GameHost, GameOptions, ProjectHost, StartedGame, StartProject} from "./startGame";
 export {startGame} from "./startGame";
 export type {ProjectSchemaSources} from "./projectSchemas";

@@ -37,7 +37,6 @@ function multipleCamerasError(cameraCount: number): string {
 export class PixelRenderSystemGroup extends SystemGroup {
 
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize]);
-    private _settingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _errorText = new PixelTextRasterizer();
     private _walkCount = NO_WALKS;
     private _presenterBacklog: PresentationBacklog | undefined;
@@ -78,7 +77,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const size = presenter.size();
         if (presenter.backlogged?.() === true || hasNoPixels(size)) return;
         const framebuffer = this.world.resources.getOrCreate(PixelFramebuffer);
-        const settings = this._settingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings;
+        const settings = this.world.resources.tryGet(PixelRenderSettings);
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
         framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
 
@@ -116,7 +115,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const resources = this.world.resources;
         const hostPresenter = resources.tryGet(PixelPresenterResource);
         const hostFramebuffer = resources.tryGet(PixelFramebuffer);
-        const settings = this._settingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings;
+        const settings = this.world.resources.tryGet(PixelRenderSettings);
         try {
             for (const target of targets) this.renderTarget(target, settings);
         } finally {

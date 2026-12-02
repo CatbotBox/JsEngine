@@ -3,7 +3,7 @@ import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem
 import type {EditorClient} from "./editorClient";
 import type {EditorSession} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
-import {MemoryEditorStorage, RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {MemoryEditorStorage, noPreviewAudioContext, RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {RECENT_SCENES_STORAGE_KEY, withRecentScene} from "./recentScenes";
 
 const PROJECT_NAME = "Workspace fixture";
@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 function workspaceOver(storage: MemoryEditorStorage, prompts: RecordingEditorPrompts = new RecordingEditorPrompts()): EditorWorkspace {
-    const workspace = new EditorWorkspace(session(), {storage, prompts});
+    const workspace = new EditorWorkspace(session(), {storage, prompts, createPreviewAudioContext: noPreviewAudioContext});
     workspaces.push(workspace);
     return workspace;
 }

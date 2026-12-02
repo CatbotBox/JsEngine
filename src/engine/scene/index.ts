@@ -97,6 +97,7 @@ export type {AssetType, InlineAssetCodec} from "./assetTypes";
 export {AssetPreloadPolicy} from "./assetPreloadPolicy";
 export {assetPreloadPolicySchemaMembers} from "./assetPreloadPolicySchema";
 export {PrefabAsset} from "./prefabAsset";
+export {requirePrefab} from "./requirePrefab";
 export {PrefabSpawner, prefabSpawnerOf, PrefabTemplate, SpawnedPrefab} from "./prefabSpawner";
 export type {PrefabSourcePathReceiver, PrefabSpawnerSettings} from "./prefabSpawner";
 export {

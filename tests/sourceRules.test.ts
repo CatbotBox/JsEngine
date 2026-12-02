@@ -27,6 +27,16 @@ const RESOLVE_SUFFIXES = ["", ".ts", ".js", "/index.ts"];
 const BACKENDS = ["backends/cells", "backends/pixels", "backends/gpu"];
 const TERMINAL_INPUT = "hosts/terminalInput";
 const DEMO_BACKENDS = ["demo backend cells", "demo backend pixels", "demo backend gpu"];
+const EDITOR_PROTOCOL = "editor protocol";
+const EDITOR_MODEL = "editor model";
+const EDITOR_MODEL_IMPORTS = ["engine", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL];
+const DEMO_GENERATED = "demo generated";
+const DEMO_LAYER_PREFIX = /^demo\b/;
+const EDITOR_APP = "editor app";
+const EDITOR_APP_IMPORTS = ["engine", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, EDITOR_APP];
+const EDITOR_APP_BACKENDS = ["editor app backend cells", "editor app backend pixels", "editor app backend gpu"];
+const EDITOR_APP_GENERATED = "editor app generated";
+const EDITOR_APP_RELATIVE_IMPORT_LAYERS = [...EDITOR_APP_IMPORTS.filter(layer => layer !== "engine"), ...EDITOR_APP_BACKENDS, EDITOR_APP_GENERATED];
 
 const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "engine": ["engine"],
@@ -39,16 +49,23 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     "hosts/desktop": ["engine", "hosts/desktop"],
     "hosts/server": ["engine", "hosts/server"],
     "editor project": ["engine", "editor project"],
-    "editor": ["engine", ...BACKENDS, "editor project", "editor"],
-    "editor launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/web", "editor project", "editor", "editor launch"],
+    [EDITOR_PROTOCOL]: ["engine", "editor project", EDITOR_PROTOCOL],
+    [EDITOR_MODEL]: EDITOR_MODEL_IMPORTS,
+    "editor": ["engine", ...BACKENDS, "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor"],
+    "editor launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
     "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "editor desktop"],
+    [EDITOR_APP]: EDITOR_APP_IMPORTS,
+    "editor app backend cells": ["engine", "backends/cells", EDITOR_APP, "editor app backend cells"],
+    "editor app backend pixels": ["engine", "backends/pixels", EDITOR_APP, "editor app backend pixels"],
+    "editor app backend gpu": ["engine", "backends/pixels", "backends/gpu", EDITOR_APP, "editor app backend gpu"],
+    [EDITOR_APP_GENERATED]: ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "editor launch", EDITOR_APP, ...EDITOR_APP_BACKENDS, EDITOR_APP_GENERATED, "hosts/server"],
     "demo": ["engine", "demo"],
     "demo backend cells": ["engine", "backends/cells", "demo", "demo backend cells"],
     "demo backend pixels": ["engine", "backends/pixels", "demo", "demo backend pixels"],
     "demo backend gpu": ["engine", "backends/pixels", "backends/gpu", "demo", "demo backend gpu"],
     "demo launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "demo", ...DEMO_BACKENDS, "demo launch"],
     "demo generated": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "editor launch", "demo", ...DEMO_BACKENDS, "demo generated", "hosts/server"],
-    "toolchain": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "hosts/desktop", "editor project", "editor", "editor desktop", "toolchain", "hosts/server"],
+    "toolchain": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/terminal", "hosts/web", "hosts/desktop", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor desktop", "toolchain", "hosts/server"],
 };
 
 const UNSCHEDULED = "unscheduled";
@@ -58,11 +75,15 @@ const WRONG_DIRECTION_ALLOWLIST = Object.keys(WRONG_DIRECTION_ALLOWLIST_REMOVED_
 const DEMO_LAUNCH_ENTRY = "index.ts";
 const DEMO_BACKEND_FOLDER = "backend";
 const DEMO_GENERATED_FOLDER = "generated";
-const DEMO_GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
+const GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
 const GENERATED_BACKEND_FILE = /\.(cells|pixels|gpu)\.ts$/;
 const EDITOR_LAUNCH_FOLDER = "launch";
 const EDITOR_PROJECT_FOLDER = "project";
 const EDITOR_DESKTOP_FOLDER = "desktop";
+const EDITOR_MODEL_FOLDER = "model";
+const EDITOR_APP_FOLDER = "app";
+const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
+const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
@@ -73,6 +94,7 @@ const TRAILING_LINE_BREAK = /\r?\n$/;
 const LENGTH_RULE_ROOTS = [SRC, DEMO, path.join(ROOT, "scripts"), path.join(ROOT, "bench")];
 const GENERATED_FOLDER = "generated";
 const MAX_SOURCE_LINES = 100;
+const SOURCE_SCAN_TIMEOUT_MS = 60_000;
 const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "bench/boundsCascade.bench.ts": "bench: spawn helper, two cascade scenarios with modes, warm-up and report in one script",
     "bench/idleSystems.bench.ts": "bench: fixture, system class factories, assertions, 4 scenario kinds, GC sampling and main",
@@ -122,6 +144,9 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/cells/cellGrid.ts": "cell grid resource plus the screen buffer class with its many blit, set and merge operations",
     "src/backends/cells/cellRenderSystemGroup.ts": "one render group: background style, per-target rendering, camera errors and enable state",
     "src/backends/cells/uiCellPassSystem.ts": "one UI cell pass system: box glyph table, fill, border, text and caret drawing",
+    "src/backends/gpu/2d/gpuSpriteAtlas.ts": "sprite atlas with its entry and shelf-packed page classes: placement, upload, eviction and rebuild",
+    "src/backends/gpu/2d/gpuSpritePassSystem.ts": "one sprite pass system: culling, snapping, instance upload, page runs and pipeline share state",
+    "src/backends/gpu/2d/shaders/spriteShader.ts": "sprite binding, layout and instance attribute constants plus the sprite WGSL source string",
     "src/backends/gpu/gpuFrame.ts": "one frame class managing canvas, scene targets, HDR targets, scene pass and submission",
     "src/backends/gpu/gpuHdrTargets.ts": "one HDR target class: scene and bloom level textures with their bind groups, plus helpers",
     "src/backends/gpu/gpuInstanceBatcher.ts": "one instance batcher class: count, layout and lookup of per-mesh instance batches",
@@ -161,7 +186,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/launch/networkPlaySessions.ts": "one class running networked play: server and client sessions, views and mode changes",
     "src/editor/launch/projectEditorWorker.ts": "worker entry: asset preloading, progress status files and world startup with editor backend",
     "src/editor/launch/projectRunner.ts": "ProjectRunner class: session start, reload, client sessions and scene view slots, plus helpers",
-    "src/editor/launch/projectServerClient.ts": "one client class with a typed fetch method per project server endpoint",
     "src/editor/launch/projectWorkerSession.ts": "worker session class plus its event buffer, scene frame listeners and scene view open/close",
     "src/editor/launch/sceneViewChannel.ts": "scene view endpoint and channel: frame flow control for cell, pixel and bitmap frames",
     "src/editor/launch/sceneViewConnection.ts": "one function connecting a scene view display to a worker, with its option types",
@@ -169,81 +193,83 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/launch/sessionAudio.ts": "one class forwarding session audio and closing it when play stops",
     "src/editor/launch/startScreen.ts": "start screen class: recent projects list and action buttons",
     "src/editor/launch/terminalInputEncoder.ts": "xterm input encoding: escape tables for keys, modifiers and SGR mouse, plus the encoder class",
+    "src/editor/model/audioClipPreview.ts": "one class for playing audio clip previews through Web Audio",
+    "src/editor/model/codeOutline.ts": "source outline scanner: comment/string masker, class and schema-call detection, grouping",
+    "src/editor/model/colliderGizmos.ts": "wireframe geometry for box, sphere and capsule collider gizmos",
+    "src/editor/model/commandRegistry.ts": "command registry: shortcut parsing and display, Command class and the registry class",
+    "src/editor/model/consoleLog.ts": "console entry filtering, collapsing and counting plus the bounded log class",
+    "src/editor/model/curveEditing.ts": "pure curve editor math: presets, graph geometry, hit testing, key edits and curve file IO",
+    "src/editor/model/dataAssetDrafts.ts": "pure data asset draft functions: field change detection, dirty state, paths and grouping",
+    "src/editor/model/editorCameraMath.ts": "vector and quaternion math plus orbit, fly, dolly, pan and focus camera moves",
+    "src/editor/model/editorClient.ts": "editor request client class with its timeout and error classes",
+    "src/editor/model/editorRefresh.ts": "editor refresh scheduler class plus a coalescing timer helper class",
+    "src/editor/model/editorWorkspace.ts": "workspace class with ~100 methods: selection, undoable entity/component edits, prefabs, play",
+    "src/editor/model/entityTemplates.ts": "component values for 8 new-entity templates, data more than logic",
+    "src/editor/model/fieldValueText.ts": "text formatting and parsing for every field kind: numbers, vectors, euler, colors, assets, json",
+    "src/editor/model/fileUndo.ts": "file tree snapshots plus three undoable file commands and an observed file wrapper",
+    "src/editor/model/imageExtraction.ts": "inline image and pattern file conversion: formats, paths and undoable extract/inline commands",
+    "src/editor/model/inputMapDraft.ts": "input map draft model: parsing, binding kinds for keys and gamepad, edits and validation",
+    "src/editor/model/projectFiles.ts": "project path helpers, file kind table and project tree building, many small pure functions",
+    "src/editor/model/projectManifestEdits.ts": "project manifest draft: parse into fields, write back preserving unknown keys, validate",
+    "src/editor/model/projectThumbnails.ts": "thumbnail cache class plus a software mesh thumbnail rasterizer and image downscaling",
+    "src/editor/model/projectWorldSession.ts": "one session class: open, start, failure handling and the serialized reload queue of the edited project's world",
+    "src/editor/model/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",
+    "src/editor/model/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load and rename handling",
+    "src/editor/model/sceneHierarchy.ts": "hierarchy row builder: scene grouping plus flattening entity trees into rows",
+    "src/editor/model/sceneTabs.ts": "two generic classes, SceneTab and SceneTabs, plus scene entry path helpers",
+    "src/editor/model/sourceMaps.ts": "source map VLQ decoder, SourceMap lookup class and stack trace frame rewriting",
+    "src/editor/model/transformMath.ts": "about 20 small matrix, snapping and gizmo axis helpers for transform editing",
+    "src/editor/model/undoStack.ts": "entity refs, stored value encoding, 7 undo command classes and the undo stack itself",
+    "src/editor/model/viewProjection.ts": "about 25 small projection, overlay scaling and screen geometry helpers",
     "src/editor/page/addComponentPopup.ts": "add-component popup class plus the grouping and filtering of addable component schemas",
     "src/editor/page/animationClipFieldEditor.ts": "one field editor class for picking an animation clip, with clip option helpers",
     "src/editor/page/animationPreview.ts": "animation preview player class, sprite and text frame stages, and their file loaders",
-    "src/editor/page/audioClipPreview.ts": "one class for playing audio clip previews through Web Audio",
     "src/editor/page/buildWindow.ts": "build window UI class: per-target rows with build/package actions and console output",
     "src/editor/page/buildWindowModel.ts": "build window model class plus text formatting for feature reports and console lines",
     "src/editor/page/choicePopup.ts": "one popup function for choosing from a filtered list, with keyboard handling",
-    "src/editor/page/codeOutline.ts": "source outline scanner: comment/string masker, class and schema-call detection, grouping",
-    "src/editor/page/colliderGizmos.ts": "wireframe geometry for box, sphere and capsule collider gizmos",
     "src/editor/page/commandPalette.ts": "command palette: fuzzy ranking of entries plus the popup UI",
-    "src/editor/page/commandRegistry.ts": "command registry: shortcut parsing and display, Command class and the registry class",
     "src/editor/page/compoundFieldEditors.ts": "two field editor classes for list and struct fields",
-    "src/editor/page/consoleLog.ts": "console entry filtering, collapsing and counting plus the bounded log class",
     "src/editor/page/consoleView.ts": "one console view class rendering filtered rows with search and level toggles",
-    "src/editor/page/curveEditing.ts": "pure curve editor math: presets, graph geometry, hit testing, key edits and curve file IO",
     "src/editor/page/curveEditorTestHarness.ts": "test harness: fake document, element and canvas for curve editor tests",
     "src/editor/page/curveFieldView.ts": "one view class showing a curve field inline or from a curve file",
     "src/editor/page/curveGraph.ts": "one canvas curve graph class: pointer drags, key edits, presets and drawing passes",
-    "src/editor/page/dataAssetDrafts.ts": "pure data asset draft functions: field change detection, dirty state, paths and grouping",
     "src/editor/page/dataAssetsView.ts": "one data assets panel class: listing, draft editing, save/revert and disk change handling",
     "src/editor/page/dialogs.ts": "modal shell plus three independent dialogs: text prompt, save path and choice",
     "src/editor/page/dockArea.ts": "one dock area class laying out split stacks and tabs with pointer resizing",
     "src/editor/page/dockView.ts": "one docking class with ~60 methods: layout, tabs, floating windows, drag and drop",
     "src/editor/page/dom.ts": "grab bag of small DOM helpers: element creation, type guards, storage and pointer capture",
-    "src/editor/page/editorCameraMath.ts": "vector and quaternion math plus orbit, fly, dolly, pan and focus camera moves",
-    "src/editor/page/editorClient.ts": "editor request client class with its timeout and error classes",
     "src/editor/page/editorCommands.ts": "registration of ~75 editor commands in 12 categories, with their disabled-reason strings",
     "src/editor/page/editorCommandsTestHarness.ts": "test support for the editor command suites: fake editor, scenes and workspace plus menu lookups",
     "src/editor/page/editorMenus.ts": "menu definitions: menu bar plus about 10 context menus built from editor commands",
     "src/editor/page/editorPanels.ts": "dock panel tables (titles, minimums, homes) and the default layout, data more than logic",
-    "src/editor/page/editorRefresh.ts": "editor refresh scheduler class plus a coalescing timer helper class",
     "src/editor/page/editorShell.ts": "editor shell class with ~60 methods: dock, scene and client views, windows, keys and dialogs",
-    "src/editor/page/editorToolbar.ts": "toolbar builder, status view class and scene save/load status text formatting",
-    "src/editor/page/editorWorkspace.ts": "workspace class with ~100 methods: selection, undoable entity/component edits, prefabs, play",
-    "src/editor/page/entityTemplates.ts": "component values for 8 new-entity templates, data more than logic",
+    "src/editor/page/editorToolbar.ts": "toolbar builder and status view class plus play state and title text",
     "src/editor/page/fieldEditorBase.ts": "field editor base class plus shared input, select, scrub and stepper helpers",
     "src/editor/page/fieldEditors.ts": "ten built-in field editor classes (number, vector, rotation, color, enum, json...) and factory",
-    "src/editor/page/fieldValueText.ts": "text formatting and parsing for every field kind: numbers, vectors, euler, colors, assets, json",
-    "src/editor/page/fileUndo.ts": "file tree snapshots plus three undoable file commands and an observed file wrapper",
     "src/editor/page/floatingWindows.ts": "browser popup window class and its host, with stylesheet copying and bounds clamping",
     "src/editor/page/hierarchyView.ts": "one hierarchy tree view class: rows, selection, keyboard, context menu and drag reparenting",
-    "src/editor/page/imageExtraction.ts": "inline image and pattern file conversion: formats, paths and undoable extract/inline commands",
-    "src/editor/page/inputMapDraft.ts": "input map draft model: parsing, binding kinds for keys and gamepad, edits and validation",
     "src/editor/page/inspectorView.ts": "inspector view class plus a per-component view class with fields, menus and add popup",
     "src/editor/page/meshPreview.ts": "mesh orbit preview class plus mesh facts and image painting helpers",
     "src/editor/page/networkSessionsView.ts": "network sessions panel class plus stats conversion and line formatting",
     "src/editor/page/popupMenu.ts": "one popup menu function with submenus and keyboard navigation",
     "src/editor/page/preferencesDialog.ts": "one preferences dialog class",
-    "src/editor/page/projectFiles.ts": "project path helpers, file kind table and project tree building, many small pure functions",
-    "src/editor/page/projectManifestEdits.ts": "project manifest draft: parse into fields, write back preserving unknown keys, validate",
     "src/editor/page/projectPreview.ts": "project file preview class dispatching to image, mesh, text, audio and animation previews",
     "src/editor/page/projectSettingsModel.ts": "project settings model class: manifest, input map and network drafts with load and save",
     "src/editor/page/projectSettingsTabs.ts": "four independent settings tabs (manifest, input map, render, network) plus binding capture",
     "src/editor/page/projectSettingsWindow.ts": "project settings window class: tabs, save/discard on close",
-    "src/editor/page/projectThumbnails.ts": "thumbnail cache class plus a software mesh thumbnail rasterizer and image downscaling",
     "src/editor/page/projectView.ts": "one project browser class with ~50 methods: grid, breadcrumbs, thumbnails, file ops, drag",
     "src/editor/page/referenceFieldEditors.ts": "two field editor classes for entity and asset references with drop support",
-    "src/editor/page/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",
-    "src/editor/page/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load and rename handling",
-    "src/editor/page/sceneHierarchy.ts": "hierarchy row builder: scene grouping plus flattening entity trees into rows",
-    "src/editor/page/sceneTabs.ts": "two generic classes, SceneTab and SceneTabs, plus scene entry path helpers",
     "src/editor/page/sceneTabsView.ts": "one view class rendering scene tabs and the prefab breadcrumb",
     "src/editor/page/sceneView.ts": "one class doing camera control, gizmo handles, picking, transform drags, drop and overlay drawing",
     "src/editor/page/settingsForm.ts": "small form helpers (row, inputs, select, datalist) plus a string list editor class",
     "src/editor/page/settingsView.ts": "settings panel class plus a resource view class, with live polling while playing",
-    "src/editor/page/sourceMaps.ts": "source map VLQ decoder, SourceMap lookup class and stack trace frame rewriting",
-    "src/editor/page/transformMath.ts": "about 20 small matrix, snapping and gizmo axis helpers for transform editing",
-    "src/editor/page/undoStack.ts": "entity refs, stored value encoding, 7 undo command classes and the undo stack itself",
-    "src/editor/page/viewProjection.ts": "about 25 small projection, overlay scaling and screen geometry helpers",
     "src/editor/project/directoryHandleProjectFileSystem.ts": "File System Access handle interfaces plus a polling file system class over them",
     "src/editor/project/editorSettings.ts": "editor settings types, target list and their validators and parser",
     "src/editor/project/editorUiHooks.ts": "flat list of about 60 data-attribute name constants, data not logic",
     "src/editor/project/httpProjectFileSystem.ts": "fetch-like interfaces plus one HTTP-backed project file system class",
     "src/editor/project/projectFileSource.ts": "one class serving project files to the worker over a message channel with caching",
     "src/editor/project/projectServerApi.ts": "project server API contract: route constants, about 30 request/result types and guards",
+    "src/editor/project/projectServerClient.ts": "one client class with a typed fetch method per project server endpoint",
     "src/editor/project/serverEvents.ts": "server-sent events parser class plus a reconnecting stream class",
     "src/editor/world/consoleForwarding.ts": "console argument formatting and stack capture helpers plus the forwarder class",
     "src/editor/world/editorViews.ts": "one class managing editor camera, scene view targets, view info and entity picking",
@@ -590,17 +616,26 @@ function linesMatching(files: readonly string[], pattern: RegExp): string[] {
         pattern.test(line) ? [`${fromRoot(file)}:${index + 1}: ${line.trim()}`] : []));
 }
 
+function editorAppLayerOf(folder: string | undefined, file: string | undefined): string {
+    if (folder !== GENERATED_FOLDER || file === undefined || file === GENERATED_INPUT_ACTIONS_FILE) return EDITOR_APP;
+    const generatedBackend = GENERATED_BACKEND_FILE.exec(file)?.[1];
+    return generatedBackend === undefined ? EDITOR_APP_GENERATED : `${EDITOR_APP} backend ${generatedBackend}`;
+}
+
 function layerOf(file: string): string | undefined {
-    const [top, second, third, fourth] = fromRoot(file).split("/");
+    const [top, second, third, fourth, fifth] = fromRoot(file).split("/");
     if (top === "src" && (second === "hosts" || second === "backends")) return `${second}/${third}`;
     if (top === "src" && second === "editor" && third === EDITOR_LAUNCH_FOLDER) return "editor launch";
     if (top === "src" && second === "editor" && third === EDITOR_PROJECT_FOLDER) return "editor project";
     if (top === "src" && second === "editor" && third === EDITOR_DESKTOP_FOLDER) return "editor desktop";
+    if (top === "src" && second === "editor" && third === EDITOR_MODEL_FOLDER) return EDITOR_MODEL;
+    if (top === "src" && second === "editor" && third === EDITOR_APP_FOLDER) return editorAppLayerOf(fourth, fifth);
+    if (top === "src" && second === "editor" && fourth === undefined && EDITOR_PROTOCOL_FILES.includes(third)) return EDITOR_PROTOCOL;
     if (top === "src") return second;
     if (top === "demo" && third === DEMO_BACKEND_FOLDER) return `demo backend ${fourth}`;
     const generatedBackend = top === "demo" && third === DEMO_GENERATED_FOLDER ? GENERATED_BACKEND_FILE.exec(fourth)?.[1] : undefined;
     if (generatedBackend !== undefined) return `demo backend ${generatedBackend}`;
-    if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth === DEMO_GENERATED_INPUT_ACTIONS_FILE) return "demo";
+    if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth === GENERATED_INPUT_ACTIONS_FILE) return "demo";
     if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth !== undefined) return "demo generated";
     if (top === "demo") return third === DEMO_LAUNCH_ENTRY ? "demo launch" : "demo";
     return undefined;
@@ -705,6 +740,13 @@ function gameEntries(): string[] {
     return [...demoNames.flatMap(generatedGameMains), ...handWrittenEntries];
 }
 
+function editorAppRelativeImportsOutsideTheEditor(): string[] {
+    return typeScriptFilesUnder(EDITOR_APP_ROOT).flatMap(importer => specifiersOf(importer).flatMap(specifier => {
+        const target = specifier.startsWith(PACKAGE_SCOPE) ? undefined : resolvedImport(importer, specifier);
+        return target === undefined || EDITOR_APP_RELATIVE_IMPORT_LAYERS.includes(layerOfTarget(target)) ? [] : [`${fromRoot(importer)} -> ${specifier}`];
+    }));
+}
+
 function lineCount(file: string): number {
     return sourceText(file).replace(TRAILING_LINE_BREAK, "").split(LINE_BREAK).length;
 }
@@ -723,17 +765,17 @@ describe("source rules", () => {
         const isNodeHost = (file: string) => NODE_API_HOSTS.some(host => fromRoot(file).startsWith(host));
         expect(linesMatching(sourceFiles.filter(file => !isNodeHost(file)), NODE_API_USE)).toEqual([]);
         expect(linesMatching(sourceFiles.filter(isNodeHost), NODE_API_USE).length).toBeGreaterThan(0);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("suites import the test harness, never bun:test", () => {
         const suiteFiles = SUITE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => file !== HARNESS);
         expect(linesMatching(suiteFiles, BUN_TEST_IMPORT)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("imports point engine <- backends <- hosts, backends never import each other, demo game code imports only the engine", () => {
         const found = wrongDirectionImports();
         expect(found.filter(entry => !WRONG_DIRECTION_ALLOWLIST.includes(entry))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("the cells and pixels backends are separate layers, gpu builds on pixels only, demo backend folders follow them, and every source folder has one", () => {
         expect(ALLOWED_LAYERS["backends/cells"].includes("backends/pixels")).toBe(false);
@@ -747,13 +789,32 @@ describe("source rules", () => {
         expect(DEMO_BACKENDS.some(layer => ALLOWED_LAYERS["demo"].includes(layer))).toBe(false);
         const layers = new Set([...typeScriptFilesUnder(SRC), ...typeScriptFilesUnder(DEMO)].map(file => layerOf(file)!));
         expect([...layers].filter(layer => ALLOWED_LAYERS[layer] === undefined)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("terminal input imports only the engine, so the terminal host and the editor's terminal simulation share it", () => {
         expect(ALLOWED_LAYERS[TERMINAL_INPUT]).toEqual(["engine", TERMINAL_INPUT]);
         expect(ALLOWED_LAYERS["hosts/terminal"].includes(TERMINAL_INPUT) && ALLOWED_LAYERS["editor launch"].includes(TERMINAL_INPUT)).toBe(true);
         expect(NODE_API_HOSTS.some(host => `src/${TERMINAL_INPUT}/`.startsWith(host))).toBe(false);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("src/editor/model imports only the engine, src/editor/project, the editor protocol and itself, so the page, desktop, launch, world, hosts and backends stay out of it", () => {
+        expect(ALLOWED_LAYERS[EDITOR_MODEL]).toEqual(EDITOR_MODEL_IMPORTS);
+        expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_MODEL)).toBe(true);
+        expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_PROTOCOL)).toBe(true);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("src/editor/app imports only the engine, src/editor/model, src/editor/project, the editor protocol and itself, and its generated files import what a demo's generated files import", () => {
+        expect(ALLOWED_LAYERS[EDITOR_APP]).toEqual(EDITOR_APP_IMPORTS);
+        expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_APP)).toBe(true);
+        const asEditorAppLayer = (layer: string) => layer.replace(DEMO_LAYER_PREFIX, EDITOR_APP);
+        for (const demoLayer of [...DEMO_BACKENDS, DEMO_GENERATED]) {
+            expect(ALLOWED_LAYERS[asEditorAppLayer(demoLayer)]).toEqual(ALLOWED_LAYERS[demoLayer].map(asEditorAppLayer));
+        }
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("src/editor/app reaches the engine only through the packages a project imports, and the rest of src/ only in src/editor/model, src/editor/project and the editor protocol", () => {
+        expect(editorAppRelativeImportsOutsideTheEditor()).toEqual([]);
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("no game entry reaches src/editor through its relative and package imports", () => {
         const entries = gameEntries();
@@ -764,7 +825,7 @@ describe("source rules", () => {
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
         expect(reached.includes(ENGINE_START_GAME_SOURCE)).toBe(true);
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {
         const imports = demoImports();
@@ -773,31 +834,31 @@ describe("source rules", () => {
         expect(packageImports.filter(({target}) => target === undefined).map(describeDemoImport)).toEqual([]);
         const relativeIntoSource = imports.filter(demoImport => !isPackageImport(demoImport) && demoImport.target !== undefined && fromRoot(demoImport.target).startsWith(SOURCE_PREFIX));
         expect(relativeIntoSource.map(describeDemoImport)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every exports target is an index.ts barrel under src/, so the layer rules see a package import as an import of that barrel", () => {
         expect(EXPORTED_BARRELS.size).toBeGreaterThan(0);
         expect([...EXPORTED_BARRELS].filter(([, barrel]) => !isSourceBarrel(barrel)).map(([specifier]) => specifier)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("src/engine and src/backends run no code when imported: their top-level statements are declarations and exports only", () => {
         const sourceFiles = SIDE_EFFECT_FREE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => !file.endsWith(TEST_SUFFIX));
         const found = sourceFiles.flatMap(topLevelStatementsOtherThanDeclarations);
         expect(found.filter(entry => !TOP_LEVEL_STATEMENT_ALLOWLIST.some(allowed => entry.startsWith(allowed)))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every allowlist entry is still a wrong-direction import, so the list only shrinks", () => {
         const found = new Set(wrongDirectionImports());
         expect(WRONG_DIRECTION_ALLOWLIST.filter(entry => !found.has(entry))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("no source file in src, demo, scripts or bench is over 100 lines unless the long-file allowlist gives a one-line reason", () => {
         expect(longSourceFiles().filter(file => LONG_FILE_REASONS[file] === undefined)).toEqual([]);
         expect(Object.entries(LONG_FILE_REASONS).filter(([, reason]) => reason.trim() === "" || LINE_BREAK.test(reason)).map(([file]) => file)).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every long-file allowlist entry is still a source file over 100 lines, so the list only shrinks", () => {
         const found = new Set(longSourceFiles());
         expect(LONG_FILE_ALLOWLIST.filter(file => !found.has(file))).toEqual([]);
-    });
+    }, SOURCE_SCAN_TIMEOUT_MS);
 });

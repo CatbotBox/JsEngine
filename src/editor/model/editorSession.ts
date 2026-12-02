@@ -1,11 +1,8 @@
 import type {Entity} from "../../engine/core";
 import type {EditorEvent, EditorMode, EditorNetworkStats, EditorViewInfo} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import type {MenuEntry} from "./commandMenus";
-import type {CommandRegistry} from "./commandRegistry";
 import type {EditorClient} from "./editorClient";
 import type {StackMapper} from "./stackMapper";
-import type {ClientViewSlot, GameViewWatcher, SceneViewSlotWatcher} from "./editorViewWatchers";
 
 export interface EditorProject {
     readonly name: string;
@@ -59,26 +56,3 @@ export interface EditorSession {
 export type EntityRemap = ReadonlyMap<Entity, Entity>;
 
 export type EditorNoticeLevel = "info" | "warn" | "error";
-
-export interface EditorShell {
-    readonly viewport: HTMLElement;
-    readonly commands: CommandRegistry;
-
-    mount(session: EditorSession): Promise<void>;
-
-    replaceSession(session: EditorSession, remap: EntityRemap): Promise<void>;
-
-    notice(level: EditorNoticeLevel, text: string, stack?: string): void;
-
-    showTargetLabel(text: string): void;
-
-    setGameTargetMenu(entries: readonly MenuEntry[]): void;
-
-    watchSceneViews(watcher: SceneViewSlotWatcher): () => void;
-
-    watchGameView(watcher: GameViewWatcher): () => void;
-
-    openClientViews(count: number): readonly ClientViewSlot[];
-
-    closeClientViews(): void;
-}

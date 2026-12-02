@@ -22,10 +22,12 @@ import {
     isRebuiltEvent,
     PROJECT_EVENT_BUILD_FAILED,
     PROJECT_EVENT_REBUILT,
+    PROJECT_QUERY_PARAMETER,
 } from "../project/projectServerApi";
 import {readPrebuiltProjectCode} from "../project/prebuiltProjectCode";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
 import {SAMPLE_PROJECTS} from "../project/sampleProjects";
+import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream} from "../project/serverEvents";
 import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
@@ -34,12 +36,9 @@ import {browseForFolder} from "./folderBrowser";
 import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, registerGameTargetCommand, webGpuAvailability} from "./gameTargets";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
-import {ProjectServerClient} from "./projectServerClient";
 import {browserStorageOrUndefined, forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
-
-export const PROJECT_QUERY_PARAMETER = "project";
 
 export type EditorPageState = "start" | "loading" | "ready" | "failed" | "stopped";
 

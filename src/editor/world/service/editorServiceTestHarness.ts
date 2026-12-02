@@ -10,7 +10,7 @@ import {registerBuiltinImageDecoders} from "../../../engine/assets/image/builtin
 import {ComponentSchemaRegistry, registerEngineComponentSchemas} from "../../../engine/scene";
 import {isEditorEventMessage} from "../../editorProtocol";
 import type {EditorEntityDetails, EditorEntitySummary, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
-import {EditorClient, EditorRequestError} from "../../page/editorClient";
+import {EditorClient, EditorRequestError} from "../../model/editorClient";
 import type {EditorNetworkServerHost} from "../editorNetworkServer";
 import {attachEditorWorldService} from "../editorWorldService";
 import type {EditorWorldService} from "../editorWorldService";

@@ -2,10 +2,10 @@ import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
 import {requestedRasterWorkersFromQuery} from "../../hosts/web/worldWorkerProtocol";
 import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
-import {isEditorEventMessage} from "../editorProtocol";
-import type {EditorEvent, EditorViewInfo} from "../editorProtocol";
-import {EditorClient} from "../page/editorClient";
-import type {EditorEventSource, SceneFrameSource} from "../page/editorSession";
+import type {EditorViewInfo} from "../editorProtocol";
+import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "../model/editorClient";
+import type {SceneFrameSource} from "../model/editorSession";
+import {WorkerEditorEvents} from "../model/workerEditorEvents";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
@@ -19,9 +19,6 @@ import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
 import {terminalInputMessage} from "./terminalInputChannel";
-
-export const EDITOR_REQUEST_TIMEOUT_MS = 60_000;
-export const BUFFERED_EDITOR_EVENT_LIMIT = 1000;
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const SCENE_VIEW_FAILURES_KEEP_THE_SESSION: SessionDisplayEvents = {failed: () => undefined};
@@ -53,38 +50,6 @@ export interface ProjectWorkerSessionOptions {
     readonly onQuit: () => void;
     readonly gamepads?: SessionGamepadRoute;
     readonly network?: WorkerNetworkJoin;
-}
-
-export class WorkerEditorEvents implements EditorEventSource {
-    private readonly listeners = new Set<(event: EditorEvent) => void>();
-    private buffered: EditorEvent[] | undefined = [];
-
-    public constructor(worker: {addEventListener(type: "message", listener: (event: {readonly data: unknown}) => void): void}) {
-        worker.addEventListener("message", event => {
-            if (isEditorEventMessage(event.data)) this.deliver(event.data.event);
-        });
-    }
-
-    public onEvent(listener: (event: EditorEvent) => void): () => void {
-        const entry = (event: EditorEvent) => listener(event);
-        this.listeners.add(entry);
-        const buffered = this.buffered;
-        this.buffered = undefined;
-        if (buffered !== undefined) for (const event of buffered) entry(event);
-        return () => {
-            this.listeners.delete(entry);
-        };
-    }
-
-    private deliver(event: EditorEvent): void {
-        const buffered = this.buffered;
-        if (buffered !== undefined) {
-            buffered.push(event);
-            if (buffered.length > BUFFERED_EDITOR_EVENT_LIMIT) buffered.shift();
-            return;
-        }
-        for (const listener of [...this.listeners]) listener(event);
-    }
 }
 
 export class SceneFrameListeners implements SceneFrameSource {
@@ -193,7 +158,7 @@ export class ProjectWorkerSession {
                 onReady: () => {
                     if (settled) return;
                     settled = true;
-                    session = new ProjectWorkerSession(opening, options.visibility.visible, display, sceneViews, fileServing, page, new EditorClient(worker, {timeoutMs: EDITOR_REQUEST_TIMEOUT_MS}), events, audio, options.viewports.game);
+                    session = new ProjectWorkerSession(opening, options.visibility.visible, display, sceneViews, fileServing, page, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, audio, options.viewports.game);
                     resolve(session);
                 },
                 onQuit: () => {

@@ -4,11 +4,11 @@ import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import {UNPARENT_TARGET} from "../../../engine/ui/tree/hierarchyDrop";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
-import type {EditorSession} from "../../page/editorSession";
-import {EditorWorkspace} from "../../page/editorWorkspace";
-import {memoryWorkspaceServices} from "../../page/editorWorkspaceTestHarness";
-import {parentFolderOf} from "../../page/projectFiles";
-import {HOLDS_NO_ENTITIES} from "../../page/undoStack";
+import type {EditorSession} from "../../model/editorSession";
+import {EditorWorkspace} from "../../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
+import {parentFolderOf} from "../../model/projectFiles";
+import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import {ask, byName, disposeEditorWorlds, editorWorld} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 

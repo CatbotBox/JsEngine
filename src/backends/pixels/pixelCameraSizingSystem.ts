@@ -27,7 +27,6 @@ interface TargetSizing {
 
 export class PixelCameraSizingSystem extends System {
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize]);
-    private _settingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _sizeStale: boolean = true;
     private _sizedCamera: Entity | undefined;
     private _appliedPixelsPerScreenUnitX = NO_SCALE_APPLIED;
@@ -56,7 +55,7 @@ export class PixelCameraSizingSystem extends System {
     }
 
     onUpdate() {
-        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this._settingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings));
         const targets = PixelRenderTargets.targetsOf(this.world);
         if (targets.length > 0) {
             this.sizeTargets(targets, pixelsPerScreenUnitX);

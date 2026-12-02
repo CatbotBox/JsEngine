@@ -141,18 +141,18 @@ describe("UI roots", () => {
     });
 
     test("UiDisplaySettings.scale is the scale of every root without its own UiScale", () => {
-        create("display", [Object.assign(new UiDisplaySettings(), {scale: DOUBLE_SCALE})]);
+        world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: DOUBLE_SCALE}));
         create("label", [text("label")]);
         create("own", [text("own"), scaled(TRIPLE_SCALE)]);
         expect(roots().map(root => root.scale)).toEqual([DOUBLE_SCALE, TRIPLE_SCALE]);
     });
 
     test("changing the display scale or a non-UI ancestor's settings lays the tree out again", () => {
-        const display = create("display", [new UiDisplaySettings()]);
+        const display = world.resources.insert(new UiDisplaySettings());
         const label = create("label", [text("score")]);
         const group = create("group", [], [label]);
         expect(roots().map(root => root.scale)).toEqual([1]);
-        entityManager.getComponent<UiDisplaySettings>(display, UiDisplaySettings)!.scale = DOUBLE_SCALE;
+        display.scale = DOUBLE_SCALE;
         expect(roots().map(root => root.scale)).toEqual([DOUBLE_SCALE]);
         entityManager.addComponent(group, scaled(TRIPLE_SCALE));
         expect(roots().map(root => root.scale)).toEqual([TRIPLE_SCALE]);

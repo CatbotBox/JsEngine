@@ -1,8 +1,8 @@
 import {networkConditionsOf} from "../../engine/network/networkConditions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorMode, EditorNetworkStats, EditorRequest, EditorResultOf} from "../editorProtocol";
-import type {EditorNoticeLevel, EditorPlaySession, EditorPlaySessions} from "../page/editorSession";
-import type {ClientViewSlot} from "../page/editorViewWatchers";
+import type {EditorNoticeLevel, EditorPlaySession, EditorPlaySessions} from "../model/editorSession";
+import type {ClientViewSlot} from "../page/editorShellContract";
 import {NO_PLAY_CLIENTS} from "../project/editorSettings";
 import type {NetworkPlaySettings} from "../project/editorSettings";
 import {FIRST_CLIENT} from "../project/dockPanelIds";

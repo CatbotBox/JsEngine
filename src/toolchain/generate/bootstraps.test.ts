@@ -200,6 +200,7 @@ describe("mains generator", () => {
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
         expectLine(gpu, `    const device = await requestGpuDevice(page);`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
+        expectLine(gpu, `import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";`);
         expectLine(gpu, `    return {canvasPresenter: gpuCanvasPresenterFactory(device)};`);
         const pixels = linesOf(output, editorWorkerMainFile("pixels"));
         expectLine(pixels, `    installPixelsBackend(world, presenter, PIXELS_STANDARD_PASSES);`);
@@ -230,6 +231,8 @@ describe("mains generator host features", () => {
     const NETWORK_WORKER_IMPORT = `import {${NETWORK_INSTALL_NAME}} from "@jsengine/hosts/web/worker/network";`;
     const CODE_FILE = "game.ts";
     const CODE_NAMING_NETWORK_CLIENT = `import {NetworkClient} from "@jsengine/engine/network";\nexport const CLIENT_RESOURCE = NetworkClient;\n`;
+    const LAUNCH_PARAMETERS_INSTALLER = "installLaunchParameters";
+    const CODE_NAMING_LAUNCH_PARAMETERS = `import {LaunchParameters} from "@jsengine/engine/project";\nexport const PARAMETERS_RESOURCE = LaunchParameters;\n`;
     const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
     const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
     const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
@@ -350,6 +353,23 @@ describe("mains generator host features", () => {
 
     test("a project with a Ghost prefab installs the network client in every worker main and in the terminal main", () => {
         expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Ghosted"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition", "Ghost")}).output);
+    });
+
+    test("a project whose code names LaunchParameters installs them from the page query after the backend in every worker main, and nowhere else", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Launched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LAUNCH_PARAMETERS});
+        const workerFiles = RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)]);
+        for (const file of workerFiles) {
+            const lines = linesOf(output, file);
+            expectLine(lines, `import {${LAUNCH_PARAMETERS_INSTALLER}} from "@jsengine/hosts/web/worker/launchParameters";`);
+            const installer = lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line));
+            expect(lines[installer + 1]).toBe(`    ${LAUNCH_PARAMETERS_INSTALLER}(world, page);`);
+        }
+        expect(output.sources.filter(source => !workerFiles.includes(source.file) && source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project that never names LaunchParameters gets no launch parameters installer", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Unlaunched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_NETWORK_CLIENT});
+        expect(output.sources.filter(source => source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
     });
 
     test("a project without networking installs no network client anywhere", () => {
