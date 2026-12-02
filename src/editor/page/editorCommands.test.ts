@@ -4,21 +4,21 @@ import type {KeyEventLike, RegisteredCommand} from "../model/commandRegistry";
 import {
     CLOSE_PROJECT_UNAVAILABLE_REASON,
     NO_RECENT_SCENES_REASON,
-    NOTHING_SELECTED_IN_PROJECT_REASON,
     NO_TWEEN_SELECTED_REASON,
     PANEL_CLOSED_REASON,
     PANEL_DOCKED_REASON,
     PANEL_HAS_OWN_WINDOW_REASON,
     PREVIEW_TWEENS_LABEL,
     PREVIEW_WHILE_PLAYING_REASON,
-    SHOW_IN_EXPLORER_UNAVAILABLE_REASON,
     STOP_TWEEN_PREVIEW_LABEL,
 } from "./editorCommands";
 import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "../model/startSceneCommand";
 import {STOP_GAME_REASON, WAITING_REASON} from "../model/workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
 import type {FakeEditor} from "./editorCommandsTestHarness";
-import {dockTabMenu, projectFolderMenu, projectItemMenu} from "./editorMenus";
+import {dockTabMenu} from "./editorMenus";
+import {NOTHING_SELECTED_IN_PROJECT_REASON, SHOW_IN_EXPLORER_UNAVAILABLE_REASON} from "../model/assetCommands";
+import {projectFolderMenu, projectItemMenu} from "../model/projectMenus";
 import {PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";

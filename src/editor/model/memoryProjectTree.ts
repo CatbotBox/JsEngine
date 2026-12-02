@@ -1,0 +1,92 @@
+import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
+
+const PATH_SEPARATOR = "/";
+const NO_SIZE = 0;
+const NO_MTIME_MS = 0;
+const DEFAULT_ROOT_LABEL = "memory";
+
+function inside(root: string, path: string): boolean {
+    return path === root || path.startsWith(root + PATH_SEPARATOR);
+}
+
+export class MemoryProjectTree implements ProjectFileSystem {
+    public readonly files = new Map<string, Uint8Array>();
+    public readonly directories = new Set<string>();
+    public readonly log: string[] = [];
+    private readonly listeners = new Set<(change: ProjectFileChange) => void>();
+
+    public constructor(public readonly rootLabel: string = DEFAULT_ROOT_LABEL) {
+    }
+
+    public async list(): Promise<readonly ProjectEntry[]> {
+        return [
+            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: NO_SIZE, mtimeMs: NO_MTIME_MS})),
+            ...[...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: NO_MTIME_MS})),
+        ];
+    }
+
+    public async read(path: string): Promise<Uint8Array> {
+        const contents = this.files.get(path);
+        if (contents === undefined) throw new Error(`no file ${path}`);
+        return contents;
+    }
+
+    public async readText(path: string): Promise<string> {
+        return new TextDecoder().decode(await this.read(path));
+    }
+
+    public text(path: string): string | undefined {
+        const contents = this.files.get(path);
+        return contents === undefined ? undefined : new TextDecoder().decode(contents);
+    }
+
+    public async write(path: string, contents: Uint8Array | string): Promise<void> {
+        this.log.push(`write ${path}`);
+        this.addParents(path);
+        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
+    }
+
+    public async remove(path: string): Promise<void> {
+        this.log.push(`remove ${path}`);
+        if (!this.files.has(path) && !this.directories.has(path)) throw new Error(`no ${path}`);
+        for (const file of [...this.files.keys()]) if (inside(path, file)) this.files.delete(file);
+        for (const directory of [...this.directories]) if (inside(path, directory)) this.directories.delete(directory);
+    }
+
+    public async rename(from: string, to: string): Promise<void> {
+        this.log.push(`rename ${from} ${to}`);
+        if (this.files.has(to) || this.directories.has(to)) throw new Error(`${to} already exists`);
+        const moved = (path: string): string => to + path.slice(from.length);
+        for (const [file, contents] of [...this.files]) {
+            if (!inside(from, file)) continue;
+            this.files.delete(file);
+            this.files.set(moved(file), contents);
+        }
+        for (const directory of [...this.directories]) {
+            if (!inside(from, directory)) continue;
+            this.directories.delete(directory);
+            this.directories.add(moved(directory));
+        }
+        this.addParents(to);
+    }
+
+    public async makeDirectory(path: string): Promise<void> {
+        this.log.push(`mkdir ${path}`);
+        this.addParents(path);
+        this.directories.add(path);
+    }
+
+    public onChange(listener: (change: ProjectFileChange) => void): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    }
+
+    public announce(paths: readonly string[]): void {
+        for (const listener of [...this.listeners]) listener({paths});
+    }
+
+    private addParents(path: string): void {
+        const parts = path.split(PATH_SEPARATOR);
+        for (let end = 1; end < parts.length; end++) this.directories.add(parts.slice(0, end).join(PATH_SEPARATOR));
+    }
+}
