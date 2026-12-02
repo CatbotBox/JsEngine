@@ -154,12 +154,57 @@
       }
     },
     {
-      "id": 13,
-      "name": "selectionText",
+      "id": 14,
+      "name": "selectionColumn",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 11
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "shipText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "difficultyText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "promptText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
         },
         "UiText": {
           "text": "",
@@ -180,7 +225,9 @@
           "stats": 5,
           "banner": 6,
           "selection": 11,
-          "selectionText": 13,
+          "shipText": 13,
+          "difficultyText": 15,
+          "promptText": 16,
           "shipPreview": 12
         }
       }

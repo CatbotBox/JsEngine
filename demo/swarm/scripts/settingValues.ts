@@ -9,6 +9,7 @@ import {readSetting, readTextSetting, writeSetting, writeTextSetting} from "./se
 import {requireSettingOf} from "./settingRows";
 import {choiceIndexOf, chosenSetting, formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";
 import type {ShownSetting} from "./settingText";
+import {rememberSetting} from "./savedSettings";
 
 const CONFIG_NAME = "SwarmConfig";
 
@@ -106,6 +107,7 @@ export class SettingValues {
     private write(config: SwarmConfig, setting: Readonly<SwarmSetting>, value: ShownSetting): void {
         if (typeof value === "string") writeTextSetting(config, setting.field, CONFIG_NAME, value);
         else writeSetting(config, setting.field, CONFIG_NAME, value);
+        rememberSetting(this._world, setting.field, value);
     }
 
     private show(entity: Entity, setting: Readonly<SwarmSetting>, value: ShownSetting): void {

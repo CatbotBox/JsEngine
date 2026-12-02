@@ -1424,6 +1424,27 @@
       }
     },
     {
+      "id": 78,
+      "name": "settingsResetProgress",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": " RESET PROGRESS "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmSettingButton": {
+          "action": "ResetProgress"
+        }
+      }
+    },
+    {
       "id": 66,
       "name": "settingsClose",
       "enabled": true,

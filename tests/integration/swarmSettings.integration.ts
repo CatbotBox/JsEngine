@@ -50,6 +50,9 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {SwarmHud, SwarmPauseMenu, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
+import type {SavedSetting} from "../../demo/swarm/scripts/saveDocuments";
+import {SaveData} from "../../src/engine/saveData";
 import {HALF, MS_PER_SECOND} from "../../src/engine/math/units";
 
 const SEED = 20261113;
@@ -103,6 +106,10 @@ const ONE_OPEN = 1;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
+}
+
+function savedSettingsOf(world: DebugWorld): ReadonlyMap<string, SavedSetting> {
+    return world.resources.getOrCreate(SaveData).load(SETTINGS_DOCUMENT);
 }
 
 let failures = 0;
@@ -705,6 +712,7 @@ async function exercise(backend: DrivenBackend): Promise<void> {
         `${backend.label}: RESET then the modal's RESET restores the asset values (lives ${reset.startLives}, jitter ${reset.jitter}, seed ${reset.randomSeed})`);
     expect(driver.shownValue(LIVES_FIELD) === String(original.startLives) && driver.shownValue(SEED_FIELD) === String(original.randomSeed),
         `${backend.label}: RESET refreshes the shown values (${driver.shownValue(LIVES_FIELD)}, ${driver.shownValue(SEED_FIELD)})`);
+    expect(savedSettingsOf(backend.world).size === 0, `${backend.label}: RESET forgets the saved settings too (${savedSettingsOf(backend.world).size} left)`);
 
     driver.tap(Key.Enter);
     await pendingWorkSettled();
@@ -724,6 +732,9 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     driver.tap(Key.O);
     const changedLives = original.startLives + ADDED_LIVES;
     expect(!driver.menuOpen() && config.ship.startLives === changedLives, `${backend.label}: the changed lives outlive closing the menu (${config.ship.startLives})`);
+    const saved = savedSettingsOf(backend.world);
+    expect(saved.get(LIVES_FIELD) === changedLives && saved.get(PILOT_FIELD) === NEW_PILOT,
+        `${backend.label}: the changed lives and pilot name are saved for the next session (${saved.get(LIVES_FIELD)}, ${saved.get(PILOT_FIELD)})`);
 
     driver.tap(Key.Enter);
     await pendingWorkSettled();
