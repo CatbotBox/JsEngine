@@ -1,0 +1,41 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "shipHit",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/shipHit.spriteanim.json"
+          },
+          "clip": "hit",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Lifetime": {
+          "durationMs": 300,
+          "remainingMs": 300
+        },
+        "SwarmEffect": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

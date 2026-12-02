@@ -35,7 +35,7 @@ const DATA_ASSET_SUBMENU = "createDataAsset";
 const SNAP_SUBMENU_PREFIX = "snap.";
 const ADD_TAB_LABEL = "Add Tab";
 const ADD_TAB_SUBMENU = "addTab";
-const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "hierarchy", "inspector"];
+const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "hierarchy", "systems", "inspector", "entitySystems"];
 const SCENE_PANEL: DockPanelKind = "scene";
 const MENU_IDS: Readonly<Record<EditorMenuId, EditorMenuId>> = {file: "file", edit: "edit", assets: "assets", entity: "entity", window: "window", help: "help"};
 

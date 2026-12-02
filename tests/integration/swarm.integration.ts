@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {App, EntityQuery} from "../../src/engine/core";
+import {App, commandBufferOf, EntityQuery} from "../../src/engine/core";
 import type {DebugWorld} from "../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
@@ -14,7 +14,7 @@ import type {GamepadCommand} from "../../src/engine/input/gamepadCommandDecoding
 import {Velocity} from "../../src/engine/motion";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
-import {GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
+import {Camera, GREEN_SHIFT, RED_SHIFT, TextColor, TextSprite} from "../../src/engine/rendering";
 import {LocalPosition} from "../../src/engine/translation";
 import {SphereCollider} from "../../src/engine/physics";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
@@ -22,16 +22,25 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
-import {BombShockwave, Bullet, Enemy, Ship, Spark} from "../../demo/swarm/scripts/components";
+import {BombShockwave, Bullet, Dasher, DasherPhase, Enemy, EnemyShot, Explosive, Homing, Needle, Ricochet, ScorePopup, Ship, Spark, Spitter, Splitter, SwarmEffect} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import type {RumbleConfig} from "../../demo/swarm/generated/config";
+import type {AugmentConfig, RumbleConfig} from "../../demo/swarm/generated/config";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
+import {picksOf, ShipLoadout, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {shockwaveFor} from "../../demo/swarm/scripts/effects";
 import {PrefabSpawner} from "../../src/engine/scene";
+import type {PrefabAsset, SpawnedPrefab} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
+import {SpriteAnimator} from "../../src/engine/animation";
+import type {SpriteAnimation} from "../../src/engine/animation";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import {HALF} from "../../src/engine/math/units";
+import {SwarmArena} from "../../demo/swarm/scripts/arena";
+import {comboMultiplierOf, HitFlashes, KillEffects, PopupAnchor} from "../../demo/swarm/scripts/feel";
+import {simulationStepMs} from "../../demo/swarm/scripts/session";
+import type {SpriteImage} from "../../src/engine/rendering/2d";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -79,13 +88,79 @@ const HALF_SPEED_TOLERANCE = 0.01;
 const AIM_TOLERANCE_RAD = 0.01;
 const UNIT_DECIMALS = 2;
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "demo", "swarm", "sounds");
-const SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
+const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
+const ENEMY_SOUND_FILES = ["enemyShot.wav", "burst.wav"] as const;
+const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES] as const;
 const UNMATCHED_CLIP = "unmatched";
 const NO_PLAYS = 0;
 const ONE_PLAY = 1;
 const FIRST_WAVE_START_PLAYS = 1;
 const SECOND_WAVE_START_PLAYS = 2;
 const NO_GAMEPAD_COMMANDS = 0;
+const HIDDEN_OPACITY = 0;
+const ONE_SHOCKWAVE = 1;
+const FIRST_CHOICE = 0;
+const FIRST_CHOICE_NUMBER = 1;
+const ONE_PICK = 1;
+const ONE_BOMB = 1;
+const FOLLOW_FRAMES = 5;
+const POSITION_TOLERANCE_UNITS = 0.01;
+const RELATIVE_TOLERANCE = 1e-9;
+const UNSCALED = 1;
+const CHOICE_KEYS: readonly Key[] = [Key.Num1, Key.Num2, Key.Num3];
+const HELD_INTERMISSION_MS = 600000;
+const BULLET_CLEAR_FRAMES = 90;
+const MAGAZINE_FIRE_FRAMES = 20;
+const TEST_LIVES = 5;
+const BEHAVIOUR_OFFSET_UNITS = 20;
+const SPAWN_AND_ACT_FRAMES = 2;
+const ONE_LIFE = 1;
+const ONE_ENEMY = 1;
+const ONE_ENEMY_SHOT = 1;
+const ONE_BULLET = 1;
+const ONE_DAMAGE_THROUGH_ARMOUR = 1;
+const MIN_HIT_DAMAGE = 1;
+const NO_SPLIT = 0;
+const NO_HIT_POINTS = 0;
+const NO_BOUNCES_LEFT = 0;
+const ONE_BOUNCE = 1;
+const FIRE_FRAMES = 2;
+const EDGE_INSET_UNITS = 0.5;
+const TEST_BULLET_SPEED_UNITS_PER_SECOND = 90;
+const NEEDLE_TEST_DAMAGE = 3;
+const NEEDLE_TEST_LOSS_PER_HIT = 1;
+const NEEDLE_LINGER_FRAMES = 10;
+const HOMING_TEST_TURN_RAD_PER_SECOND = Math.PI;
+const HOMING_TEST_SEARCH_UNITS = 30;
+const HOMING_TARGET_OFFSET_UNITS = 12;
+const HOMING_FRAMES = 4;
+const EXPLOSIVE_TEST_RADIUS_UNITS = 4;
+const EXPLOSIVE_TEST_DAMAGE = 2;
+const EXPLOSIVE_NEIGHBOUR_OFFSET_UNITS = 2;
+const TWO_KILLS = 2;
+const SWARMER_KILL_DAMAGE = 1;
+const SPLITTER_PREFAB_SUFFIX = "splitter.prefab.json";
+const SPITTER_PREFAB_SUFFIX = "spitter.prefab.json";
+const ARMOURED_PREFAB_SUFFIX = "armoured.prefab.json";
+const BRUTE_PREFAB_SUFFIX = "brute.prefab.json";
+const DASHER_PREFAB_SUFFIX = "dasher.prefab.json";
+const FIRST_TIER = 0;
+const ONE_KILL = 1;
+const NO_COMBO = 0;
+const COMBO_LAPSE_EXTRA_FRAMES = 2;
+const FLASH_FADE_FRAMES = 10;
+const HIT_STOP_SETTLE_FRAMES = 15;
+const SHAKE_SETTLE_FRAMES = 60;
+const FLOODED_POPUPS = 20;
+const POPUP_TEXT = "+1";
+const NO_OFFSET = 0;
+const WHITE_CHANNEL = 255;
+const ALPHA_OFFSET = 3;
+const TRANSPARENT_ALPHA = 0;
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const NOT_PICKED = 0;
+const LAST_LIFE_TEXT = "LAST LIFE";
 
 type SoundFile = typeof SOUND_FILES[number];
 type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
@@ -236,7 +311,43 @@ function swarmQueries(world: DebugWorld) {
         bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
         sparks: new EntityQuery(world, [Spark]),
         shockwaves: new EntityQuery(world, [BombShockwave]),
+        swarmEffects: new EntityQuery(world, [SwarmEffect]),
+        animations: new EntityQuery(world, [SpriteAnimator, LocalPosition]),
+        shipSprite: new EntityQuery(world, [Ship, Sprite]),
     };
+}
+
+interface ShownAnimation {
+    readonly x: number;
+    readonly y: number;
+}
+
+function animationOf(world: DebugWorld, prefab: PrefabAsset | undefined): SpriteAnimation | undefined {
+    if (prefab === undefined) return undefined;
+    return world.resources.get(PrefabSpawner).templateOf(prefab).rootComponentDefaults(SpriteAnimator)?.animation;
+}
+
+function closeTo(actual: number, expected: number): boolean {
+    return Math.abs(actual - expected) <= RELATIVE_TOLERANCE * Math.max(UNSCALED, Math.abs(expected));
+}
+
+function loadoutSnapshot(loadout: ShipLoadout): ShipLoadout {
+    return Object.assign(new ShipLoadout(), loadout);
+}
+
+function appliesAugment(before: ShipLoadout, after: ShipLoadout, augment: AugmentConfig, minBulletDamage: number): boolean {
+    return closeTo(after.fireRateShotsPerSecond, before.fireRateShotsPerSecond * augment.fireRateMultiplier)
+        && after.bulletsPerShot === before.bulletsPerShot + augment.bulletsPerShotAdded
+        && after.bulletDamage === Math.max(minBulletDamage, before.bulletDamage + augment.bulletDamageAdded)
+        && closeTo(after.bulletSpeedUnitsPerSecond, before.bulletSpeedUnitsPerSecond * augment.bulletSpeedMultiplier)
+        && closeTo(after.bulletLifetimeMs, before.bulletLifetimeMs * augment.bulletLifetimeMultiplier)
+        && after.rearShots === before.rearShots + augment.rearShotsAdded
+        && after.magazineCapacity === before.magazineCapacity + augment.magazineCapacityAdded
+        && closeTo(after.moveSpeedUnitsPerSecond, before.moveSpeedUnitsPerSecond * augment.moveSpeedMultiplier)
+        && closeTo(after.enemySpeedMultiplier, before.enemySpeedMultiplier * augment.enemySpeedMultiplier)
+        && closeTo(after.bombRadiusUnits, before.bombRadiusUnits * augment.bombRadiusMultiplier)
+        && after.bombEarnedEveryWaves === before.bombEarnedEveryWaves + augment.bombEarnedEveryWavesAdded
+        && after.maxLives === Math.max(LAST_LIFE, before.maxLives + augment.maxLivesAdded);
 }
 
 class SwarmDriver {
@@ -330,6 +441,33 @@ class SwarmDriver {
         return this.queries.shockwaves.enabledEntityCount();
     }
 
+    public swarmEffectCount(): number {
+        return this.queries.swarmEffects.enabledEntityCount();
+    }
+
+    public animationCount(): number {
+        return this.queries.animations.enabledEntityCount();
+    }
+
+    public animationsOf(prefab: PrefabAsset | undefined): ShownAnimation[] {
+        const wanted = animationOf(this.world, prefab);
+        const shown: ShownAnimation[] = [];
+        if (wanted === undefined) return shown;
+        this.queries.animations.stream({read: {animator: SpriteAnimator, position: LocalPosition}}).forEach(({animator, position}) => {
+            if (animator.animation === wanted) shown.push({x: position.x, y: position.y});
+        });
+        return shown;
+    }
+
+    public shipOpacity(): number | undefined {
+        return this.queries.shipSprite.tryGetSingleton({sprite: Sprite})?.sprite.opacity;
+    }
+
+    public shipPosition(): {x: number, y: number} {
+        const ship = this.ship();
+        return {x: ship.xUnits, y: ship.yUnits};
+    }
+
     public enemyOffsets(): EnemyOffset[] {
         const ship = this.ship(), shipX = ship.xUnits, shipY = ship.yUnits;
         const offsets: EnemyOffset[] = [];
@@ -384,6 +522,514 @@ function swarmerColorOf(world: DebugWorld): number {
     const palette = spawner.templateOf(swarmer).rootComponentDefaults(Sprite)?.image?.pattern?.palette;
     if (palette === undefined || palette.length === 0) throw new Error(`${SWARMER_PREFAB_SUFFIX} has no sprite pattern colour`);
     return palette[0].rgb;
+}
+
+function checkAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state;
+    const augments = config.augments;
+    driver.runUntil(() => state.waveEnemyTarget > 0, () => driver.hold(NO_KEYS));
+    state.wave = augments.everyWaves;
+    state.lives = SAFE_LIVES;
+    const offered = driver.runUntil(() => state.phase === SwarmPhase.Choosing, () => driver.aimAtNearest());
+    driver.hold(NO_KEYS);
+    driver.step();
+    const choices = [...state.augmentChoices];
+    expect(offered && choices.length === augments.choices && new Set(choices).size === choices.length,
+        `clearing wave ${augments.everyWaves} offers ${augments.choices} distinct augments (${choices.map(index => augments.list[index].name).join(", ")})`);
+    expect(choices.every(index => screenText().includes(augments.list[index].name) && screenText().includes(augments.list[index].downside)),
+        "the banner lists each offered augment with its upside and downside");
+    const heldIntermissionMs = state.intermissionRemainingMs;
+    driver.step(SETTLE_FRAMES);
+    expect(state.phase === SwarmPhase.Choosing && state.intermissionRemainingMs === heldIntermissionMs && driver.enemyCount() === 0,
+        "choosing an augment holds the intermission and spawns no enemies");
+
+    const pickedChoice = Math.max(FIRST_CHOICE, choices.findIndex(index => augments.list[index].fireRateMultiplier !== UNSCALED));
+    const picked = augments.list[choices[pickedChoice]];
+    const before = loadoutSnapshot(shipLoadoutOf(world));
+    driver.tap(CHOICE_KEYS[pickedChoice]);
+    driver.step();
+    const after = shipLoadoutOf(world);
+    expect(state.phase === SwarmPhase.Playing && picksOf(state.augmentPicks, choices[pickedChoice]) === ONE_PICK,
+        `pressing ${pickedChoice + FIRST_CHOICE_NUMBER} picks ${picked.name} and resumes the intermission`);
+    expect(appliesAugment(before, loadoutSnapshot(after), picked, config.weapon.minBulletDamage),
+        `${picked.name} changes the loadout (fire rate ${before.fireRateShotsPerSecond} -> ${after.fireRateShotsPerSecond})`);
+    expect(driver.animationsOf(config.effects.augmentPicked).length > 0, "picking an augment plays the pick burst on the ship");
+    driver.step();
+    expect(screenText().includes(`${picked.tag} x${ONE_PICK}`), `the HUD lists the owned augment (${picked.tag} x${ONE_PICK})`);
+    const shipXBeforeMoving = driver.shipPosition().x;
+    driver.hold([Key.D]);
+    driver.step(FOLLOW_FRAMES);
+    driver.hold(NO_KEYS);
+    const burst = driver.animationsOf(config.effects.augmentPicked)[FIRST_CHOICE];
+    const ship = driver.shipPosition();
+    expect(burst !== undefined && ship.x !== shipXBeforeMoving && Math.abs(burst.x - ship.x) < POSITION_TOLERANCE_UNITS && Math.abs(burst.y - ship.y) < POSITION_TOLERANCE_UNITS,
+        `the pick burst follows the moving ship (burst x ${burst?.x.toFixed(MS_DECIMALS)}, ship x ${ship.x.toFixed(MS_DECIMALS)})`);
+
+    const bigBangIndex = augments.list.findIndex(augment => augment.bombRadiusMultiplier !== UNSCALED);
+    const baseShockwave = shockwaveFor(config.bomb.shockwaves, config.bomb.radiusUnits);
+    state.phase = SwarmPhase.Choosing;
+    state.augmentChoices = [bigBangIndex];
+    driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
+    driver.step();
+    const radiusUnits = shipLoadoutOf(world).bombRadiusUnits;
+    const bigShockwave = shockwaveFor(config.bomb.shockwaves, radiusUnits);
+    state.bombs = ONE_BOMB;
+    driver.tap(Key.Space);
+    driver.step();
+    expect(bigBangIndex >= FIRST_CHOICE && bigShockwave !== baseShockwave && driver.animationsOf(bigShockwave.prefab).length === ONE_SHOCKWAVE
+        && driver.animationsOf(baseShockwave.prefab).length === 0,
+        `after ${augments.list[bigBangIndex]?.name} the bomb plays the ${bigShockwave.radiusUnits}-unit shockwave instead of the ${baseShockwave.radiusUnits}-unit one (radius ${radiusUnits.toFixed(MS_DECIMALS)})`);
+    driver.step(SETTLE_FRAMES);
+}
+
+function pickAugment(driver: SwarmDriver, augment: number): void {
+    driver.state.phase = SwarmPhase.Choosing;
+    driver.state.augmentChoices = [augment];
+    driver.tap(CHOICE_KEYS[FIRST_CHOICE]);
+    driver.step();
+}
+
+function checkWeaponAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state, list = config.augments.list;
+    state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    driver.hold(NO_KEYS);
+    driver.step(BULLET_CLEAR_FRAMES);
+    const scattershot = list.findIndex(augment => augment.bulletsPerShotAdded > 0);
+    const rearGun = list.findIndex(augment => augment.rearShotsAdded > 0);
+    pickAugment(driver, scattershot);
+    pickAugment(driver, rearGun);
+    const loadout = shipLoadoutOf(world);
+    driver.hold([Key.Right]);
+    driver.step();
+    driver.hold(NO_KEYS);
+    const headings = driver.bulletHeadings();
+    const forward = headings.filter(heading => Math.abs(heading) < Math.PI / OCTANTS).length;
+    const backward = headings.filter(heading => Math.abs(heading) > Math.PI - Math.PI / OCTANTS).length;
+    expect(forward === loadout.bulletsPerShot && backward === loadout.rearShots && new Set(headings.map(heading => heading.toFixed(MS_DECIMALS))).size === headings.length,
+        `${list[scattershot].name} and ${list[rearGun].name} fire a ${loadout.bulletsPerShot}-bullet fan forward and ${loadout.rearShots} back (${forward} forward, ${backward} back)`);
+    expect(driver.animationsOf(config.effects.rearMuzzle).length > 0, "the rear gun shows its muzzle flash");
+
+    const magazine = list.findIndex(augment => augment.magazineCapacityAdded > 0);
+    pickAugment(driver, magazine);
+    const capacity = shipLoadoutOf(world).magazineCapacity;
+    expect(capacity > 0 && driver.ship().magazineShots === capacity && screenText().includes(`MAG ${capacity}/${capacity}`),
+        `${list[magazine].name} loads a ${capacity}-shot magazine shown on the HUD`);
+    driver.hold([Key.Right]);
+    driver.step(MAGAZINE_FIRE_FRAMES);
+    driver.hold(NO_KEYS);
+    const spent = driver.ship().magazineShots;
+    const refilled = driver.runUntil(() => driver.ship().magazineShots === capacity, () => driver.hold(NO_KEYS));
+    expect(spent < capacity && refilled && driver.animationsOf(config.effects.magazineFull).length > 0,
+        `firing spends the magazine (${spent.toFixed(MS_DECIMALS)} left) and a full refill pings on the ship`);
+    driver.step(BULLET_CLEAR_FRAMES);
+    state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
+function enemyPrefabEndingWith(config: SwarmConfig, suffix: string): PrefabAsset {
+    const prefab = config.waves.enemies.find(enemy => enemy.prefab?.sourcePath.endsWith(suffix))?.prefab;
+    if (prefab === undefined) throw new Error(`SwarmConfig lists no ${suffix}`);
+    return prefab;
+}
+
+function spawnAt(world: DebugWorld, prefab: PrefabAsset | undefined, x: number, y: number): SpawnedPrefab {
+    if (prefab === undefined) throw new Error("the test needs a prefab to spawn");
+    const spawned = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab);
+    const position = spawned.rootComponent(LocalPosition);
+    position.x = x;
+    position.y = y;
+    return spawned;
+}
+
+interface ShownEnemy {
+    readonly enemy: Enemy;
+    readonly sprite: Sprite;
+    readonly x: number;
+    readonly y: number;
+}
+
+function enemyMatching(world: DebugWorld, matches: (enemy: Enemy) => boolean): ShownEnemy | undefined {
+    let found: ShownEnemy | undefined;
+    const query = new EntityQuery(world, [Enemy, Sprite, LocalPosition]);
+    query.stream({read: {position: LocalPosition}, write: {enemy: Enemy, sprite: Sprite}}).forEach(({enemy, sprite, position}) => {
+        if (found === undefined && enemy.hitPoints > 0 && matches(enemy)) found = {enemy, sprite, x: position.x, y: position.y};
+    });
+    query.dispose();
+    return found;
+}
+
+function liveHitPoints(world: DebugWorld): number[] {
+    const hitPoints: number[] = [];
+    const query = new EntityQuery(world, [Enemy]);
+    query.stream({read: {enemy: Enemy}}).forEach(({enemy}) => {
+        if (enemy.hitPoints > 0) hitPoints.push(enemy.hitPoints);
+    });
+    query.dispose();
+    return hitPoints.sort((a, b) => a - b);
+}
+
+function bombAndStep(driver: SwarmDriver): void {
+    driver.state.bombs = ONE_BOMB;
+    driver.tap(Key.Space);
+    driver.step();
+}
+
+function clearField(driver: SwarmDriver): void {
+    bombAndStep(driver);
+    bombAndStep(driver);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+}
+
+function checkSplitterAndSpitter(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, sideX: number, shipY: number): void {
+    const state = driver.state;
+    const spawner = world.resources.get(PrefabSpawner);
+    const enemyShots = new EntityQuery(world, [EnemyShot]);
+    const splitterPrefab = enemyPrefabEndingWith(config, SPLITTER_PREFAB_SUFFIX);
+    const splitCount = spawner.templateOf(splitterPrefab).rootComponentDefaults(Splitter)?.spawnCount ?? NO_SPLIT;
+    spawnAt(world, splitterPrefab, sideX, shipY);
+    driver.step();
+    const splitterAlone = driver.enemyCount() === ONE_ENEMY;
+    bombAndStep(driver);
+    driver.step();
+    expect(splitterAlone && splitCount > 0 && driver.enemyCount() === splitCount, `a splitter death spawns ${splitCount} swarmers (${driver.enemyCount()} enemies after the bomb)`);
+    clearField(driver);
+
+    const spitterPrefab = enemyPrefabEndingWith(config, SPITTER_PREFAB_SUFFIX);
+    const shotPrefab = spawner.templateOf(spitterPrefab).rootComponentDefaults(Spitter)?.projectile;
+    const livesBeforeShot = state.lives;
+    const ship = driver.shipPosition();
+    spawnAt(world, shotPrefab, ship.x, ship.y);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(state.lives === livesBeforeShot - ONE_LIFE && driver.ship().invulnerableRemainingMs > 0 && enemyShots.enabledEntityCount() === 0,
+        `a spitter projectile costs a life and is spent (${livesBeforeShot} -> ${state.lives})`);
+    spawnAt(world, shotPrefab, ship.x, ship.y);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(state.lives === livesBeforeShot - ONE_LIFE && enemyShots.enabledEntityCount() === ONE_ENEMY_SHOT, "an invulnerable ship ignores spitter projectiles");
+    bombAndStep(driver);
+    driver.step();
+    expect(enemyShots.enabledEntityCount() === 0, "a bomb clears spitter projectiles");
+
+    const shotSoundsBefore = audio.playsOf("enemyShot.wav").length;
+    spawnAt(world, spitterPrefab, sideX, shipY);
+    const fired = driver.runUntil(() => enemyShots.enabledEntityCount() > 0, () => driver.hold(NO_KEYS));
+    expect(fired && audio.playsOf("enemyShot.wav").length > shotSoundsBefore, `a spitter fires at the ship with its shot sound (${audio.playsOf("enemyShot.wav").length - shotSoundsBefore} plays)`);
+    clearField(driver);
+    enemyShots.dispose();
+}
+
+function checkArmourAndNeedles(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, sideX: number, shipY: number): void {
+    spawnAt(world, enemyPrefabEndingWith(config, ARMOURED_PREFAB_SUFFIX), sideX, shipY);
+    driver.step();
+    const target = enemyMatching(world, enemy => enemy.armour > 0);
+    if (target === undefined) {
+        expect(false, "an armoured enemy spawned for the armour check");
+    } else {
+        const armour = target.enemy.armour, hitPointsBefore = target.enemy.hitPoints;
+        spawnAt(world, config.weapon.bullet, target.x, target.y).rootComponent(Bullet).remainingDamage = armour + ONE_DAMAGE_THROUGH_ARMOUR;
+        driver.step(SPAWN_AND_ACT_FRAMES);
+        const hitPointsAfterHit = target.enemy.hitPoints;
+        const moved = enemyMatching(world, enemy => enemy === target.enemy) ?? target;
+        spawnAt(world, config.weapon.bullet, moved.x, moved.y).rootComponent(Bullet).remainingDamage = armour;
+        driver.step(SPAWN_AND_ACT_FRAMES);
+        expect(hitPointsAfterHit === hitPointsBefore - ONE_DAMAGE_THROUGH_ARMOUR,
+            `armour ${armour} turns a ${armour + ONE_DAMAGE_THROUGH_ARMOUR}-damage bullet into ${hitPointsBefore - hitPointsAfterHit} damage`);
+        expect(target.enemy.hitPoints === hitPointsAfterHit - MIN_HIT_DAMAGE,
+            `a ${armour}-damage bullet still deals ${hitPointsAfterHit - target.enemy.hitPoints} damage to armour ${armour}`);
+    }
+    clearField(driver);
+
+    const brutePrefab = enemyPrefabEndingWith(config, BRUTE_PREFAB_SUFFIX);
+    const bruteHitPoints = world.resources.get(PrefabSpawner).templateOf(brutePrefab).rootComponentDefaults(Enemy)?.hitPoints ?? NO_HIT_POINTS;
+    spawnAt(world, brutePrefab, sideX, shipY);
+    spawnAt(world, brutePrefab, sideX, shipY);
+    const needleBullet = spawnAt(world, config.weapon.needleBullet, sideX, shipY);
+    needleBullet.rootComponent(Bullet).remainingDamage = NEEDLE_TEST_DAMAGE;
+    const needle = new Needle();
+    needle.damageLossPerHit = NEEDLE_TEST_LOSS_PER_HIT;
+    commandBufferOf(world).addComponent(needleBullet.root, needle);
+    driver.step(SPAWN_AND_ACT_FRAMES + NEEDLE_LINGER_FRAMES);
+    const remainingHitPoints = liveHitPoints(world);
+    const expectedHitPoints = [bruteHitPoints - NEEDLE_TEST_DAMAGE, bruteHitPoints - NEEDLE_TEST_DAMAGE + NEEDLE_TEST_LOSS_PER_HIT];
+    expect(JSON.stringify(remainingHitPoints) === JSON.stringify(expectedHitPoints),
+        `a lingering needle hits each of two overlapping enemies exactly once (hit points ${remainingHitPoints.join(", ")}, expected ${expectedHitPoints.join(", ")})`);
+    clearField(driver);
+}
+
+function checkBulletAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, sideX: number, shipY: number): void {
+    const state = driver.state, list = config.augments.list;
+    const ricochetIndex = list.findIndex(augment => augment.ricochetBouncesAdded > 0);
+    pickAugment(driver, ricochetIndex);
+    const bouncing = new EntityQuery(world, [Ricochet, Velocity, LocalPosition]);
+    driver.hold([Key.Right]);
+    driver.step(FIRE_FRAMES);
+    driver.hold(NO_KEYS);
+    expect(ricochetIndex >= FIRST_CHOICE && bouncing.enabledEntityCount() > 0, `after ${list[ricochetIndex]?.name} fired bullets carry a ricochet`);
+    driver.step(BULLET_CLEAR_FRAMES);
+    const arena = world.resources.get(SwarmArena);
+    const edgeBullet = spawnAt(world, config.weapon.bullet, arena.halfWidthUnits - EDGE_INSET_UNITS, shipY);
+    edgeBullet.rootComponent(Velocity).xUnitsPerSecond = TEST_BULLET_SPEED_UNITS_PER_SECOND;
+    const ricochet = new Ricochet();
+    ricochet.remainingBounces = ONE_BOUNCE;
+    commandBufferOf(world).addComponent(edgeBullet.root, ricochet);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    let bounced = false;
+    bouncing.stream({read: {ricochet: Ricochet, velocity: Velocity, position: LocalPosition}}).forEach(({ricochet: candidate, velocity, position}) => {
+        if (candidate.remainingBounces === NO_BOUNCES_LEFT && velocity.xUnitsPerSecond < 0 && position.x <= arena.halfWidthUnits) bounced = true;
+    });
+    expect(bounced, "a ricochet bullet bounces off the arena edge and spends its bounce");
+    bouncing.dispose();
+    driver.step(BULLET_CLEAR_FRAMES);
+
+    const ship = driver.shipPosition();
+    spawnAt(world, enemyPrefabEndingWith(config, BRUTE_PREFAB_SUFFIX), ship.x + HOMING_TARGET_OFFSET_UNITS, ship.y + HOMING_TARGET_OFFSET_UNITS);
+    const homingBullet = spawnAt(world, config.weapon.bullet, ship.x, ship.y);
+    homingBullet.rootComponent(Velocity).xUnitsPerSecond = TEST_BULLET_SPEED_UNITS_PER_SECOND;
+    const homing = new Homing();
+    homing.turnRadPerSecond = HOMING_TEST_TURN_RAD_PER_SECOND;
+    homing.searchRadiusUnits = HOMING_TEST_SEARCH_UNITS;
+    commandBufferOf(world).addComponent(homingBullet.root, homing);
+    driver.step(HOMING_FRAMES);
+    const turned = driver.bulletHeadings();
+    expect(turned.length === ONE_BULLET && turned[FIRST_CHOICE] > 0, `a homing bullet turns toward the nearest enemy (heading ${turned.map(heading => heading.toFixed(MS_DECIMALS)).join(", ")} rad)`);
+    clearField(driver);
+
+    const swarmerPrefab = enemyPrefabEndingWith(config, SWARMER_PREFAB_SUFFIX);
+    spawnAt(world, swarmerPrefab, sideX, shipY);
+    spawnAt(world, swarmerPrefab, sideX + EXPLOSIVE_NEIGHBOUR_OFFSET_UNITS, shipY);
+    driver.step();
+    const first = enemyMatching(world, () => true);
+    const killsBefore = state.kills, burstsBefore = audio.playsOf("burst.wav").length;
+    if (first !== undefined) {
+        const explosiveBullet = spawnAt(world, config.weapon.bullet, first.x, first.y);
+        explosiveBullet.rootComponent(Bullet).remainingDamage = SWARMER_KILL_DAMAGE;
+        const explosive = new Explosive();
+        explosive.radiusUnits = EXPLOSIVE_TEST_RADIUS_UNITS;
+        explosive.damage = EXPLOSIVE_TEST_DAMAGE;
+        commandBufferOf(world).addComponent(explosiveBullet.root, explosive);
+        driver.step(SPAWN_AND_ACT_FRAMES);
+    }
+    expect(first !== undefined && state.kills - killsBefore === TWO_KILLS && driver.enemyCount() === 0 && audio.playsOf("burst.wav").length > burstsBefore
+        && driver.animationsOf(config.explosion.prefab).length > 0,
+        `an explosive bullet's last hit bursts, killing its neighbour too, with the burst sound and explosion (${state.kills - killsBefore} kills)`);
+    clearField(driver);
+}
+
+function checkDasher(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, sideX: number, shipY: number): void {
+    const dasherPrefab = enemyPrefabEndingWith(config, DASHER_PREFAB_SUFFIX);
+    const windUpTint = world.resources.get(PrefabSpawner).templateOf(dasherPrefab).rootComponentDefaults(Dasher)?.windUpTint;
+    spawnAt(world, dasherPrefab, sideX, shipY);
+    const dashers = new EntityQuery(world, [Dasher, Sprite]);
+    let flashed = false, phase: DasherPhase | undefined;
+    const lunged = driver.runUntil(() => phase === DasherPhase.Lunging, () => driver.hold(NO_KEYS), () => {
+        dashers.stream({read: {dasher: Dasher, sprite: Sprite}}).forEach(({dasher, sprite}) => {
+            phase = dasher.phase;
+            if (dasher.phase === DasherPhase.WindingUp && sprite.tint === windUpTint) flashed = true;
+        });
+    });
+    expect(lunged && flashed, "a dasher drifts in, flashes while winding up, then lunges");
+    dashers.dispose();
+    clearField(driver);
+}
+
+function checkEnemyBehaviours(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog): void {
+    const state = driver.state;
+    state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    state.lives = TEST_LIVES;
+    driver.ship().invulnerableRemainingMs = 0;
+    driver.hold(NO_KEYS);
+    driver.step(BULLET_CLEAR_FRAMES);
+    const ship = driver.shipPosition();
+    const sideX = ship.x + BEHAVIOUR_OFFSET_UNITS, shipY = ship.y;
+    checkSplitterAndSpitter(world, driver, config, audio, sideX, shipY);
+    checkArmourAndNeedles(world, driver, config, sideX, shipY);
+    checkDasher(world, driver, config, sideX, shipY);
+    checkBulletAugments(world, driver, config, audio, sideX, shipY);
+    expect(audio.loadedFiles().every(file => file !== UNMATCHED_CLIP) && ENEMY_SOUND_FILES.every(file => audio.loadedFiles().includes(file)),
+        `the enemy shot and burst sounds load from their swarm sound files (${ENEMY_SOUND_FILES.join(", ")})`);
+    state.lives = SAFE_LIVES;
+    state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
+function isWhiteSilhouette(image: SpriteImage | undefined): boolean {
+    if (image === undefined) return false;
+    for (let i = 0; i < image.rgba.length; i += RGBA_BYTES_PER_PIXEL) {
+        if (image.rgba[i + ALPHA_OFFSET] === TRANSPARENT_ALPHA) continue;
+        if (image.rgba[i] !== WHITE_CHANNEL || image.rgba[i + 1] !== WHITE_CHANNEL || image.rgba[i + 2] !== WHITE_CHANNEL) return false;
+    }
+    return true;
+}
+
+function cameraOffset(world: DebugWorld): {x: number, y: number} | undefined {
+    let offset: {x: number, y: number} | undefined;
+    const query = new EntityQuery(world, [Camera, LocalPosition]);
+    query.stream({read: {position: LocalPosition}}).forEach(({position}) => {
+        offset = {x: position.x, y: position.y};
+    });
+    query.dispose();
+    return offset;
+}
+
+function popupTexts(world: DebugWorld): string[] {
+    const texts: string[] = [];
+    const query = new EntityQuery(world, [ScorePopup, TextSprite]);
+    query.stream({read: {text: TextSprite}}).forEach(({text}) => {
+        texts.push(text.image.join(""));
+    });
+    query.dispose();
+    return texts;
+}
+
+function shootEnemyAt(world: DebugWorld, config: SwarmConfig, target: ShownEnemy, damage: number): void {
+    spawnAt(world, config.weapon.bullet, target.x, target.y).rootComponent(Bullet).remainingDamage = damage;
+}
+
+function killSwarmerBesideShip(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, sideX: number): number {
+    spawnAt(world, enemyPrefabEndingWith(config, SWARMER_PREFAB_SUFFIX), sideX, driver.shipPosition().y);
+    driver.step();
+    const swarmer = enemyMatching(world, () => true);
+    if (swarmer === undefined) return NO_HIT_POINTS;
+    const scoreBefore = driver.state.score;
+    shootEnemyAt(world, config, swarmer, SWARMER_KILL_DAMAGE);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    return driver.state.score - scoreBefore;
+}
+
+function checkComboAndPopups(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string, sideX: number): void {
+    const state = driver.state, feel = config.feel;
+    const swarmerPoints = world.resources.get(PrefabSpawner).templateOf(enemyPrefabEndingWith(config, SWARMER_PREFAB_SUFFIX)).rootComponentDefaults(Enemy)?.points ?? NO_HIT_POINTS;
+    state.combo = NO_COMBO;
+    const firstGain = killSwarmerBesideShip(world, driver, config, sideX);
+    expect(state.combo === ONE_KILL && firstGain === swarmerPoints, `a kill starts a combo of ${state.combo} and scores x1 (${firstGain} points)`);
+    expect(driver.animationsOf(config.explosion.prefab).length > 0, "a kill shows the enemy explosion");
+
+    const firstTierKills = feel.combo.tierKills[FIRST_TIER];
+    state.combo = firstTierKills - ONE_KILL;
+    const tierGain = killSwarmerBesideShip(world, driver, config, sideX);
+    const tierMultiplier = comboMultiplierOf(firstTierKills, feel.combo);
+    expect(tierMultiplier > ONE_KILL && tierGain === swarmerPoints * tierMultiplier,
+        `kill ${firstTierKills} of a combo scores x${tierMultiplier} (${tierGain} points for a ${swarmerPoints}-point swarmer)`);
+    driver.step();
+    expect(popupTexts(world).some(text => text.includes(`x${tierMultiplier}`)), `the combo tier-up shows a popup (${popupTexts(world).join(" | ")})`);
+    expect(screenText().includes(`x${tierMultiplier} COMBO ${state.combo}`), "the HUD shows the combo multiplier and count");
+    expect(state.bestCombo >= firstTierKills, `the run remembers its best combo (${state.bestCombo})`);
+    driver.step(Math.ceil(feel.combo.windowMs / FRAME_MS) + COMBO_LAPSE_EXTRA_FRAMES);
+    expect(state.combo === NO_COMBO && state.bestCombo >= firstTierKills, `the combo resets after ${feel.combo.windowMs} ms without a kill, the best combo stays`);
+
+    spawnAt(world, enemyPrefabEndingWith(config, BRUTE_PREFAB_SUFFIX), sideX, driver.shipPosition().y);
+    driver.step();
+    const brute = enemyMatching(world, enemy => enemy.hitPoints > MIN_HIT_DAMAGE);
+    if (brute === undefined) {
+        expect(false, "a brute spawned for the hit flash check");
+    } else {
+        const flashes = world.resources.getOrCreate(HitFlashes);
+        const restImage = brute.sprite.image;
+        shootEnemyAt(world, config, brute, MIN_HIT_DAMAGE);
+        driver.step(SPAWN_AND_ACT_FRAMES);
+        expect(flashes.entities.length > 0 && flashes.isFlashImage(brute.sprite.image) && isWhiteSilhouette(brute.sprite.image),
+            `a non-lethal hit flashes the enemy white (${flashes.entities.length} flashing)`);
+        driver.step(FLASH_FADE_FRAMES);
+        expect(brute.sprite.image === restImage && brute.sprite.tint === brute.enemy.woundedTint, "the hit flash reverts to the sprite in its wounded tint");
+        const moved = enemyMatching(world, enemy => enemy === brute.enemy) ?? brute;
+        shootEnemyAt(world, config, moved, brute.enemy.hitPoints);
+        driver.step(SPAWN_AND_ACT_FRAMES);
+        expect(popupTexts(world).some(text => text.startsWith("+")), `a brute kill shows a score popup (${popupTexts(world).join(" | ")})`);
+    }
+
+    const effects = world.resources.getOrCreate(KillEffects);
+    for (let i = 0; i < FLOODED_POPUPS; i++) effects.queuePopup(PopupAnchor.World, sideX, driver.shipPosition().y, POPUP_TEXT, TextColor.DEFAULT);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(popupTexts(world).length <= feel.popups.maxLive, `popups are capped at ${feel.popups.maxLive} (${popupTexts(world).length} live after queueing ${FLOODED_POPUPS})`);
+}
+
+function checkHitStopAndShake(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state, feel = config.feel;
+    const fullStepMs = Math.min(FRAME_MS, config.maxSimulationStepMs);
+    bombAndStep(driver);
+    driver.step();
+    const slowedStepMs = simulationStepMs(world);
+    expect(state.simulationTimeScale === feel.hitStop.timeScale && Math.abs(slowedStepMs - fullStepMs * feel.hitStop.timeScale) < POSITION_TOLERANCE_UNITS,
+        `a bomb hit-stops the simulation (step ${slowedStepMs.toFixed(MS_DECIMALS)} ms instead of ${fullStepMs.toFixed(MS_DECIMALS)} ms)`);
+    let shakenFrames = 0, cameraFollowedShake = true, wholeCells = true;
+    for (let frame = 0; frame < SHAKE_SETTLE_FRAMES; frame++) {
+        driver.step();
+        if (state.shakeOffsetX !== NO_OFFSET || state.shakeOffsetY !== NO_OFFSET) shakenFrames++;
+        if (!Number.isInteger(state.shakeOffsetX) || !Number.isInteger(state.shakeOffsetY)) wholeCells = false;
+        const camera = cameraOffset(world);
+        if (camera === undefined || camera.x !== state.shakeOffsetX || camera.y !== state.shakeOffsetY) cameraFollowedShake = false;
+    }
+    expect(shakenFrames > 0 && wholeCells && cameraFollowedShake, `a bomb shakes the camera in whole cells (${shakenFrames} frames shaken)`);
+    const settledCamera = cameraOffset(world);
+    expect(state.shakeOffsetX === NO_OFFSET && state.shakeOffsetY === NO_OFFSET && settledCamera?.x === NO_OFFSET && settledCamera?.y === NO_OFFSET,
+        "the shake decays back to an unshaken camera");
+    expect(state.simulationTimeScale === UNSCALED && simulationStepMs(world) === fullStepMs, "the hit-stop ends and the step returns to full speed");
+
+    const spitterShot = world.resources.get(PrefabSpawner).templateOf(enemyPrefabEndingWith(config, SPITTER_PREFAB_SUFFIX)).rootComponentDefaults(Spitter)?.projectile;
+    state.combo = feel.combo.tierKills[FIRST_TIER];
+    driver.ship().invulnerableRemainingMs = 0;
+    const livesBefore = state.lives;
+    const ship = driver.shipPosition();
+    spawnAt(world, spitterShot, ship.x, ship.y);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    expect(state.lives === livesBefore - ONE_LIFE && state.combo === NO_COMBO, "losing a life breaks the combo");
+    expect(state.hitStopRemainingMs > 0 || state.simulationTimeScale === feel.hitStop.timeScale, "losing a life hit-stops the simulation");
+
+    state.lives = LAST_LIFE;
+    driver.step();
+    expect(screenText().includes(LAST_LIFE_TEXT), "the status line warns on the last life");
+    state.lives = livesBefore;
+    driver.step(HIT_STOP_SETTLE_FRAMES);
+}
+
+function checkNewEnemyBanner(driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state;
+    const newcomer = config.waves.enemies.find(enemy => enemy.firstWave > config.waves.firstWave && enemy.incoming !== "");
+    const shownWave = state.wave;
+    if (newcomer === undefined) {
+        expect(false, "SwarmConfig introduces an enemy after the first wave");
+        return;
+    }
+    state.wave = newcomer.firstWave;
+    driver.step();
+    expect(screenText().includes(`NEW: ${newcomer.name}`), `the wave ${newcomer.firstWave} banner introduces the ${newcomer.name}`);
+    state.wave = shownWave;
+    driver.step();
+}
+
+function checkGameFeel(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state;
+    state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    state.lives = TEST_LIVES;
+    driver.ship().invulnerableRemainingMs = 0;
+    driver.hold(NO_KEYS);
+    driver.step(HIT_STOP_SETTLE_FRAMES);
+    const sideX = driver.shipPosition().x + BEHAVIOUR_OFFSET_UNITS;
+    checkComboAndPopups(world, driver, config, screenText, sideX);
+    checkHitStopAndShake(world, driver, config, screenText);
+    checkNewEnemyBanner(driver, config, screenText);
+    state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
+function checkGameOverSummary(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+    const state = driver.state, augments = config.augments.list;
+    const owned = augments.filter((_, index) => picksOf(state.augmentPicks, index) > NOT_PICKED);
+    state.lives = LAST_LIFE;
+    driver.ship().invulnerableRemainingMs = 0;
+    const spitterShot = world.resources.get(PrefabSpawner).templateOf(enemyPrefabEndingWith(config, SPITTER_PREFAB_SUFFIX)).rootComponentDefaults(Spitter)?.projectile;
+    const ship = driver.shipPosition();
+    spawnAt(world, spitterShot, ship.x, ship.y);
+    driver.step(SPAWN_AND_ACT_FRAMES);
+    const summary = screenText();
+    const seconds = Math.floor(state.runTimeMs / MS_PER_SECOND);
+    expect(phaseOf(state) === SwarmPhase.GameOver && summary.includes(`BEST COMBO ${state.bestCombo}`) && summary.includes(`KILLS ${state.kills}`)
+        && summary.includes(`TIME ${Math.floor(seconds / SECONDS_PER_MINUTE)}:`),
+        `the game over summary shows score, wave, kills, best combo ${state.bestCombo} and run time`);
+    expect(owned.length > 0 && owned.every(augment => summary.includes(`${augment.name} x${picksOf(state.augmentPicks, augments.indexOf(augment))}`)),
+        `the game over summary lists the augments taken (${owned.map(augment => augment.name).join(", ")})`);
+    driver.tap(Key.R);
+    driver.step(RESTART_FRAMES);
+}
+
+function phaseOf(state: SwarmState): SwarmPhase {
+    return state.phase;
 }
 
 function median(values: readonly number[]): number {
@@ -442,6 +1088,7 @@ async function runOnCells(): Promise<void> {
     const hit = driver.runUntil(() => state.lives < startLives, () => driver.hold(NO_KEYS));
     expect(hit && state.lives === startLives - 1, `enemy contact costs one life (${state.lives} left)`);
     expect(driver.ship().invulnerableRemainingMs > 0, "losing a life makes the ship invulnerable");
+    expect(driver.animationsOf(config.effects.shipHit).length > 0, "losing a life plays the ship hit animation");
     let overlapsWhileInvulnerable = 0;
     driver.runUntil(() => driver.ship().invulnerableRemainingMs <= FRAME_MS, () => driver.ramNearest(), () => {
         if (driver.enemiesTouchingShip() > 0) overlapsWhileInvulnerable++;
@@ -483,12 +1130,17 @@ async function runOnCells(): Promise<void> {
     expect(state.bombs === bombsBefore - 1, `the bomb used a charge (${bombsBefore} -> ${state.bombs})`);
     expect(driver.enemiesWithin(bombRadiusUnits) === 0 && state.kills >= killsBefore + near,
         `the bomb cleared every enemy within its radius (${state.kills - killsBefore} killed)`);
-    expect(driver.shockwaveCount() === 1, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
+    expect(driver.shockwaveCount() === ONE_SHOCKWAVE, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
+    const baseShockwave = shockwaveFor(config.bomb.shockwaves, bombRadiusUnits);
+    expect(driver.animationsOf(baseShockwave.prefab).length === ONE_SHOCKWAVE, `the bomb plays the ${baseShockwave.radiusUnits}-unit shockwave for its ${bombRadiusUnits}-unit radius`);
+    const animationsFinished = driver.runUntil(() => driver.animationCount() === 0, () => driver.hold(NO_KEYS));
+    expect(animationsFinished, "effect animations remove themselves after their last frame");
 
     state.lives = LAST_LIFE;
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
     driver.step();
     expect(over && state.lives === 0, "losing the last life ends the game");
+    expect(driver.shipOpacity() === HIDDEN_OPACITY && driver.sparkCount() > 0, "the ship is hidden and bursts into sparks in its place");
     expect(screen.text().includes("GAME OVER") && screen.text().includes("press R to restart"), "the game over screen is drawn as HUD text");
     expect(audio.playsOf("gameOver.wav").length === ONE_PLAY, `game over plays its sound once (${audio.playsOf("gameOver.wav").length})`);
 
@@ -497,13 +1149,19 @@ async function runOnCells(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, `R restarts (${state.phase})`);
     expect(state.score === 0 && state.kills === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the restarted game has fresh state");
-    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0,
-        "restarting cleared every enemy, bullet, spark and shockwave");
+    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0 && driver.swarmEffectCount() === 0,
+        "restarting cleared every enemy, bullet, spark, shockwave and effect");
     const musicAfterRestart = audio.playsOf("music.wav");
     expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
     const loaded = audio.loadedFiles();
-    expect(!loaded.includes(UNMATCHED_CLIP) && SOUND_FILES.every(file => loaded.includes(file)),
+    expect(!loaded.includes(UNMATCHED_CLIP) && CORE_SOUND_FILES.every(file => loaded.includes(file)),
         `every LOAD_CLIP carries the bytes of a swarm sound file, and each file was loaded (${loaded.join(", ")})`);
+
+    checkAugments(world, driver, config, () => screen.text());
+    checkWeaponAugments(world, driver, config, () => screen.text());
+    checkEnemyBehaviours(world, driver, config, audio);
+    checkGameFeel(world, driver, config, () => screen.text());
+    checkGameOverSummary(world, driver, config, () => screen.text());
 
     expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${PERF_WAVE} sends ${perfWaveEnemies} enemies`);
     state.wave = PERF_WAVE;
@@ -604,6 +1262,14 @@ async function runWithPad(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, `Start after game over restarts (${state.phase})`);
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the pad-restarted game has fresh state");
+
+    const offeredAugment = config.augments.list.length - 1;
+    state.phase = SwarmPhase.Choosing;
+    state.augmentChoices = [offeredAugment];
+    driver.tapPad(GamepadButton.West);
+    driver.step();
+    expect(phaseOf(state) === SwarmPhase.Playing && picksOf(state.augmentPicks, offeredAugment) === ONE_PICK,
+        `West on the pad picks the first offered augment (${config.augments.list[offeredAugment].name})`);
 }
 
 function rgbAt(frame: PixelFrame, index: number): number {

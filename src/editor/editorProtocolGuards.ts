@@ -126,7 +126,10 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "stopTweenPreview":
         case "startNetworkServer":
         case "getNetworkStats":
+        case "listSystems":
             return true;
+        case "getSystem":
+            return isString(value.name);
         case "getEntity":
         case "destroyEntity":
         case "getPrefabOverrides":
