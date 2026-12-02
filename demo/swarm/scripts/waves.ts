@@ -11,6 +11,7 @@ import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {playWaveStartSound} from "./sounds";
 import {SceneShipRemovalSystem} from "./players";
 import {waveCurveValueAt} from "./waveCurves";
+import {offerAugments, shipLoadoutOf} from "./augments";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -24,6 +25,7 @@ const SHIP_Y = 1;
 const INITIAL_SHIP_CAPACITY = 4;
 const CAPACITY_GROWTH_FACTOR = 2;
 const NO_SHIP = -1;
+const NO_AUGMENT_WAVES = 0;
 const SHIP_ROWS = {read: {ship: Ship}};
 
 function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, roll: number): EnemySpawn {
@@ -90,7 +92,8 @@ export class WaveSystem extends System {
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {
         const clearedWave = state.wave;
-        const earnedBomb = clearedWave % config.bomb.earnedEveryWaves === 0 && state.bombs < config.bomb.maxBombs;
+        const loadout = shipLoadoutOf(this.world);
+        const earnedBomb = clearedWave % loadout.bombEarnedEveryWaves === 0 && state.bombs < loadout.maxBombs;
         if (earnedBomb) state.bombs++;
         state.lastClearEarnedBomb = earnedBomb;
         state.wave = clearedWave + 1;
@@ -98,6 +101,8 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = 0;
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
+        const everyWaves = config.augments.everyWaves;
+        if (everyWaves > NO_AUGMENT_WAVES && clearedWave % everyWaves === 0) offerAugments(this.world, state);
     }
 
     private spawnEnemy(state: SwarmState, waves: WaveConfig, buffer: EntityCommandBuffer): void {
@@ -123,7 +128,7 @@ export class WaveSystem extends System {
             x = -halfWidth;
             y = halfHeight - (along - bottomEnd);
         }
-        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst);
+        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst) * shipLoadoutOf(this.world).enemySpeedMultiplier;
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));

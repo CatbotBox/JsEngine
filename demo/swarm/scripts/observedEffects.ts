@@ -5,7 +5,8 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy, HIDDEN_OPACITY, Ship, UNSEEN_COUNT} from "./components";
 import {SwarmConfig} from "../generated/config";
-import {spawnExplosionAt, spawnShockwave, spawnSparks} from "./combat";
+import {spawnExplosionAt, spawnShipHit, spawnShockwave} from "./combat";
+import {shipLoadoutOf} from "./augments";
 import {isConnectedClient} from "./session";
 import {playBombSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
@@ -68,7 +69,6 @@ export class ShipEventEffectsSystem extends System {
     private _ships = this.createEntityQuery([Ship, LocalPosition]);
     private _localOwner = NO_GHOST_OWNER;
     private _buffer!: EntityCommandBuffer;
-    private _config!: SwarmConfig;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -92,7 +92,6 @@ export class ShipEventEffectsSystem extends System {
         if (!isConnectedClient(this.world)) return;
         this._localOwner = localGhostOwnerOf(this.world);
         this._buffer = commandBufferOf(this.world);
-        this._config = this.world.resources.get(SwarmConfig);
         this._ships.stream(SHIP_ROWS).consume(({position, ship, owner}) => {
             const bombed = ship.bombsDropped > ship.shownBombsDropped && ship.shownBombsDropped !== UNSEEN_COUNT;
             const hit = ship.hitsTaken > ship.shownHitsTaken && ship.shownHitsTaken !== UNSEEN_COUNT;
@@ -108,12 +107,11 @@ export class ShipEventEffectsSystem extends System {
     private presentBomb(x: number, y: number): void {
         playBombSound(this.world);
         rumbleOnBomb(this.world);
-        spawnShockwave(this._buffer, this.world, x, y);
+        spawnShockwave(this._buffer, this.world, x, y, shipLoadoutOf(this.world).bombRadiusUnits);
     }
 
     private presentHit(x: number, y: number, isLocalShip: boolean): void {
-        const sparks = this._config.sparks;
         if (isLocalShip) rumbleOnShipHit(this.world);
-        spawnSparks(this._buffer, this.world, sparks, x, y, sparks.lifeLostCount, sparks.lifeLostReachUnits);
+        spawnShipHit(this._buffer, this.world, x, y);
     }
 }

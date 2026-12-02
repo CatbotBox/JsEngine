@@ -3,7 +3,7 @@
   "version": 1,
   "type": "SwarmState",
   "types": {
-    "SwarmPhase": "enum<Title=title|Starting=starting|Playing=playing|GameOver=gameOver>"
+    "SwarmPhase": "enum<Title=title|Starting=starting|Playing=playing|Choosing=choosing|GameOver=gameOver>"
   },
   "schema": {
     "phase": "SwarmPhase",
@@ -16,7 +16,13 @@
     "waveEnemyTarget": "integer",
     "waveEnemiesSpawned": "integer",
     "spawnBudget": "number",
-    "lastClearEarnedBomb": "boolean"
+    "lastClearEarnedBomb": "boolean",
+    "augmentChoices": [
+      "integer"
+    ],
+    "augmentPicks": [
+      "integer"
+    ]
   },
   "fields": {
     "phase": "Title",
@@ -29,6 +35,8 @@
     "waveEnemyTarget": 0,
     "waveEnemiesSpawned": 0,
     "spawnBudget": 0,
-    "lastClearEarnedBomb": false
+    "lastClearEarnedBomb": false,
+    "augmentChoices": [],
+    "augmentPicks": []
   }
 }

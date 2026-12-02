@@ -14,7 +14,9 @@ const NO_PRESSES = 0;
 
 export const NETWORK_POSITION_STEP_UNITS = 1 / 32;
 export const NETWORK_TIMER_STEP_MS = 1 / 1024;
+export const NETWORK_SHOT_STEP = 1 / 1024;
 export const UNSEEN_COUNT = -1;
+export const NO_AUGMENT_CHOICE = -1;
 
 export class Ship extends Component {
     public static readonly schema = componentSchema(Ship, "Ship")
@@ -23,6 +25,7 @@ export class Ship extends Component {
         .number("spawnXUnits")
         .number("spawnYUnits")
         .number("fireCooldownMs").replicated({quantizeStep: NETWORK_TIMER_STEP_MS})
+        .number("magazineShots").replicated({quantizeStep: NETWORK_SHOT_STEP})
         .number("invulnerableRemainingMs").replicated({quantizeStep: NETWORK_TIMER_STEP_MS})
         .integer("bombsDropped").replicated()
         .integer("hitsTaken").replicated()
@@ -34,6 +37,7 @@ export class Ship extends Component {
     public spawnXUnits = 0;
     public spawnYUnits = 0;
     public fireCooldownMs = 0;
+    public magazineShots = 0;
     public invulnerableRemainingMs = 0;
     public bombsDropped: Int = 0;
     public hitsTaken: Int = 0;
@@ -48,6 +52,8 @@ export class ShipCommand extends Component {
         .number("aimYUnits").replicated()
         .integer("bombPresses").replicated()
         .integer("restartPresses").replicated()
+        .integer("augmentChoice").replicated()
+        .integer("augmentPresses").replicated()
         .category(SWARM_CATEGORY)
         .build();
 
@@ -55,8 +61,24 @@ export class ShipCommand extends Component {
     public aimYUnits = 0;
     public bombPresses: Int = NO_PRESSES;
     public restartPresses: Int = NO_PRESSES;
+    public augmentChoice: Int = NO_AUGMENT_CHOICE;
+    public augmentPresses: Int = NO_PRESSES;
     public appliedBombPresses = NO_PRESSES;
     public appliedRestartPresses = NO_PRESSES;
+    public appliedAugmentPresses = NO_PRESSES;
+}
+
+export class SwarmAugment extends Component {
+    public static readonly schema = componentSchema(SwarmAugment, "SwarmAugment")
+        .integer("augment").replicated()
+        .integer("picks").replicated()
+        .integer("offeredAs").replicated()
+        .category(SWARM_CATEGORY)
+        .build();
+
+    public augment: Int = 0;
+    public picks: Int = 0;
+    public offeredAs: Int = NO_AUGMENT_CHOICE;
 }
 
 export class Enemy extends Component {
@@ -121,6 +143,16 @@ export class Spark extends Component {
 
 export class BombShockwave extends Component {
     public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmEffect extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class FollowsShip extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public ship: Entity = NULL_ENTITY;
 }
 
 export class SwarmHud extends Component {

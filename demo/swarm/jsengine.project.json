@@ -57,7 +57,8 @@
   ],
   "schemas": {
     "exclude": [
-      "SwarmArena"
+      "SwarmArena",
+      "ShipLoadout"
     ]
   },
   "targets": {
