@@ -64,9 +64,7 @@ const ALPHA_BLENDING: GPUBlendState = {
 export class GpuSpritePassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _settingsQuery = this.createEntityQuery([SpritePixelPassSettings]);
     private _meshSettingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
-    private _renderSettingsQuery = this.createEntityQuery([PixelRenderSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
     private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
@@ -127,7 +125,7 @@ export class GpuSpritePassSystem extends System {
     }
 
     protected onCreate() {
-        this.requireAllForUpdate(this._settingsQuery);
+        this.requireResourceForUpdate(SpritePixelPassSettings);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._objectQuery);
 
@@ -177,7 +175,7 @@ export class GpuSpritePassSystem extends System {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (framebuffer === undefined || framebuffer.widthPx === EMPTY_SIDE || framebuffer.heightPx === EMPTY_SIDE) return;
 
-        const settings = this._settingsQuery.getSingleton({settings: SpritePixelPassSettings}).settings;
+        const settings = this.world.resources.get(SpritePixelPassSettings);
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
         if (cameraEntity === undefined) return;
 
@@ -254,7 +252,7 @@ export class GpuSpritePassSystem extends System {
         device.queue.writeBuffer(this._frameUniformBuffer, 0, asGpuBufferSource(uniforms));
         const instanceBuffer = this.uploadInstances(device);
 
-        const background = backgroundColorOf(this._renderSettingsQuery.tryGetSingleton({settings: PixelRenderSettings})?.settings);
+        const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
         const pass = this.presentedFrame().beginSpriteLayer(background, widthPx, heightPx, requestedRenderScale);
         pass.setPipeline(this.pipelineFor(this._gpu.format));
         pass.setBindGroup(SPRITE_FRAME_BIND_GROUP, this._frameBindGroup);

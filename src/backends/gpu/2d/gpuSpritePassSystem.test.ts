@@ -115,8 +115,8 @@ function gpuRig(entities: readonly Component[][], withSettings: boolean = WITH_S
 function populate(world: World, entities: readonly Component[][], withSettings: boolean): void {
     const em = world.entityManager;
     em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
-    em.createEntity("render settings", [Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND})]);
-    if (withSettings) em.createEntity("sprite settings", [Object.assign(new SpritePixelPassSettings(), {maxDepthFade: MAX_DEPTH_FADE})]);
+    world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
+    if (withSettings) world.resources.insert(Object.assign(new SpritePixelPassSettings(), {maxDepthFade: MAX_DEPTH_FADE}));
     for (const components of entities) em.createEntity(undefined, components);
 }
 
