@@ -1,0 +1,13 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "SwarmRunOptions",
+  "schema": {
+    "ship": "integer",
+    "difficulty": "integer"
+  },
+  "fields": {
+    "ship": 0,
+    "difficulty": 0
+  }
+}

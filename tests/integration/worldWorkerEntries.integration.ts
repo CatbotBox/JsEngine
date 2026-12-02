@@ -438,7 +438,7 @@ async function verifySwarm(label: string, entry: string, display: TestDisplay, r
         page.press(Key.Enter);
         expect(await waitUntil(() => display.showing(SWARM_HUD_WAVE)), `${label}: Enter started a game and the HUD shows "${SWARM_HUD_WAVE}"`);
         await verifyResize(page, label, resize);
-        await page.quit(label, ESCAPE_QUIT);
+        await page.quit(label, CTRL_C_QUIT);
     } finally {
         page.dispose();
     }

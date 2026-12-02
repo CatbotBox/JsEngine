@@ -10,10 +10,11 @@ import type {EnemySpawn, WaveConfig} from "../generated/config";
 import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {SceneShipRemovalSystem} from "./players";
 import {enemyShareAt, waveCurveValueAt} from "./waveCurves";
-import {offerAugments, shipLoadoutOf} from "./augments";
+import {offerAugments, teamLoadoutOf} from "./augments";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {desyncEnemy} from "./enemies";
 import {isBossWave, playWaveStartSoundFor, spawnBoss} from "./bosses";
+import {difficultyOf, scaledHitPoints} from "./runOptions";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -98,7 +99,7 @@ export class WaveSystem extends System {
             state.waveEnemyTarget = NO_ENEMIES;
             spawnBoss(this.world, commandBufferOf(this.world), state.wave);
         } else {
-            state.waveEnemyTarget = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
+            state.waveEnemyTarget = Math.round(waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier);
         }
         if (presentsEffects(this.world)) playWaveStartSoundFor(this.world, state.wave);
     }
@@ -134,10 +135,11 @@ export class WaveSystem extends System {
 
     private clearWave(state: SwarmState, config: SwarmConfig): void {
         const clearedWave = state.wave;
-        const loadout = shipLoadoutOf(this.world);
+        const loadout = teamLoadoutOf(this.world);
         const earnedBomb = clearedWave % loadout.bombEarnedEveryWaves === 0 && state.bombs < loadout.maxBombs;
         if (earnedBomb) state.bombs++;
         state.lastClearEarnedBomb = earnedBomb;
+        if (isBossWave(config.bosses, clearedWave)) state.rerolls += config.augments.rerollsPerBossKill;
         state.wave = clearedWave + 1;
         state.intermissionRemainingMs = config.waves.intermissionMs;
         state.waveEnemyTarget = 0;
@@ -175,13 +177,15 @@ export class WaveSystem extends System {
             x = -halfWidth;
             y = halfHeight - (along - bottomEnd);
         }
-        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst) * shipLoadoutOf(this.world).enemySpeedMultiplier;
+        const difficulty = difficultyOf(this.world);
+        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst) * teamLoadoutOf(this.world).enemySpeedMultiplier * difficulty.enemySpeedMultiplier;
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
         const template = this.world.resources.get(PrefabSpawner).templateOf(requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));
         const spawned = template.spawn(buffer);
         desyncEnemy(spawned, template, random);
         const enemy = spawned.rootComponent(Enemy);
+        enemy.hitPoints = scaledHitPoints(enemy.hitPoints, difficulty.enemyHitPointsMultiplier);
         enemy.speedUnitsPerSecond = enemy.speedUnitsPerSecond * speedMultiplier * jitter;
         enemy.steerCos = Math.cos(steer);
         enemy.steerSin = Math.sin(steer);
