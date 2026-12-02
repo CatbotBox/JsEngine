@@ -11,9 +11,11 @@ import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../src
 import {MemoryPlatform} from "../../src/engine/testing";
 import {openUiPicker, UiPicker, UiVectorFieldState} from "../../src/engine/ui";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
+import {CommandUiMenuBar} from "../../src/editor/app/scripts/commandMenuBar";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
+import {editorMenuBar} from "../../src/editor/model/editorMenuBar";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
@@ -84,6 +86,10 @@ const REBUILDS_ON_CODE_CHANGE = true;
 const DELETE_CONFIRMED = true;
 const PROMPT_TIMEOUT_MS = 10_000;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
+const ENTITY_MENU = "Entity";
+const EDIT_MENU = "Edit";
+const MENU_ITEM_ID_SEPARATOR = ":";
+const CREATED_BY_MENU = 1;
 const PLAY_LOG_TEXT = "play log: the first gameplay tick ran";
 const SPAWNED_IN_PLAY = "spawnedInPlay";
 const SPAWNED_IN_PLAY_COUNT = 1;
@@ -406,6 +412,30 @@ async function verifyProjectFileOperations(project: EditorAppProject, workspace:
     }
 }
 
+function menuItemOf(project: EditorAppProject, menuLabel: string, commandId: string): {readonly bar: CommandUiMenuBar, readonly id: string | undefined, readonly disabled: boolean} {
+    const bar = new CommandUiMenuBar(editorMenuBar(project.commands));
+    const item = bar.menus.find(menu => menu.label === menuLabel)?.items.find(candidate => candidate.id.endsWith(`${MENU_ITEM_ID_SEPARATOR}${commandId}`));
+    return {bar, id: item?.id, disabled: item?.disabled === true};
+}
+
+async function chooseMenuItem(project: EditorAppProject, workspace: EditorWorkspace, menuLabel: string, commandId: string): Promise<boolean> {
+    const {bar, id, disabled} = menuItemOf(project, menuLabel, commandId);
+    const ran = id !== undefined && !disabled && bar.run(id);
+    await workspaceIdle(workspace);
+    return ran;
+}
+
+async function verifyMenuCreateAndUndo(session: ProjectWorldSession, project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
+    const before = await listedEntities(session);
+    const created = await chooseMenuItem(project, workspace, ENTITY_MENU, project.commands.entity.createEmpty.id);
+    const after = await listedEntities(session);
+    const added = after.filter(summary => !before.some(existing => existing.entity === summary.entity));
+    expect(created && added.length === CREATED_BY_MENU && workspace.undo.canUndo, `Entity > Create Empty from the app's menu bar created ${added.map(summary => summary.name).join(", ")} in the project's world (undo: ${workspace.undo.undoLabel})`);
+    const undone = await chooseMenuItem(project, workspace, EDIT_MENU, project.commands.edit.undo.id);
+    const restored = await listedEntities(session);
+    expect(undone && restored.length === before.length && !restored.some(summary => added.some(created => created.entity === summary.entity)), `Edit > Undo from the app's menu bar removed it again, as the client lists the entities (${restored.length} of ${before.length})`);
+}
+
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
     const editedNames = await entityNamesOf(session);
     await play.togglePlay();
@@ -454,6 +484,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const drawing = await showsFramesOfTheViewSize(session);
         expect(drawing, `the world renders frames at the size the view asks for and keeps drawing while they are acknowledged (${session.frames.frameNumber} frames)`);
         await verifyPlayStepStop(session, project.play, project.console);
+        await verifyMenuCreateAndUndo(session, project, workspace);
         const selected = await verifyWorkspaceEdits(session, workspace);
         await verifyInspectorEdits(session, inspector, workspace);
         await verifyReferenceAndListEdits(session, inspector, workspace);

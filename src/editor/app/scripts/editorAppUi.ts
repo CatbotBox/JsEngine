@@ -1,0 +1,129 @@
+import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
+import type {DockLayout} from "@jsengine/engine/ui";
+import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
+import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
+import {editorAppDockLayout} from "./appDockLayout";
+import {appPanelHomesOf} from "./appPanelHomes";
+import {EditorAppDock, EditorAppGameView} from "./components";
+import {EditorAppCommandPalette} from "./menuComponents";
+import type {CommandPaletteChoices} from "./paletteChoices";
+
+export interface EditorAppUiHooks {
+    showPanel(panel: DockPanelKind): void;
+
+    panelOpen(panel: DockPanelId): boolean;
+
+    closePanel(panel: DockPanelId): void;
+
+    panelMaximized(panel: DockPanelId): boolean;
+
+    toggleMaximized(panel: DockPanelId): void;
+
+    addPanelBeside(panel: DockPanelId, besidePanel: DockPanelId): void;
+
+    resetLayout(): void;
+
+    toggleCommandPalette(): void;
+
+    focusGameView(): void;
+}
+
+export const NO_MAXIMIZED_STACK = "";
+
+type AppDockLayout = DockLayout<DockPanelId>;
+
+export class EditorAppUi implements EditorAppUiHooks {
+    public paletteReturnFocus: Entity = NULL_ENTITY;
+    private _world: World | undefined;
+    private _docks: EntityQuery<[typeof EditorAppDock, typeof UiDock]> | undefined;
+    private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
+    private _gameViews: EntityQuery<[typeof EditorAppGameView]> | undefined;
+
+    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices) {
+    }
+
+    public bind(world: World): void {
+        this._world = world;
+        this._docks = new EntityQuery(world, [EditorAppDock, UiDock]);
+        this._palettes = new EntityQuery(world, [EditorAppCommandPalette, UiPicker, UiPickerState]);
+        this._gameViews = new EntityQuery(world, [EditorAppGameView]);
+    }
+
+    public showPanel(panel: DockPanelKind): void {
+        this.changeLayout(layout => openPanel(layout, panel, appPanelHomesOf(panel)));
+        const dock = this.dock();
+        if (dock !== undefined && dock.maximized !== NO_MAXIMIZED_STACK && stackOfPanel(dock.layout as AppDockLayout, panel)?.id !== dock.maximized) dock.maximized = NO_MAXIMIZED_STACK;
+    }
+
+    public panelOpen(panel: DockPanelId): boolean {
+        const layout = this.dock()?.layout as AppDockLayout | undefined;
+        return layout !== undefined && isDockPanelOpen(layout, panel);
+    }
+
+    public closePanel(panel: DockPanelId): void {
+        this.changeLayout(layout => closePanel(layout, panel, EDITOR_DOCK_RULES));
+    }
+
+    public panelMaximized(panel: DockPanelId): boolean {
+        const dock = this.dock();
+        return dock !== undefined && dock.maximized !== NO_MAXIMIZED_STACK && stackOfPanel(dock.layout as AppDockLayout, panel)?.id === dock.maximized;
+    }
+
+    public toggleMaximized(panel: DockPanelId): void {
+        const dock = this.dock();
+        const stack = dock === undefined ? undefined : stackOfPanel(dock.layout as AppDockLayout, panel);
+        if (dock === undefined || stack === undefined) return;
+        dock.maximized = dock.maximized === stack.id ? NO_MAXIMIZED_STACK : stack.id;
+    }
+
+    public addPanelBeside(panel: DockPanelId, besidePanel: DockPanelId): void {
+        this.changeLayout(layout => {
+            const beside = stackOfPanel(layout, besidePanel);
+            return beside === undefined ? layout : movePanel(layout, panel, {stack: beside.id, index: beside.panels.length});
+        });
+    }
+
+    public resetLayout(): void {
+        const dock = this.dock();
+        if (dock === undefined) return;
+        dock.layout = editorAppDockLayout();
+        dock.maximized = NO_MAXIMIZED_STACK;
+    }
+
+    public maximizeStack(stackId: string): void {
+        const dock = this.dock();
+        if (dock !== undefined && (stackId === NO_MAXIMIZED_STACK || findDockStack(dock.layout, stackId) !== undefined)) dock.maximized = stackId;
+    }
+
+    public toggleCommandPalette(): void {
+        const world = this._world;
+        const palette = this._palettes?.tryGetSingleton({picker: UiPicker, state: UiPickerState}, {includeEntity: true});
+        if (world === undefined || palette === undefined) return;
+        if (palette.state.popup !== NULL_ENTITY) {
+            closeUiPicker(world, palette.entity, EMITS_CANCEL);
+            return;
+        }
+        palette.picker.items = this._paletteChoices().refresh();
+        this.paletteReturnFocus = world.resources.getOrCreate(UiFocus).focused;
+        openUiPicker(world, palette.entity);
+    }
+
+    public focusGameView(): void {
+        const view = this._gameViews?.tryGetSingleton({view: EditorAppGameView}, {includeEntity: true});
+        if (this._world !== undefined && view !== undefined) this._world.resources.getOrCreate(UiFocus).focus(view.entity, KEYBOARD_FOCUS);
+    }
+
+    public dock(): UiDock | undefined {
+        return this._docks?.tryGetSingleton({dock: UiDock})?.dock;
+    }
+
+    private changeLayout(change: (layout: AppDockLayout) => AppDockLayout): void {
+        const dock = this.dock();
+        if (dock === undefined) return;
+        const changed = change(dock.layout as AppDockLayout);
+        if (changed !== dock.layout) dock.layout = changed;
+        if (dock.maximized !== NO_MAXIMIZED_STACK && findDockStack(changed, dock.maximized) === undefined) dock.maximized = NO_MAXIMIZED_STACK;
+    }
+}

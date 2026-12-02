@@ -20,8 +20,8 @@ export class CommandUiMenu {
     public readonly items: readonly UiMenuItem[];
     private readonly _runs = new Map<string, () => void>();
 
-    public constructor(entries: readonly MenuEntry[]) {
-        this.items = this.itemsOf(entries, TOP_LEVEL_PATH);
+    public constructor(entries: readonly MenuEntry[], idPrefix: string = TOP_LEVEL_PATH) {
+        this.items = this.itemsOf(entries, idPrefix);
     }
 
     public run(id: string): boolean {
