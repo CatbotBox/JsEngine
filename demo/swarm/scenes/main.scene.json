@@ -187,7 +187,8 @@
           "hud": 4,
           "status": 5,
           "stats": 6,
-          "banner": 7
+          "banner": 7,
+          "bossBar": 10
         }
       }
     },
@@ -204,6 +205,31 @@
           "playOnEnable": true,
           "bus": "music",
           "spatial": false
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "swarmBossBar",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "background": {
+            "palette": 0
+          }
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 2,
+          "anchorX": 0.5,
+          "anchorY": 0
         }
       }
     }

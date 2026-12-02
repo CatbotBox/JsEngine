@@ -14,3 +14,7 @@ export function rumbleOnBomb(world: World): void {
 export function rumbleOnShipHit(world: World): void {
     rumbleEveryPad(world, world.resources.get(SwarmConfig).shipHitRumble);
 }
+
+export function rumbleOnBossDefeated(world: World): void {
+    rumbleEveryPad(world, world.resources.get(SwarmConfig).bossDefeatedRumble);
+}
