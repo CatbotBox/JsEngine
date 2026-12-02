@@ -25,11 +25,10 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
 import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
 import {SwarmArena} from "./arena";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {ShipConfig, WeaponConfig} from "./config";
-import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo} from "./session";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {ShipConfig, WeaponConfig} from "../generated/config";
+import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo, SWARM_CONFIG_FILE} from "./session";
 import {playShootSound} from "./sounds";
 
 const BLINK_PHASES = 2;

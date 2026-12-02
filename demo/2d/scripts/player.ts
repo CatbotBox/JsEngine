@@ -3,7 +3,7 @@ import type {Component, ComponentCtor, EntityQuery} from "@jsengine/engine/core"
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Player} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

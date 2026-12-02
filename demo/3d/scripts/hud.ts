@@ -8,9 +8,9 @@ import {formatCompact, formatHudLines, formatHudText, UiText} from "@jsengine/en
 import {BYTES_PER_KB, BYTES_PER_MB} from "@jsengine/engine/math";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
-import {Demo3dSession, Demo3dState, sessionOf, stateOf} from "./session";
-import {Demo3dConfig} from "./config";
-import type {Demo3dHudConfig, RenderPacingPreset} from "./config";
+import {Demo3dSession, sessionOf, stateOf} from "./session";
+import {Demo3dConfig, Demo3dState} from "../generated/config";
+import type {Demo3dHudConfig, RenderPacingPreset} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

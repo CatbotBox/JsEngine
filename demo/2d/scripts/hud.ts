@@ -8,7 +8,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BYTES_PER_KB} from "@jsengine/engine/math";
 import {Demo2dHud} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

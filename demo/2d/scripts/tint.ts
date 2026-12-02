@@ -4,7 +4,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {seededRandomOf} from "@jsengine/engine/math";
 import {randomRgb} from "./color";
 import {RandomizeTint} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 
 const RANDOMIZE_TINT_PRIORITY = -30;
 

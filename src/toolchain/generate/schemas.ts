@@ -4,7 +4,9 @@ import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import {STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
+import {CliError} from "../cliArguments";
 import {
+    GENERATED_CONFIG_FILE,
     GENERATED_SCHEMAS_EXPORT,
     GENERATED_SCHEMAS_FILE,
     generatedBackendSchemasExport,
@@ -252,7 +254,9 @@ class SchemaGenerator {
     }
 
     public analyze(files: readonly string[], exclude: readonly string[]): ProjectSchemaAnalysis {
-        const schemaClasses = this.uniqueByName(files.flatMap(file => this.schemaClassesIn(file)), schemaClass => schemaClass.className);
+        const foundClasses = files.flatMap(file => this.schemaClassesIn(file));
+        requireConfigTypesUnclaimed(foundClasses);
+        const schemaClasses = this.uniqueByName(foundClasses, schemaClass => schemaClass.className);
         const fieldTypings = this.uniqueByName(files.flatMap(file => this.fieldTypingsIn(file)), typing => typing.typeName);
         const excluded = new Set(exclude);
         const matched = new Set<string>();
@@ -679,6 +683,14 @@ class SchemaGenerator {
         return {...struct, ...(typeName !== undefined ? {typeName} : {}), ...(classInfo !== undefined ? {create: classInfo.create} : {})};
     }
 
+}
+
+function requireConfigTypesUnclaimed(schemaClasses: readonly SchemaClass[]): void {
+    for (const generated of schemaClasses.filter(schemaClass => schemaClass.relativeFile === GENERATED_CONFIG_FILE)) {
+        const handWritten = schemaClasses.find(schemaClass => schemaClass.className === generated.className && schemaClass !== generated);
+        if (handWritten === undefined) continue;
+        throw new CliError(`${generated.className} is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
+    }
 }
 
 function buildsOnlyAssetFreeFields(schema: ts.Symbol): boolean {

@@ -6,9 +6,9 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "./components";
 import {PLAYER_SHIPS_PRIORITY, SCENE_SHIP_REMOVAL_PRIORITY} from "./frameOrder";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {CoopConfig, ShipSpawnPoint} from "./config";
-import {isNetworked} from "./session";
+import {SwarmConfig} from "../generated/config";
+import type {CoopConfig, ShipSpawnPoint} from "../generated/config";
+import {isNetworked, SWARM_CONFIG_FILE} from "./session";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";

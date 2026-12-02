@@ -4,8 +4,8 @@ import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner} from "@jsengine/engine/scene";
-import {Demo3dSession, Demo3dState, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
-import {Demo3dConfig} from "./config";
+import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
+import {Demo3dConfig, Demo3dState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

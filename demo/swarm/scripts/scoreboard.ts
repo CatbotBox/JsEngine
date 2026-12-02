@@ -4,10 +4,9 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship, SwarmScoreboard} from "./components";
 import {SCOREBOARD_MIRROR_PRIORITY, SCOREBOARD_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {spawnSparks} from "./combat";
-import {isConnectedClient} from "./session";
+import {isConnectedClient, SWARM_CONFIG_FILE} from "./session";
 import {playGameOverSound, playWaveStartSound} from "./sounds";
 
 const SCOREBOARD_PREFAB_FIELD = "SwarmConfig.coop.scoreboard";

@@ -7,8 +7,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
 import {CONTROL_PRIORITY, GAME_FLOW_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SwarmConfig} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
 
 const STATE_FILE = "assets/state.asset.json";

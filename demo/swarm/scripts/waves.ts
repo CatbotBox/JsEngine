@@ -5,12 +5,12 @@ import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Enemy, Ship} from "./components";
 import {SEEK_PRIORITY, WAVE_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
 import {fullExtentOf, SwarmArena} from "./arena";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {EnemySpawn, WaveConfig} from "./config";
-import {presentsEffects, simulationStepMs} from "./session";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {EnemySpawn, WaveConfig} from "../generated/config";
+import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {playWaveStartSound} from "./sounds";
+import {waveCurveValueAt} from "./waveCurves";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -30,7 +30,7 @@ function enemySpawnFor(enemies: readonly EnemySpawn[], wavesAfterFirst: number, 
     if (enemies.length === 0) throw new Error(`SwarmConfig.waves.enemies is empty: list at least one enemy prefab in ${SWARM_CONFIG_FILE}`);
     let cumulativeShare = 0;
     for (const enemy of enemies) {
-        cumulativeShare += enemy.spawnShare.valueAt(wavesAfterFirst);
+        cumulativeShare += waveCurveValueAt(enemy.spawnShare, wavesAfterFirst);
         if (roll < cumulativeShare) return enemy;
     }
     return enemies[enemies.length - 1];
@@ -68,7 +68,7 @@ export class WaveSystem extends System {
             if (this._enemies.enabledEntityCount() === 0) this.clearWave(state, config);
             return;
         }
-        state.spawnBudget += stepMs * state.waveEnemyTarget / waves.spawnDurationMs.valueAt(state.wave - waves.firstWave);
+        state.spawnBudget += stepMs * state.waveEnemyTarget / waveCurveValueAt(waves.spawnDurationMs, state.wave - waves.firstWave);
         const spawns = Math.min(Math.floor(state.spawnBudget), state.waveEnemyTarget - state.waveEnemiesSpawned, waves.maxSpawnsPerFrame);
         const buffer = commandBufferOf(this.world);
         for (let i = 0; i < spawns; i++) this.spawnEnemy(state, waves, buffer);
@@ -78,7 +78,7 @@ export class WaveSystem extends System {
 
     private beginWave(state: SwarmState, waves: WaveConfig): void {
         state.intermissionRemainingMs = 0;
-        state.waveEnemyTarget = waves.enemyCount.valueAt(state.wave - waves.firstWave);
+        state.waveEnemyTarget = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
         if (presentsEffects(this.world)) playWaveStartSound(this.world);
@@ -119,7 +119,7 @@ export class WaveSystem extends System {
             x = -halfWidth;
             y = halfHeight - (along - bottomEnd);
         }
-        const speedMultiplier = waves.enemySpeedMultiplier.valueAt(wavesAfterFirst);
+        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst);
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));

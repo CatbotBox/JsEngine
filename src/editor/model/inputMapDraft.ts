@@ -1,6 +1,7 @@
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD, INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import type {Key} from "../../engine/input/key";
-import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
+import type {DataAssetSchemaBlocks, TypedDataAssetDocument} from "../../engine/scene/dataAssetSchemaDocument";
 import {
     GAMEPAD_AXIS_DIRECTION_FIELD_TYPE,
     GAMEPAD_AXIS_FIELD_TYPE,
@@ -27,7 +28,7 @@ export interface InputActionDraft {
     readonly saved: SceneJsonObject;
 }
 
-export interface InputMapDraft {
+export interface InputMapDraft extends DataAssetSchemaBlocks {
     readonly fields: SceneJsonObject;
     readonly actions: readonly InputActionDraft[];
 }
@@ -160,20 +161,20 @@ function actionOf(value: unknown, index: number): {readonly action?: InputAction
 }
 
 export function openInputMapDraft(text: string, path?: string): InputMapOpening {
-    let fields: SceneJsonObject;
+    let document: TypedDataAssetDocument;
     try {
-        const document = parseDataAssetDocument(text, path);
-        if (document.type !== INPUT_MAP_RESOURCE_NAME) return {ok: false, problems: [`${path ?? "This file"} holds a ${document.type}, not an ${INPUT_MAP_RESOURCE_NAME}`]};
-        fields = document.fields;
+        document = parseDataAssetDocumentWithSchema(text, path);
     } catch (error) {
         return {ok: false, problems: [error instanceof Error ? error.message : String(error)]};
     }
+    if (document.type !== INPUT_MAP_RESOURCE_NAME) return {ok: false, problems: [`${path ?? "This file"} holds a ${document.type}, not an ${INPUT_MAP_RESOURCE_NAME}`]};
+    const {fields, types, schema} = document;
     const actionValues = fields[ACTIONS_KEY] ?? [];
     if (!Array.isArray(actionValues)) return {ok: false, problems: [`${ACTIONS_KEY} must be a list of actions`]};
     const opened = actionValues.map(actionOf);
     const problems = opened.flatMap(each => each.problem === undefined ? [] : [each.problem]);
     if (problems.length > 0) return {ok: false, problems};
-    return {ok: true, draft: {fields, actions: opened.map(each => each.action!)}};
+    return {ok: true, draft: {types, schema, fields, actions: opened.map(each => each.action!)}};
 }
 
 function chordValue(chord: ChordBinding): SceneJsonObject {
@@ -194,7 +195,7 @@ function actionValue(action: InputActionDraft): SceneJsonObject {
 }
 
 export function inputMapText(draft: InputMapDraft): string {
-    return dataAssetText(INPUT_MAP_RESOURCE_NAME, {...draft.fields, [ACTIONS_KEY]: draft.actions.map(actionValue)});
+    return dataAssetText({type: INPUT_MAP_RESOURCE_NAME, types: draft.types, schema: draft.schema}, {...draft.fields, [ACTIONS_KEY]: draft.actions.map(actionValue)});
 }
 
 export function isInputMapDirty(saved: InputMapDraft, draft: InputMapDraft): boolean {

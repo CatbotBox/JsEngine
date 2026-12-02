@@ -1,6 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {NetworkClient, NetworkClientState, NetworkServer, PredictionTick} from "@jsengine/engine/network";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
+
+export const SWARM_CONFIG_FILE = "assets/config.asset.json";
 
 export function isServerHost(world: World): boolean {
     return world.resources.tryGet(NetworkServer)?.isListening === true;

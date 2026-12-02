@@ -23,14 +23,14 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {BombShockwave, Bullet, Enemy, Ship, Spark} from "../../demo/swarm/scripts/components";
-import {SwarmPhase, SwarmState} from "../../demo/swarm/scripts/resources";
-import {SwarmConfig} from "../../demo/swarm/scripts/config";
-import type {RumbleConfig} from "../../demo/swarm/scripts/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import type {RumbleConfig} from "../../demo/swarm/generated/config";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
 import {PrefabSpawner} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
+import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -413,7 +413,7 @@ async function runOnCells(): Promise<void> {
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
     const startLives = config.ship.startLives, startBombs = config.bomb.startBombs, bombRadiusUnits = config.bomb.radiusUnits;
-    const perfWaveEnemies = config.waves.enemyCount.valueAt(PERF_WAVE - config.waves.firstWave);
+    const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, PERF_WAVE - config.waves.firstWave);
 
     driver.step(SETTLE_FRAMES);
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");

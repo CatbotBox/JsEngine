@@ -3,7 +3,7 @@ import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/en
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
 import {ARENA_PRIORITY} from "./frameOrder";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isNetworked} from "./session";
 
 const ORIGIN = 0;

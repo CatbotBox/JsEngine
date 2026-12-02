@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {ANY_PAD, Gamepads} from "@jsengine/engine/input";
-import {SwarmConfig} from "./config";
-import type {RumbleConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
+import type {RumbleConfig} from "../generated/config";
 
 function rumbleEveryPad(world: World, rumble: RumbleConfig): void {
     world.resources.getOrCreate(Gamepads).rumble(ANY_PAD, rumble.durationMs, rumble.strongMagnitude, rumble.weakMagnitude);

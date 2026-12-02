@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {DATA_ASSET_FILE_SUFFIX, parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
+import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
@@ -30,6 +31,8 @@ import type {
 } from "../editorProtocol";
 import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
+import {askForConfigAsset, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {EditorClientClosedError} from "./editorClient";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
 import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
@@ -575,7 +578,7 @@ export class EditorWorkspace implements UndoContext {
     public async createDataAsset(typeName: string, path: string): Promise<boolean> {
         const created = await this.run(async () => {
             const {fields} = await this.request({op: "defaultResourceFields", typeName});
-            const text = dataAssetText(typeName, fields);
+            const text = dataAssetText({type: typeName}, fields);
             await this.files.write(path, text);
             this.record(new FileExistenceCommand(`Create ${typeName} Data Asset`, [newFileSnapshot(path, text)], true));
             this.reveal(path);
@@ -598,6 +601,22 @@ export class EditorWorkspace implements UndoContext {
         if (path === undefined) return undefined;
         const normalized = normalizeProjectPath(path.trim());
         return await this.createDataAsset(typeName, normalized) ? normalized : undefined;
+    }
+
+    public async askAndCreateConfigAsset(folder: string = DATA_ASSETS_FOLDER): Promise<string | undefined> {
+        const files = this.currentSession.files;
+        const manifestText = await files.readText(PROJECT_MANIFEST_FILE).catch(() => "");
+        const takenTypeNames = new Set([...this.schemas.keys(), ...this.resourceSchemas.keys(), ...this.assetTypes.keys(), ...manifestResourceTypes(manifestText)]);
+        const request = await askForConfigAsset(this.services.prompts, {existingPaths: allProjectPaths(await files.list()), takenTypeNames, folder});
+        if (request === undefined) return undefined;
+        const created = await this.run(async () => {
+            this.record(await createConfigAsset(this.files, request));
+            this.reveal(request.path);
+            this.openDataAsset(request.path);
+            this.notice("info", `Created the ${request.typeName} config asset ${request.path} and bound it in ${PROJECT_MANIFEST_FILE}`);
+            return true;
+        });
+        return created === true ? request.path : undefined;
     }
 
     public async reloadDataAssets(paths: readonly string[]): Promise<void> {
@@ -653,8 +672,8 @@ export class EditorWorkspace implements UndoContext {
 
     private async setDataAssetField(path: string, typeName: string, key: string, value: SceneJsonValue, coalesceKey: string | undefined): Promise<SetFieldResult> {
         const before = (await this.files.read(path)).slice();
-        const document = parseDataAssetDocument(new TextDecoder().decode(before), path);
-        const after = new TextEncoder().encode(dataAssetText(document.type, {...document.fields, [key]: value}));
+        const document = parseDataAssetDocumentWithSchema(new TextDecoder().decode(before), path);
+        const after = new TextEncoder().encode(dataAssetText(document, {...document.fields, [key]: value}));
         await this.files.write(path, after);
         try {
             await this.request({op: "reloadDataAsset", path});

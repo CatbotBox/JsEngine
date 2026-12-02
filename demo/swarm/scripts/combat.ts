@@ -9,10 +9,9 @@ import {asFloat32Array, FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jse
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
 import {Bullet, Enemy, HIDDEN_OPACITY, Ship, ShipCommand, Spark} from "./components";
 import {BOMB_PRIORITY, BULLET_HIT_PRIORITY, SHIP_CONTACT_PRIORITY, SPARK_FADE_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {SparkConfig} from "./config";
-import {isServerHost, presentsEffects, simulationStepMs} from "./session";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {SparkConfig} from "../generated/config";
+import {isServerHost, presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {playBombSound, playGameOverSound, playHitSounds} from "./sounds";
 import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 

@@ -6,9 +6,8 @@ import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {Enemy, SwarmHud} from "./components";
 import {HUD_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SwarmConfig} from "./config";
-import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";

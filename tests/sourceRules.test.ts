@@ -76,6 +76,7 @@ const DEMO_LAUNCH_ENTRY = "index.ts";
 const DEMO_BACKEND_FOLDER = "backend";
 const DEMO_GENERATED_FOLDER = "generated";
 const GENERATED_INPUT_ACTIONS_FILE = "inputActions.ts";
+const GENERATED_CONFIG_FILE = "config.ts";
 const GENERATED_BACKEND_FILE = /\.(cells|pixels|gpu)\.ts$/;
 const EDITOR_LAUNCH_FOLDER = "launch";
 const EDITOR_PROJECT_FOLDER = "project";
@@ -117,7 +118,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/audio/scripts/audioDemo.ts": "one demo system driving hum, beep, bus volume and readout, plus column specs and helpers",
     "demo/swarm/scripts/combat.ts": "spawn-effect helpers plus four combat systems: spark fade, bullet hits, bombs, ship contact",
     "demo/swarm/scripts/components.ts": "all swarm demo components and setting enums: 12 small data classes, data not logic",
-    "demo/swarm/scripts/config.ts": "swarm config resource and its 18 nested config classes, data shape not logic",
     "demo/swarm/scripts/gameFlow.ts": "two systems: control input and the game flow state machine (solo, host, restart, scene load)",
     "demo/swarm/scripts/hud.ts": "one HUD system: status, stats and title/wave/game-over banners plus line formatting helpers",
     "demo/swarm/scripts/observedEffects.ts": "two client-side presentation systems: enemy look and ship event effects",
@@ -635,7 +635,8 @@ function layerOf(file: string): string | undefined {
     if (top === "demo" && third === DEMO_BACKEND_FOLDER) return `demo backend ${fourth}`;
     const generatedBackend = top === "demo" && third === DEMO_GENERATED_FOLDER ? GENERATED_BACKEND_FILE.exec(fourth)?.[1] : undefined;
     if (generatedBackend !== undefined) return `demo backend ${generatedBackend}`;
-    if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth === GENERATED_INPUT_ACTIONS_FILE) return "demo";
+    const isGameGeneratedFile = fourth === GENERATED_INPUT_ACTIONS_FILE || fourth === GENERATED_CONFIG_FILE;
+    if (top === "demo" && third === DEMO_GENERATED_FOLDER && isGameGeneratedFile) return "demo";
     if (top === "demo" && third === DEMO_GENERATED_FOLDER && fourth !== undefined) return "demo generated";
     if (top === "demo") return third === DEMO_LAUNCH_ENTRY ? "demo launch" : "demo";
     return undefined;

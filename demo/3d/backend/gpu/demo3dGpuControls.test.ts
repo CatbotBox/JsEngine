@@ -3,7 +3,7 @@ import {World} from "@jsengine/engine/core";
 import {Input, inputMapOf, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings, REINHARD_TONE_MAPPING} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../scripts/config";
+import {Demo3dConfig} from "../../generated/config";
 import {Demo3dGpuControlsSystem} from "./demo3dGpuControlsSystem";
 import {projectInputActionNames} from "../../generated/inputActions";
 
