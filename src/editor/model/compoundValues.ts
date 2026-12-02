@@ -7,6 +7,11 @@ export type MoveDirection = -1 | 1;
 export const MOVE_UP: MoveDirection = -1;
 export const MOVE_DOWN: MoveDirection = 1;
 export const NOT_A_LIST = -1;
+export const UNNAMED_STRUCT_TEXT = "Fields";
+export const DIFFERENT_LENGTHS_SUFFIX = " (the lists differ in length)";
+
+const SINGLE_ITEM = 1;
+const NO_COUNT_TEXT = "";
 
 const EMPTY_LIST: readonly SceneJsonValue[] = [];
 const EMPTY_OBJECT: SceneJsonObject = {};
@@ -28,6 +33,16 @@ export function sharedListLength(values: readonly EditorFieldValue[]): number | 
     if (first === undefined) return undefined;
     const length = listLengthOf(first);
     return length !== NOT_A_LIST && values.every(value => listLengthOf(value) === length) ? length : undefined;
+}
+
+export function itemCountText(count: number): string {
+    return count === SINGLE_ITEM ? "1 item" : `${count} items`;
+}
+
+export function listCountText(values: readonly EditorFieldValue[], mixedText: string): string {
+    const length = sharedListLength(values);
+    if (length !== undefined) return itemCountText(length);
+    return values.length === 0 ? NO_COUNT_TEXT : mixedText + DIFFERENT_LENGTHS_SUFFIX;
 }
 
 export function listItemAt(value: EditorFieldValue | undefined, index: number): SceneJsonValue {

@@ -64,6 +64,7 @@ import {
     prefabInstanceRootOf,
     withoutPrefabInstances,
 } from "./prefabInstancePaths";
+import {APPLY_WHILE_EDITING_REASON} from "./prefabCommands";
 import {
     allProjectPaths,
     fileNameProblem,
@@ -1137,7 +1138,7 @@ export class EditorWorkspace implements UndoContext {
 
     public async applyPrefab(root: Entity): Promise<void> {
         if (!this.recording) {
-            this.notice("warn", "Overrides can only be applied while editing; stop the game first");
+            this.notice("warn", APPLY_WHILE_EDITING_REASON);
             return;
         }
         await this.run(async () => {

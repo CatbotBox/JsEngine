@@ -15,7 +15,6 @@ import {
     gestureKey,
     installScrub,
     installStepping,
-    isNullValue,
     MIXED_CLASS,
     MIXED_OPTION_VALUE,
     numberInput,
@@ -32,7 +31,6 @@ import {
 import type {FieldEditor, FieldEditorContext} from "./fieldEditorBase";
 import {
     clampedWire,
-    clampToRange,
     float32Text,
     jsonFieldText,
     numberOfWire,
@@ -60,6 +58,7 @@ import {
 } from "../model/fieldValueText";
 import type {EulerDegrees, ParsedFieldText, TextColorMode} from "../model/fieldValueText";
 import {mixedValueOf} from "../model/multiSelection";
+import {boundedNumber, FALLBACK_NUMBER, isNullValue, isUncappedValue, NONE_FLAG_TEXT, NULL_NUMBER_PLACEHOLDER, sharedFiniteNumber, UNCAPPED_FLAG_TEXT, UNCAPPED_PLACEHOLDER} from "../model/numberFieldFlags";
 import {
     areFiniteDegrees,
     degreesWithAxis,
@@ -79,7 +78,7 @@ import {baseStepFor, scrubUnitsPerPixelForStep, steppedValue} from "../model/scr
 import type {ScrubKind, StepDirection, StepModifiers} from "../model/scrubMath";
 
 export type {FieldEditor, FieldEditorContext, FieldEditorServices} from "./fieldEditorBase";
-export {ENTITY_CHOICE_LIMIT, MIXED_VALUE_TEXT, SCRUB_START_THRESHOLD_PX} from "./fieldEditorBase";
+export {MIXED_VALUE_TEXT, SCRUB_START_THRESHOLD_PX} from "./fieldEditorBase";
 
 const AXIS_NAMES = ["X", "Y", "Z"];
 const AXIS_CLASSES = ["axis-x", "axis-y", "axis-z"];
@@ -87,23 +86,14 @@ const DEGREE_SIGN = "°";
 const MAX_TEXTAREA_ROWS = 12;
 const MIN_TEXTAREA_ROWS = 2;
 const LINE_SEPARATOR = "\n";
-const NULL_NUMBER_PLACEHOLDER = "(none)";
-const UNCAPPED_PLACEHOLDER = "no cap";
-const NONE_TOGGLE_TEXT = "None";
-const UNCAPPED_TOGGLE_TEXT = "Uncapped";
 const ROTATION_ORDER_HINT = "Euler angles in degrees, applied Z (yaw), then Y (pitch), then X (roll)";
 const NO_OPTIONS: NumberFieldOptions = {};
 const NULL_VALUE: SceneJsonValue = null;
-const FALLBACK_NUMBER = 0;
 const TEXT_LINES_FIELD_INPUT: FieldInputKind = "textLines";
 const BUILT_IN_FIELD_DRAWERS: ReadonlyMap<string, FieldDrawerFactory> = new Map([[ANIMATION_CLIP_TYPE_NAME, createAnimationClipFieldEditor]]);
 
 function textAreaRows(text: string | undefined): number {
     return Math.max(MIN_TEXTAREA_ROWS, Math.min(MAX_TEXTAREA_ROWS, (text ?? "").split(LINE_SEPARATOR).length));
-}
-
-function isUncappedValue(value: EditorFieldValue): boolean {
-    return value === POSITIVE_INFINITY_WIRE;
 }
 
 class NumberFieldEditor extends FieldEditorBase {
@@ -159,13 +149,13 @@ class NumberFieldEditor extends FieldEditorBase {
             void this.commitEach(current => this.stepped(current, direction, modifiers), key).then(() => this.endGesture(key));
         }));
         if (field.nullable === true) {
-            const toggle = toggleControl(document, NONE_TOGGLE_TEXT, `${this.fieldLabel} has no value`);
+            const toggle = toggleControl(document, NONE_FLAG_TEXT, `${this.fieldLabel} has no value`);
             toggle.input.addEventListener("change", () => this.commitAll(toggle.input.checked ? NULL_VALUE : this.bounded(this.lastFinite ?? FALLBACK_NUMBER)));
             this.noneToggle = toggle.input;
             this.element.append(toggle.element);
         }
         if (this.uncapped) {
-            const toggle = toggleControl(document, UNCAPPED_TOGGLE_TEXT, `${this.fieldLabel} has no cap (Infinity)`);
+            const toggle = toggleControl(document, UNCAPPED_FLAG_TEXT, `${this.fieldLabel} has no cap (Infinity)`);
             toggle.input.addEventListener("change", () => this.toggleUncapped(toggle.input.checked));
             this.uncappedToggle = toggle.input;
             this.element.append(toggle.element);
@@ -177,7 +167,7 @@ class NumberFieldEditor extends FieldEditorBase {
         const unbounded = this.uncappedToggle === undefined ? false : showToggle(this.uncappedToggle, values, isUncappedValue);
         const shared = mixedValueOf(values);
         const number = shared === undefined || shared.mixed ? undefined : numberOfWire(shared.value as SceneJsonValue);
-        if (number !== undefined && Number.isFinite(number)) this.lastFinite = number;
+        this.lastFinite = sharedFiniteNumber(values) ?? this.lastFinite;
         const placeholder = none ? NULL_NUMBER_PLACEHOLDER : unbounded ? UNCAPPED_PLACEHOLDER : undefined;
         if (placeholder === undefined) delete this.input.dataset.placeholder;
         else this.input.dataset.placeholder = placeholder;
@@ -198,7 +188,7 @@ class NumberFieldEditor extends FieldEditorBase {
     }
 
     private bounded(value: number): SceneJsonValue {
-        return wireNumber(clampToRange(value, this.options, this.uncapped));
+        return boundedNumber(value, this.options, this.uncapped);
     }
 
     private stepped(current: EditorFieldValue, direction: StepDirection, modifiers: StepModifiers): SceneJsonValue {
