@@ -21,6 +21,7 @@ import type {CapturedRect} from "./capturedViews";
 import {smokePageOf, smokeWindowPageOf} from "./electronSmokePages";
 import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
 import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
+import {webGpuSwitchesFor} from "./webGpuSwitches";
 
 const SCHEME = "app";
 const HOST = "bundle";
@@ -186,6 +187,8 @@ function keepRendererConsoleLine(line: string): void {
     rendererConsole.push(line);
     if (rendererConsole.length > RENDERER_CONSOLE_LINES) rendererConsole.shift();
 }
+
+for (const chromiumSwitch of webGpuSwitchesFor(process.platform)) app.commandLine.appendSwitch(chromiumSwitch.name, chromiumSwitch.value);
 
 if (smoke) {
     app.commandLine.appendSwitch(DISABLED_FEATURES_SWITCH, NATIVE_WINDOW_OCCLUSION_FEATURE);

@@ -24,7 +24,10 @@ Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game)
 engine without the editor or a project manifest).
 
 `--backend cells|pixels|gpu` picks the renderer: `cells` draws text cells, `pixels` an RGBA framebuffer, `gpu` is
-experimental WebGPU (web and window only). The default is pixels on web and window, cells in the terminal.
+WebGPU (web and window only, opt-in). The default is pixels on web and window, cells in the terminal. `gpu` matches
+`pixels` except where it is finer on purpose: it lights per pixel where `pixels` lights per vertex (same formulas), and
+its mesh LOD picks finer levels because it renders the full framebuffer. Only `gpu` draws shadows (lights with `castsShadows`,
+on by default for directional lights); `pixels` and `cells` draw none.
 
 ## Features
 
