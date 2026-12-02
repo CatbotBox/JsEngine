@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {filterPaletteEntries, paletteEntries, paletteEntryText} from "./commandPalette";
-import type {PaletteEntry} from "./commandPalette";
+import {filterPaletteEntries, paletteEntries, paletteEntryText} from "../model/commandPaletteEntries";
+import type {PaletteEntry} from "../model/commandPaletteEntries";
 import {CommandRegistry} from "../model/commandRegistry";
 
 function entry(category: string, label: string, enabled = true): PaletteEntry {

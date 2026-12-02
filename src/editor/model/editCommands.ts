@@ -1,5 +1,7 @@
 import type {Entity} from "../../engine/core";
-import type {Command, CommandRegistry, VoidCommandSpec} from "./commandRegistry";
+import {hookedCommand} from "./commandHooks";
+import type {CommandHook} from "./commandHooks";
+import type {Command} from "./commandRegistry";
 import {EDIT_CATEGORY, registerUndoCommands} from "./undoCommands";
 import type {UndoCommands} from "./undoCommands";
 import {NOTHING_SELECTED_REASON, selectionProblem} from "./workspaceCommandScope";
@@ -18,12 +20,10 @@ export interface EditCommands extends UndoCommands {
     readonly preferences: Command<void>;
 }
 
-export type EditCommandHook = {readonly run: () => void} | {readonly plannedReason: string};
-
 export interface EditCommandHooks {
-    readonly showHistory: EditCommandHook;
-    readonly frameSelection: EditCommandHook;
-    readonly openPreferences: EditCommandHook;
+    readonly showHistory: CommandHook;
+    readonly frameSelection: CommandHook;
+    readonly openPreferences: CommandHook;
 
     beginRename(entity: Entity): void;
 
@@ -35,13 +35,6 @@ export interface EditCommandHooks {
 const EMPTY_CLIPBOARD_REASON = "Nothing copied yet";
 const NO_ENTITIES_REASON = "The scene has no entities";
 const FRAME_NEEDS_SCENE_VIEW_REASON = "Frame Selected works in the Scene view, which is hidden while the game view is maximized";
-
-type HookedCommandSpec = Omit<VoidCommandSpec, "run">;
-
-function hookedCommand(registry: CommandRegistry, spec: HookedCommandSpec, hook: EditCommandHook): Command<void> {
-    if ("plannedReason" in hook) return registry.addPlanned({id: spec.id, category: spec.category, label: spec.label, shortcuts: spec.shortcuts, reason: hook.plannedReason});
-    return registry.add({...spec, run: hook.run});
-}
 
 export function registerEditCommands(scope: WorkspaceCommandScope, hooks: EditCommandHooks): EditCommands {
     const registry = scope.registry;

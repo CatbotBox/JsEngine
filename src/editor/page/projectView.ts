@@ -5,7 +5,7 @@ import {DialogPrompts} from "./dialogs";
 import {commandButton} from "./commandButtons";
 import {showCommandMenu} from "./commandMenus";
 import {createButton, createElement} from "./dom";
-import type {EditorCommands} from "./editorCommands";
+import type {EditorCommands} from "../model/editorCommandSet";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {baseNameOf, PROJECT_ITEM_KIND_TITLES, ROOT_FOLDER_PATH} from "../model/projectFiles";
 import type {ProjectFileKind, ProjectFolder, ProjectItemKind, ProjectItemRef} from "../model/projectFiles";

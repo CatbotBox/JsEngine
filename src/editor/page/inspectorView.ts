@@ -21,7 +21,7 @@ import type {SharedComponent} from "../model/multiSelection";
 import {prefabInstanceTargetOf, prefabOverrideMarksOf} from "../model/prefabOverrideMarks";
 import type {PrefabInstanceTarget, PrefabOverrideMarks} from "../model/prefabOverrideMarks";
 import {showCommandMenu} from "./commandMenus";
-import type {EditorCommands} from "./editorCommands";
+import type {EditorCommands} from "../model/editorCommandSet";
 import {ProjectFilePreview} from "./projectPreview";
 import {SystemInspectorView} from "./systemInspectorView";
 import {MAX_INSPECTED_ENTITIES} from "../model/editorRefresh";

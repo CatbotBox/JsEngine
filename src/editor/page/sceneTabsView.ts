@@ -1,7 +1,7 @@
 import {showCommandMenu} from "./commandMenus";
 import {createButton, createElement} from "./dom";
-import type {EditorCommands} from "./editorCommands";
-import {sceneTabMenu} from "./editorMenus";
+import type {EditorCommands} from "../model/editorCommandSet";
+import {sceneTabMenu} from "../model/editorMenus";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import type {EditorSceneTab} from "../model/sceneDocuments";
 import {UNTITLED_SCENE_NAME} from "../model/sceneTabs";

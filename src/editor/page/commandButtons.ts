@@ -1,6 +1,7 @@
 import {showCommandMenu} from "./commandMenus";
 import type {MenuEntry} from "../model/commandMenuEntries";
-import type {CommandRegistry, CommandState, RegisteredCommand} from "../model/commandRegistry";
+import type {CommandRegistry, RegisteredCommand} from "../model/commandRegistry";
+import {commandTitle, dropdownText} from "../model/toolbarTexts";
 import {COMMAND_HOOK, DROPDOWN_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {closePopupMenu} from "./popupMenu";
@@ -26,13 +27,6 @@ export interface DropdownButtonOptions {
 const ACTIVE_CLASS = "active";
 const OPEN_CLASS = "open";
 const DROPDOWN_CLASS = "dropdown-button";
-const DROPDOWN_ARROW = "▾";
-
-export function commandTitle(state: CommandState, hint?: string): string {
-    if (state.reason !== undefined) return `${state.label}: ${state.reason}`;
-    const shortcut = state.shortcutText === undefined ? "" : ` (${state.shortcutText})`;
-    return `${state.label}${shortcut}${hint === undefined ? "" : `: ${hint}`}`;
-}
 
 export function commandButton(document: Document, registry: CommandRegistry, command: RegisteredCommand, options: CommandButtonOptions): HTMLButtonElement {
     const button = createElement(document, "button", options.className);
@@ -75,7 +69,7 @@ export function dropdownButton(document: Document, registry: CommandRegistry, op
         button.classList.add(OPEN_CLASS);
     });
     const refresh = (): void => {
-        button.textContent = `${options.text()} ${DROPDOWN_ARROW}`;
+        button.textContent = dropdownText(options.text());
         button.hidden = options.hidden?.() ?? false;
     };
     registry.onChange(refresh);

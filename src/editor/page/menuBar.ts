@@ -1,15 +1,8 @@
 import {showCommandMenu} from "./commandMenus";
-import type {MenuEntry} from "../model/commandMenuEntries";
+import type {MenuBarMenu} from "../model/editorMenuBar";
 import {MENU_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {closePopupMenu} from "./popupMenu";
-
-export interface MenuBarMenu {
-    readonly id: string;
-    readonly label: string;
-
-    entries(): readonly MenuEntry[];
-}
 
 const OPEN_CLASS = "open";
 

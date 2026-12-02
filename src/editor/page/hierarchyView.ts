@@ -11,7 +11,7 @@ import type {HierarchyDrop} from "../model/hierarchyDrops";
 import {parseHierarchySearch} from "../model/hierarchySearch";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";
-import type {EditorCommands} from "./editorCommands";
+import type {EditorCommands} from "../model/editorCommandSet";
 import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
 import {hierarchyRows, sceneGroups, sceneGroupText} from "../model/sceneHierarchy";
 import type {HierarchyRow, SceneGroup} from "../model/sceneHierarchy";
