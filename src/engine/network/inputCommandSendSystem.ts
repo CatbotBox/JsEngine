@@ -1,7 +1,7 @@
 import type {Component} from "../core/component";
 import type {ComponentType} from "../core/componentType";
 import type {EntityQuery} from "../core/entityQuery";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {Input} from "../input/input";
@@ -44,7 +44,6 @@ interface OwnedComponentStream {
 }
 
 const OWNED_ACTION_INPUT_ROWS = {read: {owner: GhostOwner, id: NetworkId, input: ActionInput}};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_SECTIONS = 0;
 const ONE_SECTION = 1;
 const NO_ENTRIES = 0;

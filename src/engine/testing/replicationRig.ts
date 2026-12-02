@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, EntityQuery} from "../core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, EntityQuery, INCLUDING_DISABLED} from "../core";
 import type {Entity, World} from "../core";
 import {NetworkId} from "../network/networkId";
 import type {NetworkLinkSettings} from "../network/networkLink";
@@ -14,15 +14,15 @@ import {NetworkSessions} from "./networkSessions";
 import type {ClientSession, ServerSession} from "./networkSessions";
 import {replicationRegistry} from "./replicationComponents";
 import {replicationProjectFiles} from "./replicationPrefabs";
+import {MS_PER_SECOND} from "../math/units";
 
 export const RIG_TICKS_PER_SECOND = 60;
 
-const MS_PER_SECOND = 1000;
 export const RIG_TICK_MS = MS_PER_SECOND / RIG_TICKS_PER_SECOND;
 
 export function spawnPrefab(world: World, path: string): SpawnedPrefab {
     const resources = world.resources;
-    const commands = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const commands = commandBufferOf(world);
     return resources.get(PrefabSpawner).spawn(commands, resources.get(DataAssets).assets.loadPrefab(path));
 }
 
@@ -37,7 +37,7 @@ export interface GhostPosition {
 export function ghostPositionsIn(world: World): GhostPosition[] {
     const positions: GhostPosition[] = [];
     const query = new EntityQuery(world, [NetworkId, LocalPosition]);
-    query.stream({read: {id: NetworkId, position: LocalPosition}}, {includeEntity: true, includeDisabled: true}).consume(({entity, id, position}) => {
+    query.stream({read: {id: NetworkId, position: LocalPosition}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, id, position}) => {
         positions.push({id: id.id, entity, x: position.x, y: position.y, z: position.z});
     });
     query.dispose();
@@ -47,7 +47,7 @@ export function ghostPositionsIn(world: World): GhostPosition[] {
 export function networkIdsIn(world: World): number[] {
     const ids: number[] = [];
     const query = new EntityQuery(world, [NetworkId]);
-    query.stream({read: {id: NetworkId}}, {includeDisabled: true}).consume(({id}) => {
+    query.stream({read: {id: NetworkId}}, INCLUDING_DISABLED).consume(({id}) => {
         ids.push(id.id);
     });
     query.dispose();

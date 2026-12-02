@@ -34,13 +34,13 @@ import {UiTooltip} from "./uiTooltip";
 import {TOOLTIP_GRACE_MS} from "./uiTooltipSystem";
 import {UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystems";
 import {builtInUiTooltipTheme, UiTooltipTheme} from "./uiTooltipTheme";
+import {MS_PER_SECOND} from "../../math/units";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
 const BUTTON_WIDTH = 6;
 const EMPTY_X = 35;
 const EMPTY_Y = 10;
-const MS_PER_SECOND = 1000;
 const JUST_BEFORE_MS = 1;
 const NO_TIME_MS = 0;
 const LONG_WAIT_MS = 5000;

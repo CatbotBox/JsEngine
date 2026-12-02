@@ -1,4 +1,5 @@
 import {Resource} from "../../../core";
+import {HALF} from "../../../math/units";
 
 export const LIGHT_KIND_DIRECTIONAL = 0;
 export const LIGHT_KIND_POINT = 1;
@@ -20,7 +21,6 @@ export const LIGHT_CASTS_SHADOWS = 1;
 export const LIGHT_CASTS_NO_SHADOWS = 0;
 
 const INITIAL_CAPACITY = 8;
-const HALF = 0.5;
 
 export function coneScaleOf(coneCosInner: number, coneCosOuter: number): number {
     return 1 / Math.max(coneCosInner - coneCosOuter, SMALLEST_CONE_COSINE_SPAN);

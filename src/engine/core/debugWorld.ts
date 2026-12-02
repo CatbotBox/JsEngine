@@ -39,7 +39,7 @@ function runStateMark(system: System, parentMark: string): string {
     return RUNNING_MARK;
 }
 
-function isRerunSystem(system: System): system is RerunSystem {
+export function isRerunSystem(system: System): system is RerunSystem {
     return "rerunOf" in system;
 }
 
@@ -105,6 +105,10 @@ export class DebugWorld extends World {
         return systemInstance;
     }
 
+    public systemAverageMs(system: System): number | undefined {
+        return this._systemPerfStat?.get(system)?.getAvg(PARTIAL_WINDOW_AVERAGE);
+    }
+
     private handleSystemError(system: System, error: unknown): void {
         const handler = this.systemErrorHandler;
         if (handler !== undefined) {
@@ -133,8 +137,7 @@ export class DebugWorld extends World {
     }
 
     private logGroupTree(systemGroup: SystemGroup, parentMark: string) {
-        if (!this._systemPerfStat) this._systemPerfStat = new Map<System, AverageStat>();
-        const timing = this._systemPerfStat.get(systemGroup)?.getAvg(PARTIAL_WINDOW_AVERAGE);
+        const timing = this.systemAverageMs(systemGroup);
         const timingString = timing === undefined ? "[-]" : `[${timing.toFixed(2)}ms]`;
         const groupMark = runStateMark(systemGroup, parentMark);
         console.group("SystemGroup", systemGroup.constructor.name, groupMark, timingString);
@@ -142,7 +145,7 @@ export class DebugWorld extends World {
             if (system instanceof SystemGroup) {
                 this.logGroupTree(system, groupMark)
             } else {
-                const timing = this._systemPerfStat.get(system)?.getAvg(PARTIAL_WINDOW_AVERAGE);
+                const timing = this.systemAverageMs(system);
                 const timingString = timing === undefined ? "[-]" : `[${timing.toFixed(2)}ms]`;
                 console.log("System", updateOrderLabel(system), runStateMark(system, groupMark), timingString);
             }

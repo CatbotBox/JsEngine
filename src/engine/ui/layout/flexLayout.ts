@@ -9,6 +9,7 @@ import {measureTextExtent} from "../text/textColumns";
 import type {TextExtent} from "../text/textColumns";
 import {TEXT_FIELD_LINES, textFieldFitColumns} from "../text/textFieldGeometry";
 import {wrapTextLines} from "../text/wrapTextLines";
+import {HALF} from "../../math/units";
 
 export interface FlexLayoutTree {
     readonly count: number;
@@ -35,7 +36,6 @@ export interface FlexCaps {
     settleCross(tree: FlexLayoutTree, child: number): void;
 }
 
-const HALF = 0.5;
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
 const NOT_FROZEN = 0;

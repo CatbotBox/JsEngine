@@ -2,7 +2,7 @@ import type {Component} from "../core/component";
 import type {ComponentType} from "../core/componentType";
 import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {Input} from "../input/input";
@@ -48,7 +48,6 @@ interface OwnedComponentStream {
 type WriteResult = typeof Unchanged | undefined;
 
 const OWNED_ACTION_INPUT_ROWS = {read: {owner: GhostOwner, id: NetworkId}, write: {input: ActionInput}};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_ACTIONS = 0;
 
 export class InputCommandApplySystem extends System {

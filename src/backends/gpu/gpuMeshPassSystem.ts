@@ -62,6 +62,7 @@ import {
     SPOT_SHADOW_MAPS_BINDING,
 } from "./shaders/basicLitShader";
 import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
     + "lighting is per-pixel and output differs from ?backend=pixels.";
@@ -71,7 +72,6 @@ const NO_RASTER_WORKERS = 0;
 const NOTHING_DRAWN = 0;
 const NO_BASE_VERTEX = 0;
 const INDEX_FORMAT: GPUIndexFormat = "uint32";
-const MS_PER_SECOND = 1000;
 const NO_SHADOW_REVISION = -1;
 const CAMERA_SPEC = {camera: Camera, localToWorld: LocalToWorld};
 const FIELD_OF_VIEW_SPEC = {fieldOfView: FieldOfView};

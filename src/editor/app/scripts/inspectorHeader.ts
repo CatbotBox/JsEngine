@@ -1,4 +1,4 @@
-import {commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
@@ -11,9 +11,6 @@ import type {Inspection} from "./inspection";
 import {EditorAppInspector, EditorAppInspectorEnabled, EditorAppInspectorHandle, EditorAppInspectorHeader, EditorAppInspectorName, EditorAppInspectorPlaceholder} from "./inspectorComponents";
 import {focusedOrPressed, markedWidgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
-
-const INCLUDE_DISABLED = true;
-const EVERY = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
 export class EditorAppInspectorHeaderSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
@@ -44,26 +41,26 @@ export class EditorAppInspectorHeaderSystem extends System {
         if (workspace !== undefined && events !== undefined && inspection.kind === "shown") this.applyEdits(events, workspace, inspection, panel);
         const buffer = commandBufferOf(this.world);
         const placeholderText = inspection.kind === "loading" ? LOADING_TEXT : NO_SELECTION_TEXT;
-        this._placeholders.stream({write: {text: UiText}}, EVERY).consume(({entity, text}) => {
+        this._placeholders.stream({write: {text: UiText}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, text}) => {
             this.showIf(buffer, entity, inspection.kind !== "shown");
             if (text.text === placeholderText) return Unchanged;
             text.text = placeholderText;
             return undefined;
         });
-        this._headers.stream({}, EVERY).consume(({entity}) => this.showIf(buffer, entity, inspection.kind === "shown"));
+        this._headers.stream({}, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => this.showIf(buffer, entity, inspection.kind === "shown"));
         if (inspection.kind === "shown") this.showHeader(inspection, panel);
     }
 
     private showHeader(inspection: Inspection, panel: EditorAppInspectorPanel): void {
         const header = entityHeaderOf(inspection.details, MIXED_VALUE_TEXT);
-        this._toggles.stream({write: {toggle: UiToggle}}, EVERY).consume(({entity, toggle}) => {
+        this._toggles.stream({write: {toggle: UiToggle}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, toggle}) => {
             const on = header.enabled === true, mixed = header.enabled === undefined;
             if (focusedOrPressed(this.world, [entity]) || (toggle.on === on && toggle.mixed === mixed)) return Unchanged;
             toggle.on = on;
             toggle.mixed = mixed;
             return undefined;
         });
-        this._names.stream({write: {field: UiTextField}}, EVERY).consume(({entity, field}) => {
+        this._names.stream({write: {field: UiTextField}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, field}) => {
             if (focusedOrPressed(this.world, [entity])) return Unchanged;
             panel.shownName = header.name;
             if (field.text === header.name && field.placeholder === header.namePlaceholder) return Unchanged;
@@ -71,7 +68,7 @@ export class EditorAppInspectorHeaderSystem extends System {
             field.placeholder = header.namePlaceholder;
             return undefined;
         });
-        this._handles.stream({write: {text: UiText}}, EVERY).consume(({text}) => {
+        this._handles.stream({write: {text: UiText}}, ENTITIES_INCLUDING_DISABLED).consume(({text}) => {
             if (text.text === header.handle) return Unchanged;
             text.text = header.handle;
             return undefined;

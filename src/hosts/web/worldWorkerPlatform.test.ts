@@ -39,9 +39,9 @@ import {
 } from "./worldWorkerTestFixtures";
 import {fakeBrowserHost} from "./browserWorkerTestFixtures";
 import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 const GPU_RENDERER: RendererKind = "gpu";
-const MS_PER_SECOND = 1000;
 const DEFAULT_RENDER_RATE = 60;
 const DEFAULT_FRAME_INTERVAL_MS = MS_PER_SECOND / DEFAULT_RENDER_RATE;
 

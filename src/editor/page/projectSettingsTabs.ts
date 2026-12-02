@@ -13,6 +13,7 @@ import {
     INPUT_MAP_ACTION_HOOK,
     INPUT_MAP_ADD_HOOK,
     INPUT_MAP_BINDING_HOOK,
+    INPUT_MAP_CREATE_HOOK,
     INPUT_MAP_PATH_HOOK,
     NETWORK_SETTING_HOOK,
 } from "../project/editorUiHooks";
@@ -480,6 +481,7 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
         const path = inputMap.kind === "missing" ? inputMap.path : DEFAULT_INPUT_MAP_PATH;
         const text = inputMap.kind === "missing" ? `The manifest binds the input map to ${path}, which does not exist.` : INPUT_MAP_UNBOUND_TEXT;
         const create = createButton(document, {className: "primary", text: `Create ${path}`, title: `Write an empty input map to ${path}${inputMap.kind === "unbound" ? " and bind it under \"resources\"" : ""}`, onClick: () => void model.createInputMap()});
+        create.setAttribute(INPUT_MAP_CREATE_HOOK, path);
         create.disabled = model.manifestDirty;
         if (model.manifestDirty) create.title = MANIFEST_DIRTY_REASON;
         return inputMapMessage(document, text, create);

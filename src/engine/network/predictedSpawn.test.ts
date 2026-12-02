@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
-import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, World} from "../core";
-import type {Entity, EntityCommandBuffer} from "../core";
+import {commandBufferOf, createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, World} from "../core";
+import type {Entity} from "../core";
 import {Input} from "../input/input";
 import {resolveInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
@@ -33,6 +33,7 @@ import {NetworkStats} from "./networkStats";
 import {PredictedGhost} from "./predictedGhost";
 import {PredictionTick} from "./predictionTick";
 import {spawnGhost} from "./spawnGhost";
+import {MS_PER_SECOND} from "../math/units";
 
 const ONE_WAY_LATENCY_MS = 75;
 const JITTER_MS = 20;
@@ -54,7 +55,6 @@ const LOG_TICKS = 10;
 const NO_COUNT = 0;
 const ONE = 1;
 const NO_REMAINDER = 0;
-const MS_PER_SECOND = 1000;
 const SHIP_POSITION: readonly [number, number, number] = [3, -4, 5];
 const RESIMULATING = true;
 const EVERY_TICK = 1;
@@ -153,10 +153,6 @@ function tickUntilAdopted(rig: PredictedSpawnRig, client: FiringClient, roots: r
 
 function loadPrefab(world: World, path: string): PrefabAsset {
     return world.resources.get(DataAssets).assets.loadPrefab(path);
-}
-
-function commandBufferOf(world: World): EntityCommandBuffer {
-    return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
 }
 
 describe("predicted spawns over a 150 ms round trip with jitter", () => {

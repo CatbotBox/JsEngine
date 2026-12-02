@@ -1,5 +1,6 @@
 import {EDGE_AXES, isLeadingEdge, ROOT_EDGE_SHARE, STACK_EDGE_SHARE} from "./dockLayout";
 import type {DockAxis, DockEdge, DockNode, DockTarget} from "./dockLayout";
+import {HALF} from "../../math/units";
 
 export interface DockRect {
     readonly left: number;
@@ -60,7 +61,6 @@ export const EDGE_ZONE_SHARE = 0.3;
 export const EMPTY_PLACEMENT: DockPlacement = {stacks: new Map(), splits: new Map(), splitters: []};
 
 const NO_SIZE: DockSize = {width: 0, height: 0};
-const HALF = 2;
 const WHOLE = 1;
 const NOT_FOUND = -1;
 const EDGES: readonly DockEdge[] = ["left", "right", "top", "bottom"];
@@ -188,7 +188,7 @@ function nearestEdge(distances: Readonly<Record<DockEdge, number>>): DockEdge {
 }
 
 function tabIndexAt(x: number, tabs: readonly DockRect[]): number {
-    const index = tabs.findIndex(tab => x < tab.left + tab.width / HALF);
+    const index = tabs.findIndex(tab => x < tab.left + tab.width * HALF);
     return index === NOT_FOUND ? tabs.length : index;
 }
 

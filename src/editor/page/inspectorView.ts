@@ -13,7 +13,6 @@ import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "../model/fieldValueText";
 import {entityHeaderOf, entityNameOfText, inspectedComponents, isEditableComponent, LOADING_TEXT, NO_SELECTION_TEXT} from "../model/inspectorSelection";
-import {EntitySystemsView} from "./entitySystemsView";
 import type {ImageFieldTarget} from "../model/imageExtraction";
 import type {Command} from "../model/commandRegistry";
 import {workspaceFieldCommit} from "../model/inspectorFieldCommit";
@@ -23,6 +22,7 @@ import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "..
 import {showCommandMenu} from "./commandMenus";
 import type {EditorCommands} from "./editorCommands";
 import {ProjectFilePreview} from "./projectPreview";
+import {SystemInspectorView} from "./systemInspectorView";
 import {MAX_INSPECTED_ENTITIES} from "../model/editorRefresh";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {tweenPreviewButtonView} from "./tweenPreviewButton";
@@ -142,7 +142,6 @@ export class InspectorView {
     private readonly addButton: HTMLButtonElement;
     private readonly addHost: HTMLElement;
     private readonly requiredForm: HTMLElement;
-    private readonly systemsView: EntitySystemsView;
     private readonly collapsedTypes = new Set<string>();
     private views = new Map<string, ComponentView>();
     private shownKey: string | undefined;
@@ -151,6 +150,7 @@ export class InspectorView {
     private schemasStale = false;
     private popupClosedAtMs = Number.NEGATIVE_INFINITY;
     private readonly filePreview: ProjectFilePreview;
+    private readonly systemInspector: SystemInspectorView;
     private readonly clipNames: AnimationClipNames;
 
     public constructor(private readonly container: HTMLElement, public readonly workspace: EditorWorkspace, public readonly rotations: RotationEulerCache, public readonly commands: EditorCommands) {
@@ -207,13 +207,15 @@ export class InspectorView {
         this.requiredForm = createElement(document, "div", "required-values");
         this.requiredForm.hidden = true;
         addArea.append(this.addButton, this.addHost, this.requiredForm);
-        this.systemsView = new EntitySystemsView(document, workspace.entitySystemsShown, shown => workspace.showEntitySystems(shown));
-        this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea, this.systemsView.element);
+        this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea);
         this.showTweenPreviewButton();
         this.filePreview = new ProjectFilePreview(document, workspace);
+        this.systemInspector = new SystemInspectorView(document, workspace);
         container.replaceChildren(this.placeholder);
 
         workspace.on("inspectedFile", () => this.inspectedFileChanged());
+        workspace.on("selectedSystem", () => this.showSelectedSystem());
+        workspace.on("systems", () => this.showSelectedSystem());
         workspace.on("details", () => this.render());
         workspace.on("selection", () => this.selectionChanged());
         workspace.on("entities", () => this.showEntityChoices());
@@ -264,8 +266,28 @@ export class InspectorView {
         this.container.replaceChildren(this.filePreview.element);
     }
 
+    private showsOtherThanEntities(): boolean {
+        return this.workspace.inspectedFile !== undefined || this.workspace.selectedSystem !== undefined;
+    }
+
+    private showSelectedSystem(): void {
+        const {selectedSystem, systems} = this.workspace;
+        if (selectedSystem === undefined) {
+            if (this.container.firstChild === this.systemInspector.element) this.showEntities();
+            return;
+        }
+        this.systemInspector.show(selectedSystem, systems.details, systems.tree);
+        if (this.container.firstChild !== this.systemInspector.element) this.container.replaceChildren(this.systemInspector.element);
+    }
+
+    private showEntities(): void {
+        this.showPlaceholder(NO_SELECTION_TEXT);
+        this.selectionChanged();
+        this.render();
+    }
+
     private selectionChanged(): void {
-        if (this.workspace.inspectedFile !== undefined) return;
+        if (this.showsOtherThanEntities()) return;
         if (this.workspace.selection.length === 0) {
             this.showPlaceholder(NO_SELECTION_TEXT);
             return;
@@ -285,8 +307,8 @@ export class InspectorView {
     }
 
     private render(): void {
-        if (this.workspace.inspectedFile !== undefined) return;
-        const {details, overrides, overridesRoot, systems} = this.workspace.selectionDetails;
+        if (this.showsOtherThanEntities()) return;
+        const {details, overrides, overridesRoot} = this.workspace.selectionDetails;
         if (details.length === 0) {
             if (this.workspace.selection.length === 0) this.showPlaceholder(NO_SELECTION_TEXT);
             return;
@@ -311,8 +333,6 @@ export class InspectorView {
         if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
         this.showHeader(details, overrides?.sourcePath);
         this.showComponents(this.inspected);
-        this.systemsView.element.hidden = details.length !== 1;
-        this.systemsView.show(systems);
         this.showTweenPreviewButton();
     }
 

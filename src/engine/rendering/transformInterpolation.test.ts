@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
-import {BeforeTranslationSystemGroup, Component, EntityCommandBufferSystem, Resource, System, World} from "../core";
+import {BeforeTranslationSystemGroup, commandBufferOf, Component, Resource, System, World} from "../core";
 import type {Entity, SystemCtor} from "../core";
 import {asFloat32Array, Vec3} from "../math/types/vec";
 import {MAT4_TRANSLATION_X} from "../math/mat4Layout";
@@ -17,8 +17,8 @@ import {RenderingSystemGroup} from "./renderingSystemGroup";
 import {TransformInterpolationBlendSystem} from "./transformInterpolationBlendSystem";
 import {TransformInterpolationCaptureSystem} from "./transformInterpolationCaptureSystem";
 import {TransformInterpolationRestoreSystem} from "./transformInterpolationRestoreSystem";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const FRAME_MS = 4;
@@ -100,7 +100,7 @@ class MoveSystem extends System {
         if (x === undefined) return;
         move.x = undefined;
         if (move.kind === "commandsWithSnapTag") {
-            const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+            const buffer = commandBufferOf(this.world);
             this.movers.stream({read: {probed: Probed}}, {includeEntity: true}).consume(row => {
                 buffer.setComponent(row.entity, new LocalPosition(x, 0, 0));
                 buffer.addComponent(row.entity, new InterpolatedTransformSnap());

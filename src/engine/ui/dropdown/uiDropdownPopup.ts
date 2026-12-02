@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
+import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -78,7 +78,7 @@ export function openDropdownPopup(world: World, entity: Entity): void {
     const style = dropdownThemeOf(world);
     const highlighted = isDropdownOption(dropdown.selected, count) ? dropdown.selected : FIRST_DROPDOWN_OPTION;
     const name = entityManager.nameOf(entity) ?? UNNAMED_DROPDOWN;
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     const root = buffer.createEntity(name + POPUP_NAME_SUFFIX);
     const rows = options.map((label, index) => buffer.createEntity(name + OPTION_NAME_SUFFIX, optionRow(label, index === highlighted, style, root)));
     const anchorWidth = entityManager.getComponent<UiRect>(entity, UiRect)?.width ?? NO_WIDTH;
@@ -92,7 +92,7 @@ export function openDropdownPopup(world: World, entity: Entity): void {
 }
 
 function cancelQueuedPopup(world: World, popup: Entity, rows: readonly Entity[]): void {
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     for (let i = 0; i < rows.length; i++) buffer.destroyEntity(rows[i]);
     buffer.destroyEntity(popup);
 }

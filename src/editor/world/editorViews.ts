@@ -28,10 +28,10 @@ import {isSceneEntityHandle} from "./entityInspection";
 import {worldMatrixOf} from "./hierarchyEditing";
 import {mat4FromVec16, orthographicWorldToScreen, perspectiveWorldToScreen, rayBoxDistance, screenRay, translationOf} from "./viewMath";
 import type {Mat4, Point3} from "./viewMath";
+import {HALF} from "../../engine/math/units";
 
 export const EDITOR_CAMERA_NAME = "Editor Camera";
 
-const HALF = 0.5;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 const DISABLED = false;
 const DEFAULT_EDITOR_CAMERA_DISTANCE = -10;

@@ -8,10 +8,10 @@ import {axisOffset, BOX_AXES, boxReachAlong, nextAxis, PLANAR_AXIS_LENGTH} from 
 import {faceCode} from "./contactFeatures";
 import {NO_MANIFOLD} from "./contactManifolds";
 import type {ContactManifolds} from "./contactManifolds";
+import {HALF} from "../../math/units";
 
 const CAPSULE_AS_A = -1, CAPSULE_AS_B = 1;
 const FLAT_Z = 0;
-const HALF = 0.5;
 const UNIT = 1, NONE = 0;
 const POSITIVE = 1, NEGATIVE = -1;
 const NO_AXIS = -1;

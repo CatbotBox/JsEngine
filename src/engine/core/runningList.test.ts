@@ -6,7 +6,7 @@ import type {ComponentCtor} from "./component";
 import type {Entity} from "./entity";
 import type {EntityManager} from "./entityManager";
 import {EntityQuery} from "./entityQuery";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "./entityCommandBuffer";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
@@ -39,7 +39,7 @@ describe("running list: changes during a walk", () => {
         world.createSystem(probe(log, "spawner", {
             before: () => [EntityCommandBufferSystem],
             run: current => {
-                if (current.time.tickCount === 1) current.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
+                if (current.time.tickCount === 1) commandBufferOf(current).createEntity("m", [new Marker()]);
             },
         }));
         world.createSystem(probe(log, "after playback", {after: () => [EntityCommandBufferSystem], all: [[Marker]]}));
@@ -386,7 +386,7 @@ class ScenarioRuntime {
     }
 
     public get buffer(): EntityCommandBuffer {
-        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        return commandBufferOf(this.world);
     }
 
     public record(name: string): void {

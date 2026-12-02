@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "../core";
+import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
 import {ComponentType} from "../core/componentType";
 import type {EntityArchetype} from "../core/entityArchetype";
@@ -223,7 +223,7 @@ export class SceneManager {
 
     private activateOnCommandBufferPlayback(entities: readonly Entity[]): void {
         const entityManager = this.world.entityManager;
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (const entity of entities) {
             if (!entityManager.isEnabled(entity)) continue;
             entityManager.setEnabledState(entity, DISABLED);
