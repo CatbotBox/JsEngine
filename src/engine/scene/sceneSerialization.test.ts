@@ -96,6 +96,7 @@ import {UiSize} from "../ui/uiSize";
 import {UiSortOrder} from "../ui/uiSortOrder";
 import {UiText} from "../ui/uiText";
 import {UiImage} from "../ui/uiImage";
+import {UiWorldView} from "../ui/uiWorldView";
 import {UiTextField} from "../ui/uiTextField";
 import {AudioClip} from "../audio/audioClip";
 import {AudioListener} from "../audio/audioListener";
@@ -477,7 +478,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiColorField = Object.assign(new UiColorField(), {value: 0x3366CC});
     const uiSplit = Object.assign(new UiSplit(), {axis: "column", sizes: [1, 2.5], minimums: [3, 0]});
     const uiTabs = Object.assign(new UiTabs(), {titles: ["Hierarchy", "Inspector"], active: 1, closable: true});
-    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new ActionInput()]);
     em.setEnabledState(asleep, DISABLED);

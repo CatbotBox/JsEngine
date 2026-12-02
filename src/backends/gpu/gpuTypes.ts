@@ -19,7 +19,7 @@ export const GPU_SHADER_STAGE = {
     FRAGMENT: 0x2,
 } as const;
 
-export type GpuQueue = Pick<GPUQueue, "writeBuffer" | "writeTexture" | "submit" | "onSubmittedWorkDone">;
+export type GpuQueue = Pick<GPUQueue, "writeBuffer" | "writeTexture" | "copyExternalImageToTexture" | "submit" | "onSubmittedWorkDone">;
 
 export type GpuDevice = Pick<GPUDevice,
     | "createBuffer"

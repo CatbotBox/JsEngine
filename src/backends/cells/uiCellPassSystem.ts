@@ -17,6 +17,7 @@ import {
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
+    UI_DRAW_PAINTER,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -127,6 +128,7 @@ export class UiCellPassSystem extends System {
             if (kind === UI_DRAW_CARET) this.drawCaret(screen, rect.left, rect.top, color);
             else if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
             else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command], list.cornerRadii[command]), color);
+            else if (kind === UI_DRAW_PAINTER) list.painters[command]?.paint(screen, rect, clip);
         }
     }
 
