@@ -6,7 +6,7 @@ import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {asFloat32Array} from "../math/types/vec";
-import {UiOffset} from "../ui/uiOffset";
+import {UiOffset} from "../ui/node/uiOffset";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import type {ReadonlyTweenCurve} from "./tweenCurve";

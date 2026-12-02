@@ -2,7 +2,7 @@ import type {Entity} from "../core/entity";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Vec2} from "../math/types/vec";
 import type {ReadonlyVec} from "../math/types/vec";
-import {UiOffset} from "../ui/uiOffset";
+import {UiOffset} from "../ui/node/uiOffset";
 import {startVectorTween, Tween} from "./tween";
 import type {TweenStartOptions} from "./tween";
 import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";

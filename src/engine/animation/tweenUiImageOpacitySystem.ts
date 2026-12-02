@@ -5,7 +5,7 @@ import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
-import {UiImage} from "../ui/uiImage";
+import {UiImage} from "../ui/node/uiImage";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import {lerpOpacity} from "./tweenOpacity";

@@ -1,5 +1,5 @@
-import type {UiClipboardHost, UiHostMembers, UiTextInputHost, UiTextInputState} from "../ui/uiHost";
-import type {UiPointerShape} from "../ui/uiPointerShape";
+import type {UiClipboardHost, UiHostMembers, UiTextInputHost, UiTextInputState} from "../ui/node/uiHost";
+import type {UiPointerShape} from "../ui/input/uiPointerShape";
 
 const WORLD_HANDLES_CLIPBOARD_KEYS = false;
 
