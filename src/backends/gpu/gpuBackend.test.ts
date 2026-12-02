@@ -16,6 +16,8 @@ import {GPU_MESH_PASSES} from "./gpuMeshPasses";
 import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
 import {PIXELS_WORLD_TEXT_PASSES} from "../pixels/pixelsWorldTextPasses";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
+import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
+import {UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
 import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePasses";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
@@ -54,14 +56,14 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 }
 
 describe("installGpuBackend", () => {
-    test("the standard passes are the pass lists in order: the gpu mesh and sprite passes, then the pixels world text and UI passes", () => {
+    test("the standard passes are the pass lists in order: the gpu mesh and sprite passes, the pixels world text and UI passes, then the gpu world view pass", () => {
         expect(GPU_PASS_LISTS.flat()).toEqual([...GPU_STANDARD_PASSES]);
-        expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, PIXELS_UI_PASSES]);
+        expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, PIXELS_UI_PASSES, GPU_UI_WORLD_VIEW_PASSES]);
     });
 
-    test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes", () => {
+    test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes and before the world views that punch through it", () => {
         expect(GPU_PASS_LISTS.includes(PIXELS_UI_PASSES)).toBe(true);
-        expect(GPU_STANDARD_PASSES.at(-1)).toBe(UiPixelPassSystem);
+        expect(GPU_STANDARD_PASSES.slice(-2)).toEqual([UiPixelPassSystem, UiWorldViewGpuPassSystem]);
     });
 
     test("inserts the device, the presenter and only the gpu marker, although its 2D and UI passes are pixel systems", () => {

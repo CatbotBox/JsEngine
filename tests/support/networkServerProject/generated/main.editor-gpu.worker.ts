@@ -4,12 +4,12 @@ import {generatedSystems} from "./systems";
 import {generatedGpuSystems} from "./systems.gpu";
 import {gpuCanvasPresenterFactory, installGpuBackend} from "@jsengine/backends/gpu";
 import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";
-import {runProjectEditorWorker} from "@jsengine/editor/launch";
-import {gpuCanvasPresenter, requestGpuDevice} from "@jsengine/hosts/web/worker/gpu";
+import {gameViewGpuPresenter, runProjectEditorWorker} from "@jsengine/editor/launch";
+import {requestGpuDevice} from "@jsengine/hosts/web/worker/gpu";
 
-runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems}, async (world, page) => {
+runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems}, async (world, page, gameView) => {
     const device = await requestGpuDevice(page);
-    const presenter = gpuCanvasPresenter(page, device);
+    const presenter = gameViewGpuPresenter(page, device, gameView);
     installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);
     return {canvasPresenter: gpuCanvasPresenterFactory(device)};
 });

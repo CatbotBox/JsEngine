@@ -7,12 +7,15 @@ import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePasses";
 import {GpuSpritePassSystem} from "./2d/gpuSpritePassSystem";
 import {GPU_MESH_PASSES} from "./gpuMeshPasses";
 import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
+import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
+import {UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
 
 export const GPU_PASS_LISTS: readonly (readonly RenderPassCtor[])[] = [
     GPU_MESH_PASSES,
     GPU_SPRITE_PASSES,
     PIXELS_WORLD_TEXT_PASSES,
     PIXELS_UI_PASSES,
+    GPU_UI_WORLD_VIEW_PASSES,
 ];
 
 export const GPU_STANDARD_PASSES: readonly RenderPassCtor[] = [
@@ -20,4 +23,5 @@ export const GPU_STANDARD_PASSES: readonly RenderPassCtor[] = [
     GpuSpritePassSystem,
     TextSpritePixelPassSystem,
     UiPixelPassSystem,
+    UiWorldViewGpuPassSystem,
 ];

@@ -24,6 +24,7 @@ import {
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
+    UI_DRAW_PAINTER,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
@@ -128,6 +129,8 @@ export class UiPixelPassSystem extends System {
                 this.fillRounded(framebuffer, rect.left, rect.top, rect.right, rect.bottom, list.cornerRadii[command] * unitWidthPx, resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB));
             } else if (kind === UI_DRAW_BORDER) {
                 this.drawBorder(framebuffer, list.borders[command], unitWidthPx, unitHeightPx, list.cornerRadii[command] * unitWidthPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+            } else if (kind === UI_DRAW_PAINTER) {
+                list.painters[command]?.paint(framebuffer, rect, clip);
             }
         }
     }

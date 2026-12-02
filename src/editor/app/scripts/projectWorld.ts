@@ -2,22 +2,33 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {activeRenderBackend, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {UiText} from "@jsengine/engine/ui";
+import {UiWorldView} from "@jsengine/engine/ui";
 import {errorText} from "../../model/errorText";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
+import {BundleStackMapper} from "../../model/stackMapper";
 import {PROJECT_QUERY_PARAMETER} from "../../project/projectServerApi";
 import {browserFetch} from "../../project/projectServerClient";
-import {EditorAppProjectStatus} from "./components";
-import {NO_PROJECT_STATUS, NO_PROJECT_WORLD_HOST_STATUS, ProjectStatusLines} from "./projectStatusLines";
+import {EditorAppGameView} from "./components";
+import {EditorAppProject} from "./editorAppProject";
+import {NO_PROJECT_STATUS, NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
-const STATUS_COMPONENTS = {write: {status: UiText}};
+const GAME_VIEW_COMPONENTS = {write: {view: UiWorldView}};
 
-function workerProjectWorldHostOrNone(): ProjectWorldHost | undefined {
-    return optionalFeature("dom", () => ({fetch: browserFetch(), spawnWorker: (url: string) => new Worker(url, MODULE_WORKER)}));
+interface WorkerProjectWorldHost extends ProjectWorldHost {
+    readonly stackMapper: BundleStackMapper;
+}
+
+function workerProjectWorldHostOrNone(): WorkerProjectWorldHost | undefined {
+    return optionalFeature("dom", () => ({
+        fetch: browserFetch(),
+        spawnWorker: (url: string) => new Worker(url, MODULE_WORKER),
+        createCanvas: (widthPx: number, heightPx: number) => new OffscreenCanvas(widthPx, heightPx),
+        stackMapper: new BundleStackMapper(location.href),
+    }));
 }
 
 export function editedProjectPathOf(parameters: LaunchParameters | undefined): string {
@@ -25,9 +36,8 @@ export function editedProjectPathOf(parameters: LaunchParameters | undefined): s
 }
 
 export class EditorAppProjectWorldSystem extends System {
-    private readonly _statusTexts = this.createEntityQuery([EditorAppProjectStatus, UiText]);
-    private readonly _lines = new ProjectStatusLines();
-    private _session: ProjectWorldSession | undefined;
+    private readonly _gameViews = this.createEntityQuery([EditorAppGameView, UiWorldView]);
+    private _project!: EditorAppProject;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -38,32 +48,46 @@ export class EditorAppProjectWorldSystem extends System {
     }
 
     protected onCreate(): void {
-        this.requireAnyForUpdate(this._statusTexts);
+        this.requireAnyForUpdate(this._gameViews);
+        const project = this._project = this.world.resources.getOrCreate(EditorAppProject);
+        const projectConsole = project.console;
         const projectPath = editedProjectPathOf(this.world.resources.tryGet(LaunchParameters));
         if (projectPath.length === 0) {
-            this._lines.add("info", NO_PROJECT_STATUS);
+            projectConsole.notice("info", NO_PROJECT_STATUS);
             return;
         }
-        const lines = this._lines;
         const host = workerProjectWorldHostOrNone();
         if (host === undefined) {
-            lines.add("error", NO_PROJECT_WORLD_HOST_STATUS);
+            projectConsole.notice("error", NO_PROJECT_WORLD_HOST_STATUS);
             return;
         }
-        const session = new ProjectWorldSession({projectPath, ...host, report: (level, text) => lines.add(level, text)});
-        this._session = session;
-        session.open().catch(error => lines.add("error", errorText(error)));
+        const backend = activeRenderBackend(this.world);
+        if (backend === undefined) {
+            projectConsole.notice("error", NO_RENDER_BACKEND_STATUS);
+            return;
+        }
+        const session = new ProjectWorldSession({
+            projectPath,
+            backend,
+            ...host,
+            report: (level, text) => projectConsole.notice(level, text),
+            onEvent: event => project.receive(event),
+            onWorldChanged: (change, remap) => project.worldChanged(change, remap),
+        });
+        project.session = session;
+        project.stackMapper = host.stackMapper;
+        session.open().catch(error => projectConsole.notice("error", errorText(error)));
     }
 
     protected override onDestroy(): void {
-        this._session?.dispose();
+        this._project.dispose();
     }
 
     onUpdate(): void {
-        const text = this._lines.text;
-        this._statusTexts.stream(STATUS_COMPONENTS).consume(({status}) => {
-            if (status.text === text) return Unchanged;
-            status.text = text;
+        const frames = this._project.session?.frames;
+        this._gameViews.stream(GAME_VIEW_COMPONENTS).consume(({view}) => {
+            if (view.source === frames) return Unchanged;
+            view.source = frames;
             return undefined;
         });
     }

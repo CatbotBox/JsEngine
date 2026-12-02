@@ -53,6 +53,25 @@ export interface EditorSession {
     readonly playSessions?: EditorPlaySessions;
 }
 
+export interface EditorSessionWorld {
+    readonly client: EditorClient;
+    readonly events: EditorEventSource;
+}
+
+export interface EditorSessionProject {
+    readonly files: ProjectFileSystem;
+    readonly project: EditorProject;
+    readonly stackMapper?: StackMapper;
+}
+
+export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions">;
+
+const NO_SESSION_EXTRAS: EditorSessionExtras = {};
+
+export function editorSessionOf(world: EditorSessionWorld, project: EditorSessionProject, extras: EditorSessionExtras = NO_SESSION_EXTRAS): EditorSession {
+    return {client: world.client, events: world.events, files: project.files, project: project.project, stackMapper: project.stackMapper, ...extras};
+}
+
 export type EntityRemap = ReadonlyMap<Entity, Entity>;
 
 export type EditorNoticeLevel = "info" | "warn" | "error";
