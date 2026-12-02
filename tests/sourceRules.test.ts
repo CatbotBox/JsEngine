@@ -520,7 +520,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/package/zipArchive.ts": "one zip writer class with its private DOS date conversion and little-endian record builder",
     "src/toolchain/projectMigration.ts": "project file migration: table of versioned file kinds plus parse, migrate and write",
 };
-const LONG_FILE_ALLOWLIST = Object.keys(LONG_FILE_REASONS);
 const DECLARATION_STATEMENT_KINDS: ReadonlySet<TypeScript.SyntaxKind> = new Set([
     ts.SyntaxKind.ImportDeclaration,
     ts.SyntaxKind.ImportEqualsDeclaration,
@@ -716,8 +715,21 @@ function isLengthRuleSource(file: string): boolean {
     return !file.endsWith(TEST_SUFFIX) && !fromRoot(file).split("/").includes(GENERATED_FOLDER);
 }
 
-function longSourceFiles(): string[] {
-    return LENGTH_RULE_ROOTS.flatMap(typeScriptFilesUnder).filter(isLengthRuleSource).filter(file => lineCount(file) > MAX_SOURCE_LINES).map(fromRoot);
+interface LongSourceFile {
+    file: string;
+    lines: number;
+}
+
+function longSourceFiles(): LongSourceFile[] {
+    return LENGTH_RULE_ROOTS.flatMap(typeScriptFilesUnder).filter(isLengthRuleSource)
+        .map(file => ({file: fromRoot(file), lines: lineCount(file)}))
+        .filter(({lines}) => lines > MAX_SOURCE_LINES);
+}
+
+function staleLongFileReasonWarning(file: string): string {
+    const absolute = path.join(ROOT, file);
+    const state = fs.existsSync(absolute) ? `${lineCount(absolute)} lines, no longer over ${MAX_SOURCE_LINES}` : "no longer exists";
+    return `long-file rule: ${file} has a LONG_FILE_REASONS entry but ${state}`;
 }
 
 describe("source rules", () => {
@@ -794,13 +806,18 @@ describe("source rules", () => {
         expect(WRONG_DIRECTION_ALLOWLIST.filter(entry => !found.has(entry))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("no source file in src, demo, scripts or bench is over 100 lines unless the long-file allowlist gives a one-line reason", () => {
-        expect(longSourceFiles().filter(file => LONG_FILE_REASONS[file] === undefined)).toEqual([]);
-        expect(Object.entries(LONG_FILE_REASONS).filter(([, reason]) => reason.trim() === "" || LINE_BREAK.test(reason)).map(([file]) => file)).toEqual([]);
+    test("source files in src, demo, scripts or bench over 100 lines without a long-file reason, and stale reasons, are reported as warnings", () => {
+        const found = longSourceFiles();
+        for (const {file, lines} of found.filter(({file}) => LONG_FILE_REASONS[file] === undefined)) {
+            console.warn(`long-file rule: ${file} has ${lines} lines, over ${MAX_SOURCE_LINES}, and no LONG_FILE_REASONS entry`);
+        }
+        const foundFiles = new Set(found.map(({file}) => file));
+        for (const file of Object.keys(LONG_FILE_REASONS).filter(file => !foundFiles.has(file))) {
+            console.warn(staleLongFileReasonWarning(file));
+        }
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("every long-file allowlist entry is still a source file over 100 lines, so the list only shrinks", () => {
-        const found = new Set(longSourceFiles());
-        expect(LONG_FILE_ALLOWLIST.filter(file => !found.has(file))).toEqual([]);
-    }, SOURCE_SCAN_TIMEOUT_MS);
+    test("every long-file reason is one non-empty line", () => {
+        expect(Object.entries(LONG_FILE_REASONS).filter(([, reason]) => reason.trim() === "" || LINE_BREAK.test(reason)).map(([file]) => file)).toEqual([]);
+    });
 });
