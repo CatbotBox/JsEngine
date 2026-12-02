@@ -291,18 +291,22 @@ export class UiListSystem extends System {
     }
 
     private placeRows(): void {
+        const placing = this._placingPools;
+        for (let i = 0; i < placing.length; i++) placing[i].placedRows = 0;
         this._rows.stream(PLACED_ROW_COMPONENTS, ROW_OPTIONS).consume(({entity, row, offset, size}) => {
             const pool = this._pools.get(row.list);
             const slot = pool?.slotOf.get(entity);
             if (pool === undefined || slot === undefined || !pool.placing) return Unchanged;
+            pool.placedRows++;
             const live = slot < pool.pooled;
             if (live !== slot < pool.placedLive) this.commandBuffer().setEnabledState(entity, live);
             const index = pool.indexAt(slot);
             if (!pool.restyling && row.index === index) return Unchanged;
             return placeRow(row, offset, size, index, pool) ? undefined : Unchanged;
         });
-        const placing = this._placingPools;
-        for (let i = 0; i < placing.length; i++) placing[i].commit();
+        for (let i = 0; i < placing.length; i++) {
+            if (placing[i].placedRows === placing[i].rows.length) placing[i].commit();
+        }
         placing.length = 0;
     }
 
