@@ -500,7 +500,7 @@ export class EditorWorldService {
             case "describeAssetTypes":
                 return describeAssetTypes(registry);
             case "getTickStats":
-                return {ticks: this.tickCount, tickMsTotal: this.tickMsTotal, timeMs: performance.now()};
+                return {ticks: this.tickCount, tickMsTotal: this.tickMsTotal, timeMs: performance.now(), gameplayTicks: this.gameplayTicks};
             case "listSettings":
                 return listSettings(world, registry);
             case "getResource":

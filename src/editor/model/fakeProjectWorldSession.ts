@@ -5,6 +5,8 @@ import type {EditorEventSource, EditorSession} from "./editorSession";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorldSession} from "./projectWorldSession";
 
+const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
+
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver"> {
     public running = true;
     public failing = false;
@@ -21,6 +23,7 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "runni
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
         this.requests.push(request);
         if (this.failing) return Promise.reject(new Error(`${request.op} failed`));
+        if (request.op === "getTickStats") return Promise.resolve({...NO_TICK_TIMES, gameplayTicks: this.state.gameplayTicks} as EditorResultOf<R>);
         if (request.op === "setMode") this.state = {...this.state, mode: request.mode};
         else if (request.op === "step") this.state = {...this.state, mode: "paused", gameplayTicks: this.state.gameplayTicks + 1};
         return Promise.resolve(this.state as EditorResultOf<R>);

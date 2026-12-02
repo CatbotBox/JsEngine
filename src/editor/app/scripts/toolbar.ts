@@ -76,6 +76,7 @@ export class EditorAppToolbarSystem extends System {
         const play = resources.getOrCreate(EditorAppProject).play;
         const events = resources.tryGet(UiEvents);
         if (events !== undefined) this.runTriggeredCommands(events, play);
+        play.refreshTicks(this.world.time.deltaTimeMs);
         this._buttons.stream(BUTTON_LOOKS, ALSO_DISABLED).consume(({command, button, text, interactable}) =>
             applyLook(playButtonLook(command.command, play), button, text, interactable) ? undefined : Unchanged);
         const stateText = play.stateText;

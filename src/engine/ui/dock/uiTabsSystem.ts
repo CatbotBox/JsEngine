@@ -60,13 +60,13 @@ export class UiTabsSystem extends System {
     }
 
     onUpdate() {
-        this.syncTabs();
         const events = this.world.resources.getOrCreate(UiEvents).events;
         const count = events.length;
         for (let i = 0; i < count; i++) {
             const event = events[i];
             if (event.type === "click") this.click(event);
         }
+        this.syncTabs();
         this.revealActiveTitles();
     }
 
