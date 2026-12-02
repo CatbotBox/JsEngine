@@ -1,9 +1,7 @@
 import {dockLayoutOf, dockSplit, dockStack} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
-import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
-
-export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets", "network"];
-export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
+import {BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL} from "../../project/dockPanelIds";
+import type {DockPanelId} from "../../project/dockPanelIds";
 
 const HIERARCHY_SHARE = 0.2;
 const INSPECTOR_SHARE = 0.22;

@@ -26,7 +26,7 @@ import {
 } from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, RebuiltEvent} from "../../src/editor/project/projectServerApi";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
-import {entityRemapOf} from "../../src/editor/launch/projectRunner";
+import {entityRemapOf} from "../../src/editor/model/hotReload";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/page/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";

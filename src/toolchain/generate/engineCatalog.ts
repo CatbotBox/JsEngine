@@ -4,6 +4,7 @@ import * as cells3d from "../../backends/cells/3d";
 import {CELLS_SCHEMAS} from "../../backends/cells/cellsComponentSchemas";
 import {CELLS_PASS_LISTS} from "../../backends/cells/cellsStandardPasses";
 import * as gpu from "../../backends/gpu";
+import * as gpu2d from "../../backends/gpu/2d";
 import {GPU_HOST_SCHEMAS, GPU_SCHEMAS} from "../../backends/gpu/gpuComponentSchemas";
 import {GPU_PASS_LISTS} from "../../backends/gpu/gpuStandardPasses";
 import * as pixels from "../../backends/pixels";
@@ -143,6 +144,7 @@ const PASS_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "backends/pixels/2d", exports: pixels2d},
     {entryPoint: "backends/pixels/3d", exports: pixels3d},
     {entryPoint: "backends/pixels", exports: pixels},
+    {entryPoint: "backends/gpu/2d", exports: gpu2d},
     {entryPoint: "backends/gpu", exports: gpu},
 ];
 

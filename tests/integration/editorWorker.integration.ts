@@ -35,7 +35,7 @@ import {sameGameTarget} from "../../src/editor/project/editorSettings";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
-import {entityRemapOf} from "../../src/editor/launch/projectRunner";
+import {entityRemapOf} from "../../src/editor/model/hotReload";
 import {terminalInputMessage} from "../../src/editor/launch/terminalInputChannel";
 import {NO_CELL_AREA, PixelEditorViewport} from "../../src/editor/launch/editorViewport";
 import type {SharedPixelDisplay} from "../../src/editor/launch/editorViewport";

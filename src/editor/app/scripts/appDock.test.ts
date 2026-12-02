@@ -16,10 +16,10 @@ import {
     UiLayout,
     UiTabs,
 } from "@jsengine/engine/ui";
-import {DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
+import {BOTTOM_PANELS, DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
 import editorScene from "../scenes/editor.scene.json";
 import {EditorAppDockSystem} from "./appDock";
-import {BOTTOM_PANELS, editorAppDockLayout} from "./appDockLayout";
+import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
 
 const SCREEN_WIDTH = 160;

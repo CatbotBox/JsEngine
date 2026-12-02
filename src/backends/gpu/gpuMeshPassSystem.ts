@@ -60,8 +60,7 @@ import {
     SHADOWS_BINDING,
     SPOT_SHADOW_MAPS_BINDING,
 } from "./shaders/basicLitShader";
-import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
-import type {SystemCtor} from "../../engine/core/system";
+import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
 
 export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
     + "lighting is per-pixel and output differs from ?backend=pixels.";
@@ -132,11 +131,7 @@ export class GpuMeshPassSystem extends System {
     private _postProcess: GpuPostProcessPass | undefined;
 
     override systemGroup() {
-        return PixelRenderSystemGroup;
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiPixelPassSystem];
+        return GpuSceneSystemGroup;
     }
 
     protected onCreate() {

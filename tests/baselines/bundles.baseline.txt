@@ -627,7 +627,7 @@ demo/2d web pixels page: 28 modules, 31010 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 278 modules, 311243 bytes minified
+demo/2d web pixels worker: 280 modules, 312317 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-pixels.worker.ts
@@ -649,10 +649,12 @@ demo/2d web pixels worker: 278 modules, 311243 bytes minified
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -935,7 +937,7 @@ demo/2d web gpu page: 28 modules, 30524 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 307 modules, 362173 bytes minified
+demo/2d web gpu worker: 313 modules, 375465 bytes minified
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
   demo/2d/generated/main.web-gpu.worker.ts
@@ -952,6 +954,11 @@ demo/2d web gpu worker: 307 modules, 362173 bytes minified
   demo/2d/scripts/shortcuts.ts
   demo/2d/scripts/tint.ts
   src/backends/cells/cellFrame.ts
+  src/backends/gpu/2d/gpuSpriteAtlas.ts
+  src/backends/gpu/2d/gpuSpriteInstances.ts
+  src/backends/gpu/2d/gpuSpritePassSystem.ts
+  src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
   src/backends/gpu/gpuCanvasPixelPresenter.ts
@@ -967,6 +974,7 @@ demo/2d web gpu worker: 307 modules, 362173 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -979,15 +987,15 @@ demo/2d web gpu worker: 307 modules, 362173 bytes minified
   src/backends/gpu/shaders/postProcessShader.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
-  src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
-  src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -2050,7 +2058,7 @@ demo/3d web pixels page: 19 modules, 24361 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 376 modules, 485181 bytes minified
+demo/3d web pixels worker: 378 modules, 486235 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/game.ts
   demo/3d/generated/inputActions.ts
@@ -2073,6 +2081,7 @@ demo/3d web pixels worker: 376 modules, 485181 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/3d/meshPixelPassSettings.ts
   src/backends/pixels/3d/meshPixelPassSystem.ts
   src/backends/pixels/3d/pixelResolveTarget.ts
@@ -2082,6 +2091,7 @@ demo/3d web pixels worker: 376 modules, 485181 bytes minified
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -2447,7 +2457,7 @@ demo/3d web gpu page: 19 modules, 23874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 411 modules, 561808 bytes minified
+demo/3d web gpu worker: 414 modules, 563891 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2493,6 +2503,7 @@ demo/3d web gpu worker: 411 modules, 561808 bytes minified
   src/backends/gpu/gpuPostProcessPipelineCache.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShaderLibrary.ts
   src/backends/gpu/gpuShadowFit.ts
   src/backends/gpu/gpuShadowFrustum.ts
@@ -2515,10 +2526,12 @@ demo/3d web gpu worker: 411 modules, 561808 bytes minified
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -3973,7 +3986,7 @@ demo/swarm web pixels page: 32 modules, 38874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 518 modules, 633136 bytes minified
+demo/swarm web pixels worker: 520 modules, 634214 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-pixels.worker.ts
@@ -4010,10 +4023,12 @@ demo/swarm web pixels worker: 518 modules, 633136 bytes minified
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -4525,7 +4540,7 @@ demo/swarm web gpu page: 32 modules, 38388 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 548 modules, 684877 bytes minified
+demo/swarm web gpu worker: 554 modules, 698308 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-gpu.worker.ts
@@ -4557,6 +4572,11 @@ demo/swarm web gpu worker: 548 modules, 684877 bytes minified
   demo/swarm/scripts/uiDisplay.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
+  src/backends/gpu/2d/gpuSpriteAtlas.ts
+  src/backends/gpu/2d/gpuSpriteInstances.ts
+  src/backends/gpu/2d/gpuSpritePassSystem.ts
+  src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
   src/backends/gpu/gpuCanvasPixelPresenter.ts
@@ -4572,6 +4592,7 @@ demo/swarm web gpu worker: 548 modules, 684877 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -4584,15 +4605,15 @@ demo/swarm web gpu worker: 548 modules, 684877 bytes minified
   src/backends/gpu/shaders/postProcessShader.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
-  src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
-  src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -6069,7 +6090,7 @@ demo/widgets web pixels page: 19 modules, 24365 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 471 modules, 541205 bytes minified
+demo/widgets web pixels worker: 473 modules, 542277 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6088,10 +6109,12 @@ demo/widgets web pixels worker: 471 modules, 541205 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -6561,7 +6584,7 @@ demo/widgets web gpu page: 19 modules, 23878 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 501 modules, 592510 bytes minified
+demo/widgets web gpu worker: 503 modules, 594567 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -6607,10 +6630,12 @@ demo/widgets web gpu worker: 501 modules, 592510 bytes minified
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -7629,7 +7654,7 @@ demo/audio web pixels page: 26 modules, 34156 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 250 modules, 303577 bytes minified
+demo/audio web pixels worker: 252 modules, 304651 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -7644,10 +7669,12 @@ demo/audio web pixels worker: 250 modules, 303577 bytes minified
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -7907,7 +7934,7 @@ demo/audio web gpu page: 26 modules, 33670 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 280 modules, 354735 bytes minified
+demo/audio web gpu worker: 286 modules, 368043 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -7917,6 +7944,11 @@ demo/audio web gpu worker: 280 modules, 354735 bytes minified
   demo/audio/scripts/audioDemo.ts
   demo/audio/scripts/components.ts
   src/backends/cells/cellFrame.ts
+  src/backends/gpu/2d/gpuSpriteAtlas.ts
+  src/backends/gpu/2d/gpuSpriteInstances.ts
+  src/backends/gpu/2d/gpuSpritePassSystem.ts
+  src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
   src/backends/gpu/gpuCanvasPixelPresenter.ts
@@ -7932,6 +7964,7 @@ demo/audio web gpu worker: 280 modules, 354735 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -7944,15 +7977,15 @@ demo/audio web gpu worker: 280 modules, 354735 bytes minified
   src/backends/gpu/shaders/postProcessShader.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
-  src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
-  src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -8188,7 +8221,7 @@ demo/audio web gpu worker: 280 modules, 354735 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 330 modules, 397257 bytes minified
+src/editor/app terminal cells main: 353 modules, 419956 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8211,6 +8244,24 @@ src/editor/app terminal cells main: 330 modules, 397257 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/components.ts
+  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/projectWorld.ts
+  src/editor/editorProtocol.ts
+  src/editor/model/editorClient.ts
+  src/editor/model/errorText.ts
+  src/editor/model/hotReload.ts
+  src/editor/model/projectWorldOpening.ts
+  src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldWorker.ts
+  src/editor/model/workerEditorEvents.ts
+  src/editor/project/dockPanelIds.ts
+  src/editor/project/editorSettings.ts
+  src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/projectFileServing.ts
+  src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerApi.ts
+  src/editor/project/projectServerClient.ts
+  src/editor/project/serverEvents.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -8256,6 +8307,7 @@ src/editor/app terminal cells main: 330 modules, 397257 bytes minified
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/consoleOverride.ts
+  src/engine/debugging/errorStack.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
   src/engine/input/gamepadAxis.ts
@@ -8270,14 +8322,18 @@ src/editor/app terminal cells main: 330 modules, 397257 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
+  src/engine/project/projectPaths.ts
   src/engine/project/projectSchemas.ts
+  src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -8552,7 +8608,7 @@ src/editor/app web cells page: 21 modules, 32232 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 326 modules, 388737 bytes minified
+src/editor/app web cells worker: 350 modules, 411289 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8576,6 +8632,24 @@ src/editor/app web cells worker: 326 modules, 388737 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/components.ts
+  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/projectWorld.ts
+  src/editor/editorProtocol.ts
+  src/editor/model/editorClient.ts
+  src/editor/model/errorText.ts
+  src/editor/model/hotReload.ts
+  src/editor/model/projectWorldOpening.ts
+  src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldWorker.ts
+  src/editor/model/workerEditorEvents.ts
+  src/editor/project/dockPanelIds.ts
+  src/editor/project/editorSettings.ts
+  src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/projectFileServing.ts
+  src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerApi.ts
+  src/editor/project/projectServerClient.ts
+  src/editor/project/serverEvents.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -8620,6 +8694,7 @@ src/editor/app web cells worker: 326 modules, 388737 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/debugging/errorStack.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -8632,14 +8707,18 @@ src/editor/app web cells worker: 326 modules, 388737 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
+  src/engine/project/projectPaths.ts
   src/engine/project/projectSchemas.ts
+  src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -8871,6 +8950,7 @@ src/editor/app web cells worker: 326 modules, 388737 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -8899,14 +8979,16 @@ src/editor/app web pixels page: 19 modules, 24352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 329 modules, 388756 bytes minified
+src/editor/app web pixels worker: 355 modules, 412381 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -8925,6 +9007,24 @@ src/editor/app web pixels worker: 329 modules, 388756 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/components.ts
+  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/projectWorld.ts
+  src/editor/editorProtocol.ts
+  src/editor/model/editorClient.ts
+  src/editor/model/errorText.ts
+  src/editor/model/hotReload.ts
+  src/editor/model/projectWorldOpening.ts
+  src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldWorker.ts
+  src/editor/model/workerEditorEvents.ts
+  src/editor/project/dockPanelIds.ts
+  src/editor/project/editorSettings.ts
+  src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/projectFileServing.ts
+  src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerApi.ts
+  src/editor/project/projectServerClient.ts
+  src/editor/project/serverEvents.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -8969,6 +9069,7 @@ src/editor/app web pixels worker: 329 modules, 388756 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/debugging/errorStack.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -8981,14 +9082,18 @@ src/editor/app web pixels worker: 329 modules, 388756 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
+  src/engine/project/projectPaths.ts
   src/engine/project/projectSchemas.ts
+  src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -9221,6 +9326,7 @@ src/editor/app web pixels worker: 329 modules, 388756 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
@@ -9249,7 +9355,7 @@ src/editor/app web gpu page: 19 modules, 23865 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 359 modules, 439939 bytes minified
+src/editor/app web gpu worker: 385 modules, 464553 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -9280,10 +9386,12 @@ src/editor/app web gpu worker: 359 modules, 439939 bytes minified
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
+  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
   src/backends/pixels/pixelFrame.ts
   src/backends/pixels/pixelFramebuffer.ts
+  src/backends/pixels/pixelPresenter.ts
   src/backends/pixels/pixelPresenterResource.ts
   src/backends/pixels/pixelRenderSettings.ts
   src/backends/pixels/pixelRenderSystemGroup.ts
@@ -9301,6 +9409,24 @@ src/editor/app web gpu worker: 359 modules, 439939 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/components.ts
+  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/projectWorld.ts
+  src/editor/editorProtocol.ts
+  src/editor/model/editorClient.ts
+  src/editor/model/errorText.ts
+  src/editor/model/hotReload.ts
+  src/editor/model/projectWorldOpening.ts
+  src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldWorker.ts
+  src/editor/model/workerEditorEvents.ts
+  src/editor/project/dockPanelIds.ts
+  src/editor/project/editorSettings.ts
+  src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/projectFileServing.ts
+  src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerApi.ts
+  src/editor/project/projectServerClient.ts
+  src/editor/project/serverEvents.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -9345,6 +9471,7 @@ src/editor/app web gpu worker: 359 modules, 439939 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/debugging/errorStack.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -9357,14 +9484,18 @@ src/editor/app web gpu worker: 359 modules, 439939 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
+  src/engine/project/projectPaths.ts
   src/engine/project/projectSchemas.ts
+  src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
@@ -9601,6 +9732,7 @@ src/editor/app web gpu worker: 359 modules, 439939 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectFilePreload.ts
