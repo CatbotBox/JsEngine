@@ -1,9 +1,10 @@
 import type {Entity} from "../../engine/core";
-import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentDescription, EditorEntityDetails, EditorFieldDescription} from "../editorProtocol";
-import {AddComponentPopup, requiredEntityFields} from "./addComponentPopup";
+import {AddComponentPopup} from "./addComponentPopup";
 import {AnimationClipNames} from "../model/animationClipNames";
-import {isHiddenComponent} from "../model/componentVisibility";
+import {componentTargetOf, requiredEntityFields} from "../model/componentCommands";
+import {componentMenu} from "../model/componentMenus";
 import {createButton, createElement, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
@@ -11,24 +12,22 @@ import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "../model/fieldValueText";
+import {entityHeaderOf, entityNameOfText, inspectedComponents, isEditableComponent, LOADING_TEXT, NO_SELECTION_TEXT} from "../model/inspectorSelection";
 import {EntitySystemsView} from "./entitySystemsView";
 import type {ImageFieldTarget} from "../model/imageExtraction";
 import type {Command} from "../model/commandRegistry";
-import {fieldValuesOf, missingInSome, sharedBoolean, sharedComponents} from "../model/multiSelection";
+import {workspaceFieldCommit} from "../model/inspectorFieldCommit";
+import {fieldValuesOf, missingInSome} from "../model/multiSelection";
 import type {SharedComponent} from "../model/multiSelection";
 import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "../model/prefabInstancePaths";
 import {showCommandMenu} from "./commandMenus";
 import type {EditorCommands} from "./editorCommands";
-import {componentMenu} from "./editorMenus";
 import {ProjectFilePreview} from "./projectPreview";
 import {MAX_INSPECTED_ENTITIES} from "../model/editorRefresh";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {tweenPreviewButtonView} from "./tweenPreviewButton";
-import {entityValueShapeOf} from "../model/undoStack";
 import {ADD_COMPONENT_HOOK, COMMAND_HOOK, INSPECTOR_COMPONENT_HOOK, INSPECTOR_FIELD_HOOK} from "../project/editorUiHooks";
 
-const NO_SELECTION_TEXT = "Select an entity in the Hierarchy or the Scene view.";
-const LOADING_TEXT = "Loading…";
 const INFERRED_BADGE_TEXT = "inferred (not saved)";
 const READ_ONLY_BADGE_TEXT = "read-only";
 const NO_FIELDS_TEXT = "No fields";
@@ -61,7 +60,7 @@ class ComponentView {
         inferred: boolean,
     ) {
         const document = inspector.document;
-        const editable = inspectable && schema !== undefined && schema.persistence === "fields";
+        const editable = isEditableComponent({inspectable}, schema);
         this.element = createElement(document, "section", editable ? "component" : "component read-only");
         this.element.setAttribute(INSPECTOR_COMPONENT_HOOK, typeName);
         this.header = createElement(document, "header", "component-header");
@@ -107,8 +106,6 @@ class ComponentView {
         const row = createElement(document, "div", "field-row");
         row.setAttribute(INSPECTOR_FIELD_HOOK, field.key);
         const label = fieldLabelElement(document, field.key, field);
-        const workspace = this.inspector.workspace;
-        const entityShape = entityValueShapeOf(field);
         const editor = createFieldEditor(document, {
             typeName: this.typeName,
             field,
@@ -116,18 +113,7 @@ class ComponentView {
             label,
             services: this.inspector.fieldServices,
             siblingValues: key => this.shared === undefined ? undefined : fieldValuesOf(this.shared, key),
-            commit: async (before, after, coalesceKey) => {
-                const changes = this.entities.map((entity, index) => ({
-                    entity,
-                    typeName: this.typeName,
-                    key: field.key,
-                    before: before[index] as SceneJsonValue,
-                    after: after[index],
-                    entityShape,
-                }));
-                const result = await workspace.setFields(changes, `Edit ${this.typeName}.${field.key}`, coalesceKey);
-                return result?.values;
-            },
+            commit: workspaceFieldCommit(this.inspector.workspace, this.entities, this.typeName, field.key, field),
         });
         this.editors.set(field.key, {editor, row});
         row.append(label, editor.element);
@@ -135,9 +121,8 @@ class ComponentView {
     }
 
     private openMenu(event: MouseEvent): void {
-        const resettable = this.schema !== undefined && requiredEntityFields(this.schema).length === 0;
-        const target = {entities: this.entities, typeName: this.typeName, first: this.shared?.perEntity[0], resettable};
-        showCommandMenu(this.element.ownerDocument, event.clientX, event.clientY, componentMenu(this.inspector.commands, target));
+        const target = componentTargetOf(this.entities, this.typeName, this.schema, this.shared?.perEntity[0]);
+        showCommandMenu(this.element.ownerDocument, event.clientX, event.clientY, componentMenu(this.inspector.commands.component, target));
     }
 }
 
@@ -332,19 +317,17 @@ export class InspectorView {
     }
 
     private showHeader(details: readonly EditorEntityDetails[], prefabPath: string | undefined): void {
-        const enabled = sharedBoolean(details.map(entry => entry.enabled));
+        const header = entityHeaderOf(details, MIXED_NAME_PLACEHOLDER);
         if (this.enabled.ownerDocument.activeElement !== this.enabled) {
-            this.enabled.indeterminate = enabled === undefined;
-            this.enabled.checked = enabled === true;
+            this.enabled.indeterminate = header.enabled === undefined;
+            this.enabled.checked = header.enabled === true;
         }
-        this.root.classList.toggle("disabled", enabled === false);
+        this.root.classList.toggle("disabled", header.enabled === false);
         if (this.nameInput.ownerDocument.activeElement !== this.nameInput) {
-            const names = new Set(details.map(entry => entry.name));
-            const single = details.length === 1 ? details[0] : undefined;
-            this.nameInput.value = names.size === 1 ? [...names][0] ?? "" : "";
-            this.nameInput.placeholder = names.size === 1 ? (single === undefined ? "" : entityLabel(single.entity, null)) : MIXED_NAME_PLACEHOLDER;
+            this.nameInput.value = header.name;
+            this.nameInput.placeholder = header.namePlaceholder;
         }
-        this.handle.textContent = details.length === 1 ? `#${details[0].entity}` : `${details.length} selected`;
+        this.handle.textContent = header.handle;
         this.prefabBar.hidden = prefabPath === undefined || details.length !== 1;
         if (prefabPath !== undefined) {
             const count = this.inspected?.overrides.length ?? 0;
@@ -354,7 +337,7 @@ export class InspectorView {
     }
 
     private showComponents(inspected: InspectedSelection): void {
-        const shared = sharedComponents(inspected.details).filter(component => !isHiddenComponent(this.workspace.schemas.get(component.typeName)));
+        const shared = inspectedComponents(inspected.details, this.workspace.schemas);
         const present = new Set(shared.map(component => component.typeName));
         for (const [typeName, view] of this.views) {
             if (present.has(typeName)) continue;
@@ -384,8 +367,8 @@ export class InspectorView {
 
     private renameInspected(): void {
         const entities = this.inspected?.entities ?? [];
-        const text = this.nameInput.value.trim();
-        for (const entity of entities) void this.workspace.rename(entity, text.length === 0 ? null : text);
+        const name = entityNameOfText(this.nameInput.value);
+        for (const entity of entities) void this.workspace.rename(entity, name);
     }
 
     private runFieldCommand(command: Command<ImageFieldTarget>, target: ImageFieldTarget): void {

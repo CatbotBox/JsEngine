@@ -3,9 +3,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "../model/asepriteImport";
 import {commandEntry} from "../model/commandMenuEntries";
 import type {MenuEntry} from "../model/commandMenuEntries";
+import {EXTRACT_ONE_ENTITY_REASON, INLINE_ONE_ENTITY_REASON} from "../model/componentCommands";
+import {componentMenu} from "../model/componentMenus";
 import {
-    EXTRACT_ONE_ENTITY_REASON,
-    INLINE_ONE_ENTITY_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
     PANEL_ALREADY_OPEN_REASON,
     PANEL_CLOSED_REASON,
@@ -14,7 +14,7 @@ import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
 import {LAST_TAB_REASON} from "../model/sceneCommands";
 import {STOP_GAME_REASON} from "../model/workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
-import {componentMenu, dockTabMenu, projectFolderMenu, projectItemMenu, sceneTabMenu, snapMenu} from "./editorMenus";
+import {dockTabMenu, projectFolderMenu, projectItemMenu, sceneTabMenu, snapMenu} from "./editorMenus";
 import {LAST_LOADED_SCENE_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {MenuItem, MenuSubmenu} from "./popupMenu";
@@ -187,9 +187,9 @@ describe("scene management commands", () => {
         const editor = fakeEditor();
         editor.mount();
         const first = {typeName: "Sprite", inspectable: true, inferred: false, fields: {image: {inline: {width: 2, height: 2}}, tint: "#ffffff"}};
-        const menu = (entities: readonly Entity[]) => items(componentMenu(editor.commands, {entities, typeName: "Sprite", first, resettable: true}));
+        const menu = (entities: readonly Entity[]) => items(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first, resettable: true}));
         expect(labels(menu([FIRST]))).toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values", "-", "Extract image to File…"]);
-        expect(labels(items(componentMenu(editor.commands, {entities: [FIRST], typeName: "Sprite", first: {...first, fields: {tint: "#ffffff"}}, resettable: true}))))
+        expect(labels(items(componentMenu(editor.commands.component, {entities: [FIRST], typeName: "Sprite", first: {...first, fields: {tint: "#ffffff"}}, resettable: true}))))
             .toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values"]);
         expect(action(menu([FIRST, SECOND]), "Extract image to File…").title).toBe(EXTRACT_ONE_ENTITY_REASON);
         editor.workspace.mode = "play";
@@ -204,7 +204,7 @@ describe("scene management commands", () => {
         editor.mount();
         const inlinePattern = {rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]};
         const first = {typeName: "Sprite", inspectable: true, inferred: false, fields: {image: inlinePattern, mask: {path: "art/mask.pattern.json"}}};
-        const menu = (entities: readonly Entity[]) => items(componentMenu(editor.commands, {entities, typeName: "Sprite", first, resettable: true}));
+        const menu = (entities: readonly Entity[]) => items(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first, resettable: true}));
         expect(labels(menu([FIRST]))).toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values", "-", "Extract image to File…", "Inline mask Pattern File"]);
         expect(action(menu([FIRST, SECOND]), "Inline mask Pattern File").title).toBe(INLINE_ONE_ENTITY_REASON);
         editor.workspace.mode = "play";
