@@ -120,6 +120,7 @@ import {UiFoldout} from "../ui/foldout/uiFoldout";
 import {UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "../ui/foldout/uiFoldoutPart";
 import {UiFoldoutState} from "../ui/foldout/uiFoldoutState";
 import {pickerItem, UiPicker} from "../ui/picker/uiPicker";
+import {UiGrid} from "../ui/grid/uiGrid";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -489,7 +490,8 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiFoldoutState = Object.assign(new UiFoldoutState(), {hiddenBody: [child]});
     const uiFoldoutPart = Object.assign(new UiFoldoutPart(), {foldout: root, role: UI_FOLDOUT_PART_ROLES.title});
     const uiPicker = Object.assign(new UiPicker(), {items: [pickerItem("Spot Light", "Lighting", "3D")], placeholder: "Find a light", chosen: 0});
-    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiFoldout, uiFoldoutState, uiFoldoutPart, uiPicker, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiGrid = Object.assign(new UiGrid(), {cellWidth: 14});
+    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiFoldout, uiFoldoutState, uiFoldoutPart, uiPicker, uiGrid, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new ActionInput()]);
     em.setEnabledState(asleep, DISABLED);

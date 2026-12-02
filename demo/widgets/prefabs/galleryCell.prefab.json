@@ -1,0 +1,24 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "galleryCell",
+      "enabled": true,
+      "components": {
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          }
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis",
+          "alignX": "center"
+        }
+      }
+    }
+  ]
+}

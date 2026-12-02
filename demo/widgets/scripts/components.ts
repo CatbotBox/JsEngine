@@ -73,3 +73,7 @@ export class GalleryPanel extends Component {
 export class GalleryConsole extends Component {
     public static readonly category = GALLERY_CATEGORY;
 }
+
+export class GalleryGrid extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+}

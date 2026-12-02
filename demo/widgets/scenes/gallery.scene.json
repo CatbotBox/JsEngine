@@ -685,6 +685,50 @@
       }
     },
     {
+      "id": 66,
+      "name": "galleryGrid",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiGrid": {
+          "cellWidth": 10
+        },
+        "UiList": {
+          "rowCount": 2000,
+          "rowHeight": 3,
+          "rowPrefab": {
+            "path": "prefabs/galleryCell.prefab.json"
+          },
+          "selection": "multi"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          },
+          "focusedBorderColor": {
+            "palette": 15
+          }
+        },
+        "GalleryList": {},
+        "GalleryGrid": {},
+        "GalleryPanel": {
+          "panel": "grid",
+          "title": "Grid",
+          "minimumWidth": 16,
+          "minimumHeight": 4
+        }
+      }
+    },
+    {
       "id": 36,
       "name": "galleryTweens",
       "enabled": true,

@@ -35,6 +35,14 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "grid",
+        "keys": [
+          "F7"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }
