@@ -34,9 +34,9 @@ import {INERTIA_STRIDE, INERTIA_XX} from "./solver/bodyInertia";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
+import {MS_PER_SECOND} from "../math/units";
 
 const TICKS_PER_SECOND = 60;
-const MS_PER_SECOND = 1000;
 const STEP_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 const SLOP_UNITS = new PhysicsSettings().contactSlopUnits;
 const GRAVITY_UNITS_PER_SECOND_SQUARED = -Vec.y(new PhysicsSettings().gravityUnitsPerSecondSquared);

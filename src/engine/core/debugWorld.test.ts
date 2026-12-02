@@ -8,11 +8,11 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import type {SystemErrorHandler} from "./debugWorld";
 import type {World} from "./world";
+import {MS_PER_SECOND} from "../math/units";
 
 const FAILING_STEPS = 3;
 const PASSING_STEPS = 2;
 const FAILURE = "boom";
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const ONE_TICK_MS = MS_PER_SECOND / TICK_RATE;
 const DEBUG_WORLD = true;

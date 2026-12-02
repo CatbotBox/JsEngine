@@ -34,9 +34,9 @@ import {
     SPRITE_PATH,
     waitUntil,
 } from "./editorServiceTestHarness";
+import {MS_PER_SECOND} from "../../../engine/math/units";
 
 const PLAY_RUNS = 3;
-const MS_PER_SECOND = 1000;
 const SLOW_TICK_RATE = 30;
 const FAST_RENDER_RATE = 120;
 const CHANGED_RENDER_RATE = 60;

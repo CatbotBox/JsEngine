@@ -1,4 +1,4 @@
-const MS_PER_SECOND = 1000;
+import {MS_PER_SECOND} from "../math/units";
 
 export class FrameRate {
     private _frames = 0;

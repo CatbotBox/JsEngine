@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, INCLUDING_DISABLED, NetworkRoles, System} from "../core";
 import type {World} from "../core";
 import {resolveInputActions} from "../input/inputActionResolution";
 import type {ResolvedInputActions} from "../input/inputActionResolution";
@@ -84,7 +84,6 @@ interface DrawnRow {
 const SHIP_ROWS = {read: {input: ActionInput}, write: {position: LocalPosition}, optional: {id: NetworkId, aim: Aim}};
 const OWNED_AIM_ROWS = {read: {owner: GhostOwner}, write: {aim: Aim}};
 const DRAWN_ROWS = {read: {position: LocalPosition, localToWorld: LocalToWorld}};
-const INCLUDING_DISABLED = {includeDisabled: true};
 const NO_TICK = 0;
 const NO_PUSH_UNITS = 0;
 const NO_AIM = 0;

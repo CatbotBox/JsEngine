@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, getEntityCreationOrder, NULL_ENTITY} from "../../core";
+import {commandBufferOf, getEntityCreationOrder, NULL_ENTITY} from "../../core";
 import type {Entity, EntityCommandBuffer, World} from "../../core";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
 import {UiEvents} from "../input/uiEvents";
@@ -79,5 +79,5 @@ export function closeUiModal(world: World, entity: Entity, emitsCancel: boolean)
     modal.closing = true;
     forgetUiModal(world, entity);
     if (emitsCancel) emitModalCancel(world, entity);
-    destroyUiHierarchy(world, world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer(), entity);
+    destroyUiHierarchy(world, commandBufferOf(world), entity);
 }

@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Component, Entity, EntityCommandBuffer} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import {PointerButton} from "../../input/pointerButton";
@@ -235,7 +235,7 @@ export class UiListSystem extends System {
     private fitSpacer(list: Entity, pool: UiListRowPool, height: number): void {
         if (pool.spacer === NULL_ENTITY) {
             const name = (this.entityManager.nameOf(list) ?? UNNAMED_LIST) + SPACER_NAME_SUFFIX;
-            pool.spacer = this.commandBuffer().createEntity(name, [listSpacer(list), spacerSize(height), new Parent(list)]);
+            pool.spacer = commandBufferOf(this.world).createEntity(name, [listSpacer(list), spacerSize(height), new Parent(list)]);
             pool.spacerHeight = height;
             return;
         }
@@ -248,7 +248,7 @@ export class UiListSystem extends System {
 
     private discardRows(pool: UiListRowPool): void {
         if (pool.rows.length > 0) {
-            const buffer = this.commandBuffer();
+            const buffer = commandBufferOf(this.world);
             for (let slot = 0; slot < pool.rows.length; slot++) {
                 if (this.entityManager.exists(pool.rows[slot])) destroyUiHierarchy(this.world, buffer, pool.rows[slot]);
             }
@@ -257,7 +257,7 @@ export class UiListSystem extends System {
     }
 
     private shrinkRows(pool: UiListRowPool, kept: number): void {
-        const buffer = this.commandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (let slot = kept; slot < pool.rows.length; slot++) {
             if (this.entityManager.exists(pool.rows[slot])) destroyUiHierarchy(this.world, buffer, pool.rows[slot]);
         }
@@ -265,7 +265,7 @@ export class UiListSystem extends System {
     }
 
     private spawnRows(list: Entity, pool: UiListRowPool): void {
-        const buffer = this.commandBuffer();
+        const buffer = commandBufferOf(this.world);
         const name = (this.entityManager.nameOf(list) ?? UNNAMED_LIST) + ROW_NAME_SUFFIX;
         for (let slot = pool.rows.length; slot < pool.pooled; slot++) {
             const index = pool.indexAt(slot);
@@ -300,7 +300,7 @@ export class UiListSystem extends System {
             if (pool === undefined || slot === undefined || !pool.placing) return Unchanged;
             pool.placedRows++;
             const live = slot < pool.pooled;
-            if (live !== slot < pool.placedLive) this.commandBuffer().setEnabledState(entity, live);
+            if (live !== slot < pool.placedLive) commandBufferOf(this.world).setEnabledState(entity, live);
             const index = pool.indexAt(slot);
             if (!pool.restyling && row.index === index) return Unchanged;
             return placeRow(row, offset, size, index, pool) ? undefined : Unchanged;
@@ -391,11 +391,7 @@ export class UiListSystem extends System {
             if (this._pools.get(spacer.list)?.spacer !== entity) strays.push(entity);
         });
         if (strays.length === 0) return;
-        const buffer = this.commandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (let i = 0; i < strays.length; i++) destroyUiHierarchy(this.world, buffer, strays[i]);
-    }
-
-    private commandBuffer(): EntityCommandBuffer {
-        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     }
 }

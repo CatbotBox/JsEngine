@@ -3,6 +3,7 @@ import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../rendering/packedRgb";
 import type {Rgb} from "../../scene/fieldTypeAliases";
 import {sampleAtFraction, sampleFraction} from "./uiColorPickerAxis";
 import {colorLuma, HIGHEST_FRACTION, rgbOfHsv} from "./uiColorValue";
+import {HALF} from "../../math/units";
 
 const RGBA_BYTES = 4;
 const GREEN_BYTE = 1;
@@ -15,7 +16,6 @@ const MARKER_RADIUS_UNITS = 0.5;
 const HUE_MARKER_THICKNESS_UNITS = 0.125;
 const RING_HALF_WIDTH_PX = 0.5;
 const RING_MARGIN_PX = 1;
-const HALF = 0.5;
 const LIGHT_LUMA = 0.5;
 const FULL_SATURATION = 1;
 const FULL_BRIGHTNESS = 1;

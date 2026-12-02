@@ -24,13 +24,13 @@ import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {fieldEditing} from "../textField/uiTextFieldEditing";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
+import {HALF} from "../../math/units";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
 const FIELD_WIDTH = 10;
 const ROW_Y = 0;
 const PRESS_X = 2;
-const HALF = 0.5;
 const STEP = 0.25;
 const SCRUB_STEPS = 2;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};

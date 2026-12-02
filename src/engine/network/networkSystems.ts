@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
@@ -55,7 +55,7 @@ export class NetworkServerSystem extends System {
 
     public onUpdate(): void {
         const resources = this.world.resources;
-        const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(this.world);
         const server = resources.get(NetworkServer);
         server.update(commands, activeScenePathOf(this.world), replicationRegistryOf(this.world), resources.tryGet(NetworkSettings), resources.tryGet(InputMap), this.world.time.tickCount);
         server.updateStats(resources.getOrCreate(NetworkStats));
@@ -83,7 +83,7 @@ export class NetworkClientSystem extends System {
 
     public onUpdate(): void {
         const resources = this.world.resources;
-        const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(this.world);
         const client = resources.get(NetworkClient);
         client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world), resources.tryGet(InputMap));
         client.updateStats(resources.getOrCreate(NetworkStats));

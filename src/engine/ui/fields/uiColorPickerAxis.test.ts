@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {fractionAtOffset, offsetAtFraction, sampleAtFraction, sampleFraction} from "./uiColorPickerAxis";
+import {HALF} from "../../math/units";
 
 const EXTENT_UNITS = 9;
 const LAST_UNIT_CENTRE = 8.5;
@@ -8,7 +9,6 @@ const CELL_SAMPLES_ACROSS = 1;
 const CELL_SAMPLES_DOWN = 2;
 const PIXEL_SAMPLES = 8;
 const SINGLE_UNIT = 1;
-const HALF = 0.5;
 
 function samplesOf(samplesPerUnit: number): number[] {
     return Array.from({length: EXTENT_UNITS * samplesPerUnit}, (_, sample) => sample);

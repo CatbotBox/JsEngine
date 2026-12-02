@@ -18,12 +18,11 @@ import {ANGULAR_MOTION_SYSTEMS} from "./angularMotionSystem";
 import {AngularVelocity} from "./angularVelocity";
 import {MotionStep} from "./motionStep";
 import {MotionSystem} from "./motionSystem";
+import {HALF, MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500;
 const CLAMPED_STEP_MS = 100;
-const MS_PER_SECOND = 1000;
 const ONE_MS = 1;
-const HALF = 0.5;
 const ONE_RADIAN = 1;
 const ONE_RADIAN_PER_SECOND = 1;
 const QUARTER_TURN_RADIANS = Math.PI / 2;

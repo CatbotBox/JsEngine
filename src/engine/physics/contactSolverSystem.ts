@@ -1,6 +1,6 @@
 import {entityLabel} from "../core/entityLabel";
 import type {Entity} from "../core/entity";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
@@ -153,7 +153,7 @@ export class ContactSolverSystem extends System {
 
     private queueTagChanges(sleep: BodySleep): void {
         if (sleep.tagCount === 0 && sleep.untagCount === 0) return;
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (let k = 0; k < sleep.tagCount; k++) buffer.addComponent(sleep.tagEntities[k] as Entity, new Sleeping());
         for (let k = 0; k < sleep.untagCount; k++) buffer.removeComponent(sleep.untagEntities[k] as Entity, Sleeping);
     }

@@ -20,6 +20,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolchain/build/projectAssets";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {DEMO_3D_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {BYTES_PER_MB} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FRAMES = 30;
@@ -34,7 +35,6 @@ const SIZE = {columns: 120, rows: 40};
 const FIRST_SPAWN_FRAME = 5;
 const SPAWN_EVERY = 4;
 const KEY_RELEASE_WAIT_MS = 150;
-const BYTES_PER_MB = 1024 * 1024;
 const PROMPT_ROWS = 1;
 const MIN_SCENE_CELL_DIVISOR = 50;
 const SHOWCASE_LIGHT_KEY = ";";

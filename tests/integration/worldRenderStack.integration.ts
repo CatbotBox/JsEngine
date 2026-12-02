@@ -1,4 +1,4 @@
-﻿import {DebugWorld, EntityCommandBufferSystem} from "../../src/engine";
+﻿import {commandBufferOf, DebugWorld} from "../../src/engine";
 import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builtinDecoders";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
@@ -43,7 +43,7 @@ function expect(condition: boolean, label: string) {
 }
 
 const world = new DebugWorld({platform});
-const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+const buffer = commandBufferOf(world);
 
 buffer.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new RenderBounds(), new LocalRotation(), new FieldOfView()]);
 

@@ -3,11 +3,11 @@ import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 import type {SpritePixelRasterizerConfig} from "./spritePixelRasterizer";
+import {HALF} from "../../../engine/math/units";
 
 const BACKGROUND_RGB = 0x000000;
 const RED_RGB = 0xFF0000, GREEN_RGB = 0x00FF00, BLUE_RGB = 0x0000FF, WHITE = 0xFFFFFF;
 const NEAR = 1, FAR = 5;
-const HALF = 0.5;
 const NO_FADE: SpritePixelRasterizerConfig = {maxDepthFade: Number.POSITIVE_INFINITY};
 
 const TWO_BY_TWO = SpriteImage.fromPattern(["rg", "b."], {r: RED_RGB, g: GREEN_RGB, b: BLUE_RGB});

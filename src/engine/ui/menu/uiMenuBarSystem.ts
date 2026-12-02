@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Component, Entity} from "../../core";
 import {Input} from "../../input/input";
 import {Key} from "../../input/key";
@@ -158,7 +158,7 @@ export class UiMenuBarSystem extends System {
             return;
         }
         closeMenuBarMenu(this.world, entity, WITHOUT_CANCEL);
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (let i = 0; i < titles.length; i++) buffer.destroyEntity(titles[i]);
         const theme = menuThemeOf(this.world);
         const name = (entityManager.nameOf(entity) ?? UNNAMED_BAR) + TITLE_NAME_SUFFIX;

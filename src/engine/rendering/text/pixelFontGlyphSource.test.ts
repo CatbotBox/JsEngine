@@ -3,6 +3,7 @@ import {ASCII_PIXEL_FONT, ASCII_PIXEL_FONT_HEIGHT_PX, ASCII_PIXEL_FONT_WIDTH_PX}
 import {FULL_COVERAGE} from "./glyphSource";
 import {isGlyphColumnLit} from "./pixelFont";
 import {PixelFontGlyphSource} from "./pixelFontGlyphSource";
+import {HALF} from "../../math/units";
 
 const WHOLE_MULTIPLES = [1, 2, 3];
 const FRACTIONAL_WIDTH_PX = 12;
@@ -11,7 +12,6 @@ const SHRUNK_WIDTH_PX = 4;
 const SHRUNK_HEIGHT_PX = 8;
 const UNMAPPED_CODE_POINT = 0xE9;
 const ROUNDING_PER_PIXEL = 0.5;
-const HALF = 0.5;
 const HOLLOW_BOX_SIDE_ROWS = 12;
 const LETTER_A = "A".codePointAt(0)!;
 const LETTER_B = "B".codePointAt(0)!;
