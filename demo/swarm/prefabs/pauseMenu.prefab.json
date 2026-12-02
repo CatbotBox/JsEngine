@@ -1,0 +1,216 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "pauseMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "SwarmPauseMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "pausePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 38
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "pauseTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "P A U S E D",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "pauseNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "SwarmPauseNote": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "pauseButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "pauseResume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "RESUME",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmPauseButton": {
+          "action": "Resume"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "pauseSettings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "SETTINGS",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmPauseButton": {
+          "action": "Settings"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "pauseRestart",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "RESTART RUN",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmPauseButton": {
+          "action": "Restart"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "pauseQuitToTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "QUIT TO TITLE",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmPauseButton": {
+          "action": "QuitToTitle"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "pauseQuitGame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "QUIT GAME",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmPauseButton": {
+          "action": "QuitGame"
+        }
+      }
+    }
+  ]
+}

@@ -308,7 +308,7 @@ export class BombSystem extends System {
             playBombSound(world);
             rumbleOnBomb(world);
         }
-        const radius = shipLoadoutOf(world).bombRadiusUnits, bossDamage = world.resources.get(SwarmConfig).bosses.bombDamage;
+        const radius = shipLoadoutOf(world, ship.model).bombRadiusUnits, bossDamage = world.resources.get(SwarmConfig).bosses.bombDamage;
         const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
         let points = 0, kills = 0;

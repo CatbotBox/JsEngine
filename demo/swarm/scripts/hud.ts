@@ -3,18 +3,19 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {FrameRate} from "@jsengine/engine/datatypes";
-import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {Int} from "@jsengine/engine/scene";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
-import {Boss, BossPhase, Enemy, Ship, SwarmHud} from "./components";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
-import type {AugmentConfig, BossBar, BossesConfig, BossKind, ControlHint, EnemySpawn, GameOverBanner, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
+import {Boss, BossPhase, Enemy, FIRST_SHIP_MODEL, NO_RUN_OPTION_CHOICE, Ship, SwarmHud} from "./components";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated/config";
+import type {AugmentConfig, BossBar, BossesConfig, BossKind, ControlHint, EnemySpawn, GameOverBanner, ShipModel, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 import {ShipContactSystem} from "./combat";
-import {augmentsOwned, picksOf, shipLoadoutOf} from "./augments";
+import {augmentsOwned, effectivePicksOf, picksOf, shipLoadoutOf} from "./augments";
 import {comboMultiplierOf} from "./feel";
 import {bossKindAt, bossStatsOf, isBossWave} from "./bosses";
+import {difficultyAt, shipModelAt} from "./runOptions";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";
@@ -26,6 +27,7 @@ const NOT_PICKED = 0;
 const FIRST_CHOICE_KEY = 1;
 const NO_MAGAZINE = 0;
 const NO_COMBO = 0;
+const NO_REROLLS = 0;
 const LAST_LIFE = 1;
 const BLINK_PHASES = 2;
 const MIN_AUGMENTS_PER_LINE = 1;
@@ -39,6 +41,11 @@ const OWN_SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
 const BOSS_ROWS = {read: {boss: Boss, enemy: Enemy}};
 
 type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
+
+interface RunNames {
+    readonly ship: string;
+    readonly difficulty: string;
+}
 
 function widestLength(lines: readonly string[]): number {
     let width = 0;
@@ -57,16 +64,27 @@ function runTimeText(runTimeMs: number): string {
     return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(SECONDS_DIGITS, ZERO_DIGIT)}`;
 }
 
-function stateValues(state: SwarmState, pilot: string): HudValues {
-    return {pilot, score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills, bestCombo: state.bestCombo, time: runTimeText(state.runTimeMs)};
+function stateValues(state: SwarmState, pilot: string, names: RunNames): HudValues {
+    return {
+        pilot, score: state.score, wave: state.wave, lives: state.lives, bombs: state.bombs, kills: state.kills, bestCombo: state.bestCombo,
+        time: runTimeText(state.runTimeMs), rerolls: state.rerolls, ship: names.ship, difficulty: names.difficulty,
+    };
 }
 
 function onLastLife(state: SwarmState): boolean {
     return state.lives === LAST_LIFE && (state.phase === SwarmPhase.Playing || state.phase === SwarmPhase.Choosing);
 }
 
-function titleLines(title: TitleBanner, values: HudValues): string[] {
-    return [...formatHudLines(title.lines, values), ...controlLines(title.controls, title.controlKeyColumns), ...formatHudLines(title.promptLines, values)];
+function titleLines(title: TitleBanner, values: HudValues, promptSeparately: boolean): string[] {
+    const lines = [...formatHudLines(title.lines, values), ...controlLines(title.controls, title.controlKeyColumns)];
+    return promptSeparately ? lines : [...lines, ...formatHudLines(title.promptLines, values)];
+}
+
+function selectionLines(swarmConfig: SwarmConfig, options: SwarmRunOptions): string[] {
+    const model = shipModelAt(swarmConfig, options.ship), difficulty = difficultyAt(swarmConfig, options.difficulty);
+    const values = {ship: model.name, shipDescription: model.description, difficulty: difficulty.name, difficultyDescription: difficulty.description};
+    const title = swarmConfig.hud.title;
+    return [...formatHudLines(title.selectionLines, values), ...formatHudLines(title.promptLines, values)];
 }
 
 function bombEarnedLines(banner: WaveBanner, state: SwarmState, values: HudValues): string[] {
@@ -122,15 +140,17 @@ function gameOverLines(banner: GameOverBanner, augments: readonly AugmentConfig[
     return lines;
 }
 
-function augmentChoiceLines(config: SwarmHudConfig, augments: readonly AugmentConfig[], state: SwarmState, values: HudValues): string[] {
-    const banner = config.augmentChoice;
+function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues): string[] {
+    const config = swarmConfig.hud, banner = config.augmentChoice, augments = swarmConfig.augments.list;
     const lines = [...formatHudLines(banner.lines, values), ...bombEarnedLines(config.wave, state, values)];
     state.augmentChoices.forEach((index, choice) => {
         const augment = augments[index];
         if (augment === undefined) return;
-        const owned = picksOf(state.augmentPicks, index);
+        const owned = picksOf(ownedPicks, index);
         lines.push(...formatHudLines(banner.choiceLines, {...values, key: choice + FIRST_CHOICE_KEY, name: augment.name, upside: augment.upside, downside: augment.downside, owned}));
     });
+    const rerollValues = {...values, skipBombs: swarmConfig.augments.skipBombs};
+    lines.push(...formatHudLines(state.rerolls > NO_REROLLS ? banner.rerollLines : banner.noRerollLines, rerollValues));
     lines.push(...formatHudLines(banner.promptLines, values));
     return lines;
 }
@@ -144,6 +164,10 @@ export class SwarmHudSystem extends System {
     private _stats: Entity = NULL_ENTITY;
     private _banner: Entity = NULL_ENTITY;
     private _bossBar: Entity = NULL_ENTITY;
+    private _selection: Entity = NULL_ENTITY;
+    private _selectionText: Entity = NULL_ENTITY;
+    private _shipPreview: Entity = NULL_ENTITY;
+    private _selectionShown: boolean | undefined;
     private _bossHitPoints = NO_HIT_POINTS;
     private _bossMaxHitPoints = NO_HIT_POINTS;
     private _bossKind: BossKind | undefined;
@@ -161,6 +185,7 @@ export class SwarmHudSystem extends System {
     private _shownLives = UNSHOWN;
     private _shownBombs = UNSHOWN;
     private _shownPilot: string | undefined;
+    private _shownDifficulty: string | undefined;
     private _shownMagazine = UNSHOWN;
     private _shownMagazineCapacity = UNSHOWN;
     private _shownAugmentsOwned = UNSHOWN;
@@ -170,9 +195,15 @@ export class SwarmHudSystem extends System {
     private _shownBanner: BannerKind | undefined;
     private _shownBannerWave = UNSHOWN;
     private _shownBannerPilot: string | undefined;
+    private _shownBannerShip: string | undefined;
+    private _shownBannerDifficulty: string | undefined;
     private _shownChoices = NO_TEXT;
     private _localOwner = NO_GHOST_OWNER;
     private _localMagazine = NO_MAGAZINE;
+    private _localModel = FIRST_SHIP_MODEL;
+    private _ownedPicks: readonly Int[] = [];
+    private _ownedPicksSource: readonly Int[] | undefined;
+    private _ownedPicksModel: ShipModel | undefined;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -191,24 +222,39 @@ export class SwarmHudSystem extends System {
         this.bindTo(this._hud.tryGetSingleton({hud: SwarmHud})?.hud);
         const state = this.world.resources.get(SwarmState);
         const swarmConfig = this.world.resources.get(SwarmConfig);
+        const options = this.world.resources.tryGet(SwarmRunOptions);
         const config = swarmConfig.hud, pilot = swarmConfig.pilotName;
-        this.refreshStatus(state, swarmConfig, pilot);
+        this.gatherLocalShip(options?.ship ?? FIRST_SHIP_MODEL);
+        const model = shipModelAt(swarmConfig, this._localModel);
+        this.refreshOwnedPicks(swarmConfig, state, model);
+        const names: RunNames = {ship: model.name, difficulty: difficultyAt(swarmConfig, state.difficulty).name};
+        this.refreshStatus(state, swarmConfig, pilot, names);
         this.refreshStats(config);
-        this.refreshBanner(state, swarmConfig, pilot);
+        this.refreshBanner(state, swarmConfig, pilot, names, options);
         this.refreshBossBar(state, swarmConfig);
     }
 
-    private localMagazineShots(): number {
+    private gatherLocalShip(fallbackModel: number): void {
         this._localOwner = localGhostOwnerOf(this.world);
         this._localMagazine = NO_MAGAZINE;
+        this._localModel = fallbackModel;
         this._ships.stream(OWN_SHIP_ROWS).consume(({ship, owner}) => {
-            if ((owner?.connectionId ?? NO_GHOST_OWNER) === this._localOwner) this._localMagazine = ship.magazineShots;
+            if ((owner?.connectionId ?? NO_GHOST_OWNER) !== this._localOwner) return;
+            this._localMagazine = ship.magazineShots;
+            this._localModel = ship.model;
         });
-        return Math.floor(this._localMagazine);
+    }
+
+    private refreshOwnedPicks(swarmConfig: SwarmConfig, state: SwarmState, model: ShipModel): void {
+        if (state.augmentPicks === this._ownedPicksSource && model === this._ownedPicksModel) return;
+        this._ownedPicksSource = state.augmentPicks;
+        this._ownedPicksModel = model;
+        this._ownedPicks = effectivePicksOf(swarmConfig, state.augmentPicks, model);
     }
 
     private bindTo(hud: SwarmHud | undefined): void {
         const status = hud?.status ?? NULL_ENTITY, stats = hud?.stats ?? NULL_ENTITY, banner = hud?.banner ?? NULL_ENTITY, bossBar = hud?.bossBar ?? NULL_ENTITY;
+        const selection = hud?.selection ?? NULL_ENTITY;
         if (bossBar !== this._bossBar) {
             this._bossBar = bossBar;
             this._bossBarShown = false;
@@ -222,47 +268,52 @@ export class SwarmHudSystem extends System {
             this._stats = stats;
             this._statsShown = false;
         }
-        if (banner !== this._banner) {
+        if (banner !== this._banner || selection !== this._selection) {
             this._banner = banner;
+            this._selection = selection;
+            this._selectionText = hud?.selectionText ?? NULL_ENTITY;
+            this._shipPreview = hud?.shipPreview ?? NULL_ENTITY;
+            this._selectionShown = undefined;
             this._shownBanner = undefined;
         }
     }
 
-    private refreshStatus(state: SwarmState, swarmConfig: SwarmConfig, pilot: string): void {
-        const capacity = shipLoadoutOf(this.world).magazineCapacity;
-        const magazine = capacity > NO_MAGAZINE ? this.localMagazineShots() : NO_MAGAZINE;
-        const owned = augmentsOwned(state.augmentPicks);
+    private refreshStatus(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames): void {
+        const capacity = shipLoadoutOf(this.world, this._localModel).magazineCapacity;
+        const magazine = capacity > NO_MAGAZINE ? Math.floor(this._localMagazine) : NO_MAGAZINE;
+        const owned = augmentsOwned(this._ownedPicks);
         const lastLife = onLastLife(state);
         this._lastLifeBlinkMs = lastLife ? this._lastLifeBlinkMs + this.world.time.deltaTimeMs : 0;
         const lastLifeShown = lastLife && Math.floor(this._lastLifeBlinkMs / swarmConfig.hud.lastLife.blinkIntervalMs) % BLINK_PHASES === 0;
         if (state.phase === this._shownPhase && state.score === this._shownScore && state.wave === this._shownWave
             && state.lives === this._shownLives && state.bombs === this._shownBombs && pilot === this._shownPilot
-            && magazine === this._shownMagazine && capacity === this._shownMagazineCapacity && owned === this._shownAugmentsOwned
-            && state.combo === this._shownCombo && lastLifeShown === this._shownLastLife) return;
+            && names.difficulty === this._shownDifficulty && magazine === this._shownMagazine && capacity === this._shownMagazineCapacity
+            && owned === this._shownAugmentsOwned && state.combo === this._shownCombo && lastLifeShown === this._shownLastLife) return;
         this._shownPhase = state.phase;
         this._shownScore = state.score;
         this._shownWave = state.wave;
         this._shownLives = state.lives;
         this._shownBombs = state.bombs;
         this._shownPilot = pilot;
+        this._shownDifficulty = names.difficulty;
         this._shownMagazine = magazine;
         this._shownMagazineCapacity = capacity;
         this._shownAugmentsOwned = owned;
         this._shownCombo = state.combo;
         this._shownLastLife = lastLifeShown;
         this.paint(this._status, lastLife ? swarmConfig.hud.lastLife.color : swarmConfig.hud.statusColor);
-        this.showText(this._status, state.phase === SwarmPhase.Title ? NO_TEXT : this.statusText(state, swarmConfig, pilot, magazine, capacity, lastLifeShown));
+        this.showText(this._status, state.phase === SwarmPhase.Title ? NO_TEXT : this.statusText(state, swarmConfig, pilot, names, magazine, capacity, lastLifeShown));
     }
 
-    private statusText(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, magazine: number, capacity: number, lastLifeShown: boolean): string {
+    private statusText(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames, magazine: number, capacity: number, lastLifeShown: boolean): string {
         const config = swarmConfig.hud;
         let format = config.statusFormat;
         if (state.combo > NO_COMBO) format += config.comboFormat;
         if (capacity > NO_MAGAZINE) format += config.magazineFormat;
         if (lastLifeShown) format += config.lastLife.format;
         const multiplier = comboMultiplierOf(state.combo, swarmConfig.feel.combo);
-        const lines = [formatHudText(format, {...stateValues(state, pilot), combo: state.combo, multiplier, magazine, capacity})];
-        const tags = ownedAugmentTexts(config.augmentTagFormat, swarmConfig.augments.list, state.augmentPicks);
+        const lines = [formatHudText(format, {...stateValues(state, pilot, names), combo: state.combo, multiplier, magazine, capacity})];
+        const tags = ownedAugmentTexts(config.augmentTagFormat, swarmConfig.augments.list, this._ownedPicks);
         if (tags.length > 0) lines.push(tags.join(config.augmentTagSeparator));
         return lines.join(LINE_SEPARATOR);
     }
@@ -306,25 +357,38 @@ export class SwarmHudSystem extends System {
         this.showText(this._bossBar, bossBarText(bar, this._bossHitPoints, this._bossMaxHitPoints, bossStatsOf(swarmConfig.bosses, kind).name));
     }
 
-    private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string): void {
+    private choicesKeyOf(banner: BannerKind, state: SwarmState, options: SwarmRunOptions | undefined): string {
+        if (banner === "augmentChoice") {
+            return [state.augmentChoices.join(CHOICE_SEPARATOR), augmentsOwned(this._ownedPicks), state.rerolls].join(CHOICES_KEY_SEPARATOR);
+        }
+        if (banner === "title") return [options?.ship ?? NO_RUN_OPTION_CHOICE, options?.difficulty ?? NO_RUN_OPTION_CHOICE].join(CHOICES_KEY_SEPARATOR);
+        return NO_TEXT;
+    }
+
+    private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames, options: SwarmRunOptions | undefined): void {
         const banner = this.bannerOf(state);
-        const choices = banner === "augmentChoice" ? state.augmentChoices.join(CHOICE_SEPARATOR) + CHOICES_KEY_SEPARATOR + augmentsOwned(state.augmentPicks) : NO_TEXT;
-        if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && choices === this._shownChoices) return;
+        const choices = this.choicesKeyOf(banner, state, options);
+        if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && names.ship === this._shownBannerShip
+            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices) return;
         this._shownBanner = banner;
         this._shownBannerWave = state.wave;
         this._shownBannerPilot = pilot;
+        this._shownBannerShip = names.ship;
+        this._shownBannerDifficulty = names.difficulty;
         this._shownChoices = choices;
         const config = swarmConfig.hud;
-        const values = stateValues(state, pilot);
+        const values = stateValues(state, pilot, names);
+        const showsSelection = banner === "title" && options !== undefined && this._selection !== NULL_ENTITY;
         switch (banner) {
             case "title":
-                this.showBanner(config.title.color, titleLines(config.title, values));
+                this.showBanner(config.title.color, titleLines(config.title, values, showsSelection));
+                if (showsSelection) this.showSelection(swarmConfig, options);
                 break;
             case "wave":
                 this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig, state, values));
                 break;
             case "augmentChoice":
-                this.showBanner(config.augmentChoice.color, augmentChoiceLines(config, swarmConfig.augments.list, state, values));
+                this.showBanner(config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, this._ownedPicks, values));
                 break;
             case "gameOver":
                 this.showBanner(config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values));
@@ -333,6 +397,21 @@ export class SwarmHudSystem extends System {
                 this.setBannerShown(BANNER_HIDDEN);
                 break;
         }
+        this.setSelectionShown(showsSelection);
+    }
+
+    private showSelection(swarmConfig: SwarmConfig, options: SwarmRunOptions): void {
+        this.paint(this._selectionText, swarmConfig.hud.title.color);
+        this.showText(this._selectionText, selectionLines(swarmConfig, options).join(LINE_SEPARATOR));
+        const preview = this.world.entityManager.getComponent<UiImage>(this._shipPreview, UiImage);
+        const image = shipModelAt(swarmConfig, options.ship).sprite;
+        if (preview !== undefined && preview.image !== image) preview.image = image;
+    }
+
+    private setSelectionShown(shown: boolean): void {
+        if (this._selection === NULL_ENTITY || shown === this._selectionShown) return;
+        this._selectionShown = shown;
+        commandBufferOf(this.world).setEnabledState(this._selection, shown);
     }
 
     private showBanner(color: TextColor, lines: readonly string[]): void {

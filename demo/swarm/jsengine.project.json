@@ -15,6 +15,10 @@
       "path": "assets/state.asset.json"
     },
     {
+      "type": "SwarmRunOptions",
+      "path": "assets/runOptions.asset.json"
+    },
+    {
       "type": "UiButtonTheme",
       "path": "assets/uiButtonTheme.asset.json"
     },
@@ -58,9 +62,10 @@
   "schemas": {
     "exclude": [
       "SwarmArena",
-      "ShipLoadout",
+      "ShipLoadouts",
       "KillEffects",
-      "HitFlashes"
+      "HitFlashes",
+      "SwarmRunRequests"
     ]
   },
   "targets": {
