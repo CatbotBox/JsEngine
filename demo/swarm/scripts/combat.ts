@@ -17,6 +17,8 @@ import {shipLoadoutOf} from "./augments";
 import {shockwaveFor, spawnEffectAt} from "./effects";
 import {splitIfSplitter} from "./enemies";
 import {breakCombo, HitFlashes, KillCause, presentBombPopup, scoreKill, startHitStop, startShake} from "./feel";
+import {bossOf} from "./bosses";
+import {presentDefeatIfBoss} from "./bossEffects";
 
 const DEFEATED_HIT_POINTS = 0;
 const SHIP_PLANE_Z = 0;
@@ -102,9 +104,20 @@ function splitAt(buffer: EntityCommandBuffer, world: World, entity: Entity): voi
     if (position !== undefined) splitIfSplitter(buffer, world, entity, position.x, position.y);
 }
 
+function woundEnemy(world: World, entity: Entity, enemy: Enemy): void {
+    const sprite = spriteOf(world, entity);
+    if (sprite === undefined) return;
+    if (!presentsEffects(world)) {
+        sprite.tint = enemy.woundedTint;
+        return;
+    }
+    world.resources.getOrCreate(HitFlashes).flash(entity, sprite, world.resources.get(SwarmConfig).feel.hitFlashMs);
+}
+
 function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: Entity, enemy: Enemy): void {
     defeatAndHideNow(world, entity, enemy);
     splitAt(buffer, world, entity);
+    if (presentsEffects(world)) presentDefeatIfBoss(buffer, world, entity);
     if (isServerHost(world)) {
         expireAfterNextSnapshot(buffer, world, entity);
         return;
@@ -224,7 +237,8 @@ export class BulletHitSystem extends System {
             if (enemy === undefined) continue;
             if (needle === undefined) {
                 const armour = armourOf(enemy);
-                bullet.remainingDamage -= this.damage(state, buffer, entity, enemy, bullet.remainingDamage) + armour;
+                const dealt = this.damage(state, buffer, entity, enemy, bullet.remainingDamage);
+                bullet.remainingDamage -= Math.ceil(dealt / enemy.damageTakenMultiplier) + armour;
                 continue;
             }
             if (needle.hitEnemies.includes(entity)) continue;
@@ -235,26 +249,16 @@ export class BulletHitSystem extends System {
     }
 
     private damage(state: SwarmState, buffer: EntityCommandBuffer, entity: Entity, enemy: Enemy, damage: number): number {
-        const dealt = Math.min(Math.max(MIN_HIT_DAMAGE, damage - armourOf(enemy)), enemy.hitPoints);
+        const dealt = Math.min(Math.max(MIN_HIT_DAMAGE, damage - armourOf(enemy)) * enemy.damageTakenMultiplier, enemy.hitPoints);
         enemy.hitPoints -= dealt;
         this._hitsThisFrame++;
         if (enemy.hitPoints > 0) {
-            this.wound(entity, enemy);
+            woundEnemy(this.world, entity, enemy);
             return dealt;
         }
         scoreKill(this.world, state, entity, enemy, KillCause.Shot);
         removeEnemy(buffer, this.world, entity, enemy);
         return dealt;
-    }
-
-    private wound(entity: Entity, enemy: Enemy): void {
-        const sprite = spriteOf(this.world, entity);
-        if (sprite === undefined) return;
-        if (!presentsEffects(this.world)) {
-            sprite.tint = enemy.woundedTint;
-            return;
-        }
-        this.world.resources.getOrCreate(HitFlashes).flash(entity, sprite, this.world.resources.get(SwarmConfig).feel.hitFlashMs);
     }
 }
 
@@ -304,7 +308,7 @@ export class BombSystem extends System {
             playBombSound(world);
             rumbleOnBomb(world);
         }
-        const radius = shipLoadoutOf(world).bombRadiusUnits;
+        const radius = shipLoadoutOf(world).bombRadiusUnits, bossDamage = world.resources.get(SwarmConfig).bosses.bombDamage;
         const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
         let points = 0, kills = 0;
@@ -313,6 +317,11 @@ export class BombSystem extends System {
             const enemy = liveEnemyOf(world, entity);
             if (enemy === undefined) {
                 spendShot(buffer, world, entity);
+                continue;
+            }
+            if (enemy.hitPoints > bossDamage && bossOf(world, entity) !== undefined) {
+                enemy.hitPoints -= bossDamage;
+                woundEnemy(world, entity, enemy);
                 continue;
             }
             points += scoreKill(world, state, entity, enemy, KillCause.Bomb);
@@ -371,8 +380,9 @@ export class ShipContactSystem extends System {
         for (let k = 0; k < touching; k++) {
             const entity = physics.entityOf(hits[k]);
             const enemy = liveEnemyOf(this.world, entity);
-            if (enemy !== undefined) removeEnemy(buffer, this.world, entity, enemy);
-            else if (!spendShot(buffer, this.world, entity)) continue;
+            if (enemy !== undefined) {
+                if (bossOf(this.world, entity) === undefined) removeEnemy(buffer, this.world, entity, enemy);
+            } else if (!spendShot(buffer, this.world, entity)) continue;
             this.loseLife(this._state, this.world.resources.get(SwarmConfig), ship);
             return true;
         }

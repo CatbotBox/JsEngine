@@ -8,12 +8,13 @@ import type {HudValues} from "@jsengine/engine/ui";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {Int} from "@jsengine/engine/scene";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
-import {Enemy, Ship, SwarmHud} from "./components";
+import {Boss, BossPhase, Enemy, Ship, SwarmHud} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
-import type {AugmentConfig, ControlHint, EnemySpawn, GameOverBanner, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
+import type {AugmentConfig, BossBar, BossesConfig, BossKind, ControlHint, EnemySpawn, GameOverBanner, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 import {ShipContactSystem} from "./combat";
 import {augmentsOwned, picksOf, shipLoadoutOf} from "./augments";
 import {comboMultiplierOf} from "./feel";
+import {bossKindAt, bossStatsOf, isBossWave} from "./bosses";
 
 const UNSHOWN = -1;
 const NO_TEXT = "";
@@ -31,7 +32,11 @@ const MIN_AUGMENTS_PER_LINE = 1;
 const SECONDS_DIGITS = 2;
 const ZERO_DIGIT = "0";
 const NO_INCOMING_LINE = "";
+const NO_HIT_POINTS = 0;
+const FULL_FRACTION = 1;
+const CHOICES_KEY_SEPARATOR = "|";
 const OWN_SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
+const BOSS_ROWS = {read: {boss: Boss, enemy: Enemy}};
 
 type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
 
@@ -77,8 +82,25 @@ function newEnemyLines(banner: WaveBanner, enemies: readonly EnemySpawn[], wave:
     return lines;
 }
 
-function waveLines(banner: WaveBanner, enemies: readonly EnemySpawn[], state: SwarmState, values: HudValues): string[] {
-    return [...formatHudLines(banner.lines, values), ...bombEarnedLines(banner, state, values), ...newEnemyLines(banner, enemies, state.wave)];
+function bossLines(banner: WaveBanner, bosses: BossesConfig, wave: number): string[] {
+    if (!isBossWave(bosses, wave)) return [];
+    const stats = bossStatsOf(bosses, bossKindAt(bosses, wave));
+    return formatHudLines(banner.bossLines, {name: stats.name, warning: stats.warning});
+}
+
+function waveLines(banner: WaveBanner, swarmConfig: SwarmConfig, state: SwarmState, values: HudValues): string[] {
+    return [
+        ...formatHudLines(banner.lines, values),
+        ...bombEarnedLines(banner, state, values),
+        ...newEnemyLines(banner, swarmConfig.waves.enemies, state.wave),
+        ...bossLines(banner, swarmConfig.bosses, state.wave),
+    ];
+}
+
+export function bossBarText(bar: BossBar, hitPoints: number, maxHitPoints: number, name: string): string {
+    const fraction = maxHitPoints > NO_HIT_POINTS ? Math.min(FULL_FRACTION, Math.max(NO_HIT_POINTS, hitPoints) / maxHitPoints) : NO_HIT_POINTS;
+    const filled = Math.ceil(bar.cells * fraction);
+    return formatHudText(bar.format, {bar: bar.filled.repeat(filled) + bar.empty.repeat(bar.cells - filled), name, hitPoints, maxHitPoints});
 }
 
 function ownedAugmentTexts(format: string, augments: readonly AugmentConfig[], picks: readonly Int[]): string[] {
@@ -117,9 +139,20 @@ export class SwarmHudSystem extends System {
     private _hud = this.createEntityQuery([SwarmHud]);
     private _enemies = this.createEntityQuery([Enemy]);
     private _ships = this.createEntityQuery([Ship]);
+    private _bosses = this.createEntityQuery([Boss, Enemy]);
     private _status: Entity = NULL_ENTITY;
     private _stats: Entity = NULL_ENTITY;
     private _banner: Entity = NULL_ENTITY;
+    private _bossBar: Entity = NULL_ENTITY;
+    private _bossHitPoints = NO_HIT_POINTS;
+    private _bossMaxHitPoints = NO_HIT_POINTS;
+    private _bossKind: BossKind | undefined;
+    private _bossInSecondPhase = false;
+    private _bossBarShown = false;
+    private _shownBossHitPoints = UNSHOWN;
+    private _shownBossMaxHitPoints = UNSHOWN;
+    private _shownBossKind: BossKind | undefined;
+    private _shownBossInSecondPhase: boolean | undefined;
     private readonly _fps = new FrameRate();
     private _statsShown = false;
     private _shownPhase: SwarmPhase | undefined;
@@ -162,6 +195,7 @@ export class SwarmHudSystem extends System {
         this.refreshStatus(state, swarmConfig, pilot);
         this.refreshStats(config);
         this.refreshBanner(state, swarmConfig, pilot);
+        this.refreshBossBar(state, swarmConfig);
     }
 
     private localMagazineShots(): number {
@@ -174,7 +208,12 @@ export class SwarmHudSystem extends System {
     }
 
     private bindTo(hud: SwarmHud | undefined): void {
-        const status = hud?.status ?? NULL_ENTITY, stats = hud?.stats ?? NULL_ENTITY, banner = hud?.banner ?? NULL_ENTITY;
+        const status = hud?.status ?? NULL_ENTITY, stats = hud?.stats ?? NULL_ENTITY, banner = hud?.banner ?? NULL_ENTITY, bossBar = hud?.bossBar ?? NULL_ENTITY;
+        if (bossBar !== this._bossBar) {
+            this._bossBar = bossBar;
+            this._bossBarShown = false;
+            this._shownBossKind = undefined;
+        }
         if (status !== this._status) {
             this._status = status;
             this._shownPhase = undefined;
@@ -235,9 +274,41 @@ export class SwarmHudSystem extends System {
         this.showText(this._stats, formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.perSecond)}));
     }
 
+    private gatherBosses(): void {
+        this._bossHitPoints = NO_HIT_POINTS;
+        this._bossMaxHitPoints = NO_HIT_POINTS;
+        this._bossKind = undefined;
+        this._bossInSecondPhase = false;
+        this._bosses.stream(BOSS_ROWS).consume(({boss, enemy}) => {
+            this._bossHitPoints += Math.max(NO_HIT_POINTS, enemy.hitPoints);
+            this._bossMaxHitPoints = Math.max(this._bossMaxHitPoints, boss.maxHitPoints);
+            this._bossKind = boss.kind;
+            if (boss.phase === BossPhase.Second) this._bossInSecondPhase = true;
+        });
+    }
+
+    private refreshBossBar(state: SwarmState, swarmConfig: SwarmConfig): void {
+        this.gatherBosses();
+        const kind = this._bossKind, shown = state.phase === SwarmPhase.Playing && this._bossHitPoints > NO_HIT_POINTS && kind !== undefined;
+        if (shown !== this._bossBarShown) {
+            this._bossBarShown = shown;
+            if (this._bossBar !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(this._bossBar, shown);
+        }
+        if (!shown || kind === undefined) return;
+        if (this._bossHitPoints === this._shownBossHitPoints && this._bossMaxHitPoints === this._shownBossMaxHitPoints
+            && kind === this._shownBossKind && this._bossInSecondPhase === this._shownBossInSecondPhase) return;
+        this._shownBossHitPoints = this._bossHitPoints;
+        this._shownBossMaxHitPoints = this._bossMaxHitPoints;
+        this._shownBossKind = kind;
+        this._shownBossInSecondPhase = this._bossInSecondPhase;
+        const bar = swarmConfig.hud.bossBar;
+        this.paint(this._bossBar, this._bossInSecondPhase ? bar.phaseTwoColor : bar.color);
+        this.showText(this._bossBar, bossBarText(bar, this._bossHitPoints, this._bossMaxHitPoints, bossStatsOf(swarmConfig.bosses, kind).name));
+    }
+
     private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string): void {
         const banner = this.bannerOf(state);
-        const choices = banner === "augmentChoice" ? state.augmentChoices.join(CHOICE_SEPARATOR) : NO_TEXT;
+        const choices = banner === "augmentChoice" ? state.augmentChoices.join(CHOICE_SEPARATOR) + CHOICES_KEY_SEPARATOR + augmentsOwned(state.augmentPicks) : NO_TEXT;
         if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && choices === this._shownChoices) return;
         this._shownBanner = banner;
         this._shownBannerWave = state.wave;
@@ -250,7 +321,7 @@ export class SwarmHudSystem extends System {
                 this.showBanner(config.title.color, titleLines(config.title, values));
                 break;
             case "wave":
-                this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig.waves.enemies, state, values));
+                this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig, state, values));
                 break;
             case "augmentChoice":
                 this.showBanner(config.augmentChoice.color, augmentChoiceLines(config, swarmConfig.augments.list, state, values));
