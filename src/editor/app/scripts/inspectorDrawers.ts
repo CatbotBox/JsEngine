@@ -1,39 +1,23 @@
-import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import type {EditorFieldValue} from "../../editorProtocol";
+import {isAnimationClipField} from "../../model/animationClipChoices";
 import {VEC2_AXES, VEC3_AXES} from "../../model/vectorFieldValues";
 import {enumDrawer, toggleDrawer} from "./choiceDrawers";
+import {animationClipDrawer} from "./clipDrawer";
 import {colorDrawer} from "./colorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+import {listDrawer} from "./listDrawer";
 import {numberDrawer} from "./numberDrawer";
+import {assetDrawer, entityDrawer} from "./referenceDrawers";
 import {rotationDrawer} from "./rotationDrawer";
+import {structDrawer} from "./structDrawer";
 import {readOnlyDrawer, stringDrawer} from "./textDrawers";
 import {textColorDrawer} from "./textColorDrawer";
 import {vectorDrawer} from "./vectorDrawer";
 
 const BOOLEAN_WIDGET_NAME = "boolean";
 
-export function isReadOnlyField(field: EditorFieldDescription): boolean {
-    switch (field.kind) {
-        case "number":
-        case "integer":
-            return field.nullable === true || field.uncapped === true;
-        case "string":
-            return field.typeName !== undefined;
-        case "vec2":
-        case "vec3":
-        case "rotation":
-        case "rgb":
-        case "textColor":
-        case "boolean":
-        case "enum":
-            return false;
-        default:
-            return true;
-    }
-}
-
 export function drawerFor(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {
     const field = context.field;
-    if (isReadOnlyField(field)) return readOnlyDrawer(context, values);
     switch (field.kind) {
         case "number":
         case "integer":
@@ -51,9 +35,17 @@ export function drawerFor(context: DrawerContext, values: readonly EditorFieldVa
         case "boolean":
             return toggleDrawer(context, values, BOOLEAN_WIDGET_NAME);
         case "string":
-            return stringDrawer(context, field.nullable, values);
+            return isAnimationClipField(field) ? animationClipDrawer(context, field.nullable, values) : stringDrawer(context, field.nullable, values);
         case "enum":
             return enumDrawer(context, field.enumNames, values);
+        case "entity":
+            return entityDrawer(context, field.nullable, values);
+        case "asset":
+            return assetDrawer(context, field, values);
+        case "list":
+            return listDrawer(context, field, values, drawerFor);
+        case "struct":
+            return structDrawer(context, field, values, drawerFor);
         default:
             return readOnlyDrawer(context, values);
     }

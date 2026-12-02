@@ -1,0 +1,41 @@
+import {Children, Parent} from "@jsengine/engine/translation";
+import type {Component, Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import type {EditorEntitySummary} from "../../editorProtocol";
+import type {AnimationClipNames} from "../../model/animationClipNames";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+
+export interface InspectorServices {
+    entityChoices(): readonly EditorEntitySummary[];
+
+    assetChoices(assetType: string): Promise<readonly string[]>;
+
+    animationClipNames(path: string): Promise<readonly string[] | undefined>;
+
+    foldoutOpen(path: string, openByDefault: boolean): boolean;
+
+    trackFoldout(foldout: Entity, path: string): void;
+
+    spawnUnder(parent: Entity, name: string, components: readonly Component[]): Entity;
+
+    adopt(parent: Entity, children: readonly Entity[]): void;
+
+    reportError(error: unknown): void;
+}
+
+export interface FoldoutStates {
+    readonly openPaths: Map<string, boolean>;
+    readonly nestedFoldouts: Map<Entity, string>;
+}
+
+export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: EntityCommandBuffer, clipNames: AnimationClipNames, foldouts: FoldoutStates): InspectorServices {
+    return {
+        entityChoices: () => workspace.entities,
+        assetChoices: assetType => workspace.assetChoices(assetType),
+        animationClipNames: path => clipNames.names(path),
+        foldoutOpen: (path, openByDefault) => foldouts.openPaths.get(path) ?? openByDefault,
+        trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),
+        spawnUnder: (parent, name, components) => buffer.createEntity(name, [new Parent(parent), ...components]),
+        adopt: (parent, children) => buffer.addComponents(parent, [new Children(...children)]),
+        reportError: error => workspace.reportError(error),
+    };
+}

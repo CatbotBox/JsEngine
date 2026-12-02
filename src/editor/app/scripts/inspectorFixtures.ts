@@ -13,7 +13,7 @@ const FIELDS_PERSISTENCE = "fields";
 const GAME_CATEGORY = "Game";
 const NOT_INFERRED = false;
 
-function schema(typeName: string, fields: EditorComponentDescription["fields"]): EditorComponentDescription {
+export function schema(typeName: string, fields: EditorComponentDescription["fields"]): EditorComponentDescription {
     return {typeName, persistence: FIELDS_PERSISTENCE, fields, inferred: NOT_INFERRED, category: GAME_CATEGORY};
 }
 

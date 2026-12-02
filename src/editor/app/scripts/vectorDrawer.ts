@@ -8,7 +8,7 @@ import {componentOfIndex} from "../../model/multiSelection";
 import {sharedVectorAxis, withVectorComponent} from "../../model/vectorFieldValues";
 import {COALESCES, fillWidth, invalidEdit, NO_EDIT, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
-import {NUMBER_DECIMALS} from "./numberDrawer";
+import {NUMBER_DECIMALS} from "./numberLimits";
 import {editedVectorAxes, showVector, shownVectorOf, vectorEditing} from "./vectorDrawerAxes";
 import type {ShownVector} from "./vectorDrawerAxes";
 

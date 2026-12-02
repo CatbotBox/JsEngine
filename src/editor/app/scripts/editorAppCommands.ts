@@ -8,6 +8,8 @@ import type {EditCommands} from "../../model/editCommands";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {registerEntityCommands} from "../../model/entityCommands";
 import type {EntityCommands} from "../../model/entityCommands";
+import {registerPrefabCommands} from "../../model/prefabCommands";
+import type {PrefabCommands} from "../../model/prefabCommands";
 import {registerSceneCommands} from "../../model/sceneCommands";
 import type {SceneCommands} from "../../model/sceneCommands";
 import {setStartSceneCommand} from "../../model/startSceneCommand";
@@ -31,6 +33,7 @@ export class EditorAppCommands {
     public readonly edit: EditCommands;
     public readonly entity: EntityCommands;
     public readonly component: ComponentCommands;
+    public readonly prefab: PrefabCommands;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
@@ -48,5 +51,6 @@ export class EditorAppCommands {
         });
         this.entity = registerEntityCommands(scope);
         this.component = registerComponentCommands(scope);
+        this.prefab = registerPrefabCommands(scope);
     }
 }

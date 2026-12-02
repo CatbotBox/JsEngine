@@ -2,7 +2,7 @@ import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldValue} from "../../editorProtocol";
 import {FieldValueEdits, gestureKey, NOT_TYPING, showsStoredValues} from "../../model/fieldValueEdits";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
-import type {DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
+import type {DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
 export interface FieldBindingHost {
     endGesture(coalesceKey: string): void;
@@ -36,15 +36,24 @@ export class InspectorFieldBinding {
     }
 
     public refresh(): void {
+        this.drawer.update?.();
         if (!this.stale && this.gesture === undefined) return;
         const editing = this.drawer.editing();
         if (this.stale && !editing) this.stale = !this.drawer.show(this.edits.values);
         if (this.gesture !== undefined && !editing) this.endGesture(this.gesture);
     }
 
-    public async edited(target: Entity, event: DrawerEvent): Promise<void> {
+    public edited(target: Entity, event: DrawerEvent): Promise<void> {
+        return this.apply(values => this.drawer.edited(target, event, values));
+    }
+
+    public dropped(target: Entity, entities: readonly Entity[]): Promise<void> {
+        return this.apply(values => this.drawer.dropped?.(target, entities, values));
+    }
+
+    private async apply(produce: (values: readonly EditorFieldValue[]) => DrawerEdit | undefined): Promise<void> {
         if (this.disposed) return;
-        const edit = this.drawer.edited(target, event, this.edits.values);
+        const edit = produce(this.edits.values);
         if (edit === undefined) return;
         if (edit.kind === "invalid") {
             this.host.reportInvalid(`${this.label}: ${edit.reason}`);

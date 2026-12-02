@@ -1,6 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {isVectorAxisMixed, NO_MIXED_AXES, UiVectorField, UiVectorFieldState, vectorAxisBit, vectorAxisValue} from "@jsengine/engine/ui";
-import {isShownRounding} from "./numberDrawer";
+import {isShownRounding} from "./numberLimits";
 import {focusedOrPressed, widgetOf} from "./inspectorDrawer";
 
 export interface ShownVector {
