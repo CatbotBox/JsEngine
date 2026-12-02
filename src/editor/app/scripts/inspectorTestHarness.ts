@@ -3,10 +3,9 @@ import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import type {SchemaEntry} from "@jsengine/engine/scene";
 import {
-    UI_BUTTON_SYSTEMS, UI_COLOR_FIELD_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_FOLDOUT_SYSTEMS, UI_INPUT_SYSTEMS, UI_MENU_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS,
-    UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_VECTOR_FIELD_SYSTEMS,
+    UI_BUTTON_SYSTEMS, UI_COLOR_FIELD_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_FOLDOUT_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS,
+    UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_VECTOR_FIELD_SYSTEMS,
 } from "@jsengine/engine/ui";
-import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {editorSessionOf} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
@@ -14,6 +13,7 @@ import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {loadAppPanel} from "./appPanelLoading";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppInspectorAddComponentSystem} from "./inspectorAddComponent";
 import * as inspectorComponents from "./inspectorComponents";
 import {EditorAppInspectorEditSystem} from "./inspectorEdits";
 import type {InspectorFieldBinding} from "./inspectorFieldBinding";
@@ -21,20 +21,20 @@ import {EditorAppInspectorHeaderSystem} from "./inspectorHeader";
 import {EditorAppInspectorMenuSystem} from "./inspectorMenu";
 import {EditorAppInspectorSystem} from "./inspectorPanel";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
+import {InspectorTestFiles} from "./inspectorTestFiles";
 
 const INSPECTOR_SCREEN_WIDTH = 60;
 const INSPECTOR_SCREEN_HEIGHT = 40;
 const INSPECTOR_PANEL_NAME = "inspectorPanel";
 const INSPECTOR_SCHEMAS: readonly SchemaEntry[] = Object.values(inspectorComponents).map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
 const PROJECT = {name: "Fixture", startScene: null};
-const NO_ENTRIES: readonly ProjectEntry[] = [];
-const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const PROJECT_WORLD_BACKEND = "pixels";
 const FIRST_WIDGET = 0;
 
 export class InspectorTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly editorWorld = new FakeInspectedWorld();
+    public readonly files = new InspectorTestFiles();
     private readonly named: ReadonlyMap<string, Entity>;
 
     public constructor(platform: Platform) {
@@ -42,7 +42,8 @@ export class InspectorTestWorld extends AppUiTestWorld {
         const world = this.world;
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS,
             ...UI_MENU_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS, ...UI_FOLDOUT_SYSTEMS,
-            EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem, EditorAppInspectorSystem, EditorAppInspectorMenuSystem]);
+            ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem, EditorAppInspectorSystem, EditorAppInspectorMenuSystem,
+            EditorAppInspectorAddComponentSystem]);
         this.named = loadAppPanel(world, {panelName: INSPECTOR_PANEL_NAME, schemas: INSPECTOR_SCHEMAS, screenWidth: INSPECTOR_SCREEN_WIDTH, screenHeight: INSPECTOR_SCREEN_HEIGHT});
         this.project = world.resources.getOrCreate(EditorAppProject);
     }
@@ -75,7 +76,7 @@ export class InspectorTestWorld extends AppUiTestWorld {
 
     public async open(): Promise<void> {
         const session = new FakeProjectWorldSession(PROJECT_WORLD_BACKEND);
-        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: FILES, project: PROJECT});
+        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: this.files.fileSystem, project: PROJECT});
         this.project.session = session;
         this.project.worldChanged("started");
         await this.settle();

@@ -1,0 +1,75 @@
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import type {Entity} from "@jsengine/engine/core";
+import {UiPicker, UiText, UiTextField} from "@jsengine/engine/ui";
+import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
+import {CLIP_PICK_TEXT} from "./clipDrawer";
+import {ART, ANIMATION_ASSET_TYPE, DOT_IMAGE, FIELD_ASSET_TYPES, FIELD_SCHEMAS, FIXTURE_FILES, IMAGE_ASSET_TYPE, RING_IMAGE, WAVE_ANIMATION, WAVE_CLIPS} from "./inspectorFieldFixtures";
+import {INSPECTED_SCHEMAS, LINK} from "./inspectorFixtures";
+import {InspectorTestWorld} from "./inspectorTestHarness";
+
+const PICKER_WIDGET = 1;
+
+describe("the editor app's Inspector entity, asset and animation clip pickers", () => {
+    let inspector: InspectorTestWorld;
+    let target: Entity, linked: Entity, art: Entity;
+
+    function labelOf(typeName: string, key: string, index?: number): string {
+        return inspector.component(inspector.widget(typeName, key, index), UiText).text;
+    }
+
+    function pickerLabels(typeName: string, key: string, index?: number): string[] {
+        return inspector.component(inspector.widget(typeName, key, index), UiPicker).items.map(item => item.detail === "" ? item.label : `${item.label} ${item.detail}`);
+    }
+
+    beforeEach(async () => {
+        inspector = new InspectorTestWorld(new MemoryPlatform());
+        inspector.editorWorld.schemas.push(...INSPECTED_SCHEMAS, ...FIELD_SCHEMAS);
+        inspector.editorWorld.assetTypes.push(...FIELD_ASSET_TYPES);
+        for (const [path, text] of FIXTURE_FILES) inspector.files.texts.set(path, text);
+        target = inspector.editorWorld.addInspected("target", []);
+        linked = inspector.editorWorld.addInspected("linked", [{typeName: LINK, fields: {target: null, points: []}}]);
+        art = inspector.editorWorld.addInspected("art", [{typeName: ART, fields: {image: {path: RING_IMAGE}, animation: {path: WAVE_ANIMATION}, clip: "idle"}}]);
+        await inspector.open();
+    });
+
+    afterEach(() => inspector.dispose());
+
+    test("an entity field shows its entity's name and its picker offers (none) and the scene's entities; choosing one is one undo step", async () => {
+        await inspector.select(linked);
+        expect(labelOf(LINK, "target")).toBe(NO_REFERENCE_LABEL);
+        await inspector.pickFrom(inspector.widget(LINK, "target"), "targ");
+        expect(pickerLabels(LINK, "target")).toEqual([NO_REFERENCE_LABEL, `target #${target}`, `linked #${linked}`, `art #${art}`]);
+        expect([inspector.editorWorld.fieldOf(linked, LINK, "target"), labelOf(LINK, "target"), inspector.workspace.undo.undoLabel]).toEqual([target, "target", "Edit Link.target"]);
+        await inspector.workspace.undoLast();
+        expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(null);
+    });
+
+    test("an entity dragged from the Hierarchy onto an entity field is written, but several dragged entities are not", async () => {
+        await inspector.select(linked);
+        const binding = inspector.binding(LINK, "target");
+        await binding.dropped(inspector.widget(LINK, "target"), [target, art]);
+        expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(null);
+        await binding.dropped(inspector.widget(LINK, "target"), [art]);
+        expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(art);
+    });
+
+    test("an asset field lists only the project files of its asset type after (none) and writes the chosen path", async () => {
+        await inspector.select(art);
+        expect(labelOf(ART, "image")).toBe(RING_IMAGE);
+        await inspector.pickFrom(inspector.widget(ART, "image"), "dot");
+        expect(pickerLabels(ART, "image")).toEqual([NO_REFERENCE_LABEL, DOT_IMAGE, RING_IMAGE]);
+        expect(inspector.editorWorld.fieldOf(art, ART, "image")).toEqual({path: DOT_IMAGE});
+        await inspector.pickFrom(inspector.widget(ART, "image"), "none");
+        expect([inspector.editorWorld.fieldOf(art, ART, "image"), labelOf(ART, "image")]).toEqual([null, NO_REFERENCE_LABEL]);
+        expect([IMAGE_ASSET_TYPE, ANIMATION_ASSET_TYPE].map(type => inspector.workspace.assetTypes.has(type))).toEqual([true, true]);
+    });
+
+    test("an animation clip field keeps its text field and picks among the clips of the shared animation file", async () => {
+        await inspector.select(art);
+        expect([inspector.component(inspector.widget(ART, "clip"), UiTextField).text, labelOf(ART, "clip", PICKER_WIDGET)]).toEqual(["idle", CLIP_PICK_TEXT]);
+        await inspector.pickFrom(inspector.widget(ART, "clip", PICKER_WIDGET), "wave");
+        expect(pickerLabels(ART, "clip", PICKER_WIDGET)).toEqual(["First clip", ...WAVE_CLIPS]);
+        expect(inspector.editorWorld.fieldOf(art, ART, "clip")).toBe("wave");
+        expect(inspector.component(inspector.widget(ART, "clip"), UiTextField).text).toBe("wave");
+    });
+});

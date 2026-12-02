@@ -2,15 +2,18 @@ import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {UiEvents, UiFoldout} from "@jsengine/engine/ui";
+import {UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
+import type {UiEventOfType} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
+import {draggedHierarchyEntities, EditorAppInspectorDrops} from "./inspectorDrops";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 
 export class EditorAppInspectorEditSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
+    private _drops!: EditorAppInspectorDrops;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -22,6 +25,13 @@ export class EditorAppInspectorEditSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);
+        const resources = this.world.resources;
+        this._drops = new EditorAppInspectorDrops(this.world, () => resources.getOrCreate(EditorAppInspectorPanel));
+        resources.getOrCreate(UiDropValidators).add(this._drops);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiDropValidators)?.remove(this._drops);
     }
 
     onUpdate(): void {
@@ -31,17 +41,26 @@ export class EditorAppInspectorEditSystem extends System {
         const panel = resources.getOrCreate(EditorAppInspectorPanel);
         const workspace = resources.getOrCreate(EditorAppProject).workspace;
         for (const event of events.events) {
-            if (event.type !== "change" && event.type !== "submit") continue;
+            if (event.type === "drop") this.dropped(panel, workspace, event);
+            if (event.type !== "change" && event.type !== "submit" && event.type !== "click") continue;
             const binding = panel.bindingsByWidget.get(event.target);
             if (binding !== undefined) binding.edited(event.target, event.type).catch(error => this.report(workspace, error));
             else if (event.type === "change") this.foldoutToggled(panel, event.target);
         }
     }
 
+    private dropped(panel: EditorAppInspectorPanel, workspace: EditorWorkspace | undefined, drop: UiEventOfType<"drop">): void {
+        const binding = panel.bindingsByWidget.get(drop.target);
+        if (binding !== undefined) binding.dropped(drop.target, draggedHierarchyEntities(this.world, drop.origin)).catch(error => this.report(workspace, error));
+    }
+
     private foldoutToggled(panel: EditorAppInspectorPanel, target: Entity): void {
+        const foldout = widgetOf(this.world, target, UiFoldout);
+        if (foldout === undefined) return;
         const typeName = panel.foldoutTypes.get(target);
-        const foldout = typeName === undefined ? undefined : widgetOf(this.world, target, UiFoldout);
-        if (typeName === undefined || foldout === undefined) return;
+        const path = panel.nestedFoldouts.get(target);
+        if (path !== undefined) panel.openPaths.set(path, foldout.open);
+        if (typeName === undefined) return;
         if (foldout.open) panel.closedTypes.delete(typeName);
         else panel.closedTypes.add(typeName);
     }

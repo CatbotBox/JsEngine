@@ -50,6 +50,14 @@ export class AppUiTestWorld {
         await this.frame({type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS});
     }
 
+    public async pickFrom(picker: Entity, query: string): Promise<void> {
+        await this.click(picker);
+        await this.settle();
+        await this.frame({type: "text", text: query});
+        await this.press(Key.Enter);
+        await this.settle();
+    }
+
     public async typeAndSubmit(entity: Entity, text: string): Promise<void> {
         await this.focus(entity);
         await this.frame({type: "text", text});

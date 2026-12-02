@@ -919,6 +919,30 @@
         },
         "EditorAppInspector": {}
       }
+    },
+    {
+      "id": 44,
+      "name": "inspectorAddComponent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiPicker": {
+          "placeholder": "Search components"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Add Component"
+        },
+        "EditorAppInspectorAddComponent": {}
+      }
     }
   ],
   "resources": {

@@ -5,8 +5,9 @@ import {UiBox, UiButton, UiFocus, UiSize, UiState} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
 import type {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {InspectedField} from "../../model/vectorFieldValues";
+import type {InspectorServices} from "./inspectorServices";
 
-export type DrawerEvent = "change" | "submit";
+export type DrawerEvent = "change" | "submit" | "click";
 
 export type DrawerEdit =
     | {readonly kind: "values", readonly after: readonly SceneJsonValue[], readonly stored?: (values: readonly EditorFieldValue[]) => void}
@@ -22,6 +23,10 @@ export interface InspectorDrawer {
 
     edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined;
 
+    dropped?(target: Entity, entities: readonly Entity[], values: readonly EditorFieldValue[]): DrawerEdit | undefined;
+
+    update?(): void;
+
     gestureEnded?(): void;
 }
 
@@ -30,8 +35,11 @@ export interface DrawerContext {
     readonly field: EditorFieldDescription;
     readonly inspected: InspectedField;
     readonly rotations: RotationEulerCache;
+    readonly services: InspectorServices;
 
     entityName(entity: Entity): string | null | undefined;
+
+    siblingValues(key: string): readonly EditorFieldValue[] | undefined;
 
     spawn(name: string, components: readonly Component[]): Entity;
 }
@@ -86,4 +94,8 @@ export function fieldBox(): UiBox {
 
 export function plainButton(): UiButton {
     return Object.assign(new UiButton(), {border: "none", paddingX: NO_PADDING});
+}
+
+export function fieldButton(): UiButton {
+    return Object.assign(plainButton(), {background: FIELD_BACKGROUND, focusedBackground: FOCUSED_FIELD_BACKGROUND});
 }

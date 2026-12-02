@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import {UiColorField, UiDropdown, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
-import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, LINK, SPRITE} from "./inspectorFixtures";
+import {UiColorField, UiDropdown, UiTextField, UiToggle} from "@jsengine/engine/ui";
+import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 
 const RED = 0xFF0000;
@@ -47,14 +47,5 @@ describe("the editor app's Inspector choice, colour and text drawers", () => {
         expect(fieldOf(LABEL, "color")).toBe("#ffffff");
         expect(inspector.workspace.consoleLog.entries.some(entry => entry.level === "warn" && entry.text.startsWith("Label.color:"))).toBe(true);
         expect(inspector.component(inspector.widget(LABEL, "color", 1), UiTextField).text).toBe("#ffffff");
-    });
-
-    test("entity and list fields show as read-only text lines", async () => {
-        const target = inspector.editorWorld.addInspected("target", []);
-        const linked = inspector.editorWorld.addInspected("linked", [{typeName: LINK, fields: {target, points: [1, 2, 3]}}]);
-        await inspector.refreshFromWorld();
-        await inspector.select(linked);
-        expect(inspector.component(inspector.widget(LINK, "target"), UiText).text).toBe("target");
-        expect(inspector.component(inspector.widget(LINK, "points"), UiText).text).toBe("3 items");
     });
 });

@@ -1,13 +1,13 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {childEntitiesOf} from "@jsengine/engine/scene";
-import {UiColorFieldState, UiDropdownState, UiFocus, UiFoldoutState, UiVectorFieldState} from "@jsengine/engine/ui";
+import {UiColorFieldState, UiDropdownState, UiFocus, UiFoldoutState, UiPickerState, UiVectorFieldState} from "@jsengine/engine/ui";
 import {widgetOf} from "./inspectorDrawer";
 
 function ownedPartsOf(world: World, entity: Entity): Entity[] {
     const foldout = widgetOf(world, entity, UiFoldoutState);
     const vector = widgetOf(world, entity, UiVectorFieldState);
-    const popups = [widgetOf(world, entity, UiDropdownState)?.popup, widgetOf(world, entity, UiColorFieldState)?.popup];
+    const popups = [widgetOf(world, entity, UiDropdownState)?.popup, widgetOf(world, entity, UiColorFieldState)?.popup, widgetOf(world, entity, UiPickerState)?.popup];
     return [
         ...foldout === undefined ? [] : [foldout.header, foldout.title],
         ...vector === undefined ? [] : [...vector.labels, ...vector.values, ...vector.units],

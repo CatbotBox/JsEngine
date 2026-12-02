@@ -25,3 +25,7 @@ export class EditorAppInspectorName extends Component {
 export class EditorAppInspectorHandle extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
+
+export class EditorAppInspectorAddComponent extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}

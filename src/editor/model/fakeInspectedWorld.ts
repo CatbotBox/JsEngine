@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene";
-import type {EditorComponentDescription, EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorFieldEdit, EditorRequest, EditorResult} from "../editorProtocol";
+import type {EditorAssetTypeDescription, EditorComponentDescription, EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorFieldEdit, EditorRequest, EditorResult, PrefabOverridesResult} from "../editorProtocol";
 import {FakeEditorWorld} from "./fakeEditorWorld";
 
 export interface FakeComponent {
@@ -14,6 +14,8 @@ const NOT_INFERRED = false;
 
 export class FakeInspectedWorld extends FakeEditorWorld {
     public readonly schemas: EditorComponentDescription[] = [];
+    public readonly assetTypes: EditorAssetTypeDescription[] = [];
+    public readonly prefabs = new Map<Entity, PrefabOverridesResult>();
     private readonly components = new Map<Entity, Map<string, Record<string, SceneJsonValue>>>();
     private readonly disabled = new Set<Entity>();
 
@@ -45,6 +47,10 @@ export class FakeInspectedWorld extends FakeEditorWorld {
         switch (request.op) {
             case "describeSchemas":
                 return {components: this.schemas, resources: []};
+            case "describeAssetTypes":
+                return {assetTypes: this.assetTypes};
+            case "getPrefabOverrides":
+                return this.prefabOf(request.entity);
             case "setFields":
                 return {values: request.edits.map(edit => this.write(edit))};
             case "setEnabled":
@@ -63,12 +69,19 @@ export class FakeInspectedWorld extends FakeEditorWorld {
     }
 
     protected override summaryOf(entity: Entity): EditorEntitySummary {
-        return {...super.summaryOf(entity), enabled: this.isEnabled(entity), componentTypeNames: [...this.components.get(entity)?.keys() ?? []]};
+        const prefabSourcePath = this.prefabs.get(entity)?.sourcePath ?? null;
+        return {...super.summaryOf(entity), enabled: this.isEnabled(entity), prefabSourcePath, componentTypeNames: [...this.components.get(entity)?.keys() ?? []]};
     }
 
     protected override detailsOf(entity: Entity): EditorEntityDetails {
         const components: EditorComponentDetails[] = [...this.components.get(entity) ?? []].map(([typeName, fields]) => ({typeName, inspectable: INSPECTABLE, inferred: NOT_INFERRED, fields: {...fields}}));
         return {...this.summaryOf(entity), components};
+    }
+
+    private prefabOf(entity: Entity): PrefabOverridesResult {
+        const prefab = this.prefabs.get(entity);
+        if (prefab === undefined) throw new Error(`Entity ${entity} is not a prefab instance in the fake inspected world`);
+        return prefab;
     }
 
     private write(edit: EditorFieldEdit): SceneJsonValue {

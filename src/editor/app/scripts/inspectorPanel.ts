@@ -2,10 +2,13 @@ import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {EditorComponentDescription} from "../../editorProtocol";
+import {EMPTY_SELECTION_DETAILS} from "../../model/editorRefresh";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {inspectedComponents} from "../../model/inspectorSelection";
 import {fieldValuesOf} from "../../model/multiSelection";
 import type {SharedComponent} from "../../model/multiSelection";
+import {prefabOverrideMarksOf} from "../../model/prefabOverrideMarks";
 import {EditorAppProject} from "./editorAppProject";
 import {inspectionOf, sameEntities} from "./inspection";
 import type {Inspection} from "./inspection";
@@ -14,14 +17,13 @@ import {EditorAppInspector} from "./inspectorComponents";
 import {EditorAppInspectorEditSystem} from "./inspectorEdits";
 import {EditorAppInspectorHeaderSystem} from "./inspectorHeader";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
+import {showOverrideMarks} from "./inspectorOverrideMarks";
+import {inspectorStructureKey} from "./inspectorStructure";
 import {destroyInspectorTrees} from "./inspectorTree";
 
 const LIST_COMPONENTS = {read: {list: EditorAppInspector}};
 const WITH_ENTITY = {includeEntity: true as const};
-
-export function inspectorStructureKey(entities: readonly Entity[], components: readonly SharedComponent[]): string {
-    return `${entities.join(",")}|${components.map(component => `${component.typeName}/${component.inspectable}/${component.inferred}`).join(",")}`;
-}
+const NO_SCHEMAS: ReadonlyMap<string, EditorComponentDescription> = new Map();
 
 export class EditorAppInspectorSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
@@ -39,7 +41,7 @@ export class EditorAppInspectorSystem extends System {
     }
 
     protected override onDestroy(): void {
-        this.world.resources.tryGet(EditorAppInspectorPanel)?.clear();
+        this.world.resources.tryGet(EditorAppInspectorPanel)?.dispose();
     }
 
     onUpdate(): void {
@@ -53,11 +55,11 @@ export class EditorAppInspectorSystem extends System {
 
     private follow(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection): void {
         const components = workspace === undefined ? [] : inspectedComponents(inspection.details, workspace.schemas);
-        const key = inspectorStructureKey(inspection.entities, components);
+        const key = inspectorStructureKey(inspection.entities, components, workspace?.schemas ?? NO_SCHEMAS);
         const rebuilds = key !== panel.shownKey || workspace?.schemas !== panel.shownSchemas;
         panel.rebuildPending = rebuilds && sameEntities(inspection.entities, panel.entities) && panel.editing;
         if (rebuilds && !panel.rebuildPending) this.rebuild(workspace, panel, inspection, components, key);
-        else this.showValues(panel, inspection, components);
+        else this.showValues(workspace, panel, inspection, components);
     }
 
     private rebuild(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection, components: readonly SharedComponent[], key: string): void {
@@ -71,12 +73,13 @@ export class EditorAppInspectorSystem extends System {
         if (workspace === undefined || list === NULL_ENTITY) return;
         panel.entities = inspection.entities;
         panel.rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity)));
-        const builder = new InspectorFoldoutBuilder(this.world, buffer, workspace, panel);
+        const builder = new InspectorFoldoutBuilder(this.world, buffer, workspace, panel, prefabOverrideMarksOf(inspection.selectionDetails ?? EMPTY_SELECTION_DETAILS, entity => workspace.summaryOf(entity)));
         panel.foldouts = components.map(component => builder.build(list, component));
     }
 
-    private showValues(panel: EditorAppInspectorPanel, inspection: Inspection, components: readonly SharedComponent[]): void {
+    private showValues(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection, components: readonly SharedComponent[]): void {
         panel.shownDetails = inspection.selectionDetails;
+        if (workspace !== undefined && inspection.selectionDetails !== undefined) showOverrideMarks(this.world, panel, prefabOverrideMarksOf(inspection.selectionDetails, entity => workspace.summaryOf(entity)));
         const byTypeName = new Map(components.map(component => [component.typeName, component]));
         for (const {typeName, key, binding} of panel.fields) {
             const component = byTypeName.get(typeName);

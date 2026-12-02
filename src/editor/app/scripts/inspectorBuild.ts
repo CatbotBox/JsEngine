@@ -7,14 +7,21 @@ import {workspaceFieldCommit} from "../../model/inspectorFieldCommit";
 import {isEditableComponent} from "../../model/inspectorSelection";
 import {fieldValuesOf} from "../../model/multiSelection";
 import type {SharedComponent} from "../../model/multiSelection";
+import type {PrefabOverrideMarks} from "../../model/prefabOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
-import {componentEnabledField, componentToggleDrawer, fieldLabelParts, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, rowLayout} from "./inspectorFoldoutParts";
+import {componentEnabledField, componentToggleDrawer, fieldLabelParts, fieldRowLayout, foldoutLabelOf, LABEL_COLUMNS, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout} from "./inspectorFoldoutParts";
+import {componentMarkText, fieldLabelColor} from "./inspectorOverrideMarks";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
+import {workspaceInspectorServices} from "./inspectorServices";
+import type {InspectorServices} from "./inspectorServices";
 
 export class InspectorFoldoutBuilder {
-    public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly panel: EditorAppInspectorPanel) {
+    private readonly services: InspectorServices;
+
+    public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly panel: EditorAppInspectorPanel, private readonly marks: PrefabOverrideMarks) {
+        this.services = workspaceInspectorServices(workspace, buffer, panel.clipNamesOf(workspace), panel);
     }
 
     public build(list: Entity, component: SharedComponent): Entity {
@@ -35,28 +42,31 @@ export class InspectorFoldoutBuilder {
     }
 
     private trailing(foldout: Entity, component: SharedComponent, enabledField: EditorFieldDescription | undefined): Entity {
-        const name = `inspector.${component.typeName}.trailing`;
+        const typeName = component.typeName, name = `inspector.${typeName}.trailing`;
         const trailing = this.child(foldout, name, [rowLayout()]);
-        const items: Entity[] = [];
+        const marker = this.child(trailing, `${name}.override`, overrideMarkerParts(componentMarkText(this.marks.componentOverridden(typeName))));
+        this.panel.componentMarkers.set(marker, typeName);
+        const items: Entity[] = [marker];
         if (enabledField !== undefined) this.bind(component, enabledField, this.context(trailing, name, component, enabledField, items), componentToggleDrawer);
         const menu = this.child(trailing, `${name}.menu`, menuButtonParts());
-        this.panel.menuButtons.set(menu, component.typeName);
+        this.panel.menuButtons.set(menu, typeName);
         this.buffer.addComponents(trailing, [new Children(...items, menu)]);
         return trailing;
     }
 
     private row(foldout: Entity, component: SharedComponent, field: EditorFieldDescription): Entity {
-        const name = `inspector.${component.typeName}.${field.key}`;
-        const row = this.child(foldout, name, [rowLayout()]);
-        const items = [this.child(row, `${name}.label`, fieldLabelParts(field.key))];
+        const typeName = component.typeName, name = `inspector.${typeName}.${field.key}`;
+        const row = this.child(foldout, name, [fieldRowLayout(field)]);
+        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, LABEL_COLUMNS, fieldLabelColor(this.marks.fieldKeys(typeName).has(field.key))));
+        this.panel.fieldLabels.set(label, {typeName, key: field.key});
+        const items = [label];
         this.bind(component, field, this.context(row, name, component, field, items), drawerFor);
         this.buffer.addComponents(row, [new Children(...items)]);
         return row;
     }
 
     private bind(component: SharedComponent, field: EditorFieldDescription, context: DrawerContext, create: (context: DrawerContext, values: readonly EditorFieldValue[]) => InspectorDrawer): void {
-        const values = fieldValuesOf(component, field.key);
-        const workspace = this.workspace;
+        const values = fieldValuesOf(component, field.key), workspace = this.workspace;
         const commit = workspaceFieldCommit(workspace, this.panel.entities, component.typeName, field.key, field);
         const binding = new InspectorFieldBinding(`${component.typeName}.${field.key}`, create(context, values), values, commit, {
             endGesture: coalesceKey => workspace.endGesture(coalesceKey),
@@ -67,13 +77,15 @@ export class InspectorFoldoutBuilder {
     }
 
     private context(parent: Entity, name: string, component: SharedComponent, field: EditorFieldDescription, items: Entity[]): DrawerContext {
-        const workspace = this.workspace;
+        const {workspace, panel} = this;
         return {
             world: this.world,
             field,
-            inspected: {entities: this.panel.entities, typeName: component.typeName, key: field.key},
-            rotations: this.panel.rotations,
+            inspected: {entities: panel.entities, typeName: component.typeName, key: field.key},
+            rotations: panel.rotations,
+            services: this.services,
             entityName: entity => workspace.summaryOf(entity)?.name,
+            siblingValues: key => panel.shownFieldValues(component.typeName, key),
             spawn: (widgetName, components) => {
                 const widget = this.child(parent, `${name}.${widgetName}`, components);
                 items.push(widget);

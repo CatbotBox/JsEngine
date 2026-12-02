@@ -5,8 +5,11 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {openUiContextMenu, UiEvents, UiRect} from "@jsengine/engine/ui";
 import {componentTargetOf} from "../../model/componentCommands";
 import {componentMenu} from "../../model/componentMenus";
+import {EMPTY_SELECTION_DETAILS} from "../../model/editorRefresh";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {sharedComponents} from "../../model/multiSelection";
+import {prefabMenuEntries} from "../../model/prefabCommands";
+import {prefabInstanceTargetOf} from "../../model/prefabOverrideMarks";
 import {CommandUiMenu} from "./commandMenuItems";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
@@ -53,7 +56,8 @@ export class EditorAppInspectorMenuSystem extends System {
         if (rect === undefined) return;
         const shown = sharedComponents(panel.shownDetails?.details ?? []).find(component => component.typeName === typeName);
         const target = componentTargetOf(panel.entities, typeName, workspace.schemas.get(typeName), shown?.perEntity[0]);
-        const menu = panel.menu = new CommandUiMenu(componentMenu(commands.component, target));
+        const prefab = prefabInstanceTargetOf(panel.shownDetails ?? EMPTY_SELECTION_DETAILS);
+        const menu = panel.menu = new CommandUiMenu([...componentMenu(commands.component, target), ...prefabMenuEntries(commands.prefab, prefab)]);
         openUiContextMenu(this.world, button, menu.items, rect.x, rect.y + MENU_ROWS_BELOW);
     }
 }
