@@ -88,6 +88,7 @@ import {HANDLE_MODES_STORAGE_KEY, handleModesText, parseHandleModes} from "./han
 import type {HandleModes} from "./handleModes";
 import {SceneDocuments} from "./sceneDocuments";
 import type {StackMapper} from "./stackMapper";
+import {SystemSelection} from "./systemSelection";
 import type {TabHistory} from "./sceneDocuments";
 import {parseSnapEnabled, parseSnapSteps, SNAP_ENABLED_STORAGE_KEY, SNAP_STEPS_STORAGE_KEY, snapStepsText, withSnapStep} from "./snapSteps";
 import type {SnapStepChoice, SnapSteps} from "./snapSteps";
@@ -110,7 +111,7 @@ import {
 } from "./undoStack";
 import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext} from "./undoStack";
 
-export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera";
+export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem";
 
 export type DragPayload =
     | {readonly kind: "entities", readonly entities: readonly Entity[]}
@@ -203,6 +204,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
     public readonly clipPreview: AudioClipPreview;
+    public readonly systems: SystemSelection;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
     public tweenPreviewing = false;
@@ -219,7 +221,7 @@ export class EditorWorkspace implements UndoContext {
     public entities: readonly EditorEntitySummary[] = [];
     public selection: readonly Entity[] = [];
     public selectionDetails: SelectionDetails = EMPTY_SELECTION_DETAILS;
-    public entitySystemsShown = false;
+    public entitySystemsPanelShown = false;
     public drag: DragPayload | undefined;
     public entityClipboard: string | undefined;
     public componentClipboard: ComponentValuesClipboard | undefined;
@@ -256,7 +258,7 @@ export class EditorWorkspace implements UndoContext {
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,
-            wantsEntitySystems: () => this.entitySystemsShown,
+            wantsEntitySystems: () => this.entitySystemsPanelShown,
             instanceRootOf: entity => prefabInstanceRootOf(entity, candidate => this.summaries.get(candidate)),
             showListing: listing => this.showListing(listing),
             showSelectionDetails: details => {
@@ -264,10 +266,11 @@ export class EditorWorkspace implements UndoContext {
                 this.requestUnknownSchemas(details.details);
                 this.emit("details");
             },
-            dropMissingFromSelection: missing => this.select(this.selection.filter(entity => !missing.has(entity))),
+            dropMissingFromSelection: missing => this.replaceSelection(this.selection.filter(entity => !missing.has(entity))),
             reportError: error => this.reportError(error),
             sessionClosed: () => this.sessionClosed(),
         });
+        this.systems = new SystemSelection({client: () => this.client, emit: topic => this.emit(topic), reportError: error => this.reportError(error)});
         this.subscribeEvents();
     }
 
@@ -297,6 +300,10 @@ export class EditorWorkspace implements UndoContext {
 
     public get sceneViewShown(): boolean {
         return !isLayoutMaximized(this.gameViewOptions, this.mode);
+    }
+
+    public get selectedSystem(): string | undefined {
+        return this.systems.selected;
     }
 
     public get primary(): Entity | undefined {
@@ -390,10 +397,12 @@ export class EditorWorkspace implements UndoContext {
     public async start(): Promise<void> {
         await this.loadSchemas();
         this.refresh.start();
+        this.systems.polling.start();
     }
 
     public stop(): void {
         this.refresh.stop();
+        this.systems.polling.stop();
         this.unsubscribeEvents();
     }
 
@@ -419,6 +428,8 @@ export class EditorWorkspace implements UndoContext {
         this.refresh.setMode(this.mode);
         this.refresh.start();
         this.refresh.refreshAll();
+        this.systems.polling.stop();
+        this.systems.polling.start();
     }
 
     public async loadSchemas(): Promise<void> {
@@ -438,25 +449,45 @@ export class EditorWorkspace implements UndoContext {
 
     public select(entities: readonly Entity[]): void {
         const unique = [...new Set(entities)];
-        if (unique.length === this.selection.length && unique.every((entity, index) => entity === this.selection[index])) return;
-        this.selection = unique;
+        if (unique.length === this.selection.length && unique.every((entity, index) => entity === this.selection[index])) {
+            if (unique.length > 0) this.selectSystem(undefined);
+            return;
+        }
+        this.replaceSelection(unique, () => {
+            if (unique.length === 0) return;
+            this.inspectFile(undefined);
+            this.selectSystem(undefined);
+        });
+    }
+
+    private replaceSelection(entities: readonly Entity[], beforeAnnouncing: () => void = () => undefined): void {
+        this.selection = entities;
         this.sendSelection();
-        if (unique.length > 0) this.inspectFile(undefined);
+        beforeAnnouncing();
         this.emit("selection");
         this.refresh.selectionChanged();
     }
 
-    public showEntitySystems(shown: boolean): void {
-        if (shown === this.entitySystemsShown) return;
-        this.entitySystemsShown = shown;
+    public showEntitySystemsPanel(shown: boolean): void {
+        if (shown === this.entitySystemsPanelShown) return;
+        this.entitySystemsPanelShown = shown;
         if (shown) this.refresh.selectionChanged();
     }
 
     public inspectFile(entry: ProjectEntry | undefined): void {
         if (entry === this.inspectedFile) return;
         this.inspectedFile = entry;
-        if (entry !== undefined) this.select([]);
+        if (entry !== undefined) {
+            this.select([]);
+            this.selectSystem(undefined);
+        }
         this.emit("inspectedFile");
+    }
+
+    public selectSystem(name: string | undefined): void {
+        if (name === this.systems.selected) return;
+        if (name !== undefined) this.inspectFile(undefined);
+        this.systems.select(name);
     }
 
     public toggleSelected(entity: Entity): void {
@@ -1324,6 +1355,7 @@ export class EditorWorkspace implements UndoContext {
         this.closed = true;
         this.cancelEntityPick();
         this.refresh.stop();
+        this.systems.polling.stop();
         this.notice("warn", "The editor session ended");
         this.emit("state");
     }

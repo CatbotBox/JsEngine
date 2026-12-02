@@ -11,6 +11,7 @@ import {isNetworked, SWARM_CONFIG_FILE} from "./session";
 import {EnemyLookSystem, ShipEventEffectsSystem} from "./observedEffects";
 import {ShipCommandSystem, ShipLookSystem} from "./ship";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
+import {shipLoadoutOf} from "./augments";
 
 const OWNED_SHIP_ROWS = {read: {ship: Ship, owner: GhostOwner}};
 const SHIP_PREFAB_FIELD = "SwarmConfig.coop.ship";
@@ -101,6 +102,7 @@ export class PlayerShipSystem extends System {
         ship.xUnits = point.xUnits;
         ship.yUnits = point.yUnits;
         ship.invulnerableRemainingMs = this.world.resources.get(SwarmConfig).ship.startInvulnerabilityMs;
+        ship.magazineShots = shipLoadoutOf(this.world).magazineCapacity;
         const position = spawned.rootComponent(LocalPosition);
         position.x = point.xUnits;
         position.y = point.yUnits;

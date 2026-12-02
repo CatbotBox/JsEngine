@@ -20,7 +20,7 @@ import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
-import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, NETWORK_PANEL} from "./editorPanels";
+import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, ENTITY_SYSTEMS_PANEL, NETWORK_PANEL, SYSTEMS_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
@@ -57,6 +57,8 @@ import {SceneTabsView} from "./sceneTabsView";
 import {SceneView} from "./sceneView";
 import {FollowedDocumentVisibility, isGameViewVisible, isSceneViewVisible} from "./sceneViewVisibility";
 import {SettingsView} from "./settingsView";
+import {SystemHierarchyView} from "./systemHierarchyView";
+import {EntitySystemsView} from "./entitySystemsView";
 import {showKeyboardShortcuts} from "./shortcutsDialog";
 import {UndoHistoryView} from "./undoHistoryView";
 import {EDITOR_VIEWPORT_HOOK, PREFAB_BREADCRUMB_HOOK, SCENE_OVERLAY_HOOK, TOOLBAR_HOOK} from "../project/editorUiHooks";
@@ -138,6 +140,8 @@ interface ShellLayout {
     readonly settingsPanel: HTMLElement;
     readonly assetsPanel: HTMLElement;
     readonly networkPanel: HTMLElement;
+    readonly systemsPanel: HTMLElement;
+    readonly entitySystemsPanel: HTMLElement;
     readonly panels: Readonly<Record<DockPanelKind, HTMLElement>>;
 }
 
@@ -177,6 +181,8 @@ interface MountedViews {
     readonly settings: SettingsView;
     readonly dataAssets: DataAssetsView;
     readonly network: NetworkSessionsView;
+    readonly systems: SystemHierarchyView;
+    readonly entitySystems: EntitySystemsView;
     readonly rotations: RotationEulerCache;
 }
 
@@ -223,6 +229,7 @@ function buildLayout(body: HTMLElement): ShellLayout {
     toolbar.setAttribute(TOOLBAR_HOOK, "");
     const dock = panel(document, "div", "dock-root", "Panels");
     const hierarchy = panel(document, "nav", "editor-hierarchy editor-panel", "Hierarchy");
+    const systemsPanel = panel(document, "nav", "system-hierarchy editor-panel", "System Hierarchy");
     const sceneTabs = createElement(document, "div", "editor-tabs scene-tabs");
     sceneTabs.setAttribute("role", "tablist");
     sceneTabs.setAttribute("aria-label", "Open scenes and prefabs");
@@ -240,6 +247,7 @@ function buildLayout(body: HTMLElement): ShellLayout {
     const gamePanel = panel(document, "section", "editor-view game-view", "Game view");
     gamePanel.append(stage);
     const inspector = panel(document, "aside", "editor-inspector editor-panel", "Inspector");
+    const entitySystemsPanel = panel(document, "aside", "entity-systems-panel editor-panel", "Entity Systems");
     const projectPanel = panel(document, "div", "project-panel", "Project");
     const consolePanel = panel(document, "div", "console-panel", "Console");
     const historyPanel = panel(document, "div", "undo-history-panel", "History");
@@ -247,15 +255,15 @@ function buildLayout(body: HTMLElement): ShellLayout {
     const assetsPanel = panel(document, "div", "data-assets-panel", "Data Assets");
     const networkPanel = panel(document, "div", "network-panel", "Network");
     root.append(menuRow, toolbar, dock);
-    for (const element of [hierarchy, inspector, projectPanel, historyPanel, settingsPanel, assetsPanel, networkPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
+    for (const element of [hierarchy, systemsPanel, inspector, entitySystemsPanel, projectPanel, historyPanel, settingsPanel, assetsPanel, networkPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
     body.append(root);
     const panels: Readonly<Record<DockPanelKind, HTMLElement>> = {
-        hierarchy, inspector, scene: firstScene.panel, game: gamePanel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
+        hierarchy, systems: systemsPanel, inspector, entitySystems: entitySystemsPanel, scene: firstScene.panel, game: gamePanel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
         network: networkPanel,
     };
     return {
         root, menuRow, menuStatus, toolbar, dock, hierarchy, sceneTabs, prefabBreadcrumb, firstScene, stage, viewport,
-        inspector, projectPanel, consolePanel, historyPanel, settingsPanel, assetsPanel, networkPanel, panels,
+        inspector, projectPanel, consolePanel, historyPanel, settingsPanel, assetsPanel, networkPanel, systemsPanel, entitySystemsPanel, panels,
     };
 }
 
@@ -372,13 +380,17 @@ class EditorShellImplementation implements EditorShell {
         const settings = new SettingsView(this.layout.settingsPanel, workspace, rotations);
         const dataAssets = new DataAssetsView(this.layout.assetsPanel, workspace, rotations);
         const network = new NetworkSessionsView(this.layout.networkPanel, workspace);
+        const systems = new SystemHierarchyView(this.layout.systemsPanel, workspace);
+        const entitySystems = new EntitySystemsView(this.layout.entitySystemsPanel, workspace);
         const activeScene = (): SceneView => this.activeSceneController();
-        this.mounted = {workspace, hierarchy, project, settings, dataAssets, network, rotations, get scene() {
+        this.mounted = {workspace, hierarchy, project, settings, dataAssets, network, systems, entitySystems, rotations, get scene() {
             return activeScene();
         }};
         settings.setVisible(this.dock.isShown(SETTINGS_PANEL));
         dataAssets.setVisible(this.dock.isShown(ASSETS_PANEL));
         network.setVisible(this.dock.isShown(NETWORK_PANEL));
+        systems.setVisible(this.dock.isShown(SYSTEMS_PANEL));
+        entitySystems.setVisible(this.dock.isShown(ENTITY_SYSTEMS_PANEL));
         dataAssets.onDirtyChanged(() => this.showDataAssetsTitle(dataAssets));
         workspace.on("openDataAsset", () => this.revealPanel(ASSETS_PANEL));
         workspace.on("state", () => this.stateChanged(workspace));
@@ -674,6 +686,8 @@ class EditorShellImplementation implements EditorShell {
         if (panel === SETTINGS_PANEL) this.mounted?.settings.setVisible(shown);
         else if (panel === ASSETS_PANEL) this.mounted?.dataAssets.setVisible(shown);
         else if (panel === NETWORK_PANEL) this.mounted?.network.setVisible(shown);
+        else if (panel === SYSTEMS_PANEL) this.mounted?.systems.setVisible(shown);
+        else if (panel === ENTITY_SYSTEMS_PANEL) this.mounted?.entitySystems.setVisible(shown);
         else if (panel === GAME_VIEW) {
             this.gameViewPanelShown = shown;
             this.updateGameViewShown();
