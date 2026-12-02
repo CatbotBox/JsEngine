@@ -28,7 +28,102 @@
       "components": {
         "UiLayout": {
           "direction": "column"
+        },
+        "UiShortcut": {
+          "chord": "Ctrl+P",
+          "name": "play.play"
         }
+      }
+    },
+    {
+      "id": 17,
+      "name": "editorToolbar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "playButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Play"
+        },
+        "EditorAppCommandButton": {
+          "command": "play.play"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "pauseButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Pause"
+        },
+        "EditorAppCommandButton": {
+          "command": "play.pause"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "stepButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Step"
+        },
+        "EditorAppCommandButton": {
+          "command": "play.step"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "playState",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppPlayState": {}
       }
     },
     {
@@ -314,17 +409,23 @@
     },
     {
       "id": 15,
-      "name": "consoleProjectStatus",
+      "name": "consoleRows",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 9
         },
-        "UiText": {
-          "text": "",
-          "wrap": "word"
+        "UiLayout": {
+          "direction": "column"
         },
-        "EditorAppProjectStatus": {}
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {},
+        "EditorAppConsole": {}
       }
     },
     {
@@ -342,8 +443,17 @@
           "height": 1
         },
         "UiWorldView": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "UiFocusScope": {},
         "EditorAppGameView": {}
       }
     }
-  ]
+  ],
+  "resources": {
+    "GamepadSettings": {}
+  }
 }

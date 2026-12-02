@@ -1,5 +1,7 @@
 import {GAME_VIEW_MESSAGE_TYPE, isGameViewBitmapFrameMessage} from "../project/gameViewProtocol";
-import type {ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
+import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
+import {screenUnitOfFields} from "./projectWorldInputMessages";
+import type {ScreenUnitFields} from "./projectWorldInputMessages";
 import type {ProjectWorker} from "./projectWorker";
 
 export type ProjectWorldPost = (message: unknown, transfer?: Transferable[]) => void;
@@ -18,7 +20,7 @@ export interface WorldMessageFields {
     readonly frame?: unknown;
 }
 
-interface PixelFrameFields {
+interface PixelFrameFields extends ScreenUnitFields {
     readonly rgba?: unknown;
 }
 
@@ -26,27 +28,28 @@ export function worldMessageFieldsOf(data: unknown): WorldMessageFields {
     return typeof data === "object" && data !== null ? data as WorldMessageFields : {};
 }
 
-function rgbaBufferOf(frame: unknown): ArrayBuffer | undefined {
-    if (typeof frame !== "object" || frame === null) return undefined;
-    const rgba = (frame as PixelFrameFields).rgba;
+function rgbaBufferOf(frame: PixelFrameFields): ArrayBuffer | undefined {
+    const rgba = frame.rgba;
     return rgba instanceof Uint8ClampedArray && rgba.buffer instanceof ArrayBuffer ? rgba.buffer : undefined;
 }
 
-function acknowledging(frame: unknown, post: ProjectWorldPost): ProjectWorldFrame {
-    return {frame, release: () => post({type: PRESENTED_MESSAGE_TYPE})};
+function acknowledging(frame: unknown, post: ProjectWorldPost, screenUnit?: ProjectScreenUnit): ProjectWorldFrame {
+    return {frame, screenUnit, release: () => post({type: PRESENTED_MESSAGE_TYPE})};
 }
 
 function returningBufferOf(frame: unknown, post: ProjectWorldPost): ProjectWorldFrame {
-    const returnedBuffer = rgbaBufferOf(frame);
-    if (returnedBuffer === undefined) return acknowledging(frame, post);
-    return {frame, release: () => post({type: PRESENTED_MESSAGE_TYPE, returnedBuffer}, [returnedBuffer])};
+    const fields: PixelFrameFields = typeof frame === "object" && frame !== null ? frame : {};
+    const returnedBuffer = rgbaBufferOf(fields), screenUnit = screenUnitOfFields(fields);
+    if (returnedBuffer === undefined) return acknowledging(frame, post, screenUnit);
+    return {frame, screenUnit, release: () => post({type: PRESENTED_MESSAGE_TYPE, returnedBuffer}, [returnedBuffer])};
 }
 
-export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost): ProjectWorldFrame | undefined {
+export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost, bitmapScreenUnit?: ProjectScreenUnit): ProjectWorldFrame | undefined {
     if (isGameViewBitmapFrameMessage(data)) {
         const frame = data.frame;
         return {
             frame,
+            screenUnit: bitmapScreenUnit,
             release: () => {
                 frame.bitmap.close();
                 post({type: GAME_VIEW_MESSAGE_TYPE, kind: PRESENTED_MESSAGE_TYPE});

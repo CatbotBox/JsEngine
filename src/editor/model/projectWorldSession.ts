@@ -1,4 +1,6 @@
+import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {sameGameTarget} from "../project/editorSettings";
 import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpProjectFileSystem";
@@ -7,6 +9,8 @@ import type {StreamingFetch} from "../project/serverEvents";
 import type {EditorNoticeLevel} from "./editorSession";
 import {errorText} from "./errorText";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
+import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
+import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
 import type {OpenedProjectWorld} from "./projectWorldOpening";
 import {ProjectWorldFrames} from "./projectWorldFrames";
@@ -25,6 +29,8 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly projectPath: string;
     readonly backend: RenderBackendKind;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
+    readonly onEvent?: (event: EditorEvent) => void;
+    readonly onWorldChanged?: (change: ProjectWorldChange) => void;
 }
 
 const LINE_BREAK = "\n";
@@ -34,11 +40,15 @@ export function projectWorldTarget(backend: RenderBackendKind): GameTarget {
     return {target: PROJECT_WORLD_SIMULATED_TARGET, backend};
 }
 
-export class ProjectWorldSession {
+function nothingToStop(): void {
+}
+
+export class ProjectWorldSession implements ProjectPlayWorld {
     public readonly frames: ProjectWorldFrames;
     private readonly gameTarget: GameTarget;
     private project: OpenedProjectWorld | undefined;
     private current: ProjectWorldWorker | undefined;
+    private stopFollowingEvents: () => void = nothingToStop;
     private starting = false;
     private reloading = false;
     private queuedWorkerUrl: string | undefined;
@@ -47,6 +57,19 @@ export class ProjectWorldSession {
     public constructor(private readonly options: ProjectWorldSessionOptions) {
         this.frames = new ProjectWorldFrames(options.backend);
         this.gameTarget = projectWorldTarget(options.backend);
+    }
+
+    public get running(): boolean {
+        return this.current !== undefined;
+    }
+
+    public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
+        const current = this.current;
+        return current === undefined ? Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING)) : current.client.request(request);
+    }
+
+    public sendInput(events: readonly InputEvent[]): void {
+        this.current?.sendInput(events);
     }
 
     public async open(): Promise<void> {
@@ -67,6 +90,7 @@ export class ProjectWorldSession {
         this.disposed = true;
         this.queuedWorkerUrl = undefined;
         this.project?.events.close();
+        this.follow(undefined);
         this.current?.dispose();
         this.current = undefined;
         this.frames.clear();
@@ -74,6 +98,18 @@ export class ProjectWorldSession {
 
     private report(level: EditorNoticeLevel, text: string): void {
         if (!this.disposed) this.options.report(level, text);
+    }
+
+    private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange): void {
+        this.current = world;
+        this.follow(world);
+        this.options.onWorldChanged?.(change);
+    }
+
+    private follow(world: ProjectWorldWorker | undefined): void {
+        this.stopFollowingEvents();
+        const onEvent = this.options.onEvent;
+        this.stopFollowingEvents = world === undefined || onEvent === undefined ? nothingToStop : world.events.onEvent(onEvent);
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
@@ -97,7 +133,7 @@ export class ProjectWorldSession {
     private worldFailed(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string): void {
         this.report("error", `${project.name} stopped: ${text}`);
         if (this.current !== world) return;
-        this.current = undefined;
+        this.makeCurrent(undefined, "stopped");
         world.dispose();
     }
 
@@ -110,7 +146,7 @@ export class ProjectWorldSession {
                 world.dispose();
                 return;
             }
-            this.current = world;
+            this.makeCurrent(world, "started");
             const {entities} = await world.client.request({op: "listEntities"});
             this.report("info", `Loaded ${project.name}: ${entities.length} entities`);
         } catch (error) {
@@ -138,7 +174,7 @@ export class ProjectWorldSession {
                 reloaded.session.dispose();
                 return;
             }
-            this.current = reloaded.session;
+            this.makeCurrent(reloaded.session, "reloaded");
             previous.dispose();
             for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length)) this.report(notice.level, notice.text);
         } catch (error) {

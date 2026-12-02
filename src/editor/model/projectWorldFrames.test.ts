@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {ProjectWorldFrames} from "./projectWorldFrames";
+import {CELL_SCREEN_UNIT, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
 
 const WIDTH = 40;
@@ -43,6 +43,14 @@ describe("ProjectWorldFrames (the world view source the editor app fills from th
         stop();
         frames.show(WIDTH, HEIGHT);
         expect(reported.length).toBe(reportedBeforeStopping);
+    });
+
+    test("the screen unit is one cell on cells, and the shown frame's on pixels and gpu (none before the first frame)", () => {
+        expect(new ProjectWorldFrames("cells").screenUnit).toEqual(CELL_SCREEN_UNIT);
+        const frames = new ProjectWorldFrames("gpu");
+        expect(frames.screenUnit).toBeUndefined();
+        frames.receive({frame: "a", screenUnit: {x: 2, y: 4}, release: () => undefined});
+        expect(frames.screenUnit).toEqual({x: 2, y: 4});
     });
 
     test("keeps the newest frame until a newer one replaces it, and releases replaced frames once the view has shown a frame", () => {

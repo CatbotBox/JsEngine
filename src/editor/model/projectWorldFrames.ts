@@ -5,13 +5,21 @@ export type ProjectWorldSurface =
     | {readonly kind: "cells", readonly columns: number, readonly rows: number}
     | {readonly kind: "pixels", readonly widthPx: number, readonly heightPx: number};
 
+export interface ProjectScreenUnit {
+    readonly x: number;
+    readonly y: number;
+}
+
 export interface ProjectWorldFrame {
     readonly frame: unknown;
+    readonly screenUnit?: ProjectScreenUnit;
 
     release(): void;
 }
 
 type SurfaceListener = (surface: ProjectWorldSurface) => void;
+
+export const CELL_SCREEN_UNIT: ProjectScreenUnit = {x: 1, y: 1};
 
 const HIDDEN_EXTENT = 0;
 const NO_FRAMES = 0;
@@ -46,6 +54,10 @@ export class ProjectWorldFrames implements UiWorldViewSource {
 
     public get surface(): ProjectWorldSurface {
         return this._surface;
+    }
+
+    public get screenUnit(): ProjectScreenUnit | undefined {
+        return this.backend === "cells" ? CELL_SCREEN_UNIT : this._shown?.screenUnit;
     }
 
     public show(width: number, height: number): void {

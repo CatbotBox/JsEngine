@@ -5,7 +5,14 @@ import type {HttpRequestInit, HttpResponseLike} from "../project/httpProjectFile
 import {PROJECT_API_PREFIX, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import type {EditorEvent} from "../editorProtocol";
+import {NO_MODIFIERS} from "../../engine/input/inputEvent";
+import type {InputEvent} from "../../engine/input/inputEvent";
+import {Key} from "../../engine/input/key";
 import {FakeProjectWorker} from "./fakeProjectWorker";
+import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
+import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
 import {projectWorldTarget, ProjectWorldSession} from "./projectWorldSession";
 
@@ -127,11 +134,23 @@ interface Opened {
     readonly lines: string[];
     readonly spawned: FakeProjectWorker[];
     readonly opening: Promise<void>;
+    readonly events: EditorEvent[];
+    readonly changes: ProjectWorldChange[];
+}
+
+function consoleEvent(text: string): EditorEvent {
+    return {kind: "console", level: "log", text, timeMs: 1};
+}
+
+function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
+    worker.send({type: EDITOR_MESSAGE_TYPE, event});
 }
 
 function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer()): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
+    const events: EditorEvent[] = [];
+    const changes: ProjectWorldChange[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
         backend: PROJECT_WORLD_BACKEND,
@@ -144,8 +163,10 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
             return worker;
         },
         report: (level, text) => lines.push(`${level}: ${text}`),
+        onEvent: event => events.push(event),
+        onWorldChanged: change => changes.push(change),
     });
-    return {server, session, lines, spawned, opening: session.open()};
+    return {server, session, lines, spawned, opening: session.open(), events, changes};
 }
 
 function rebuilt(workerUrl: string, gameTarget: GameTarget = PROJECT_WORLD_TARGET): RebuiltEvent {
@@ -266,6 +287,44 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         spawned[1].send({type: "frame", frame: {width: 0, height: 0}});
         expect(session.frames.frame).toBeUndefined();
         expect(spawned[1].posted.at(-1)).toEqual({type: "presented"});
+        session.dispose();
+    });
+
+    test("the current world's editor events reach onEvent, those sent before it was ready included, and follow a hot reload to the new world", async () => {
+        const {server, lines, spawned, session, events, changes} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        sendEditorEvent(spawned[0], consoleEvent("early"));
+        spawned[0].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE) && server.openStreams > 0)).toBe(true);
+        expect([events, changes]).toEqual([[consoleEvent("early")], ["started"]]);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        sendEditorEvent(spawned[1], consoleEvent("from the import"));
+        spawned[1].ready();
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        sendEditorEvent(spawned[1], consoleEvent("after the reload"));
+        expect(events).toEqual([consoleEvent("early"), consoleEvent("from the import"), consoleEvent("after the reload")]);
+        expect(changes).toEqual(["started", "reloaded"]);
+        session.dispose();
+        expect(changes).toEqual(["started", "reloaded"]);
+    });
+
+    test("requests and input go to the current world; without one, requests reject and input is dropped, and a failed world says it stopped", async () => {
+        const {spawned, opening, session, changes} = openSession();
+        const keyDown: InputEvent = {type: "keyDown", key: Key.A, repeat: false, ...NO_MODIFIERS};
+        session.sendInput([keyDown]);
+        const rejection = await session.request({op: "setMode", mode: "play"}).then(() => undefined, (error: Error) => error.message);
+        expect(rejection).toBe(PROJECT_WORLD_NOT_RUNNING);
+        await opening;
+        expect(session.running).toBe(true);
+        await session.request({op: "step"});
+        expect(spawned[0].requestedOps.at(-1)).toBe("step");
+        session.sendInput([]);
+        session.sendInput([keyDown]);
+        expect(spawned[0].posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [keyDown]}]);
+        spawned[0].fail("uncaught in a system");
+        expect(session.running).toBe(false);
+        expect(changes).toEqual(["started", "stopped"]);
         session.dispose();
     });
 

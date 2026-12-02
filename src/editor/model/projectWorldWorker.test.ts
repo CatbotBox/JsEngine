@@ -173,6 +173,32 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         world.dispose();
     });
 
+    test("pixel frames carry their own screen unit; bitmap frames carry the last one the world reported", async () => {
+        const {worker, received, starting} = startWorld(framesOf("gpu"));
+        worker.ready();
+        const world = await starting;
+        const bitmapFrame = (): unknown => ({type: GAME_VIEW_MESSAGE_TYPE, kind: "bitmapFrame", frame: {bitmap: {close: () => undefined}, widthPx: BITMAP_PX, heightPx: BITMAP_PX}});
+        worker.send(bitmapFrame());
+        worker.send({type: "screenUnit", pixelsPerScreenUnitX: 2, pixelsPerScreenUnitY: 4});
+        worker.send({type: "screenUnit", pixelsPerScreenUnitX: 0, pixelsPerScreenUnitY: 4});
+        worker.send(bitmapFrame());
+        worker.send({type: "pixelFrame", frame: {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES), pixelsPerScreenUnitX: 3, pixelsPerScreenUnitY: 6}});
+        expect(received.map(frame => frame.screenUnit)).toEqual([undefined, {x: 2, y: 4}, {x: 3, y: 6}]);
+        world.dispose();
+    });
+
+    test("input goes to the worker as one inputEvents message, and nothing is posted for no events or after dispose", async () => {
+        const {worker, starting} = startWorld();
+        worker.ready();
+        const world = await starting;
+        const focus = {type: "focus", focused: true} as const;
+        world.sendInput([]);
+        world.sendInput([focus]);
+        world.dispose();
+        world.sendInput([focus]);
+        expect(worker.posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [focus]}]);
+    });
+
     test("an error before ready rejects the start and terminates the worker; later failures go to onFailed until disposed", async () => {
         const broken = startWorld();
         broken.worker.send({type: "error", message: "entry demo/game.ts does not export startProject"});

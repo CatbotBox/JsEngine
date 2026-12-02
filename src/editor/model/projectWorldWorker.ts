@@ -1,11 +1,13 @@
+import type {InputEvent} from "../../engine/input/inputEvent";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
 import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
 import {WorkerEditorEvents} from "./workerEditorEvents";
+import {inputEventsMessage, screenUnitMessageOf} from "./projectWorldInputMessages";
 import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageFieldsOf} from "./projectWorldMessages";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
-import type {ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
 
 export interface ProjectWorldWorkerStart {
@@ -41,7 +43,7 @@ export class ProjectWorldWorker {
         const worker = start.spawnWorker(start.workerUrl);
         const events = new WorkerEditorEvents(worker);
         const fileServing = serveProjectFiles(worker, start.files);
-        let world: ProjectWorldWorker | undefined;
+        let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
         let stopped = false;
         const post = (message: unknown, transfer: Transferable[] = []): void => {
             if (!stopped && world?.disposed !== true) worker.postMessage(message, transfer);
@@ -63,7 +65,9 @@ export class ProjectWorldWorker {
                 reject(new Error(text));
             };
             worker.addEventListener("message", event => {
-                const frame = projectWorldFrameOf(event.data, post);
+                const screenUnit = screenUnitMessageOf(event.data);
+                if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
+                const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
                 if (frame !== undefined) {
                     if (world === undefined || world.disposed) frame.release();
                     else start.onFrame(world, frame);
@@ -73,14 +77,16 @@ export class ProjectWorldWorker {
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
                     world = new ProjectWorldWorker(worker, fileServing, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events);
                     resolve(world);
-                } else if (fields.type === ERROR_MESSAGE_TYPE) {
-                    fail(String(fields.message));
-                } else if (fields.type === QUIT_MESSAGE_TYPE) {
-                    fail(QUIT_TEXT);
+                } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
+                    fail(fields.type === QUIT_MESSAGE_TYPE ? QUIT_TEXT : String(fields.message));
                 }
             });
             worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
         });
+    }
+
+    public sendInput(events: readonly InputEvent[]): void {
+        if (!this.disposed && events.length > 0) this.worker.postMessage(inputEventsMessage(events));
     }
 
     public dispose(): void {
