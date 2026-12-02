@@ -9,11 +9,14 @@ import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
 import {EditorAppCommands, NO_SCENE_VIEW_REASON} from "./editorAppCommands";
+import {EditorAppUi} from "./editorAppUi";
+import type {PlayControls} from "../../model/playCommands";
 
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SELECTED = 7 as Entity;
 const NOT_REPEATED = false;
 const NO_PROJECT_PANEL = undefined;
+const IDLE_PLAY: PlayControls = {mode: "edit", playProblem: undefined, pauseProblem: undefined, stepProblem: undefined, togglePlay: () => undefined, togglePause: () => undefined, step: () => undefined};
 
 function keyDown(key: Key, modifiers: Modifiers = NO_MODIFIERS): KeyDownEvent {
     return {type: "keyDown", key, repeat: NOT_REPEATED, ...modifiers};
@@ -31,7 +34,9 @@ function fixture() {
         destroy: (entities: readonly Entity[]) => calls.push(`destroy ${entities.join(",")}`),
         notice: (level: string, text: string) => calls.push(`${level}: ${text}`),
     } as unknown as EditorWorkspace;
-    const commands = new EditorAppCommands(() => workspace, () => NO_PROJECT_PANEL);
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY}, new EditorAppUi(() => {
+        throw new Error("the command keys test opens no palette");
+    }));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);
     const hierarchy = entityManager.createEntity("hierarchy", [new EditorAppHierarchy()]);
     const consoleRows = entityManager.createEntity("consoleRows", [Object.assign(new UiShortcut(), {chord: "Ctrl+C", name: "console.copy"})]);
@@ -53,7 +58,7 @@ describe("EditorAppCommandKeys (editor shortcuts through the shared command regi
         expect(commands.entityKeysFocused).toBe(true);
         expect(keys.keyDown(keyDown(Key.C, CTRL), NULL_ENTITY)).toBe(true);
         expect(keys.keyDown(keyDown(Key.Delete), hierarchy)).toBe(true);
-        expect(keys.keyDown(keyDown(Key.Q), hierarchy)).toBe(false);
+        expect(keys.keyDown(keyDown(Key.J), hierarchy)).toBe(false);
         expect(calls).toEqual(["undo", `copy ${SELECTED}`, `destroy ${SELECTED}`]);
     });
 

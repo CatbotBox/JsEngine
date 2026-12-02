@@ -28,11 +28,39 @@
       "components": {
         "UiLayout": {
           "direction": "column"
-        },
-        "UiShortcut": {
-          "chord": "Ctrl+P",
-          "name": "play.play"
         }
+      }
+    },
+    {
+      "id": 56,
+      "name": "editorMenuRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "editorMenuBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiMenuBar": {},
+        "UiLayout": {
+          "direction": "row"
+        },
+        "EditorAppMenuBar": {}
       }
     },
     {
@@ -45,13 +73,221 @@
         },
         "UiLayout": {
           "direction": "row",
-          "gap": 1,
-          "justify": "center",
-          "align": "center"
+          "gap": 2,
+          "justify": "spaceBetween",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
         },
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "toolbarTools",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "toolHand",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Hand"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.hand"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "toolMove",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Move"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.move"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "toolRotate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Rotate"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.rotate"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "toolScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Scale"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.scale"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "handlePosition",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Center"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.togglePivotCenter"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "handleRotation",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Handles: Global"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.toggleLocalGlobal"
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "snapToggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Snap"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.toggleSnap"
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "snapSteps",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Steps ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "snapSteps"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "toolbarPlayback",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
         }
       }
     },
@@ -61,7 +297,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -71,6 +307,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.play"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -80,7 +319,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -90,6 +329,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.pause"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -99,7 +341,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -109,6 +351,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.step"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -118,12 +363,115 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiText": {
           "text": ""
         },
         "EditorAppPlayState": {}
+      }
+    },
+    {
+      "id": 68,
+      "name": "toolbarGame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "gameTarget",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "pixels ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "gameTarget"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "gameAspect",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Free Aspect ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "gameViewAspect"
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "maximizeOnPlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Maximize"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "view.maximizeOnPlay"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "gameStatsToggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Stats"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "view.stats"
+        }
       }
     },
     {
@@ -1184,6 +1532,60 @@
           "zones": "onto"
         },
         "EditorAppProjectItems": {}
+      }
+    },
+    {
+      "id": 73,
+      "name": "commandPalette",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "anchorX": 0.5,
+          "anchorY": 0,
+          "y": 2
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64,
+          "heightMode": "fixed",
+          "height": 0
+        },
+        "UiPicker": {
+          "items": [],
+          "placeholder": "Type a command",
+          "chosen": -1
+        },
+        "EditorAppCommandPalette": {}
+      }
+    },
+    {
+      "id": 74,
+      "name": "gameStats",
+      "enabled": false,
+      "components": {
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiBox": {
+          "background": {
+            "palette": 236
+          }
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiOffset": {},
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppGameStats": {}
       }
     }
   ],

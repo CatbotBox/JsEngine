@@ -50,33 +50,32 @@ export class EditorAppProjectWorldSystem extends System {
     protected onCreate(): void {
         this.requireAnyForUpdate(this._gameViews);
         const project = this._project = this.world.resources.getOrCreate(EditorAppProject);
-        const projectConsole = project.console;
         const projectPath = editedProjectPathOf(this.world.resources.tryGet(LaunchParameters));
         if (projectPath.length === 0) {
-            projectConsole.notice("info", NO_PROJECT_STATUS);
+            project.notice("info", NO_PROJECT_STATUS);
             return;
         }
         const host = workerProjectWorldHostOrNone();
         if (host === undefined) {
-            projectConsole.notice("error", NO_PROJECT_WORLD_HOST_STATUS);
+            project.notice("error", NO_PROJECT_WORLD_HOST_STATUS);
             return;
         }
         const backend = activeRenderBackend(this.world);
         if (backend === undefined) {
-            projectConsole.notice("error", NO_RENDER_BACKEND_STATUS);
+            project.notice("error", NO_RENDER_BACKEND_STATUS);
             return;
         }
         const session = new ProjectWorldSession({
             projectPath,
             backend,
             ...host,
-            report: (level, text) => projectConsole.notice(level, text),
+            report: (level, text) => project.notice(level, text),
             onEvent: event => project.receive(event),
             onWorldChanged: (change, remap) => project.worldChanged(change, remap),
         });
         project.session = session;
         project.stackMapper = host.stackMapper;
-        session.open().catch(error => projectConsole.notice("error", errorText(error)));
+        session.open().catch(error => project.notice("error", errorText(error)));
     }
 
     protected override onDestroy(): void {

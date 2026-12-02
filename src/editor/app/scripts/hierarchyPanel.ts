@@ -2,8 +2,7 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {UiDropValidators, UiEvents, UiKeyHandlers, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
-import {EditorAppCommandKeys} from "./commandKeys";
+import {UiDropValidators, UiEvents, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
 import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
 import {EditorAppProject} from "./editorAppProject";
@@ -33,7 +32,6 @@ export class EditorAppHierarchySystem extends System {
     private _panel!: EditorAppHierarchyPanel;
     private _project!: EditorAppProject;
     private _drops!: EditorAppHierarchyDrops;
-    private _keys!: EditorAppCommandKeys;
     private readonly _shownViews: Entity[] = [];
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -52,15 +50,12 @@ export class EditorAppHierarchySystem extends System {
         resources.getOrCreate(UiTreeSources).add(panel.tree);
         this._drops = new EditorAppHierarchyDrops(this.world, panel.tree, () => project.workspace);
         resources.getOrCreate(UiDropValidators).add(this._drops);
-        this._keys = new EditorAppCommandKeys(this.world, project.commands, () => project.workspace);
-        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
     }
 
     protected override onDestroy(): void {
         const resources = this.world.resources;
         resources.tryGet(UiTreeSources)?.remove(this._panel.tree);
         resources.tryGet(UiDropValidators)?.remove(this._drops);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
     }
 
     onUpdate(): void {

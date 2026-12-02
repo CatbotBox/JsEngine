@@ -3,9 +3,10 @@ import type {DockLayout} from "@jsengine/engine/ui";
 import {BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL} from "../../project/dockPanelIds";
 import type {DockPanelId} from "../../project/dockPanelIds";
 
-const HIERARCHY_SHARE = 0.2;
-const INSPECTOR_SHARE = 0.22;
-const BOTTOM_SHARE = 0.3;
+export const HIERARCHY_SHARE = 0.2;
+export const INSPECTOR_SHARE = 0.22;
+export const BOTTOM_SHARE = 0.3;
+
 const SPLIT_VIEWS = 2;
 const WHOLE = 1;
 

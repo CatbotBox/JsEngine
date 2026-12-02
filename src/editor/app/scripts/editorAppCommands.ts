@@ -2,47 +2,83 @@ import type {Entity} from "@jsengine/engine/core";
 import {registerAssetCommands} from "../../model/assetCommands";
 import type {AssetCommands, ProjectOperations} from "../../model/assetCommands";
 import {CommandRegistry} from "../../model/commandRegistry";
-import type {Command} from "../../model/commandRegistry";
 import {registerComponentCommands} from "../../model/componentCommands";
 import type {ComponentCommands} from "../../model/componentCommands";
 import {registerEditCommands} from "../../model/editCommands";
 import type {EditCommands} from "../../model/editCommands";
+import type {EditorCommands} from "../../model/editorCommandSet";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {registerEntityCommands} from "../../model/entityCommands";
 import type {EntityCommands} from "../../model/entityCommands";
+import {NO_OTHER_DOCUMENTS, registerFileCommands} from "../../model/fileCommands";
+import type {FileCommands} from "../../model/fileCommands";
+import {registerHelpCommands} from "../../model/helpCommands";
+import type {HelpCommands} from "../../model/helpCommands";
+import {registerPlayCommands} from "../../model/playCommands";
+import type {PlayCommands, PlayControls} from "../../model/playCommands";
 import {registerPrefabCommands} from "../../model/prefabCommands";
 import type {PrefabCommands} from "../../model/prefabCommands";
 import {registerSceneCommands} from "../../model/sceneCommands";
 import type {SceneCommands} from "../../model/sceneCommands";
-import {setStartSceneCommand} from "../../model/startSceneCommand";
+import {registerToolCommands} from "../../model/toolCommands";
+import type {ToolCommands} from "../../model/toolCommands";
+import {registerViewCommands} from "../../model/viewCommands";
+import type {ViewCommands} from "../../model/viewCommands";
+import {registerWindowCommands} from "../../model/windowCommands";
+import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
+import type {EditorAppUiHooks} from "./editorAppUi";
 
+export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
 export const NO_HISTORY_PANEL_REASON = "The editor app has no History panel yet";
 export const NO_SCENE_VIEW_REASON = "The editor app has no Scene view yet";
 export const NO_PREFERENCES_REASON = "The editor app has no Preferences yet";
+export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
+export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
+const NO_KEY_CAPTURE = false;
+const ROTATION_UNKNOWN_WITHOUT_SCENE_VIEW = true;
+const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
+const NOTHING_UNAVAILABLE_TO_BUILD = undefined;
 
-export interface EditorAppFileCommands {
-    readonly setStartScene: Command<string | undefined>;
+export interface EditorAppCommandSources {
+    workspaceOrNone(): EditorWorkspace | undefined;
+
+    projectOrNone(): ProjectOperations | undefined;
+
+    play(): PlayControls;
 }
 
-export class EditorAppCommands {
+export class EditorAppCommands implements EditorCommands {
     public readonly registry = new CommandRegistry();
-    public readonly file: EditorAppFileCommands;
+    public readonly file: FileCommands;
     public readonly scene: SceneCommands;
     public readonly edit: EditCommands;
+    public readonly assets: AssetCommands;
     public readonly entity: EntityCommands;
+    public readonly play: PlayCommands;
+    public readonly tools: ToolCommands;
+    public readonly view: ViewCommands;
+    public readonly window: WindowCommands;
+    public readonly help: HelpCommands;
     public readonly component: ComponentCommands;
     public readonly prefab: PrefabCommands;
-    public readonly assets: AssetCommands;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
-    public constructor(workspaceOrNone: () => EditorWorkspace | undefined, projectOrNone: () => ProjectOperations | undefined) {
-        const scope = new WorkspaceCommandScope(this.registry, workspaceOrNone);
-        this.file = {setStartScene: setStartSceneCommand(scope)};
+    public constructor(sources: EditorAppCommandSources, ui: EditorAppUiHooks) {
+        const scope = new WorkspaceCommandScope(this.registry, () => sources.workspaceOrNone());
+        this.file = registerFileCommands(scope, {
+            openSceneChooser: NOT_IN_APP_YET,
+            saveAs: NOT_IN_APP_YET,
+            projectSettings: NOT_IN_APP_YET,
+            build: NOT_IN_APP_YET,
+            closeProject: NOT_IN_APP_YET,
+            otherDocuments: NO_OTHER_DOCUMENTS,
+            buildUnavailableReason: () => NOTHING_UNAVAILABLE_TO_BUILD,
+        });
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
             showHistory: {plannedReason: NO_HISTORY_PANEL_REASON},
@@ -52,9 +88,27 @@ export class EditorAppCommands {
             textSelected: () => NO_TEXT_SELECTION,
             entityKeysFocused: () => this.entityKeysFocused,
         });
+        this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
+        this.play = registerPlayCommands(scope, () => sources.play());
+        this.tools = registerToolCommands(scope, {capturesKeys: () => NO_KEY_CAPTURE, selectionRotated: () => ROTATION_UNKNOWN_WITHOUT_SCENE_VIEW});
+        this.view = registerViewCommands(scope, {
+            focusView: {scene: {plannedReason: NO_SCENE_VIEW_REASON}, game: {run: () => ui.focusGameView()}},
+            aspect: {unavailableReason: NO_ASPECT_REASON},
+            unavailableOptions: new Map(),
+        });
+        this.window = registerWindowCommands(this.registry, {
+            newSceneView: {plannedReason: NO_SCENE_VIEW_REASON},
+            maximizing: ui,
+            floating: {unavailableReason: NO_FLOATING_WINDOWS_REASON},
+            showPanel: panel => ui.showPanel(panel),
+            panelOpen: panel => ui.panelOpen(panel),
+            closePanel: panel => ui.closePanel(panel),
+            addPanelBeside: (panel, besidePanel) => ui.addPanelBeside(panel, besidePanel),
+            resetLayout: () => ui.resetLayout(),
+        });
+        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: NOT_IN_APP_YET});
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
-        this.assets = registerAssetCommands(scope, projectOrNone);
     }
 }
