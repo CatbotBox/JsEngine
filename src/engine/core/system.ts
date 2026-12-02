@@ -20,6 +20,7 @@ export const CLIENT_AND_SERVER_ROLES: NetworkRoles = 3;
 const CREATE_GROUP_IF_MISSING = true;
 const EXISTING_GROUP_ONLY = false;
 const NONE = 0;
+const NO_ORDER_EDGES: readonly SystemCtor<System>[] = [];
 
 export abstract class System extends WorldSource {
     private _enabled = true;
@@ -72,8 +73,12 @@ export abstract class System extends WorldSource {
         queries.length = 0;
     }
 
-    public priority(): number {
-        return 0;
+    public updateBefore(): readonly SystemCtor<System>[] {
+        return NO_ORDER_EDGES;
+    }
+
+    public updateAfter(): readonly SystemCtor<System>[] {
+        return NO_ORDER_EDGES;
     }
 
     public networkRoles(): NetworkRoles {

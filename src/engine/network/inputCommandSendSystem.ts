@@ -17,9 +17,14 @@ import type {InputCommandLayout} from "./inputCommandLayout";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkClient, NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
-import {NETWORK_SEND_PRIORITY} from "./networkPriorities";
 import {NetworkStats} from "./networkStats";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {SystemCtor} from "../core/system";
 
 interface OwnedActionInputRow {
     readonly owner: DeepReadonly<GhostOwner>;
@@ -61,8 +66,12 @@ export class InputCommandSendSystem extends System {
         return NetworkRoles.Client;
     }
 
-    public override priority(): number {
-        return NETWORK_SEND_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected override onCreate(): void {

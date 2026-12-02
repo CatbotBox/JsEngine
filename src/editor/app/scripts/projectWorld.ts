@@ -1,6 +1,9 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiText} from "@jsengine/engine/ui";
 import {errorText} from "../../model/errorText";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
@@ -25,6 +28,14 @@ export class EditorAppProjectWorldSystem extends System {
     private readonly _statusTexts = this.createEntityQuery([EditorAppProjectStatus, UiText]);
     private readonly _lines = new ProjectStatusLines();
     private _session: ProjectWorldSession | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._statusTexts);

@@ -9,11 +9,15 @@ import {System} from "../core/system";
 import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
 import {NetworkId} from "./networkId";
-import {GHOST_INTERPOLATION_PRIORITY} from "./networkPriorities";
 import {PredictedGhost} from "./predictedGhost";
 import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCadence";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {GhostReceiveSystem} from "./ghostReceiveSystem";
+import {InputSystem} from "../input/inputSystem";
+import {GcSystem} from "../core/gcSystem";
+import type {SystemCtor} from "../core/system";
 
 export const CLOCK_SNAP_THRESHOLD_SNAPSHOTS = 2;
 export const CLOCK_CORRECTION_PER_TICK = 0.1;
@@ -33,8 +37,12 @@ export class GhostInterpolationSystem extends System {
         return NetworkRoles.Client;
     }
 
-    public override priority(): number {
-        return GHOST_INTERPOLATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem, GhostReceiveSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

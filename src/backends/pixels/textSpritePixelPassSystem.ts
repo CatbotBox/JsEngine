@@ -14,6 +14,8 @@ import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layou
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
+import {UiPixelPassSystem} from "./uiPixelPassSystem";
+import type {SystemCtor} from "../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const CAMERA_DEPTH_EXTENT = 1000;
@@ -35,8 +37,8 @@ export class TextSpritePixelPassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {

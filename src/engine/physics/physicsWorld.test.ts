@@ -2,6 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import type {Entity} from "../core/entity";
 import {Mulberry32Random} from "../math/randomSource";
@@ -12,9 +13,10 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {BodyMotionType} from "./bodyMotionType";
+import {BroadphaseSystem} from "./broadphaseSystem";
 import {BoxCollider} from "./boxCollider";
+import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {PhysicsBody} from "./physicsBody";
-import {BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -28,7 +30,6 @@ const DEEP_Z = 3;
 const IGNORE_Z = true;
 const DISABLED = false;
 const NO_CANDIDATE_FILTER = null;
-const BETWEEN_GATHER_AND_BROADPHASE_PRIORITY = (COLLIDER_GATHER_PRIORITY + BROADPHASE_PRIORITY) / 2;
 const BOXES = 60, BOX_SEED = 5, BOX_FIELD_UNITS = 8, MIN_BOX_HALF_UNITS = 0.3, MAX_BOX_HALF_UNITS = 1.2, MAX_TURN_RAD = Math.PI;
 
 class MidGatherProbe extends System {
@@ -38,8 +39,12 @@ class MidGatherProbe extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return BETWEEN_GATHER_AND_BROADPHASE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ColliderGatherSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BroadphaseSystem];
     }
 
     onUpdate(): void {

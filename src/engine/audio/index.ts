@@ -22,7 +22,7 @@ export {AudioOneShot} from "./audioOneShot";
 export type {AudioOneShotOptions} from "./audioOneShot";
 export {AudioListener} from "./audioListener";
 export {AudioBus, AudioMixer} from "./audioMixer";
-export {AUDIO_SYSTEM_PRIORITY, AudioSystem} from "./audioSystem";
+export {AudioSystem} from "./audioSystem";
 export {AUDIO_SYSTEMS} from "./audioSystems";
 export {
     AUDIO_CHANNEL_NAME,

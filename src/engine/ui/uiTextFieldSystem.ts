@@ -8,10 +8,11 @@ import {UiEvents} from "./uiEvents";
 import type {UiEvent, UiEventType} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
-import {UI_TEXT_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldDrawer} from "./uiTextFieldDrawer";
 import {UiTextFieldEdit} from "./uiTextFieldEdit";
+import {UiFocusSystem} from "./uiFocusSystem";
+import type {SystemCtor} from "../core/system";
 
 function editsField(type: UiEventType): boolean {
     return type === "focus" || type === "blur" || type === "press" || type === "drag" || type === "doubleClick";
@@ -26,8 +27,8 @@ export class UiTextFieldSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TEXT_FIELD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiFocusSystem];
     }
 
     protected onCreate() {

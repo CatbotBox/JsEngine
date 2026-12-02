@@ -16,7 +16,9 @@ import {UiSliderDrawer} from "./uiSliderDrawer";
 import {UiSliderKeys} from "./uiSliderKeys";
 import {sliderThemeOf} from "./uiSliderTheme";
 import {sliderStartColumns, sliderTrackColumns, sliderValueAtColumn, sliderWidthColumns} from "./uiSliderTrack";
-import {UI_SLIDER_PRIORITY} from "./uiSystemPriorities";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const DRAG_INTEREST_COMPONENTS = {read: {slider: UiSlider}, write: {interactable: UiInteractable}};
@@ -34,8 +36,12 @@ export class UiSliderSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SLIDER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiKeyboardSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

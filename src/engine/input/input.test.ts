@@ -488,7 +488,7 @@ class EventProbeSystem extends System {
 }
 
 describe("InputSystem", () => {
-    test("runs first in the root group, so a system of any priority sees this frame's events", () => {
+    test("runs first in the root group, so every system sees this frame's events", () => {
         const world = new World({platform: new MemoryPlatform()});
         const probe = world.getOrCreateSystem(EventProbeSystem);
         const root = world.getOrCreateSystem(RootSystemGroup);

@@ -5,11 +5,10 @@ import {consoleOverride} from "../debugging";
 import {originalConsole} from "../debugging/originalConsole";
 import {App} from "./app";
 import {System} from "./system";
+import type {SystemCtor} from "./system";
 import type {SystemErrorHandler} from "./debugWorld";
 import type {World} from "./world";
 
-const THROWING_PRIORITY = 1;
-const LATER_PRIORITY = 2;
 const FAILING_STEPS = 3;
 const PASSING_STEPS = 2;
 const FAILURE = "boom";
@@ -22,10 +21,6 @@ const PLAIN_WORLD = false;
 class ThrowingSystem extends System {
     public failure: string | undefined = FAILURE;
 
-    override priority(): number {
-        return THROWING_PRIORITY;
-    }
-
     public onUpdate(): void {
         if (this.failure !== undefined) throw new Error(this.failure);
     }
@@ -34,8 +29,8 @@ class ThrowingSystem extends System {
 class LaterSystem extends System {
     public runs = 0;
 
-    override priority(): number {
-        return LATER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ThrowingSystem];
     }
 
     public onUpdate(): void {

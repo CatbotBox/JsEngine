@@ -1,12 +1,19 @@
 import {PresentationSystemGroup} from "../core/presentationSystemGroup";
 import type {System, SystemCtor} from "../core/system";
 import {HostCommands} from "./hostCommands";
-
-export const HOST_COMMAND_PLAYBACK_GROUP_PRIORITY = 1001;
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 export class HostCommandPlaybackGroup extends PresentationSystemGroup {
-    override priority(): number {
-        return HOST_COMMAND_PLAYBACK_GROUP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GcSystem, TranslationSystemGroup, TransformInterpolationCaptureSystem, RenderingSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [EntityCommandBufferSystem];
     }
 
     override onUpdate(): void {

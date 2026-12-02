@@ -1,9 +1,10 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {ColumnSpan, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
+import type {ColumnSpan, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
 import {FULL_TURN_RAD, Quaternions, seededRandomOf, Vec} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Input} from "@jsengine/engine/input";
-import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
+import {LocalPosition, LocalRotation, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {DroppedBox} from "./components";
 import {Demo3dConfig} from "../generated/config";
 import {DEMO_3D_CONFIG_FILE} from "./modelCatalog";
@@ -13,7 +14,6 @@ import type {ProjectInputActions} from "../generated/inputActions";
 const NO_TURN_RAD = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_Y = 1;
-const DROP_BOX_PRIORITY = -10;
 const DROPPED_BOX_PREFAB_FIELD = "Demo3dConfig.droppedBoxes.prefab";
 
 type FallenSpan = ColumnSpan<"position">;
@@ -32,8 +32,8 @@ export function dropBox(world: World, buffer: EntityCommandBuffer, spawner: Pref
 export class Demo3dDropBoxSystem extends System {
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return DROP_BOX_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {
@@ -50,6 +50,14 @@ export class Demo3dDroppedBoxDespawnSystem extends System {
     private readonly boxes = this.createEntityQuery([DroppedBox, LocalPosition]);
     private buffer: EntityCommandBuffer | undefined;
     private despawnBelowUnits = 0;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this.boxes);

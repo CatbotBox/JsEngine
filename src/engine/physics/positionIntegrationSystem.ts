@@ -15,10 +15,11 @@ import {ContactSolverSystem} from "./contactSolverSystem";
 import {throwMissingMotionStep} from "./missingMotionStep";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {POSITION_INTEGRATION_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import type {ContactSolver} from "./solver/contactSolver";
 import {TranslationAfterPhysicsSystem} from "./translationAfterPhysicsSystem";
+import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
+import type {SystemCtor} from "../core/system";
 
 const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
@@ -49,8 +50,8 @@ export class PositionIntegrationSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return POSITION_INTEGRATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ContactSolverSystem, VelocityIntegrationSystem];
     }
 
     protected onCreate(): void {

@@ -16,7 +16,6 @@ import {UiOffset} from "./uiOffset";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiSize} from "./uiSize";
-import {UI_TREE_RENAME_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
 import {isOnTreeDisclosure} from "./uiTreeDisclosure";
 import {treeRowAt} from "./uiTreeNodes";
@@ -25,6 +24,10 @@ import {UiTreeRenameKeys} from "./uiTreeRenameKeys";
 import {beginTreeRename} from "./uiTreeRenaming";
 import {treeLeadingColumns, UiTreeView} from "./uiTreeView";
 import {NO_RENAME_TEXT, UiTreeViewState} from "./uiTreeViewState";
+import {UiDragDropSystem} from "./uiDragDropSystem";
+import {UiListSystem} from "./uiListSystem";
+import {UiTreeViewSystem} from "./uiTreeViewSystem";
+import type {SystemCtor} from "../core/system";
 
 type UiTreeRenameOutcome = "submit" | "cancel";
 
@@ -49,8 +52,8 @@ export class UiTreeRenameSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TREE_RENAME_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTreeViewSystem, UiListSystem, UiDragDropSystem];
     }
 
     protected onCreate() {

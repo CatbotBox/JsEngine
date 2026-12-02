@@ -12,12 +12,13 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
-import {UI_TEXT_FIELD_HOST_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {shownCaretColumn, shownFieldColumns} from "./uiTextFieldShown";
 import {UiTextFieldState} from "./uiTextFieldState";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
+import type {SystemCtor} from "../core/system";
 
 const NO_COPY_TEXT = "";
 const NO_SELECTION = -1;
@@ -58,8 +59,8 @@ export class UiTextFieldHostSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TEXT_FIELD_HOST_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiKeyboardSystem];
     }
 
     protected onCreate() {

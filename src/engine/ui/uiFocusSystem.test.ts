@@ -17,12 +17,15 @@ import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
+import {UiFocusSystem} from "./uiFocusSystem";
+import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
+import {UiScrollSystem} from "./uiScrollSystem";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {DEFAULT_UI_SORT_ORDER, UiSortOrder} from "./uiSortOrder";
 import {UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
-import {UI_FOCUS_PRIORITY, UI_KEYBOARD_PRIORITY, UI_SCROLL_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 
 const SCREEN_WIDTH = 40;
@@ -147,7 +150,8 @@ describe("UiFocusSystem", () => {
     });
 
     test("focus runs after scrolling and before keyboard routing; the focus bits constant, a literal for bundles, is their union", () => {
-        expect([UI_SCROLL_PRIORITY < UI_FOCUS_PRIORITY, UI_FOCUS_PRIORITY < UI_KEYBOARD_PRIORITY]).toEqual([true, true]);
+        const systems = world.getOrCreateSystem(UiInputSystemGroup).systems.map(system => system.constructor);
+        expect([systems.indexOf(UiScrollSystem) < systems.indexOf(UiFocusSystem), systems.indexOf(UiFocusSystem) < systems.indexOf(UiKeyboardSystem)]).toEqual([true, true]);
         expect(UI_FOCUS_STATE_BITS).toBe(UI_STATE_FOCUSED | UI_STATE_FOCUS_VISIBLE);
     });
 

@@ -36,7 +36,6 @@ import {UiRect} from "./uiRect";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
 import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_BITS, UiState} from "./uiState";
-import {UI_POINTER_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
@@ -149,10 +148,6 @@ export class UiPointerSystem extends System {
 
     override systemGroup() {
         return UiInputSystemGroup;
-    }
-
-    override priority(): number {
-        return UI_POINTER_PRIORITY;
     }
 
     protected onCreate() {

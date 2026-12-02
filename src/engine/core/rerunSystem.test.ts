@@ -9,10 +9,6 @@ import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {World} from "./world";
 
-const TARGET_PRIORITY = 1;
-const REQUESTER_PRIORITY = 2;
-const RERUN_PRIORITY = 3;
-const OBSERVER_PRIORITY = 4;
 const FRAME_MS = 16;
 const TICKS = 3;
 const ONE_RERUN = 1;
@@ -47,18 +43,14 @@ class LoggedSystem extends System {
 }
 
 class TargetSystem extends LoggedSystem {
-    override priority(): number {
-        return TARGET_PRIORITY;
-    }
-
     override onUpdate(): void {
         this.log().entries.push("target");
     }
 }
 
 class RequesterSystem extends LoggedSystem {
-    override priority(): number {
-        return REQUESTER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TargetSystem];
     }
 
     override onUpdate(): void {
@@ -73,8 +65,8 @@ class TargetRerunSystem extends RerunSystem {
         return WalkedGroup;
     }
 
-    override priority(): number {
-        return RERUN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [RequesterSystem];
     }
 
     public rerunOf(): SystemCtor<System> {
@@ -93,8 +85,8 @@ class TargetRerunSystem extends RerunSystem {
 }
 
 class ObserverSystem extends LoggedSystem {
-    override priority(): number {
-        return OBSERVER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TargetRerunSystem];
     }
 
     override onUpdate(): void {

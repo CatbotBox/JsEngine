@@ -13,7 +13,8 @@ import {UiPopupKeys} from "./uiPopupKeys";
 import {isClippedAway} from "./uiPopupPlacement";
 import {isWithinEntity} from "./uiPopupScope";
 import {UiRect} from "./uiRect";
-import {UI_POPUP_PRIORITY} from "./uiSystemPriorities";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export class UiPopupDismissSystem extends System {
     private readonly _popups = this.createEntityQuery([UiPopup]);
@@ -24,8 +25,8 @@ export class UiPopupDismissSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_POPUP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

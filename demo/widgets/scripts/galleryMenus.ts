@@ -1,4 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
+import {Unchanged} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {isDockPanelOpen, UiDock, UiEvents, UiMenuBar, UiText} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryMenus} from "./components";
@@ -24,7 +25,7 @@ export function galleryMenuDockChange(id: string): DockChange | undefined {
     return layout => toggledGalleryPanel(layout, panel);
 }
 
-export class GalleryMenuSystem extends System {
+export class GalleryMenuSystem extends GallerySystem {
     private readonly _bars = this.createEntityQuery([GalleryMenus, UiMenuBar]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
     private readonly _toggles = new GalleryMenuToggles();

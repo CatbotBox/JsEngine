@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
@@ -9,10 +10,11 @@ import {LocalRotation} from "../translation/localRotation";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import type {TweenCurve} from "./tweenCurve";
-import {TWEEN_PRIORITY} from "./tweenPriority";
 import {TweenRotation} from "./tweenRotation";
 import {TweenRotationCurve} from "./tweenRotationCurve";
 import {slerpQuaternionAt} from "./tweenSlerp";
+import {AngularMotionSystem} from "../motion/angularMotionSystem";
+import {LifetimeSystem} from "../motion/lifetimeSystem";
 
 const NO_STEP_MS = 0;
 const X = 0;
@@ -28,8 +30,16 @@ export class TweenRotationSystem extends System {
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
 
-    override priority(): number {
-        return TWEEN_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [AngularMotionSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [LifetimeSystem];
     }
 
     protected onCreate(): void {

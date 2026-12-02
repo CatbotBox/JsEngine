@@ -7,7 +7,6 @@ import {turnRotationAt} from "../motion/turnRotation";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
-import {PREDICTED_MOTION_PRIORITY} from "./networkPriorities";
 import {PredictedGhost} from "./predictedGhost";
 import {PredictedSimulationGroup} from "./predictedSimulationGroup";
 
@@ -38,10 +37,6 @@ export class PredictedMotionSystem extends System {
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
-    }
-
-    public override priority(): number {
-        return PREDICTED_MOTION_PRIORITY;
     }
 
     protected override onCreate(): void {

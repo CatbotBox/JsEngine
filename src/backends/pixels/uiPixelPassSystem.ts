@@ -40,7 +40,6 @@ import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {UiPixelImages} from "./uiPixelImages";
 import {uiUnitWidthPx, UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
 
-const PRIORITY_AFTER_HUD_TEXT = 101;
 const UI_DEPTH = -Infinity;
 const UNIT_WIDTH_PX_PER_LINE_PX = 8;
 const MIN_LINE_PX = 1;
@@ -87,10 +86,6 @@ export class UiPixelPassSystem extends System {
 
     override systemGroup() {
         return PixelRenderSystemGroup;
-    }
-
-    override priority(): number {
-        return PRIORITY_AFTER_HUD_TEXT;
     }
 
     protected onCreate() {

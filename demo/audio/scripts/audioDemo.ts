@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {AudioMixer, AudioOneShot, AudioSource} from "@jsengine/engine/audio";
 import type {AudioBus} from "@jsengine/engine/audio";
 import {Input, Key} from "@jsengine/engine/input";
@@ -53,6 +53,10 @@ export class AudioDemoSystem extends System {
     private volumeSteps = NO_STEP;
     private busName = NO_BUS_NAME;
     private volumeStep = NO_STEP;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     onUpdate(): void {
         const world = this.world, input = world.resources.getOrCreate(Input);

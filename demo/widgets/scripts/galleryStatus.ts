@@ -1,7 +1,7 @@
-import {System} from "@jsengine/engine/core";
 import {NO_ROW_INDEX, UiList, UiListSelection, UiText} from "@jsengine/engine/ui";
 import {GalleryList} from "./components";
 import {galleryRowNumber} from "./galleryRowLabels";
+import {GallerySystem} from "./gallerySystem";
 
 const NO_ROW_TEXT = "none";
 const STATUS_SEPARATOR = "  |  ";
@@ -15,7 +15,7 @@ export function galleryStatusLine(rowCount: number, selection: Readonly<Pick<UiL
     return [`${selection.selected.length} of ${rowCount} selected`, `cursor ${shownRow(selection.cursor)}`, `last activated ${shownRow(selection.activated)}`].join(STATUS_SEPARATOR);
 }
 
-export class GalleryStatusSystem extends System {
+export class GalleryStatusSystem extends GallerySystem {
     private readonly _lists = this.createEntityQuery([GalleryList, UiList, UiListSelection]);
     private readonly _changedLists = {filterLastUpdated: 0, structuralFilter: "additions" as const};
 

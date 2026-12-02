@@ -7,12 +7,15 @@ import {DebugWorld, updateOrderLabel} from "../core/debugWorld";
 import type {Entity} from "../core/entity";
 import {getOwner} from "../core/ownership";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {TransformInterpolationBlendSystem} from "../rendering/transformInterpolationBlendSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import {TransformInterpolationRestoreSystem} from "../rendering/transformInterpolationRestoreSystem";
 import {InterpolatedTransform} from "../translation/interpolatedTransform";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -20,12 +23,12 @@ import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {Parent} from "../translation/parent";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY, TRANSLATION_AFTER_PHYSICS_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -47,7 +50,6 @@ const SINK_UNITS = 0.01;
 const NOT_MOVED_UNITS = 0;
 const MAX_SLEEP_TICKS = 300;
 const ONE_PASS = 1, TWO_PASSES = 2;
-const BETWEEN_PHYSICS_AND_RERUN_PRIORITY = 100.5;
 const BLOCK_ROWS = 128;
 const BODY_ROWS = 2 * BLOCK_ROWS, STILL_ROWS = 3 * BLOCK_ROWS;
 const MOVING_ROW = BLOCK_ROWS + 72;
@@ -74,8 +76,12 @@ class TranslationPassCounter extends System {
 class StampBeforeRerun extends System {
     public stamp = 0;
 
-    override priority(): number {
-        return BETWEEN_PHYSICS_AND_RERUN_PRIORITY;
+    override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TranslationAfterPhysicsSystem];
     }
 
     onUpdate(): void {
@@ -89,6 +95,14 @@ class PresentedProbe extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     onUpdate(): void {
@@ -152,14 +166,15 @@ function timingSamplesOf(debugWorld: DebugWorld, system: System): number {
 }
 
 describe("TranslationAfterPhysicsSystem", () => {
-    test("it sits in the root group right after the physics group and before interpolation capture", () => {
+    test("it sits in the after-physics group, which the root runs right after the physics group and before interpolation capture", () => {
         const world = newWorld();
         world.getOrCreateSystem(RenderingSystemGroup);
         const order = world.rootSystemGroup!.systems.map(system => system.constructor);
         const physicsAt = order.indexOf(PhysicsSystemGroup);
-        expect(TRANSLATION_AFTER_PHYSICS_PRIORITY).toBeGreaterThan(PHYSICS_SYSTEM_GROUP_PRIORITY);
+        const afterPhysics = world.tryGetSystem(AfterPhysicsSystemGroup)!;
         expect(physicsAt).not.toBe(NOT_FOUND);
-        expect(order[physicsAt + 1]).toBe(TranslationAfterPhysicsSystem);
+        expect(order[physicsAt + 1]).toBe(AfterPhysicsSystemGroup);
+        expect(afterPhysics.systems.includes(world.tryGetSystem(TranslationAfterPhysicsSystem)!)).toBe(true);
         expect(order.indexOf(TransformInterpolationCaptureSystem)).toBeGreaterThan(physicsAt + 1);
     });
 

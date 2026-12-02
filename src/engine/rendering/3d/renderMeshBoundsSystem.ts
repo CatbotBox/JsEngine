@@ -6,8 +6,9 @@ import {WorldSpaceRenderBounds} from "../worldSpaceRenderBounds";
 import {RenderingSystemGroup} from "../renderingSystemGroup";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../datatypes/aabb";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../math/mat4Layout";
-
-const PRIORITY_BEFORE_WORLD_BOUNDS = -20;
+import {TransformInterpolationBlendSystem} from "../transformInterpolationBlendSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../../core/system";
 
 export class RenderMeshBoundsSystem extends System {
     private _query = this.createEntityQuery([RenderMesh, RenderBounds, WorldSpaceRenderBounds, LocalToWorld]);
@@ -16,8 +17,12 @@ export class RenderMeshBoundsSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_BEFORE_WORLD_BOUNDS;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
     }
 
     protected onCreate() {

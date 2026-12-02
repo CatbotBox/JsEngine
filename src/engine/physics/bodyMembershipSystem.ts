@@ -15,7 +15,6 @@ import {BoxCollider} from "./boxCollider";
 import {ColliderOwners} from "./colliderOwners";
 import {entityLabel} from "../core/entityLabel";
 import {PhysicsBody} from "./physicsBody";
-import {BODY_MEMBERSHIP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
@@ -59,10 +58,6 @@ export class BodyMembershipSystem extends System {
 
     override systemGroup() {
         return PhysicsSystemGroup;
-    }
-
-    override priority(): number {
-        return BODY_MEMBERSHIP_PRIORITY;
     }
 
     public addColliderType(colliderType: TokenOrCtor): void {

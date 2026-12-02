@@ -26,6 +26,7 @@
     "test:integration:node": "node -r ts-node/register/transpile-only scripts/runIntegrationTests.ts",
     "test:frame-hashes": "bun scripts/checkFrameHashes.ts",
     "test:demo-frame-hashes": "bun scripts/checkDemoFrameHashes.ts",
+    "dump:system-order": "bun scripts/dumpSystemOrder.ts",
     "test:bundles": "bun src/toolchain/cli.ts build --report bundles",
     "jsengine": "bun src/toolchain/cli.ts",
     "demo": "bun src/toolchain/cli.ts run",

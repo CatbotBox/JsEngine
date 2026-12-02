@@ -2,8 +2,9 @@ import {System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
-import {UI_VECTOR_FIELD_ORDER_PRIORITY} from "./uiSystemPriorities";
 import {UiVectorFieldState} from "./uiVectorFieldState";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const NOT_A_CHILD = -1;
@@ -29,8 +30,8 @@ export class UiVectorFieldOrderSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_VECTOR_FIELD_ORDER_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

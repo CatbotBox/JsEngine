@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderingSystemGroup, RenderPasses} from "@jsengine/engine/rendering";
 import {requireDebugWorld} from "@jsengine/engine/debugging";
@@ -6,7 +6,6 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const DEMO_NAME = "The 2D demo";
-const SHORTCUTS_PRIORITY = -10;
 
 function toggle(system: System | undefined): void {
     if (system) system.enabled = !system.enabled;
@@ -15,8 +14,8 @@ function toggle(system: System | undefined): void {
 export class Demo2dShortcutsSystem extends System {
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return SHORTCUTS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

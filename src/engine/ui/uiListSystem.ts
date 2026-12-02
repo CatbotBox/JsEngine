@@ -35,9 +35,10 @@ import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
-import {UI_LIST_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const UNNAMED_LIST = "list";
 const ROW_NAME_SUFFIX = ".row";
@@ -142,8 +143,8 @@ export class UiListSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_LIST_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

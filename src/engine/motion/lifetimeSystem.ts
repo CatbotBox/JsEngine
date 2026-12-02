@@ -1,14 +1,13 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {System} from "../core/system";
 import {Lifetime} from "./lifetime";
 
-export const LIFETIME_PRIORITY = -20;
-
 export class LifetimeSystem extends System {
     private _lifetimes = this.createEntityQuery([Lifetime]);
 
-    override priority(): number {
-        return LIFETIME_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

@@ -1,4 +1,4 @@
-import {INCLUDING_DISABLED, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityQuery} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -7,7 +7,6 @@ import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const PLAYER_MOVEMENT_PRIORITY = -10;
 const NO_STEP = 0;
 
 function translate<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, dx: number, dy: number): void {
@@ -21,8 +20,8 @@ export class Demo2dPlayerMovementSystem extends System {
     private _players = this.createEntityQuery([Player, LocalPosition]);
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return PLAYER_MOVEMENT_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

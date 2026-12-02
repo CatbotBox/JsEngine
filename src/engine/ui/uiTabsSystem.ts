@@ -12,7 +12,6 @@ import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {isRowIndex} from "./uiRowIndex";
 import {scrollIntoView} from "./uiScrollIntoView";
-import {UI_TABS_PRIORITY} from "./uiSystemPriorities";
 import {UiTabs} from "./uiTabs";
 import {UiTabsDrawer} from "./uiTabsDrawer";
 import {UiTabsKeys} from "./uiTabsKeys";
@@ -22,6 +21,8 @@ import {UiTabsState} from "./uiTabsState";
 import {syncUiTabsParts} from "./uiTabsSync";
 import {tabsThemeOf, UiTabsThemeWatch} from "./uiTabsTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const TABS_COMPONENTS = {read: {tabs: UiTabs}};
 const REVEAL_COMPONENTS = {read: {tabs: UiTabs}, write: {state: UiTabsState}};
@@ -38,8 +39,8 @@ export class UiTabsSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TABS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

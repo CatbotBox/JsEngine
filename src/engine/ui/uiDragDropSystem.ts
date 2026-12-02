@@ -32,8 +32,9 @@ import {UiListState} from "./uiListState";
 import {UiRect} from "./uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "./uiScroll";
-import {UI_DRAG_DROP_PRIORITY} from "./uiSystemPriorities";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export const UI_DRAG_START_DISTANCE_UNITS = 0.5;
 export const DRAG_AUTO_SCROLL_EDGE_ROWS = 1;
@@ -85,8 +86,8 @@ export class UiDragDropSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DRAG_DROP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

@@ -12,6 +12,7 @@ import {AnsiCellPresenter, nodePlatform} from "../src/hosts/terminal";
 import {demoFrameHashFiles, startDemoForFrameHashes} from "../tests/support/demoFrameHashLaunch";
 import type {HashedBackend, HashedDemo, HashedOutput} from "../tests/support/demoFrameHashLaunch";
 import {DEMO_FRAME_HASH_SCRIPTS, pendingWorkSettled, ScriptedInput} from "../tests/support/demoFrameHashScripts";
+import {DeterministicRuntime} from "../tests/support/deterministicRuntime";
 
 const ROOT = resolve(__dirname, "..");
 const BASELINE_PATH = join(ROOT, "tests", "baselines", "demoFrameHashes.baseline.txt");
@@ -24,14 +25,6 @@ const NO_FRAME_MARKER = "no frame";
 const PIXEL_FRAME_HEADER_FIELDS = 4;
 const MS_PER_SECOND = 1000;
 const SECONDS_DECIMALS = 1;
-
-const MULBERRY32_INCREMENT = 0x6D2B79F5;
-const MULBERRY32_FIRST_SHIFT = 15;
-const MULBERRY32_SECOND_SHIFT = 7;
-const MULBERRY32_THIRD_SHIFT = 14;
-const MULBERRY32_ODD_MULTIPLIER = 61;
-const LOWEST_BIT = 1;
-const UINT32_RANGE = 2 ** 32;
 
 interface HashCase {
     readonly demo: HashedDemo;
@@ -58,37 +51,6 @@ interface SegmentResult {
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
-}
-
-class DeterministicRuntime {
-    private readonly realNow = performance.now;
-    private readonly realRandom = Math.random;
-    private clockMs = 0;
-    private randomState = 0;
-
-    public install(seed: number): void {
-        this.clockMs = 0;
-        this.randomState = seed >>> 0;
-        Object.defineProperty(performance, "now", {value: () => this.clockMs, configurable: true, writable: true});
-        Math.random = () => this.nextRandom();
-    }
-
-    public advance(ms: number): void {
-        this.clockMs += ms;
-    }
-
-    public restore(): void {
-        Object.defineProperty(performance, "now", {value: this.realNow, configurable: true, writable: true});
-        Math.random = this.realRandom;
-    }
-
-    private nextRandom(): number {
-        this.randomState = (this.randomState + MULBERRY32_INCREMENT) | 0;
-        let mixed = this.randomState;
-        mixed = Math.imul(mixed ^ (mixed >>> MULBERRY32_FIRST_SHIFT), mixed | LOWEST_BIT);
-        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> MULBERRY32_SECOND_SHIFT), mixed | MULBERRY32_ODD_MULTIPLIER);
-        return ((mixed ^ (mixed >>> MULBERRY32_THIRD_SHIFT)) >>> 0) / UINT32_RANGE;
-    }
 }
 
 class SegmentHashes {

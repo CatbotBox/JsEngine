@@ -7,13 +7,11 @@ import {SystemGroup} from "./systemGroup";
 import {createSystems} from "./createSystems";
 import {NetworkRoles, rolesOverlap} from "./networkRoles";
 
-const LATE_PRIORITY = 10;
-const EARLY_PRIORITY = -10;
 const created: string[] = [];
 
 class LateSystem extends System {
-    override priority(): number {
-        return LATE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [EarlySystem];
     }
 
     protected onCreate(): void {
@@ -25,10 +23,6 @@ class LateSystem extends System {
 }
 
 class EarlySystem extends System {
-    override priority(): number {
-        return EARLY_PRIORITY;
-    }
-
     protected onCreate(): void {
         created.push("EarlySystem");
         this.world.getOrCreateSystem(HelperSystem);
@@ -100,7 +94,7 @@ function freshWorld(): World {
 }
 
 describe("createSystems", () => {
-    test("creates every listed system once, in list order, and priorities decide the update order", () => {
+    test("creates every listed system once, in list order, and edges decide the update order", () => {
         const world = freshWorld();
         const list: readonly SystemCtor<System>[] = [LateSystem, EarlySystem];
         createSystems(world, list);

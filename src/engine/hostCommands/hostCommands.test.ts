@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import {consoleOverride} from "../debugging/consoleOverride";
 import {originalConsole} from "../debugging/originalConsole";
@@ -57,6 +58,10 @@ function withWarnings(run: (warnings: string[]) => void): void {
 }
 
 class Recorder extends System {
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     public onUpdate(): void {
         const commands = this.world.resources.getOrCreate(HostCommands);
         commands.beginRecord(commands.channel(AUDIO), PLAY);

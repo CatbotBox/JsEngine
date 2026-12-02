@@ -5,8 +5,12 @@ import type {TokenOrCtor} from "../util/tokenUtils";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {SphereCollider} from "./sphereCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {System, SystemCtor} from "../core/system";
 
 export class PhysicsSystemGroup extends SystemGroup {
     private readonly spheres = this.createEntityQuery([SphereCollider, LocalToWorld]);
@@ -14,8 +18,12 @@ export class PhysicsSystemGroup extends SystemGroup {
     private readonly boxes = this.createEntityQuery([BoxCollider, LocalToWorld]);
     private readonly bodies = this.createEntityQuery([PhysicsBody]);
 
-    override priority(): number {
-        return PHYSICS_SYSTEM_GROUP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [AfterPhysicsSystemGroup, TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     public addColliderType(colliderType: TokenOrCtor): void {

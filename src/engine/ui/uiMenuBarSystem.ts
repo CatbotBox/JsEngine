@@ -23,8 +23,9 @@ import {rebuildMenuRows} from "./uiMenuRebuild";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "./uiPopup";
 import {NO_ROW_INDEX} from "./uiRowIndex";
-import {UI_MENU_BAR_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiMenuSystem} from "./uiMenuSystem";
+import type {SystemCtor} from "../core/system";
 
 const NOT_IN_TAB_ORDER = -1;
 const UNNAMED_BAR = "menuBar";
@@ -64,8 +65,8 @@ export class UiMenuBarSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MENU_BAR_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiMenuSystem];
     }
 
     protected onCreate() {

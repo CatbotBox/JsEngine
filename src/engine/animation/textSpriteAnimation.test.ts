@@ -4,8 +4,9 @@ import {World} from "../core";
 import type {Entity} from "../core";
 import {createSystems} from "../core/createSystems";
 import {EntityQuery} from "../core/entityQuery";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {TextSprite} from "../rendering/textSprite";
-import {FRAME_ANIMATION_PRIORITY} from "./frameAnimator";
 import {LoopMode} from "./loopMode";
 import {resolveTextAnimation, TextAnimation, TextAnimationClip} from "./textAnimation";
 import type {TextAnimationFrame} from "./textAnimation";
@@ -107,11 +108,14 @@ describe("TextAnimation", () => {
 });
 
 describe("TextSpriteAnimationSystem", () => {
-    test("runs in the root group at the frame animation priority", () => {
+    test("runs in the root group after physics and before rendering", () => {
         const world = newWorld();
+        const root = world.rootSystemGroup!.systems;
         const system = world.tryGetSystem(TEXT_SPRITE_ANIMATION_SYSTEMS[0])!;
-        expect(system.priority()).toBe(FRAME_ANIMATION_PRIORITY);
-        expect(world.rootSystemGroup!.systems.includes(system)).toBe(true);
+        const afterPhysics = world.getOrCreateSystem(AfterPhysicsSystemGroup);
+        const rendering = world.getOrCreateSystem(RenderingSystemGroup);
+        expect(root.indexOf(afterPhysics)).toBeLessThan(root.indexOf(system));
+        expect(root.indexOf(system)).toBeLessThan(root.indexOf(rendering));
     });
 
     test("frames advance with variable durations and the text sprite image follows by reference", () => {

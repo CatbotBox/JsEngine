@@ -11,7 +11,9 @@ import type {UiModalTheme} from "./uiModalTheme";
 import {UI_POPUP_SORT_ORDER} from "./uiPopup";
 import {UiSortOrder} from "./uiSortOrder";
 import {resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
-import {UI_MODAL_LOOK_PRIORITY} from "./uiSystemPriorities";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiModalPendingCloseSystem} from "./uiModalPendingCloseSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiLayout, UiSortOrder, UiHitTest];
@@ -74,8 +76,8 @@ export class UiModalLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MODAL_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiModalPendingCloseSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

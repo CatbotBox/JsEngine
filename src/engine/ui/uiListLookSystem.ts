@@ -8,8 +8,10 @@ import {UiListRow} from "./uiListRow";
 import {builtInUiListTheme, listThemeOf, UiListThemeWatch} from "./uiListTheme";
 import type {UiListRowColorKey, UiListTheme} from "./uiListTheme";
 import {resolvedColor} from "./uiStyleOverrides";
-import {UI_LIST_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiListRevealSystem} from "./uiListRevealSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
@@ -33,8 +35,12 @@ export class UiListLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_LIST_LOOK_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiListRevealSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

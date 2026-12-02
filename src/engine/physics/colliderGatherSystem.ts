@@ -7,11 +7,11 @@ import {BodyMembershipSystem} from "./bodyMembershipSystem";
 import {BoxCollider} from "./boxCollider";
 import type {ColliderGather} from "./colliderGather";
 import {ColliderOwners} from "./colliderOwners";
-import {COLLIDER_GATHER_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
+import type {SystemCtor} from "../core/system";
 
 const HALF_EXTENTS_STRIDE = AABBCollider.f32Width;
 const HALF_X = 0, HALF_Y = 1, HALF_Z = 2;
@@ -29,8 +29,8 @@ export class ColliderGatherSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return COLLIDER_GATHER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BodyMembershipSystem];
     }
 
     protected onCreate(): void {

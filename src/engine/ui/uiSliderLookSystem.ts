@@ -3,8 +3,10 @@ import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiSlider} from "./uiSlider";
 import {sliderThemeOf, UiSliderThemeWatch} from "./uiSliderTheme";
 import {sliderLeadingColumns, sliderTrackColumns} from "./uiSliderTrack";
-import {UI_SLIDER_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiButtonSystem} from "./uiButtonSystem";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 
@@ -16,8 +18,8 @@ export class UiSliderLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SLIDER_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiButtonSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

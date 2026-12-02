@@ -6,8 +6,9 @@ import {TextSprite} from "./textSprite";
 import {WorldSpaceRenderBoundsComputeSystem} from "./worldSpaceRenderBoundsComputeSystem";
 import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../datatypes/aabb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "./screenUnits";
+import {TransformInterpolationBlendSystem} from "./transformInterpolationBlendSystem";
+import type {SystemCtor} from "../core/system";
 
-const PRIORITY_BEFORE_WORLD_BOUNDS = -20;
 const CENTER_FRACTION = 0.5;
 const FLAT_Z_MIN = 0;
 const FLAT_Z_MAX = 1;
@@ -19,8 +20,12 @@ export class TextSpriteBoundsSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_BEFORE_WORLD_BOUNDS;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
     }
 
     protected onCreate() {

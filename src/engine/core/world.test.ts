@@ -4,10 +4,10 @@ import {World} from "./world";
 import type {EntityManager} from "./entityManager";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import {System} from "./system";
+import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {Position, STEP_MS} from "./coreTestFixtures";
 
-const LATER_PRIORITY = 1;
 
 let world: World;
 let em: EntityManager;
@@ -39,8 +39,8 @@ describe("World.stop during an update", () => {
         const laterCtor = class extends System {
             private readonly positions = this.createEntityQuery([Position]);
 
-            override priority(): number {
-                return LATER_PRIORITY;
+            override updateAfter(): readonly SystemCtor<System>[] {
+                return [stopperCtor];
             }
 
             protected override onCreate(): void {
@@ -88,8 +88,8 @@ describe("World.stop during an update", () => {
                 return groupCtor;
             }
 
-            override priority(): number {
-                return LATER_PRIORITY;
+            override updateAfter(): readonly SystemCtor<System>[] {
+                return [stopperCtor];
             }
 
             protected override onCreate(): void {

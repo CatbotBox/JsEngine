@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {EntityCommandBufferSystem, Resource, System} from "../../../engine/core";
-import type {Entity} from "../../../engine/core";
+import type {Entity, SystemCtor} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {RenderingSystemGroup} from "../../../engine/rendering/renderingSystemGroup";
 import {resourceSchema, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
@@ -12,8 +12,6 @@ import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
 const SAVED_WAVE = 4;
 const PLAY_WAVE = 6;
 const NOT_REPORTED = -1;
-const THROWING_PRIORITY = 1;
-const LATER_PRIORITY = 2;
 const REPEATED_FRAMES = 3;
 const ONE_FRAME = 1;
 const ONE_FAILURE = 1;
@@ -32,10 +30,6 @@ class ThrowingSystem extends System {
     public failure: string | undefined;
     public attempts = 0;
 
-    override priority(): number {
-        return THROWING_PRIORITY;
-    }
-
     public onUpdate(): void {
         this.attempts++;
         if (this.failure !== undefined) throw new Error(this.failure);
@@ -45,8 +39,8 @@ class ThrowingSystem extends System {
 class AfterThrowingSystem extends System {
     public runs = 0;
 
-    override priority(): number {
-        return LATER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ThrowingSystem];
     }
 
     public onUpdate(): void {

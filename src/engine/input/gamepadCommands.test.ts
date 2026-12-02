@@ -2,6 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import {AUDIO_SYSTEMS} from "../audio/audioSystems";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import {System} from "../core/system";
 import {World} from "../core/world";
@@ -45,6 +46,10 @@ interface Rumble {
 
 class RumbleRequests extends System {
     public readonly pending: Rumble[] = [];
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     public onUpdate(): void {
         const gamepads = this.world.resources.getOrCreate(Gamepads);

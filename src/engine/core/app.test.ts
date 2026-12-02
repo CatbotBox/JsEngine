@@ -18,9 +18,6 @@ const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const CATCH_UP_TICKS = 3;
-const LATE_PRIORITY = 10;
-const PRESENTATION_PRIORITY = 1000;
-const AFTER_SAVE_PRIORITY = 1;
 
 class Journal extends Resource {
     public constructor(public readonly worldName: string, public readonly entries: string[]) {
@@ -47,8 +44,8 @@ class Gameplay extends System {
 }
 
 class LateGameplay extends System {
-    override priority(): number {
-        return LATE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [Gameplay];
     }
 
     public onUpdate(): void {
@@ -63,8 +60,8 @@ class FailingGameplay extends System {
 }
 
 class Screen extends PresentationSystemGroup {
-    override priority(): number {
-        return PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [Gameplay, LateGameplay];
     }
 }
 
@@ -104,8 +101,8 @@ class CloseOnQuit extends System {
         return QuitSystemGroup;
     }
 
-    override priority(): number {
-        return AFTER_SAVE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SaveOnQuit, FailingSaveOnQuit];
     }
 
     public onUpdate(): void {

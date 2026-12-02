@@ -5,7 +5,9 @@ import {FlexScrollCaps} from "./layout/flexScrollCaps";
 import type {FlexScrollStyle} from "./layout/flexStyle";
 import {UiLayoutHooks} from "./uiLayoutHooks";
 import type {UiScrollLayoutHook} from "./uiLayoutHooks";
-import {UI_LAYOUT_PRIORITY} from "./uiSystemPriorities";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 function requireScrollAxis(entityManager: EntityManager, entity: Entity, scroll: Readonly<FlexScrollStyle>): void {
     if (scroll.horizontalScrollEnabled || scroll.verticalScrollEnabled) return;
@@ -24,8 +26,12 @@ export class UiScrollLayoutSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_LAYOUT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiDrawListSystem];
     }
 
     protected onCreate() {

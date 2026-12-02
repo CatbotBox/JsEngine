@@ -14,10 +14,12 @@ import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
 import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "./uiState";
-import {UI_FOCUS_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal, NO_TAB_STOP, UiTabOrder} from "./uiTabOrder";
 import {UiTextField} from "./uiTextField";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiPointerSystem} from "./uiPointerSystem";
+import {UiScrollSystem} from "./uiScrollSystem";
+import type {SystemCtor} from "../core/system";
 
 const NO_TREE_VERSION = -1;
 const NO_POSITION = 0;
@@ -38,8 +40,8 @@ export class UiFocusSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_FOCUS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiPointerSystem, UiScrollSystem];
     }
 
     protected onCreate() {

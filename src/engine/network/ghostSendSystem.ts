@@ -14,7 +14,6 @@ import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {NO_RELEVANCY_RADIUS} from "./ghostRelevancy";
 import {NetworkConnection} from "./networkConnection";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
-import {NETWORK_SEND_PRIORITY} from "./networkPriorities";
 import {NetworkServer} from "./networkServer";
 import {DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS, NetworkSettings} from "./networkSettings";
 import type {SnapshotBandwidthSettings} from "./networkSettings";
@@ -23,6 +22,11 @@ import {NetworkViewpoint} from "./networkViewpoint";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 import {NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 import {ticksPerSnapshotOf} from "./snapshotCadence";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
+import type {SystemCtor} from "../core/system";
 
 interface GatherStream {
     readonly query: EntityQuery<[typeof NetworkId, ComponentType<Component>]>;
@@ -52,8 +56,12 @@ export class GhostSendSystem extends System {
         return NetworkRoles.Server;
     }
 
-    public override priority(): number {
-        return NETWORK_SEND_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected override onCreate(): void {

@@ -53,7 +53,7 @@ describe("installCellsBackend", () => {
         expect(activeRenderBackend(world)).toBe("cells");
     });
 
-    test("creates the passes in the order given, which decides equal priorities", () => {
+    test("creates the passes in the order given, which orders the passes no edge orders", () => {
         const spritesFirst = [...CELLS_SPRITE_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_MESH_PASSES];
         const meshesFirst = [...CELLS_MESH_PASSES, ...CELLS_WORLD_TEXT_PASSES, ...CELLS_SPRITE_PASSES];
         for (const passes of [spritesFirst, meshesFirst]) {

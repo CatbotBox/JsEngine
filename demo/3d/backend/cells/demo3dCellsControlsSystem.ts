@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {CellsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshCellPassSettings} from "@jsengine/backends/cells/3d";
@@ -7,14 +7,13 @@ import {Demo3dConfig} from "../../generated/config";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 
-const CELLS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dCellsControlsSystem extends System {
     private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
 
-    override priority(): number {
-        return CELLS_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

@@ -14,7 +14,6 @@ import {GhostSendSystem} from "./ghostSendSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {NetworkClient, NetworkClientState} from "./networkClient";
-import {NETWORK_RECEIVE_PRIORITY} from "./networkPriorities";
 import {restrictToNetworkRoles} from "./networkRoleRestriction";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
@@ -22,6 +21,9 @@ import {NetworkStats} from "./networkStats";
 import {PredictedMotionSystem} from "./predictedMotionSystem";
 import {PredictedSimulationGroup} from "./predictedSimulationGroup";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {InputSystem} from "../input/inputSystem";
+import {GcSystem} from "../core/gcSystem";
 
 const NO_SCENE_PATH = "";
 const NOT_RESTRICTED = -1;
@@ -39,8 +41,12 @@ export class NetworkServerSystem extends System {
         return NetworkRoles.Server;
     }
 
-    public override priority(): number {
-        return NETWORK_RECEIVE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {
@@ -63,8 +69,12 @@ export class NetworkClientSystem extends System {
         return NetworkRoles.Client;
     }
 
-    public override priority(): number {
-        return NETWORK_RECEIVE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

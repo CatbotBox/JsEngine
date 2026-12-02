@@ -5,8 +5,10 @@ import {Children} from "../translation/children";
 import {dockNodes} from "./dock/dockLayout";
 import type {DockNode} from "./dock/dockLayout";
 import {UiDockState} from "./uiDockState";
-import {UI_DOCK_ORDER_PRIORITY} from "./uiSystemPriorities";
 import {UiTabsState} from "./uiTabsState";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiTabsPageSystem} from "./uiTabsPageSystem";
+import type {SystemCtor} from "../core/system";
 
 const NOT_A_CHILD = -1;
 const FIRST_CHILD = 0;
@@ -27,8 +29,8 @@ export class UiDockOrderSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DOCK_ORDER_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiTabsPageSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

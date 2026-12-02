@@ -4,9 +4,14 @@ import {Unchanged} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {TextSprite} from "../rendering/textSprite";
-import {advanceFrameAnimator, FRAME_ANIMATION_PRIORITY, missingFrameTargetError, unknownClipError} from "./frameAnimator";
+import {advanceFrameAnimator, missingFrameTargetError, unknownClipError} from "./frameAnimator";
 import {TEXT_ANIMATION_NOUN} from "./textAnimation";
 import {TextSpriteAnimator} from "./textSpriteAnimator";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
 const ANIMATOR_NAME = "TextSpriteAnimator";
@@ -27,8 +32,12 @@ export class TextSpriteAnimationSystem extends System {
     private readonly untexted = this.createEntityQuery([TextSpriteAnimator], [TextSprite]);
     private updateStepMs = NO_STEP_MS;
 
-    override priority(): number {
-        return FRAME_ANIMATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem, EntityCommandBufferSystem];
     }
 
     protected onCreate(): void {

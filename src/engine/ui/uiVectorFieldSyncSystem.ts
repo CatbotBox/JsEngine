@@ -5,7 +5,6 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiNumberField} from "./uiNumberField";
-import {UI_VECTOR_FIELD_SYNC_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
 import {UiVectorField} from "./uiVectorField";
@@ -16,6 +15,8 @@ import {styleVectorLabel, styleVectorUnit, styleVectorValue, vectorLabelComponen
 import type {VectorPartLook} from "./uiVectorFieldParts";
 import {UiVectorFieldState} from "./uiVectorFieldState";
 import {UiVectorFieldThemeWatch, vectorFieldThemeOf} from "./uiVectorFieldTheme";
+import {UiPointerSystem} from "./uiPointerSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const ROW_DIRECTION = "row";
@@ -37,8 +38,8 @@ export class UiVectorFieldSyncSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_VECTOR_FIELD_SYNC_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPointerSystem];
     }
 
     protected onCreate() {

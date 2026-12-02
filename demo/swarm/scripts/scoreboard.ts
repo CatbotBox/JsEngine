@@ -1,13 +1,16 @@
-import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {NetworkClient, NetworkServer} from "@jsengine/engine/network";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship, SwarmScoreboard} from "./components";
-import {SCOREBOARD_MIRROR_PRIORITY, SCOREBOARD_PRIORITY} from "./frameOrder";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {spawnSparks} from "./combat";
 import {isConnectedClient, SWARM_CONFIG_FILE} from "./session";
 import {playGameOverSound, playWaveStartSound} from "./sounds";
+import {SwarmArenaSystem} from "./arena";
+import {SwarmHudSystem} from "./hud";
+import type {SystemCtor} from "@jsengine/engine/core";
 
 const SCOREBOARD_PREFAB_FIELD = "SwarmConfig.coop.scoreboard";
 const NO_SCOREBOARDS = 0;
@@ -29,8 +32,12 @@ export class ScoreboardSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return SCOREBOARD_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmHudSystem];
     }
 
     protected onCreate(): void {
@@ -72,8 +79,12 @@ export class ScoreboardMirrorSystem extends System {
         return NetworkRoles.Client;
     }
 
-    override priority(): number {
-        return SCOREBOARD_MIRROR_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmArenaSystem];
     }
 
     protected onCreate(): void {

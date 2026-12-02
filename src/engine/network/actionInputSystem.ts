@@ -2,7 +2,6 @@ import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
-import type {World} from "../core/world";
 import {Input} from "../input/input";
 import type {InputAction} from "../input/input";
 import {InputMap} from "../input/inputMap";
@@ -10,8 +9,16 @@ import type {DeepReadonly} from "../util/tokenUtils";
 import {ACTION_HELD, ACTION_NOT_HELD, ActionInput, quantizedActionValue, sizeActionInput} from "./actionInput";
 import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {InputMapActionOrder} from "./inputMapActionOrder";
-import {NetworkClient, NetworkClientState} from "./networkClient";
-import {ACTION_INPUT_PRIORITY} from "./networkPriorities";
+import {localGhostOwnerOf} from "./localGhostOwner";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {GamepadInputSystem} from "../input/gamepadInputSystem";
+import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
+import {GhostReceiveSystem} from "./ghostReceiveSystem";
+import {InputCommandApplySystem} from "./inputCommandApplySystem";
+import {InputSystem} from "../input/inputSystem";
+import {GcSystem} from "../core/gcSystem";
+import {UiInputSystemGroup} from "../ui/uiInputSystemGroup";
+import type {SystemCtor} from "../core/system";
 
 interface LocalInputRow {
     readonly input: ActionInput;
@@ -21,11 +28,6 @@ interface LocalInputRow {
 const LOCAL_INPUT_ROWS = {write: {input: ActionInput}, optional: {owner: GhostOwner}};
 const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_ACTIONS = 0;
-
-export function localGhostOwnerOf(world: World): number {
-    const client = world.resources.tryGet(NetworkClient);
-    return client !== undefined && client.state === NetworkClientState.Connected ? client.connectionId : NO_GHOST_OWNER;
-}
 
 export class ActionInputSystem extends System {
     private readonly inputs = this.createEntityQuery([ActionInput]);
@@ -39,8 +41,12 @@ export class ActionInputSystem extends System {
         return NetworkRoles.Client;
     }
 
-    public override priority(): number {
-        return ACTION_INPUT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem, UiInputSystemGroup, GamepadInputSystem, GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

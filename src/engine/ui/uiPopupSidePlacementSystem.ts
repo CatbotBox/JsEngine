@@ -12,8 +12,10 @@ import {UiOffset} from "./uiOffset";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
 import {placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "./uiRect";
-import {UI_POPUP_SIDE_PLACEMENT_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
+import type {SystemCtor} from "../core/system";
 
 const OFFSET_ANCHOR = 0;
 const NO_PADDING = 0;
@@ -32,8 +34,12 @@ export class UiPopupSidePlacementSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_POPUP_SIDE_PLACEMENT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem, UiPopupPlacementSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiDrawListSystem];
     }
 
     protected onCreate() {

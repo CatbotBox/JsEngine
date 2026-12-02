@@ -2,6 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "./world";
 import {System} from "./system";
+import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
@@ -11,8 +12,6 @@ import {Component} from "./component";
 const TICK_DELTA_MS = 10;
 const FRAME_DELTA_MS = 4;
 const HALF_TICK = 0.5;
-const LATE_PRESENTATION_PRIORITY = 1000;
-const AFTER_PRESENTATION_PRIORITY = 2000;
 
 class PhaseLog {
     public readonly entries: string[] = [];
@@ -36,14 +35,18 @@ class SimulationProbe extends System {
 }
 
 class ProbePresentationGroup extends PresentationSystemGroup {
-    override priority(): number {
-        return LATE_PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SimulationProbe];
     }
 }
 
 class AfterPresentationProbe extends System {
-    override priority(): number {
-        return AFTER_PRESENTATION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ProbePresentationGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [EntityCommandBufferSystem];
     }
 
     public onUpdate(): void {
@@ -127,6 +130,9 @@ describe("World phases", () => {
 
     test("a presentation group nested in a simulation group runs with the simulation", () => {
         class OuterSimulationGroup extends SystemGroup {
+            override updateBefore(): readonly SystemCtor<System>[] {
+                return [ProbePresentationGroup];
+            }
         }
 
         class NestedPresentationGroup extends PresentationSystemGroup {

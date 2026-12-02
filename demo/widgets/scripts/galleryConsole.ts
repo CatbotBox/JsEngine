@@ -1,4 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
+import {Unchanged} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
 import {NO_ROW_INDEX, UiListRow, UiText} from "@jsengine/engine/ui";
 import {GalleryConsole} from "./components";
@@ -30,7 +31,7 @@ export function galleryConsoleLine(index: number): string {
     return `${time} [${LEVELS[index % LEVELS.length]}] ${MESSAGES[index % MESSAGES.length]}`;
 }
 
-export class GalleryConsoleSystem extends System {
+export class GalleryConsoleSystem extends GallerySystem {
     private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
     private readonly _changedRows = {filterLastUpdated: 0, filterBlackList: FILLED_TEXT};
 

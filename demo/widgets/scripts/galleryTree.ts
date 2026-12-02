@@ -1,5 +1,5 @@
-import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {PointerButton} from "@jsengine/engine/input";
 import {
     beginTreeRename,
@@ -53,7 +53,7 @@ function hasEdits(edits: SavedTreeEdits): boolean {
     return edits.siblings.length > 0 || edits.labels.length > 0;
 }
 
-export class GalleryTreeSystem extends System {
+export class GalleryTreeSystem extends GallerySystem {
     private readonly _views = this.createEntityQuery([GalleryTreeView, UiList, UiListSelection]);
     private readonly _changedViews = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _contextRow = new UiListContextRow();

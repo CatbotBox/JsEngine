@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import type {Entity} from "../core/entity";
 import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
@@ -9,8 +10,7 @@ import {AngularVelocity} from "./angularVelocity";
 import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {turnRotationAt} from "./turnRotation";
-
-export const ANGULAR_MOTION_PRIORITY = -29;
+import {MotionSystem} from "./motionSystem";
 
 const HALF = 0.5;
 const NO_STEP_SECONDS = 0;
@@ -23,8 +23,12 @@ export class AngularMotionSystem extends System {
     private stepOrUndefined: MotionStep | undefined;
     private halfStepSeconds = NO_STEP_SECONDS;
 
-    override priority(): number {
-        return ANGULAR_MOTION_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MotionSystem];
     }
 
     protected onCreate(): void {

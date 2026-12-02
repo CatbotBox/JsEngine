@@ -1,5 +1,5 @@
-import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {Input} from "@jsengine/engine/input";
 import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
 import type {UiVectorFieldView} from "@jsengine/engine/ui";
@@ -28,7 +28,7 @@ export function galleryColorStatus(label: string, field: Readonly<UiColorField>)
     return `last change: ${label} ${hexColorText(field.value)}`;
 }
 
-export class GalleryInspectorSystem extends System {
+export class GalleryInspectorSystem extends GallerySystem {
     private readonly _inspectors = this.createEntityQuery([GalleryInspector]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
     private _actions!: ProjectInputActions;

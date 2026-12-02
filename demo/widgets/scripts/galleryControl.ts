@@ -1,15 +1,16 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
 import {GalleryList} from "./components";
+import {GallerySystem} from "./gallerySystem";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const GALLERY_LISTS = {read: {gallery: GalleryList}};
 const WITH_ENTITY = {includeEntity: true as const};
 
-export class GalleryControlSystem extends System {
+export class GalleryControlSystem extends GallerySystem {
     private readonly _lists = this.createEntityQuery([GalleryList]);
     private _actions!: ProjectInputActions;
     private _listFocused = false;

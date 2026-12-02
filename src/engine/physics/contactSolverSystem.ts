@@ -16,7 +16,6 @@ import type {OwnerSnapshot} from "./ownerSnapshot";
 import {installPartTrees} from "./ownerPartTrees";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
-import {CONTACT_SOLVER_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
@@ -24,6 +23,7 @@ import {Sleeping} from "./sleeping";
 import type {BodySleep} from "./solver/bodySleep";
 import {ContactSolver} from "./solver/contactSolver";
 import {Trigger} from "./trigger";
+import type {SystemCtor} from "../core/system";
 
 const NO_STEP_SECONDS = 0;
 const NO_TICK = -1;
@@ -49,8 +49,8 @@ export class ContactSolverSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return CONTACT_SOLVER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BroadphaseSystem];
     }
 
     protected onCreate(): void {

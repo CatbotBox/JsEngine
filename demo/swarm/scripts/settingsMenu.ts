@@ -1,5 +1,5 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
@@ -8,11 +8,12 @@ import type {UiClickEvent} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
-import {SETTINGS_MENU_PRIORITY} from "./frameOrder";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {SWARM_CONFIG_FILE} from "./session";
 import {settingOf} from "./settingRows";
 import {SettingValues} from "./settingValues";
+import {ScoreboardMirrorSystem} from "./scoreboard";
+import {SwarmArenaSystem} from "./arena";
 
 const SETTINGS_PREFAB_FIELD = "SwarmConfig.menu.settingsPrefab";
 const RESET_CONFIRM_PREFAB_FIELD = "SwarmConfig.menu.resetConfirmPrefab";
@@ -26,8 +27,12 @@ export class SwarmSettingsMenuSystem extends System {
     private _focusPending = false;
     private _resetConfirm: Entity = NULL_ENTITY;
 
-    override priority(): number {
-        return SETTINGS_MENU_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmArenaSystem, ScoreboardMirrorSystem];
     }
 
     protected onCreate(): void {

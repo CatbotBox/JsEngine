@@ -1,4 +1,4 @@
-import {Component, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, Component, System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Input, Key} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
@@ -24,6 +24,10 @@ export class Drift extends Component {
 class DriftSystem extends System {
     private drifting = this.createEntityQuery([Drift, LocalPosition]);
 
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     protected onCreate(): void {
         this.requireAnyForUpdate(this.drifting);
     }
@@ -38,6 +42,10 @@ class DriftSystem extends System {
 }
 
 class QuitOnKeySystem extends System {
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     public onUpdate(): void {
         const input = this.world.resources.get(Input);
         if (QUIT_KEYS.some(key => input.keyPressed(key))) this.world.requestQuit();

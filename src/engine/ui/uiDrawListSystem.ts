@@ -10,7 +10,6 @@ import {UiDrawList} from "./uiDrawList";
 import {UiImage} from "./uiImage";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
-import {UI_DRAW_LIST_PRIORITY} from "./uiSystemPriorities";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y, UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {emitScrollbars} from "./uiScrollbarDraw";
@@ -18,6 +17,7 @@ import {NO_UI_STATE, UiState} from "./uiState";
 import {UiText} from "./uiText";
 import {emitText} from "./uiTextDraw";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import type {SystemCtor} from "../core/system";
 
 const NEVER_BUILT = -1;
 const NO_DRAWERS_VERSION = 0;
@@ -67,8 +67,8 @@ export class UiDrawListSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DRAW_LIST_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

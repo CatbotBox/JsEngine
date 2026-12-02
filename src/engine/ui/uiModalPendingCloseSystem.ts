@@ -2,7 +2,8 @@ import {EntityCommandBuffer, System} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {destroyModalsClosedBeforeSpawn} from "./uiModalClose";
 import {UiPendingModalCloses} from "./uiPendingModalCloses";
-import {UI_MODAL_PENDING_CLOSE_PRIORITY} from "./uiSystemPriorities";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 export class UiModalPendingCloseSystem extends System {
     private readonly _buffer = new EntityCommandBuffer();
@@ -12,8 +13,8 @@ export class UiModalPendingCloseSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MODAL_PENDING_CLOSE_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

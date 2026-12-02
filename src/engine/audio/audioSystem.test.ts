@@ -2,6 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import type {Component} from "../core/component";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {PlaySessions} from "../core/playSessions";
@@ -247,6 +248,10 @@ describe("AudioSystem mixer", () => {
 class OneShotOnFirstTick extends System {
     public clip = clipOf("pop.wav", 5);
     private played = false;
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     public onUpdate(): void {
         if (this.played) return;

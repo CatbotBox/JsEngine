@@ -1,11 +1,12 @@
 import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {activeRenderBackend, PresentationStats} from "@jsengine/engine/rendering";
+import {activeRenderBackend, PresentationStats, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {MeshRenderStats, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {formatCompact, formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import {BYTES_PER_KB, BYTES_PER_MB} from "@jsengine/engine/math";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
 import type {CatalogModel, ModelDownload} from "./modelCatalog";
 import {Demo3dSession, sessionOf, stateOf} from "./session";
@@ -14,7 +15,6 @@ import type {Demo3dHudConfig, RenderPacingPreset} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const HUD_PRIORITY = 20;
 const FIRST_MODEL = 0;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
@@ -33,8 +33,12 @@ export class Demo3dHudSystem extends System {
     private readonly _uploadedBytes = new WindowedCount();
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return HUD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

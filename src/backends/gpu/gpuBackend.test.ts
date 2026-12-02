@@ -2,6 +2,7 @@ import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {System} from "../../engine/core/system";
+import {SystemGroup} from "../../engine/core/systemGroup";
 import {activeRenderBackend, CellsRenderBackend, GpuRenderBackend, PixelsRenderBackend} from "../../engine/rendering/renderBackend";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
@@ -43,9 +44,13 @@ function fakeGpu(): GpuDeviceResource {
     return new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));
 }
 
+function updateOrderWithin(group: SystemGroup): System[] {
+    return group.systems.flatMap(system => system instanceof SystemGroup ? updateOrderWithin(system) : [system]);
+}
+
 function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] {
     const isListed = (system: System) => passes.some(pass => system instanceof pass);
-    return world.tryGetSystem(PixelRenderSystemGroup)!.systems.filter(isListed).map(system => system.constructor);
+    return updateOrderWithin(world.tryGetSystem(PixelRenderSystemGroup)!).filter(isListed).map(system => system.constructor);
 }
 
 describe("installGpuBackend", () => {
@@ -72,7 +77,7 @@ describe("installGpuBackend", () => {
         expect(activeRenderBackend(world)).toBe("gpu");
     });
 
-    test("creates the passes in the order given, which decides equal priorities", () => {
+    test("creates the passes in the order given, which orders the passes no edge orders", () => {
         for (const passes of [[...GPU_MESH_PASSES, ...PIXELS_WORLD_TEXT_PASSES], [...PIXELS_WORLD_TEXT_PASSES, ...GPU_MESH_PASSES]]) {
             const world = newWorld();
             const gpu = fakeGpu();

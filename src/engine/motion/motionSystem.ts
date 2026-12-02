@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {Unchanged} from "../core/entityQueryStream";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
@@ -7,8 +8,6 @@ import {AngularVelocity} from "./angularVelocity";
 import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
-
-export const MOTION_PRIORITY = -30;
 
 const MS_PER_SECOND = 1000;
 const NO_STEP_SECONDS = 0;
@@ -27,8 +26,8 @@ export class MotionSystem extends System {
     private _moved = this.createEntityQuery([Velocity, LocalPosition], [ExternallyMoved, MovedOutsidePhysics]);
     private stepSeconds = NO_STEP_SECONDS;
 
-    override priority(): number {
-        return MOTION_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

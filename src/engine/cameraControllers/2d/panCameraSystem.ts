@@ -1,3 +1,4 @@
+import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {System} from "../../core/system";
 import type {SystemCtor} from "../../core/system";
 import {actionStepWithoutKeyDown} from "../../input/actionStepWithoutKeyDown";
@@ -5,7 +6,6 @@ import {Input} from "../../input/input";
 import {resolveInputActions} from "../../input/inputActionResolution";
 import type {ResolvedInputActions} from "../../input/inputActionResolution";
 import {LocalPosition} from "../../translation/localPosition";
-import {CAMERA_CONTROLLER_PRIORITY} from "../cameraControllerPriority";
 import {PanCamera} from "./panCamera";
 
 export const PanCameraAction = {
@@ -26,8 +26,8 @@ export class PanCameraSystem extends System {
     private _cameras = this.createEntityQuery([PanCamera, LocalPosition]);
     private _actions!: PanCameraActions;
 
-    override priority(): number {
-        return CAMERA_CONTROLLER_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

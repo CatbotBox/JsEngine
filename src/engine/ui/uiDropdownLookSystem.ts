@@ -10,8 +10,10 @@ import {dropdownThemeOf, UiDropdownThemeWatch} from "./uiDropdownTheme";
 import type {UiDropdownTheme} from "./uiDropdownTheme";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
-import {UI_DROPDOWN_LOOK_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiButtonSystem} from "./uiButtonSystem";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const NO_RESERVED_COLUMNS = 0;
@@ -26,8 +28,8 @@ export class UiDropdownLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DROPDOWN_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiButtonSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

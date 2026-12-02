@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 311 modules, 318457 bytes minified
+demo/2d terminal cells main: 311 modules, 320442 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -39,7 +39,6 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/animation/tweenClock.ts
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
@@ -55,10 +54,10 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -92,6 +91,7 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -135,6 +135,8 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -166,7 +168,6 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -278,7 +279,6 @@ demo/2d terminal cells main: 311 modules, 318457 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -351,7 +351,7 @@ demo/2d web cells page: 33 modules, 38909 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 300 modules, 310255 bytes minified
+demo/2d web cells worker: 300 modules, 312242 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -392,7 +392,6 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/animation/tweenClock.ts
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
@@ -408,10 +407,10 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -445,6 +444,7 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -485,6 +485,8 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -516,7 +518,6 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -630,7 +631,6 @@ demo/2d web cells worker: 300 modules, 310255 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -685,7 +685,7 @@ demo/2d web pixels page: 32 modules, 31022 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 304 modules, 310910 bytes minified
+demo/2d web pixels worker: 304 modules, 312930 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -729,7 +729,6 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/animation/tweenClock.ts
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
@@ -745,10 +744,10 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -782,6 +781,7 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -822,6 +822,8 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -853,7 +855,6 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -968,7 +969,6 @@ demo/2d web pixels worker: 304 modules, 310910 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -1022,7 +1022,7 @@ demo/2d web gpu page: 31 modules, 30532 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 336 modules, 373703 bytes minified
+demo/2d web gpu worker: 337 modules, 375806 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1059,6 +1059,7 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -1095,7 +1096,6 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/animation/tweenClock.ts
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenSpriteTint.ts
@@ -1111,10 +1111,10 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/cameraControllers/2d/panCamera.ts
   src/engine/cameraControllers/2d/panCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -1148,6 +1148,7 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -1188,6 +1189,8 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -1221,7 +1224,6 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -1336,7 +1338,6 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -1359,7 +1360,7 @@ demo/2d web gpu worker: 336 modules, 373703 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 414 modules, 492945 bytes minified
+demo/3d terminal cells main: 414 modules, 495346 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1411,10 +1412,10 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -1450,6 +1451,7 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/core/schemas.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -1491,7 +1493,9 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodiesMoved.ts
+  src/engine/physics/bodyDamping.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -1525,7 +1529,6 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -1625,7 +1628,6 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -1741,7 +1743,6 @@ demo/3d terminal cells main: 414 modules, 492945 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -1805,7 +1806,7 @@ demo/3d web cells page: 24 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 402 modules, 484445 bytes minified
+demo/3d web cells worker: 402 modules, 486846 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1858,10 +1859,10 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -1897,6 +1898,7 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/core/schemas.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -1935,7 +1937,9 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodiesMoved.ts
+  src/engine/physics/bodyDamping.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -1969,7 +1973,6 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2069,7 +2072,6 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -2187,7 +2189,6 @@ demo/3d web cells worker: 402 modules, 484445 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -2232,7 +2233,7 @@ demo/3d web pixels page: 23 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 406 modules, 484614 bytes minified
+demo/3d web pixels worker: 406 modules, 487035 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2288,10 +2289,10 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -2327,6 +2328,7 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/core/schemas.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -2365,7 +2367,9 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodiesMoved.ts
+  src/engine/physics/bodyDamping.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -2399,7 +2403,6 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2499,7 +2502,6 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -2618,7 +2620,6 @@ demo/3d web pixels worker: 406 modules, 484614 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -2662,8 +2663,9 @@ demo/3d web gpu page: 22 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 448 modules, 561595 bytes minified
+demo/3d web gpu worker: 450 modules, 564003 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
+  demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2713,6 +2715,7 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneLightPacking.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShaderDiagnostics.ts
   src/backends/gpu/gpuShaderLibrary.ts
   src/backends/gpu/gpuShadowCube.ts
@@ -2765,10 +2768,10 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/assets/mtlParser.ts
   src/engine/cameraControllers/3d/flyCamera.ts
   src/engine/cameraControllers/3d/flyCameraSystem.ts
-  src/engine/cameraControllers/cameraControllerPriority.ts
   src/engine/cameraControllers/schemas.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -2804,6 +2807,7 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/core/schemas.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -2842,7 +2846,9 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/motion/turnRotation.ts
   src/engine/motion/velocity.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodiesMoved.ts
+  src/engine/physics/bodyDamping.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -2876,7 +2882,6 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -2970,7 +2975,6 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -3089,7 +3093,6 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -3111,7 +3114,7 @@ demo/3d web gpu worker: 448 modules, 561595 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 566 modules, 640040 bytes minified
+demo/swarm terminal cells main: 566 modules, 642565 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3123,7 +3126,6 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3195,6 +3197,7 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -3230,6 +3233,7 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -3306,6 +3310,7 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
   src/engine/network/networkClient.ts
@@ -3317,7 +3322,6 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
   src/engine/network/networkPayload.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -3347,6 +3351,7 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/network/webSocketClientTransport.ts
   src/engine/network/webSocketClose.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -3367,7 +3372,6 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -3416,7 +3420,6 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -3618,9 +3621,9 @@ demo/swarm terminal cells main: 566 modules, 640040 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
@@ -3723,7 +3726,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 555 modules, 631305 bytes minified
+demo/swarm web cells worker: 555 modules, 633822 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3735,7 +3738,6 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -3808,6 +3810,7 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -3843,6 +3846,7 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -3916,6 +3920,7 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
   src/engine/network/networkClient.ts
@@ -3927,7 +3932,6 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
   src/engine/network/networkPayload.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -3957,6 +3961,7 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/network/webSocketClientTransport.ts
   src/engine/network/webSocketClose.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -3977,7 +3982,6 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -4026,7 +4030,6 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -4230,9 +4233,9 @@ demo/swarm web cells worker: 555 modules, 631305 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
@@ -4317,7 +4320,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 560 modules, 632346 bytes minified
+demo/swarm web pixels worker: 560 modules, 634911 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4329,7 +4332,6 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4406,6 +4408,7 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -4441,6 +4444,7 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -4514,6 +4518,7 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
   src/engine/network/networkClient.ts
@@ -4525,7 +4530,6 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
   src/engine/network/networkPayload.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -4555,6 +4559,7 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/network/webSocketClientTransport.ts
   src/engine/network/webSocketClose.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -4575,7 +4580,6 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -4624,7 +4628,6 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -4829,9 +4832,9 @@ demo/swarm web pixels worker: 560 modules, 632346 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
@@ -4915,7 +4918,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 593 modules, 696009 bytes minified
+demo/swarm web gpu worker: 594 modules, 698654 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4927,7 +4930,6 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
-  demo/swarm/scripts/frameOrder.ts
   demo/swarm/scripts/gameFlow.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/motion.ts
@@ -4968,6 +4970,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -5033,6 +5036,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -5068,6 +5072,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -5141,6 +5146,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
   src/engine/network/networkClient.ts
@@ -5152,7 +5158,6 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/network/networkMessageReceiving.ts
   src/engine/network/networkMessages.ts
   src/engine/network/networkPayload.ts
-  src/engine/network/networkPriorities.ts
   src/engine/network/networkRoleRestriction.ts
   src/engine/network/networkServer.ts
   src/engine/network/networkSettings.ts
@@ -5182,6 +5187,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/network/webSocketClientTransport.ts
   src/engine/network/webSocketClose.ts
   src/engine/physics/aabbCollider.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/physics/bodyMembershipSystem.ts
   src/engine/physics/boxCollider.ts
   src/engine/physics/broadphaseSystem.ts
@@ -5202,7 +5208,6 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/physics/ownerSlots.ts
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/physicsBody.ts
-  src/engine/physics/physicsPriorities.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -5254,7 +5259,6 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -5459,9 +5463,9 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
@@ -5509,7 +5513,7 @@ demo/swarm web gpu worker: 593 modules, 696009 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 507 modules, 548070 bytes minified
+demo/widgets terminal cells main: 510 modules, 550258 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5528,6 +5532,7 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   demo/widgets/scripts/galleryNodeMenu.ts
   demo/widgets/scripts/galleryRowLabels.ts
   demo/widgets/scripts/galleryStatus.ts
+  demo/widgets/scripts/gallerySystem.ts
   demo/widgets/scripts/galleryTree.ts
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -5554,7 +5559,6 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -5576,6 +5580,7 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -5608,6 +5613,7 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -5634,6 +5640,8 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -5662,7 +5670,6 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -5918,6 +5925,7 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -5927,7 +5935,6 @@ demo/widgets terminal cells main: 507 modules, 548070 bytes minified
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -6048,7 +6055,7 @@ demo/widgets web cells page: 24 modules, 32253 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 495 modules, 539602 bytes minified
+demo/widgets web cells worker: 498 modules, 541897 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6067,6 +6074,7 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   demo/widgets/scripts/galleryNodeMenu.ts
   demo/widgets/scripts/galleryRowLabels.ts
   demo/widgets/scripts/galleryStatus.ts
+  demo/widgets/scripts/gallerySystem.ts
   demo/widgets/scripts/galleryTree.ts
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -6094,7 +6102,6 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -6116,6 +6123,7 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -6148,6 +6156,7 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -6171,6 +6180,8 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -6199,7 +6210,6 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -6457,6 +6467,7 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -6466,7 +6477,6 @@ demo/widgets web cells worker: 495 modules, 539602 bytes minified
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -6568,7 +6578,7 @@ demo/widgets web pixels page: 23 modules, 24375 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 500 modules, 540630 bytes minified
+demo/widgets web pixels worker: 503 modules, 542947 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6587,6 +6597,7 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   demo/widgets/scripts/galleryNodeMenu.ts
   demo/widgets/scripts/galleryRowLabels.ts
   demo/widgets/scripts/galleryStatus.ts
+  demo/widgets/scripts/gallerySystem.ts
   demo/widgets/scripts/galleryTree.ts
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/cellFrame.ts
@@ -6618,7 +6629,6 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -6640,6 +6650,7 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -6672,6 +6683,7 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -6695,6 +6707,8 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -6723,7 +6737,6 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -6982,6 +6995,7 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -6991,7 +7005,6 @@ demo/widgets web pixels worker: 500 modules, 540630 bytes minified
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -7092,7 +7105,7 @@ demo/widgets web gpu page: 22 modules, 23884 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 530 modules, 592982 bytes minified
+demo/widgets web gpu worker: 533 modules, 595194 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7111,6 +7124,7 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   demo/widgets/scripts/galleryNodeMenu.ts
   demo/widgets/scripts/galleryRowLabels.ts
   demo/widgets/scripts/galleryStatus.ts
+  demo/widgets/scripts/gallerySystem.ts
   demo/widgets/scripts/galleryTree.ts
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/cellFrame.ts
@@ -7168,7 +7182,6 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/animation/tweenCurve.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
-  src/engine/animation/tweenPriority.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -7190,6 +7203,7 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -7222,6 +7236,7 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -7245,6 +7260,8 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -7276,7 +7293,6 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -7535,6 +7551,7 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -7544,7 +7561,6 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -7623,7 +7639,7 @@ demo/widgets web gpu worker: 530 modules, 592982 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 280 modules, 310114 bytes minified
+demo/audio terminal cells main: 281 modules, 312386 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -7672,6 +7688,7 @@ demo/audio terminal cells main: 280 modules, 310114 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -7705,6 +7722,7 @@ demo/audio terminal cells main: 280 modules, 310114 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -7731,6 +7749,7 @@ demo/audio terminal cells main: 280 modules, 310114 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -7761,7 +7780,6 @@ demo/audio terminal cells main: 280 modules, 310114 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -7871,7 +7889,6 @@ demo/audio terminal cells main: 280 modules, 310114 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -7943,7 +7960,7 @@ demo/audio web cells page: 32 modules, 42058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 269 modules, 301969 bytes minified
+demo/audio web cells worker: 270 modules, 304234 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -7993,6 +8010,7 @@ demo/audio web cells worker: 269 modules, 301969 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -8026,6 +8044,7 @@ demo/audio web cells worker: 269 modules, 301969 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -8049,6 +8068,7 @@ demo/audio web cells worker: 269 modules, 301969 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -8079,7 +8099,6 @@ demo/audio web cells worker: 269 modules, 301969 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -8191,7 +8210,6 @@ demo/audio web cells worker: 269 modules, 301969 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -8245,7 +8263,7 @@ demo/audio web pixels page: 31 modules, 34171 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 274 modules, 302965 bytes minified
+demo/audio web pixels worker: 275 modules, 305257 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -8299,6 +8317,7 @@ demo/audio web pixels worker: 274 modules, 302965 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -8332,6 +8351,7 @@ demo/audio web pixels worker: 274 modules, 302965 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -8355,6 +8375,7 @@ demo/audio web pixels worker: 274 modules, 302965 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -8385,7 +8406,6 @@ demo/audio web pixels worker: 274 modules, 302965 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -8498,7 +8518,6 @@ demo/audio web pixels worker: 274 modules, 302965 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -8551,7 +8570,7 @@ demo/audio web gpu page: 30 modules, 33681 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 307 modules, 365978 bytes minified
+demo/audio web gpu worker: 309 modules, 368363 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -8581,6 +8600,7 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/backends/gpu/gpuOverlayUploadPlan.ts
   src/backends/gpu/gpuPostProcessSettings.ts
   src/backends/gpu/gpuSceneOutput.ts
+  src/backends/gpu/gpuSceneSystemGroup.ts
   src/backends/gpu/gpuShadowPacking.ts
   src/backends/gpu/gpuShadowPass.ts
   src/backends/gpu/gpuSurfaceShader.ts
@@ -8634,6 +8654,7 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -8667,6 +8688,7 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -8690,6 +8712,7 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
@@ -8723,7 +8746,6 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -8836,7 +8858,6 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiText.ts
   src/engine/ui/uiTextDraw.ts
   src/engine/ui/uiTextField.ts
@@ -8859,7 +8880,7 @@ demo/audio web gpu worker: 307 modules, 365978 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 383 modules, 416173 bytes minified
+src/editor/app terminal cells main: 384 modules, 418124 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8913,6 +8934,7 @@ src/editor/app terminal cells main: 383 modules, 416173 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -8944,6 +8966,7 @@ src/editor/app terminal cells main: 383 modules, 416173 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -8995,7 +9018,6 @@ src/editor/app terminal cells main: 383 modules, 416173 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -9177,6 +9199,7 @@ src/editor/app terminal cells main: 383 modules, 416173 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -9185,7 +9208,6 @@ src/editor/app terminal cells main: 383 modules, 416173 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -9274,7 +9296,7 @@ src/editor/app web cells page: 24 modules, 32240 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 372 modules, 407731 bytes minified
+src/editor/app web cells worker: 373 modules, 409715 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9329,6 +9351,7 @@ src/editor/app web cells worker: 372 modules, 407731 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -9360,6 +9383,7 @@ src/editor/app web cells worker: 372 modules, 407731 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -9408,7 +9432,6 @@ src/editor/app web cells worker: 372 modules, 407731 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -9592,6 +9615,7 @@ src/editor/app web cells worker: 372 modules, 407731 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -9600,7 +9624,6 @@ src/editor/app web cells worker: 372 modules, 407731 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -9671,7 +9694,7 @@ src/editor/app web pixels page: 23 modules, 24362 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 377 modules, 408842 bytes minified
+src/editor/app web pixels worker: 378 modules, 410811 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -9730,6 +9753,7 @@ src/editor/app web pixels worker: 377 modules, 408842 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -9761,6 +9785,7 @@ src/editor/app web pixels worker: 377 modules, 408842 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -9809,7 +9834,6 @@ src/editor/app web pixels worker: 377 modules, 408842 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -9994,6 +10018,7 @@ src/editor/app web pixels worker: 377 modules, 408842 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -10002,7 +10027,6 @@ src/editor/app web pixels worker: 377 modules, 408842 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -10072,7 +10096,7 @@ src/editor/app web gpu page: 22 modules, 23871 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 407 modules, 460822 bytes minified
+src/editor/app web gpu worker: 408 modules, 462801 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -10157,6 +10181,7 @@ src/editor/app web gpu worker: 407 modules, 460822 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
   src/engine/core/changeStampCounter.ts
   src/engine/core/component.ts
   src/engine/core/componentLookup.ts
@@ -10188,6 +10213,7 @@ src/editor/app web gpu worker: 407 modules, 460822 bytes minified
   src/engine/core/runningList.ts
   src/engine/core/system.ts
   src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
   src/engine/core/time.ts
   src/engine/core/trackedComponent.ts
   src/engine/core/world.ts
@@ -10239,7 +10265,6 @@ src/editor/app web gpu worker: 407 modules, 460822 bytes minified
   src/engine/rendering/renderCameraOverride.ts
   src/engine/rendering/renderPasses.ts
   src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/renderingSystemGroupPriority.ts
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
@@ -10424,6 +10449,7 @@ src/editor/app web gpu worker: 407 modules, 460822 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -10432,7 +10458,6 @@ src/editor/app web gpu worker: 407 modules, 460822 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
-  src/engine/ui/uiSystemPriorities.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts

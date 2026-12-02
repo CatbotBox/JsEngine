@@ -1,14 +1,16 @@
-import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
-import type {World} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {Ghost} from "@jsengine/engine/network";
+import {Ghost, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
-import {CONTROL_PRIORITY, GAME_FLOW_PRIORITY} from "./frameOrder";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
+import {PlayerShipSystem} from "./players";
+import {ShipCommandSystem} from "./ship";
+import {SwarmUiDisplaySystem} from "./uiDisplay";
 
 const STATE_FILE = "assets/state.asset.json";
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
@@ -34,8 +36,16 @@ export class SwarmControlSystem extends System {
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return CONTROL_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmUiDisplaySystem, ShipCommandSystem, PlayerShipSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
     }
 
     protected onCreate(): void {
@@ -76,8 +86,16 @@ export class SwarmGameFlowSystem extends System {
         return NetworkRoles.Server;
     }
 
-    override priority(): number {
-        return GAME_FLOW_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmControlSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
     }
 
     protected onCreate(): void {

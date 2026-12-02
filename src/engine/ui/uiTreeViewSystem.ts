@@ -19,7 +19,6 @@ import {scrollToListRow, selectListRows} from "./uiListSelecting";
 import {UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
 import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
-import {UI_TREE_VIEW_PRIORITY} from "./uiSystemPriorities";
 import {UiDropValidators} from "./uiDropValidators";
 import {UiTreeDropValidator} from "./uiTreeDrop";
 import {isOnTreeDisclosure} from "./uiTreeDisclosure";
@@ -31,6 +30,9 @@ import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewKeys} from "./uiTreeViewKeys";
 import {UiTreeViewLabels} from "./uiTreeViewLabels";
 import {NO_DRAGGED_TREE_KEYS, NO_TREE_ROWS, UiTreeViewState, UNBUILT_TREE_VERSION} from "./uiTreeViewState";
+import {UiListSystem} from "./uiListSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const VIEW_COMPONENTS = {read: {view: UiTreeView, state: UiTreeViewState, list: UiList}};
 const VIEW_OPTIONS = {includeEntity: true as const};
@@ -95,8 +97,12 @@ export class UiTreeViewSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TREE_VIEW_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiListSystem];
     }
 
     protected onCreate() {

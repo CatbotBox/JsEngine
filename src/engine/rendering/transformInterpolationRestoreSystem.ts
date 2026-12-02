@@ -4,7 +4,6 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
 import {RenderingSystemGroup} from "./renderingSystemGroup";
 
-const LAST_IN_PRESENTATION_PRIORITY = Number.POSITIVE_INFINITY;
 const INTERPOLATED_TRANSFORM_FLOATS = InterpolatedTransform.f32Width;
 
 export class TransformInterpolationRestoreSystem extends System {
@@ -12,10 +11,6 @@ export class TransformInterpolationRestoreSystem extends System {
 
     override systemGroup() {
         return RenderingSystemGroup;
-    }
-
-    override priority(): number {
-        return LAST_IN_PRESENTATION_PRIORITY;
     }
 
     protected onCreate(): void {

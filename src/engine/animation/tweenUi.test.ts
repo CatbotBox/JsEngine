@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {GcSystem} from "../core/gcSystem";
 import {World} from "../core/world";
 import {Vec, Vec2} from "../math/types/vec";
 import {Camera} from "../rendering/camera";
@@ -14,7 +15,6 @@ import {UiImage} from "../ui/uiImage";
 import {UiOffset} from "../ui/uiOffset";
 import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
-import {UI_TWEEN_PRIORITY} from "./tweenPriority";
 import {TweenUiImageOpacity} from "./tweenUiImageOpacity";
 import {TWEEN_UI_IMAGE_OPACITY_SYSTEMS, TweenUiImageOpacitySystem} from "./tweenUiImageOpacitySystem";
 import {TweenUiImageTint} from "./tweenUiImageTint";
@@ -52,7 +52,6 @@ const TRANSPARENT = 0;
 const START_TINT = 0x000000;
 const END_TINT = 0xff00ff;
 const HALF_TINT = 0x800080;
-const GAME_LOGIC_PRIORITY = 0;
 
 interface DrawnImage {
     readonly x: number;
@@ -101,14 +100,15 @@ function drawnImages(list: UiDrawList): DrawnImage[] {
 }
 
 describe("UI tween systems", () => {
-    test("UI tweens run after game logic at UI_TWEEN_PRIORITY", () => {
+    test("UI tweens run in the root group after the simulation starts", () => {
         const world = newWorld();
-        expect(UI_TWEEN_PRIORITY).toBeGreaterThan(GAME_LOGIC_PRIORITY);
+        const root = world.rootSystemGroup!.systems;
+        const simulationStart = root.indexOf(world.getOrCreateSystem(GcSystem));
         expect([
-            world.getOrCreateSystem(TweenUiOffsetSystem).priority(),
-            world.getOrCreateSystem(TweenUiImageOpacitySystem).priority(),
-            world.getOrCreateSystem(TweenUiImageTintSystem).priority(),
-        ]).toEqual([UI_TWEEN_PRIORITY, UI_TWEEN_PRIORITY, UI_TWEEN_PRIORITY]);
+            world.getOrCreateSystem(TweenUiOffsetSystem),
+            world.getOrCreateSystem(TweenUiImageOpacitySystem),
+            world.getOrCreateSystem(TweenUiImageTintSystem),
+        ].every(system => root.indexOf(system) > simulationStart)).toBe(true);
     });
 
     test("TweenUiOffset moves halfway at half time, lands exactly on its target and is removed", () => {
