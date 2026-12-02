@@ -28,7 +28,7 @@ import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, Rebui
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {entityRemapOf} from "../../src/editor/model/hotReload";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
-import {ProjectSettingsModel} from "../../src/editor/page/projectSettingsModel";
+import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
 
 const ROOT = resolve(__dirname, "..", "..");

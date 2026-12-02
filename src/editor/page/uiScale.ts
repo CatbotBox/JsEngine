@@ -1,4 +1,5 @@
-import {DEFAULT_ZOOM_FACTOR, nearestZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
+import {DEFAULT_ZOOM_FACTOR, nearestZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
+import {UI_SCALE_STORAGE_KEY} from "../model/uiScaleChoices";
 import {readStorage, writeStorage} from "./dom";
 
 export interface UiScaleResponse {
@@ -16,21 +17,9 @@ export interface UiScale {
     set(factor: number): Promise<void>;
 }
 
-export interface UiScaleChoice {
-    readonly factor: number;
-    readonly label: string;
-}
-
-export const UI_SCALE_STORAGE_KEY = "jsengine.editor.uiScale";
-
-const PERCENT = 100;
 const PUT_METHOD = "PUT";
 const PAGE_ZOOM_PROPERTY = "zoom";
 const PAGE_ZOOM_VARIABLE = "--page-zoom";
-
-export function uiScaleChoices(): UiScaleChoice[] {
-    return ZOOM_FACTORS.map(factor => ({factor, label: `${Math.round(factor * PERCENT)}%`}));
-}
 
 async function zoomFactorOfResponse(response: UiScaleResponse): Promise<number | undefined> {
     return response.ok ? zoomFactorOfText(await response.text()) : undefined;

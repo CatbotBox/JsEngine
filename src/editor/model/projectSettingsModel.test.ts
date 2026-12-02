@@ -6,9 +6,9 @@ import {CachedNetworkPlaySettings, networkPlayStorageKey, storageNetworkPlaySett
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
 import type {GenerateProjectReport} from "../project/projectServerApi";
-import type {EditorNoticeLevel} from "../model/editorSession";
-import {inputMapText, withActionRenamed, withNewAction} from "../model/inputMapDraft";
-import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "../model/networkPlayDraft";
+import type {EditorNoticeLevel} from "./editorSession";
+import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
+import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
 import {
     DEFAULT_INPUT_MAP_PATH,
     GENERATE_UNAVAILABLE_TEXT,

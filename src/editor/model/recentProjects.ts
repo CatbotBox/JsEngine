@@ -1,3 +1,5 @@
+import type {EditorStorage} from "./editorStorage";
+
 export interface RecentProject {
     readonly path: string;
     readonly name: string;
@@ -49,10 +51,6 @@ export function forgetRecentProject(storage: KeyValueStorage | undefined, path: 
     return projects;
 }
 
-export function browserStorageOrUndefined(): KeyValueStorage | undefined {
-    try {
-        return globalThis.localStorage ?? undefined;
-    } catch {
-        return undefined;
-    }
+export function editorKeyValueStorage(storage: EditorStorage): KeyValueStorage {
+    return {getItem: key => storage.read(key), setItem: (key, value) => storage.write(key, value)};
 }

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {fakeEditor} from "./editorCommandsTestHarness";
-import {shortcutRows} from "./shortcutsDialog";
+import {shortcutRows} from "../model/shortcutRows";
 
 describe("editor shortcuts", () => {
     test("the shortcut list groups commands by category and lists every key of a command", () => {

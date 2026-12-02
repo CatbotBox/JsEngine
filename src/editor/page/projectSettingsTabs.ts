@@ -46,8 +46,8 @@ import type {NetworkPlayDraft, NetworkPlayField} from "../model/networkPlayDraft
 import {projectFileKind} from "../model/projectFiles";
 import {DEFAULT_TARGET_SETTING} from "../model/projectManifestEdits";
 import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "../model/projectManifestEdits";
-import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
-import type {ProjectSettingsModel} from "./projectSettingsModel";
+import {DEFAULT_INPUT_MAP_PATH} from "../model/projectSettingsModel";
+import type {ProjectSettingsModel} from "../model/projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";
 
 export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
