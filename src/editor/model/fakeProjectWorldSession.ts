@@ -1,16 +1,18 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorRequest, EditorResultOf, EditorServiceState} from "../editorProtocol";
+import type {EditorEventSource, EditorSession} from "./editorSession";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorldSession} from "./projectWorldSession";
 
-export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose"> {
+export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver"> {
     public running = true;
     public failing = false;
     public readonly frames: ProjectWorldFrames;
     public readonly requests: EditorRequest[] = [];
     public readonly sentInput: InputEvent[] = [];
     public state: EditorServiceState = {mode: "edit", gameplayTicks: 0, worldStoppedError: null};
+    public editorSession: EditorSession | undefined = undefined;
 
     public constructor(backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);
@@ -22,6 +24,10 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "runni
         if (request.op === "setMode") this.state = {...this.state, mode: request.mode};
         else if (request.op === "step") this.state = {...this.state, mode: "paused", gameplayTicks: this.state.gameplayTicks + 1};
         return Promise.resolve(this.state as EditorResultOf<R>);
+    }
+
+    public editorSessionOver(events: EditorEventSource): EditorSession | undefined {
+        return this.editorSession === undefined ? undefined : {...this.editorSession, events};
     }
 
     public sendInput(events: readonly InputEvent[]): void {

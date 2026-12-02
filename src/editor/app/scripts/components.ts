@@ -59,3 +59,19 @@ export class EditorAppPanel extends Component {
     public minimumWidth = DEFAULT_PANEL_MINIMUM_WIDTH;
     public minimumHeight = DEFAULT_PANEL_MINIMUM_HEIGHT;
 }
+
+export class EditorAppHierarchy extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppHierarchySearch extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppHierarchyCount extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppHierarchyCreate extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}

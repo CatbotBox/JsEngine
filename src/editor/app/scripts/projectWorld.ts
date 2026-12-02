@@ -62,7 +62,7 @@ export class EditorAppProjectWorldSystem extends System {
             ...host,
             report: (level, text) => projectConsole.notice(level, text),
             onEvent: event => project.receive(event),
-            onWorldChanged: change => project.worldChanged(change),
+            onWorldChanged: (change, remap) => project.worldChanged(change, remap),
         });
         project.session = session;
         project.stackMapper = host.stackMapper;
@@ -70,8 +70,7 @@ export class EditorAppProjectWorldSystem extends System {
     }
 
     protected override onDestroy(): void {
-        this._project.session?.dispose();
-        this._project.session = undefined;
+        this._project.dispose();
     }
 
     onUpdate(): void {

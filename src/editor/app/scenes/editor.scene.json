@@ -642,6 +642,109 @@
         "UiFocusScope": {},
         "EditorAppGameView": {}
       }
+    },
+    {
+      "id": 31,
+      "name": "hierarchyHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "hierarchyCreate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "+"
+        },
+        "EditorAppHierarchyCreate": {}
+      }
+    },
+    {
+      "id": 33,
+      "name": "hierarchySearch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiTextField": {
+          "placeholder": "Search (t:Type filters components)"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppHierarchySearch": {}
+      }
+    },
+    {
+      "id": 34,
+      "name": "hierarchyCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppHierarchyCount": {}
+      }
+    },
+    {
+      "id": 35,
+      "name": "hierarchyTree",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiTreeView": {},
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/hierarchyRow.prefab.json"
+          },
+          "selection": "multi"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiDraggable": {
+          "kind": "editorEntities"
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "editorEntities"
+          ]
+        },
+        "EditorAppHierarchy": {}
+      }
     }
   ],
   "resources": {

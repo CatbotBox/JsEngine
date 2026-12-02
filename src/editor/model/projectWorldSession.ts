@@ -6,7 +6,8 @@ import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpProjectFileSystem";
 import {isBuildFailedEvent, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {StreamingFetch} from "../project/serverEvents";
-import type {EditorNoticeLevel} from "./editorSession";
+import {editorSessionOf} from "./editorSession";
+import type {EditorEventSource, EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
 import {errorText} from "./errorText";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
@@ -31,12 +32,13 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly backend: RenderBackendKind;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly onEvent?: (event: EditorEvent) => void;
-    readonly onWorldChanged?: (change: ProjectWorldChange) => void;
+    readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
     readonly stackMapper?: BundleStackMapper;
 }
 
 const LINE_BREAK = "\n";
 const PROJECT_WORLD_SIMULATED_TARGET: SimulatedTarget = "web";
+const NO_REMAP: EntityRemap = new Map();
 
 export function projectWorldTarget(backend: RenderBackendKind): GameTarget {
     return {target: PROJECT_WORLD_SIMULATED_TARGET, backend};
@@ -74,6 +76,13 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.current?.sendInput(events);
     }
 
+    public editorSessionOver(events: EditorEventSource): EditorSession | undefined {
+        const current = this.current, project = this.project;
+        if (current === undefined || project === undefined) return undefined;
+        const editorProject = {name: project.name, startScene: project.startScene};
+        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper});
+    }
+
     public async open(): Promise<void> {
         const project = await openProjectWorld(this.options.fetch, this.options.projectPath, this.gameTarget, (level, text) => this.report(level, text));
         if (project === undefined || this.disposed) return;
@@ -102,10 +111,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         if (!this.disposed) this.options.report(level, text);
     }
 
-    private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange): void {
+    private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
         this.current = world;
         this.follow(world);
-        this.options.onWorldChanged?.(change);
+        this.options.onWorldChanged?.(change, remap);
     }
 
     private follow(world: ProjectWorldWorker | undefined): void {
@@ -177,7 +186,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
                 reloaded.session.dispose();
                 return;
             }
-            this.makeCurrent(reloaded.session, "reloaded");
+            this.makeCurrent(reloaded.session, "reloaded", reloaded.remap);
             previous.dispose();
             for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length)) this.report(notice.level, notice.text);
         } catch (error) {

@@ -191,10 +191,11 @@ export interface EditorWorkspaceServices {
     readonly storage: EditorStorage;
     readonly prompts: EditorPrompts;
     readonly createPreviewAudioContext: PreviewAudioContextFactory;
+    readonly consoleLog?: ConsoleLog;
 }
 
 export class EditorWorkspace implements UndoContext {
-    public readonly consoleLog = new ConsoleLog();
+    public readonly consoleLog: ConsoleLog;
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
@@ -237,6 +238,7 @@ export class EditorWorkspace implements UndoContext {
     private entityPick: EntityPick | undefined;
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
+        this.consoleLog = services.consoleLog ?? new ConsoleLog();
         this.snapSteps = parseSnapSteps(services.storage.read(SNAP_STEPS_STORAGE_KEY));
         this.snapEnabled = parseSnapEnabled(services.storage.read(SNAP_ENABLED_STORAGE_KEY));
         this.handleModes = parseHandleModes(services.storage.read(HANDLE_MODES_STORAGE_KEY));

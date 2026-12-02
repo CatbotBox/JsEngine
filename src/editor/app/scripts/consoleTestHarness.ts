@@ -1,17 +1,17 @@
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Camera, ScreenSize, TextColor} from "@jsengine/engine/rendering";
-import {ComponentSchemaRegistry, deserializeInto, parseSceneDocument, platformSceneAssetLoader, PrefabAsset, prefabSpawnerOf, registerEngineComponentSchemas, registerSchemaEntries} from "@jsengine/engine/scene";
+import {TextColor} from "@jsengine/engine/rendering";
 import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
-import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UiHost, UiList, UiListRow, UiText} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UiHost, UiListRow, UiText} from "@jsengine/engine/ui";
 import type {UiHostMembers} from "@jsengine/engine/ui";
 import consoleRowPrefab from "../prefabs/consoleRow.prefab.json";
+import {loadAppPanel} from "./appPanelLoading";
 import {EditorAppConsoleRowPart} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
 import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {EditorAppConsoleListSystem} from "./consoleList";
-import {CONSOLE_SCHEMAS, consolePanelDocument} from "./consolePanelDocument";
+import {CONSOLE_SCHEMAS} from "./consolePanelDocument";
 import {EditorAppConsoleRowFillSystem} from "./consoleRowFill";
 
 export interface ShownConsoleRow {
@@ -27,29 +27,27 @@ const ROW_PREFAB_PATH = "prefabs/consoleRow.prefab.json";
 const LIST_NAME = "consoleRows";
 const TEXT_PART = "text";
 const MARKER_PART = "marker";
-const UNNAMED = "";
+const CONSOLE_PANEL_NAME = "consolePanel";
 const SETTLE_STEPS = 4;
 
 export class ConsoleTestWorld {
     public readonly world: World;
-    private readonly named = new Map<string, Entity>();
+    private readonly named: ReadonlyMap<string, Entity>;
 
     public constructor(platform: Platform, uiHostOrNone?: UiHostMembers) {
         const world = this.world = new World({platform});
         if (uiHostOrNone !== undefined) world.resources.insert(new UiHost(uiHostOrNone));
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS,
             EditorAppConsoleHeaderSystem, EditorAppConsoleListSystem, EditorAppConsoleCopySystem, EditorAppConsoleRowFillSystem]);
-        const screenSize = world.entityManager.getComponent<ScreenSize>(world.entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-        screenSize.x = CONSOLE_SCREEN_WIDTH;
-        screenSize.y = CONSOLE_SCREEN_HEIGHT;
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        registerSchemaEntries(registry, CONSOLE_SCHEMAS);
-        prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
-        const document = consolePanelDocument();
-        const loaded = deserializeInto(world, registry, document);
-        document.entities.forEach((entity, index) => this.named.set(entity.name ?? UNNAMED, loaded.entities[index]));
-        world.entityManager.getComponent<UiList>(this.list, UiList)!.rowPrefab = new PrefabAsset(ROW_PREFAB_PATH, parseSceneDocument(consoleRowPrefab));
+        this.named = loadAppPanel(world, {
+            panelName: CONSOLE_PANEL_NAME,
+            schemas: CONSOLE_SCHEMAS,
+            listName: LIST_NAME,
+            rowPrefabPath: ROW_PREFAB_PATH,
+            rowPrefabDocument: consoleRowPrefab,
+            screenWidth: CONSOLE_SCREEN_WIDTH,
+            screenHeight: CONSOLE_SCREEN_HEIGHT,
+        });
     }
 
     public get list(): Entity {

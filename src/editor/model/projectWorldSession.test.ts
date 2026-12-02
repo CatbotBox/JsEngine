@@ -15,6 +15,8 @@ import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
 import {projectWorldTarget, ProjectWorldSession} from "./projectWorldSession";
+import {EditorEventRelay} from "./editorEventRelay";
+import type {EntityRemap} from "./editorSession";
 import {BundleStackMapper} from "./stackMapper";
 
 const PROJECT_PATH = "demo/2d";
@@ -30,6 +32,7 @@ const POLL_MS = 1;
 const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
 const CAPABILITIES = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: PROJECT_NAME}};
+const START_SCENE = "scenes/main.scene.json";
 const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
 const AUTO_READY = true;
@@ -139,6 +142,7 @@ interface Opened {
     readonly opening: Promise<void>;
     readonly events: EditorEvent[];
     readonly changes: ProjectWorldChange[];
+    readonly remaps: EntityRemap[];
 }
 
 function consoleEvent(text: string): EditorEvent {
@@ -154,6 +158,7 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
     const spawned: FakeProjectWorker[] = [];
     const events: EditorEvent[] = [];
     const changes: ProjectWorldChange[] = [];
+    const remaps: EntityRemap[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
         backend: PROJECT_WORLD_BACKEND,
@@ -167,10 +172,13 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
         },
         report: (level, text) => lines.push(`${level}: ${text}`),
         onEvent: event => events.push(event),
-        onWorldChanged: change => changes.push(change),
+        onWorldChanged: (change, remap) => {
+            changes.push(change);
+            remaps.push(remap);
+        },
         ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
     });
-    return {server, session, lines, spawned, opening: session.open(), events, changes};
+    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps};
 }
 
 function rebuilt(workerUrl: string, gameTarget: GameTarget = PROJECT_WORLD_TARGET): RebuiltEvent {
@@ -326,6 +334,25 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(changes).toEqual(["started", "reloaded"]);
         session.dispose();
         expect(changes).toEqual(["started", "reloaded"]);
+    });
+
+    test("the editor session over the current world carries its client, the project's name, start scene, files and stack mapper, and a reload hands its entity remap on", async () => {
+        const server = new FakeProjectServer();
+        server.validation = {ok: true, manifest: {name: PROJECT_NAME, startScene: START_SCENE}};
+        const stackMapper = new BundleStackMapper(APP_WORKER_URL, () => Promise.resolve(undefined));
+        const relay = new EditorEventRelay();
+        const {lines, session, remaps, opening} = openSession(AUTO_READY, server, stackMapper);
+        expect(session.editorSessionOver(relay)).toBeUndefined();
+        await opening;
+        const first = session.editorSessionOver(relay)!;
+        expect([first.project, first.events, first.stackMapper, await first.files.list()]).toEqual([{name: PROJECT_NAME, startScene: START_SCENE}, relay, stackMapper, []]);
+        expect(await first.client.request({op: "listEntities"})).toEqual({entities: [1, 2, 3, 4], scenes: [], activeSceneId: 0, editedSceneIds: []});
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(session.editorSessionOver(relay)!.client).not.toBe(first.client);
+        expect(remaps.map(remap => [...remap])).toEqual([[], [[1, 5], [2, 6], [3, 7], [4, 8]]]);
+        session.dispose();
     });
 
     test("requests and input go to the current world; without one, requests reject and input is dropped, and a failed world says it stopped", async () => {

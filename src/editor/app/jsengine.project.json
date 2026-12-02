@@ -4,6 +4,7 @@
   "schemas": {
     "exclude": [
       "EditorAppConsolePanel",
+      "EditorAppHierarchyPanel",
       "EditorAppProject"
     ]
   }
