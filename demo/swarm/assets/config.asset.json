@@ -109,7 +109,37 @@
       "choices": "integer",
       "list": [
         "AugmentConfig"
+      ],
+      "rerollsPerRun": "integer",
+      "rerollsPerBossKill": "integer",
+      "skipBombs": "integer",
+      "skipIgnoresBombCap": "boolean"
+    },
+    "StartingAugment": {
+      "augment": "string",
+      "picks": "integer"
+    },
+    "ShipModel": {
+      "name": "string",
+      "description": "string",
+      "sprite": "asset<spriteImage>?",
+      "maxLivesAdded": "integer",
+      "moveSpeedMultiplier": "number",
+      "fireRateMultiplier": "number",
+      "bombRadiusMultiplier": "number",
+      "startingAugments": [
+        "StartingAugment"
       ]
+    },
+    "DifficultyConfig": {
+      "name": "string",
+      "description": "string",
+      "enemyCountMultiplier": "number",
+      "enemySpeedMultiplier": "number",
+      "enemyHitPointsMultiplier": "number",
+      "bossHitPointsMultiplier": "number",
+      "startBombsAdded": "integer",
+      "scoreMultiplier": "number"
     },
     "ComboConfig": {
       "windowMs": "number",
@@ -270,6 +300,7 @@
         "ControlHint"
       ],
       "controlKeyColumns": "integer",
+      "selectionLines": "textLines",
       "promptLines": "textLines",
       "color": "textColor"
     },
@@ -291,6 +322,8 @@
     "AugmentChoiceBanner": {
       "lines": "textLines",
       "choiceLines": "textLines",
+      "rerollLines": "textLines",
+      "noRerollLines": "textLines",
       "promptLines": "textLines",
       "color": "textColor"
     },
@@ -327,7 +360,10 @@
     },
     "SettingsMenuConfig": {
       "settingsPrefab": "asset<prefab>?",
-      "resetConfirmPrefab": "asset<prefab>?"
+      "resetConfirmPrefab": "asset<prefab>?",
+      "pausePrefab": "asset<prefab>?",
+      "pausedNote": "string",
+      "coopPauseNote": "string"
     },
     "SoundConfig": {
       "shoot": "asset<audioClip>?",
@@ -357,7 +393,8 @@
         "ShipSpawnPoint"
       ],
       "arenaWidthUnits": "number",
-      "arenaHeightUnits": "number"
+      "arenaHeightUnits": "number",
+      "shipChoiceWaitMs": "number"
     }
   },
   "schema": {
@@ -368,6 +405,12 @@
     "maxSimulationStepMs": "number",
     "arena": "ArenaConfig",
     "ship": "ShipConfig",
+    "shipModels": [
+      "ShipModel"
+    ],
+    "difficulties": [
+      "DifficultyConfig"
+    ],
     "weapon": "WeaponConfig",
     "bomb": "BombConfig",
     "sparks": "SparkConfig",
@@ -402,6 +445,71 @@
       "invulnerabilityMs": 2000,
       "blinkIntervalMs": 100
     },
+    "shipModels": [
+      {
+        "name": "INTERCEPTOR",
+        "description": "the all-rounder: one focused stream of fire",
+        "sprite": {
+          "path": "sprites/interceptor.pattern.json"
+        },
+        "maxLivesAdded": 0,
+        "moveSpeedMultiplier": 1,
+        "fireRateMultiplier": 1,
+        "bombRadiusMultiplier": 1,
+        "startingAugments": []
+      },
+      {
+        "name": "BULWARK",
+        "description": "+1 life and bigger bombs, but slower and fires less",
+        "sprite": {
+          "path": "sprites/bulwark.pattern.json"
+        },
+        "maxLivesAdded": 1,
+        "moveSpeedMultiplier": 0.85,
+        "fireRateMultiplier": 0.9,
+        "bombRadiusMultiplier": 1.2,
+        "startingAugments": []
+      },
+      {
+        "name": "STRIKER",
+        "description": "starts with SCATTERSHOT and fires faster, but -1 life",
+        "sprite": {
+          "path": "sprites/striker.pattern.json"
+        },
+        "maxLivesAdded": -1,
+        "moveSpeedMultiplier": 1,
+        "fireRateMultiplier": 1.15,
+        "bombRadiusMultiplier": 1,
+        "startingAugments": [
+          {
+            "augment": "SCATTERSHOT",
+            "picks": 1
+          }
+        ]
+      }
+    ],
+    "difficulties": [
+      {
+        "name": "NORMAL",
+        "description": "the swarm as intended",
+        "enemyCountMultiplier": 1,
+        "enemySpeedMultiplier": 1,
+        "enemyHitPointsMultiplier": 1,
+        "bossHitPointsMultiplier": 1,
+        "startBombsAdded": 0,
+        "scoreMultiplier": 1
+      },
+      {
+        "name": "HARD",
+        "description": "more, faster, tougher enemies, 1 bomb less, score x1.5",
+        "enemyCountMultiplier": 1.25,
+        "enemySpeedMultiplier": 1.15,
+        "enemyHitPointsMultiplier": 1.5,
+        "bossHitPointsMultiplier": 1.5,
+        "startBombsAdded": -1,
+        "scoreMultiplier": 1.5
+      }
+    ],
     "weapon": {
       "bullet": {
         "path": "prefabs/bullet.prefab.json"
@@ -507,6 +615,10 @@
     "augments": {
       "everyWaves": 3,
       "choices": 3,
+      "rerollsPerRun": 1,
+      "rerollsPerBossKill": 1,
+      "skipBombs": 1,
+      "skipIgnoresBombCap": true,
       "list": [
         {
           "name": "SCATTERSHOT",
@@ -1177,7 +1289,7 @@
       }
     },
     "hud": {
-      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}",
+      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
       "statusColor": {
         "palette": 10
       },
@@ -1218,34 +1330,32 @@
           },
           {
             "keys": "ARROWS",
-            "effect": "fire, hold to repeat"
-          },
-          {
-            "keys": "MOUSE",
-            "effect": "hold left button to fire at cursor"
+            "effect": "fire, or hold the left mouse button"
           },
           {
             "keys": "SPACE",
             "effect": "bomb"
           },
           {
-            "keys": "1 2 3",
-            "effect": "choose an augment"
+            "keys": "1 2 3 R X",
+            "effect": "pick, reroll or skip an augment"
           },
           {
-            "keys": "TAB",
-            "effect": "toggle HUD"
-          },
-          {
-            "keys": "O",
-            "effect": "settings"
+            "keys": "TAB  O",
+            "effect": "toggle HUD, settings"
           },
           {
             "keys": "ESC",
-            "effect": "quit"
+            "effect": "pause (quits from the title)"
           }
         ],
-        "controlKeyColumns": 9,
+        "controlKeyColumns": 11,
+        "selectionLines": [
+          "SHIP        < {ship} >   A D",
+          "{shipDescription}",
+          "DIFFICULTY  < {difficulty} >   W S",
+          "{difficultyDescription}"
+        ],
         "promptLines": [
           "",
           "press ENTER to start"
@@ -1287,6 +1397,14 @@
           "{upside}",
           "but {downside}"
         ],
+        "rerollLines": [
+          "",
+          "[R/4] reroll ({rerolls} left)   [X/5] skip for +{skipBombs} bomb"
+        ],
+        "noRerollLines": [
+          "",
+          "no rerolls left   [X/5] skip for +{skipBombs} bomb"
+        ],
         "promptLines": [
           "",
           "press 1, 2 or 3"
@@ -1300,7 +1418,8 @@
           "GAME OVER",
           "",
           "SCORE {score}   WAVE {wave}   KILLS {kills}",
-          "BEST COMBO {bestCombo}   TIME {time}"
+          "BEST COMBO {bestCombo}   TIME {time}",
+          "SHIP {ship}   DIFFICULTY {difficulty}"
         ],
         "augmentLines": [
           "",
@@ -1328,7 +1447,12 @@
       },
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
-      }
+      },
+      "pausePrefab": {
+        "path": "prefabs/pauseMenu.prefab.json"
+      },
+      "pausedNote": "the game is paused",
+      "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {
       "shoot": {
@@ -1403,7 +1527,8 @@
         }
       ],
       "arenaWidthUnits": 80,
-      "arenaHeightUnits": 46
+      "arenaHeightUnits": 46,
+      "shipChoiceWaitMs": 2000
     }
   }
 }

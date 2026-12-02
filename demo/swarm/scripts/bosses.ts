@@ -12,8 +12,9 @@ import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../generated/config
 import type {BossesConfig, BossStats, TwinLancersConfig} from "../generated/config";
 import {SwarmArena} from "./arena";
 import {ShipTargets} from "./shipTargets";
-import {shipLoadoutOf} from "./augments";
+import {teamLoadoutOf} from "./augments";
 import {SWARM_CONFIG_FILE} from "./session";
+import {difficultyOf, scaledHitPoints} from "./runOptions";
 import {playBossWarningSound, playWaveStartSound} from "./sounds";
 import {WaveSystem} from "./waves";
 import {HiveQueenSystem} from "./hiveQueen";
@@ -150,8 +151,8 @@ export function spawnBoss(world: World, buffer: EntityCommandBuffer, wave: numbe
     const bosses = world.resources.get(SwarmConfig).bosses;
     const kind = bossKindAt(bosses, wave), stats = bossStatsOf(bosses, kind), bodies = bodiesOf(kind);
     const template = world.resources.get(PrefabSpawner).templateOf(requirePrefab(stats.prefab, prefabFieldOf(kind), SWARM_CONFIG_FILE));
-    const hitPoints = bossHitPointsAt(stats, bossCycleAt(bosses, wave));
-    const speed = stats.speedUnitsPerSecond * shipLoadoutOf(world).enemySpeedMultiplier;
+    const hitPoints = scaledHitPoints(bossHitPointsAt(stats, bossCycleAt(bosses, wave)), difficultyOf(world).bossHitPointsMultiplier);
+    const speed = stats.speedUnitsPerSecond * teamLoadoutOf(world).enemySpeedMultiplier;
     const radius = template.rootComponentDefaults(SphereCollider)?.radiusUnits ?? NO_RADIUS;
     for (let body = 0; body < bodies; body++) {
         const spawned = template.spawn(buffer);
