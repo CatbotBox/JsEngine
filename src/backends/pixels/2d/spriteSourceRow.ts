@@ -1,6 +1,6 @@
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
-import {pixelOfRgb} from "../pixelFramebuffer";
+import {pixelOfRgb} from "../pixelPacking";
 
 const ALPHA_BYTE_OFFSET = 3;
 const GREEN_BYTE_OFFSET = 1;

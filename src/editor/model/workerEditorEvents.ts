@@ -1,4 +1,4 @@
-import {isEditorEventMessage} from "../editorProtocol";
+import {isEditorEventMessage} from "../editorProtocolGuards";
 import type {EditorEvent} from "../editorProtocol";
 import type {EditorEventSource} from "./editorSession";
 

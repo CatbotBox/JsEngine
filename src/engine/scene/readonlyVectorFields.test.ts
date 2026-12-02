@@ -4,7 +4,9 @@ import {asFloat32Array, Vec, Vec2, Vec3, Vec4} from "../math/types/vec";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema, resourceSchema} from "./componentSchemaBuilder";
-import {applySceneInPlace, deserializeInto, serializeWorld} from "./sceneSerialization";
+import {serializeWorld} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 
 class Anchor extends Component {
     public static readonly schema = componentSchema(Anchor, "Anchor").vec3("position").vec2("flat").rotation("turn").build();

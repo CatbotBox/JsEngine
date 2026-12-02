@@ -6,11 +6,11 @@ import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {Children} from "../../engine/translation/children";
 import {Parent} from "../../engine/translation/parent";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
-import {UiFocus} from "../../engine/ui/uiFocus";
-import {UI_INPUT_SYSTEMS} from "../../engine/ui/uiInputSystems";
-import {UiLayout} from "../../engine/ui/uiLayout";
-import {UiTextField} from "../../engine/ui/uiTextField";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
+import {UiFocus} from "../../engine/ui/input/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
+import {UiLayout} from "../../engine/ui/node/uiLayout";
+import {UiTextField} from "../../engine/ui/textField/uiTextField";
 import {osc52ClipboardWrite, terminalUiHost} from "./terminalUiHost";
 
 const SCREEN_WIDTH = 40;

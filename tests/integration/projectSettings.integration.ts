@@ -11,7 +11,7 @@ import {EditorClient} from "../../src/editor/model/editorClient";
 import type {EditorChannel} from "../../src/editor/model/editorClient";
 import type {EditorRequest, EditorResultOf} from "../../src/editor/editorProtocol";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit} from "../../src/editor/project/httpProjectFileSystem";
+import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {serveProjectFiles} from "../../src/editor/project/projectFileServing";
 import type {ProjectFileServing, ProjectFilesPort} from "../../src/editor/project/projectFileServing";
 import {ServerEventStream} from "../../src/editor/project/serverEvents";

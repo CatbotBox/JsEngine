@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describeSchemaChange} from "../../engine/scene/schemaChanges";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
+import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import type {ExportSnapshotResult, ImportSnapshotRequest, ImportSnapshotResult} from "../editorProtocol";
 import type {EditorClient} from "./editorClient";
 import type {EditorNoticeLevel, EntityRemap} from "./editorSession";

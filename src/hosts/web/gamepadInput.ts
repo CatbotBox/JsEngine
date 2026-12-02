@@ -3,35 +3,10 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {GamepadAxis} from "../../engine/input/gamepadAxis";
 import type {GamepadButton} from "../../engine/input/gamepadButton";
 import {effectiveGamepadPollIntervalMs} from "../../engine/input/gamepadSettings";
-import type {DomFocusEvent, DomListenerOptions} from "./domInput";
-import type {GamepadHapticActuator} from "./gamepadCommandPlayer";
+import type {DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import type {GamepadButtonSource, GamepadSource, GamepadWindow} from "./gamepadSource";
 
 export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS} from "../../engine/input/gamepadSettings";
-
-export interface GamepadButtonSource {
-    readonly pressed: boolean;
-    readonly value: number;
-}
-
-export interface GamepadSource {
-    readonly index: number;
-    readonly id: string;
-    readonly mapping: string;
-    readonly connected: boolean;
-    readonly buttons: readonly GamepadButtonSource[];
-    readonly axes: readonly number[];
-    readonly vibrationActuator?: GamepadHapticActuator | null;
-}
-
-export interface GamepadNavigator {
-    getGamepads?(): readonly (GamepadSource | null)[];
-}
-
-export interface GamepadWindow {
-    readonly navigator: GamepadNavigator;
-    setTimeout(callback: () => void, delayMs: number): number;
-    clearTimeout(handle: number): void;
-}
 
 export interface GamepadInputEventMap {
     focusin: DomFocusEvent;

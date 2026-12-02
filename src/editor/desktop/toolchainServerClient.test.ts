@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {GameTarget} from "../project/editorSettings";
 import {isRuntimeSourceFile, ToolchainServerClient} from "./toolchainServerClient";
-import type {Closable, SourceTreeWatcher, ToolchainServerEvents, ToolchainServerStarter} from "./toolchainServerClient";
+import type {Closable, SourceTreeWatcher, ToolchainServerEvents, ToolchainServerStarter} from "./toolchainServerProcess";
 import {parseToolchainRequest, toolchainReplyRecord} from "./toolchainServerProtocol";
 import type {ToolchainRequest} from "./toolchainServerProtocol";
 

@@ -3,7 +3,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {CellCameraSizingSystem} from "./cellCameraSizingSystem";
 import {CellGrid} from "./cellGrid";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 import {CellRenderSettings} from "./cellRenderSettings";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
@@ -12,7 +12,7 @@ import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource"
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
 import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
 

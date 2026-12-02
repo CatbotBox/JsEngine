@@ -6,16 +6,15 @@ import {
     exponentialSweepHz,
     FULL_GAIN,
     normalizeToPeak,
-    OnePoleLowPass,
     SAMPLE_RATE_HZ,
     sampleCountOf,
     secondsAt,
-    SeededNoise,
     sineWave,
     triangleWave,
     writeSound,
 } from "./soundSynth";
 import type {NoteEnvelope, Waveform} from "./soundSynth";
+import {OnePoleLowPass, SeededNoise} from "./synthNoise";
 
 const SOUNDS_DIRECTORY = "demo/swarm/sounds";
 const NOISE_SEED = 20261130;

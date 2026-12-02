@@ -9,7 +9,7 @@ import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSo
 import type {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
-import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/uiDisplaySettings";
+import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/node/uiDisplaySettings";
 import {
     UI_BORDER_DOUBLE,
     UI_BORDER_NONE,
@@ -30,11 +30,11 @@ import {
     UI_DRAW_X,
     UI_DRAW_Y,
     UiDrawList,
-} from "../../engine/ui/uiDrawList";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
-import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
-import {UiRect} from "../../engine/ui/uiRect";
-import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
+} from "../../engine/ui/node/uiDrawList";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {UiRect} from "../../engine/ui/node/uiRect";
+import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";

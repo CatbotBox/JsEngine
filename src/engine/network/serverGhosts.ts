@@ -1,45 +1,39 @@
-import type {Component} from "../core/component";
 import {ComponentType} from "../core/componentType";
 import type {Entity} from "../core/entity";
 import type {EntityManager} from "../core/entityManager";
 import {getEntityCreationOrder} from "../core/ownership";
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
+import {ConnectionGhost} from "./connectionGhost";
 import type {ConnectionInputCommands} from "./connectionInputCommands";
-import {DEFAULT_GHOST_IMPORTANCE, FIRST_GHOST_SPAWN_ORDINAL, NO_GHOST_SPAWN_ORDINAL, NO_GHOST_SPAWN_TICK} from "./ghost";
-import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
+import {FIRST_GHOST_SPAWN_ORDINAL} from "./ghost";
+import {GhostOwner} from "./ghostOwner";
 import {distanceWeightOf, isGhostRelevant, ViewpointPosition} from "./ghostRelevancy";
 import {NetworkLinkState} from "./networkLink";
 import type {NetworkLink} from "./networkLink";
-import {NetworkMessageCodec, NetworkMessageKind} from "./networkMessages";
+import {NetworkMessageCodec} from "./networkMessageCodec";
+import {NetworkMessageKind} from "./networkMessages";
 import type {NetworkServerConnection} from "./networkServer";
 import {NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import type {SnapshotBandwidthSettings} from "./networkSettings";
-import {readReplicatedComponentWire, replicatedValuesDiffer} from "./replicatedFieldCodec";
+import {replicatedValuesDiffer} from "./replicatedValueDiff";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
-import {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidates} from "./snapshotCandidates";
-import type {SnapshotCandidate} from "./snapshotCandidates";
+import {ServerGhost} from "./serverGhost";
+import {CandidateKind, NO_PREFAB_DEFINITION} from "./snapshotCandidate";
+import type {SnapshotCandidate} from "./snapshotCandidate";
+import {SnapshotCandidates} from "./snapshotCandidates";
 import {SnapshotWriter} from "./snapshotCodec";
 
 export const FIRST_GHOST_ID = 1;
-export const EMPTY_COMPONENT_SET_VERSION = 0;
 export const NO_SNAPSHOT = 0;
 export const NO_CHANGE_STAMP = 0;
 
-const NEVER_GATHERED = -1;
-const NEVER_CHANGED = -1;
-const NEVER_PLACED = -1;
-const NO_COMPONENTS = 0;
-const CARRIED = 1;
-const NOT_CARRIED = 0;
 const NO_BYTES = 0;
 const NO_PRIORITY = 0;
 const NO_GHOSTS = 0;
 const PREVIOUS = 1;
-const ORIGIN_UNITS = 0;
 const NEXT_SPAWN_ORDINAL = 1;
 const NO_CREATION_ORDER = -1;
-const CONNECTION_ID_FIELD = 0;
 const BEFORE = -1;
 const AFTER = 1;
 
@@ -56,177 +50,6 @@ function byPredictedSpawnKey(a: ServerGhost, b: ServerGhost): number {
 
 function sharesPredictedSpawnKey(a: ServerGhost, b: ServerGhost): boolean {
     return a.spawnOwnerId === b.spawnOwnerId && a.spawnTick === b.spawnTick && a.prefabPath === b.prefabPath;
-}
-
-export class ServerGhost {
-    public readonly values: Float64Array;
-    public readonly carried: Uint8Array;
-    private readonly gatheredSnapshots: Float64Array;
-    private _componentCount = NO_COMPONENTS;
-    private _componentSetVersion = EMPTY_COMPONENT_SET_VERSION;
-    private changedSnapshot = NEVER_CHANGED;
-    private _importance = DEFAULT_GHOST_IMPORTANCE;
-    private _alwaysRelevant = false;
-    private _x = ORIGIN_UNITS;
-    private _y = ORIGIN_UNITS;
-    private _z = ORIGIN_UNITS;
-    private placedSnapshot = NEVER_PLACED;
-    private _spawnTick = NO_GHOST_SPAWN_TICK;
-    private _spawnOwnerId = NO_GHOST_OWNER;
-    private _spawnOrdinal = NO_GHOST_SPAWN_ORDINAL;
-
-    public constructor(
-        public readonly id: number,
-        public readonly entity: Entity,
-        public readonly prefabPath: string,
-        public readonly registeredTick: number,
-        layout: ReplicationLayout,
-    ) {
-        this.values = new Float64Array(layout.slotCount);
-        this.carried = new Uint8Array(layout.components.length);
-        this.gatheredSnapshots = new Float64Array(layout.components.length).fill(NEVER_GATHERED);
-    }
-
-    public get componentCount(): number {
-        return this._componentCount;
-    }
-
-    public get componentSetVersion(): number {
-        return this._componentSetVersion;
-    }
-
-    public get importance(): number {
-        return this._importance;
-    }
-
-    public get alwaysRelevant(): boolean {
-        return this._alwaysRelevant;
-    }
-
-    public get x(): number {
-        return this._x;
-    }
-
-    public get y(): number {
-        return this._y;
-    }
-
-    public get z(): number {
-        return this._z;
-    }
-
-    public get spawnTick(): number {
-        return this._spawnTick;
-    }
-
-    public get spawnOwnerId(): number {
-        return this._spawnOwnerId;
-    }
-
-    public get spawnOrdinal(): number {
-        return this._spawnOrdinal;
-    }
-
-    public isPredictedSpawnOf(connectionId: number): boolean {
-        return this._spawnOrdinal !== NO_GHOST_SPAWN_ORDINAL && this._spawnOwnerId === connectionId;
-    }
-
-    public keyPredictedSpawn(spawnTick: number, ownerId: number): void {
-        this._spawnTick = spawnTick;
-        this._spawnOwnerId = ownerId;
-    }
-
-    public assignSpawnOrdinal(ordinal: number): void {
-        this._spawnOrdinal = ordinal;
-    }
-
-    public ownerOf(owner: ReplicatedComponentLayout | undefined): number {
-        if (owner === undefined || !this.carries(owner.index)) return NO_GHOST_OWNER;
-        return this.values[owner.slotOffset + owner.fields[CONNECTION_ID_FIELD].slotOffset];
-    }
-
-    public carries(componentIndex: number): boolean {
-        return this.carried[componentIndex] !== NOT_CARRIED;
-    }
-
-    public gather(component: ReplicatedComponentLayout, instance: Component, snapshot: number): void {
-        this.gatheredSnapshots[component.index] = snapshot;
-        readReplicatedComponentWire(component, instance, this.values);
-    }
-
-    public gatherRelevance(importance: number, alwaysRelevant: boolean): void {
-        this._importance = importance;
-        this._alwaysRelevant = alwaysRelevant;
-    }
-
-    public placeAt(x: number, y: number, z: number, snapshot: number): void {
-        this._x = x;
-        this._y = y;
-        this._z = z;
-        this.placedSnapshot = snapshot;
-    }
-
-    public isPlacedIn(snapshot: number): boolean {
-        return this.placedSnapshot === snapshot;
-    }
-
-    public markChanged(snapshot: number): void {
-        this.changedSnapshot = snapshot;
-    }
-
-    public wasChangedIn(snapshot: number): boolean {
-        return this.changedSnapshot === snapshot;
-    }
-
-    public settleComponents(snapshot: number): void {
-        const gathered = this.gatheredSnapshots, carried = this.carried;
-        let count = NO_COMPONENTS;
-        let setChanged = false;
-        for (let c = 0; c < carried.length; c++) {
-            const presence = gathered[c] === snapshot ? CARRIED : NOT_CARRIED;
-            if (carried[c] !== presence) {
-                carried[c] = presence;
-                setChanged = true;
-            }
-            count += presence;
-        }
-        this._componentCount = count;
-        if (setChanged) this._componentSetVersion++;
-    }
-}
-
-export class ConnectionGhost {
-    public readonly baseline: Float64Array;
-    private _componentSetVersion: number;
-    private _baselineSnapshot: number;
-
-    public constructor(public readonly ghost: ServerGhost, snapshot: number) {
-        this.baseline = ghost.values.slice();
-        this._componentSetVersion = ghost.componentSetVersion;
-        this._baselineSnapshot = snapshot;
-    }
-
-    public get componentSetVersion(): number {
-        return this._componentSetVersion;
-    }
-
-    public get baselineSnapshot(): number {
-        return this._baselineSnapshot;
-    }
-
-    public hasGhostComponentSet(): boolean {
-        return this._componentSetVersion === this.ghost.componentSetVersion;
-    }
-
-    public confirm(snapshot: number): void {
-        this._baselineSnapshot = snapshot;
-    }
-
-    public rebase(snapshot: number): void {
-        this.baseline.set(this.ghost.values);
-        this._componentSetVersion = this.ghost.componentSetVersion;
-        this._baselineSnapshot = snapshot;
-    }
 }
 
 class GhostConnectionState {

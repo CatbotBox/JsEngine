@@ -5,8 +5,10 @@ import type {ReadonlyVec} from "../math/types/vec";
 import {createStructValue} from "./fieldDefaults";
 import {isEntityField} from "./fieldSchema";
 import type {ComponentSchema, FieldSchema, FieldType, StructFieldType} from "./fieldSchema";
-import {copiesVectorInPlace, decodeFieldValue, isNumberSlots, readSceneEntityId} from "./fieldValueCodec";
-import type {FieldDecodeContext, NumberSlots} from "./fieldValueCodec";
+import {decodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
+import {copiesVectorInPlace, isNumberSlots} from "./fieldAssignment";
+import type {FieldDecodeContext} from "./fieldValueCodec";
+import type {NumberSlots} from "./fieldAssignment";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
 export const NO_SPAWNED_ENTITIES: readonly Entity[] = [];

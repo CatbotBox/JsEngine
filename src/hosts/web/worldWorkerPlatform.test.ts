@@ -21,14 +21,12 @@ import {PixelRenderSystemGroup} from "../../backends/pixels/pixelRenderSystemGro
 import {Input} from "../../engine/input/input";
 import {Key} from "../../engine/input/key";
 import {
-    fakeBrowserHost,
     FakeScope,
     FIRST_RED,
     frameWithText,
     INIT,
     LETTER_A,
     nextTask,
-    offscreenCanvas,
     openConnection,
     PIXEL_INIT,
     PIXEL_SURFACE,
@@ -38,8 +36,9 @@ import {
     TYPED_X,
     UP_PRESSED,
     UP_RELEASED,
-    withOffscreenCanvasGlobal,
 } from "./worldWorkerTestFixtures";
+import {fakeBrowserHost} from "./browserWorkerTestFixtures";
+import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 
 const GPU_RENDERER: RendererKind = "gpu";
 const MS_PER_SECOND = 1000;

@@ -9,9 +9,8 @@ import {
     encodeReplicatedComponent,
     encodeReplicatedComponentWire,
     encodeReplicatedSlotDelta,
-    replicatedComponentDiffers,
-    replicatedSlotDiffers,
 } from "./replicatedFieldCodec";
+import {replicatedComponentDiffers, replicatedSlotDiffers} from "./replicatedValueDiff";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 
 const SnapshotStage = {

@@ -6,7 +6,8 @@ import {MAT4_ELEMENT, MAT4_FLOATS, MAT4_TRANSLATION_X} from "../math/mat4Layout"
 import {TRS_FLOATS} from "../math/trsLayout";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
-import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
+import {serializeWorld} from "../scene/sceneSerialization";
+import {deserializeInto} from "../scene/sceneDeserialization";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "./interpolatedTransform";
 import {LocalPosition} from "./localPosition";

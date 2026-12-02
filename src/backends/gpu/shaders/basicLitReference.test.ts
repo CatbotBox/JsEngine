@@ -2,7 +2,8 @@ import {describe, expect, test} from "../../../engine/testing/harness";
 import {Vec} from "../../../engine/math/types/vec";
 import {Quaternions} from "../../../engine/math/quaternions";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
-import {Mesh, MeshBuilder} from "../../../engine/rendering/3d/mesh";
+import {Mesh} from "../../../engine/rendering/3d/mesh";
+import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../../engine/rendering/3d/material";
 import {ViewSpaceMesh} from "../../../engine/rendering/3d/viewSpaceMesh";
 import {
@@ -20,7 +21,7 @@ import {
     SMALLEST_RAY_PLANE_COSINE,
     SMALLEST_ROUGHNESS,
     SMALLEST_SEGMENT_RAY_SPREAD,
-} from "../../../engine/rendering/3d/lighting/shapedLights";
+} from "../../../engine/rendering/3d/lighting/shapedLightMath";
 import {VertexLighting} from "../../../engine/rendering/3d/lighting/vertexLighting";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import {
@@ -43,10 +44,10 @@ import {
     LIGHTS_HEADER_FLOATS,
     LIGHTS_HEMISPHERE_GRADIENT_OFFSET,
     MAT3_COLUMNS,
-    packSceneLights,
     VEC4_FLOATS,
 } from "../gpuLightPacking";
-import {packMaterial} from "../gpuMaterialCache";
+import {packSceneLights} from "../gpuSceneLightPacking";
+import {packMaterial} from "../gpuMaterialPacking";
 import {
     HIGHEST_NORMAL_DOT_HALF,
     MATERIAL_DIFFUSE_OFFSET,

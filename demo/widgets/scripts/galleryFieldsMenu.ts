@@ -4,7 +4,7 @@ import {menuItem, openUiContextMenu, UiDock, UiEvents, UiRect} from "@jsengine/e
 import type {UiChooseEvent, UiMenuItem} from "@jsengine/engine/ui";
 import {GalleryDock} from "./components";
 import {GalleryFieldsMenu, GallerySample} from "./galleryFieldsComponents";
-import {FIELDS_PANEL, toggledGalleryPanel} from "./galleryDock";
+import {FIELDS_PANEL, toggledGalleryPanel} from "./galleryDockLayout";
 import {resetSample} from "./gallerySamples";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";

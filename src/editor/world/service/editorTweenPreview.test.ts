@@ -9,7 +9,7 @@ import {Vec3} from "../../../engine/math/types/vec";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, untrackedComponentOf} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {Parent} from "../../../engine/translation/parent";
-import {isEditorEventMessage} from "../../editorProtocol";
+import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorEvent} from "../../editorProtocol";
 import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
@@ -17,7 +17,8 @@ import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, waitUntil} from "./editorServiceTestHarness";
 import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
-import {EDIT_DURING_TWEEN_PREVIEW_TEXT, NOTHING_TO_PREVIEW_TEXT} from "../tweenPreview";
+import {NOTHING_TO_PREVIEW_TEXT} from "../tweenPreview";
+import {EDIT_DURING_TWEEN_PREVIEW_TEXT} from "../tweenPreviewEffects";
 import {TWEEN_SYSTEM_LISTS} from "../tweenPreviewSystems";
 
 const LONG_DURATION_MS = 1000;

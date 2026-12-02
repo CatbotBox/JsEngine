@@ -1,25 +1,20 @@
 import {CliError, EXIT_FAILURE, EXIT_SUCCESS, parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
-import {
-    BUNDLE_BASELINE_FILE,
-    buildCheckedProjectBundles,
-    bundleRecordHeader,
-    compareBundles,
-    readBundleBaseline,
-    writeBundleBaseline,
-} from "../build/bundleReport";
-import type {BundleComparison} from "../build/bundleReport";
+import {BUNDLE_BASELINE_FILE, bundleRecordHeader, readBundleBaseline, writeBundleBaseline} from "../build/bundleBaseline";
+import {compareBundles} from "../build/bundleComparison";
+import type {BundleComparison} from "../build/bundleComparison";
+import {buildCheckedProjectBundles} from "../build/bundleReport";
 import {buildEditorWorker, editorWorkerReport} from "../build/editorBuild";
+import {checkBundleFeatures} from "../build/featureDetection";
 import {
-    checkBundleFeatures,
     FEATURE_PROBLEM_FIX,
     featureProblemCount,
     featureProblemLines,
     featureSummary,
     requireTargetFeatures,
     targetFeatureReport,
-} from "../build/featureDetection";
-import type {BundleFeatureResult, TargetFeatureReport} from "../build/featureDetection";
+} from "../build/featureReport";
+import type {BundleFeatureResult, TargetFeatureReport} from "../build/featureReport";
 import {checkTerminalBuild} from "../build/terminalBuild";
 import {buildWebSite, regenerateCheckedProjects} from "../build/webBuild";
 import {buildWindowSite} from "../launch/windowLaunch";

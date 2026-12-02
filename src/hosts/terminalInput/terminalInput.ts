@@ -1,6 +1,6 @@
 import {AnsiKeyDecoder} from "./ansiKeyDecoder";
 import type {DecodedKey} from "./ansiKeyDecoder";
-import {isPrintableCodePoint} from "./keyReport";
+import {decodedKeyOf, typedText} from "./decodedKeyMapping";
 import type {KeyReport} from "./keyReport";
 import {
     KITTY_FLAGS_REPLY,
@@ -19,8 +19,8 @@ import {BRACKETED_PASTE_END, BRACKETED_PASTE_START, DISABLE_BRACKETED_PASTE, ENA
 import {Win32BracketedPaste} from "./win32BracketedPaste";
 import {DISABLE_WIN32_INPUT_MODE, ENABLE_WIN32_INPUT_MODE, readWin32KeyRecord, WIN32_KEY_REPORT, win32KeyReportOf} from "./win32InputMode";
 import type {Win32KeyRecord} from "./win32InputMode";
-import {Key, keyForCharacter, NO_MODIFIERS, PointerButton} from "../../engine/input";
-import type {CharacterKey, InputEventSink, Modifiers} from "../../engine/input";
+import {Key, NO_MODIFIERS, PointerButton} from "../../engine/input";
+import type {InputEventSink, Modifiers} from "../../engine/input";
 import type {Platform} from "../../engine/platform";
 import type {TerminalInputSource} from "./terminalInputSource";
 
@@ -87,18 +87,6 @@ const MAX_HELD_REPORT_LENGTH = 64;
 const NOTHING_HELD = "";
 const NOT_FOUND = -1;
 
-const UNSHIFTED = false;
-const NAMED_KEYS: readonly (readonly [string, Key])[] = [
-    ["up", Key.Up], ["down", Key.Down], ["left", Key.Left], ["right", Key.Right],
-    ["return", Key.Enter], ["enter", Key.Enter], ["tab", Key.Tab], ["escape", Key.Escape], ["space", Key.Space],
-    ["backspace", Key.Backspace], ["delete", Key.Delete], ["insert", Key.Insert],
-    ["home", Key.Home], ["end", Key.End], ["pageup", Key.PageUp], ["pagedown", Key.PageDown],
-    ["f1", Key.F1], ["f2", Key.F2], ["f3", Key.F3], ["f4", Key.F4], ["f5", Key.F5], ["f6", Key.F6],
-    ["f7", Key.F7], ["f8", Key.F8], ["f9", Key.F9], ["f10", Key.F10], ["f11", Key.F11], ["f12", Key.F12],
-];
-const KEY_BY_DECODED_NAME: ReadonlyMap<string, CharacterKey> =
-    new Map(NAMED_KEYS.map(([name, key]) => [name, {key, shift: UNSHIFTED}]));
-
 export type NoTtyPolicy = "warn" | "throw" | "silent";
 export type KeyReporting = "auto" | "legacy";
 export type KeyProtocol = "legacy" | "kitty" | "win32InputMode";
@@ -133,20 +121,6 @@ interface TerminalReport {
 }
 
 const EVERY_REPORT = (): boolean => true;
-
-function decodedKeyOf(decoded: DecodedKey): CharacterKey | undefined {
-    if (decoded.name === undefined) return keyForCharacter(decoded.sequence);
-    return KEY_BY_DECODED_NAME.get(decoded.name) ?? keyForCharacter(decoded.name);
-}
-
-function typedText(decoded: DecodedKey): string | undefined {
-    if (decoded.ctrl || decoded.alt) return undefined;
-    const sequence = decoded.sequence;
-    const codePoint = sequence.codePointAt(0);
-    if (codePoint === undefined || String.fromCodePoint(codePoint).length !== sequence.length) return undefined;
-    if (!isPrintableCodePoint(codePoint)) return undefined;
-    return sequence;
-}
 
 function pixelCoordinatesReported(previous: PixelCoordinates, modeState: number): PixelCoordinates {
     if (modeState === MODE_SET || modeState === MODE_PERMANENTLY_SET) return "on";

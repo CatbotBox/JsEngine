@@ -1,8 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PreloadedFileSource} from "./preloadedFileSource";
-import type {FetchedFile, PreloadProgress} from "./preloadedFileSource";
-import {projectAssetManifestPath, WebProjectAssetFiles} from "./webProjectAssets";
-import type {ProjectAssetManifest} from "./webProjectAssets";
+import type {FetchedFile} from "./fetchedByteStreams";
+import type {PreloadProgress} from "./preloadedFileSource";
+import {WebProjectAssetFiles} from "./webProjectAssets";
+import {projectAssetManifestPath} from "./projectAssetManifest";
+import type {ProjectAssetManifest} from "./projectAssetManifest";
 
 const DIRECTORY = "games/demo";
 const UP_FRONT_TEXT = "up front";
