@@ -2,12 +2,12 @@ import {existsSync} from "fs";
 import {join, resolve} from "path";
 import type {RenderBackendKind} from "../engine/rendering/renderBackend";
 import {SAMPLE_PROJECTS} from "../editor/project/sampleProjects";
+import {PROJECT_QUERY_PARAMETER} from "../editor/project/projectServerApi";
 import {BACKEND_QUERY_PARAMETER, PIXEL_SCALE_QUERY_PARAMETER} from "../hosts/web/worldWorkerProtocol";
 import {CliError} from "./cliArguments";
 import {projectSlug} from "./projectLayout";
 import {REPO_ROOT, repoRelative} from "./repoPaths";
 
-const PROJECT_QUERY_PARAMETER = "project";
 const PROJECT_PATH_SEPARATOR = "/";
 const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio"];
 const EDITOR_APP_PROJECT_PATH = "src/editor/app";

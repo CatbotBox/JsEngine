@@ -88,7 +88,7 @@ import {
 } from "../project/editorUiHooks";
 import type {AudioCounts, AudioPreviewState, CurveEditorKind, EditorMenuId, InputMapAddKind, ModalKind, ProjectSettingsAction, SceneInfoSource, SchemaAction, SettingsAction} from "../project/editorUiHooks";
 import {STARTER_SCENE_FILE} from "../project/projectTemplate";
-import {PROJECT_API_PREFIX, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
+import {PROJECT_API_PREFIX, PROJECT_QUERY_PARAMETER, projectApiUrl, projectFileRoute} from "../project/projectServerApi";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "../../engine/input/inputMap";
 import {clientViewId, FIRST_CLIENT, FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {DockPanelId, SceneViewId} from "../project/dockPanelIds";
@@ -407,7 +407,6 @@ const MULTIPLAYER_BUDGET_MS = 300_000;
 const FIRST_INPUT_ACTION = 0;
 const BOUND_PAD_BUTTON = "South";
 const BOUND_PAD_STICK = {axis: "LeftX", direction: "Positive", text: "Pad LeftX+"} as const;
-const PROJECT_QUERY_PARAMETER = "project";
 const GENERATED_FOLDER_PREFIX = "generated/";
 const INPUT_MAP_BUDGET_MS = 300_000;
 const GENERATE_TIMEOUT_MS = 90_000;

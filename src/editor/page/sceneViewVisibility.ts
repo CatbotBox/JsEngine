@@ -9,6 +9,11 @@ export interface SceneViewVisibility {
     readonly documentVisible: boolean;
 }
 
+export interface GameViewVisibility {
+    readonly panelShown: boolean;
+    readonly documentVisible: boolean;
+}
+
 export interface VisibilityDocument {
     readonly visibilityState: DocumentVisibilityState;
 
@@ -19,6 +24,10 @@ export interface VisibilityDocument {
 
 export function isSceneViewVisible(visibility: SceneViewVisibility): boolean {
     return visibility.panelShown && visibility.layoutShowsSceneView && visibility.documentVisible;
+}
+
+export function isGameViewVisible(visibility: GameViewVisibility): boolean {
+    return visibility.panelShown && visibility.documentVisible;
 }
 
 export function isDocumentVisible(document: Pick<VisibilityDocument, "visibilityState">): boolean {

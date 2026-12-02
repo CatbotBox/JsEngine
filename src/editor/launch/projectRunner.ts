@@ -1,12 +1,10 @@
-import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import {networkConditionsOf} from "../../engine/network/networkConditions";
-import {describeSchemaChange} from "../../engine/scene/schemaChanges";
-import type {SceneLoadReport} from "../../engine/scene/sceneSerialization";
 import type {EditorEvent} from "../editorProtocol";
-import type {EditorNoticeLevel, EditorProject, EditorSession, EntityRemap} from "../model/editorSession";
-import type {ClientViewSlot, EditorShell, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
+import type {EditorNoticeLevel, EditorProject, EditorSession} from "../model/editorSession";
+import {RELOAD_FAILED_SUMMARY, RELOADED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "../model/hotReload";
+import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
 import {installDomInput} from "../../hosts/web/domInput";
 import type {CellArea} from "../../hosts/web/domInput";
 import {DEFAULT_NETWORK_PLAY_SETTINGS, sameGameTarget} from "../project/editorSettings";
@@ -22,13 +20,6 @@ import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from 
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
-
-export const RELOAD_WORKER_START_TIMEOUT_MS = 120_000;
-
-export interface ReloadNotice {
-    readonly level: EditorNoticeLevel;
-    readonly text: string;
-}
 
 export interface WorkerBuild {
     readonly workerUrl: string;
@@ -58,10 +49,10 @@ const VISIBLE: SessionVisibility = {visible: true};
 const HIDDEN: SessionVisibility = {visible: false};
 const VISIBLE_VIEWPORT = true;
 const HIDDEN_VIEWPORT = false;
-const RELOADED_SUMMARY = "Reloaded the game code";
 const NO_SCENE_VIEWS: ReadonlyMap<SceneViewId, boolean> = new Map();
 const CANVAS_SELECTOR = "canvas";
 const NO_CLIENT_SLOTS: readonly ClientViewSlot[] = [];
+const GAME_VIEW_SHOWN = true;
 
 function nothingToStop(): void {
 }
@@ -74,33 +65,8 @@ function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-export function entityRemapOf(before: readonly Entity[], after: readonly Entity[]): Map<Entity, Entity> {
-    const remap = new Map<Entity, Entity>();
-    const count = Math.min(before.length, after.length);
-    for (let index = 0; index < count; index++) remap.set(before[index], after[index]);
-    return remap;
-}
-
-function listed(names: readonly string[]): string {
-    return names.join(", ");
-}
-
 export function switchedTargetSummary(gameTarget: GameTarget): string {
     return `Switched to ${gameTargetLabelText(gameTarget)}`;
-}
-
-export function reloadNotices(report: SceneLoadReport, entityCount: number, summary: string = RELOADED_SUMMARY): ReloadNotice[] {
-    const notices: ReloadNotice[] = [{level: "info", text: `${summary} (${entityCount} entities carried over)`}];
-    for (const change of report.changedSchemas) notices.push({level: "warn", text: describeSchemaChange(change)});
-    for (const skipped of report.skippedComponentTypes) {
-        notices.push({level: "warn", text: `${skipped.typeName} was dropped from ${skipped.entityCount} entities: it has no registered schema in the new code`});
-    }
-    for (const name of report.skippedResourceTypes) {
-        notices.push({level: "warn", text: `Resource ${name} was reset: it has no registered schema in the new code`});
-    }
-    if (report.droppedComponents.length > 0) notices.push({level: "warn", text: `Dropped components: ${listed(report.droppedComponents)}`});
-    if (report.danglingEntityRefs.length > 0) notices.push({level: "warn", text: `References to missing entities were cleared: ${listed(report.danglingEntityRefs)}`});
-    return notices;
 }
 
 interface SceneSlotState {
@@ -111,19 +77,6 @@ interface SceneSlotState {
 function disposeViewports(viewports: EditorViewports): void {
     for (const viewport of viewports.scenes.values()) viewport.dispose();
     viewports.game.dispose();
-}
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, what: string): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`${what} did not finish within ${timeoutMs} ms`)), timeoutMs);
-        promise.then(value => {
-            clearTimeout(timer);
-            resolve(value);
-        }, error => {
-            clearTimeout(timer);
-            reject(error);
-        });
-    });
 }
 
 export class ProjectRunner {
@@ -137,6 +90,10 @@ export class ProjectRunner {
         closed: view => this.sceneViewClosed(view),
     };
 
+    public readonly gameView: GameViewWatcher = {
+        shown: shown => this.gameViewShown(shown),
+    };
+
     private readonly stackMapper = new BundleStackMapper(location.href);
     private readonly sceneSlots = new Map<SceneViewId, SceneSlotState>();
     private readonly networkPlay: NetworkPlaySessions<MessagePort>;
@@ -147,6 +104,7 @@ export class ProjectRunner {
     private queuedBuild: WorkerBuild | undefined;
     private stopped = false;
     private workerUrl = "";
+    private gameShown = GAME_VIEW_SHOWN;
     private clientSlots: readonly ClientViewSlot[] = NO_CLIENT_SLOTS;
     private stopWatchingPlay: () => void = nothingToStop;
 
@@ -261,6 +219,11 @@ export class ProjectRunner {
         else if (event.kind === "worldStopped") this.notice("error", `${start.label} stopped: ${event.error}`, event.stack);
     }
 
+    private gameViewShown(shown: boolean): void {
+        this.gameShown = shown;
+        this.viewports.game.setShown(shown);
+    }
+
     private sceneViewOpened(slot: SceneViewSlot, shown: boolean): void {
         if (this.sceneSlots.has(slot.view)) return;
         this.sceneSlots.set(slot.view, {slot, shown});
@@ -289,8 +252,10 @@ export class ProjectRunner {
 
     private hiddenViewports(gameTarget: GameTarget): EditorViewports {
         const {viewportFor, sceneViewportFor} = this.options;
+        const game = viewportFor(gameTarget, this.options.gameContainer, HIDDEN_VIEWPORT);
+        game.setShown(this.gameShown);
         return {
-            game: viewportFor(gameTarget, this.options.gameContainer, HIDDEN_VIEWPORT),
+            game,
             scenes: new Map([...this.sceneSlots].map(([view, state]) => [view, sceneViewportFor(gameTarget, state.slot.viewport, HIDDEN_VIEWPORT)])),
         };
     }
@@ -360,19 +325,10 @@ export class ProjectRunner {
         let next: ProjectWorkerSession | undefined;
         this.networkPlay.suspend();
         try {
-            this.notice("info", switching ? `Switching to ${gameTargetLabelText(build.gameTarget)}...` : "Reloading the game code...");
-            const exported = await previous.client.request({op: "exportSnapshot"});
-            next = await withTimeout(this.startSession(build.workerUrl, viewports, HIDDEN), RELOAD_WORKER_START_TIMEOUT_MS, "The rebuilt game");
-            const imported = await next.client.request({
-                op: "importSnapshot",
-                documentText: exported.documentText,
-                editSnapshotText: exported.editSnapshotText,
-                editSnapshotRecords: exported.editSnapshotRecords,
-                mode: exported.mode,
-                gameplayTicks: exported.gameplayTicks,
-            });
-            const remap: EntityRemap = entityRemapOf(exported.entities, imported.entities);
-            await this.options.shell.replaceSession(this.editorSession(next), remap);
+            this.notice("info", switching ? `Switching to ${gameTargetLabelText(build.gameTarget)}...` : RELOADING_SUMMARY);
+            const reloaded = await reloadIntoSession(previous.client, () => this.startSession(build.workerUrl, viewports, HIDDEN));
+            next = reloaded.session;
+            await this.options.shell.replaceSession(this.editorSession(next), reloaded.remap);
             previous.hide();
             next.show();
             this.current = next;
@@ -386,11 +342,11 @@ export class ProjectRunner {
                 this.options.onTargetChanged(viewports.game.gameTarget);
             }
             const summary = switching ? switchedTargetSummary(viewports.game.gameTarget) : RELOADED_SUMMARY;
-            for (const notice of reloadNotices(imported.report, imported.entities.length, summary)) this.notice(notice.level, notice.text);
+            for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length, summary)) this.notice(notice.level, notice.text);
         } catch (error) {
             if (next !== undefined && this.current !== next) next.dispose();
             if (viewports !== this.viewports) disposeViewports(viewports);
-            const failure = switching ? `Switching to ${gameTargetLabelText(build.gameTarget)} failed` : "Hot reload failed";
+            const failure = switching ? `Switching to ${gameTargetLabelText(build.gameTarget)} failed` : RELOAD_FAILED_SUMMARY;
             this.notice("error", `${failure}, the previous game code keeps running: ${describeError(error)}`, errorFramesOf(error));
         } finally {
             this.reloading = false;

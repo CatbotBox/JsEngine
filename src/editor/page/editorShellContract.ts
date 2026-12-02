@@ -21,6 +21,10 @@ export interface SceneViewSlotWatcher {
     closed(view: SceneViewId): void;
 }
 
+export interface GameViewWatcher {
+    shown(shown: boolean): void;
+}
+
 export interface EditorShell {
     readonly viewport: HTMLElement;
     readonly commands: CommandRegistry;
@@ -38,6 +42,8 @@ export interface EditorShell {
     setGameTargetMenu(entries: readonly MenuEntry[]): void;
 
     watchSceneViews(watcher: SceneViewSlotWatcher): () => void;
+
+    watchGameView(watcher: GameViewWatcher): () => void;
 
     openClientViews(count: number): readonly ClientViewSlot[];
 

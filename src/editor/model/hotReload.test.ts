@@ -1,0 +1,96 @@
+import {describe, expect, test} from "../../engine/testing/harness";
+import type {Entity} from "../../engine/core";
+import {EditorClient} from "./editorClient";
+import {EMPTY_LOAD_REPORT, FakeProjectWorker} from "./fakeProjectWorker";
+import {entityRemapOf, reloadIntoSession, reloadNotices} from "./hotReload";
+
+const OLD_URL = "old.js";
+const NEW_URL = "new.js";
+const ENTITY_COUNT = 3;
+const SHORT_START_TIMEOUT_MS = 5;
+const LATE_START_MS = 30;
+
+function entities(...handles: number[]): Entity[] {
+    return handles as unknown as Entity[];
+}
+
+class FakeSession {
+    public disposed = false;
+    public readonly client: EditorClient;
+
+    public constructor(public readonly worker: FakeProjectWorker) {
+        this.client = new EditorClient(worker);
+    }
+
+    public dispose(): void {
+        this.disposed = true;
+        this.client.close();
+    }
+}
+
+async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
+    try {
+        await promise;
+    } catch (error) {
+        return error as Error;
+    }
+    throw new Error("expected the promise to reject");
+}
+
+describe("hot reload helpers", () => {
+    test("the entity remap pairs exported and imported entities by position", () => {
+        const remap = entityRemapOf(entities(10, 11, 12), entities(20, 21));
+        expect([...remap]).toEqual([[10, 20], [11, 21]]);
+    });
+
+    test("report notices name changed schemas and everything that was dropped", () => {
+        const notices = reloadNotices({
+            ...EMPTY_LOAD_REPORT,
+            changedSchemas: [{typeName: "Enemy", addedKeys: ["armor"], removedKeys: ["speed"]}],
+            skippedComponentTypes: [{typeName: "Loose", entityCount: 3}],
+            skippedResourceTypes: ["Score"],
+        }, 7);
+        expect(notices).toEqual([
+            {level: "info", text: "Reloaded the game code (7 entities carried over)"},
+            {level: "warn", text: "Enemy changed: new fields armor start at their defaults; removed fields speed were dropped"},
+            {level: "warn", text: "Loose was dropped from 3 entities: it has no registered schema in the new code"},
+            {level: "warn", text: "Resource Score was reset: it has no registered schema in the new code"},
+        ]);
+        expect(reloadNotices(EMPTY_LOAD_REPORT, 0).length).toBe(1);
+    });
+});
+
+describe("reloadIntoSession", () => {
+    test("exports the old world, starts the next session and imports the snapshot into it, remapping by record", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        const reloaded = await reloadIntoSession(new EditorClient(previous), async () => next);
+        expect(previous.requestedOps).toEqual(["exportSnapshot"]);
+        expect(next.worker.requestedOps).toEqual(["importSnapshot"]);
+        expect(reloaded.session).toBe(next);
+        expect([...reloaded.remap]).toEqual([[1, 4], [2, 5], [3, 6]]);
+        expect(reloaded.imported.entities.length).toBe(ENTITY_COUNT);
+        expect(next.disposed).toBe(false);
+    });
+
+    test("a failed import disposes the next session and rejects, leaving the old world alone", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        next.worker.failingOps.add("importSnapshot");
+        const error = await rejectionOf(reloadIntoSession(new EditorClient(previous), async () => next));
+        expect(error.message.includes("importSnapshot failed")).toBe(true);
+        expect(next.disposed).toBe(true);
+        expect(previous.terminated).toBe(false);
+    });
+
+    test("a session that starts after the timeout is disposed when it arrives", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
+        const late = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        const starting = new Promise<FakeSession>(resolve => setTimeout(() => resolve(late), LATE_START_MS));
+        const error = await rejectionOf(reloadIntoSession(new EditorClient(previous), () => starting, SHORT_START_TIMEOUT_MS));
+        expect(error.message).toBe(`The rebuilt game did not finish within ${SHORT_START_TIMEOUT_MS} ms`);
+        await starting;
+        expect(late.disposed).toBe(true);
+        expect(late.worker.requestedOps).toEqual([]);
+    });
+});

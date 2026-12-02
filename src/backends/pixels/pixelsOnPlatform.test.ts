@@ -196,6 +196,31 @@ describe("PixelRenderSystemGroup frames", () => {
         }
     });
 
+    test("a zero-size presenter gets no frame, the passes skip and the camera keeps its screen size", () => {
+        const presenter = new MemoryPixelPresenter({widthPx: 640, heightPx: 384});
+        const world = worldPresentingOn(presenter);
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const em = world.entityManager;
+        const camera = em.createEntity("camera", [new Camera()]);
+        const group = world.getOrCreateSystem(PixelRenderSystemGroup);
+        const probe = world.getOrCreateSystem(PixelPassProbeSystem);
+        try {
+            root.update();
+            const presented = presenter.frames.length, probed = probe.frames;
+            const size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
+            presenter.resize(0, 384);
+            root.update();
+            presenter.resize(0, 0);
+            root.update();
+            expect([presenter.frames.length, probe.frames, size.x, size.y]).toEqual([presented, probed, 80, 24]);
+            presenter.resize(320, 160);
+            root.update();
+            expect([presenter.frames.length, probe.frames, size.x, size.y]).toEqual([presented + 1, probed + 1, 40, 10]);
+        } finally {
+            group.enabled = false;
+        }
+    });
+
     test("a duplicated camera is written into the frame in the pixel font and skips the passes", () => {
         const presenter = new MemoryPixelPresenter({widthPx: 400, heightPx: 48});
         const world = worldPresentingOn(presenter);
