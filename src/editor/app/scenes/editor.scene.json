@@ -326,6 +326,24 @@
         },
         "EditorAppProjectStatus": {}
       }
+    },
+    {
+      "id": 16,
+      "name": "gameView",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiWorldView": {},
+        "EditorAppGameView": {}
+      }
     }
   ]
 }

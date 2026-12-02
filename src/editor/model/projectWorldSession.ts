@@ -1,5 +1,6 @@
-import {DEFAULT_GAME_TARGET, sameGameTarget} from "../project/editorSettings";
-import type {GameTarget} from "../project/editorSettings";
+import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {sameGameTarget} from "../project/editorSettings";
+import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpProjectFileSystem";
 import {isBuildFailedEvent, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {StreamingFetch} from "../project/serverEvents";
@@ -8,24 +9,34 @@ import {errorText} from "./errorText";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
 import {openProjectWorld} from "./projectWorldOpening";
 import type {OpenedProjectWorld} from "./projectWorldOpening";
+import {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectWorldFrame} from "./projectWorldFrames";
+import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {ProjectWorldWorker} from "./projectWorldWorker";
 import type {ProjectWorkerFactory} from "./projectWorker";
-
-export const PROJECT_WORLD_TARGET: GameTarget = DEFAULT_GAME_TARGET;
 
 export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;
     readonly spawnWorker: ProjectWorkerFactory;
+    readonly createCanvas: ProjectWorldCanvasFactory;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly projectPath: string;
+    readonly backend: RenderBackendKind;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
 }
 
 const LINE_BREAK = "\n";
+const PROJECT_WORLD_SIMULATED_TARGET: SimulatedTarget = "web";
+
+export function projectWorldTarget(backend: RenderBackendKind): GameTarget {
+    return {target: PROJECT_WORLD_SIMULATED_TARGET, backend};
+}
 
 export class ProjectWorldSession {
+    public readonly frames: ProjectWorldFrames;
+    private readonly gameTarget: GameTarget;
     private project: OpenedProjectWorld | undefined;
     private current: ProjectWorldWorker | undefined;
     private starting = false;
@@ -34,14 +45,16 @@ export class ProjectWorldSession {
     private disposed = false;
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
+        this.frames = new ProjectWorldFrames(options.backend);
+        this.gameTarget = projectWorldTarget(options.backend);
     }
 
     public async open(): Promise<void> {
-        const project = await openProjectWorld(this.options.fetch, this.options.projectPath, PROJECT_WORLD_TARGET, (level, text) => this.report(level, text));
+        const project = await openProjectWorld(this.options.fetch, this.options.projectPath, this.gameTarget, (level, text) => this.report(level, text));
         if (project === undefined || this.disposed) return;
         this.project = project;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
-            if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, PROJECT_WORLD_TARGET)) this.rebuilt(data.workerUrl);
+            if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.gameTarget)) this.rebuilt(data.workerUrl);
         });
         project.events.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) this.report("error", `The game code did not build:${LINE_BREAK}${data.errors.join(LINE_BREAK)}`);
@@ -56,6 +69,7 @@ export class ProjectWorldSession {
         this.project?.events.close();
         this.current?.dispose();
         this.current = undefined;
+        this.frames.clear();
     }
 
     private report(level: EditorNoticeLevel, text: string): void {
@@ -63,8 +77,21 @@ export class ProjectWorldSession {
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
-        const {spawnWorker} = this.options;
-        return ProjectWorldWorker.start({workerUrl, gameTarget: PROJECT_WORLD_TARGET, files: project.files, spawnWorker, onFailed: (world, text) => this.worldFailed(project, world, text)});
+        const {spawnWorker, createCanvas} = this.options;
+        return ProjectWorldWorker.start({
+            workerUrl,
+            files: project.files,
+            frames: this.frames,
+            spawnWorker,
+            createCanvas,
+            onFrame: (world, frame) => this.frameFrom(world, frame),
+            onFailed: (world, text) => this.worldFailed(project, world, text),
+        });
+    }
+
+    private frameFrom(world: ProjectWorldWorker, frame: ProjectWorldFrame): void {
+        if (world === this.current && !this.disposed) this.frames.receive(frame);
+        else frame.release();
     }
 
     private worldFailed(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string): void {

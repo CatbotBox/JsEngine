@@ -12,6 +12,10 @@ export class EditorAppProjectStatus extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
+export class EditorAppGameView extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
 export class EditorAppPanel extends Component {
     public static readonly category = EDITOR_CATEGORY;
 

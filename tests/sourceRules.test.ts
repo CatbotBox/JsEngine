@@ -209,7 +209,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/model/projectFiles.ts": "project path helpers, file kind table and project tree building, many small pure functions",
     "src/editor/model/projectManifestEdits.ts": "project manifest draft: parse into fields, write back preserving unknown keys, validate",
     "src/editor/model/projectThumbnails.ts": "thumbnail cache class plus a software mesh thumbnail rasterizer and image downscaling",
-    "src/editor/model/projectWorldSession.ts": "one session class: open, start, failure handling and the serialized reload queue of the edited project's world",
+    "src/editor/model/projectWorldSession.ts": "one session class: open, start, failure handling, frame routing and the serialized reload queue of the edited project's world",
     "src/editor/model/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",
     "src/editor/model/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load and rename handling",
     "src/editor/model/sceneHierarchy.ts": "hierarchy row builder: scene grouping plus flattening entity trees into rows",

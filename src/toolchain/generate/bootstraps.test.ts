@@ -198,12 +198,14 @@ describe("mains generator", () => {
         expectLine(cells, `    installCellsBackend(world, presenter, CELLS_STANDARD_PASSES);`);
         expect(cells.some(line => line.includes("Pixels") || line.includes("Gpu"))).toBe(false);
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
+        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems}, async (world, page, gameView) => {`);
         expectLine(gpu, `    const device = await requestGpuDevice(page);`);
+        expectLine(gpu, `    const presenter = gameViewGpuPresenter(page, device, gameView);`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
         expectLine(gpu, `    return {canvasPresenter: gpuCanvasPresenterFactory(device)};`);
         const pixels = linesOf(output, editorWorkerMainFile("pixels"));
         expectLine(pixels, `    installPixelsBackend(world, presenter, PIXELS_STANDARD_PASSES);`);
-        expect([...cells, ...pixels].some(line => line.includes("canvasPresenter"))).toBe(false);
+        expect([...cells, ...pixels].some(line => line.includes("canvasPresenter") || line.includes("gameView"))).toBe(false);
     });
 
     test("every main starts the manifest's own entry when it names one", () => {

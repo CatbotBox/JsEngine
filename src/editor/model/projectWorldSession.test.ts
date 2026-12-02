@@ -7,7 +7,7 @@ import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {FakeProjectWorker} from "./fakeProjectWorker";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
-import {PROJECT_WORLD_TARGET, ProjectWorldSession} from "./projectWorldSession";
+import {projectWorldTarget, ProjectWorldSession} from "./projectWorldSession";
 
 const PROJECT_PATH = "demo/2d";
 const PROJECT_ID = "p1";
@@ -26,6 +26,12 @@ const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
 const AUTO_READY = true;
 const MANUAL_READY = false;
+const PROJECT_WORLD_BACKEND = "pixels";
+const PROJECT_WORLD_TARGET: GameTarget = projectWorldTarget(PROJECT_WORLD_BACKEND);
+const FAKE_CANVAS = {} as OffscreenCanvas;
+const VIEW_WIDTH_PX = 64;
+const VIEW_HEIGHT_PX = 48;
+const PIXEL_BYTES = 4;
 
 interface ReadResult {
     readonly done: boolean;
@@ -128,6 +134,8 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
     const spawned: FakeProjectWorker[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
+        backend: PROJECT_WORLD_BACKEND,
+        createCanvas: () => FAKE_CANVAS,
         fetch: server.fetch,
         spawnWorker: url => {
             const worker = new FakeProjectWorker(url, ENTITY_COUNT);
@@ -224,6 +232,40 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         spawned[1].ready();
         expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
         expect(spawned[1].url).toBe(SECOND_WORKER_URL);
+        session.dispose();
+    });
+
+    test("the current world's frames feed the view, follow its size, and are acknowledged once replaced and shown", async () => {
+        const {spawned, opening, session} = openSession();
+        await opening;
+        const frames = session.frames;
+        frames.show(VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
+        expect(spawned[0].posted.at(-1)).toEqual({type: "resize", surface: {kind: "pixels", widthPx: VIEW_WIDTH_PX, heightPx: VIEW_HEIGHT_PX}});
+        const first = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        const second = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        const firstBuffer = first.rgba.buffer;
+        spawned[0].send({type: "pixelFrame", frame: first});
+        spawned[0].send({type: "pixelFrame", frame: second});
+        expect(frames.frame).toBe(second);
+        const acknowledgements = () => spawned[0].posted.filter(message => (message as {type?: unknown}).type === "presented");
+        expect(acknowledgements()).toEqual([]);
+        frames.frameShown();
+        expect(acknowledgements()).toEqual([{type: "presented", returnedBuffer: firstBuffer}]);
+        session.dispose();
+        expect(frames.frame).toBeUndefined();
+    });
+
+    test("frames from a world that is not the current one, like a world still being reloaded into, are released at once", async () => {
+        const {server, lines, spawned, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        spawned[0].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE) && server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        spawned[1].ready();
+        spawned[1].send({type: "frame", frame: {width: 0, height: 0}});
+        expect(session.frames.frame).toBeUndefined();
+        expect(spawned[1].posted.at(-1)).toEqual({type: "presented"});
         session.dispose();
     });
 

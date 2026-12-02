@@ -27,6 +27,11 @@ const ENTITY_COUNT_GROUP = 2;
 const CARRIED_COUNT_GROUP = 1;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const PROJECT_ID_SEGMENT = 0;
+const PROJECT_WORLD_BACKEND = "pixels";
+const VIEW_WIDTH_PX = 64;
+const VIEW_HEIGHT_PX = 48;
+const SHOWN_FRAMES = 6;
+const FRAME_TIMEOUT_MS = 30_000;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -81,6 +86,30 @@ class BundleWorkers {
     }
 }
 
+function noCanvas(): OffscreenCanvas {
+    throw new Error(`a ${PROJECT_WORLD_BACKEND} project world needs no canvas`);
+}
+
+function isViewSizedFrame(frame: unknown): boolean {
+    const size = frame as {readonly widthPx?: unknown, readonly heightPx?: unknown} | undefined;
+    return size?.widthPx === VIEW_WIDTH_PX && size?.heightPx === VIEW_HEIGHT_PX;
+}
+
+async function showsFramesOfTheViewSize(session: ProjectWorldSession): Promise<boolean> {
+    const frames = session.frames;
+    frames.show(VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
+    const sized = await waitUntil(() => {
+        frames.frameShown();
+        return isViewSizedFrame(frames.frame);
+    }, FRAME_TIMEOUT_MS);
+    if (!sized) return false;
+    const firstSized = frames.frameNumber;
+    return await waitUntil(() => {
+        frames.frameShown();
+        return frames.frameNumber >= firstSized + SHOWN_FRAMES;
+    }, FRAME_TIMEOUT_MS);
+}
+
 function matchOf(lines: readonly string[], pattern: RegExp): RegExpExecArray | undefined {
     for (const line of lines) {
         const match = pattern.exec(line);
@@ -94,6 +123,8 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
     const workers = new BundleWorkers(server);
     const session = new ProjectWorldSession({
         projectPath: folder,
+        backend: PROJECT_WORLD_BACKEND,
+        createCanvas: noCanvas,
         fetch: serverFetch(server),
         spawnWorker: url => workers.spawn(url),
         report: (level, text) => lines.push(`${level}: ${text}`),
@@ -105,6 +136,8 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         expect(loaded && entityCount > 0, `the session builds the widgets gallery, starts its editor worker and reports its entities (${entityCount}; ${JSON.stringify(lines)})`);
         expect(workers.spawned.length === 1, `one editor worker runs the project (${workers.spawned.length})`);
         if (!loaded) return;
+        const drawing = await showsFramesOfTheViewSize(session);
+        expect(drawing, `the world renders frames at the size the view asks for and keeps drawing while they are acknowledged (${session.frames.frameNumber} frames)`);
         appendFileSync(join(folder, EDITED_SCRIPT), "\n");
         const reloaded = await waitUntil(() => matchOf(lines, RELOADED_LINE) !== undefined, RELOAD_TIMEOUT_MS);
         const carried = Number(matchOf(lines, RELOADED_LINE)?.[CARRIED_COUNT_GROUP] ?? 0);
