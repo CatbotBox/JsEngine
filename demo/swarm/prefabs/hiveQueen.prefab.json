@@ -1,0 +1,82 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "hiveQueen",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            4
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              " ##         ## ",
+              "#  #  ###  #  #",
+              "#   ##ooo##   #",
+              " #  #o@@@o#  # ",
+              "  ##o@@@@@o##  ",
+              " #  #o@@@o#  # ",
+              "#   ##ooo##   #",
+              "#  #  ###  #  #",
+              " ##         ## "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#b040e0"
+              },
+              {
+                "char": "o",
+                "rgb": "#ffb030"
+              },
+              {
+                "char": "@",
+                "rgb": "#ff4080"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Enemy": {
+          "hitPoints": 1,
+          "speedUnitsPerSecond": 0,
+          "points": 0,
+          "armour": 0,
+          "woundedTint": "#ffffff",
+          "steerCos": 1,
+          "steerSin": 0
+        },
+        "SteersItself": {},
+        "Boss": {
+          "kind": "HiveQueen",
+          "maxHitPoints": 1,
+          "phase": "First",
+          "enraged": false
+        },
+        "HiveQueen": {
+          "broodCooldownMs": 0,
+          "ringCooldownMs": 0,
+          "turnRad": 0
+        },
+        "SphereCollider": {
+          "radiusUnits": 5
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 4,
+          "alwaysRelevant": true
+        }
+      }
+    }
+  ]
+}

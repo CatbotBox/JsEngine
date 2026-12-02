@@ -1,0 +1,43 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "                                                     R           D     ",
+    "                                         O       R   O   R   D   R   D ",
+    "                             G        O  G  O     O  G  O     R     R  ",
+    "                 W         Y Y Y       G Y G       G   G               ",
+    "    WWW         WWW         WWW         Y Y                            ",
+    "    WWW        WWWWW      GYW WYG    OGY   YGO  ROG     GOR DR       RD",
+    "    WWW         WWW         WWW         Y Y                            ",
+    "                 W         Y Y Y       G Y G       G   G               ",
+    "                             G        O  G  O     O  G  O     R     R  ",
+    "                                         O       R   O   R   D   R   D ",
+    "                                                     R           D     "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#ffffff"
+    },
+    {
+      "char": "G",
+      "rgb": "#ffd040"
+    },
+    {
+      "char": "Y",
+      "rgb": "#fff080"
+    },
+    {
+      "char": "O",
+      "rgb": "#ff8020"
+    },
+    {
+      "char": "R",
+      "rgb": "#ff4040"
+    },
+    {
+      "char": "D",
+      "rgb": "#a02010"
+    }
+  ]
+}

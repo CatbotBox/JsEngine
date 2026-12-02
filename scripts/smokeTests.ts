@@ -20,11 +20,12 @@ interface SmokeBatch {
 const SUITES: readonly SmokeSuite[] = ["window", "editor"];
 const DEFAULT_SUITE: SmokeSuite = "window";
 const BACKEND_FLAG_PREFIX = "--backend=";
+const DEVICE_PIXEL_RATIO_FLAG_PREFIX = "--device-pixel-ratio=";
 const GAME_BACKENDS: readonly SmokeBackend[] = ["cells", "pixels"];
 const EDITOR_DEFAULT_BACKEND: SmokeBackend = "gpu";
 const EDITOR_GPU_PROJECT_ORDER: readonly string[] = ["demo/3d", "demo/2d", "demo/swarm", "demo/audio"];
 const EDITOR_PIXELS_PROJECT_ORDER: readonly string[] = ["demo/2d", "demo/3d", "demo/swarm", "demo/audio"];
-const USAGE = "usage: bun scripts/smokeTests.ts [window|editor] [--backend=cells|pixels|gpu]";
+const USAGE = "usage: bun scripts/smokeTests.ts [window|editor] [--backend=cells|pixels|gpu] [--device-pixel-ratio=<n>]";
 const SHOWCASE_WINDOW_BUILD: readonly string[] = ["build", "--target", "window"];
 
 function projectWindowBuild(project: string): readonly string[] {
@@ -50,13 +51,26 @@ function editorRuns(backend: SmokeBackend = EDITOR_DEFAULT_BACKEND): SmokeRun[] 
     return order.map(project => ({command: "edit", project, backend}));
 }
 
-function parseArguments(args: readonly string[]): {readonly suite: SmokeSuite, readonly backend?: SmokeBackend} | undefined {
+interface SmokeArguments {
+    readonly suite: SmokeSuite;
+    readonly backend?: SmokeBackend;
+    readonly devicePixelRatio?: string;
+}
+
+function parseArguments(args: readonly string[]): SmokeArguments | undefined {
     const backendArgument = args.find(arg => arg.startsWith(BACKEND_FLAG_PREFIX));
     const backend = backendArgument?.slice(BACKEND_FLAG_PREFIX.length) as SmokeBackend | undefined;
+    const ratioArgument = args.find(arg => arg.startsWith(DEVICE_PIXEL_RATIO_FLAG_PREFIX));
+    const devicePixelRatio = ratioArgument?.slice(DEVICE_PIXEL_RATIO_FLAG_PREFIX.length);
     const positional = args.filter(arg => !arg.startsWith("--"));
     const suite = (positional[0] ?? DEFAULT_SUITE) as SmokeSuite;
-    const known = SUITES.includes(suite) && positional.length <= 1 && args.length === positional.length + (backendArgument === undefined ? 0 : 1);
-    return known ? {suite, ...(backend === undefined ? {} : {backend})} : undefined;
+    const flagCount = [backendArgument, ratioArgument].filter(argument => argument !== undefined).length;
+    const known = SUITES.includes(suite) && positional.length <= 1 && args.length === positional.length + flagCount;
+    return known ? {suite, ...(backend === undefined ? {} : {backend}), ...(devicePixelRatio === undefined ? {} : {devicePixelRatio})} : undefined;
+}
+
+function ratioFlags(devicePixelRatio: string | undefined): readonly string[] {
+    return devicePixelRatio === undefined ? [] : ["--device-pixel-ratio", devicePixelRatio];
 }
 
 async function main(): Promise<void> {
@@ -74,7 +88,7 @@ async function main(): Promise<void> {
             return;
         }
         for (const run of batch.runs) {
-            const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build"]);
+            const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build", ...ratioFlags(parsed.devicePixelRatio)]);
             if (exitCode !== EXIT_SUCCESS) {
                 failWith(exitCode);
                 return;

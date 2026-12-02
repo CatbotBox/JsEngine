@@ -5,6 +5,7 @@ import {SwarmConfig} from "../generated/config";
 import type {SoundConfig} from "../generated/config";
 
 export const MAX_HIT_SOUNDS_PER_FRAME = 1;
+export const MAX_ENEMY_SHOT_SOUNDS_PER_FRAME = 1;
 
 const EFFECTS_BUS = "sfx";
 const EFFECT_PLAY_OPTIONS: AudioClipPlayOptions = {bus: EFFECTS_BUS, whenNotLoaded: AudioWhenNotLoaded.Skip};
@@ -36,4 +37,21 @@ export function playWaveStartSound(world: World): void {
 
 export function playGameOverSound(world: World): void {
     playEffect(world, soundsOf(world).gameOver);
+}
+
+export function playEnemyShotSounds(world: World, shots: number): void {
+    const played = Math.min(shots, MAX_ENEMY_SHOT_SOUNDS_PER_FRAME);
+    for (let i = 0; i < played; i++) playEffect(world, soundsOf(world).enemyShot);
+}
+
+export function playBurstSound(world: World): void {
+    playEffect(world, soundsOf(world).burst);
+}
+
+export function playBossWarningSound(world: World): void {
+    playEffect(world, soundsOf(world).bossWarning);
+}
+
+export function playBossDefeatedSound(world: World): void {
+    playEffect(world, soundsOf(world).bossDefeated);
 }

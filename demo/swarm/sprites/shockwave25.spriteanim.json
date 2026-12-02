@@ -1,0 +1,25 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/shockwave25.pattern.json",
+    "frameWidth": 51,
+    "frameHeight": 51,
+    "spacing": 1
+  },
+  "clips": [
+    {
+      "name": "blast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "frameMs": 50,
+      "loop": "Once"
+    }
+  ]
+}

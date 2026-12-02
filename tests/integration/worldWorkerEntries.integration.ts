@@ -47,7 +47,7 @@ const ISOLATED = true;
 const NOT_ISOLATED = false;
 const SWARM_TITLE = "S W A R M";
 const SWARM_HUD_WAVE = "WAVE";
-const GPU_DEMO_NAME = "the 3D demo (experimental WebGPU)";
+const GPU_DEMO_NAME = "the 3D demo (WebGPU)";
 const WEBGPU_UNAVAILABLE = "WebGPU is unavailable in the world worker";
 const PIXELS_FALLBACK_ADVICE = "?backend=pixels";
 

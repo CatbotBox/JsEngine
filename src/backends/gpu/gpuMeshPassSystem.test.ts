@@ -23,7 +23,7 @@ import {PixelRenderSettings} from "../pixels/pixelRenderSettings";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
-import {GPU_BACKEND_EXPERIMENTAL_NOTICE, GpuMeshPassSystem} from "./gpuMeshPassSystem";
+import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 import {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 import type {GpuTextureFiltering} from "./gpuMeshPassSettings";
 import {clearColorOf} from "./gpuFrame";
@@ -98,10 +98,6 @@ function recordConsole(): ConsoleRecorder {
     const recorder = new ConsoleRecorder();
     recorders.push(recorder);
     return recorder;
-}
-
-function experimentalNotices(recorder: ConsoleRecorder): number {
-    return recorder.warnings.filter(warning => warning === GPU_BACKEND_EXPERIMENTAL_NOTICE).length;
 }
 
 function lineOf(code: string, token: string): number {
@@ -263,19 +259,6 @@ function lastScenePass(device: FakeGpuDevice): FakeRenderPass | undefined {
 }
 
 describe("GpuMeshPassSystem", () => {
-    test("warns once per system instance that the backend is experimental, however many frames run", async () => {
-        const recorder = recordConsole();
-        const first = gpuWorld();
-        first.world.getOrCreateSystem(GpuMeshPassSystem);
-        await step(first, SETTLE_STEPS);
-        expect(experimentalNotices(recorder)).toBe(1);
-        const second = gpuWorld();
-        second.world.getOrCreateSystem(GpuMeshPassSystem);
-        await step(second, SETTLE_STEPS);
-        expect(experimentalNotices(recorder)).toBe(2);
-        expect([...first.errors, ...second.errors]).toEqual([]);
-    });
-
     test("lifts the CPU render rate limit while enabled, though the pixel overlay still renders on the CPU", () => {
         recordConsole();
         const {world} = gpuWorld();

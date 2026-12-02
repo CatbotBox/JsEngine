@@ -64,9 +64,6 @@ import {
 import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
 import {MS_PER_SECOND} from "../../engine/math/units";
 
-export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
-    + "lighting is per-pixel and output differs from ?backend=pixels.";
-
 const SQUARE_PIXEL_HEIGHT_PER_WIDTH = 1;
 const NO_RASTER_WORKERS = 0;
 const NOTHING_DRAWN = 0;
@@ -133,7 +130,6 @@ export class GpuMeshPassSystem extends System {
     }
 
     protected onCreate() {
-        console.warn(GPU_BACKEND_EXPERIMENTAL_NOTICE);
         this.world.resources.getOrCreate(MeshRenderStats);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
         this.requireAnyForUpdate(this._unboundedMeshQuery);
