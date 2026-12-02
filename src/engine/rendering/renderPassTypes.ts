@@ -1,4 +1,4 @@
-import {UI_NODE_TYPE_NAMES} from "../ui/uiNodeTypeNames";
+import {UI_NODE_TYPE_NAMES} from "../ui/node/uiNodeTypeNames";
 import type {RenderPassKind} from "./renderPasses";
 
 const UI_WORLD_VIEW_TYPE_NAME = "UiWorldView";

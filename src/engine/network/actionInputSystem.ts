@@ -17,7 +17,7 @@ import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputSystem} from "../input/inputSystem";
 import {GcSystem} from "../core/gcSystem";
-import {UiInputSystemGroup} from "../ui/uiInputSystemGroup";
+import {UiInputSystemGroup} from "../ui/input/uiInputSystemGroup";
 import type {SystemCtor} from "../core/system";
 
 interface LocalInputRow {

@@ -2,12 +2,12 @@ import type {Entity, EntityManager} from "../core";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import type {TextColor} from "../rendering/textColor";
-import {UiBox} from "../ui/uiBox";
-import {UiLayout} from "../ui/uiLayout";
-import {UiSize} from "../ui/uiSize";
-import {UiSortOrder} from "../ui/uiSortOrder";
-import {UiWorldView} from "../ui/uiWorldView";
-import type {UiWorldViewSource} from "../ui/uiWorldViewSource";
+import {UiBox} from "../ui/node/uiBox";
+import {UiLayout} from "../ui/node/uiLayout";
+import {UiSize} from "../ui/node/uiSize";
+import {UiSortOrder} from "../ui/node/uiSortOrder";
+import {UiWorldView} from "../ui/node/uiWorldView";
+import type {UiWorldViewSource} from "../ui/node/uiWorldViewSource";
 
 const CLIPPED = true;
 const UNCLIPPED = false;

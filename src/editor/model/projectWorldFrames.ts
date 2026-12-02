@@ -1,5 +1,5 @@
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {UiWorldViewSource} from "../../engine/ui/uiWorldViewSource";
+import type {UiWorldViewSource} from "../../engine/ui/node/uiWorldViewSource";
 
 export type ProjectWorldSurface =
     | {readonly kind: "cells", readonly columns: number, readonly rows: number}

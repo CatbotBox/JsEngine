@@ -1,4 +1,4 @@
-import {UiHost} from "../../engine/ui/uiHost";
+import {UiHost} from "../../engine/ui/node/uiHost";
 import type {TerminalOutput} from "./terminalOutput";
 
 const OSC = "\x1b]";

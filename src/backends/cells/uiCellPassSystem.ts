@@ -23,13 +23,13 @@ import {
     UI_DRAW_X,
     UI_DRAW_Y,
     UiDrawList,
-} from "../../engine/ui/uiDrawList";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
-import {UiLayoutSystem} from "../../engine/ui/uiLayoutSystem";
-import {UiRect} from "../../engine/ui/uiRect";
-import {UiScaleSnapping} from "../../engine/ui/uiScaleSnapping";
-import type {UiScaleRule} from "../../engine/ui/uiScaleSnapping";
-import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
+} from "../../engine/ui/node/uiDrawList";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {UiRect} from "../../engine/ui/node/uiRect";
+import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
+import type {UiScaleRule} from "../../engine/ui/node/uiScaleSnapping";
+import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import {caretGlyphColor} from "./caretGlyphColor";
 import {CellGrid} from "./cellGrid";
 import type {ScreenBuffer} from "./screenBuffer";
