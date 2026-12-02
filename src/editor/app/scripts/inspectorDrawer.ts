@@ -1,12 +1,14 @@
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
-import {UiBox, UiButton, UiFocus, UiSize, UiState} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiFocus, UiState} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
 import type {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {InspectedField} from "../../model/vectorFieldValues";
 import type {InspectorServices} from "./inspectorServices";
+
+export {fillWidth} from "./dialogTree";
 
 export type DrawerEvent = "change" | "submit" | "click";
 
@@ -55,7 +57,6 @@ const FIELD_BACKGROUND_PALETTE_INDEX = 236;
 const FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX = 238;
 const FIELD_BACKGROUND = TextColor.palette(FIELD_BACKGROUND_PALETTE_INDEX);
 const FOCUSED_FIELD_BACKGROUND = TextColor.palette(FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX);
-const FILL_WIDTH = 1;
 const NO_PADDING = 0;
 
 export function valuesEdit(after: readonly SceneJsonValue[], stored?: (values: readonly EditorFieldValue[]) => void): DrawerEdit {
@@ -85,9 +86,6 @@ export function focusedOrPressed(world: World, entities: readonly Entity[]): boo
     return entities.some(entity => entity === focused || widgetOf(world, entity, UiState)?.pressed === true);
 }
 
-export function fillWidth(): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fill", width: FILL_WIDTH});
-}
 
 export function fieldBox(): UiBox {
     return Object.assign(new UiBox(), {background: FIELD_BACKGROUND, focusedBackground: FOCUSED_FIELD_BACKGROUND});
