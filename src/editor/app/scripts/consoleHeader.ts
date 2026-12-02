@@ -1,14 +1,21 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiEvents, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import {EDITOR_CONSOLE_LEVELS} from "../../editorProtocol";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {ConsoleLevelCounts} from "../../model/consoleLog";
 import {CONSOLE_LEVEL_LABELS} from "../../model/consoleViewState";
 import type {ConsoleViewState} from "../../model/consoleViewState";
+import {EditorAppDockSystem} from "./appDock";
 import {EditorAppConsoleClear, EditorAppConsoleCollapse, EditorAppConsoleLevelToggle, EditorAppConsoleSearch} from "./components";
 import {EditorAppConsolePanel} from "./consolePanelState";
-import {CONSOLE_HEADER_PRIORITY} from "./consolePriorities";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppGameInputSystem} from "./gameInput";
+import {EditorAppProjectWorldSystem} from "./projectWorld";
+import {EditorAppTextPromptSystem} from "./textPrompt";
+import {EditorAppToolbarSystem} from "./toolbar";
 
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeDisabled: INCLUDE_DISABLED};
@@ -34,8 +41,12 @@ export class EditorAppConsoleHeaderSystem extends System {
     private readonly _searchFields = this.createEntityQuery([EditorAppConsoleSearch, UiTextField]);
     private readonly _clearButtons = this.createEntityQuery([EditorAppConsoleClear]);
 
-    override priority(): number {
-        return CONSOLE_HEADER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppDockSystem, EditorAppGameInputSystem, EditorAppProjectWorldSystem, EditorAppTextPromptSystem, EditorAppToolbarSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

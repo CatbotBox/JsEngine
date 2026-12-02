@@ -3,7 +3,7 @@ import * as animation from "../../../engine/animation";
 import {Ease, LoopMode, Tween, TWEEN_POSITION_SYSTEMS, TweenPosition, TweenPositionSystem} from "../../../engine/animation";
 import {createSystems} from "../../../engine/core/createSystems";
 import {ComponentType} from "../../../engine/core/componentType";
-import {NULL_ENTITY, System} from "../../../engine/core";
+import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "../../../engine/core";
 import type {Entity, SystemCtor, World} from "../../../engine/core";
 import {Vec3} from "../../../engine/math/types/vec";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, untrackedComponentOf} from "../../../engine/scene";
@@ -38,6 +38,14 @@ const TWEEN_POSITION_TYPE = ComponentType.of(TweenPosition);
 class PositionProbeSystem extends System {
     public watched: Entity = NULL_ENTITY;
     public readonly xs: number[] = [];
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TweenPositionSystem];
+    }
 
     public onUpdate(): void {
         if (this.watched === NULL_ENTITY) return;

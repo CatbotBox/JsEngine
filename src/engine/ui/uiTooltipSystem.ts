@@ -11,12 +11,14 @@ import {closeUiPopup} from "./uiPopupClose";
 import {isClippedAway} from "./uiPopupPlacement";
 import {UiRect} from "./uiRect";
 import {UiState} from "./uiState";
-import {UI_TOOLTIP_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTooltip} from "./uiTooltip";
 import {openTooltipPopup, restyleTooltipPopup} from "./uiTooltipPopup";
 import {tooltipThemeOf, UiTooltipThemeWatch} from "./uiTooltipTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 type TooltipTrigger = "none" | "hover" | "focus";
 
@@ -51,8 +53,8 @@ export class UiTooltipSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_TOOLTIP_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiPopupDismissSystem];
     }
 
     protected onCreate() {

@@ -1,13 +1,15 @@
 import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NO_ROW_INDEX, selectListRows, UiEvents, UiList, UiListSelection, UiListState, UiRect, UiScroll} from "@jsengine/engine/ui";
 import type {ConsoleLog} from "../../model/consoleLog";
 import {EditorAppConsole} from "./components";
 import {ConsoleFollow} from "./consoleFollow";
+import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {consoleListLines, expandedStacks, remappedLineIndices} from "./consoleLines";
 import type {ConsoleListLine} from "./consoleLines";
 import {EditorAppConsolePanel} from "./consolePanelState";
-import {CONSOLE_LIST_PRIORITY} from "./consolePriorities";
 import {toggleRequestedStacks} from "./consoleStackToggles";
 import {EditorAppProject} from "./editorAppProject";
 
@@ -31,8 +33,12 @@ export class EditorAppConsoleListSystem extends System {
     private _shownExpansionChanges = NOT_SEEN;
     private _shownMappedStacks = NOT_SEEN;
 
-    override priority(): number {
-        return CONSOLE_LIST_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppConsoleHeaderSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -1,13 +1,13 @@
 import {System} from "../../engine/core";
+import type {SystemCtor} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiContentDrawers} from "../../engine/ui/uiContentDrawers";
 import {UiWorldView} from "../../engine/ui/uiWorldView";
 import {UiWorldViewDrawer} from "../../engine/ui/uiWorldViewDrawer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
+import {UiPixelPassSystem} from "./uiPixelPassSystem";
 import {UiWorldViewPixelPainter} from "./uiWorldViewPixelPainter";
-
-const PRIORITY_AFTER_UI_PASS = 102;
 
 export class UiWorldViewPixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "worldViews";
@@ -19,8 +19,8 @@ export class UiWorldViewPixelPassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_AFTER_UI_PASS;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {

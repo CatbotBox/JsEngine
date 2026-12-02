@@ -7,7 +7,7 @@ import type {ResourceCtor} from "./resource";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {DISABLED, ENABLED} from "./coreTestFixtures";
-import {FIRST, loggedWorld, Marker, Position, probe, SECOND, Setup, THIRD, Velocity} from "./runningListTestFixtures";
+import {loggedWorld, Marker, Position, probe, Setup, Velocity} from "./runningListTestFixtures";
 
 let world: World;
 let em: EntityManager;
@@ -20,9 +20,9 @@ beforeEach(() => {
 
 describe("running list: enabled and requirements", () => {
     test("disabling a system takes it out of its group's walk and enabling puts it back in its place", () => {
-        world.createSystem(probe(log, "a", {priority: FIRST}));
-        const b = world.createSystem(probe(log, "b", {priority: SECOND}));
-        world.createSystem(probe(log, "c", {priority: THIRD}));
+        world.createSystem(probe(log, "a"));
+        const b = world.createSystem(probe(log, "b"));
+        world.createSystem(probe(log, "c"));
         expect(stepLog()).toEqual(["a", "b", "c"]);
 
         b.enabled = false;
@@ -198,12 +198,8 @@ describe("running list: resource requirements", () => {
     });
 
     test("a resource inserted by an earlier system wakes a later one in the same pass", () => {
-        world.createSystem(probe(log, "loader", {priority: FIRST, run: current => current.resources.getOrCreate(Setup)}));
+        world.createSystem(probe(log, "loader", {run: current => current.resources.getOrCreate(Setup)}));
         world.createSystem(class extends System {
-            override priority(): number {
-                return SECOND;
-            }
-
             protected override onCreate(): void {
                 this.requireResourceForUpdate(Setup);
             }

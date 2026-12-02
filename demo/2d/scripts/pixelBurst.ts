@@ -1,5 +1,5 @@
 import {TweenSpriteTint} from "@jsengine/engine/animation";
-import {commandBufferOf, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
@@ -7,21 +7,26 @@ import {HALF, seededRandomOf, Vec} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {randomRgb} from "./color";
 import {Player} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {RandomizeTintSystem} from "./tint";
+import type {SystemCtor} from "@jsengine/engine/core";
 
 const CONFIG_FILE = "assets/config.asset.json";
 const PIXEL_PREFAB_FIELD = "Demo2dConfig.pixelPrefab";
-const PIXEL_BURST_PRIORITY = -10;
 const NO_OFFSET = 0;
 
 export class Demo2dPixelBurstSystem extends System {
     private _playerTransforms = this.createEntityQuery([Player, LocalToWorld]);
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return PIXEL_BURST_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [RandomizeTintSystem];
     }
 
     protected onCreate(): void {

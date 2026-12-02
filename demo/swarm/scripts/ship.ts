@@ -1,5 +1,5 @@
-import {commandBufferOf, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import type {EntityCommandBuffer} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {
     ActionInput,
@@ -10,6 +10,7 @@ import {
     localGhostOwnerOf,
     NO_GHOST_OWNER,
     PredictedGhost,
+    PredictedMotionSystem,
     PredictedSimulationGroup,
     spawnGhost,
 } from "@jsengine/engine/network";
@@ -24,13 +25,12 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
-import {BULLET_VELOCITY_PRIORITY, SHIP_COMMAND_PRIORITY, SHIP_LOOK_PRIORITY, SHIP_PRIORITY, WEAPON_PRIORITY} from "./frameOrder";
-import {SwarmPhase, SwarmState} from "./resources";
 import {SwarmArena} from "./arena";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {ShipConfig, WeaponConfig} from "./config";
-import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo} from "./session";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {ShipConfig, WeaponConfig} from "../generated/config";
+import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo, SWARM_CONFIG_FILE} from "./session";
 import {playShootSound} from "./sounds";
+import {SwarmUiDisplaySystem} from "./uiDisplay";
 
 const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
@@ -57,8 +57,12 @@ export class ShipCommandSystem extends System {
         return NetworkRoles.Client;
     }
 
-    override priority(): number {
-        return SHIP_COMMAND_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmUiDisplaySystem];
     }
 
     protected onCreate(): void {
@@ -104,8 +108,8 @@ export class ShipSystem extends System {
         return PredictedSimulationGroup;
     }
 
-    override priority(): number {
-        return SHIP_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedMotionSystem];
     }
 
     protected onCreate(): void {
@@ -170,8 +174,12 @@ export class ShipWeaponSystem extends System {
         return PredictedSimulationGroup;
     }
 
-    override priority(): number {
-        return WEAPON_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedMotionSystem];
     }
 
     protected onCreate(): void {
@@ -253,8 +261,12 @@ export class BulletVelocitySystem extends System {
         return PredictedSimulationGroup;
     }
 
-    override priority(): number {
-        return BULLET_VELOCITY_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ShipWeaponSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedMotionSystem];
     }
 
     protected onCreate(): void {
@@ -276,8 +288,12 @@ export class ShipLookSystem extends System {
     private _playing = false;
     private _blinkIntervalMs = 0;
 
-    override priority(): number {
-        return SHIP_LOOK_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
     }
 
     protected onCreate(): void {

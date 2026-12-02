@@ -24,8 +24,10 @@ import {acceptsUiInput} from "./uiInputTarget";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "./uiPopupClose";
 import {isWithinEntity} from "./uiPopupScope";
-import {UI_DROPDOWN_PRIORITY} from "./uiSystemPriorities";
 import {isTabTraversal} from "./uiTabOrder";
+import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export class UiDropdownSystem extends System {
     private readonly _dropdowns = this.createEntityQuery([UiDropdown, UiDropdownState]);
@@ -40,8 +42,8 @@ export class UiDropdownSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_DROPDOWN_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiPopupDismissSystem];
     }
 
     protected onCreate() {

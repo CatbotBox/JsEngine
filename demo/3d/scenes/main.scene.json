@@ -3,39 +3,6 @@
   "version": 3,
   "entities": [
     {
-      "id": 1,
-      "name": "settings",
-      "enabled": true,
-      "components": {
-        "GpuMeshPassSettings": {
-          "textureFiltering": "nearest",
-          "sampleCount": "multisample4",
-          "orthographicDepthRange": 1000,
-          "evictUnusedAfterFrames": 600,
-          "lodTrianglesPerPixel": 0.25
-        },
-        "GpuShadowSettings": {
-          "mapSize": 2048,
-          "maxDistance": 30,
-          "fadeFraction": 0.1,
-          "depthBiasTexels": 0.5,
-          "normalBiasTexels": 1.5,
-          "slopeBias": 1,
-          "filterRadiusTexels": 1,
-          "strength": 1
-        },
-        "GpuPostProcessSettings": {
-          "exposure": 1,
-          "toneMapping": "aces",
-          "bloomEnabled": true,
-          "bloomThreshold": 1,
-          "bloomKnee": 0.5,
-          "bloomIntensity": 0.08,
-          "bloomMipLevels": 6
-        }
-      }
-    },
-    {
       "id": 2,
       "name": "cameraEntity",
       "enabled": true,
@@ -370,6 +337,32 @@
       "threadTriangleThreshold": 2048,
       "threadAreaThreshold": 50000,
       "lodTrianglesPerPixel": 0.25
+    },
+    "GpuMeshPassSettings": {
+      "textureFiltering": "nearest",
+      "sampleCount": "multisample4",
+      "orthographicDepthRange": 1000,
+      "evictUnusedAfterFrames": 600,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuShadowSettings": {
+      "mapSize": 2048,
+      "maxDistance": 30,
+      "fadeFraction": 0.1,
+      "depthBiasTexels": 0.5,
+      "normalBiasTexels": 1.5,
+      "slopeBias": 1,
+      "filterRadiusTexels": 1,
+      "strength": 1
+    },
+    "GpuPostProcessSettings": {
+      "exposure": 1,
+      "toneMapping": "aces",
+      "bloomEnabled": true,
+      "bloomThreshold": 1,
+      "bloomKnee": 0.5,
+      "bloomIntensity": 0.08,
+      "bloomMipLevels": 6
     }
   }
 }

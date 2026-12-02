@@ -1,4 +1,5 @@
 import {System} from "../../../engine/core";
+import type {SystemCtor} from "../../../engine/core";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
 import {LocalToWorld} from "../../../engine/translation";
@@ -14,12 +15,14 @@ import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4La
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
+import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
 import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSettings";
 import {SpritePixelPassSettings} from "../../pixels/2d/spritePixelPassSettings";
 import {spritePixelsToPx} from "../../pixels/2d/spritePixelRasterizer";
 import {asGpuBufferSource, GPU_BUFFER_USAGE} from "../gpuTypes";
 import type {GpuDevice} from "../gpuTypes";
 import {GpuDeviceResource} from "../gpuDeviceResource";
+import {GpuSceneSystemGroup} from "../gpuSceneSystemGroup";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import type {GpuFrame} from "../gpuFrame";
 import {DEPTH_FORMAT} from "../gpuFrame";
@@ -44,7 +47,6 @@ import {
     SPRITE_VERTEX_BUFFERS,
 } from "./shaders/spriteShader";
 
-export const GPU_SPRITE_PASS_PRIORITY = 1;
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const NO_WALKS = 0;
 const NOTHING_DRAWN = 0;
@@ -64,7 +66,6 @@ const ALPHA_BLENDING: GPUBlendState = {
 export class GpuSpritePassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _meshSettingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
     private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
 
@@ -120,8 +121,12 @@ export class GpuSpritePassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return GPU_SPRITE_PASS_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [GpuSceneSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {
@@ -184,7 +189,7 @@ export class GpuSpritePassSystem extends System {
         const view = worldViewRectInto(this._view, Vec.x(position), Vec.y(position), screenSize.x, screenSize.y);
         this._frameNumber++;
         this.collectInstances(view, framebuffer.pixelsPerScreenUnitX, settings.maxDepthFade);
-        const meshSettings = this._meshSettingsQuery.tryGetSingleton({settings: GpuMeshPassSettings})?.settings ?? this._defaultMeshSettings;
+        const meshSettings = this.world.resources.tryGet(GpuMeshPassSettings) ?? this._defaultMeshSettings;
         if (this._instances.count > 0) this.draw(framebuffer, meshSettings.renderScale);
         this._instances.forgetEntriesPastCount();
         this._atlas.evictUnused(this._frameNumber, meshSettings.evictUnusedAfterFrames);

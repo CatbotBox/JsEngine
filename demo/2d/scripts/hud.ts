@@ -1,18 +1,18 @@
 import {TweenSpriteTint, TweenSpriteTintSystem} from "@jsengine/engine/animation";
 import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {PresentationStats} from "@jsengine/engine/rendering";
+import {PresentationStats, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BYTES_PER_KB} from "@jsengine/engine/math";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo2dHud} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const HUD_PRIORITY = 10;
 const LINE_SEPARATOR = "\n";
 
 export class Demo2dHudSystem extends System {
@@ -25,8 +25,12 @@ export class Demo2dHudSystem extends System {
     private _visible = true;
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return HUD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

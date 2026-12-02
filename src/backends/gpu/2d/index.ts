@@ -1,4 +1,4 @@
-export {GPU_SPRITE_PASS_PRIORITY, GpuSpritePassSystem} from "./gpuSpritePassSystem";
+export {GpuSpritePassSystem} from "./gpuSpritePassSystem";
 export {GPU_SPRITE_PASSES} from "./gpuSpritePasses";
 export {GPU_STANDARD_PASSES} from "../gpuStandardPasses";
 export {

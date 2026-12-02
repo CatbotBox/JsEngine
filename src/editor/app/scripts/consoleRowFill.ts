@@ -1,10 +1,10 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {NO_ROW_INDEX, UiListRow, UiText} from "@jsengine/engine/ui";
+import {NO_ROW_INDEX, UiListLookSystem, UiListRow, UiText, UiTreeRowSystem} from "@jsengine/engine/ui";
 import {EditorAppConsole, EditorAppConsoleRowPart} from "./components";
 import {EditorAppConsolePanel} from "./consolePanelState";
-import {CONSOLE_ROW_FILL_PRIORITY} from "./consolePriorities";
 import {showConsoleLinePart} from "./consoleRowLook";
 
 const INCLUDE_DISABLED = true;
@@ -24,8 +24,12 @@ export class EditorAppConsoleRowFillSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return CONSOLE_ROW_FILL_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTreeRowSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiListLookSystem];
     }
 
     protected onCreate(): void {

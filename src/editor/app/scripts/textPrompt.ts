@@ -1,5 +1,7 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, UiText, UiTextField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {EditorAppProject} from "./editorAppProject";
 import type {PendingTextPrompt} from "./editorAppPrompts";
@@ -20,6 +22,14 @@ function firedOn(events: UiEvents, type: "submit" | "cancel", target: Entity): b
 
 export class EditorAppTextPromptSystem extends System {
     private _open: OpenTextPrompt | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
 
     onUpdate(): void {
         const open = this._open;

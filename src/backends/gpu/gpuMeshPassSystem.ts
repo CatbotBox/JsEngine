@@ -60,6 +60,7 @@ import {
     SHADOWS_BINDING,
     SPOT_SHADOW_MAPS_BINDING,
 } from "./shaders/basicLitShader";
+import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
 
 export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
     + "lighting is per-pixel and output differs from ?backend=pixels.";
@@ -90,9 +91,6 @@ export class GpuMeshPassSystem extends System {
 
     private readonly _drawn = new GpuDrawCounts();
 
-    private _settingsQuery = this.createEntityQuery([GpuMeshPassSettings]);
-    private _shadowSettingsQuery = this.createEntityQuery([GpuShadowSettings]);
-    private _postProcessSettingsQuery = this.createEntityQuery([GpuPostProcessSettings]);
     private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld]);
     private _unboundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld], [WorldSpaceRenderBounds]);
     private _boundedMeshQuery = this.createEntityQuery([RenderMesh, LocalToWorld, WorldSpaceRenderBounds]);
@@ -130,11 +128,7 @@ export class GpuMeshPassSystem extends System {
     private _postProcess: GpuPostProcessPass | undefined;
 
     override systemGroup() {
-        return PixelRenderSystemGroup;
-    }
-
-    override priority(): number {
-        return 0;
+        return GpuSceneSystemGroup;
     }
 
     protected onCreate() {
@@ -183,7 +177,7 @@ export class GpuMeshPassSystem extends System {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (framebuffer === undefined || framebuffer.widthPx === 0 || framebuffer.heightPx === 0) return;
         if (!this.readSingleCamera()) return;
-        const settings = this._settingsQuery.tryGetSingleton({settings: GpuMeshPassSettings})?.settings ?? this._defaultSettings;
+        const settings = this.world.resources.tryGet(GpuMeshPassSettings) ?? this._defaultSettings;
         const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         this._settings = settings;
         this._meshSettings = meshSettings;
@@ -217,7 +211,7 @@ export class GpuMeshPassSystem extends System {
         const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
         const library = this.world.resources.getOrCreate(GpuShaderLibrary);
         const frame = this.presentedFrame();
-        const postProcess = this._postProcessSettingsQuery.tryGetSingleton({settings: GpuPostProcessSettings})?.settings;
+        const postProcess = this.world.resources.tryGet(GpuPostProcessSettings);
         if (postProcess === undefined) {
             const pass = frame.beginScene(background, sampleCount, widthPx, heightPx, settings.renderScale);
             this.drawBatches(pass, frameBindGroup, settings, meshSettings, sampleCount, library, this._gpu.format, DISPLAY_SCENE_OUTPUT);
@@ -234,7 +228,7 @@ export class GpuMeshPassSystem extends System {
     private renderShadows(sceneLights: SceneLights | undefined, widthPx: number, heightPx: number,
         unbounded: MeshSpanSource<MeshSpan>, bounded: MeshSpanSource<BoundedMeshSpan>): void {
         const input = this._shadowInput;
-        input.settings = this._shadowSettingsQuery.tryGetSingleton({settings: GpuShadowSettings})?.settings;
+        input.settings = this.world.resources.tryGet(GpuShadowSettings);
         input.lights = sceneLights;
         input.cameraMatrix = asFloat32Array(this._cameraMatrix!);
         input.fieldOfViewRadians = this._cameraFieldOfView;

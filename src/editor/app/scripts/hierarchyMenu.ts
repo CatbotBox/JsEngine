@@ -1,5 +1,7 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {listContextRowOf, openUiContextMenu, selectListRow, treeRowAt, UiEvents, UiListContextRow} from "@jsengine/engine/ui";
 import type {UiContextMenuEvent, UiTreeKey} from "@jsengine/engine/ui";
 import type {MenuEntry} from "../../model/commandMenuEntries";
@@ -9,8 +11,9 @@ import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppHierarchy} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppHierarchyMoveSystem} from "./hierarchyMoves";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
-import {HIERARCHY_MENU_PRIORITY} from "./hierarchyPriorities";
+import {EditorAppHierarchyRenameSystem} from "./hierarchyRenames";
 import {isEntityKey} from "./hierarchyTree";
 
 const NOTHING_CLICKED = undefined;
@@ -20,8 +23,12 @@ export class EditorAppHierarchyMenuSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy]);
     private readonly _contextRow = new UiListContextRow();
 
-    override priority(): number {
-        return HIERARCHY_MENU_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppHierarchyMoveSystem, EditorAppHierarchyRenameSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

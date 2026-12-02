@@ -18,6 +18,8 @@ import {MeshCellPassSettings} from "./meshCellPassSettings";
 import {RenderMeshBoundsSystem} from "../../../engine/rendering/3d/renderMeshBoundsSystem";
 import {SceneLights} from "../../../engine/rendering/3d/lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../../../engine/rendering/3d/lighting/sceneLightsGatherSystem";
+import {UiCellPassSystem} from "../uiCellPassSystem";
+import type {SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {
     camera: Camera,
@@ -42,8 +44,8 @@ export class MeshCellPassSystem extends System {
         return CellRenderSystemGroup;
     }
 
-    override priority(): number {
-        return 0;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiCellPassSystem];
     }
 
     protected onCreate() {

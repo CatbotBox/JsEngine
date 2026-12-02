@@ -1,16 +1,15 @@
-import {System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
-import {Demo3dConfig} from "../../scripts/config";
+import {Demo3dConfig} from "../../generated/config";
 
-const PIXELS_CONTROLS_PRIORITY = -20;
 
 export class Demo3dPixelsControlsSystem extends System {
     private _supersamplePresets!: SupersamplePresetKeys;
 
-    override priority(): number {
-        return PIXELS_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

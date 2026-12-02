@@ -24,7 +24,6 @@ import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
 import {UiScrollSystem} from "./uiScrollSystem";
 import {UiSize} from "./uiSize";
-import {UI_POINTER_PRIORITY, UI_SCROLL_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
 import {UiTextFieldSystem} from "./uiTextFieldSystem";
@@ -154,7 +153,6 @@ describe("UiScrollSystem", () => {
     test("the scroll system runs right after the pointer system in the UI input group, before focus, text fields, keyboard and the text field host", () => {
         const systems = world.getOrCreateSystem(UiInputSystemGroup).systems;
         expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem, UiFocusSystem, UiTextFieldSystem, UiKeyboardSystem, UiTextFieldHostSystem]);
-        expect(UI_SCROLL_PRIORITY).toBeGreaterThan(UI_POINTER_PRIORITY);
         expect(POINTER_SCROLLBAR_ACCEPTS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG | POINTER_NODE_DECLARES_WHEEL);
     });
 

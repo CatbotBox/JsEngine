@@ -1,5 +1,6 @@
-import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {Input} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, NO_ROW_INDEX, NOT_IN_TREE, UiFocus, UiList, UiListLabels, UiListRow, UiListSelection, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
@@ -48,7 +49,7 @@ class GalleryRowLabels implements UiListLabelProvider {
     }
 }
 
-export class GalleryRowLabelSystem extends System {
+export class GalleryRowLabelSystem extends GallerySystem {
     private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
     private readonly _changedRows = {filterLastUpdated: 0, filterBlackList: FILLED_TEXT};
     private _labels!: GalleryRowLabels;
@@ -75,7 +76,7 @@ export class GalleryRowLabelSystem extends System {
     }
 }
 
-export class GalleryStatusSystem extends System {
+export class GalleryStatusSystem extends GallerySystem {
     private readonly _lists = this.createEntityQuery([GalleryList, UiList, UiListSelection]);
     private readonly _changedLists = {filterLastUpdated: 0, structuralFilter: "additions" as const};
 
@@ -94,7 +95,7 @@ export class GalleryStatusSystem extends System {
     }
 }
 
-export class GalleryControlSystem extends System {
+export class GalleryControlSystem extends GallerySystem {
     private readonly _lists = this.createEntityQuery([GalleryList]);
     private _actions!: ProjectInputActions;
     private _listFocused = false;

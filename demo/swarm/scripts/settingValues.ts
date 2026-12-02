@@ -4,7 +4,7 @@ import {NO_DROPDOWN_SELECTION, UiDropdown, UiEvents, UiNumberField, UiSlider, Ui
 import type {UiChangeEvent, UiNumberValue, UiSubmitEvent} from "@jsengine/engine/ui";
 import {SwarmSettingKind, SwarmSettingValue} from "./components";
 import type {SwarmSetting} from "./components";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {readSetting, readTextSetting, writeSetting, writeTextSetting} from "./settingPath";
 import {requireSettingOf} from "./settingRows";
 import {choiceIndexOf, chosenSetting, formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";

@@ -1,9 +1,8 @@
-import {Resource, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, Resource, System} from "@jsengine/engine/core";
 import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
-import {ARENA_PRIORITY} from "./frameOrder";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isNetworked} from "./session";
 
 const ORIGIN = 0;
@@ -21,8 +20,8 @@ export function fullExtentOf(halfExtent: number): number {
 export class SwarmArenaSystem extends System {
     private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
 
-    override priority(): number {
-        return ARENA_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

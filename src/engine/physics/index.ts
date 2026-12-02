@@ -11,6 +11,7 @@ export {PhysicsWorld} from "./physicsWorld";
 export type {ColliderGather} from "./colliderGather";
 export {ColliderOwners} from "./colliderOwners";
 export {PhysicsSystemGroup} from "./physicsSystemGroup";
+export {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 export {BodyMembershipSystem} from "./bodyMembershipSystem";
 export {ColliderGatherSystem} from "./colliderGatherSystem";
 export {BroadphaseSystem} from "./broadphaseSystem";
@@ -29,17 +30,6 @@ export {PhysicsCasts} from "./physicsCasts";
 export type {CastFilter, CastHit} from "./physicsCasts";
 export {ContactList} from "./contactList";
 export type {ReadonlyContactList} from "./contactList";
-export {
-    BODY_MEMBERSHIP_PRIORITY,
-    BROADPHASE_PRIORITY,
-    COLLIDER_GATHER_PRIORITY,
-    CONTACT_SOLVER_PRIORITY,
-    PHYSICS_SYSTEM_GROUP_PRIORITY,
-    POSITION_INTEGRATION_PRIORITY,
-    SHAPE_EXTENSION_GATHER_PRIORITY,
-    TRANSLATION_AFTER_PHYSICS_PRIORITY,
-    VELOCITY_INTEGRATION_PRIORITY,
-} from "./physicsPriorities";
 export {ClusteredBvh, PLOC_WINDOW_RADIUS, REBUILD_AREA_FACTOR} from "./bvh/clusteredBvh";
 export {PairList} from "./bvh/pairList";
 export type {ReadonlyPairList} from "./bvh/pairList";

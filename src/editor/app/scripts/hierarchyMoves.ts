@@ -1,5 +1,7 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {draggedTreeKeys, dragSessionOf, movedTreeKeys, UiEvents} from "@jsengine/engine/ui";
 import type {UiDropZone, UiTreeKey} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -8,14 +10,18 @@ import {EditorAppHierarchy} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {draggedEntitiesOf, HIERARCHY_DRAG_KIND, hierarchyDropAt} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
-import {HIERARCHY_EDIT_PRIORITY} from "./hierarchyPriorities";
+import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
 import type {EditorAppHierarchyTree} from "./hierarchyTree";
 
 export class EditorAppHierarchyMoveSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy]);
 
-    override priority(): number {
-        return HIERARCHY_EDIT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppHierarchySelectionSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

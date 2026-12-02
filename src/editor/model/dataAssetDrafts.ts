@@ -1,4 +1,6 @@
-import {DATA_ASSET_FILE_SUFFIX, dataAssetDocumentText, newDataAssetDocument, parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {DATA_ASSET_FILE_SUFFIX, dataAssetDocumentText} from "../../engine/scene/dataAssetDocument";
+import {dataAssetDocumentWithFields, parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
+import type {DataAssetHeader} from "../../engine/scene/dataAssetSchemaDocument";
 import {isSceneJsonObject, sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldDescription, EditorFieldTypeDescription, EditorResourceDescription} from "../editorProtocol";
@@ -10,9 +12,8 @@ export interface DataAssetFieldChanges {
     readonly removedKeys: readonly string[];
 }
 
-export interface DataAssetDraft {
+export interface DataAssetDraft extends DataAssetHeader {
     readonly path: string;
-    readonly type: string;
     readonly savedFields: SceneJsonObject;
     readonly fields: SceneJsonObject;
     readonly changes: DataAssetFieldChanges;
@@ -96,12 +97,17 @@ export function knownFields(description: EditorResourceDescription, values: Scen
     return known;
 }
 
+export function fieldsToSave(draft: DataAssetDraft, description: EditorResourceDescription, defaults: SceneJsonObject): SceneJsonObject {
+    return draft.schema === undefined ? knownFields(description, draft.fields, defaults) : draft.fields;
+}
+
 export function openDataAssetDraft(path: string, text: string, description: EditorResourceDescription | undefined, defaults: SceneJsonObject): DataAssetDraft {
-    const document = parseDataAssetDocument(text, path);
-    if (description === undefined) return {path, type: document.type, savedFields: document.fields, fields: document.fields, changes: NO_CHANGES};
+    const document = parseDataAssetDocumentWithSchema(text, path);
+    const header: DataAssetHeader = {type: document.type, types: document.types, schema: document.schema};
+    if (description === undefined || header.schema !== undefined) return {...header, path, savedFields: document.fields, fields: document.fields, changes: NO_CHANGES};
     const changes = dataAssetFieldChanges(description.fields, document.fields);
     const fields = knownFields(description, document.fields, defaults);
-    return {path, type: document.type, savedFields: fields, fields, changes};
+    return {...header, path, savedFields: fields, fields, changes};
 }
 
 export function withDraftField(draft: DataAssetDraft, key: string, value: SceneJsonValue): DataAssetDraft {
@@ -116,8 +122,8 @@ export function savedDraft(draft: DataAssetDraft, savedFields: SceneJsonObject):
     return {...draft, savedFields, changes: NO_CHANGES};
 }
 
-export function dataAssetText(type: string, fields: SceneJsonObject): string {
-    return dataAssetDocumentText(newDataAssetDocument(type, fields));
+export function dataAssetText(header: DataAssetHeader, fields: SceneJsonObject): string {
+    return dataAssetDocumentText(dataAssetDocumentWithFields(header, fields));
 }
 
 export function dataAssetPathProblem(path: string, existing: ReadonlySet<string>): string | undefined {

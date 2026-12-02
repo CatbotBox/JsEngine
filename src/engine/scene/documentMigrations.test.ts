@@ -81,10 +81,10 @@ describe("document migrations", () => {
         const migrated = migrateSceneJson(version1);
         expect(migrated.version).toBe(SCENE_DOCUMENT_VERSION);
         const document = parseSceneDocument(version1);
-        const settings = document.entities[0].components.GpuMeshPassSettings;
+        const settings = document.resources!.GpuMeshPassSettings;
         expect(Object.keys(settings)).toEqual(["sampleCount", "evictUnusedAfterFrames", "lodTrianglesPerPixel"]);
         expect(settings.evictUnusedAfterFrames).toBe(EVICT_AFTER_FRAMES);
-        expect(document.entities[1].components).toEqual({LocalPosition: {xyz: [1, 2, 3]}});
+        expect(document.entities.map(entity => entity.components)).toEqual([{LocalPosition: {xyz: [1, 2, 3]}}]);
     });
 
     test("scene version 1 renames prefab overrides of GpuMeshPassSettings.evictUnusedMeshAfterFrames", () => {

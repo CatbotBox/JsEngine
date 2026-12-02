@@ -3,9 +3,10 @@ import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiNumberField} from "./uiNumberField";
 import {editsUncommittedText} from "./uiNumberFieldText";
 import {formattedNumber} from "./uiNumberValue";
-import {UI_NUMBER_FIELD_TEXT_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 
@@ -16,8 +17,8 @@ export class UiNumberFieldTextSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_NUMBER_FIELD_TEXT_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

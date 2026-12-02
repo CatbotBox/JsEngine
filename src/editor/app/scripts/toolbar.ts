@@ -1,5 +1,7 @@
 import {System, Unchanged} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiButton, UiEvents, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {PAUSE_COMMAND_ID, PAUSE_LABEL, PLAY_COMMAND_ID, STEP_COMMAND_ID, STEP_LABEL} from "../../model/playModeRules";
 import type {ProjectPlay} from "../../model/projectPlay";
@@ -55,6 +57,14 @@ function applyLook(look: PlayButtonLook, button: UiButton, text: UiText, interac
 export class EditorAppToolbarSystem extends System {
     private readonly _buttons = this.createEntityQuery([EditorAppCommandButton, UiButton, UiText, UiInteractable]);
     private readonly _states = this.createEntityQuery([EditorAppPlayState, UiText]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._buttons);
