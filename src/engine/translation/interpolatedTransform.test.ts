@@ -6,11 +6,13 @@ import {MAT4_ELEMENT, MAT4_FLOATS, MAT4_TRANSLATION_X} from "../math/mat4Layout"
 import {TRS_FLOATS} from "../math/trsLayout";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
-import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
+import {serializeWorld} from "../scene/sceneSerialization";
+import {deserializeInto} from "../scene/sceneDeserialization";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "./interpolatedTransform";
 import {LocalPosition} from "./localPosition";
 import {LocalToWorld} from "./localToWorld";
+import {HALF} from "../math/units";
 
 const MATRIX_DIGITS = 5;
 const START = 0;
@@ -27,7 +29,6 @@ const WIDE_ANGLE = Math.PI * 5 / 9;
 const NO_RESTART = false;
 const RESTART = true;
 const INTERPOLATION_OFF = false;
-const HALF = 0.5;
 
 interface Pose {
     readonly x: number;

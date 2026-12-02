@@ -23,7 +23,7 @@ import {CellRenderSettings} from "./cellRenderSettings";
 import {CellAspectRatio} from "./cellAspectRatio";
 import {MeshCellPassSettings} from "./3d/meshCellPassSettings";
 import {UiCellPassSystem} from "./uiCellPassSystem";
-import {UiText} from "../../engine/ui/uiText";
+import {UiText} from "../../engine/ui/node/uiText";
 
 const DEFAULT_COLUMNS = 80;
 const DEFAULT_ROWS = 24;

@@ -1,38 +1,8 @@
 import type {TerminalOutput, TerminalSize} from "./terminalOutput";
 import type {TerminalInputSource} from "../terminalInput/terminalInputSource";
+import {nodeStdio} from "./nodeStdio";
 
 export type NodeTerminal = TerminalOutput & TerminalInputSource;
-
-interface NodeTtyReadStream {
-    readonly isTTY?: boolean;
-    setRawMode(raw: boolean): void;
-    setEncoding(encoding: "utf8"): void;
-    resume(): void;
-    pause(): void;
-    on(event: "data", listener: (chunk: string) => void): void;
-    removeListener(event: "data", listener: (chunk: string) => void): void;
-}
-
-interface NodeTtyWriteStream {
-    readonly isTTY?: boolean;
-    readonly columns: number;
-    readonly rows: number;
-    write(chunk: string): unknown;
-    on(event: "resize", listener: () => void): void;
-    removeListener(event: "resize", listener: () => void): void;
-    _refreshSize?(): void;
-}
-
-interface NodeStdio {
-    readonly stdin: NodeTtyReadStream;
-    readonly stdout: NodeTtyWriteStream;
-    readonly stderr: NodeTtyWriteStream;
-    readonly env: Readonly<Record<string, string | undefined>>;
-}
-
-function nodeStdio(): NodeStdio {
-    return process as unknown as NodeStdio;
-}
 
 const FALLBACK_SIZE: TerminalSize = {columns: 80, rows: 24};
 const BUN_RESIZE_POLL_MS = 50;

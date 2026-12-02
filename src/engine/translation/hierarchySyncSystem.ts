@@ -1,7 +1,7 @@
-﻿import {Entity, EntityCommandBuffer, NULL_ENTITY, System, Unchanged} from "../core";
+﻿import {Entity, NULL_ENTITY, System, Unchanged} from "../core";
 import {Parent, ParentTransform} from "./parent";
-import {ComponentLookup} from "../core/entityArchetype";
-import {EntityCommandBufferSystem} from "../core";
+import {ComponentLookup} from "../core/componentLookup";
+import {commandBufferOf} from "../core";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {Children} from "./children";
 import {HierarchyLinks} from "./hierarchyLinks";
@@ -47,7 +47,7 @@ export class HierarchySyncSystem extends System {
                     return;
                 }
                 if (this.parentWriteIsPending(entity)) return;
-                this.commandBuffer().removeComponent(entity, Parent);
+                commandBufferOf(this.world).removeComponent(entity, Parent);
                 this.detach(entity);
             });
     }
@@ -70,7 +70,7 @@ export class HierarchySyncSystem extends System {
                 const detaching = linkedHere && this.entityManager.hasComponent(child, ParentTransform);
                 if (!detaching) {
                     if (linkedHere) this._links.unlink(child);
-                    this.commandBuffer().addComponent(child, new Parent(parent));
+                    commandBufferOf(this.world).addComponent(child, new Parent(parent));
                     continue;
                 }
             }
@@ -95,7 +95,7 @@ export class HierarchySyncSystem extends System {
             if (!children.has(child)) this._parentLookup.tryGetComponent(parent)!.addChild(child);
             return;
         }
-        this.commandBuffer().addComponent(parent, new Children());
+        commandBufferOf(this.world).addComponent(parent, new Children());
         this._pendingChildParentPairs.push(child, parent);
     }
 
@@ -115,14 +115,10 @@ export class HierarchySyncSystem extends System {
         const linked = this._links.parentOrNull(child);
         if (linked !== NULL_ENTITY) this._parentLookup.tryGetComponent(linked)?.removeChildKeepingOrder(child);
         this._links.unlink(child);
-        this._detacher.detachAsRoot(child, this.commandBuffer());
+        this._detacher.detachAsRoot(child, commandBufferOf(this.world));
     }
 
     private parentWriteIsPending(child: Entity): boolean {
-        return this.commandBuffer().hasPendingWrite(child, Parent);
-    }
-
-    private commandBuffer(): EntityCommandBuffer {
-        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        return commandBufferOf(this.world).hasPendingWrite(child, Parent);
     }
 }

@@ -9,7 +9,7 @@ import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
 import {MeshRenderStats, TRACKED_LOD_LEVELS} from "../../engine/rendering/3d/meshRenderStats";
 import type {MeshDrawCounts} from "../../engine/rendering/3d/meshRenderStats";
 import {RenderMeshBoundsSystem} from "../../engine/rendering/3d/renderMeshBoundsSystem";
-import {selectLodLevel} from "../../engine/rendering/3d/meshLod";
+import {selectLodLevel} from "../../engine/rendering/3d/meshLodSelection";
 import {ScreenProjectedBounds} from "../../engine/rendering/3d/screenProjectedBounds";
 import {SceneLights} from "../../engine/rendering/3d/lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../../engine/rendering/3d/lighting/sceneLightsGatherSystem";
@@ -27,7 +27,8 @@ import {GpuDeviceResource} from "./gpuDeviceResource";
 import {gpuFrameOf} from "./gpuCanvasPixelPresenter";
 import type {GpuFrame} from "./gpuFrame";
 import {FRAME_UNIFORM_FLOATS, frameViewMatrix, perspectiveFocalLength, writeFrameTime, writeFrameUniforms} from "./gpuCamera";
-import {FLOAT_BYTES, GpuLightPacking, packSceneLights} from "./gpuLightPacking";
+import {FLOAT_BYTES, GpuLightPacking} from "./gpuLightPacking";
+import {packSceneLights} from "./gpuSceneLightPacking";
 import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
 import {GpuMeshCache} from "./gpuMeshCache";
 import {GpuTextureCache} from "./gpuTextureCache";
@@ -61,6 +62,7 @@ import {
     SPOT_SHADOW_MAPS_BINDING,
 } from "./shaders/basicLitShader";
 import {GpuSceneSystemGroup} from "./gpuSceneSystemGroup";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 export const GPU_BACKEND_EXPERIMENTAL_NOTICE = "The WebGPU render backend (?backend=gpu) is experimental: "
     + "lighting is per-pixel and output differs from ?backend=pixels.";
@@ -70,7 +72,6 @@ const NO_RASTER_WORKERS = 0;
 const NOTHING_DRAWN = 0;
 const NO_BASE_VERTEX = 0;
 const INDEX_FORMAT: GPUIndexFormat = "uint32";
-const MS_PER_SECOND = 1000;
 const NO_SHADOW_REVISION = -1;
 const CAMERA_SPEC = {camera: Camera, localToWorld: LocalToWorld};
 const FIELD_OF_VIEW_SPEC = {fieldOfView: FieldOfView};

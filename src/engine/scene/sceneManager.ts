@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "../core";
+import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
 import {ComponentType} from "../core/componentType";
 import type {EntityArchetype} from "../core/entityArchetype";
@@ -11,11 +11,16 @@ import type {SceneDocument} from "./sceneDocument";
 import {dataAssetsOf} from "./dataAssets";
 import {prefabSpawnerOf} from "./prefabSpawner";
 import {SceneLoader} from "./sceneLoader";
-import {preloadAssetReferences, sceneAssetPaths} from "./sceneAssets";
-import type {AssetPreload, SceneAssetLoader, SceneAssetReference} from "./sceneAssets";
+import {preloadAssetReferences} from "./assetPreload";
+import {sceneAssetPaths} from "./sceneAssetReferences";
+import type {SceneAssetLoader} from "./sceneAssets";
+import type {AssetPreload} from "./assetPreload";
+import type {SceneAssetReference} from "./sceneAssetReferences";
 import {parentEntityOf, SceneRootOrder, untrackedComponentOf} from "./sceneHierarchy";
-import {deserializeInto, isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneSerialization";
-import type {SceneLoadResult, SchemaChangePolicy, UnknownComponentTypePolicy} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
+import {isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+import type {SceneLoadResult, UnknownComponentTypePolicy} from "./sceneLoadPlan";
+import type {SchemaChangePolicy} from "./schemaChanges";
 import {ActiveScene, NO_SCENE_ID, SceneInstance, withoutSceneMembership} from "./sceneInstance";
 
 export type SceneLoadMode = "single" | "additive";
@@ -218,7 +223,7 @@ export class SceneManager {
 
     private activateOnCommandBufferPlayback(entities: readonly Entity[]): void {
         const entityManager = this.world.entityManager;
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         for (const entity of entities) {
             if (!entityManager.isEnabled(entity)) continue;
             entityManager.setEnabledState(entity, DISABLED);

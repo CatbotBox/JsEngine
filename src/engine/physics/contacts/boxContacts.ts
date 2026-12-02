@@ -5,6 +5,7 @@ import {ContactCandidates, FLAT_Z} from "./contactCandidates";
 import {edgeCode, edgeFeature, faceCode, faceFeature, incidentEdgeFrom, REFERENCE_A, REFERENCE_B, vertexClipFeature} from "./contactFeatures";
 import {NO_MANIFOLD} from "./contactManifolds";
 import type {ContactManifolds} from "./contactManifolds";
+import {HALF} from "../../math/units";
 
 const NO_AXIS = -1;
 const PARALLEL_EDGE_SINE = 1e-6;
@@ -12,7 +13,6 @@ const SHALLOWER_EDGE_RATIO = 1.05;
 const SHALLOWER_EDGE_MARGIN_UNITS = 5e-4;
 const SHALLOWER_FACE_MARGIN_UNITS = 5e-4;
 const POSITIVE = 1, NEGATIVE = -1;
-const HALF = 0.5;
 const IGNORING_Z = true;
 const CORNER_PP = 0, CORNER_NP = 1, CORNER_NN = 2, CORNER_PN = 3;
 const INCIDENT_CORNERS = 4, SIDE_PLANES = 4;

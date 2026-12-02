@@ -2,7 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {decodeImageFile} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
-import {Component, EntityCommandBufferSystem, NetworkRoles, Resource, System, World} from "../core";
+import {commandBufferOf, Component, NetworkRoles, Resource, System, World} from "../core";
 import {Input, InputMap, Key, NO_MODIFIERS, resolveInputActions} from "../input";
 import {INPUT_MAP_SCHEMA_ENTRY} from "../input/schemas";
 import {LocalPosition} from "../translation/localPosition";
@@ -20,7 +20,7 @@ import type {SchemaEntry} from "../scene";
 import {AssetFiles} from "./assetFiles";
 import type {ProjectAssetFiles} from "./assetFiles";
 import {startGame} from "./startGame";
-import type {GameOptions} from "./startGame";
+import type {GameOptions} from "./startGameTypes";
 
 const DIRECTORY = "games/demo";
 const START_SCENE = "scenes/start.scene.json";
@@ -161,7 +161,7 @@ describe("startGame", () => {
         await startGame(world, options({startScene: START_SCENE}));
         const start = sceneEntitiesInCreationOrder(world).find(entity => world.entityManager.nameOf(entity) === "Start")!;
         expect(world.entityManager.isEnabled(start)).toBe(false);
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().playback(world.entityManager);
+        commandBufferOf(world).playback(world.entityManager);
         expect(world.entityManager.isEnabled(start)).toBe(true);
     });
 

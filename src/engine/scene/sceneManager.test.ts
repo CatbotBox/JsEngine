@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {EntityCommandBufferSystem, World} from "../core";
+import {commandBufferOf, World} from "../core";
 import type {Entity} from "../core";
 import {LocalPosition} from "../translation/localPosition";
 import {Parent} from "../translation/parent";
@@ -13,7 +13,10 @@ import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {EditorOnly} from "./editorOnly";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues} from "./sceneDocument";
-import {applySceneInPlace, deserializeInto, sceneEntitiesInCreationOrder, serializeWorld} from "./sceneSerialization";
+import {serializeWorld} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
+import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 import {SceneInstance, withoutSceneMembership} from "./sceneInstance";
 import {SceneLoadCancelledError, SceneManager} from "./sceneManager";
 import {PrefabSpawner} from "./prefabSpawner";
@@ -421,7 +424,7 @@ describe("SceneManager activation and archetypes", () => {
         const entityManager = world.entityManager;
         expect(loaded.entities.map(entity => entityManager.exists(entity))).toEqual([true, true, true]);
         expect(loaded.entities.map(entity => entityManager.isEnabled(entity))).toEqual([false, false, false]);
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().playback(entityManager);
+        commandBufferOf(world).playback(entityManager);
         expect(loaded.entities.map(entity => entityManager.isEnabled(entity))).toEqual([true, true, false]);
         expect(scenes.sceneOf(loaded.entities[1])).toBe(loaded.handle);
     });
@@ -436,7 +439,7 @@ describe("SceneManager activation and archetypes", () => {
         const {world, scenes} = setup();
         const loaded = scenes.loadDocument(familyOf("gone"), {activation: "onCommandBufferPlayback"});
         scenes.unload(loaded.handle);
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().playback(world.entityManager);
+        commandBufferOf(world).playback(world.entityManager);
         expect(loaded.entities.some(entity => world.entityManager.exists(entity))).toBe(false);
     });
 

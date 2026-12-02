@@ -1,15 +1,19 @@
 import {describe, expect, test} from "../testing/harness";
-import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, INCLUDING_DISABLED, NetworkRoles, System} from "../core";
 import type {SystemCtor, World} from "../core";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Input} from "../input/input";
-import {inputMapOf, resolveInputActions} from "../input/inputMap";
-import type {InputMap, ResolvedInputActions} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
+import {resolveInputActions} from "../input/inputActionResolution";
+import type {InputMap} from "../input/inputMap";
+import type {ResolvedInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
-import {InputCommandRig, ownedGhostsIn, PILOT_ACTIONS, pilotInputMap, pressKey, releaseKey} from "../testing/inputCommandRig";
+import {InputCommandRig, ownedGhostsIn, PILOT_ACTIONS, pilotInputMap} from "../testing/inputCommandRig";
+import {pressKey, releaseKey} from "../testing/keyPresses";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
 import type {ClientSession} from "../testing/networkSessions";
-import {AIM_ANGLE_STEP, Aim, ReplicationRig, replicationRegistry} from "../testing/replicationRig";
+import {ReplicationRig} from "../testing/replicationRig";
+import {AIM_ANGLE_STEP, Aim, replicationRegistry} from "../testing/replicationComponents";
 import {probeLayout} from "../testing/snapshotProbe";
 import type {DeepReadonly} from "../util/tokenUtils";
 import {ACTION_HELD, ActionInput, actionInputHeld, actionInputValue, sizeActionInput} from "./actionInput";
@@ -25,7 +29,8 @@ import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink, NetworkLinkState} from "./networkLink";
-import {NETWORK_PROTOCOL_VERSION, NetworkMessageCodec, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
+import {NetworkMessageCodec} from "./networkMessageCodec";
+import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import {NetworkStats} from "./networkStats";
 
 interface PilotInput {
@@ -158,7 +163,7 @@ class AimWriter extends System {
 
     public onUpdate(): void {
         const tick = this.world.time.tickCount, local = localGhostOwnerOf(this.world);
-        this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, {includeDisabled: true}).consume(({owner, aim}) => {
+        this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, INCLUDING_DISABLED).consume(({owner, aim}) => {
             if (owner.connectionId !== local) return;
             aim.angle = (tick % ANGLE_PERIOD_TICKS) * ANGLE_PER_TICK;
             aim.firing = tick % FIRING_PERIOD_TICKS < FIRING_TICKS;
@@ -195,7 +200,7 @@ class SentInputLog extends System {
         if (sentTick === this.lastSentTick || sentTick === NO_PREDICTED_TICK) return;
         this.lastSentTick = sentTick;
         const local = localGhostOwnerOf(this.world), actions = this.actions!;
-        this.pilots.stream(PILOT_ROWS, {includeDisabled: true}).consume(({owner, input, aim}) => {
+        this.pilots.stream(PILOT_ROWS, INCLUDING_DISABLED).consume(({owner, input, aim}) => {
             if (owner.connectionId !== local) return;
             this.labels.push(aim.label);
             this.sent.set(sentTick, {...pilotInputOf(actions, input, aim), angle: quantizedAngle(aim.angle), label: NO_LABEL});

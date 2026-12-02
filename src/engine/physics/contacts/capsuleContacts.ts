@@ -1,16 +1,17 @@
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "../shapes/box";
 import {CAPSULE_AXIS, CAPSULE_HALF, SHAPE_CAPSULE} from "../shapes/capsule";
-import {closestParameterToPoint, OTHER_PARAMETER, OWN_PARAMETER, PARAMETER_PAIR, SegmentInBox, writeClosestCapsuleParameters} from "../shapes/segments";
+import {SegmentInBox} from "../shapes/segmentInBox";
+import {closestParameterToPoint, OTHER_PARAMETER, OWN_PARAMETER, PARAMETER_PAIR, writeClosestCapsuleParameters} from "../shapes/segments";
 import {SHAPE_SPHERE} from "../shapeRecords";
 import type {ShapeRecords} from "../shapeRecords";
 import {axisOffset, BOX_AXES, boxReachAlong, nextAxis, PLANAR_AXIS_LENGTH} from "./boxAxes";
 import {faceCode} from "./contactFeatures";
 import {NO_MANIFOLD} from "./contactManifolds";
 import type {ContactManifolds} from "./contactManifolds";
+import {HALF} from "../../math/units";
 
 const CAPSULE_AS_A = -1, CAPSULE_AS_B = 1;
 const FLAT_Z = 0;
-const HALF = 0.5;
 const UNIT = 1, NONE = 0;
 const POSITIVE = 1, NEGATIVE = -1;
 const NO_AXIS = -1;

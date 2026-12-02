@@ -6,7 +6,8 @@ import type {InputEvent} from "@jsengine/engine/input";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {UI_INPUT_SYSTEMS, UI_MENU_SYSTEMS, UI_POPUP_SYSTEMS, UI_TOOLTIP_SYSTEMS, UiEvents, UiFocus, UiFocusable, UiInteractable, UiLayout, UiMenuBar, UiText} from "@jsengine/engine/ui";
 import {GalleryMenus} from "./components";
-import {GalleryMenuSystem, REDO_ID, UNDO_ID} from "./galleryMenus";
+import {REDO_ID, UNDO_ID} from "./galleryMenuBar";
+import {GalleryMenuSystem} from "./galleryMenus";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;

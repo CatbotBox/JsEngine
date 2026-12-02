@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {EntityCommandBufferSystem, Resource, System} from "../../../engine/core";
+import {commandBufferOf, Resource, System} from "../../../engine/core";
 import type {Entity, SystemCtor} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {RenderingSystemGroup} from "../../../engine/rendering/renderingSystemGroup";
@@ -252,7 +252,7 @@ describe("editor robustness", () => {
     test("stopping discards command-buffer work queued during play", async () => {
         const harnessed = editorWorld(() => undefined, {drivenFrames: false});
         await ask(harnessed, {op: "setMode", mode: "play"});
-        const buffer = harnessed.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(harnessed.world);
         const late = buffer.createEntity("late", [new LocalPosition()]);
         expect(buffer.isEmpty).toBe(false);
         await ask(harnessed, {op: "setMode", mode: "edit"});

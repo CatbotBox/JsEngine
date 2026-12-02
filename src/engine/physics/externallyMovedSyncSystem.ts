@@ -1,5 +1,5 @@
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
@@ -32,7 +32,7 @@ export class ExternallyMovedSyncSystem extends System {
     }
 
     onUpdate(): void {
-        this.bufferOrUndefined = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        this.bufferOrUndefined = commandBufferOf(this.world);
         this.untagged.stream(ENTITIES_ONLY).consumeSpans(this.tag);
         this.released.stream(ENTITIES_ONLY).consumeSpans(this.untag);
     }

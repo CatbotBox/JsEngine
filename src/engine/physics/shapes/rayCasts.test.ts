@@ -6,6 +6,7 @@ import {LocalToWorld} from "../../translation/localToWorld";
 import {shapesOverlap} from "../shapeOverlap";
 import {SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "../shapeRecords";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_HALF_0, BOX_HALF_1, BOX_HALF_2, BOX_STRIDE} from "./box";
+import {NO_HIT, rayAabbDistance, rayBoxDistance, slabEntry, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} from "./rayCasts";
 import {
     CONTACT_FLOATS,
     CONTACT_NORMAL_X,
@@ -14,19 +15,12 @@ import {
     CONTACT_POINT_X,
     CONTACT_POINT_Y,
     CONTACT_POINT_Z,
-    NO_HIT,
-    rayAabbDistance,
-    rayBoxDistance,
-    slabEntry,
-    sphereCastAabbDistance,
-    sphereCastBoxDistance,
-    sphereDistance,
     writeRayAabbContact,
     writeRayBoxContact,
     writeSphereCastAabbContact,
     writeSphereCastBoxContact,
     writeSphereContact,
-} from "./rayCasts";
+} from "./rayContacts";
 
 const TARGET = 0, PROBE = 1, RECORDS = 2;
 const START = 0;

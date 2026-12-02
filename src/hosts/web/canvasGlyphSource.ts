@@ -2,6 +2,7 @@ import type {World} from "../../engine/core";
 import {glyphSizeKey} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
+import {HALF} from "../../engine/math/units";
 
 export interface GlyphCanvasMetrics {
     readonly width: number;
@@ -45,7 +46,6 @@ const REFERENCE_FONT_SIZE_PX = 100;
 const FALLBACK_WIDTH_PER_EM = 0.6;
 const FALLBACK_ASCENT_PER_EM = 0.8;
 const FALLBACK_DESCENT_PER_EM = 0.2;
-const HALF = 0.5;
 const GLYPH_FILL_STYLE = "#ffffff";
 const GLYPH_TEXT_ALIGN = "left";
 const GLYPH_TEXT_BASELINE = "alphabetic";

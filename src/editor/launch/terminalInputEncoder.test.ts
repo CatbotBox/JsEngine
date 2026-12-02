@@ -3,7 +3,7 @@ import {Key} from "../../engine/input/key";
 import {PointerButton} from "../../engine/input/pointerButton";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {KeyDownEvent, Modifiers} from "../../engine/input/inputEvent";
-import type {CellArea} from "../../hosts/web/domInput";
+import type {CellArea} from "../../hosts/web/cellArea";
 import {legacyKeyBytes, TerminalInputEncoder} from "./terminalInputEncoder";
 import {isTerminalInputMessage, TERMINAL_INPUT_MESSAGE_TYPE, terminalInputMessage} from "./terminalInputChannel";
 

@@ -16,6 +16,7 @@ import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings, MIN_GAMEPAD_POLL_INTE
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
 import {Input} from "./input";
 import type {GamepadConnectedEvent} from "./inputEvent";
+import {HALF} from "../math/units";
 
 const PAD_1 = 1;
 const PAD_2 = 2;
@@ -24,7 +25,6 @@ const STANDARD_MAPPING = true;
 const NO_PADS: readonly number[] = [];
 const NO_LAYOUTS_RESOURCE = undefined;
 const RUMBLE_MS = 200;
-const HALF = 0.5;
 const QUARTER = 0.25;
 const ABOVE_FULL = 1.5;
 const BELOW_ZERO = -0.2;

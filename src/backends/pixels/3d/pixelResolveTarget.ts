@@ -1,6 +1,6 @@
 import type {RasterTarget, SubsampleLayers} from "../../../engine/rendering/3d/software";
 import {RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
-import {pixelOfRgb, rgbOfPixel} from "../pixelFramebuffer";
+import {pixelOfRgb, rgbOfPixel} from "../pixelPacking";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
 
 const MIN_FRAMEBUFFER_PIXELS_PER_RASTER_PIXEL = 1;

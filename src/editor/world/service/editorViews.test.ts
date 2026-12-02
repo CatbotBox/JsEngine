@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {EntityCommandBufferSystem, System} from "../../../engine/core";
+import {commandBufferOf, System} from "../../../engine/core";
 import type {Entity, World} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
@@ -18,8 +18,8 @@ import type {PixelFrame} from "../../../backends/pixels/pixelFrame";
 import {UiPixelPassSystem} from "../../../backends/pixels/uiPixelPassSystem";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
-import {UiBox} from "../../../engine/ui/uiBox";
-import {UiSize} from "../../../engine/ui/uiSize";
+import {UiBox} from "../../../engine/ui/node/uiBox";
+import {UiSize} from "../../../engine/ui/node/uiSize";
 import type {EditorGameCameraChangedEvent} from "../../editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, sleep, waitUntil} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -487,7 +487,7 @@ describe("editor game camera reports", () => {
         const harnessed = editorWorld(world => {
             const camera = world.entityManager.createEntity("startCamera", [new Camera(), new LocalPosition(0, 0, 0), new LocalToWorld(), sizedScreen()]);
             world.entityManager.setEnabledState(camera, DISABLED);
-            world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().setEnabledState(camera, ENABLED);
+            commandBufferOf(world).setEnabledState(camera, ENABLED);
         }, {drivenFrames: false});
         runOneTick(harnessed);
         runOneTick(harnessed);

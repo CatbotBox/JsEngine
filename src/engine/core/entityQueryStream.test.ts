@@ -4,7 +4,7 @@ import {World} from "./world";
 import type {Entity} from "./entity";
 import type {EntityManager} from "./entityManager";
 import {EntityQuery} from "./entityQuery";
-import {BLOCK_SIZE} from "./entityArchetype";
+import {BLOCK_SIZE} from "./componentStore";
 import type {EntityArchetype} from "./entityArchetype";
 import {Unchanged} from "./entityQueryStream";
 import {getOwner} from "./ownership";

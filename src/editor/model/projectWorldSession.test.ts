@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import type {GameTarget} from "../project/editorSettings";
-import type {HttpRequestInit, HttpResponseLike} from "../project/httpProjectFileSystem";
+import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import {PROJECT_API_PREFIX, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";

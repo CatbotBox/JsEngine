@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
+import {NetworkMessageCodec} from "./networkMessageCodec";
 import {
     MalformedNetworkMessageError,
     NETWORK_PROTOCOL_VERSION,
-    NetworkMessageCodec,
     NetworkMessageKind,
     NetworkRejectReason,
     NO_REPORTED_INPUT_MARGIN_TICKS,

@@ -1,6 +1,6 @@
+import {HALF} from "../math/units";
 export const SCREEN_UNIT_HEIGHT_PER_WIDTH = 2;
 
-const HALF = 0.5;
 
 export class WorldViewRect {
     public xMin = 0;

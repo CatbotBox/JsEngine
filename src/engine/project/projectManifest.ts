@@ -1,7 +1,8 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../scene/fieldSchema";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
-import {targetsProblems, TARGETS_MANIFEST_KEY} from "./projectTargets";
+import {TARGETS_MANIFEST_KEY} from "./projectTargets";
+import {targetsProblems} from "./projectTargetsValidation";
 import type {ProjectTargets} from "./projectTargets";
 
 export const PROJECT_MANIFEST_FILE = "jsengine.project.json";

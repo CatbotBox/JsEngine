@@ -1,18 +1,16 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {isPageToWorldMessage, isSurfaceSize, isWorldToPageMessage} from "./worldWorkerProtocol";
 import {
     DEFAULT_RENDER_BACKEND,
     FIXED_FRAMEBUFFER_LIMITS,
     FIXED_TERMINAL_LIMITS,
     fixedFramebufferSizeFromQuery,
     fixedTerminalSizeFromQuery,
-    isPageToWorldMessage,
-    isSurfaceSize,
-    isWorldToPageMessage,
     PIXEL_SCALE_LIMITS,
     pixelScaleFromQuery,
     renderBackendFromQuery,
     requestedRasterWorkersFromQuery,
-} from "./worldWorkerProtocol";
+} from "./pageQueryParameters";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {
@@ -22,7 +20,6 @@ import {
     INIT,
     JOIN_QUERY,
     NO_QUERY,
-    offscreenCanvas,
     openConnection,
     PIXEL_INIT,
     PIXEL_SURFACE,
@@ -30,8 +27,8 @@ import {
     TYPED_X,
     UP_PRESSED,
     UP_RELEASED,
-    withOffscreenCanvasGlobal,
 } from "./worldWorkerTestFixtures";
+import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 
 describe("world worker protocol", () => {
     test("?threads= is a whole number of raster workers, anything else is no request", () => {

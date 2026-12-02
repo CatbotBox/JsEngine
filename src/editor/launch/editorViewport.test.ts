@@ -8,13 +8,15 @@ import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent, InputEventSink, Modifiers} from "../../engine/input/inputEvent";
 import {TerminalInput} from "../../hosts/terminalInput/terminalInput";
 import {installDomInput} from "../../hosts/web/domInput";
-import type {CellArea, DomInputTarget, DomKeyboardEvent, DomListenerOptions, DomPointerEvent, DomWheelEvent} from "../../hosts/web/domInput";
+import type {CellArea} from "../../hosts/web/cellArea";
+import type {DomInputTarget, DomKeyboardEvent, DomListenerOptions, DomPointerEvent, DomWheelEvent} from "../../hosts/web/domInputEvents";
 import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
 import {displayBackendOf} from "../../hosts/web/worldWorkerPage";
 import type {CellSurfaceSize, PixelSurfaceSize} from "../../hosts/web/worldWorkerProtocol";
 import type {GameTarget} from "../project/editorSettings";
-import {BitmapEditorViewport, CellEditorViewport, GpuEditorViewport, HIDDEN_PIXEL_SURFACE, NO_CELL_AREA, PixelEditorViewport} from "./editorViewport";
-import type {SessionDisplayEvents, SessionGpuCanvas, SharedBitmapDisplay, SharedCellDisplay, SharedPixelDisplay} from "./editorViewport";
+import {BitmapEditorViewport, CellEditorViewport, GpuEditorViewport, NO_CELL_AREA, PixelEditorViewport} from "./editorViewport";
+import type {SessionDisplayEvents, SessionGpuCanvas, SharedBitmapDisplay, SharedCellDisplay, SharedPixelDisplay} from "./sessionDisplays";
+import {HIDDEN_PIXEL_SURFACE} from "./viewportShown";
 import {TerminalInputChannel, terminalInputMessage} from "./terminalInputChannel";
 import type {TerminalInputPort} from "./terminalInputChannel";
 

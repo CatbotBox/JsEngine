@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DirectoryHandleProjectFileSystem} from "./directoryHandleProjectFileSystem";
-import type {DirectoryHandleLike, FileHandleLike, FileLike, HandleCreateOptions, HandleRemoveOptions, WritableFileLike} from "./directoryHandleProjectFileSystem";
+import type {DirectoryHandleLike, FileHandleLike, FileLike, HandleCreateOptions, HandleRemoveOptions, WritableFileLike} from "./directoryHandles";
 import type {ProjectFileChange} from "./projectFileSystem";
 
 class NotFoundError extends Error {

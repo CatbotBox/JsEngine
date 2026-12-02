@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {pixelCanvasDisplayOptionsFromQuery} from "./pixelCanvasDisplay";
+import {pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
 
 describe("world worker protocol", () => {
     test("a project's pixel scale applies when ?scale= names none, and ?scale= still wins", () => {

@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import type {World} from "./world";
 import type {EntityManager} from "./entityManager";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import type {System, SystemCtor} from "./system";
 import {Lens, loggedWorld, Marker, probe, requireFromOptions, systemsAfter, systemsBefore} from "./runningListTestFixtures";
@@ -134,7 +134,7 @@ describe("running list: root presentation slot", () => {
         world.getOrCreateSystem(EntityCommandBufferSystem);
         const slot = slotWorld({});
         world.createSystem(probe(log, "marked before", {after: () => [slot.before], before: () => [slot.presentation!], all: [[Marker]]}));
-        world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
+        commandBufferOf(world).createEntity("m", [new Marker()]);
         expect(simulationLog()).toEqual(["after", "before", "marked before"]);
     });
 });
