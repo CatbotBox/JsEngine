@@ -11,7 +11,7 @@ import {baseNameOf, PROJECT_ITEM_KIND_TITLES, ROOT_FOLDER_PATH} from "../model/p
 import type {ProjectFileKind, ProjectFolder, ProjectItemKind, ProjectItemRef} from "../model/projectFiles";
 import {acceptsFolderDrop, assetDragPayload} from "../model/projectDrops";
 import {projectKeyAction} from "../model/projectKeys";
-import {PROJECT_ITEM_BADGES, projectCrumbs} from "../model/projectListing";
+import {EMPTY_FOLDER_TEXT, NO_SEARCH_RESULTS_TEXT, PROJECT_ITEM_BADGES, projectCrumbs, SEARCH_RESULTS_TEXT} from "../model/projectListing";
 import {projectFolderMenu, projectItemMenu} from "../model/projectMenus";
 import {ProjectPanel} from "../model/projectPanel";
 import {PROJECT_SEARCH_PLACEHOLDER} from "../model/projectSearch";
@@ -29,9 +29,6 @@ const NEW_FOLDER_TEXT = "New Folder";
 const NEW_SCENE_TEXT = "New Scene";
 const IN_SHOWN_FOLDER_HINT = "in the folder shown here";
 const REFRESH_HINT = "list the project's files again";
-const EMPTY_FOLDER_TEXT = "This folder is empty. Drag an entity here to make a prefab.";
-const NO_SEARCH_RESULTS_TEXT = "No files match the search.";
-const SEARCH_RESULTS_TEXT = "Search results";
 const NO_SEARCH = "";
 const START_SCENE_CLASS = "start-scene";
 const START_SCENE_TITLE = "the start scene";

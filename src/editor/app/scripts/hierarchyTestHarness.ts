@@ -18,6 +18,7 @@ import {EditorAppHierarchySystem} from "./hierarchyPanel";
 import {EditorAppHierarchyRenameSystem} from "./hierarchyRenames";
 import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
 import {EditorAppTextPromptSystem} from "./textPrompt";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
 
 const HIERARCHY_SCREEN_WIDTH = 60;
 const HIERARCHY_SCREEN_HEIGHT = 20;
@@ -50,7 +51,7 @@ export class HierarchyTestWorld {
         const world = this.world = new World({platform});
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS,
             ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_MENU_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem, EditorAppHierarchyMoveSystem,
-            EditorAppHierarchyRenameSystem, EditorAppHierarchyMenuSystem, EditorAppTextPromptSystem]);
+            EditorAppHierarchyRenameSystem, EditorAppHierarchyMenuSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem]);
         this.named = loadAppPanel(world, {
             panelName: HIERARCHY_PANEL_NAME,
             schemas: HIERARCHY_SCHEMAS,

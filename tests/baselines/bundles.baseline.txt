@@ -9184,7 +9184,7 @@ demo/audio web gpu worker: 310 modules, 368813 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 736 modules, 813633 bytes minified
+src/editor/app terminal cells main: 790 modules, 906694 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9212,6 +9212,8 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/choicePrompt.ts
+  src/editor/app/scripts/choicePromptModal.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -9266,6 +9268,22 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/editor/app/scripts/numberFlags.ts
   src/editor/app/scripts/numberLimits.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/projectAssetDragKind.ts
+  src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectComponents.ts
+  src/editor/app/scripts/projectDragPayload.ts
+  src/editor/app/scripts/projectDropSystem.ts
+  src/editor/app/scripts/projectDropTargets.ts
+  src/editor/app/scripts/projectFolderTree.ts
+  src/editor/app/scripts/projectFolders.ts
+  src/editor/app/scripts/projectGrid.ts
+  src/editor/app/scripts/projectGridSelection.ts
+  src/editor/app/scripts/projectHeader.ts
+  src/editor/app/scripts/projectItemLook.ts
+  src/editor/app/scripts/projectKeys.ts
+  src/editor/app/scripts/projectMenu.ts
+  src/editor/app/scripts/projectPanelHost.ts
+  src/editor/app/scripts/projectPanelResource.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -9285,7 +9303,9 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/editor/model/addableComponents.ts
   src/editor/model/animationClipChoices.ts
   src/editor/model/animationClipNames.ts
+  src/editor/model/asepriteImport.ts
   src/editor/model/assetChoices.ts
+  src/editor/model/assetCommands.ts
   src/editor/model/audioClipPreview.ts
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
@@ -9334,11 +9354,26 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/editor/model/prefabCommands.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
+  src/editor/model/projectCreations.ts
+  src/editor/model/projectDrops.ts
+  src/editor/model/projectFileEdits.ts
+  src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
   src/editor/model/projectGamepads.ts
+  src/editor/model/projectImages.ts
+  src/editor/model/projectKeys.ts
+  src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectMenus.ts
+  src/editor/model/projectOpening.ts
+  src/editor/model/projectPanel.ts
+  src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSearch.ts
+  src/editor/model/projectTemplates.ts
+  src/editor/model/projectThumbnailQueue.ts
+  src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
@@ -9381,6 +9416,7 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/frameAnimation.ts
   src/engine/animation/frameClipFile.ts
@@ -9395,7 +9431,10 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/engine/assets/image/jpegEncoder.ts
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
+  src/engine/assets/image/ppm.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/assets/meshCache.ts
+  src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
@@ -9440,6 +9479,7 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/engine/core/worldSource.ts
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
+  src/engine/datatypes/lruCache.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/consoleOverride.ts
   src/engine/debugging/errorStack.ts
@@ -9470,7 +9510,9 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -9485,14 +9527,22 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
+  src/engine/rendering/3d/material.ts
+  src/engine/rendering/3d/mesh.ts
+  src/engine/rendering/3d/meshBuilder.ts
+  src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
+  src/engine/rendering/3d/texture.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
@@ -9683,6 +9733,10 @@ src/editor/app terminal cells main: 736 modules, 813633 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/grid/uiGrid.ts
+  src/engine/ui/grid/uiGridSchema.ts
+  src/engine/ui/grid/uiGridSystem.ts
+  src/engine/ui/grid/uiGridSystems.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -9961,7 +10015,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 726 modules, 804473 bytes minified
+src/editor/app web cells worker: 780 modules, 890097 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9990,6 +10044,8 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/choicePrompt.ts
+  src/editor/app/scripts/choicePromptModal.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -10044,6 +10100,22 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/editor/app/scripts/numberFlags.ts
   src/editor/app/scripts/numberLimits.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/projectAssetDragKind.ts
+  src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectComponents.ts
+  src/editor/app/scripts/projectDragPayload.ts
+  src/editor/app/scripts/projectDropSystem.ts
+  src/editor/app/scripts/projectDropTargets.ts
+  src/editor/app/scripts/projectFolderTree.ts
+  src/editor/app/scripts/projectFolders.ts
+  src/editor/app/scripts/projectGrid.ts
+  src/editor/app/scripts/projectGridSelection.ts
+  src/editor/app/scripts/projectHeader.ts
+  src/editor/app/scripts/projectItemLook.ts
+  src/editor/app/scripts/projectKeys.ts
+  src/editor/app/scripts/projectMenu.ts
+  src/editor/app/scripts/projectPanelHost.ts
+  src/editor/app/scripts/projectPanelResource.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -10063,7 +10135,9 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/editor/model/addableComponents.ts
   src/editor/model/animationClipChoices.ts
   src/editor/model/animationClipNames.ts
+  src/editor/model/asepriteImport.ts
   src/editor/model/assetChoices.ts
+  src/editor/model/assetCommands.ts
   src/editor/model/audioClipPreview.ts
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
@@ -10112,11 +10186,26 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/editor/model/prefabCommands.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
+  src/editor/model/projectCreations.ts
+  src/editor/model/projectDrops.ts
+  src/editor/model/projectFileEdits.ts
+  src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
   src/editor/model/projectGamepads.ts
+  src/editor/model/projectImages.ts
+  src/editor/model/projectKeys.ts
+  src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectMenus.ts
+  src/editor/model/projectOpening.ts
+  src/editor/model/projectPanel.ts
+  src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSearch.ts
+  src/editor/model/projectTemplates.ts
+  src/editor/model/projectThumbnailQueue.ts
+  src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
@@ -10159,6 +10248,7 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/frameAnimation.ts
   src/engine/animation/frameClipFile.ts
@@ -10173,7 +10263,10 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/engine/assets/image/jpegEncoder.ts
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
+  src/engine/assets/image/ppm.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/assets/meshCache.ts
+  src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
@@ -10218,6 +10311,7 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/engine/core/worldSource.ts
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
+  src/engine/datatypes/lruCache.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
   src/engine/hostCommands/hostCommandBatch.ts
@@ -10245,7 +10339,9 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -10260,14 +10356,22 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
+  src/engine/rendering/3d/material.ts
+  src/engine/rendering/3d/mesh.ts
+  src/engine/rendering/3d/meshBuilder.ts
+  src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
+  src/engine/rendering/3d/texture.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
@@ -10460,6 +10564,10 @@ src/editor/app web cells worker: 726 modules, 804473 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/grid/uiGrid.ts
+  src/engine/ui/grid/uiGridSchema.ts
+  src/engine/ui/grid/uiGridSystem.ts
+  src/engine/ui/grid/uiGridSystems.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -10721,7 +10829,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 731 modules, 805443 bytes minified
+src/editor/app web pixels worker: 785 modules, 891090 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -10754,6 +10862,8 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/choicePrompt.ts
+  src/editor/app/scripts/choicePromptModal.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -10808,6 +10918,22 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/editor/app/scripts/numberFlags.ts
   src/editor/app/scripts/numberLimits.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/projectAssetDragKind.ts
+  src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectComponents.ts
+  src/editor/app/scripts/projectDragPayload.ts
+  src/editor/app/scripts/projectDropSystem.ts
+  src/editor/app/scripts/projectDropTargets.ts
+  src/editor/app/scripts/projectFolderTree.ts
+  src/editor/app/scripts/projectFolders.ts
+  src/editor/app/scripts/projectGrid.ts
+  src/editor/app/scripts/projectGridSelection.ts
+  src/editor/app/scripts/projectHeader.ts
+  src/editor/app/scripts/projectItemLook.ts
+  src/editor/app/scripts/projectKeys.ts
+  src/editor/app/scripts/projectMenu.ts
+  src/editor/app/scripts/projectPanelHost.ts
+  src/editor/app/scripts/projectPanelResource.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -10827,7 +10953,9 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/editor/model/addableComponents.ts
   src/editor/model/animationClipChoices.ts
   src/editor/model/animationClipNames.ts
+  src/editor/model/asepriteImport.ts
   src/editor/model/assetChoices.ts
+  src/editor/model/assetCommands.ts
   src/editor/model/audioClipPreview.ts
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
@@ -10876,11 +11004,26 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/editor/model/prefabCommands.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
+  src/editor/model/projectCreations.ts
+  src/editor/model/projectDrops.ts
+  src/editor/model/projectFileEdits.ts
+  src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
   src/editor/model/projectGamepads.ts
+  src/editor/model/projectImages.ts
+  src/editor/model/projectKeys.ts
+  src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectMenus.ts
+  src/editor/model/projectOpening.ts
+  src/editor/model/projectPanel.ts
+  src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSearch.ts
+  src/editor/model/projectTemplates.ts
+  src/editor/model/projectThumbnailQueue.ts
+  src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
@@ -10923,6 +11066,7 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/frameAnimation.ts
   src/engine/animation/frameClipFile.ts
@@ -10937,7 +11081,10 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/engine/assets/image/jpegEncoder.ts
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
+  src/engine/assets/image/ppm.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/assets/meshCache.ts
+  src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
@@ -10982,6 +11129,7 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/engine/core/worldSource.ts
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
+  src/engine/datatypes/lruCache.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
   src/engine/hostCommands/hostCommandBatch.ts
@@ -11009,7 +11157,9 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -11024,14 +11174,22 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
+  src/engine/rendering/3d/material.ts
+  src/engine/rendering/3d/mesh.ts
+  src/engine/rendering/3d/meshBuilder.ts
+  src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
+  src/engine/rendering/3d/texture.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
@@ -11225,6 +11383,10 @@ src/editor/app web pixels worker: 731 modules, 805443 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/grid/uiGrid.ts
+  src/engine/ui/grid/uiGridSchema.ts
+  src/engine/ui/grid/uiGridSystem.ts
+  src/engine/ui/grid/uiGridSystems.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts
@@ -11485,7 +11647,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 765 modules, 862034 bytes minified
+src/editor/app web gpu worker: 819 modules, 947835 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -11548,6 +11710,8 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
   src/editor/app/scripts/choiceDrawers.ts
+  src/editor/app/scripts/choicePrompt.ts
+  src/editor/app/scripts/choicePromptModal.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -11602,6 +11766,22 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/editor/app/scripts/numberFlags.ts
   src/editor/app/scripts/numberLimits.ts
   src/editor/app/scripts/pickerDrawer.ts
+  src/editor/app/scripts/projectAssetDragKind.ts
+  src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectComponents.ts
+  src/editor/app/scripts/projectDragPayload.ts
+  src/editor/app/scripts/projectDropSystem.ts
+  src/editor/app/scripts/projectDropTargets.ts
+  src/editor/app/scripts/projectFolderTree.ts
+  src/editor/app/scripts/projectFolders.ts
+  src/editor/app/scripts/projectGrid.ts
+  src/editor/app/scripts/projectGridSelection.ts
+  src/editor/app/scripts/projectHeader.ts
+  src/editor/app/scripts/projectItemLook.ts
+  src/editor/app/scripts/projectKeys.ts
+  src/editor/app/scripts/projectMenu.ts
+  src/editor/app/scripts/projectPanelHost.ts
+  src/editor/app/scripts/projectPanelResource.ts
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -11621,7 +11801,9 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/editor/model/addableComponents.ts
   src/editor/model/animationClipChoices.ts
   src/editor/model/animationClipNames.ts
+  src/editor/model/asepriteImport.ts
   src/editor/model/assetChoices.ts
+  src/editor/model/assetCommands.ts
   src/editor/model/audioClipPreview.ts
   src/editor/model/audioClipSettings.ts
   src/editor/model/commandMenuEntries.ts
@@ -11670,11 +11852,26 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/editor/model/prefabCommands.ts
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
+  src/editor/model/projectCreations.ts
+  src/editor/model/projectDrops.ts
+  src/editor/model/projectFileEdits.ts
+  src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
   src/editor/model/projectGamepads.ts
+  src/editor/model/projectImages.ts
+  src/editor/model/projectKeys.ts
+  src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectMenus.ts
+  src/editor/model/projectOpening.ts
+  src/editor/model/projectPanel.ts
+  src/editor/model/projectPanelState.ts
   src/editor/model/projectPlay.ts
   src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectSearch.ts
+  src/editor/model/projectTemplates.ts
+  src/editor/model/projectThumbnailQueue.ts
+  src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
@@ -11717,6 +11914,7 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/frameAnimation.ts
   src/engine/animation/frameClipFile.ts
@@ -11731,7 +11929,10 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/engine/assets/image/jpegEncoder.ts
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
+  src/engine/assets/image/ppm.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/assets/meshCache.ts
+  src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
@@ -11776,6 +11977,7 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/engine/core/worldSource.ts
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
+  src/engine/datatypes/lruCache.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
   src/engine/hostCommands/hostCommandBatch.ts
@@ -11803,7 +12005,9 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
+  src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
   src/engine/network/networkConditions.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/framePacing.ts
@@ -11818,16 +12022,24 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/engine/project/projectTargets.ts
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/lighting/shapedLightMath.ts
+  src/engine/rendering/3d/material.ts
+  src/engine/rendering/3d/mesh.ts
+  src/engine/rendering/3d/meshBuilder.ts
+  src/engine/rendering/3d/meshLod.ts
+  src/engine/rendering/3d/objParser.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
   src/engine/rendering/3d/software/rasterWorkerPool.ts
   src/engine/rendering/3d/software/textureStore.ts
+  src/engine/rendering/3d/texture.ts
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
@@ -12022,6 +12234,10 @@ src/editor/app web gpu worker: 765 modules, 862034 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/grid/uiGrid.ts
+  src/engine/ui/grid/uiGridSchema.ts
+  src/engine/ui/grid/uiGridSystem.ts
+  src/engine/ui/grid/uiGridSystems.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/input/uiChord.ts
   src/engine/ui/input/uiClipboard.ts

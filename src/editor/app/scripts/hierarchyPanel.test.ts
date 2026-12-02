@@ -6,6 +6,8 @@ import type {InputEvent, Modifiers} from "@jsengine/engine/input";
 import {setTreeNodeExpanded, UiListRow, UiListSelection, UiRect, UiText, UiTextField, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {DEFAULT_ENTITY_NAME} from "../../model/editorWorkspace";
+import {assetDragPayload} from "../../model/projectDrops";
+import {assetDropAt} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
 import {HALF} from "@jsengine/engine/math";
@@ -196,5 +198,17 @@ describe("the editor app's Hierarchy panel", () => {
         expect(menuLabels()).toEqual(["(Set Active Scene)", "-", "Save Scene", "Save Scene As…", "-", "(Unload Scene)", "(Remove Scene)", "-", "(Set as Start Scene)"]);
         await pressEntity(hierarchy.entity("hierarchyCreate"));
         expect(hierarchy.editorWorld.requests.filter(request => request.op === "createEntity")).toEqual([{op: "createEntity", name: DEFAULT_ENTITY_NAME}]);
+    });
+
+    test("an image, mesh or prefab dragged from the Project panel drops into the active scene; a scene file does not", () => {
+        const view = hierarchy.tree;
+        const tree = hierarchy.world.resources.getOrCreate(EditorAppHierarchyPanel).tree;
+        const workspace = hierarchy.workspace;
+        workspace.drag = assetDragPayload([], "art/hero.png", "image");
+        const onScene = assetDropAt(hierarchy.world, view, tree, workspace, SCENE_ROW, "onto");
+        const intoPlayer = assetDropAt(hierarchy.world, view, tree, workspace, rowOf(player), "onto");
+        workspace.drag = assetDragPayload([], "scenes/level.scene.json", "scene");
+        const scene = assetDropAt(hierarchy.world, view, tree, workspace, SCENE_ROW, "onto");
+        expect([onScene?.path, onScene?.drop.target.parent, intoPlayer?.drop.target.parent, scene]).toEqual(["art/hero.png", null, player, undefined]);
     });
 });

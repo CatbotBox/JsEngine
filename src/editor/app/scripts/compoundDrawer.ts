@@ -1,6 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldValue} from "../../editorProtocol";
+import type {DragPayload} from "../../model/editorWorkspace";
 import {SEPARATE_STEPS, valuesEdit} from "./inspectorDrawer";
 import type {DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
@@ -58,10 +59,10 @@ export class CompoundDrawer implements InspectorDrawer {
         return this.wrapped(part, part.drawer.edited(target, event, part.slice(values)), values);
     }
 
-    public dropped(target: Entity, entities: readonly Entity[], values: readonly EditorFieldValue[]): DrawerEdit | undefined {
+    public dropped(target: Entity, drag: DragPayload, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
         this.lastEdited = undefined;
         const part = this.partOf(target);
-        return part === undefined ? undefined : this.wrapped(part, part.drawer.dropped?.(target, entities, part.slice(values)), values);
+        return part === undefined ? undefined : this.wrapped(part, part.drawer.dropped?.(target, drag, part.slice(values)), values);
     }
 
     protected showOwn(_values: readonly EditorFieldValue[]): boolean {

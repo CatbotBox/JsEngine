@@ -2,13 +2,14 @@ import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
+import {dragSessionOf, UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
 import type {UiEventOfType} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
-import {draggedHierarchyEntities, EditorAppInspectorDrops} from "./inspectorDrops";
+import {EditorAppInspectorDrops} from "./inspectorDrops";
+import {draggedPayloadOf} from "./projectDragPayload";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 
 export class EditorAppInspectorEditSystem extends System {
@@ -26,7 +27,7 @@ export class EditorAppInspectorEditSystem extends System {
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);
         const resources = this.world.resources;
-        this._drops = new EditorAppInspectorDrops(this.world, () => resources.getOrCreate(EditorAppInspectorPanel));
+        this._drops = new EditorAppInspectorDrops(this.world, () => resources.getOrCreate(EditorAppInspectorPanel), () => resources.getOrCreate(EditorAppProject).workspace);
         resources.getOrCreate(UiDropValidators).add(this._drops);
     }
 
@@ -51,7 +52,8 @@ export class EditorAppInspectorEditSystem extends System {
 
     private dropped(panel: EditorAppInspectorPanel, workspace: EditorWorkspace | undefined, drop: UiEventOfType<"drop">): void {
         const binding = panel.bindingsByWidget.get(drop.target);
-        if (binding !== undefined) binding.dropped(drop.target, draggedHierarchyEntities(this.world, drop.origin)).catch(error => this.report(workspace, error));
+        const drag = draggedPayloadOf(this.world, dragSessionOf(this.world), workspace);
+        if (binding !== undefined && drag !== undefined) binding.dropped(drop.target, drag).catch(error => this.report(workspace, error));
     }
 
     private foldoutToggled(panel: EditorAppInspectorPanel, target: Entity): void {

@@ -13,6 +13,7 @@ import {EditorAppCommands, NO_SCENE_VIEW_REASON} from "./editorAppCommands";
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SELECTED = 7 as Entity;
 const NOT_REPEATED = false;
+const NO_PROJECT_PANEL = undefined;
 
 function keyDown(key: Key, modifiers: Modifiers = NO_MODIFIERS): KeyDownEvent {
     return {type: "keyDown", key, repeat: NOT_REPEATED, ...modifiers};
@@ -30,7 +31,7 @@ function fixture() {
         destroy: (entities: readonly Entity[]) => calls.push(`destroy ${entities.join(",")}`),
         notice: (level: string, text: string) => calls.push(`${level}: ${text}`),
     } as unknown as EditorWorkspace;
-    const commands = new EditorAppCommands(() => workspace);
+    const commands = new EditorAppCommands(() => workspace, () => NO_PROJECT_PANEL);
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);
     const hierarchy = entityManager.createEntity("hierarchy", [new EditorAppHierarchy()]);
     const consoleRows = entityManager.createEntity("consoleRows", [Object.assign(new UiShortcut(), {chord: "Ctrl+C", name: "console.copy"})]);

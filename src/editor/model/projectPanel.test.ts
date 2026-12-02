@@ -149,8 +149,9 @@ describe("project drag payloads and keys", () => {
         expect([acceptsFolderDrop({kind: "entities", entities: [ENTITY]}, "art"), acceptsFolderDrop({kind: "entities", entities: []}, "art")]).toEqual([true, false]);
     });
 
-    test("Delete, F2, Enter, Ctrl+D and Ctrl+A map to the panel's key actions", () => {
+    test("Delete, F2, Enter, Ctrl+D and Ctrl+A map to the panel's key actions, by DOM or engine key name", () => {
         const plain = false, command = true;
+        expect([projectKeyAction("delete", plain), projectKeyAction("f2", plain), projectKeyAction("return", plain)]).toEqual(["remove", "rename", "activate"]);
         expect([projectKeyAction("Delete", plain), projectKeyAction("Delete", command), projectKeyAction("F2", plain), projectKeyAction("Enter", plain), projectKeyAction("D", command), projectKeyAction("a", command), projectKeyAction("a", plain)])
             .toEqual(["remove", undefined, "rename", "activate", "duplicate", "selectAll", undefined]);
     });

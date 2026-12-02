@@ -790,7 +790,8 @@
         },
         "UiDropTarget": {
           "accepts": [
-            "editorEntities"
+            "editorEntities",
+            "editorAsset"
           ]
         },
         "EditorAppHierarchy": {}
@@ -942,6 +943,247 @@
           "text": "Add Component"
         },
         "EditorAppInspectorAddComponent": {}
+      }
+    },
+    {
+      "id": 45,
+      "name": "projectHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "projectPath",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppProjectPath": {}
+      }
+    },
+    {
+      "id": 47,
+      "name": "projectSearch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiTextField": {
+          "placeholder": "Search (t:image, t:scene)"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26
+        },
+        "EditorAppProjectSearch": {}
+      }
+    },
+    {
+      "id": 48,
+      "name": "projectNewFolder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "New Folder"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.createFolder"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "projectNewScene",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "New Scene"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.createScene"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "projectRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.refresh"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "projectBody",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "projectFolders",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiTreeView": {
+          "startCollapsed": true
+        },
+        "UiList": {
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 22,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset",
+            "editorEntities"
+          ],
+          "zones": "onto"
+        },
+        "EditorAppProjectFolders": {}
+      }
+    },
+    {
+      "id": 53,
+      "name": "projectItemsColumn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "projectEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          }
+        },
+        "EditorAppProjectEmpty": {}
+      }
+    },
+    {
+      "id": 55,
+      "name": "projectItems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiGrid": {
+          "cellWidth": 12
+        },
+        "UiList": {
+          "rowHeight": 5,
+          "rowPrefab": {
+            "path": "prefabs/projectItem.prefab.json"
+          },
+          "selection": "multi",
+          "selectedRowBackground": "#17324f",
+          "focusedSelectedRowBackground": "#1f4a75"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiDraggable": {
+          "kind": "editorAsset"
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset",
+            "editorEntities"
+          ],
+          "zones": "onto"
+        },
+        "EditorAppProjectItems": {}
       }
     }
   ],

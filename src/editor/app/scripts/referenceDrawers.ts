@@ -1,10 +1,14 @@
 import type {Entity} from "@jsengine/engine/core";
 import {MIXED_VALUE_TEXT, UI_DROP_ZONE_MODES, UiDropTarget} from "@jsengine/engine/ui";
+import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {AssetFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import {matchesFileSuffix} from "../../model/assetChoices";
+import type {DragPayload} from "../../model/editorWorkspace";
 import {areEditableInlineValues, assetText, entityLabel} from "../../model/fieldValueText";
 import {assetFieldChoices, entityFieldChoices, NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {shownChoiceOf} from "./choiceDrawers";
 import {HIERARCHY_DRAG_KIND} from "./hierarchyDropTargets";
+import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
 import {fieldButton, fillWidth} from "./inspectorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {pickerDrawer} from "./pickerDrawer";
@@ -40,11 +44,16 @@ export function entityDrawer(context: DrawerContext, nullable: boolean, values: 
         placeholder: ENTITY_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: shown => Promise.resolve(entityFieldChoices(context.services.entityChoices(), nullable, sharedValueOrNone(shown)).map(entityChoiceDetail)),
-        droppedValue: entities => entities.length === DROPPED_ENTITY_COUNT ? entities[0] : undefined,
+        droppedValue: drag => drag.kind === "entities" && drag.entities.length === DROPPED_ENTITY_COUNT ? drag.entities[0] : undefined,
     }, values, "entity", [fieldButton(), fillWidth(), dropTarget]);
 }
 
+export function droppedAssetPath(drag: DragPayload, suffixes: readonly string[] | undefined): SceneJsonValue | undefined {
+    return drag.kind === "asset" && suffixes !== undefined && matchesFileSuffix(drag.path, suffixes) ? {path: drag.path} : undefined;
+}
+
 export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[]): InspectorDrawer {
+    const assetDropTarget = Object.assign(new UiDropTarget(), {accepts: [PROJECT_ASSET_DRAG_KIND], zones: UI_DROP_ZONE_MODES.onto});
     const editableStruct = asset.editableStruct;
     const labelOfValue = (value: EditorFieldValue): string => {
         if (value === null) return NO_REFERENCE_LABEL;
@@ -54,5 +63,6 @@ export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: async () => assetFieldChoices(await context.services.assetChoices(asset.assetType)),
-    }, values, "asset", [fieldButton(), fillWidth()]);
+        droppedValue: drag => droppedAssetPath(drag, context.services.assetFileSuffixes(asset.assetType)),
+    }, values, "asset", [fieldButton(), fillWidth(), assetDropTarget]);
 }

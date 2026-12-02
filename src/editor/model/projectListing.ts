@@ -5,6 +5,10 @@ import {isProjectSearchActive, projectSearchResults} from "./projectSearch";
 
 const PATH_SEPARATOR = "/";
 
+export const EMPTY_FOLDER_TEXT = "This folder is empty. Drag an entity here to make a prefab.";
+export const NO_SEARCH_RESULTS_TEXT = "No files match the search.";
+export const SEARCH_RESULTS_TEXT = "Search results";
+
 export const PROJECT_ITEM_BADGES: Readonly<Record<ProjectItemRef["kind"], string>> = {
     folder: "DIR",
     scene: "SCN",

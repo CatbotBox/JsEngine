@@ -6,7 +6,8 @@
       "EditorAppConsolePanel",
       "EditorAppHierarchyPanel",
       "EditorAppInspectorPanel",
-      "EditorAppProject"
+      "EditorAppProject",
+      "EditorAppProjectPanel"
     ]
   }
 }
