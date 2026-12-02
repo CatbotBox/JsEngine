@@ -4,7 +4,7 @@ import type {EntityManager} from "./entityManager";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {FIRST, FOURTH, FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup, SECOND, THIRD} from "./runningListTestFixtures";
+import {FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup} from "./runningListTestFixtures";
 
 type LifecycleCounts = Map<string, {disabled: number, destroyed: number}>;
 
@@ -87,6 +87,10 @@ function countBoundaries(): () => number {
         boundaries = 0;
         return counted;
     };
+}
+
+function runningCount(group: SystemGroup): number {
+    return group.systems.filter(system => system.enabled && system.requirementsMet).length;
 }
 
 describe("SystemGroup lifecycle", () => {
@@ -176,10 +180,10 @@ describe("SystemGroup lifecycle", () => {
 
 describe("running list: groups", () => {
     test("a disabled group keeps its children's state, is not updated, and resumes with them", () => {
-        const Group = probeGroup(log, "group", {priority: SECOND});
-        world.createSystem(probe(log, "before", {priority: FIRST}));
-        const requirer = world.createSystem(probe(log, "requirer", {group: () => Group, priority: FIRST, all: [[Position]]}));
-        const plain = world.createSystem(probe(log, "plain", {group: () => Group, priority: SECOND}));
+        const Group = probeGroup(log, "group");
+        world.createSystem(probe(log, "before"));
+        const requirer = world.createSystem(probe(log, "requirer", {group: () => Group, all: [[Position]]}));
+        const plain = world.createSystem(probe(log, "plain", {group: () => Group}));
         const group = world.tryGetSystem(Group)!;
         expect(stepLog()).toEqual(["before", "group", "plain"]);
 
@@ -197,8 +201,8 @@ describe("running list: groups", () => {
     });
 
     test("a system destroyed inside a disabled group leaves the group's update order and walk at once", () => {
-        const kept = world.createSystem(probe(log, "kept", {group: () => InspectableGroup, priority: FIRST}));
-        const destroyedCtor = probe(log, "destroyed", {group: () => InspectableGroup, priority: SECOND});
+        const kept = world.createSystem(probe(log, "kept", {group: () => InspectableGroup}));
+        const destroyedCtor = probe(log, "destroyed", {group: () => InspectableGroup});
         const destroyed = world.createSystem(destroyedCtor);
         const group = world.tryGetSystem(InspectableGroup)!;
         expect(stepLog()).toEqual(["kept", "destroyed"]);
@@ -213,18 +217,17 @@ describe("running list: groups", () => {
     });
 
     test("a system destroyed during its group's walk leaves the group's update order when the walk ends", () => {
-        const destroyedCtor = probe(log, "destroyed", {group: () => InspectableGroup, priority: FIRST});
+        const destroyedCtor = probe(log, "destroyed", {group: () => InspectableGroup});
         const destroyed = world.createSystem(destroyedCtor);
         world.createSystem(probe(log, "destroyer", {
             group: () => InspectableGroup,
-            priority: SECOND,
             run: current => {
                 if (!current.hasSystem(destroyedCtor)) return;
                 current.removeSystem(destroyedCtor);
                 current.tryGetSystem(InspectableGroup)!.enabled = false;
             },
         }));
-        world.createSystem(probe(log, "next", {group: () => InspectableGroup, priority: THIRD}));
+        world.createSystem(probe(log, "next", {group: () => InspectableGroup}));
         const group = world.tryGetSystem(InspectableGroup)!;
 
         expect(stepLog()).toEqual(["destroyed", "destroyer", "next"]);
@@ -232,13 +235,13 @@ describe("running list: groups", () => {
     });
 
     test("a group whose camera-like requirement is empty leaves its parent's walk and pays no boundary", () => {
-        const Outer = probeGroup(log, "outer", {priority: FIRST});
-        const Render = probeGroup(log, "render", {group: () => Outer, priority: FIRST, all: [[Lens]]});
+        const Outer = probeGroup(log, "outer");
+        const Render = probeGroup(log, "render", {group: () => Outer, all: [[Lens]]});
         world.createSystem(probe(log, "drawn", {group: () => Render}));
-        world.createSystem(probe(log, "sibling", {group: () => Outer, priority: SECOND}));
+        world.createSystem(probe(log, "sibling", {group: () => Outer}));
         const render = world.tryGetSystem(Render)!;
         const boundaries = countBoundaries();
-        const rootRunning = world.rootSystemGroup!.systems.filter(system => system.enabled && system.requirementsMet).length;
+        const rootRunning = runningCount(world.rootSystemGroup!);
 
         expect(render.requirementsMet).toBe(false);
         expect(simulationLog()).toEqual(["outer", "sibling"]);
@@ -250,15 +253,17 @@ describe("running list: groups", () => {
     });
 
     test("atSystemBoundary runs once between each pair of systems that run, never for idle ones", () => {
-        const Group = probeGroup(log, "group", {priority: THIRD});
-        world.createSystem(probe(log, "a", {priority: FIRST}));
-        world.createSystem(probe(log, "idle root", {priority: SECOND, all: [[Marker]]}));
-        world.createSystem(probe(log, "x", {group: () => Group, priority: FIRST}));
-        world.createSystem(probe(log, "idle child", {group: () => Group, priority: SECOND, any: [[Marker]]}));
-        world.createSystem(probe(log, "y", {group: () => Group, priority: THIRD}));
-        world.createSystem(probe(log, "z", {group: () => Group, priority: FOURTH}));
+        const A = probe(log, "a");
+        const IdleRoot = probe(log, "idle root", {after: () => [A], all: [[Marker]]});
+        const Group = probeGroup(log, "group", {after: () => [A, IdleRoot]});
+        world.createSystem(A);
+        world.createSystem(IdleRoot);
+        world.createSystem(probe(log, "x", {group: () => Group}));
+        world.createSystem(probe(log, "idle child", {group: () => Group, any: [[Marker]]}));
+        world.createSystem(probe(log, "y", {group: () => Group}));
+        world.createSystem(probe(log, "z", {group: () => Group}));
         const boundaries = countBoundaries();
-        const rootRunning = world.rootSystemGroup!.systems.filter(system => system.enabled && system.requirementsMet).length;
+        const rootRunning = runningCount(world.rootSystemGroup!);
         const groupRunning = 3;
 
         expect(simulationLog()).toEqual(["a", "group", "x", "y", "z"]);
@@ -266,7 +271,7 @@ describe("running list: groups", () => {
     });
 
     test("updating a group from inside its own walk throws and the group still walks afterwards", () => {
-        const Group = probeGroup(log, "group", {priority: FIRST});
+        const Group = probeGroup(log, "group");
         let reenter = true;
         world.createSystem(probe(log, "reentrant", {
             group: () => Group,

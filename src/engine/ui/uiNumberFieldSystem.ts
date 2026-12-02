@@ -10,8 +10,10 @@ import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiNumberField} from "./uiNumberField";
 import {UiNumberFieldKeys} from "./uiNumberFieldKeys";
 import {parsedNumber, steppedNumber} from "./uiNumberValue";
-import {UI_NUMBER_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
+import {UiKeyboardSystem} from "./uiKeyboardSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export const SCRUB_THRESHOLD_UNITS = 1;
 export const SCRUB_UNITS_PER_STEP = 1;
@@ -30,8 +32,12 @@ export class UiNumberFieldSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_NUMBER_FIELD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiKeyboardSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

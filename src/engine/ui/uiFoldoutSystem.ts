@@ -1,4 +1,5 @@
 import {NULL_ENTITY, System} from "../core";
+import type {SystemCtor} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {UiEvents} from "./uiEvents";
 import {UiFoldout} from "./uiFoldout";
@@ -8,7 +9,7 @@ import {foldoutOfHeader} from "./uiFoldoutPart";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiKeyHandlers} from "./uiKeyHandlers";
-import {UI_FOLDOUT_PRIORITY} from "./uiSystemPriorities";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
 
 export class UiFoldoutSystem extends System {
     private readonly _foldouts = this.createEntityQuery([UiFoldout]);
@@ -18,8 +19,8 @@ export class UiFoldoutSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_FOLDOUT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

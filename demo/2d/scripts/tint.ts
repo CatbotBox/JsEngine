@@ -1,12 +1,11 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {seededRandomOf} from "@jsengine/engine/math";
 import {randomRgb} from "./color";
 import {RandomizeTint} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 
-const RANDOMIZE_TINT_PRIORITY = -30;
 
 function byCreationOrder(a: Entity, b: Entity): number {
     return getEntityCreationOrder(a)! - getEntityCreationOrder(b)!;
@@ -15,8 +14,8 @@ function byCreationOrder(a: Entity, b: Entity): number {
 export class RandomizeTintSystem extends System {
     private _tintRequests = this.createEntityQuery([RandomizeTint, Sprite]);
 
-    override priority(): number {
-        return RANDOMIZE_TINT_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

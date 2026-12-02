@@ -1,11 +1,13 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {revealTreeNode, selectListRows, UiEvents, UiListSelection, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppHierarchy} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppHierarchySystem} from "./hierarchyPanel";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
-import {HIERARCHY_SELECTION_PRIORITY} from "./hierarchyPriorities";
 import {isEntityKey} from "./hierarchyTree";
 
 type TreeRows = UiTreeViewState["rows"];
@@ -39,8 +41,12 @@ export class EditorAppHierarchySelectionSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy, UiTreeViewState, UiListSelection]);
     private readonly _seenRows = new Map<Entity, TreeRows>();
 
-    override priority(): number {
-        return HIERARCHY_SELECTION_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppHierarchySystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

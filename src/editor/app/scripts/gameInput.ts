@@ -1,6 +1,8 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiFocus, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import type {EditorMode} from "../../editorProtocol";
 import type {ProjectViewArea} from "../../model/projectViewPointer";
@@ -19,6 +21,14 @@ export class EditorAppGameInputSystem extends System {
     private _view: Entity = NULL_ENTITY;
     private _area: ProjectViewArea | undefined;
     private _shownMode: EditorMode | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

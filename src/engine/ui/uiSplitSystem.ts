@@ -22,8 +22,9 @@ import {UiSplitKeys} from "./uiSplitKeys";
 import {sameNumbers, splitMinimums, splitterIndexAt} from "./uiSplitLengths";
 import {NO_SPLIT_LENGTHS, UiSplitState} from "./uiSplitState";
 import {UiSplitterDrawer} from "./uiSplitterDrawer";
-import {UI_SPLIT_PRIORITY} from "./uiSystemPriorities";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 const SPLIT_INTERACTABLES = {write: {interactable: UiInteractable}};
 const SPLIT_STATES = {write: {state: UiSplitState}};
@@ -58,8 +59,8 @@ export class UiSplitSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_SPLIT_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem];
     }
 
     protected onCreate() {

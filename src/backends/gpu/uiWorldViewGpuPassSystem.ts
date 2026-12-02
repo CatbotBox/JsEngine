@@ -1,4 +1,5 @@
 import {System} from "../../engine/core";
+import type {SystemCtor} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiContentDrawers} from "../../engine/ui/uiContentDrawers";
@@ -8,13 +9,12 @@ import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings} from "../pixels/pixelRenderSettings";
 import {PixelRenderSystemGroup} from "../pixels/pixelRenderSystemGroup";
+import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {gpuFrameOf} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import type {GpuFrame} from "./gpuFrame";
 import {GpuWorldViewBlits} from "./gpuWorldViewBlits";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
-
-const PRIORITY_AFTER_UI_PASS = 102;
 
 export class UiWorldViewGpuPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "worldViews";
@@ -28,8 +28,8 @@ export class UiWorldViewGpuPassSystem extends System {
         return PixelRenderSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_AFTER_UI_PASS;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiPixelPassSystem];
     }
 
     protected onCreate() {

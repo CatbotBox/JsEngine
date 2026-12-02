@@ -1,11 +1,13 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiClipboard, UiEvents, UiFocus, UiHost, UiListSelection, UiTextField, UiTextFieldState} from "@jsengine/engine/ui";
 import type {UiClipboardHost} from "@jsengine/engine/ui";
 import {EditorAppConsole} from "./components";
 import {consoleListCopyText} from "./consoleLines";
+import {EditorAppConsoleListSystem} from "./consoleList";
 import {EditorAppConsolePanel} from "./consolePanelState";
-import {CONSOLE_COPY_PRIORITY} from "./consolePriorities";
 
 export const CONSOLE_COPY_SHORTCUT = "console.copy";
 
@@ -20,8 +22,12 @@ export class EditorAppConsoleCopySystem extends System {
     private _copiedSelection: readonly number[] | undefined = undefined;
     private _copiedText = NO_COPY_TEXT;
 
-    override priority(): number {
-        return CONSOLE_COPY_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppConsoleListSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

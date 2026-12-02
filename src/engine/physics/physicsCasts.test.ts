@@ -4,6 +4,7 @@ import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {AABB_STRIDE} from "../datatypes/aabb";
 import {Mulberry32Random} from "../math/randomSource";
@@ -15,13 +16,13 @@ import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";
 import type {OwnerSnapshot} from "./ownerSnapshot";
 import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
@@ -34,8 +35,6 @@ import {NO_HIT, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} f
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
-const BEFORE_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY - 1;
 const IGNORE_Z = true, KEEP_Z = false;
 const DISABLED = false;
 const RAY = 0;
@@ -64,8 +63,8 @@ class Spent extends Component {
 class Caster extends System {
     public readonly casts = new PhysicsCasts(this);
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -75,8 +74,8 @@ class Caster extends System {
 class EnemyCaster extends System {
     public readonly casts = new PhysicsCasts(this, {targets: [Enemy], targetsWithout: [Spent]});
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -86,8 +85,8 @@ class EnemyCaster extends System {
 class SolidCaster extends System {
     public readonly casts = new PhysicsCasts(this, {targetsWithout: [Trigger]});
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -99,8 +98,8 @@ class EarlyCaster extends System {
     public found = true;
     public count = -1;
 
-    override priority(): number {
-        return BEFORE_PHYSICS_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
     }
 
     onUpdate(): void {

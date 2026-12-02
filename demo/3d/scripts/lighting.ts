@@ -1,15 +1,14 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityCommandBuffer, EntityQuery} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {EulerAngles, LocalRotation, turnEulerAngles} from "@jsengine/engine/translation";
 import {AmbientLight, DirectionalLight, PointLight} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner} from "@jsengine/engine/scene";
-import {Demo3dSession, Demo3dState, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
-import {Demo3dConfig} from "./config";
+import {Demo3dSession, NO_SHOWCASE_LIGHT, sessionOf, stateOf} from "./session";
+import {Demo3dConfig, Demo3dState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
-const LIGHTING_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
 const NEXT_INDEX_STEP = 1;
 
@@ -24,8 +23,8 @@ export class Demo3dLightingControlsSystem extends System {
     private _pointLights = this.createEntityQuery([PointLight]);
     private _actions!: ProjectInputActions;
 
-    override priority(): number {
-        return LIGHTING_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

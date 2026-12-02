@@ -1,5 +1,5 @@
 import {EntityCommandBuffer, NULL_ENTITY, System, Unchanged} from "../core";
-import type {Entity} from "../core";
+import type {Entity, SystemCtor} from "../core";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
 import {UiBox} from "./uiBox";
@@ -11,7 +11,7 @@ import {UiFoldoutState} from "./uiFoldoutState";
 import {foldoutThemeOf, UiFoldoutThemeWatch} from "./uiFoldoutTheme";
 import type {UiFoldoutTheme} from "./uiFoldoutTheme";
 import {UiLayout} from "./uiLayout";
-import {UI_FOLDOUT_LOOK_PRIORITY} from "./uiSystemPriorities";
+import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiText} from "./uiText";
 
 const INCLUDE_DISABLED = true;
@@ -34,8 +34,8 @@ export class UiFoldoutLookSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_FOLDOUT_LOOK_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {

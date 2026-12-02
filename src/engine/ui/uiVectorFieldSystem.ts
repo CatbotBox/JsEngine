@@ -6,14 +6,15 @@ import type {UiChangeEvent, UiDragEvent, UiPressEvent} from "./uiEvents";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiNumberField} from "./uiNumberField";
-import {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
+import {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP, UiNumberFieldSystem} from "./uiNumberFieldSystem";
 import {steppedNumber} from "./uiNumberValue";
-import {UI_VECTOR_FIELD_PRIORITY} from "./uiSystemPriorities";
 import {UiVectorField} from "./uiVectorField";
 import {isVectorAxisMixed, setVectorAxisValue, vectorAxisBit, vectorAxisCount, vectorAxisValue} from "./uiVectorFieldAxes";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
 import type {UiVectorFieldPartRole} from "./uiVectorFieldPart";
 import {UiVectorFieldState} from "./uiVectorFieldState";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
+import type {SystemCtor} from "../core/system";
 
 export class UiVectorFieldSystem extends System {
     private readonly _fields = this.createEntityQuery([UiVectorField, UiVectorFieldState]);
@@ -26,8 +27,8 @@ export class UiVectorFieldSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_VECTOR_FIELD_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiNumberFieldSystem, UiTextFieldHostSystem];
     }
 
     protected onCreate() {

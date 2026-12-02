@@ -28,9 +28,10 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuRowDrawer} from "./uiMenuRowDrawer";
 import {UiMenuState} from "./uiMenuState";
 import {UiPopup} from "./uiPopup";
-import {closeUiPopupChain, popupChainRootOf} from "./uiPopupChain";
+import {closeUiPopupChain, popupChainRootOf, UiPopupChainSystem} from "./uiPopupChain";
 import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
-import {UI_MENU_PRIORITY} from "./uiSystemPriorities";
+import {UiTooltipSystem} from "./uiTooltipSystem";
+import type {SystemCtor} from "../core/system";
 
 export const MENU_HOVER_OPEN_DELAY_MS = 300;
 
@@ -53,8 +54,8 @@ export class UiMenuSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_MENU_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiPopupChainSystem, UiTooltipSystem];
     }
 
     protected onCreate() {

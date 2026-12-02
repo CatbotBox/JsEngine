@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {AssetFiles} from "@jsengine/engine/project";
 import {PARENT_COMPONENT_NAME, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset, PrefabSpawner, PrefabTemplate} from "@jsengine/engine/scene";
-import type {ModelEntry} from "./config";
+import type {ModelEntry} from "../generated/config";
 
 export const DEMO_3D_CONFIG_FILE = "assets/config.asset.json";
 

@@ -1,12 +1,14 @@
 import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiDropValidators, UiEvents, UiKeyHandlers, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
+import {EditorAppConsoleCopySystem} from "./consoleCopy";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppHierarchyDrops} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
-import {HIERARCHY_PANEL_PRIORITY} from "./hierarchyPriorities";
 
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeDisabled: INCLUDE_DISABLED};
@@ -34,8 +36,12 @@ export class EditorAppHierarchySystem extends System {
     private _keys!: EditorAppCommandKeys;
     private readonly _shownViews: Entity[] = [];
 
-    override priority(): number {
-        return HIERARCHY_PANEL_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppConsoleCopySystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -267,7 +267,7 @@ function largestDifference(a: number[][], b: number[][]): number {
 }
 
 describe("GpuSpritePassSystem", () => {
-    test("draws nothing without a SpritePixelPassSettings entity", async () => {
+    test("draws nothing without a SpritePixelPassSettings resource", async () => {
         const rig = gpuRig([sprite(checker(), 0, 0, 0)], WITHOUT_SETTINGS);
         await step(rig);
         expect(rig.errors).toEqual([]);
@@ -347,7 +347,7 @@ describe("GpuSpritePassSystem", () => {
     test("uploads each image once while it stays in use, evicts it after GpuMeshPassSettings.evictUnusedAfterFrames frames unused and destroys the page it leaves empty", async () => {
         const rig = gpuRig([]);
         const em = rig.world.entityManager;
-        em.createEntity("gpu settings", [Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: KEEP_FRAMES})]);
+        rig.world.resources.insert(Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: KEEP_FRAMES}));
         const first = em.createEntity(undefined, sprite(SpriteImage.solid(1, 1, WHITE), 0, 0, 0));
         await step(rig, KEEP_FRAMES * DOUBLE);
         const sharedPageWrites = () => rig.device.queue.textureWrites.filter(write => write.texture.descriptor.label === SHARED_PAGE_LABEL);
@@ -395,7 +395,7 @@ describe("GpuSpritePassSystem", () => {
     test("draws after the mesh pass in the same frame, over the canvas the meshes drew, at the mesh pass's render scale", async () => {
         recorders.push(new ConsoleRecorder());
         const rig = gpuRig([sprite(checker(), 0, 0, 0)]);
-        rig.world.entityManager.createEntity("settings", [Object.assign(new GpuMeshPassSettings(), {renderScale: DEVICE_RENDER_SCALE})]);
+        rig.world.resources.insert(Object.assign(new GpuMeshPassSettings(), {renderScale: DEVICE_RENDER_SCALE}));
         rig.world.entityManager.createEntity("cube", [new RenderMesh(createUnitCubeMesh()), new LocalToWorld(), new LocalPosition(0, 0, 4)]);
         rig.world.getOrCreateSystem(GpuMeshPassSystem);
         await step(rig);

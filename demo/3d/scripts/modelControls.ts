@@ -1,4 +1,4 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
@@ -11,10 +11,9 @@ import {ModelGrid, ModelGridSlot} from "./components";
 import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
 import {Demo3dSession, sessionOf} from "./session";
-import {Demo3dConfig} from "./config";
+import {Demo3dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 
-const MODEL_CONTROLS_PRIORITY = -10;
 const NO_TURN_RAD = 0;
 const FIRST_MODEL = 0;
 const NEXT_INDEX_STEP = 1;
@@ -91,8 +90,8 @@ export class Demo3dModelControlsSystem extends System {
     private _scaleFactor: Vec3 = Vec.alloc3();
     private _scaleStep = Number.NaN;
 
-    override priority(): number {
-        return MODEL_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
     }
 
     protected onCreate(): void {

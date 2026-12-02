@@ -1,9 +1,9 @@
-import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UiEvents, UiPicker, UiText} from "@jsengine/engine/ui";
 import {GalleryFields, GallerySample, GallerySampleField} from "./galleryFieldsComponents";
 import {pullSampleField, pushSampleField} from "./gallerySampleFields";
 import {gallerySampleText, GalleryShownSamples, mixedPositionAxes} from "./gallerySamples";
+import {GallerySystem} from "./gallerySystem";
 
 export const NO_PICK = "picked: none";
 
@@ -15,7 +15,7 @@ const FIELD_COMPONENTS = {read: {field: GallerySampleField}};
 const PANEL_COMPONENTS = {read: {panel: GalleryFields}};
 const EVERY_ENTITY = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
-export class GalleryFieldsSystem extends System {
+export class GalleryFieldsSystem extends GallerySystem {
     private readonly _samples = this.createEntityQuery([GallerySample]);
     private readonly _fields = this.createEntityQuery([GallerySampleField]);
     private readonly _panels = this.createEntityQuery([GalleryFields]);

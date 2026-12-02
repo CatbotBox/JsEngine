@@ -1,7 +1,9 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
-import {activeRenderBackend} from "@jsengine/engine/rendering";
+import {activeRenderBackend, RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiWorldView} from "@jsengine/engine/ui";
 import {errorText} from "../../model/errorText";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
@@ -36,6 +38,14 @@ export function editedProjectPathOf(parameters: LaunchParameters | undefined): s
 export class EditorAppProjectWorldSystem extends System {
     private readonly _gameViews = this.createEntityQuery([EditorAppGameView, UiWorldView]);
     private _project!: EditorAppProject;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._gameViews);

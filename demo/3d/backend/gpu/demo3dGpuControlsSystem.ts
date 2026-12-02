@@ -1,53 +1,30 @@
-import {ENTITIES_INCLUDING_DISABLED, EntityCommandBufferSystem, INCLUDING_DISABLED, System} from "@jsengine/engine/core";
-import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import type {Resource, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
-import {
-    GpuMeshPassSettings,
-    GpuPostProcessSettings,
-    GpuShadowSettings,
-    LINEAR_TEXTURE_FILTERING,
-    MULTISAMPLE_COUNT,
-    NEAREST_TEXTURE_FILTERING,
-    SINGLE_SAMPLE_COUNT,
-} from "@jsengine/backends/gpu";
-import type {GpuSampleCount, GpuTextureFiltering} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../scripts/config";
-import type {SupersamplePreset} from "../../scripts/config";
+import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
+import {Demo3dConfig} from "../../generated/config";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
+import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-
-const GPU_CONTROLS_PRIORITY = -20;
-const SINGLE_SAMPLE_PER_PIXEL = 1;
-const SHADOW_SETTINGS_ENTITY_NAME = "gpu shadow settings";
-const POST_PROCESS_SETTINGS_ENTITY_NAME = "gpu post-process settings";
-
-interface PlacedSettings<T extends Component> {
-    readonly entity: Entity;
-    readonly settings: T;
-}
-
-function otherTextureFiltering(filtering: GpuTextureFiltering): GpuTextureFiltering {
-    return filtering === LINEAR_TEXTURE_FILTERING ? NEAREST_TEXTURE_FILTERING : LINEAR_TEXTURE_FILTERING;
-}
-
-function sampleCountOf(preset: SupersamplePreset): GpuSampleCount {
-    return preset.x * preset.y > SINGLE_SAMPLE_PER_PIXEL ? MULTISAMPLE_COUNT : SINGLE_SAMPLE_COUNT;
-}
+import {Demo3dDropBoxSystem} from "../../scripts/droppedBoxes";
+import {Demo3dLightingControlsSystem} from "../../scripts/lighting";
+import {Demo3dModelControlsSystem} from "../../scripts/modelControls";
 
 export class Demo3dGpuControlsSystem extends System {
-    private _settings = this.createEntityQuery([GpuMeshPassSettings]);
-    private _shadowSettings = this.createEntityQuery([GpuShadowSettings]);
-    private _postProcessSettings = this.createEntityQuery([GpuPostProcessSettings]);
     private _actions!: ProjectInputActions;
     private _supersamplePresets!: SupersamplePresetKeys;
     private _parkedShadowSettings: GpuShadowSettings | undefined;
     private _parkedPostProcessSettings: GpuPostProcessSettings | undefined;
 
-    override priority(): number {
-        return GPU_CONTROLS_PRIORITY;
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [Demo3dDropBoxSystem, Demo3dLightingControlsSystem, Demo3dModelControlsSystem];
     }
 
     protected onCreate(): void {
@@ -71,29 +48,26 @@ export class Demo3dGpuControlsSystem extends System {
     }
 
     private changeSettings(change: (settings: GpuMeshPassSettings) => void): void {
-        this._settings.stream({write: {settings: GpuMeshPassSettings}}, INCLUDING_DISABLED).consume(({settings}) => change(settings));
+        const settings = this.world.resources.tryGet(GpuMeshPassSettings);
+        if (settings !== undefined) change(settings);
     }
 
     private toggleShadows(): void {
-        const current = this._shadowSettings.tryGetSingleton({settings: GpuShadowSettings}, ENTITIES_INCLUDING_DISABLED);
-        this._parkedShadowSettings = this.toggle(current, GpuShadowSettings, this._parkedShadowSettings, SHADOW_SETTINGS_ENTITY_NAME);
+        this._parkedShadowSettings = this.toggle(GpuShadowSettings, this._parkedShadowSettings);
     }
 
     private togglePostProcessing(): void {
-        const current = this._postProcessSettings.tryGetSingleton({settings: GpuPostProcessSettings}, ENTITIES_INCLUDING_DISABLED);
-        this._parkedPostProcessSettings = this.toggle(current, GpuPostProcessSettings, this._parkedPostProcessSettings, POST_PROCESS_SETTINGS_ENTITY_NAME);
+        this._parkedPostProcessSettings = this.toggle(GpuPostProcessSettings, this._parkedPostProcessSettings);
     }
 
-    private toggle<T extends Component>(current: PlacedSettings<T> | undefined, type: ComponentCtor<T>, parked: T | undefined, entityName: string): T | undefined {
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    private toggle<T extends Resource>(type: new () => T, parkedOrNone: T | undefined): T | undefined {
+        const resources = this.world.resources;
+        const current = resources.tryGet(type);
         if (current !== undefined) {
-            buffer.removeComponent(current.entity, type);
-            return current.settings;
+            resources.remove(type);
+            return current;
         }
-        const restored = parked ?? new type();
-        const host = this._settings.tryGetSingleton({settings: GpuMeshPassSettings}, ENTITIES_INCLUDING_DISABLED);
-        if (host === undefined) buffer.createEntity(entityName, [restored]);
-        else buffer.addComponent(host.entity, restored);
+        resources.insert(parkedOrNone ?? new type());
         return undefined;
     }
 }

@@ -5,9 +5,13 @@ import {System} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {LocalToWorld} from "../translation/localToWorld";
-import {PREDICTION_CORRECTION_DRAW_PRIORITY, PREDICTION_CORRECTION_RESTORE_PRIORITY} from "./networkPriorities";
 import {predictionCorrectionSettingsOf} from "./networkSettings";
 import {PredictedGhost} from "./predictedGhost";
+import {SpriteBoundsSystem} from "../rendering/2d/spriteBoundsSystem";
+import {TransformInterpolationBlendSystem} from "../rendering/transformInterpolationBlendSystem";
+import {TransformInterpolationRestoreSystem} from "../rendering/transformInterpolationRestoreSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../rendering/worldSpaceRenderBoundsComputeSystem";
+import type {SystemCtor} from "../core/system";
 
 type CorrectionSpan = ColumnSpan<"localToWorld" | "predicted">;
 
@@ -28,8 +32,12 @@ export class PredictionCorrectionDrawSystem extends System {
         return RenderingSystemGroup;
     }
 
-    public override priority(): number {
-        return PREDICTION_CORRECTION_DRAW_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationBlendSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [SpriteBoundsSystem, WorldSpaceRenderBoundsComputeSystem];
     }
 
     protected override onCreate(): void {
@@ -79,8 +87,12 @@ export class PredictionCorrectionRestoreSystem extends System {
         return RenderingSystemGroup;
     }
 
-    public override priority(): number {
-        return PREDICTION_CORRECTION_RESTORE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [WorldSpaceRenderBoundsComputeSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     protected override onCreate(): void {

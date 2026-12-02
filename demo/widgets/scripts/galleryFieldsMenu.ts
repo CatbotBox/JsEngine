@@ -1,4 +1,3 @@
-import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {menuItem, openUiContextMenu, UiDock, UiEvents, UiRect} from "@jsengine/engine/ui";
@@ -9,6 +8,7 @@ import {FIELDS_PANEL, toggledGalleryPanel} from "./galleryDock";
 import {resetSample} from "./gallerySamples";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {GallerySystem} from "./gallerySystem";
 
 export const RESET_SAMPLES_ID = "fields.reset";
 
@@ -19,7 +19,7 @@ const SAMPLE_COMPONENTS = {write: {sample: GallerySample}};
 const EVERY_SAMPLE = {includeDisabled: INCLUDE_DISABLED};
 const DOCK_COMPONENTS = {read: {gallery: GalleryDock}, write: {dock: UiDock}};
 
-export class GalleryFieldsMenuSystem extends System {
+export class GalleryFieldsMenuSystem extends GallerySystem {
     private readonly _menus = this.createEntityQuery([GalleryFieldsMenu]);
     private readonly _samples = this.createEntityQuery([GallerySample]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);

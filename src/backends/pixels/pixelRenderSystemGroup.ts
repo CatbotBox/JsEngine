@@ -13,9 +13,12 @@ import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResour
 import type {PixelRenderTarget} from "./pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
+import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
+import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
+import type {System, SystemCtor} from "../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize};
-const PRIORITY_AFTER_CAMERA_SIZING = 100;
 const ERROR_TEXT_LEFT_PX = 0;
 const ERROR_TEXT_DEPTH = Number.NEGATIVE_INFINITY;
 const NO_WALKS = 0;
@@ -52,8 +55,12 @@ export class PixelRenderSystemGroup extends SystemGroup {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return PRIORITY_AFTER_CAMERA_SIZING;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [PixelCameraSizingSystem, WorldSpaceRenderBoundsComputeSystem, UiDrawListSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationRestoreSystem];
     }
 
     protected onCreate() {

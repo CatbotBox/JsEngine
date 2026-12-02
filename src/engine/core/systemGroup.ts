@@ -1,7 +1,10 @@
 ﻿import {System, SystemCtor} from "./system";
 import {RunningList} from "./runningList";
+import {resolveOrder, throwIfOrderedFromOutside} from "./systemOrder";
+import type {OrderScope} from "./systemOrder";
 
 const FIRST_INDEX = 0;
+const NOT_FOUND = -1;
 const NO_SYSTEM_RAN_YET = false;
 
 export abstract class SystemGroup extends System {
@@ -9,11 +12,18 @@ export abstract class SystemGroup extends System {
         return this._systems;
     }
 
-    private _systems: System[] = [];
+    private readonly _systems: System[] = [];
+    private readonly _registered: System[] = [];
     private readonly _order: System[] = [];
     private _orderChanged = false;
     private _removedWhileUpdating = false;
     private readonly _running: RunningList = new RunningList(this);
+    private readonly orderScope: OrderScope = {
+        group: this,
+        members: this._registered,
+        systemOrUndefined: ctor => this.world.tryGetSystem(ctor),
+        groupContainingOrNull: system => this.groupContainingOrNull(system),
+    };
 
     protected get runningList(): RunningList {
         return this._running;
@@ -95,12 +105,18 @@ export abstract class SystemGroup extends System {
 
     public joinNow(system: System): void {
         const order = this._order;
-        if (order.includes(system) || !this._systems.includes(system)) return;
-        const priority = system.priority();
+        const position = this._systems.indexOf(system);
+        if (order.includes(system) || position === NOT_FOUND) return;
         let index = order.length;
-        while (index > FIRST_INDEX && order[index - 1].priority() > priority) index--;
+        while (index > FIRST_INDEX && !this.resolvesBefore(order[index - 1], position)) index--;
+        while (index < order.length && !this._systems.includes(order[index])) index++;
         order.splice(index, 0, system);
         this.joinedNow(system);
+    }
+
+    private resolvesBefore(system: System, position: number): boolean {
+        const systemPosition = this._systems.indexOf(system);
+        return systemPosition !== NOT_FOUND && systemPosition < position;
     }
 
     protected joinedNow(system: System): void {
@@ -130,8 +146,15 @@ export abstract class SystemGroup extends System {
     }
 
     public addSystemInstance(systemInstance: System): void {
-        this._systems.push(systemInstance);
-        this._systems.sort((a, b) => a.priority() - b.priority());
+        const registered = this._registered;
+        registered.push(systemInstance);
+        try {
+            throwIfOrderedFromOutside(this.orderScope, systemInstance, this.world.systems());
+            this.reorderSystems();
+        } catch (error) {
+            registered.pop();
+            throw error;
+        }
         this._orderChanged = true;
     }
 
@@ -142,9 +165,10 @@ export abstract class SystemGroup extends System {
     }
 
     public removeSystemInstance(systemInstance: System): void {
-        const index = this._systems.findIndex((t) => t === systemInstance);
-        if (index == -1) throw new Error("Can't remove system instance because it does not exist in System Group");
-        this._systems.splice(index, 1);
+        const index = this._registered.indexOf(systemInstance);
+        if (index == NOT_FOUND) throw new Error("Can't remove system instance because it does not exist in System Group");
+        this._registered.splice(index, 1);
+        this.reorderSystems();
         this._orderChanged = true;
         this.leaveUpdateOrder(systemInstance);
         systemInstance.destroy();
@@ -157,5 +181,19 @@ export abstract class SystemGroup extends System {
         }
         this.runningListOf(systemInstance)?.remove(systemInstance);
         this._removedWhileUpdating = true;
+    }
+
+    private reorderSystems(): void {
+        const resolved = resolveOrder(this.orderScope);
+        const systems = this._systems;
+        systems.length = 0;
+        for (const system of resolved) systems.push(system);
+    }
+
+    private groupContainingOrNull(system: System): SystemGroup | null {
+        for (const candidate of this.world.systems()) {
+            if (candidate instanceof SystemGroup && candidate._registered.includes(system)) return candidate;
+        }
+        return null;
     }
 }

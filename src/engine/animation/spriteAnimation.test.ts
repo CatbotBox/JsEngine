@@ -4,12 +4,13 @@ import {World} from "../core";
 import type {Entity} from "../core";
 import {createSystems} from "../core/createSystems";
 import {EntityQuery} from "../core/entityQuery";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Sprite} from "../rendering/2d/sprite";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {LoopMode} from "./loopMode";
 import {resolveSpriteAnimation, SpriteAnimation, SpriteAnimationClip} from "./spriteAnimation";
 import type {SpriteAnimationClipSource, SpriteSheetRegion} from "./spriteAnimationFile";
-import {FRAME_ANIMATION_PRIORITY} from "./frameAnimator";
 import {SPRITE_ANIMATION_SYSTEMS} from "./spriteAnimationSystem";
 import {SpriteAnimator} from "./spriteAnimator";
 
@@ -114,8 +115,12 @@ describe("resolving sheet regions", () => {
 describe("SpriteAnimationSystem", () => {
     test("runs in the root group after physics and before rendering", () => {
         const world = newWorld();
-        expect(FRAME_ANIMATION_PRIORITY).toBe(200);
-        expect(world.rootSystemGroup!.systems.includes(world.tryGetSystem(SPRITE_ANIMATION_SYSTEMS[0])!)).toBe(true);
+        const root = world.rootSystemGroup!.systems;
+        const system = world.tryGetSystem(SPRITE_ANIMATION_SYSTEMS[0])!;
+        const afterPhysics = world.getOrCreateSystem(AfterPhysicsSystemGroup);
+        const rendering = world.getOrCreateSystem(RenderingSystemGroup);
+        expect(root.indexOf(afterPhysics)).toBeLessThan(root.indexOf(system));
+        expect(root.indexOf(system)).toBeLessThan(root.indexOf(rendering));
     });
 
     test("frames advance with variable durations and the sprite image follows", () => {

@@ -1,5 +1,5 @@
 import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
-import type {Entity} from "../core";
+import type {Entity, SystemCtor} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {UiEvents} from "./uiEvents";
 import type {UiClickEvent} from "./uiEvents";
@@ -9,6 +9,7 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiListRow} from "./uiListRow";
+import {UiListSystem} from "./uiListSystem";
 import {listRowUnder} from "./uiListRowUnder";
 import {UiPicker} from "./uiPicker";
 import {UiPickerFilter} from "./uiPickerFilter";
@@ -17,7 +18,8 @@ import {UiPickerList} from "./uiPickerList";
 import {chooseUiPickerItem, closeUiPicker, forgetUiPicker, openUiPicker} from "./uiPickerPopup";
 import {UiPickerState} from "./uiPickerState";
 import {pickerOfPopup} from "./uiPickerTarget";
-import {UI_PICKER_PRIORITY} from "./uiSystemPriorities";
+import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
+import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
 
 export class UiPickerSystem extends System {
     private readonly _pickers = this.createEntityQuery([UiPicker, UiPickerState]);
@@ -28,8 +30,8 @@ export class UiPickerSystem extends System {
         return UiInputSystemGroup;
     }
 
-    override priority(): number {
-        return UI_PICKER_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiTextFieldHostSystem, UiPopupDismissSystem, UiListSystem];
     }
 
     protected onCreate() {

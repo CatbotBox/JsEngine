@@ -11,6 +11,7 @@ import {LocalRotation} from "../translation/localRotation";
 import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMembershipSystem} from "./bodyMembershipSystem";
 import {BodyMotionType} from "./bodyMotionType";
 import {BroadphaseSystem} from "./broadphaseSystem";
@@ -21,14 +22,12 @@ import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {ContactEvents} from "./contactEvents";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
-import {BROADPHASE_PRIORITY, COLLIDER_GATHER_PRIORITY, PHYSICS_SYSTEM_GROUP_PRIORITY, SHAPE_EXTENSION_GATHER_PRIORITY} from "./physicsPriorities";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
 const RADIUS_UNITS = 0.5, HALF_HEIGHT_UNITS = 1;
 const POINT = 0;
 const CLOSE_DIGITS = 9, FLOAT32_DIGITS = 6;
@@ -46,8 +45,8 @@ class ProbeContacts extends System {
     public readonly contacts = new ContactEvents(this, [Probe]);
     public entered = 0;
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -59,8 +58,8 @@ class ProbeContacts extends System {
 class Caster extends System {
     public readonly casts = new PhysicsCasts(this);
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -89,7 +88,6 @@ function groupSystems(world: World): unknown[] {
 
 describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     test("they put the capsule gather in the physics group between the collider gather and the broadphase", () => {
-        expect([COLLIDER_GATHER_PRIORITY < SHAPE_EXTENSION_GATHER_PRIORITY, SHAPE_EXTENSION_GATHER_PRIORITY < BROADPHASE_PRIORITY]).toEqual([true, true]);
         expect(groupSystems(newWorld())).toEqual([BodyMembershipSystem, ColliderGatherSystem, CapsuleColliderGatherSystem, BroadphaseSystem]);
     });
 

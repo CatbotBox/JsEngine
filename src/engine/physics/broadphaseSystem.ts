@@ -1,9 +1,9 @@
 import {System} from "../core/system";
 import {ColliderGatherSystem} from "./colliderGatherSystem";
 import type {OwnerSnapshot} from "./ownerSnapshot";
-import {BROADPHASE_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PhysicsWorld} from "./physicsWorld";
+import type {SystemCtor} from "../core/system";
 
 export class BroadphaseSystem extends System {
     public partTreeInstaller: ((snapshot: OwnerSnapshot) => unknown) | undefined;
@@ -12,8 +12,8 @@ export class BroadphaseSystem extends System {
         return PhysicsSystemGroup;
     }
 
-    override priority(): number {
-        return BROADPHASE_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ColliderGatherSystem];
     }
 
     protected onCreate(): void {

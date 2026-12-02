@@ -1,10 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
 import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, System} from "../core";
-import type {Entity, World} from "../core";
+import type {Entity, SystemCtor, World} from "../core";
 import {MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {asFloat32Array} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GhostSendSystem} from "./ghostSendSystem";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
 import type {ClientSession} from "../testing/networkSessions";
 import {
@@ -115,6 +117,14 @@ class DroneScript extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [GhostSendSystem];
     }
 
     public onUpdate(): void {

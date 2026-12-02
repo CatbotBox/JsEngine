@@ -1,4 +1,0 @@
-export const CONSOLE_HEADER_PRIORITY = 1;
-export const CONSOLE_LIST_PRIORITY = 2;
-export const CONSOLE_COPY_PRIORITY = 3;
-export const CONSOLE_ROW_FILL_PRIORITY = 41.5;

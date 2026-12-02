@@ -6,29 +6,28 @@ import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
-import {RENDERING_SYSTEM_GROUP_PRIORITY} from "../rendering/renderingSystemGroupPriority";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {ColliderOwners} from "./colliderOwners";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
 const EVERYWHERE_UNITS = 1e6;
 const STEP_MS = 100;
 
 class OverlapReaction extends System {
     public hitsSeen = 0;
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -47,9 +46,10 @@ describe("PhysicsSystemGroup", () => {
     test("it sits in the root group, after translation and before rendering, and brings LocalToWorldSystem", () => {
         const world = newWorldWithPhysics();
         const group = world.tryGetSystem(PhysicsSystemGroup)!;
-        expect(world.rootSystemGroup!.systems.includes(group)).toBe(true);
-        expect(group.priority()).toBeGreaterThan(world.getOrCreateSystem(TranslationSystemGroup).priority());
-        expect(group.priority()).toBeLessThan(RENDERING_SYSTEM_GROUP_PRIORITY);
+        const root = world.rootSystemGroup!.systems;
+        expect(root.includes(group)).toBe(true);
+        expect(root.indexOf(group)).toBeGreaterThan(root.indexOf(world.getOrCreateSystem(TranslationSystemGroup)));
+        expect(root.indexOf(group)).toBeLessThan(root.indexOf(world.getOrCreateSystem(RenderingSystemGroup)));
         expect(world.tryGetSystem(LocalToWorldSystem)).toBeDefined();
     });
 

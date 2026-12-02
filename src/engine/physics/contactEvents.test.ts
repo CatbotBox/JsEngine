@@ -4,24 +4,23 @@ import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
+import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {BodyMotionType} from "./bodyMotionType";
 import {ContactEvents} from "./contactEvents";
 import type {ReadonlyContactList} from "./contactList";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEM_GROUP_PRIORITY} from "./physicsPriorities";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
-const AFTER_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY + 1;
-const BEFORE_PHYSICS_PRIORITY = PHYSICS_SYSTEM_GROUP_PRIORITY - 1;
 const RADIUS = 1;
 const TOUCHING_X = 1, APART_X = 5;
 const ENABLED = true, DISABLED = false;
@@ -41,8 +40,8 @@ class Spent extends Component {
 class PlayerContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -53,8 +52,8 @@ class PlayerContacts extends System {
 class EarlyPlayerContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
 
-    override priority(): number {
-        return BEFORE_PHYSICS_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
     }
 
     onUpdate(): void {
@@ -65,8 +64,8 @@ class EarlyPlayerContacts extends System {
 class PickupContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player], {others: [Pickup], othersWithout: [Spent]});
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -78,8 +77,8 @@ class OwnQueryContacts extends System {
     private readonly players = this.createEntityQuery([Player]);
     public readonly contacts = new ContactEvents(this, this.players);
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {
@@ -91,8 +90,8 @@ class OverlapThenContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
     public readonly seen: Entity[] = [];
 
-    override priority(): number {
-        return AFTER_PHYSICS_PRIORITY;
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
     }
 
     onUpdate(): void {

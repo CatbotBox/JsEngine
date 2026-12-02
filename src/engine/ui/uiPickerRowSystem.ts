@@ -1,12 +1,15 @@
 import {System, Unchanged} from "../core";
+import type {SystemCtor} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import {UiListLookSystem} from "./uiListLookSystem";
+import {UiListRevealSystem} from "./uiListRevealSystem";
 import {UiListRow} from "./uiListRow";
 import {UiPicker} from "./uiPicker";
 import {pickerItemRowText} from "./uiPickerItems";
 import {UiPickerList} from "./uiPickerList";
 import {pickerThemeOf, UiPickerThemeWatch} from "./uiPickerTheme";
-import {UI_PICKER_ROW_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
 
 const INCLUDE_DISABLED = true;
@@ -29,8 +32,12 @@ export class UiPickerRowSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_PICKER_ROW_PRIORITY;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiListRevealSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiListLookSystem, UiLayoutSystem];
     }
 
     protected onCreate() {

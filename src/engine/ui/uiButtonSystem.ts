@@ -7,8 +7,9 @@ import type {UiButtonTheme} from "./uiButtonTheme";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {disabledLookColor, resolvedBorder, resolvedColor, resolvedUnits} from "./uiStyleOverrides";
-import {UI_BUTTON_PRIORITY} from "./uiSystemPriorities";
 import {UiText} from "./uiText";
+import {UiLayoutSystem} from "./uiLayoutSystem";
+import type {SystemCtor} from "../core/system";
 
 const INCLUDE_DISABLED = true;
 const DERIVED_COMPONENTS = [UiBox, UiText, UiLayout];
@@ -55,8 +56,8 @@ export class UiButtonSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override priority(): number {
-        return UI_BUTTON_PRIORITY;
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [UiLayoutSystem];
     }
 
     protected onCreate() {
