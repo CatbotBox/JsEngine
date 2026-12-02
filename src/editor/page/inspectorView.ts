@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentDescription, EditorEntityDetails, EditorFieldDescription} from "../editorProtocol";
 import {AddComponentPopup} from "./addComponentPopup";
+import {componentsInEverySelected, requiredFieldCandidates} from "../model/addableComponents";
 import {AnimationClipNames} from "../model/animationClipNames";
 import {componentTargetOf, requiredEntityFields} from "../model/componentCommands";
 import {componentMenu} from "../model/componentMenus";
@@ -13,12 +14,12 @@ import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "../model/fieldValueText";
 import {entityHeaderOf, entityNameOfText, inspectedComponents, isEditableComponent, LOADING_TEXT, NO_SELECTION_TEXT} from "../model/inspectorSelection";
-import type {ImageFieldTarget} from "../model/imageExtraction";
 import type {Command} from "../model/commandRegistry";
 import {workspaceFieldCommit} from "../model/inspectorFieldCommit";
-import {fieldValuesOf, missingInSome} from "../model/multiSelection";
+import {fieldValuesOf} from "../model/multiSelection";
 import type {SharedComponent} from "../model/multiSelection";
-import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "../model/prefabInstancePaths";
+import {prefabInstanceTargetOf, prefabOverrideMarksOf} from "../model/prefabOverrideMarks";
+import type {PrefabInstanceTarget, PrefabOverrideMarks} from "../model/prefabOverrideMarks";
 import {showCommandMenu} from "./commandMenus";
 import type {EditorCommands} from "./editorCommands";
 import {ProjectFilePreview} from "./projectPreview";
@@ -40,8 +41,7 @@ const POPUP_REOPEN_GUARD_MS = 250;
 interface InspectedSelection {
     readonly entities: readonly Entity[];
     readonly details: readonly EditorEntityDetails[];
-    readonly overrides: readonly string[];
-    readonly entityPath: string | undefined;
+    readonly marks: PrefabOverrideMarks;
 }
 
 class ComponentView {
@@ -160,8 +160,8 @@ export class InspectorView {
         this.clipNames.onChanged(() => this.render());
         this.fieldServices = {
             ...workspaceFieldServices(workspace, rotations),
-            extractInlineImage: target => this.runFieldCommand(commands.component.extractImage, target),
-            inlinePatternFile: target => this.runFieldCommand(commands.component.inlinePattern, target),
+            extractInlineImage: target => this.runCommandWith(commands.component.extractImage, target),
+            inlinePatternFile: target => this.runCommandWith(commands.component.inlinePattern, target),
             animationClipNames: path => this.clipNames.names(path),
         };
         this.placeholder = createElement(document, "p", "inspector-placeholder", NO_SELECTION_TEXT);
@@ -189,8 +189,8 @@ export class InspectorView {
             this.prefabLabel,
             createButton(document, {className: "", text: "Open", title: "Open the prefab file for editing", onClick: () => this.withPrefab(path => void workspace.scenes.openPrefab(path))}),
             createButton(document, {className: "", text: "Select", title: "Show the prefab file in the Project view", onClick: () => this.withPrefab(path => workspace.reveal(path))}),
-            createButton(document, {className: "", text: "Apply", title: "Write this instance's overrides into the prefab file and update every instance", onClick: () => this.withPrefabRoot(root => void workspace.applyPrefab(root))}),
-            createButton(document, {className: "", text: "Revert", title: "Discard this instance's overrides", onClick: () => this.withPrefabRoot(root => void workspace.revertPrefab(root))}),
+            createButton(document, {className: "", text: "Apply", title: "Write this instance's overrides into the prefab file and update every instance", onClick: () => this.runPrefabCommand(commands.prefab.apply)}),
+            createButton(document, {className: "", text: "Revert", title: "Discard this instance's overrides", onClick: () => this.runPrefabCommand(commands.prefab.revert)}),
         );
 
         const previewTweens = commands.play.previewTweens;
@@ -308,17 +308,15 @@ export class InspectorView {
 
     private render(): void {
         if (this.showsOtherThanEntities()) return;
-        const {details, overrides, overridesRoot} = this.workspace.selectionDetails;
+        const selectionDetails = this.workspace.selectionDetails;
+        const details = selectionDetails.details;
         if (details.length === 0) {
             if (this.workspace.selection.length === 0) this.showPlaceholder(NO_SELECTION_TEXT);
             return;
         }
         const entities = details.map(entry => entry.entity);
         const key = entities.join(",");
-        const primary = entities[0];
-        const entityPath = overridesRoot === undefined || entities.length !== 1 ? undefined
-            : pathWithinInstance(primary, overridesRoot, entity => this.workspace.summaryOf(entity));
-        this.inspected = {entities, details, overrides: overrides?.overrides ?? [], entityPath};
+        this.inspected = {entities, details, marks: prefabOverrideMarksOf(selectionDetails, entity => this.workspace.summaryOf(entity))};
         const selectionChanged = key !== this.shownKey;
         if (selectionChanged) {
             this.closeAddPopup();
@@ -331,12 +329,12 @@ export class InspectorView {
             this.componentList.replaceChildren();
         }
         if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
-        this.showHeader(details, overrides?.sourcePath);
+        this.showHeader(details, prefabInstanceTargetOf(selectionDetails));
         this.showComponents(this.inspected);
         this.showTweenPreviewButton();
     }
 
-    private showHeader(details: readonly EditorEntityDetails[], prefabPath: string | undefined): void {
+    private showHeader(details: readonly EditorEntityDetails[], prefab: PrefabInstanceTarget | undefined): void {
         const header = entityHeaderOf(details, MIXED_NAME_PLACEHOLDER);
         if (this.enabled.ownerDocument.activeElement !== this.enabled) {
             this.enabled.indeterminate = header.enabled === undefined;
@@ -348,10 +346,10 @@ export class InspectorView {
             this.nameInput.placeholder = header.namePlaceholder;
         }
         this.handle.textContent = header.handle;
-        this.prefabBar.hidden = prefabPath === undefined || details.length !== 1;
-        if (prefabPath !== undefined) {
-            const count = this.inspected?.overrides.length ?? 0;
-            this.prefabLabel.textContent = `Prefab ${prefabPath}`;
+        this.prefabBar.hidden = prefab === undefined;
+        if (prefab !== undefined) {
+            const count = prefab.overrideCount;
+            this.prefabLabel.textContent = `Prefab ${prefab.sourcePath}`;
             this.prefabLabel.title = `${count === 1 ? "1 override" : `${count} overrides`}`;
         }
     }
@@ -370,10 +368,7 @@ export class InspectorView {
                 view = new ComponentView(this, inspected.entities, component.typeName, this.workspace.schemas.get(component.typeName), component.inspectable, component.inferred);
                 this.views.set(component.typeName, view);
             }
-            const path = inspected.entityPath;
-            view.show(component,
-                path === undefined ? new Set() : overriddenFieldKeys(inspected.overrides, path, component.typeName),
-                path !== undefined && isComponentOverridden(inspected.overrides, path, component.typeName));
+            view.show(component, inspected.marks.fieldKeys(component.typeName), inspected.marks.componentOverridden(component.typeName));
             const atIndex = this.componentList.children.item(index);
 // Move a panel only when it is out of place: moving the panel that holds focus blurs its input.
             if (atIndex !== view.element) this.componentList.insertBefore(view.element, atIndex);
@@ -391,10 +386,15 @@ export class InspectorView {
         for (const entity of entities) void this.workspace.rename(entity, name);
     }
 
-    private runFieldCommand(command: Command<ImageFieldTarget>, target: ImageFieldTarget): void {
+    private runCommandWith<A>(command: Command<A>, target: A): void {
         if (command.runWith(target)) return;
         const reason = command.stateOf(target).reason;
         if (reason !== undefined) this.workspace.notice("warn", reason);
+    }
+
+    private runPrefabCommand(command: Command<PrefabInstanceTarget>): void {
+        const target = prefabInstanceTargetOf(this.workspace.selectionDetails);
+        if (target !== undefined) this.runCommandWith(command, target);
     }
 
     private withPrefab(action: (path: string) => void): void {
@@ -402,15 +402,8 @@ export class InspectorView {
         if (path !== undefined) action(path);
     }
 
-    private withPrefabRoot(action: (root: Entity) => void): void {
-        const root = this.workspace.selectionDetails.overridesRoot;
-        if (root !== undefined) action(root);
-    }
-
     private presentInAll(): Set<string> {
-        const details = this.inspected?.details ?? [];
-        const names = new Set(details.flatMap(entry => entry.components.map(component => component.typeName)));
-        return new Set([...names].filter(typeName => !missingInSome(details, typeName)));
+        return componentsInEverySelected(this.inspected?.details ?? []);
     }
 
     private toggleAddPopup(): void {
@@ -452,8 +445,7 @@ export class InspectorView {
 
     private showRequiredForm(entities: readonly Entity[], typeName: string, required: readonly EditorFieldDescription[]): void {
         const document = this.document;
-        const excluded = new Set(entities);
-        const candidates = this.workspace.entities.filter(summary => !excluded.has(summary.entity));
+        const candidates = requiredFieldCandidates(this.workspace.entities, entities);
         const selects = required.map(field => {
             const select = createElement(document, "select", "field-input");
             select.setAttribute("aria-label", `${typeName}.${field.key}`);

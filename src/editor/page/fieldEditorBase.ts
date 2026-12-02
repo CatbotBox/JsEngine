@@ -7,6 +7,7 @@ import type {ParsedFieldText} from "../model/fieldValueText";
 import {FieldValueEdits, gestureKey, InvalidFieldText, showsStoredValues, TYPING} from "../model/fieldValueEdits";
 import type {ImageFieldTarget} from "../model/imageExtraction";
 import {LatestOnly} from "../model/latestOnly";
+import {flagStateOf} from "../model/numberFieldFlags";
 import type {ProjectFileKind} from "../model/projectFiles";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "../model/scrubMath";
@@ -82,7 +83,6 @@ export interface FieldEditor {
 
 export type FieldEditorFactory = (document: Document, context: FieldEditorContext) => FieldEditor;
 
-export const ENTITY_CHOICE_LIMIT = 500;
 export const MIXED_VALUE_TEXT = "—";
 export const SCRUB_START_THRESHOLD_PX = 2;
 export const MIXED_OPTION_VALUE = "\u0000mixed";
@@ -172,15 +172,11 @@ export function toggleControl(document: Document, text: string, title: string): 
     return {element, input};
 }
 
-export function isNullValue(value: EditorFieldValue): boolean {
-    return value === null;
-}
-
 export function showToggle(input: HTMLInputElement, values: readonly EditorFieldValue[], test: (value: EditorFieldValue) => boolean): boolean {
-    const all = values.length > 0 && values.every(test);
-    input.checked = all;
-    input.indeterminate = !all && values.some(test);
-    return all;
+    const state = flagStateOf(values, test);
+    input.checked = state.on;
+    input.indeterminate = state.mixed;
+    return state.on;
 }
 
 export interface ScrubSpec {

@@ -10,6 +10,8 @@ import type {EditorTool} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {registerComponentCommands} from "../model/componentCommands";
 import type {ComponentCommands} from "../model/componentCommands";
+import {registerPrefabCommands} from "../model/prefabCommands";
+import type {PrefabCommands} from "../model/prefabCommands";
 import {registerEditCommands} from "../model/editCommands";
 import type {EditCommands} from "../model/editCommands";
 import {registerEntityCommands} from "../model/entityCommands";
@@ -210,6 +212,7 @@ export interface EditorCommands {
     readonly window: WindowCommands;
     readonly help: HelpCommands;
     readonly component: ComponentCommands;
+    readonly prefab: PrefabCommands;
 }
 
 export const ASSETS_CATEGORY = "Assets";
@@ -552,6 +555,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     };
 
     const component = registerComponentCommands(scope);
+    const prefab = registerPrefabCommands(scope);
 
-    return {registry, file, scene, edit, assets, entity, play, tools, view, window: windowCommands, help, component};
+    return {registry, file, scene, edit, assets, entity, play, tools, view, window: windowCommands, help, component, prefab};
 }

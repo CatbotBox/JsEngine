@@ -1,18 +1,16 @@
 import type {Entity} from "../../engine/core";
 import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/audio/audioClip";
 import type {SceneJsonValue} from "../../engine/scene";
-import type {AssetFieldDescription, EditorEntitySummary, EditorFieldDescription, EditorFieldValue, StructFieldDescription} from "../editorProtocol";
+import type {AssetFieldDescription, EditorFieldDescription, EditorFieldValue, StructFieldDescription} from "../editorProtocol";
 import {matchesFileSuffix} from "../model/assetChoices";
 import {assetValueViewFactory} from "./assetValueViews";
 import type {AssetValueView} from "./assetValueViews";
 import {showChoicePopup} from "./choicePopup";
-import type {Choice} from "./choicePopup";
 import {createAudioPreviewButton} from "./audioPreviewButton";
 import type {AudioPreviewButton} from "./audioPreviewButton";
 import {createButton, createElement} from "./dom";
 import {
     DROP_TARGET_CLASS,
-    ENTITY_CHOICE_LIMIT,
     FieldEditorBase,
     fillSelect,
     MIXED_OPTION_VALUE,
@@ -26,19 +24,16 @@ import {
     areEditableInlineValues,
     assetPathOf,
     assetText,
-    entityLabel,
     entityOptionValue,
     inlineImageSize,
-    NO_ENTITY_OPTION_VALUE,
     parseAssetPathText,
     parseEntityOptionValue,
 } from "../model/fieldValueText";
 import {imageFileFormatOf, patternFilePathOf} from "../model/imageExtraction";
 import type {ImageFieldTarget} from "../model/imageExtraction";
 import {mixedValueOf} from "../model/multiSelection";
+import {assetFieldChoices, ENTITY_CHOICE_LIMIT, entityFieldChoices} from "../model/referenceChoices";
 
-const NO_ENTITY_LABEL = "(none)";
-const NO_ASSET_LABEL = "(none)";
 const ASSET_PATH_PLACEHOLDER = "path/to/file";
 const PICK_ENTITY_TEXT = "◎";
 const PICK_ASSET_TEXT = "…";
@@ -52,7 +47,6 @@ const PREVIEW_BUTTON_CLASS = "field-pick";
 const ARMED_CLASS = "armed";
 const DROPPED_ENTITY_COUNT = 1;
 const DROP_EFFECT = "copy";
-const NO_ASSET: SceneJsonValue = null;
 
 function installDrop<T>(element: HTMLElement, accepted: () => T | undefined, drop: (accepted: T) => void): void {
     element.addEventListener("dragover", event => {
@@ -100,12 +94,13 @@ export class EntityFieldEditor extends FieldEditorBase {
 
     protected render(values: readonly EditorFieldValue[]): void {
         const shared = mixedValueOf(values);
-        const selected = shared === undefined || shared.mixed ? undefined : entityOptionValue(shared.value);
+        const shown = shared === undefined || shared.mixed ? undefined : shared.value;
+        const selected = shown === undefined ? undefined : entityOptionValue(shown);
         const choices = this.services.entityChoices();
         const key = `${choices.length}:${selected}:${choices.slice(0, ENTITY_CHOICE_LIMIT).map(summary => `${summary.entity}=${summary.name ?? ""}`).join(",")}`;
         if (key !== this.shownKey) {
             this.shownKey = key;
-            fillSelect(this.select, this.options(choices, selected));
+            fillSelect(this.select, entityFieldChoices(choices, this.nullable, shown).map(choice => ({value: entityOptionValue(choice.value as EditorFieldValue), label: choice.label})));
         }
         selectValue(this.select, selected);
     }
@@ -127,20 +122,6 @@ export class EntityFieldEditor extends FieldEditorBase {
         } finally {
             this.pickButton.classList.remove(ARMED_CLASS);
         }
-    }
-
-    private options(choices: readonly EditorEntitySummary[], selected: string | undefined): {value: string, label: string}[] {
-        const options = choices.slice(0, ENTITY_CHOICE_LIMIT).map(summary => ({value: String(summary.entity), label: entityLabel(summary.entity, summary.name)}));
-        if (this.nullable) options.unshift({value: NO_ENTITY_OPTION_VALUE, label: NO_ENTITY_LABEL});
-        if (selected !== undefined && !options.some(option => option.value === selected)) {
-            const pastLimit = choices.find(summary => String(summary.entity) === selected);
-            options.push({
-                value: selected,
-                label: selected === NO_ENTITY_OPTION_VALUE ? NO_ENTITY_LABEL
-                    : pastLimit === undefined ? `Entity ${selected} (not listed)` : entityLabel(pastLimit.entity, pastLimit.name),
-            });
-        }
-        return options;
     }
 }
 
@@ -287,11 +268,7 @@ export class AssetFieldEditor extends FieldEditorBase {
             ariaLabel: `Choose ${this.fieldLabel}`,
             searchPlaceholder: "Search files",
             emptyText: `No ${this.assetType} files in the project`,
-            loadChoices: async () => {
-                const paths = await this.services.assetChoices(this.assetType);
-                const files: Choice<SceneJsonValue>[] = paths.map(path => ({label: path, value: {path}}));
-                return [{label: NO_ASSET_LABEL, value: NO_ASSET}, ...files];
-            },
+            loadChoices: async () => assetFieldChoices(await this.services.assetChoices(this.assetType)),
             choose: value => this.commitAll(value),
         });
     }

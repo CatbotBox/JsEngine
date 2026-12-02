@@ -1,18 +1,7 @@
 import type {EditorComponentDescription} from "../editorProtocol";
-import {isHiddenComponent} from "../model/componentVisibility";
+import {addableComponentGroups, addableComponentLabel} from "../model/addableComponents";
 import {createElement, isDomNode} from "./dom";
-import {isCurveCompanion} from "../model/tweenCurveCompanions";
 import {ADD_COMPONENT_CHOICE_HOOK} from "../project/editorUiHooks";
-
-export interface AddableComponent {
-    readonly typeName: string;
-    readonly inferred: boolean;
-}
-
-export interface AddableComponentGroup {
-    readonly category: string;
-    readonly components: readonly AddableComponent[];
-}
 
 export interface AddComponentPopupActions {
     choose(typeName: string): void;
@@ -20,32 +9,10 @@ export interface AddComponentPopupActions {
     closed(): void;
 }
 
-const INFERRED_SUFFIX = " (inferred)";
 const SEARCH_PLACEHOLDER = "Search components";
 const NOTHING_TO_ADD_TEXT = "No more components to add";
 const NO_MATCH_TEXT = "No component matches";
 const HIGHLIGHT_CLASS = "highlighted";
-
-export function isAddableSchema(schema: EditorComponentDescription): boolean {
-    return schema.persistence === "fields" && !isHiddenComponent(schema);
-}
-
-export function addableComponentGroups(schemas: Iterable<EditorComponentDescription>, presentInAll: ReadonlySet<string>, search: string): AddableComponentGroup[] {
-    const needle = search.trim().toLowerCase();
-    const described = [...schemas];
-    const knownTypeNames = new Set(described.map(schema => schema.typeName));
-    const byCategory = new Map<string, AddableComponent[]>();
-    for (const schema of described) {
-        if (!isAddableSchema(schema) || presentInAll.has(schema.typeName) || isCurveCompanion(schema.typeName, knownTypeNames)) continue;
-        if (needle.length > 0 && !schema.typeName.toLowerCase().includes(needle)) continue;
-        let group = byCategory.get(schema.category);
-        if (group === undefined) byCategory.set(schema.category, group = []);
-        group.push({typeName: schema.typeName, inferred: schema.inferred});
-    }
-    return [...byCategory]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([category, components]) => ({category, components: components.sort((a, b) => a.typeName.localeCompare(b.typeName))}));
-}
 
 export class AddComponentPopup {
     public readonly element: HTMLElement;
@@ -92,7 +59,7 @@ export class AddComponentPopup {
         for (const group of groups) {
             children.push(createElement(document, "div", "add-component-category", group.category));
             for (const component of group.components) {
-                const item = createElement(document, "button", "add-component-item", component.typeName + (component.inferred ? INFERRED_SUFFIX : ""));
+                const item = createElement(document, "button", "add-component-item", addableComponentLabel(component));
                 item.type = "button";
                 item.setAttribute("role", "option");
                 item.setAttribute(ADD_COMPONENT_CHOICE_HOOK, component.typeName);
