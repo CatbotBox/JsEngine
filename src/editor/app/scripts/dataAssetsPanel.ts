@@ -1,4 +1,4 @@
-import {System} from "@jsengine/engine/core";
+import {commandBufferOf, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
@@ -18,6 +18,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {EditorAppFieldForms} from "./fieldForms";
 import {widgetOf} from "./inspectorDrawer";
 import {entitiesIncludingDisabled} from "./shownEntities";
+import {destroyUiTrees} from "./uiTrees";
 
 const ASSETS_PANEL: DockPanelKind = "assets";
 
@@ -80,6 +81,8 @@ export class EditorAppDataAssetsSystem extends System {
         this._followed = workspace;
         this._boundSession = workspace?.session;
         this._visible = false;
+        destroyUiTrees(this.world, commandBufferOf(this.world), state.details);
+        state.forgetDetails();
         state.shownChanges = NOT_SHOWN;
         const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {editing: () => state.form.editing});
         if (workspace === undefined || panel === undefined) return;

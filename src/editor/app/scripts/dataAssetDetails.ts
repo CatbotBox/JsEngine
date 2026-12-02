@@ -14,7 +14,7 @@ import {FieldFormBuilder} from "./fieldFormBuilder";
 import {destroyUiTrees} from "./uiTrees";
 
 const WARNING_COLOR = TextColor.YELLOW;
-const DETAILS_GAP = 1;
+const DETAILS_GAP = 0;
 const HEADER_GAP = 2;
 const WORD_WRAP = "word";
 const KEY_SEPARATOR = "|";

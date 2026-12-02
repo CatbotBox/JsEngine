@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiTreeIndex} from "@jsengine/engine/ui";
-import type {EditorResourceDetails} from "../../editorProtocol";
+import type {EditorResourceDescription, EditorResourceDetails} from "../../editorProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {resourceLookOf, settingsPollIntervalMs} from "../../model/settingsLooks";
 import {SettingsResources} from "../../model/settingsResources";
@@ -23,7 +23,7 @@ const KEY_SEPARATOR = "|";
 export class EditorAppSettingsSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppSettingsResources]);
     private readonly _empties = this.createEntityQuery([EditorAppSettingsEmpty]);
-    private _shownSchemas: unknown;
+    private _shownSchemas: ReadonlyMap<string, EditorResourceDescription> | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
