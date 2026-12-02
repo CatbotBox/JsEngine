@@ -30,7 +30,8 @@ function showsState(scoreboard: SwarmScoreboard, state: SwarmState): boolean {
     return scoreboard.phase === state.phase && scoreboard.score === state.score && scoreboard.kills === state.kills
         && scoreboard.wave === state.wave && scoreboard.lives === state.lives && scoreboard.bombs === state.bombs
         && scoreboard.intermissionRemainingMs === state.intermissionRemainingMs && scoreboard.lastClearEarnedBomb === state.lastClearEarnedBomb
-        && scoreboard.combo === state.combo && scoreboard.bestCombo === state.bestCombo && scoreboard.runTimeMs === wholeSecondsMsOf(state.runTimeMs);
+        && scoreboard.combo === state.combo && scoreboard.bestCombo === state.bestCombo && scoreboard.runTimeMs === wholeSecondsMsOf(state.runTimeMs)
+        && scoreboard.rerolls === state.rerolls && scoreboard.difficulty === state.difficulty;
 }
 
 export class ScoreboardSystem extends System {
@@ -76,6 +77,8 @@ export class ScoreboardSystem extends System {
             scoreboard.combo = state.combo;
             scoreboard.bestCombo = state.bestCombo;
             scoreboard.runTimeMs = wholeSecondsMsOf(state.runTimeMs);
+            scoreboard.rerolls = state.rerolls;
+            scoreboard.difficulty = state.difficulty;
             return undefined;
         });
     }
@@ -123,6 +126,8 @@ export class ScoreboardMirrorSystem extends System {
         state.combo = scoreboard.combo;
         state.bestCombo = scoreboard.bestCombo;
         state.runTimeMs = scoreboard.runTimeMs;
+        state.rerolls = scoreboard.rerolls;
+        state.difficulty = scoreboard.difficulty;
         this.presentChanges(state);
         this._shownPhase = state.phase;
         this._shownIntermissionMs = state.intermissionRemainingMs;

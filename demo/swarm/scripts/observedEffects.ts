@@ -108,17 +108,17 @@ export class ShipEventEffectsSystem extends System {
             if (ship.shownBombsDropped === ship.bombsDropped && ship.shownHitsTaken === ship.hitsTaken) return Unchanged;
             ship.shownBombsDropped = ship.bombsDropped;
             ship.shownHitsTaken = ship.hitsTaken;
-            if (bombed) this.presentBomb(position.x, position.y);
+            if (bombed) this.presentBomb(position.x, position.y, ship.model);
             if (hit) this.presentHit(position.x, position.y, (owner?.connectionId ?? NO_GHOST_OWNER) === this._localOwner);
             return undefined;
         });
     }
 
-    private presentBomb(x: number, y: number): void {
+    private presentBomb(x: number, y: number, model: number): void {
         startShake(this.world.resources.get(SwarmState), this.world.resources.get(SwarmConfig).feel.shake.bomb);
         playBombSound(this.world);
         rumbleOnBomb(this.world);
-        spawnShockwave(this._buffer, this.world, x, y, shipLoadoutOf(this.world).bombRadiusUnits);
+        spawnShockwave(this._buffer, this.world, x, y, shipLoadoutOf(this.world, model).bombRadiusUnits);
     }
 
     private presentHit(x: number, y: number, isLocalShip: boolean): void {

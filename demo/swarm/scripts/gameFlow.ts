@@ -1,40 +1,56 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, Resource, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {Ghost, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {Ghost, GhostOwner, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {BombShockwave, Bullet, Enemy, EnemyShot, ScorePopup, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmSettingsMenu} from "./components";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
-import {isServerHost} from "./session";
-import {shipLoadoutOf} from "./augments";
+import {BombShockwave, Bullet, Enemy, EnemyShot, NO_RUN_OPTION_CHOICE, ScorePopup, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmPauseMenu, SwarmSettingsMenu} from "./components";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated/config";
+import {isPlayPhase, isServerHost, simulationStepMs} from "./session";
+import {shipLoadoutOf, teamLoadoutOf} from "./augments";
+import {difficultyAt, isDifficulty, shipModelAt} from "./runOptions";
 import {KillEffects} from "./feel";
 import {PlayerShipSystem} from "./players";
 import {ShipCommandSystem} from "./ship";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
 
+export const TITLE_SCENE_FILE = "scenes/title.scene.json";
+
 const STATE_FILE = "assets/state.asset.json";
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
 const NO_FIRE_COOLDOWN_MS = 0;
+const NO_BOMBS = 0;
+const NO_WAIT_MS = 0;
+const NO_CONNECTION = Number.POSITIVE_INFINITY;
 const RESTART_ROWS = {write: {command: ShipCommand}};
-const RESET_ROWS = {write: {ship: Ship}};
+const START_ROWS = {write: {ship: Ship}};
+const CHOICE_ROWS = {read: {command: ShipCommand}};
+const DIFFICULTY_ROWS = {read: {command: ShipCommand, owner: GhostOwner}};
 
-function startNewGame(world: World, state: SwarmState): void {
+export class SwarmRunRequests extends Resource {
+    public restart = false;
+    public returnToTitle = false;
+}
+
+export function reloadSwarmState(world: World, state: SwarmState): void {
     const path = dataAssetPathOf(state);
     if (path === undefined || world.resources.get(DataAssets).reload(path) === undefined) {
         throw new Error(`SwarmState has no starting values to reload: load it from ${STATE_FILE} through "resources" in jsengine.project.json`);
     }
-    const config = world.resources.get(SwarmConfig);
-    state.phase = SwarmPhase.Playing;
-    state.wave = config.waves.firstWave;
-    state.lives = shipLoadoutOf(world).maxLives;
-    state.bombs = config.bomb.startBombs;
-    state.intermissionRemainingMs = config.waves.intermissionMs;
+}
+
+export function loadSceneLoggingFailures(world: World, path: string): Promise<void> {
+    return world.resources.get(SceneLoader).load(path)
+        .then(() => undefined)
+        .catch(error => {
+            if (!(error instanceof SceneLoadCancelledError)) console.error(`Swarm could not load the scene ${path}`, error);
+        });
 }
 
 export class SwarmControlSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: ProjectInputActions;
 
@@ -56,12 +72,18 @@ export class SwarmControlSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        const settingsClosing = this._settingsMenus.hasEntity() && input.actionPressed(this._actions.closeSettings);
-        if (!settingsClosing && input.actionPressed(this._actions.quit)) {
+        if (input.actionPressed(this._actions.quit) && !this.escapeOwnedByMenus(input)) {
             this.world.requestQuit();
             return;
         }
         if (input.actionPressed(this._actions.toggleHud)) this.toggleHud();
+    }
+
+    private escapeOwnedByMenus(input: Input): boolean {
+        if (this._settingsMenus.hasEntity() && input.actionPressed(this._actions.closeSettings)) return true;
+        if (!input.actionPressed(this._actions.pause)) return false;
+        const state = this.world.resources.tryGet(SwarmState);
+        return this._pauseMenus.hasEntity() || (state !== undefined && isPlayPhase(state.phase));
     }
 
     private toggleHud(): void {
@@ -82,11 +104,18 @@ export class SwarmGameFlowSystem extends System {
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
     private _players = this.createEntityQuery([Ship, Ghost]);
+    private _playerCommands = this.createEntityQuery([Ship, ShipCommand, Ghost]);
     private _actions!: ProjectInputActions;
-    private _gameplaySceneLoading = false;
+    private _sceneLoading = false;
     private _restartRequested = false;
-    private _startInvulnerabilityMs = 0;
-    private _magazineCapacity = 0;
+    private _everyShipChose = true;
+    private _startingWaitMs = NO_WAIT_MS;
+    private _firstConnection = NO_CONNECTION;
+    private _firstDifficulty = NO_RUN_OPTION_CHOICE;
+    private _shipLivesAdded = 0;
+    private _assignsOptionShip = false;
+    private _optionShip = 0;
+    private _config!: SwarmConfig;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -124,13 +153,28 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private playAlone(state: SwarmState): void {
+        const requests = this.world.resources.getOrCreate(SwarmRunRequests);
+        if (requests.returnToTitle) {
+            requests.returnToTitle = false;
+            requests.restart = false;
+            this.returnToTitle(state);
+            return;
+        }
         if (state.phase === SwarmPhase.Starting) {
             if (this.gameplaySceneReady()) this.startNewGame(state);
             return;
         }
-        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && this.world.resources.get(Input).actionPressed(this._actions.start)) {
+        if (requests.restart) {
+            requests.restart = false;
+            if (isPlayPhase(state.phase)) {
+                this.clearField(state);
+                return;
+            }
+        }
+        const startPressed = this.world.resources.get(Input).actionPressed(this._actions.start);
+        if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && !this._sceneLoading && startPressed) {
             this.clearField(state);
-            this.loadGameplayScene();
+            this.loadScene(GAMEPLAY_SCENE_FILE);
             return;
         }
         if (state.phase === SwarmPhase.GameOver && this._restartRequested) this.clearField(state);
@@ -138,7 +182,7 @@ export class SwarmGameFlowSystem extends System {
 
     private hostGame(state: SwarmState): void {
         if (!this.gameplaySceneReady()) {
-            if (!this._gameplaySceneLoading) this.loadGameplayScene();
+            if (!this._sceneLoading) this.loadScene(GAMEPLAY_SCENE_FILE);
             return;
         }
         if (this._players.entityCountIncludingDisabled() === 0) {
@@ -150,42 +194,83 @@ export class SwarmGameFlowSystem extends System {
             return;
         }
         if (state.phase === SwarmPhase.Starting) {
+            if (this.waitingForShipChoices()) return;
             this.startNewGame(state);
             return;
         }
         if (state.phase === SwarmPhase.GameOver && this._restartRequested) this.clearField(state);
     }
 
+    private waitingForShipChoices(): boolean {
+        this._everyShipChose = true;
+        this._playerCommands.stream(CHOICE_ROWS).consume(({command}) => {
+            if (command.ship === NO_RUN_OPTION_CHOICE) this._everyShipChose = false;
+        });
+        if (this._everyShipChose) return false;
+        this._startingWaitMs += simulationStepMs(this.world);
+        return this._startingWaitMs < this.world.resources.get(SwarmConfig).coop.shipChoiceWaitMs;
+    }
+
     private startNewGame(state: SwarmState): void {
-        startNewGame(this.world, state);
-        this._startInvulnerabilityMs = this.world.resources.get(SwarmConfig).ship.startInvulnerabilityMs;
-        this._magazineCapacity = shipLoadoutOf(this.world).magazineCapacity;
-        this._ships.stream(RESET_ROWS).consume(({ship}) => {
+        reloadSwarmState(this.world, state);
+        const config = this.world.resources.get(SwarmConfig), options = this.world.resources.get(SwarmRunOptions);
+        const hosting = isServerHost(this.world);
+        state.difficulty = hosting ? this.firstPlayerDifficulty(config, options.difficulty) : options.difficulty;
+        const difficulty = difficultyAt(config, state.difficulty);
+        this._config = config;
+        this._assignsOptionShip = !hosting;
+        this._optionShip = options.ship;
+        this._shipLivesAdded = 0;
+        this._ships.stream(START_ROWS).consume(({ship}) => {
+            if (this._assignsOptionShip) ship.model = this._optionShip;
+            this._shipLivesAdded += shipModelAt(this._config, ship.model).maxLivesAdded;
             ship.xUnits = ship.spawnXUnits;
             ship.yUnits = ship.spawnYUnits;
             ship.fireCooldownMs = NO_FIRE_COOLDOWN_MS;
-            ship.magazineShots = this._magazineCapacity;
-            ship.invulnerableRemainingMs = this._startInvulnerabilityMs;
+            ship.magazineShots = shipLoadoutOf(this.world, ship.model).magazineCapacity;
+            ship.invulnerableRemainingMs = this._config.ship.startInvulnerabilityMs;
         });
+        state.shipLivesAdded = this._shipLivesAdded;
+        state.phase = SwarmPhase.Playing;
+        state.wave = config.waves.firstWave;
+        state.lives = teamLoadoutOf(this.world).maxLives;
+        state.bombs = Math.max(NO_BOMBS, config.bomb.startBombs + difficulty.startBombsAdded);
+        state.rerolls = config.augments.rerollsPerRun;
+        state.intermissionRemainingMs = config.waves.intermissionMs;
+    }
+
+    private firstPlayerDifficulty(config: SwarmConfig, fallback: number): number {
+        this._firstConnection = NO_CONNECTION;
+        this._firstDifficulty = fallback;
+        this._config = config;
+        this._playerCommands.stream(DIFFICULTY_ROWS).consume(({command, owner}) => {
+            if (owner.connectionId >= this._firstConnection || !isDifficulty(this._config, command.difficulty)) return;
+            this._firstConnection = owner.connectionId;
+            this._firstDifficulty = command.difficulty;
+        });
+        return this._firstDifficulty;
     }
 
     private gameplaySceneReady(): boolean {
-        return !this._gameplaySceneLoading && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
+        return !this._sceneLoading && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
     }
 
-    private loadGameplayScene(): void {
-        this._gameplaySceneLoading = true;
-        void this.world.resources.get(SceneLoader).load(GAMEPLAY_SCENE_FILE)
-            .catch(error => {
-                if (!(error instanceof SceneLoadCancelledError)) console.error(`Swarm could not load the gameplay scene ${GAMEPLAY_SCENE_FILE}`, error);
-            })
-            .finally(() => {
-                this._gameplaySceneLoading = false;
-            });
+    private loadScene(path: string): void {
+        this._sceneLoading = true;
+        void loadSceneLoggingFailures(this.world, path).finally(() => {
+            this._sceneLoading = false;
+        });
+    }
+
+    private returnToTitle(state: SwarmState): void {
+        this.clearEntities();
+        reloadSwarmState(this.world, state);
+        this.loadScene(TITLE_SCENE_FILE);
     }
 
     private clearField(state: SwarmState): void {
         this.clearEntities();
+        this._startingWaitMs = NO_WAIT_MS;
         state.phase = SwarmPhase.Starting;
     }
 

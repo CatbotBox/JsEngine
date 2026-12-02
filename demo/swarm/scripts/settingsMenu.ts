@@ -7,7 +7,7 @@ import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFo
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
+import {SwarmPauseMenu, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {SWARM_CONFIG_FILE} from "./session";
 import {settingOf} from "./settingRows";
@@ -22,6 +22,7 @@ const NO_CHILDREN: readonly Entity[] = [];
 
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _actions!: ProjectInputActions;
     private _values!: SettingValues;
     private _focusPending = false;
@@ -59,11 +60,12 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private opensMenu(input: Input): boolean {
-        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title) return false;
+        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title && !this._pauseMenus.hasEntity()) return false;
         return input.actionPressed(this._actions.openSettings) || this.clicked(SwarmSettingAction.Open);
     }
 
-    private openMenu(): void {
+    public openMenu(): void {
+        if (this._menus.hasEntity() || this._focusPending) return;
         const prefab = requirePrefab(this.world.resources.get(SwarmConfig).menu.settingsPrefab, SETTINGS_PREFAB_FIELD, SWARM_CONFIG_FILE);
         const spawner = this.world.resources.get(PrefabSpawner);
         if (spawner.templateOf(prefab).rootComponentDefaults(SwarmSettingsMenu) === undefined) {

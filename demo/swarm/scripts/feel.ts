@@ -16,6 +16,7 @@ import {isConnectedClient, isNetworked, presentsEffects, simulationStepMs, SWARM
 import {SwarmGameFlowSystem} from "./gameFlow";
 import {ShipContactSystem} from "./combat";
 import {EnemyLookSystem} from "./observedEffects";
+import {killPointsOf} from "./runOptions";
 
 const FIRST_MULTIPLIER = 1;
 const UNSCALED = 1;
@@ -164,7 +165,7 @@ function queuePopupText(world: World, anchor: PopupAnchor, x: number, y: number,
 export function presentKillPopup(world: World, enemy: Enemy, multiplier: number, x: number, y: number): void {
     const popups = world.resources.get(SwarmConfig).feel.popups;
     if (enemy.points < popups.minKillPoints) return;
-    queuePopupText(world, PopupAnchor.World, x, y, popups.killFormat, {points: enemy.points * multiplier, multiplier}, popups.killColor);
+    queuePopupText(world, PopupAnchor.World, x, y, popups.killFormat, {points: killPointsOf(world, enemy.points, multiplier), multiplier}, popups.killColor);
 }
 
 export function presentComboTier(world: World, combo: number, multiplier: number): void {
@@ -190,7 +191,7 @@ export function scoreKill(world: World, state: SwarmState, entity: Entity, enemy
     state.comboRemainingMs = feel.combo.windowMs;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     const multiplier = comboMultiplierOf(state.combo, feel.combo);
-    const points = enemy.points * multiplier;
+    const points = killPointsOf(world, enemy.points, multiplier);
     state.score += points;
     state.kills++;
     if (!presentsEffects(world)) return points;

@@ -27,16 +27,17 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {Bullet, Explosive, HIDDEN_OPACITY, Homing, Needle, NETWORK_POSITION_STEP_UNITS, NETWORK_SHOT_STEP, NETWORK_TIMER_STEP_MS, NO_AUGMENT_CHOICE, Ricochet, Ship, ShipCommand} from "./components";
+import {Bullet, Explosive, HIDDEN_OPACITY, Homing, Needle, NETWORK_POSITION_STEP_UNITS, NETWORK_SHOT_STEP, NETWORK_TIMER_STEP_MS, NO_AUGMENT_CHOICE, NO_RUN_OPTION_CHOICE, Ricochet, Ship, ShipCommand, SwarmPauseMenu} from "./components";
 import {SwarmArena} from "./arena";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated/config";
 import type {MagazineConfig, WeaponConfig} from "../generated/config";
-import {isConnectedClient, isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo, SWARM_CONFIG_FILE} from "./session";
+import {isConnectedClient, isNetworked, isPlayPhase, presentsPredictedEffects, simulationStepMs, snappedTo, SWARM_CONFIG_FILE} from "./session";
 import {playShootSound} from "./sounds";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
 import {shipLoadoutOf} from "./augments";
 import type {ShipLoadout} from "./augments";
 import {spawnEffectAt, spawnShipEffect} from "./effects";
+import {isShipModel} from "./runOptions";
 
 const BLINK_PHASES = 2;
 const FULL_DEFLECTION = 1;
@@ -64,12 +65,9 @@ const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwne
 const SHIP_ROWS = {read: {input: ActionInput, sprite: Sprite}, write: {ship: Ship, position: LocalPosition}};
 const WEAPON_ROWS = {read: {input: ActionInput, command: ShipCommand}, write: {ship: Ship}, optional: {owner: GhostOwner}};
 const LOOK_ROWS = {read: {ship: Ship}, write: {sprite: Sprite}};
+const MODEL_ROWS = {write: {ship: Ship, sprite: Sprite}};
 const BULLET_VELOCITY_ROWS = {read: {bullet: Bullet}, write: {velocity: Velocity}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-
-function shipFlies(phase: SwarmPhase): boolean {
-    return phase === SwarmPhase.Playing || phase === SwarmPhase.Choosing;
-}
 
 function mixedBits(value: number): number {
     const mixed = Math.imul(value ^ (value >>> JITTER_MIX_SHIFT), JITTER_TICK_FACTOR);
@@ -122,13 +120,18 @@ function bulletPrefabOf(weapon: WeaponConfig, loadout: ShipLoadout): PrefabAsset
 
 export class ShipCommandSystem extends System {
     private _ships = this.createEntityQuery([Ship, ShipCommand], [InterpolatedGhost]);
+    private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _actions!: ProjectInputActions;
     private _pointer: WorldPosition = {x: 0, y: 0};
     private _localOwner = NO_GHOST_OWNER;
     private _aimsAtPointer = false;
     private _bombPressed = false;
     private _restartPressed = false;
+    private _rerollPressed = false;
+    private _skipPressed = false;
     private _augmentChoice = NO_AUGMENT_CHOICE;
+    private _shipChoice = NO_RUN_OPTION_CHOICE;
+    private _difficultyChoice = NO_RUN_OPTION_CHOICE;
     private _choiceActions!: readonly InputAction[];
 
     override networkRoles(): NetworkRoles {
@@ -153,11 +156,17 @@ export class ShipCommandSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input), state = this.world.resources.get(SwarmState), phase = state.phase, actions = this._actions;
+        const menuOpen = this._pauseMenus.hasEntity();
+        const choosing = phase === SwarmPhase.Choosing && !menuOpen;
         this._aimsAtPointer = input.actionHeld(actions.fireAtPointer);
-        this._bombPressed = phase === SwarmPhase.Playing && input.actionPressed(actions.bomb);
+        this._bombPressed = phase === SwarmPhase.Playing && !menuOpen && input.actionPressed(actions.bomb);
         this._restartPressed = phase === SwarmPhase.GameOver && input.actionPressed(actions.restart);
-        this._augmentChoice = phase === SwarmPhase.Choosing ? this.pressedChoice(input, state.augmentChoices.length) : NO_AUGMENT_CHOICE;
-        if (!this._aimsAtPointer && !this._bombPressed && !this._restartPressed && this._augmentChoice === NO_AUGMENT_CHOICE) return;
+        this._augmentChoice = choosing ? this.pressedChoice(input, state.augmentChoices.length) : NO_AUGMENT_CHOICE;
+        this._rerollPressed = choosing && input.actionPressed(actions.reroll);
+        this._skipPressed = choosing && input.actionPressed(actions.skipAugment);
+        const options = this.world.resources.tryGet(SwarmRunOptions);
+        this._shipChoice = options?.ship ?? NO_RUN_OPTION_CHOICE;
+        this._difficultyChoice = options?.difficulty ?? NO_RUN_OPTION_CHOICE;
         if (this._aimsAtPointer) pointerWorldPositionInto(this._pointer, this.world.resources.get(SwarmArena).view, input.pointerX, input.pointerY);
         this._localOwner = localGhostOwnerOf(this.world);
         this._ships.stream(COMMAND_ROWS, INCLUDING_DISABLED).consume(({command, owner}) => this.write(command, owner?.connectionId ?? NO_GHOST_OWNER));
@@ -165,16 +174,22 @@ export class ShipCommandSystem extends System {
 
     private write(command: ShipCommand, ownerId: number): typeof Unchanged | undefined {
         if (ownerId !== this._localOwner) return Unchanged;
+        const pressed = this._aimsAtPointer || this._bombPressed || this._restartPressed || this._rerollPressed || this._skipPressed || this._augmentChoice !== NO_AUGMENT_CHOICE;
+        if (!pressed && command.ship === this._shipChoice && command.difficulty === this._difficultyChoice) return Unchanged;
         if (this._aimsAtPointer) {
             command.aimXUnits = this._pointer.x;
             command.aimYUnits = this._pointer.y;
         }
         if (this._bombPressed) command.bombPresses += NEXT_PRESS;
         if (this._restartPressed) command.restartPresses += NEXT_PRESS;
+        if (this._rerollPressed) command.rerollPresses += NEXT_PRESS;
+        if (this._skipPressed) command.skipPresses += NEXT_PRESS;
         if (this._augmentChoice !== NO_AUGMENT_CHOICE) {
             command.augmentChoice = this._augmentChoice;
             command.augmentPresses += NEXT_PRESS;
         }
+        command.ship = this._shipChoice;
+        command.difficulty = this._difficultyChoice;
         return undefined;
     }
 
@@ -194,7 +209,6 @@ export class ShipSystem extends System {
     private _playing = false;
     private _snapsToNetworkSteps = false;
     private _stepMs = 0;
-    private _speedUnitsPerSecond = 0;
     private _arena!: SwarmArena;
 
     protected override systemGroup() {
@@ -215,10 +229,9 @@ export class ShipSystem extends System {
 
     onUpdate(): void {
         const resources = this.world.resources;
-        this._playing = shipFlies(resources.get(SwarmState).phase);
+        this._playing = isPlayPhase(resources.get(SwarmState).phase);
         this._stepMs = simulationStepMs(this.world);
         this._snapsToNetworkSteps = isNetworked(this.world);
-        this._speedUnitsPerSecond = shipLoadoutOf(this.world).moveSpeedUnitsPerSecond;
         this._arena = resources.get(SwarmArena);
         this._ships.stream(SHIP_ROWS).consume(({input, sprite, ship, position}) => {
             if (this._playing) this.move(input, sprite.image?.sizeX ?? NO_EXTENT, sprite.image?.sizeY ?? NO_EXTENT, ship);
@@ -229,20 +242,20 @@ export class ShipSystem extends System {
 
     private move(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship): void {
         ship.invulnerableRemainingMs = Math.max(0, ship.invulnerableRemainingMs - this._stepMs);
-        this.steer(input, widthUnits, heightUnits, ship);
+        this.steer(input, widthUnits, heightUnits, ship, shipLoadoutOf(this.world, ship.model).moveSpeedUnitsPerSecond);
         if (!this._snapsToNetworkSteps) return;
         ship.xUnits = snappedTo(ship.xUnits, NETWORK_POSITION_STEP_UNITS);
         ship.yUnits = snappedTo(ship.yUnits, NETWORK_POSITION_STEP_UNITS);
         ship.invulnerableRemainingMs = snappedTo(ship.invulnerableRemainingMs, NETWORK_TIMER_STEP_MS);
     }
 
-    private steer(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship): void {
+    private steer(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship, speedUnitsPerSecond: number): void {
         const actions = this._actions;
         const right = actionInputAxis(input, actions.moveRight, actions.moveLeft);
         const down = actionInputAxis(input, actions.moveDown, actions.moveUp);
         if (right !== 0 || down !== 0) {
             const deflection = Math.hypot(right, down);
-            const distance = this._speedUnitsPerSecond * this._stepMs / MS_PER_SECOND * Math.min(FULL_DEFLECTION, deflection) / deflection;
+            const distance = speedUnitsPerSecond * this._stepMs / MS_PER_SECOND * Math.min(FULL_DEFLECTION, deflection) / deflection;
             ship.xUnits += right * distance;
             ship.yUnits += down * distance;
         }
@@ -296,9 +309,9 @@ export class ShipWeaponSystem extends System {
         this._tick = isConnectedClient(this.world) ? resources.getOrCreate(PredictionTick).tick : this.world.time.tickCount;
         this._config = resources.get(SwarmConfig);
         this._weapon = this._config.weapon;
-        this._loadout = shipLoadoutOf(this.world);
         this._buffer = commandBufferOf(this.world);
         this._ships.stream(WEAPON_ROWS, WITH_ENTITIES).consume(({entity, input, command, ship, owner}) => {
+            this._loadout = shipLoadoutOf(this.world, ship.model);
             this.updateCooldown(input, command.aimXUnits, command.aimYUnits, ship, entity, owner?.connectionId ?? NO_GHOST_OWNER);
             if (!this._snapsToNetworkSteps) return;
             ship.fireCooldownMs = snappedTo(ship.fireCooldownMs, NETWORK_TIMER_STEP_MS);
@@ -435,6 +448,7 @@ export class ShipLookSystem extends System {
     private _ships = this.createEntityQuery([Ship, Sprite]);
     private _playing = false;
     private _blinkIntervalMs = 0;
+    private _config!: SwarmConfig;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -451,8 +465,16 @@ export class ShipLookSystem extends System {
     }
 
     onUpdate(): void {
-        this._playing = shipFlies(this.world.resources.get(SwarmState).phase);
-        this._blinkIntervalMs = this.world.resources.get(SwarmConfig).ship.blinkIntervalMs;
+        this._config = this.world.resources.get(SwarmConfig);
+        this._playing = isPlayPhase(this.world.resources.get(SwarmState).phase);
+        this._blinkIntervalMs = this._config.ship.blinkIntervalMs;
+        this._ships.stream(MODEL_ROWS).consume(({ship, sprite}) => {
+            if (ship.shownModel === ship.model || !isShipModel(this._config, ship.model)) return Unchanged;
+            ship.shownModel = ship.model;
+            const image = this._config.shipModels[ship.model].sprite;
+            if (image !== undefined) sprite.image = image;
+            return undefined;
+        });
         this._ships.stream(LOOK_ROWS).consume(({ship, sprite}) => {
             sprite.opacity = this.opacityOf(ship.invulnerableRemainingMs);
         });
