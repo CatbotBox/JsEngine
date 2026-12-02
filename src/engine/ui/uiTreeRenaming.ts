@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
+import {commandBufferOf, NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
 import {Parent} from "../translation/parent";
 import {UiBox} from "./uiBox";
@@ -74,7 +74,7 @@ export function beginTreeRename(world: World, view: Entity, key: UiTreeKey): boo
     rename.view = view;
     rename.key = key;
     const name = (entityManager.nameOf(view) ?? UNNAMED_TREE) + RENAME_NAME_SUFFIX;
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     const components = [new Parent(view), renameField(source.labelOf(view, key)), renameBox(world), offset, renameSize(width, rowHeight), new UiFocusable(), rename];
     state.renameField = buffer.createEntity(name, components);
     return true;

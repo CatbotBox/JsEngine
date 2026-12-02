@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {System} from "../core/system";
 import {Lifetime} from "./lifetime";
 
@@ -20,7 +20,7 @@ export class LifetimeSystem extends System {
 
     onUpdate(): void {
         const stepMs = this.stepMs();
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         this._lifetimes.stream({write: {lifetime: Lifetime}}, {includeEntity: true}).consume(({entity, lifetime}) => {
             lifetime.remainingMs -= stepMs;
             if (lifetime.remainingMs <= 0) buffer.destroyEntity(entity);

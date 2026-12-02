@@ -12,7 +12,7 @@ import {Parent, ParentTransform} from "./parent";
 import {Children} from "./children";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {LocalToWorldSystem} from "./localToWorldSystem";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 
 const SETTLE_TICKS = 8;
 const ONE_TICK = 1;
@@ -48,7 +48,6 @@ const worldX = (em: EntityManager, entity: Entity) => Vec.x(em.getComponent<Loca
 const childrenOf = (em: EntityManager, parent: Entity) => [...em.getComponent<Children>(parent, Children)?.children ?? []];
 const parentOf = (em: EntityManager, child: Entity) => em.getComponent<Parent>(child, Parent)?.entity;
 const moveTo = (em: EntityManager, entity: Entity, x: number) => em.getComponent<LocalPosition>(entity, LocalPosition)!.x = x;
-const commandBufferOf = (em: EntityManager) => em.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
 
 describe("re-parenting", () => {
     for (const [route, reparent] of REPARENTERS) {
@@ -192,7 +191,7 @@ describe("re-adding Parent through the command buffer", () => {
         tick(root);
 
         em.removeComponent(child, Parent);
-        commandBufferOf(em).addComponent(child, new Parent(parent));
+        commandBufferOf(em.world).addComponent(child, new Parent(parent));
         tick(root);
         expect(em.hasComponent(child, ParentTransform)).toBe(true);
         expect(parentOf(em, child)).toBe(parent);
@@ -210,7 +209,7 @@ describe("re-adding Parent through the command buffer", () => {
         tick(root);
 
         em.removeComponent(child, Parent);
-        commandBufferOf(em).addComponent(child, new Parent(next));
+        commandBufferOf(em.world).addComponent(child, new Parent(next));
         tick(root);
         expect(em.hasComponent(child, ParentTransform)).toBe(true);
         expect(parentOf(em, child)).toBe(next);
@@ -230,7 +229,7 @@ describe("re-adding Parent through the command buffer", () => {
 
         em.removeComponent(child, Parent);
         em.world.getOrCreateSystem(TranslationSystemGroup).update();
-        commandBufferOf(em).addComponent(child, new Parent(parent));
+        commandBufferOf(em.world).addComponent(child, new Parent(parent));
         em.world.getOrCreateSystem(EntityCommandBufferSystem).update();
         tick(root);
         expect(em.hasComponent(child, ParentTransform)).toBe(true);
@@ -250,7 +249,7 @@ describe("re-adding Parent through the command buffer", () => {
         tick(root);
 
         em.destroyEntity(parent);
-        commandBufferOf(em).setComponent(child, new Parent(grandparent));
+        commandBufferOf(em.world).setComponent(child, new Parent(grandparent));
         tick(root);
         expect(em.hasComponent(child, ParentTransform)).toBe(true);
         expect(parentOf(em, child)).toBe(grandparent);

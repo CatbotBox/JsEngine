@@ -1,7 +1,7 @@
 import type {Component} from "../core/component";
 import type {ComponentType} from "../core/componentType";
 import {entityLabel} from "../core/entityLabel";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
@@ -96,7 +96,7 @@ export class GhostSendSystem extends System {
     }
 
     private registerGhosts(ghosts: ServerGhosts, tick: number, layout: ReplicationLayout): void {
-        const commands = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(this.world);
         this.unregistered.stream(UNREGISTERED_GHOST_ROWS, WITH_ENTITY).consume(({entity, ghost, owner}) => {
             const prefabPath = ghost.prefabSourcePath;
             if (prefabPath === NO_PREFAB_SOURCE_PATH) {

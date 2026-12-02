@@ -1,5 +1,5 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
-import type {Entity, EntityCommandBuffer} from "../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System} from "../core";
+import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {UiContentBox} from "./uiContentBox";
 import {measuredContentOf} from "./uiEntityContent";
@@ -129,7 +129,7 @@ export class UiTreeRenameSystem extends System {
         const state = viewed ? entityManager.getComponent<UiTreeViewState>(view, UiTreeViewState) : undefined;
         if (state === undefined || state.renameField !== overlay) {
             this._closed.add(overlay);
-            destroyUiHierarchy(this.world, this.commandBuffer(), overlay);
+            destroyUiHierarchy(this.world, commandBufferOf(this.world), overlay);
             return;
         }
         const index = rename.key === undefined ? NO_ROW_INDEX : state.rowOfKey.get(rename.key) ?? NO_ROW_INDEX;
@@ -179,7 +179,7 @@ export class UiTreeRenameSystem extends System {
         const focus = this.world.resources.getOrCreate(UiFocus);
         if (focus.focused === overlay) returnUiFocus(this.world, focus, view);
         const text = entityManager.getComponent<UiTextField>(overlay, UiTextField)?.text ?? NO_RENAME_TEXT;
-        destroyUiHierarchy(this.world, this.commandBuffer(), overlay);
+        destroyUiHierarchy(this.world, commandBufferOf(this.world), overlay);
         const state = entityManager.exists(view) ? entityManager.getComponent<UiTreeViewState>(view, UiTreeViewState) : undefined;
         if (state === undefined || state.renameField !== overlay) return;
         state.renameField = NULL_ENTITY;
@@ -192,9 +192,5 @@ export class UiTreeRenameSystem extends System {
     private isOpenRename(entity: Entity): boolean {
         const entityManager = this.entityManager;
         return !this._closed.has(entity) && entityManager.exists(entity) && entityManager.hasComponent(entity, UiTreeRename);
-    }
-
-    private commandBuffer(): EntityCommandBuffer {
-        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     }
 }

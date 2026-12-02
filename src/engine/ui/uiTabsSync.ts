@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../core";
+import {commandBufferOf, NULL_ENTITY} from "../core";
 import type {Entity, EntityCommandBuffer, World} from "../core";
 import {UiBox} from "./uiBox";
 import {UiLayout} from "./uiLayout";
@@ -34,7 +34,7 @@ function rebuildTitles(world: World, entity: Entity, state: UiTabsState, look: T
 }
 
 export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, theme: Readonly<UiTabsTheme>,
-    buffer: EntityCommandBuffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer()): void {
+    buffer: EntityCommandBuffer = commandBufferOf(world)): void {
     const entityManager = world.entityManager;
     const layout = entityManager.getComponent<UiLayout>(entity, UiLayout)!;
     layout.direction = COLUMN_DIRECTION;

@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, EntityQuery} from "../core";
+import {commandBufferOf, EntityQuery} from "../core";
 import type {Entity, World} from "../core";
 import {NetworkId} from "../network/networkId";
 import type {NetworkLinkSettings} from "../network/networkLink";
@@ -22,7 +22,7 @@ export const RIG_TICK_MS = MS_PER_SECOND / RIG_TICKS_PER_SECOND;
 
 export function spawnPrefab(world: World, path: string): SpawnedPrefab {
     const resources = world.resources;
-    const commands = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const commands = commandBufferOf(world);
     return resources.get(PrefabSpawner).spawn(commands, resources.get(DataAssets).assets.loadPrefab(path));
 }
 

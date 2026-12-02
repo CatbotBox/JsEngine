@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "../core";
+import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
 import {UiBox} from "./uiBox";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./uiHitTest";
@@ -48,5 +48,5 @@ export function openTooltipPopup(world: World, anchor: Entity, label: string, st
     const hitTest = new UiHitTest();
     hitTest.mode = UI_HIT_TEST_MODES.never;
     const name = (world.entityManager.nameOf(anchor) ?? UNNAMED_NODE) + TOOLTIP_NAME_SUFFIX;
-    return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity(name, [popup, box, text, layout, size, hitTest]);
+    return commandBufferOf(world).createEntity(name, [popup, box, text, layout, size, hitTest]);
 }

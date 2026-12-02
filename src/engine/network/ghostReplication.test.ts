@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, System} from "../core";
+import {commandBufferOf, createSystems, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, SystemCtor, World} from "../core";
 import {MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {asFloat32Array} from "../math/types/vec";
@@ -128,7 +128,7 @@ class DroneScript extends System {
             beacon.level = RAISED_LEVEL;
             beacon.glow = RAISED_GLOW;
         }
-        if (tick === DESTROY_TICK) this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().destroyEntity(this.spawned[1]);
+        if (tick === DESTROY_TICK) commandBufferOf(this.world).destroyEntity(this.spawned[1]);
         if (tick >= STOP_TICK) return;
         this.drones.stream({write: {position: LocalPosition}}).consume(({position}) => {
             position.x += STEP_X_UNITS;

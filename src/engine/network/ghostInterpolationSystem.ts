@@ -1,6 +1,6 @@
 import type {Component} from "../core/component";
 import type {ComponentType} from "../core/componentType";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
@@ -56,7 +56,7 @@ export class GhostInterpolationSystem extends System {
         const ticksPerSnapshot = ticksPerSnapshotOf(this.world);
         const targetTick = ghosts.newestServerTick - interpolationDelaySnapshotsOf(this.world) * ticksPerSnapshot;
         ghosts.advanceClock(targetTick, CLOCK_SNAP_THRESHOLD_SNAPSHOTS * ticksPerSnapshot, CLOCK_CORRECTION_PER_TICK);
-        ghosts.applyClock(this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer());
+        ghosts.applyClock(commandBufferOf(this.world));
         if (ghosts.ghostCount === 0) return;
         const components = resources.get(NetworkClient).replicationLayout.components;
         for (let c = 0; c < components.length; c++) this.writeComponent(ghosts, components[c]);

@@ -1,4 +1,4 @@
-import {createSystems, EntityCommandBufferSystem, EntityQuery, NetworkRoles, System} from "../core";
+import {commandBufferOf, createSystems, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
 import {resolveInputActions} from "../input/inputActionResolution";
 import type {ResolvedInputActions} from "../input/inputActionResolution";
@@ -102,7 +102,7 @@ export class BulletFireSystem extends System {
     private readonly fire = ({input, owner, position}: ShipRow): void => {
         if (!actionInputHeld(input, this.actions!.fire)) return;
         const world = this.world, prediction = this.prediction!;
-        const commands = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const commands = commandBufferOf(world);
         const roots: Entity[] = [];
         for (let b = 0; b < this.bulletsPerShot; b++) {
             const spawned = spawnGhost(world, commands, this.bullet!);

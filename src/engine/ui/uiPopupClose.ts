@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "../core";
+import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
 import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
@@ -22,5 +22,5 @@ export function closeUiPopup(world: World, popupEntity: Entity, emitsCancel: boo
     const focus = resources.getOrCreate(UiFocus);
     if (isWithinEntity(world, focus.focused, popupEntity)) returnUiFocus(world, focus, popup.anchor);
     if (emitsCancel) resources.getOrCreate(UiEvents).emit("cancel", popupEntity, popupEntity, NO_POSITION, NO_POSITION);
-    destroyUiHierarchy(world, world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer(), popupEntity);
+    destroyUiHierarchy(world, commandBufferOf(world), popupEntity);
 }

@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, System} from "../core";
+import {commandBufferOf, EntityCommandBufferSystem, System} from "../core";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "../translation/interpolatedTransform";
 import {LocalToWorld} from "../translation/localToWorld";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
@@ -43,7 +43,7 @@ export class TransformInterpolationCaptureSystem extends System {
 
     private removeSnaps(): void {
         if (!this._snaps.hasEntity()) return;
-        const buffer = this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(this.world);
         this._snaps.stream({read: {snap: InterpolatedTransformSnap}}).consumeSpans(({start, end, entities}) => {
             for (let i = start; i < end; i++) buffer.removeComponent(entities[i], InterpolatedTransformSnap);
         });

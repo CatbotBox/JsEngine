@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems, EntityCommandBuffer, EntityCommandBufferSystem, NULL_ENTITY, System, World} from "../core";
+import {commandBufferOf, createSystems, EntityCommandBuffer, NULL_ENTITY, System, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
@@ -407,12 +407,8 @@ describe("UiModalSystem", () => {
         expect(focused()).toBe("yes");
     });
 
-    function bufferOf(): EntityCommandBuffer {
-        return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-    }
-
     function spawnModalThroughBuffer(name: string): Entity[] {
-        const buffer = bufferOf();
+        const buffer = commandBufferOf(world);
         const modal = buffer.createEntity(name, [new UiModal()]);
         const dialog = buffer.createEntity("dialog", [new UiBox(), new UiLayout(), new Parent(modal)]);
         const ok = buffer.createEntity("ok", [new UiInteractable(), new UiFocusable(), label("ok"), new Parent(dialog)]);
@@ -475,7 +471,7 @@ describe("UiModalSystem", () => {
             ],
         }));
         focus(save, true);
-        const spawned = spawner.spawn(bufferOf(), prefab);
+        const spawned = spawner.spawn(commandBufferOf(world), prefab);
         closeUiModal(world, spawned.root, WITHOUT_CANCEL);
         expect(framesAfterClosing(spawned.root)).toEqual(settledFrames());
         expect([spawned.entities.length, spawned.entities.filter(entity => entityManager.exists(entity))]).toEqual([PREFAB_ENTITY_COUNT, []]);
