@@ -13,6 +13,7 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 import {UiDrawListSystem} from "./uiDrawListSystem";
+import {UiSplitLayoutGroup} from "./uiSplitLayoutGroup";
 import type {SystemCtor} from "../core/system";
 
 const OFFSET_ANCHOR = 0;
@@ -32,7 +33,7 @@ export class UiPopupPlacementSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiLayoutSystem];
+        return [UiLayoutSystem, UiSplitLayoutGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

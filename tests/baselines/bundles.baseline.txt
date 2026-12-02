@@ -2872,7 +2872,7 @@ demo/3d web gpu worker: 414 modules, 563891 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 518 modules, 642245 bytes minified
+demo/swarm terminal cells main: 519 modules, 642346 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.terminal.ts
@@ -3342,6 +3342,7 @@ demo/swarm terminal cells main: 518 modules, 642245 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
@@ -3437,7 +3438,7 @@ demo/swarm web cells page: 34 modules, 46763 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 515 modules, 633129 bytes minified
+demo/swarm web cells worker: 516 modules, 633230 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-cells.worker.ts
@@ -3907,6 +3908,7 @@ demo/swarm web cells worker: 515 modules, 633129 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
@@ -3986,7 +3988,7 @@ demo/swarm web pixels page: 32 modules, 38874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 520 modules, 634214 bytes minified
+demo/swarm web pixels worker: 521 modules, 634315 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-pixels.worker.ts
@@ -4461,6 +4463,7 @@ demo/swarm web pixels worker: 520 modules, 634214 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
@@ -4540,7 +4543,7 @@ demo/swarm web gpu page: 32 modules, 38388 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 554 modules, 698308 bytes minified
+demo/swarm web gpu worker: 555 modules, 698409 bytes minified
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
   demo/swarm/generated/main.web-gpu.worker.ts
@@ -5048,6 +5051,7 @@ demo/swarm web gpu worker: 554 modules, 698308 bytes minified
   src/engine/ui/uiSliderTrack.ts
   src/engine/ui/uiSnapping.ts
   src/engine/ui/uiSortOrder.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiState.ts
   src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
@@ -5095,7 +5099,7 @@ demo/swarm web gpu worker: 554 modules, 698308 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 472 modules, 549770 bytes minified
+demo/widgets terminal cells main: 473 modules, 549817 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5480,6 +5484,7 @@ demo/widgets terminal cells main: 472 modules, 549770 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -5601,7 +5606,7 @@ demo/widgets web cells page: 21 modules, 32245 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 468 modules, 541231 bytes minified
+demo/widgets web cells worker: 469 modules, 541276 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -5986,6 +5991,7 @@ demo/widgets web cells worker: 468 modules, 541231 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -6090,7 +6096,7 @@ demo/widgets web pixels page: 19 modules, 24365 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 473 modules, 542277 bytes minified
+demo/widgets web pixels worker: 474 modules, 542322 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6480,6 +6486,7 @@ demo/widgets web pixels worker: 473 modules, 542277 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -6584,7 +6591,7 @@ demo/widgets web gpu page: 19 modules, 23878 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 503 modules, 594567 bytes minified
+demo/widgets web gpu worker: 504 modules, 594612 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7003,6 +7010,7 @@ demo/widgets web gpu worker: 503 modules, 594567 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -8221,7 +8229,7 @@ demo/audio web gpu worker: 286 modules, 368043 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 353 modules, 419956 bytes minified
+src/editor/app terminal cells main: 351 modules, 417721 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8493,9 +8501,6 @@ src/editor/app terminal cells main: 353 modules, 419956 bytes minified
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
-  src/engine/ui/uiPopup.ts
-  src/engine/ui/uiPopupPlacement.ts
-  src/engine/ui/uiPopupPlacementSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -8520,6 +8525,7 @@ src/editor/app terminal cells main: 353 modules, 419956 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -8608,7 +8614,7 @@ src/editor/app web cells page: 21 modules, 32232 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 350 modules, 411289 bytes minified
+src/editor/app web cells worker: 348 modules, 409054 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8880,9 +8886,6 @@ src/editor/app web cells worker: 350 modules, 411289 bytes minified
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
-  src/engine/ui/uiPopup.ts
-  src/engine/ui/uiPopupPlacement.ts
-  src/engine/ui/uiPopupPlacementSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -8907,6 +8910,7 @@ src/editor/app web cells worker: 350 modules, 411289 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -8979,7 +8983,7 @@ src/editor/app web pixels page: 19 modules, 24352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 355 modules, 412381 bytes minified
+src/editor/app web pixels worker: 353 modules, 410146 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -9256,9 +9260,6 @@ src/editor/app web pixels worker: 355 modules, 412381 bytes minified
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
-  src/engine/ui/uiPopup.ts
-  src/engine/ui/uiPopupPlacement.ts
-  src/engine/ui/uiPopupPlacementSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -9283,6 +9284,7 @@ src/editor/app web pixels worker: 355 modules, 412381 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts
@@ -9355,7 +9357,7 @@ src/editor/app web gpu page: 19 modules, 23865 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 385 modules, 464553 bytes minified
+src/editor/app web gpu worker: 383 modules, 462318 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -9661,9 +9663,6 @@ src/editor/app web gpu worker: 385 modules, 464553 bytes minified
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
-  src/engine/ui/uiPopup.ts
-  src/engine/ui/uiPopupPlacement.ts
-  src/engine/ui/uiPopupPlacementSystem.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
@@ -9688,6 +9687,7 @@ src/editor/app web gpu worker: 385 modules, 464553 bytes minified
   src/engine/ui/uiSplitHandleSyncSystem.ts
   src/engine/ui/uiSplitHandles.ts
   src/engine/ui/uiSplitKeys.ts
+  src/engine/ui/uiSplitLayoutGroup.ts
   src/engine/ui/uiSplitLayoutSystem.ts
   src/engine/ui/uiSplitLengths.ts
   src/engine/ui/uiSplitState.ts

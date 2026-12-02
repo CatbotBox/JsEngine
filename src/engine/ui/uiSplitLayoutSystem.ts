@@ -1,7 +1,6 @@
 import {EntityCommandBuffer, EntityCommandBufferSystem, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {ComponentLookup} from "../core/entityArchetype";
-import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
 import type {UiDirection} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";
@@ -22,9 +21,7 @@ import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLe
 import {UiSplitState} from "./uiSplitState";
 import {DEFAULT_SPLITTER_THICKNESS, splitThemeOf} from "./uiSplitTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
-import {UiDrawListSystem} from "./uiDrawListSystem";
-import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
-import type {SystemCtor} from "../core/system";
+import {UiSplitLayoutGroup} from "./uiSplitLayoutGroup";
 
 const MAX_FIT_PASSES = 8;
 const FILL_WEIGHT = 1;
@@ -69,15 +66,7 @@ export class UiSplitLayoutSystem extends System {
     private _resized = false;
 
     override systemGroup() {
-        return RenderingSystemGroup;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiLayoutSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiPopupPlacementSystem, UiDrawListSystem];
+        return UiSplitLayoutGroup;
     }
 
     protected onCreate() {
