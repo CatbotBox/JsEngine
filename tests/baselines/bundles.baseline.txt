@@ -3114,7 +3114,7 @@ demo/3d web gpu worker: 450 modules, 564248 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 584 modules, 736511 bytes minified
+demo/swarm terminal cells main: 604 modules, 758591 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3128,12 +3128,15 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
+  demo/swarm/scripts/calendarDate.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
   demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/highScoreText.ts
+  demo/swarm/scripts/highScores.ts
   demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/juggernaut.ts
@@ -3142,8 +3145,13 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   demo/swarm/scripts/observedEffects.ts
   demo/swarm/scripts/pause.ts
   demo/swarm/scripts/players.ts
+  demo/swarm/scripts/progress.ts
+  demo/swarm/scripts/progressLoading.ts
+  demo/swarm/scripts/progressSystem.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
+  demo/swarm/scripts/saveDocuments.ts
+  demo/swarm/scripts/savedSettings.ts
   demo/swarm/scripts/scoreboard.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
@@ -3154,9 +3162,13 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
+  demo/swarm/scripts/titleText.ts
   demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/unlockBanner.ts
+  demo/swarm/scripts/unlocks.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -3406,6 +3418,7 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -3451,6 +3464,12 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/fileSaveDataStore.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
@@ -3687,6 +3706,7 @@ demo/swarm terminal cells main: 584 modules, 736511 bytes minified
   src/hosts/terminal/nodeWorkers.ts
   src/hosts/terminal/terminalGame.ts
   src/hosts/terminal/terminalNetworkClient.ts
+  src/hosts/terminal/terminalSaveData.ts
   src/hosts/terminal/terminalUiHost.ts
   src/hosts/terminalInput/ansiKeyDecoder.ts
   src/hosts/terminalInput/ansiKeyNames.ts
@@ -3744,7 +3764,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 573 modules, 727751 bytes minified
+demo/swarm web cells worker: 595 modules, 751829 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3758,12 +3778,15 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
+  demo/swarm/scripts/calendarDate.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
   demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/highScoreText.ts
+  demo/swarm/scripts/highScores.ts
   demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/juggernaut.ts
@@ -3772,8 +3795,13 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   demo/swarm/scripts/observedEffects.ts
   demo/swarm/scripts/pause.ts
   demo/swarm/scripts/players.ts
+  demo/swarm/scripts/progress.ts
+  demo/swarm/scripts/progressLoading.ts
+  demo/swarm/scripts/progressSystem.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
+  demo/swarm/scripts/saveDocuments.ts
+  demo/swarm/scripts/savedSettings.ts
   demo/swarm/scripts/scoreboard.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
@@ -3784,9 +3812,13 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
+  demo/swarm/scripts/titleText.ts
   demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/unlockBanner.ts
+  demo/swarm/scripts/unlocks.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -4034,6 +4066,7 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -4081,6 +4114,12 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
@@ -4306,7 +4345,9 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
@@ -4315,6 +4356,7 @@ demo/swarm web cells worker: 573 modules, 727751 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -4356,7 +4398,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 578 modules, 728871 bytes minified
+demo/swarm web pixels worker: 600 modules, 752949 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4370,12 +4412,15 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
+  demo/swarm/scripts/calendarDate.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
   demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/highScoreText.ts
+  demo/swarm/scripts/highScores.ts
   demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/juggernaut.ts
@@ -4384,8 +4429,13 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   demo/swarm/scripts/observedEffects.ts
   demo/swarm/scripts/pause.ts
   demo/swarm/scripts/players.ts
+  demo/swarm/scripts/progress.ts
+  demo/swarm/scripts/progressLoading.ts
+  demo/swarm/scripts/progressSystem.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
+  demo/swarm/scripts/saveDocuments.ts
+  demo/swarm/scripts/savedSettings.ts
   demo/swarm/scripts/scoreboard.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
@@ -4396,9 +4446,13 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
+  demo/swarm/scripts/titleText.ts
   demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/unlockBanner.ts
+  demo/swarm/scripts/unlocks.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
@@ -4650,6 +4704,7 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -4698,6 +4753,12 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
@@ -4923,7 +4984,9 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
@@ -4932,6 +4995,7 @@ demo/swarm web pixels worker: 578 modules, 728871 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -4972,7 +5036,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 612 modules, 793013 bytes minified
+demo/swarm web gpu worker: 634 modules, 816987 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4986,12 +5050,15 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
+  demo/swarm/scripts/calendarDate.ts
   demo/swarm/scripts/combat.ts
   demo/swarm/scripts/components.ts
   demo/swarm/scripts/effects.ts
   demo/swarm/scripts/enemies.ts
   demo/swarm/scripts/feel.ts
   demo/swarm/scripts/gameFlow.ts
+  demo/swarm/scripts/highScoreText.ts
+  demo/swarm/scripts/highScores.ts
   demo/swarm/scripts/hiveQueen.ts
   demo/swarm/scripts/hud.ts
   demo/swarm/scripts/juggernaut.ts
@@ -5000,8 +5067,13 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   demo/swarm/scripts/observedEffects.ts
   demo/swarm/scripts/pause.ts
   demo/swarm/scripts/players.ts
+  demo/swarm/scripts/progress.ts
+  demo/swarm/scripts/progressLoading.ts
+  demo/swarm/scripts/progressSystem.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
+  demo/swarm/scripts/saveDocuments.ts
+  demo/swarm/scripts/savedSettings.ts
   demo/swarm/scripts/scoreboard.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/settingPath.ts
@@ -5012,9 +5084,13 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   demo/swarm/scripts/ship.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
+  demo/swarm/scripts/titleText.ts
   demo/swarm/scripts/twinLancers.ts
   demo/swarm/scripts/uiDisplay.ts
+  demo/swarm/scripts/unlockBanner.ts
+  demo/swarm/scripts/unlocks.ts
   demo/swarm/scripts/waveCurves.ts
   demo/swarm/scripts/waves.ts
   src/backends/cells/cellFrame.ts
@@ -5296,6 +5372,7 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   src/engine/physics/sphereCollider.ts
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -5347,6 +5424,12 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
@@ -5572,8 +5655,10 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageNetworkClient.ts
   src/hosts/web/pixelFrameBufferPool.ts
@@ -5582,6 +5667,7 @@ demo/swarm web gpu worker: 612 modules, 793013 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts

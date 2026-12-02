@@ -4,6 +4,7 @@ import {copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, write
 import {join} from "path";
 import {deflateRawSync} from "zlib";
 import type {PackagedLaunch} from "../../editor/desktop";
+import {fileSafeNameOf} from "../../engine/platform";
 import {CliError} from "../cliArguments";
 import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess} from "../build/windowBuild";
 import {readProjectManifest} from "../project";
@@ -25,9 +26,6 @@ const SOURCE_MAP_EXTENSION = ".map";
 const PLATFORM = process.platform;
 const ARCH = process.arch;
 const WORD_SEPARATORS = / +/g;
-const FILE_NAME_UNSAFE_CHARACTERS = /[<>:"/\\|?*\u0000-\u001f]/g;
-const FILE_NAME_TRAILING_DOTS_AND_SPACES = /[. ]+$/;
-const FILE_NAME_REPLACEMENT = "-";
 const ZIP_EXTENSION = ".zip";
 const ICON_GENERATOR_COMMAND = "bun scripts/generateAppIcon.ts";
 
@@ -55,16 +53,12 @@ function readJson<T>(path: string): T {
     return JSON.parse(readFileSync(path, "utf8")) as T;
 }
 
-function fileNameOf(title: string): string {
-    return title.replace(FILE_NAME_UNSAFE_CHARACTERS, FILE_NAME_REPLACEMENT).replace(FILE_NAME_TRAILING_DOTS_AND_SPACES, "");
-}
-
 function productFor(project: string): Product {
     const title = readProjectManifest(project).name;
     const {version, author} = readJson<RootManifest>(join(REPO_ROOT, "package.json"));
     const titleSlug = slugOf(title);
     const slug = titleSlug.length > 0 ? titleSlug : projectSlug(project);
-    const titleFileName = fileNameOf(title);
+    const titleFileName = fileSafeNameOf(title);
     const fileName = titleFileName.length > 0 ? titleFileName : slug;
     return {
         title,

@@ -4,7 +4,8 @@ import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
 import {access, mkdtemp, readFile, rm, writeFile} from "fs/promises";
 import {tmpdir} from "os";
 import {join} from "path";
-import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop";
+import {contentTypeOf, distFileFor, ISOLATION_HEADERS, respondToSaveData} from "../../hosts/desktop";
+import {isDesktopSaveDataPath} from "../../engine/saveData";
 import {createProjectServer} from "./projectServer";
 import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
@@ -43,6 +44,7 @@ const ARGV_APP_ARGS_START_UNPACKAGED = 2;
 const ARGV_APP_ARGS_START_PACKAGED = 1;
 const AS_USER_GESTURE = true;
 const WINDOW_SETTINGS_FILE = "window-settings.json";
+const SAVES_FOLDER = "save";
 const LEAVE_PAGE_BUTTONS = ["Leave", "Stay"];
 const LEAVE_PAGE_INDEX = 0;
 const STAY_ON_PAGE_INDEX = 1;
@@ -219,6 +221,7 @@ protocol.registerSchemesAsPrivileged([
 async function respond(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === WINDOW_ZOOM_PATH) return await respondToWindowZoom(request);
+    if (isDesktopSaveDataPath(url.pathname)) return await respondToSaveData(request, join(app.getPath("userData"), SAVES_FOLDER));
     if (projectServer.handles(url)) return await projectServer.handle(request);
     const path = distFileFor(distDirectory, url.pathname);
     if (path === undefined) return new Response("Not found", {status: HTTP_NOT_FOUND, headers: ISOLATION_HEADERS});
