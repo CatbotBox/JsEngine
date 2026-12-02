@@ -22,7 +22,7 @@ function destroyInto(world: World, buffer: EntityCommandBuffer, entity: Entity, 
     buffer.destroyEntity(entity);
 }
 
-export function destroyInspectorTrees(world: World, buffer: EntityCommandBuffer, roots: readonly Entity[]): void {
+export function destroyUiTrees(world: World, buffer: EntityCommandBuffer, roots: readonly Entity[]): void {
     const destroyed = new Set<Entity>();
     for (const root of roots) destroyInto(world, buffer, root, destroyed);
     const focus = world.resources.tryGet(UiFocus);

@@ -4,7 +4,7 @@ import {CLOSE_TEXT, PREFERENCES_TITLE, SNAP_NOTE, SNAP_WAITING_NOTE, snapStepLab
 import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../../model/snapSteps";
 import type {SnapKind, SnapSteps} from "../../model/snapSteps";
 import {uiScaleChoiceIndex, uiScaleChoices} from "../../model/uiScaleChoices";
-import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, fixedWidth, NOTE_COLOR, rowLayout, wrappedTextParts} from "./dialogTree";
+import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, fixedWidth, labeledRow, NOTE_COLOR, rowLayout, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 import {APP_UI_SCALE_NOTE} from "./uiScalePreference";
 
@@ -39,7 +39,7 @@ function addSnapRows(tree: DialogTree, steps: SnapSteps): Map<Entity, SnapStepDr
     for (const kind of SNAP_KINDS) {
         const choices = snapStepChoicesOf(kind, steps[kind]);
         const dropdown = dropdownOf(choices.map(step => snapStepText({kind, step})), choices.indexOf(steps[kind]));
-        snaps.set(tree.labeled(tree.dialog, kind, snapStepLabel(kind), LABEL_WIDTH, [dropdown, fixedWidth(CHOICE_WIDTH)]), {kind, steps: choices});
+        snaps.set(labeledRow(tree, tree.dialog, kind, snapStepLabel(kind), LABEL_WIDTH, [dropdown, fixedWidth(CHOICE_WIDTH)]), {kind, steps: choices});
     }
     return snaps;
 }
@@ -49,7 +49,7 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     const unavailable = shown.uiScaleUnavailableReason;
     const scaleChoices = dropdownOf(uiScaleChoices().map(choice => choice.label), uiScaleChoiceIndex(shown.uiScale));
     const scaleInteraction = Object.assign(new UiInteractable(), {disabled: unavailable !== undefined});
-    const scale = tree.labeled(tree.dialog, "uiScale", UI_SCALE_LABEL, LABEL_WIDTH, [scaleChoices, scaleInteraction, fixedWidth(CHOICE_WIDTH)]);
+    const scale = labeledRow(tree, tree.dialog, "uiScale", UI_SCALE_LABEL, LABEL_WIDTH, [scaleChoices, scaleInteraction, fixedWidth(CHOICE_WIDTH)]);
     tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, NOTE_WIDTH, NOTE_COLOR));
     const steps = shown.snapSteps;
     tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, NOTE_WIDTH, NOTE_COLOR));

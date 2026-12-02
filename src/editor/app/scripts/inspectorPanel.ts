@@ -19,7 +19,7 @@ import {EditorAppInspectorHeaderSystem} from "./inspectorHeader";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 import {showOverrideMarks} from "./inspectorOverrideMarks";
 import {inspectorStructureKey} from "./inspectorStructure";
-import {destroyInspectorTrees} from "./inspectorTree";
+import {destroyUiTrees} from "./uiTrees";
 
 const LIST_COMPONENTS = {read: {list: EditorAppInspector}};
 const WITH_ENTITY = {includeEntity: true as const};
@@ -64,7 +64,7 @@ export class EditorAppInspectorSystem extends System {
 
     private rebuild(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection, components: readonly SharedComponent[], key: string): void {
         const buffer = commandBufferOf(this.world);
-        destroyInspectorTrees(this.world, buffer, panel.foldouts);
+        destroyUiTrees(this.world, buffer, panel.foldouts);
         panel.clear();
         panel.shownKey = key;
         panel.shownSchemas = workspace?.schemas;
