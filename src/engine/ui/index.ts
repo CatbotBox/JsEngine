@@ -76,10 +76,11 @@ export {
     DEFAULT_VECTOR_STEP,
     MAX_VECTOR_AXES,
     MIN_VECTOR_AXES,
+    NO_MIXED_AXES,
     NO_VECTOR_UNIT,
     UiVectorField,
 } from "./uiVectorField";
-export {setVectorAxisValue, VECTOR_AXIS_KEYS, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./uiVectorFieldAxes";
+export {isVectorAxisMixed, setVectorAxisValue, VECTOR_AXIS_KEYS, vectorAxisBit, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./uiVectorFieldAxes";
 export type {UiVectorAxisKey, UiVectorFieldView} from "./uiVectorFieldAxes";
 export {UiVectorFieldState, NO_VECTOR_PARTS} from "./uiVectorFieldState";
 export {NO_VECTOR_AXIS, UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
@@ -487,6 +488,7 @@ export type {UiChord} from "./uiChord";
 export {UiPointerDowns} from "./uiPointerDowns";
 export {
     UiState,
+    MIXED_VALUE_TEXT,
     NO_UI_STATE,
     UI_FOCUS_STATE_BITS,
     UI_POINTER_STATE_BITS,

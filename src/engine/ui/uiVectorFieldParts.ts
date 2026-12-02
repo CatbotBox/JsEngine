@@ -8,7 +8,7 @@ import {UiNumberField} from "./uiNumberField";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 import {UiTextField} from "./uiTextField";
-import {VECTOR_AXIS_KEYS, vectorAxisLabel, vectorAxisValue} from "./uiVectorFieldAxes";
+import {isVectorAxisMixed, VECTOR_AXIS_KEYS, vectorAxisLabel, vectorAxisValue} from "./uiVectorFieldAxes";
 import type {UiVectorFieldView} from "./uiVectorFieldAxes";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
 import type {UiVectorFieldPartRole} from "./uiVectorFieldPart";
@@ -59,6 +59,7 @@ export function styleVectorLabel(look: VectorPartLook, axis: number, text: UiTex
 export function styleVectorValue(look: VectorPartLook, axis: number, number: UiNumberField, textField: UiTextField, box: UiBox, interactable: UiInteractable): void {
     const vector = look.vector;
     number.value = vectorAxisValue(vector, axis);
+    number.mixed = isVectorAxisMixed(vector, axis);
     number.min = vector.min;
     number.max = vector.max;
     number.step = vector.step;

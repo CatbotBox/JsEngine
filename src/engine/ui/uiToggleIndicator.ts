@@ -7,11 +7,12 @@ import type {UiToggleLook, UiToggleTheme} from "./uiToggleTheme";
 export interface UiToggleIndicator {
     readonly on: string;
     readonly off: string;
+    readonly mixed: string;
 }
 
 export const UI_TOGGLE_INDICATORS: Readonly<Record<UiToggleLook, UiToggleIndicator>> = {
-    checkbox: {on: "[x]", off: "[ ]"},
-    switch: {on: "( \u2588)", off: "(\u2588 )"},
+    checkbox: {on: "[x]", off: "[ ]", mixed: "[-]"},
+    switch: {on: "( \u2588)", off: "(\u2588 )", mixed: "(\u2500\u2500)"},
 };
 
 export const TOGGLE_LABEL_GAP_COLUMNS = 1;
@@ -21,8 +22,9 @@ export function resolvedToggleLook(toggle: Readonly<UiToggle>, theme: Readonly<U
     return toggle.look === INHERIT_THEME_LOOK ? theme.look : toggle.look;
 }
 
-export function toggleIndicatorText(look: UiToggleLook, on: boolean): string {
+export function toggleIndicatorText(look: UiToggleLook, on: boolean, mixed: boolean): string {
     const indicator = UI_TOGGLE_INDICATORS[look];
+    if (mixed) return indicator.mixed;
     return on ? indicator.on : indicator.off;
 }
 

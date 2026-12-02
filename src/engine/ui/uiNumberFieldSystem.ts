@@ -67,8 +67,9 @@ export class UiNumberFieldSystem extends System {
         const textField = this.entityManager.getComponent<UiTextField>(entity, UiTextField);
         if (field === undefined || textField === undefined) return;
         const value = parsedNumber(textField.text, field);
-        if (value === undefined || value === field.value) return;
+        if (value === undefined || (value === field.value && !field.mixed)) return;
         field.value = value;
+        field.mixed = false;
         events.emit("change", entity, entity, NO_POSITION, NO_POSITION);
     }
 
@@ -95,8 +96,9 @@ export class UiNumberFieldSystem extends System {
         if (!this._scrubbing && focus.focused === entity) focus.blur();
         this._scrubbing = true;
         const value = steppedNumber(this._scrubStartValue, Math.trunc(distance / SCRUB_UNITS_PER_STEP), field);
-        if (value === field.value) return;
+        if (value === field.value && !field.mixed) return;
         field.value = value;
+        field.mixed = false;
         events.emit("change", entity, drag.origin, drag.x, drag.y);
     }
 

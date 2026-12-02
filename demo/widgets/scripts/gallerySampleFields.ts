@@ -1,7 +1,7 @@
 import type {Entity, EntityManager} from "@jsengine/engine/core";
-import {UiColorField, UiDropdown, UiNumberField, UiToggle, UiVectorField} from "@jsengine/engine/ui";
+import {isVectorAxisMixed, UiColorField, UiDropdown, UiNumberField, UiToggle, UiVectorField} from "@jsengine/engine/ui";
 import type {GallerySample} from "./galleryFieldsComponents";
-import {POSITION_KEYS} from "./gallerySamples";
+import {mixedPositionAxes, POSITION_KEYS, samplesDiffer} from "./gallerySamples";
 import type {GalleryShownSamples} from "./gallerySamples";
 
 interface SampleFieldBinding {
@@ -9,11 +9,24 @@ interface SampleFieldBinding {
     pull(entityManager: EntityManager, field: Entity, shown: Readonly<GalleryShownSamples>, sample: GallerySample): void;
 }
 
+interface MixedValueWidget<Value> {
+    mixed: boolean;
+    value: Value;
+}
+
+function show<Value>(widget: MixedValueWidget<Value>, value: Value, mixed: boolean): void {
+    if (widget.value !== value) widget.value = value;
+    if (widget.mixed !== mixed) widget.mixed = mixed;
+}
+
 function toggleBinding(key: "enabled" | "visible"): SampleFieldBinding {
     return {
         push: (entityManager, field, samples) => {
             const toggle = entityManager.getComponent<UiToggle>(field, UiToggle);
-            if (toggle !== undefined && toggle.on !== samples[0][key]) toggle.on = samples[0][key];
+            if (toggle === undefined) return;
+            const on = samples[0][key], mixed = samplesDiffer(samples, key);
+            if (toggle.on !== on) toggle.on = on;
+            if (toggle.mixed !== mixed) toggle.mixed = mixed;
         },
         pull: (entityManager, field, _shown, sample) => {
             const toggle = entityManager.getComponent<UiToggle>(field, UiToggle);
@@ -26,7 +39,7 @@ function valueBinding(ctor: typeof UiNumberField | typeof UiColorField, key: "sp
     return {
         push: (entityManager, field, samples) => {
             const widget = entityManager.getComponent<UiNumberField | UiColorField>(field, ctor);
-            if (widget !== undefined && widget.value !== samples[0][key]) widget.value = samples[0][key];
+            if (widget !== undefined) show(widget, samples[0][key], samplesDiffer(samples, key));
         },
         pull: (entityManager, field, _shown, sample) => {
             const widget = entityManager.getComponent<UiNumberField | UiColorField>(field, ctor);
@@ -43,7 +56,10 @@ const SAMPLE_FIELD_BINDINGS: Readonly<Record<string, SampleFieldBinding>> = {
     layer: {
         push: (entityManager, field, samples) => {
             const dropdown = entityManager.getComponent<UiDropdown>(field, UiDropdown);
-            if (dropdown !== undefined && dropdown.selected !== samples[0].layer) dropdown.selected = samples[0].layer;
+            if (dropdown === undefined) return;
+            const mixed = samplesDiffer(samples, "layer");
+            if (dropdown.selected !== samples[0].layer) dropdown.selected = samples[0].layer;
+            if (dropdown.mixed !== mixed) dropdown.mixed = mixed;
         },
         pull: (entityManager, field, _shown, sample) => {
             const dropdown = entityManager.getComponent<UiDropdown>(field, UiDropdown);
@@ -55,11 +71,16 @@ const SAMPLE_FIELD_BINDINGS: Readonly<Record<string, SampleFieldBinding>> = {
             const vector = entityManager.getComponent<UiVectorField>(field, UiVectorField);
             if (vector === undefined) return;
             for (const axis of POSITION_KEYS) if (vector[axis] !== samples[0][axis]) vector[axis] = samples[0][axis];
+            const mixedAxes = mixedPositionAxes(samples);
+            if (vector.mixedAxes !== mixedAxes) vector.mixedAxes = mixedAxes;
         },
         pull: (entityManager, field, shown, sample) => {
             const vector = entityManager.getComponent<UiVectorField>(field, UiVectorField);
             if (vector === undefined) return;
-            for (const axis of POSITION_KEYS) if (vector[axis] !== shown.first[axis]) sample[axis] = vector[axis];
+            POSITION_KEYS.forEach((axis, index) => {
+                const edited = vector[axis] !== shown.first[axis] || (isVectorAxisMixed(shown, index) && !isVectorAxisMixed(vector, index));
+                if (edited) sample[axis] = vector[axis];
+            });
         },
     },
 };

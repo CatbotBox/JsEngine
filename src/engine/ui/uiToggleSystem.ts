@@ -39,7 +39,8 @@ export class UiToggleSystem extends System {
             if (click.button !== PointerButton.Left) continue;
             const toggle = this.flippableToggle(click.target);
             if (toggle === undefined) continue;
-            toggle.on = !toggle.on;
+            toggle.on = toggle.mixed || !toggle.on;
+            toggle.mixed = false;
             events.emit("change", click.target, click.origin, click.x, click.y);
         }
     }

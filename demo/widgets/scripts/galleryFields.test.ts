@@ -24,6 +24,7 @@ import {
     UiText,
     UiVectorField,
     UiVectorFieldState,
+    vectorAxisBit,
 } from "@jsengine/engine/ui";
 import {GalleryFields, GallerySample, GallerySampleField} from "./galleryFieldsComponents";
 import {GalleryFieldsSystem, NO_PICK} from "./galleryFields";
@@ -32,6 +33,7 @@ import {projectInputActionNames} from "../generated/inputActions";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
+const X_AXIS = 0;
 const Z_AXIS = 2;
 const SETTLE_STEPS = 3;
 const TINT_A = 0xFF8800;
@@ -108,10 +110,10 @@ describe("GalleryFieldsSystem", () => {
         for (let step = 0; step < SETTLE_STEPS; step++) frame();
     });
 
-    test("the fields show the first sample and the status lists both samples", () => {
+    test("the fields show the first sample, mark what the samples disagree on as mixed, and the status lists both samples", () => {
         const number = world.entityManager.getComponent<UiNumberField>(speed, UiNumberField)!;
         const vector = world.entityManager.getComponent<UiVectorField>(position, UiVectorField)!;
-        expect([number.value, vector.x, vector.z]).toEqual([2, 4, 0]);
+        expect([number.value, number.mixed, vector.x, vector.mixedAxes]).toEqual([2, true, 4, vectorAxisBit(X_AXIS) | vectorAxisBit(Z_AXIS)]);
         expect(text(status)).toBe(`${gallerySampleText(sample(0))}\n${gallerySampleText(sample(1))}`);
         expect(text(picked)).toBe(NO_PICK);
     });
@@ -119,7 +121,7 @@ describe("GalleryFieldsSystem", () => {
     test("an edit writes the field's value to every sample", () => {
         focus(speed);
         frame(...tap(Key.Up));
-        expect([sample(0).speed, sample(1).speed]).toEqual([2.5, 2.5]);
+        expect([sample(0).speed, sample(1).speed, world.entityManager.getComponent<UiNumberField>(speed, UiNumberField)!.mixed]).toEqual([2.5, 2.5, false]);
         expect(text(status)).toBe(`${gallerySampleText(sample(0))}\n${gallerySampleText(sample(1))}`);
         expect(text(status).startsWith("A: enabled, speed 2.5")).toBe(true);
     });
@@ -129,6 +131,7 @@ describe("GalleryFieldsSystem", () => {
         focus(z);
         frame(...tap(Key.Up));
         expect([[sample(0).x, sample(0).z], [sample(1).x, sample(1).z]]).toEqual([[4, 0.1], [7, 0.1]]);
+        expect(world.entityManager.getComponent<UiVectorField>(position, UiVectorField)!.mixedAxes).toBe(vectorAxisBit(X_AXIS));
     });
 
     test("an item chosen in the picker shows on the picked line", () => {

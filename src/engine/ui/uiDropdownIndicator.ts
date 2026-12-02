@@ -5,6 +5,7 @@ import type {UiDropdown} from "./uiDropdown";
 import {isDropdownOption} from "./uiDropdownSelection";
 import type {UiDropdownTheme} from "./uiDropdownTheme";
 import type {UiSize} from "./uiSize";
+import {MIXED_VALUE_TEXT} from "./uiState";
 
 export const DROPDOWN_INDICATOR_GAP_COLUMNS = 1;
 
@@ -15,9 +16,11 @@ const NO_LABEL_COLUMNS = 0;
 export interface UiDropdownChoices {
     readonly options: readonly string[];
     readonly selected: number;
+    readonly mixed: boolean;
 }
 
 export function selectedDropdownLabel(dropdown: UiDropdownChoices): string {
+    if (dropdown.mixed) return MIXED_VALUE_TEXT;
     return isDropdownOption(dropdown.selected, dropdown.options.length) ? dropdown.options[dropdown.selected] : NO_LABEL;
 }
 

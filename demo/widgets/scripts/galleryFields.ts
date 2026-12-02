@@ -3,7 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {UiEvents, UiPicker, UiText} from "@jsengine/engine/ui";
 import {GalleryFields, GallerySample, GallerySampleField} from "./galleryFieldsComponents";
 import {pullSampleField, pushSampleField} from "./gallerySampleFields";
-import {gallerySampleText, GalleryShownSamples} from "./gallerySamples";
+import {gallerySampleText, GalleryShownSamples, mixedPositionAxes} from "./gallerySamples";
 
 export const NO_PICK = "picked: none";
 
@@ -60,6 +60,7 @@ export class GalleryFieldsSystem extends System {
         const samples = this.samples();
         if (samples.length === NO_SAMPLES) return;
         Object.assign(this._shown.first, samples[0]);
+        this._shown.mixedAxes = mixedPositionAxes(samples);
         this._fields.stream(FIELD_COMPONENTS, EVERY_ENTITY).consume(({entity, field}) => pushSampleField(this.entityManager, entity, field.key, samples));
     }
 

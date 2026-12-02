@@ -3,6 +3,7 @@ import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {UiNumberField} from "./uiNumberField";
 import {editsUncommittedText} from "./uiNumberFieldText";
 import {formattedNumber} from "./uiNumberValue";
+import {MIXED_VALUE_TEXT} from "./uiState";
 import {UI_NUMBER_FIELD_TEXT_PRIORITY} from "./uiSystemPriorities";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -29,7 +30,7 @@ export class UiNumberFieldTextSystem extends System {
         this._fields.stream({read: {field: UiNumberField, state: UiTextFieldState}, write: {textField: UiTextField}}, filter)
             .consume(({field, state, textField}) => {
                 if (editsUncommittedText(textField, state)) return Unchanged;
-                const text = formattedNumber(field.value, field.decimals);
+                const text = field.mixed ? MIXED_VALUE_TEXT : formattedNumber(field.value, field.decimals);
                 if (textField.text === text) return Unchanged;
                 textField.text = text;
                 return undefined;

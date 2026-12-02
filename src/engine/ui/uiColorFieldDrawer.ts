@@ -3,8 +3,6 @@ import type {WorldSource} from "../core/worldSource";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
 import {TextColor} from "../rendering/textColor";
 import type {Rgb} from "../scene/fieldTypeAliases";
-import {codeUnitLength} from "./text/codePoints";
-import {glyphColumnsOf} from "./text/textColumns";
 import {UiColorField} from "./uiColorField";
 import {colorHexLeftColumns, colorSwatchColumns} from "./uiColorFieldColumns";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
@@ -13,8 +11,10 @@ import {hexColorText} from "./uiColorValue";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiContentDrawer} from "./uiContentDrawers";
 import type {UiDrawList} from "./uiDrawList";
+import {emitGlyphRun} from "./uiGlyphRun";
 import {UiInteractable} from "./uiInteractable";
 import {UiRect} from "./uiRect";
+import {MIXED_VALUE_TEXT} from "./uiState";
 import {disabledLookColor, drawsDisabled} from "./uiStyleOverrides";
 import {UiText} from "./uiText";
 import {NOT_IN_TREE} from "./uiTreeIndex";
@@ -25,6 +25,7 @@ const SWATCH_ROWS = 1;
 const NO_SWATCH_COLUMNS = 0;
 const HALVING_SHIFT = 1;
 const DIMMED_CHANNELS_MASK = 0x7F7F7F;
+const MIXED_SWATCH_GLYPH = "▒";
 const FIELD_COMPONENTS = {field: UiColorField, text: UiText};
 const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
@@ -39,6 +40,7 @@ export class UiColorFieldDrawer implements UiContentDrawer {
     private readonly _values: Rgb[] = [];
     private readonly _foregrounds: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
+    private readonly _mixed: boolean[] = [];
     private _theme: Readonly<UiColorFieldTheme> = builtInUiColorFieldTheme();
 
     public constructor(private readonly _source: WorldSource) {
@@ -60,6 +62,7 @@ export class UiColorFieldDrawer implements UiContentDrawer {
         this._values.length = count;
         this._foregrounds.length = count;
         this._disabled.length = count;
+        this._mixed.length = count;
         this._query.stream({read: FIELD_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {includeEntity: true}).consume(({entity, field, text, interactable}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
@@ -67,6 +70,7 @@ export class UiColorFieldDrawer implements UiContentDrawer {
             this._values[node] = field.value & PACKED_RGB_MASK;
             this._foregrounds[node] = text.foreground;
             this._disabled[node] = interactable?.disabled === true;
+            this._mixed[node] = field.mixed;
         });
     }
 
@@ -77,15 +81,11 @@ export class UiColorFieldDrawer implements UiContentDrawer {
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const theme = this._theme;
         const disabled = drawsDisabled(this._disabled[node], stateBits);
-        const value = this._values[node];
+        const value = this._values[node], mixed = this._mixed[node];
+        const foreground = disabledLookColor(this._foregrounds[node], theme.disabledForeground, disabled);
         const swatchColumns = colorSwatchColumns(theme);
-        if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
-        list.beginText(content.left + colorHexLeftColumns(theme), content.top, disabledLookColor(this._foregrounds[node], theme.disabledForeground, disabled));
-        const hex = hexColorText(value);
-        for (let i = 0; i < hex.length;) {
-            const codePoint = hex.codePointAt(i)!;
-            list.addGlyph(codePoint, glyphColumnsOf(codePoint));
-            i += codeUnitLength(codePoint);
-        }
+        if (mixed) emitGlyphRun(list, content.left, content.top, foreground, MIXED_SWATCH_GLYPH.repeat(swatchColumns));
+        else if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
+        emitGlyphRun(list, content.left + colorHexLeftColumns(theme), content.top, foreground, mixed ? MIXED_VALUE_TEXT : hexColorText(value));
     }
 }

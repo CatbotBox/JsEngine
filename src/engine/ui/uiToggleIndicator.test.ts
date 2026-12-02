@@ -10,6 +10,8 @@ const LOOKS = Object.values(UI_TOGGLE_LOOKS);
 const LABEL = "Sound";
 const ON = true;
 const OFF = false;
+const MIXED = true;
+const SINGLE_VALUE = false;
 
 function toggle(fields: Partial<UiToggle>): UiToggle {
     return Object.assign(new UiToggle(), fields);
@@ -21,13 +23,21 @@ function style(fields: Partial<UiToggleTheme>): UiToggleTheme {
 
 describe("toggle indicators", () => {
     test("a checkbox shows [x] or [ ] and a switch moves its knob right when on", () => {
-        expect([toggleIndicatorText("checkbox", ON), toggleIndicatorText("checkbox", OFF)]).toEqual(["[x]", "[ ]"]);
-        expect([toggleIndicatorText("switch", ON), toggleIndicatorText("switch", OFF)]).toEqual(["( \u2588)", "(\u2588 )"]);
+        expect([toggleIndicatorText("checkbox", ON, SINGLE_VALUE), toggleIndicatorText("checkbox", OFF, SINGLE_VALUE)]).toEqual(["[x]", "[ ]"]);
+        expect([toggleIndicatorText("switch", ON, SINGLE_VALUE), toggleIndicatorText("switch", OFF, SINGLE_VALUE)]).toEqual(["( \u2588)", "(\u2588 )"]);
     });
 
-    test("each look is as wide on as off, and every indicator glyph is one the pixel font draws", () => {
-        for (const look of LOOKS) expect(lineColumns(UI_TOGGLE_INDICATORS[look].on)).toBe(lineColumns(UI_TOGGLE_INDICATORS[look].off));
-        const glyphs = LOOKS.flatMap(look => [...UI_TOGGLE_INDICATORS[look].on, ...UI_TOGGLE_INDICATORS[look].off]);
+    test("a mixed toggle shows [-], or a switch without its knob, whether it is on or off", () => {
+        expect([toggleIndicatorText("checkbox", ON, MIXED), toggleIndicatorText("checkbox", OFF, MIXED)]).toEqual(["[-]", "[-]"]);
+        expect(toggleIndicatorText("switch", OFF, MIXED)).toBe("(\u2500\u2500)");
+    });
+
+    test("each look is as wide on and mixed as off, and every indicator glyph is one the pixel font draws", () => {
+        for (const look of LOOKS) {
+            const offColumns = lineColumns(UI_TOGGLE_INDICATORS[look].off);
+            expect([lineColumns(UI_TOGGLE_INDICATORS[look].on), lineColumns(UI_TOGGLE_INDICATORS[look].mixed)]).toEqual([offColumns, offColumns]);
+        }
+        const glyphs = LOOKS.flatMap(look => [...UI_TOGGLE_INDICATORS[look].on, ...UI_TOGGLE_INDICATORS[look].off, ...UI_TOGGLE_INDICATORS[look].mixed]);
         expect(glyphs.filter(glyph => !ASCII_PIXEL_FONT.hasGlyph(glyph.codePointAt(0)!))).toEqual([]);
     });
 

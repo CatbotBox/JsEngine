@@ -7,6 +7,7 @@ export class UiNumberField extends UiNodeComponent implements UiNumberValue {
     static override readonly requires = [UiTextField];
 
     public value = 0;
+    public mixed = false;
     public min = 0;
     public max = DEFAULT_NUMBER_MAX;
     public step = 1;

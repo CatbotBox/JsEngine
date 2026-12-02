@@ -16,7 +16,7 @@ import {UI_COLOR_PICKER_PART_ROLES} from "./uiColorPickerPart";
 import type {UiColorPickerPart} from "./uiColorPickerPart";
 import {closeColorPicker, colorPickerOf, forgetColorPicker, openColorPicker, restyleColorPicker} from "./uiColorPickerPopup";
 import {colorGradientPartOf, colorPickerPartOf} from "./uiColorPickerTarget";
-import {adoptPickerRgb, setPickerHsv, showPickerHex} from "./uiColorPickerValue";
+import {adoptPickerRgb, followPickerRgb, setPickerHsv, showPickerHex} from "./uiColorPickerValue";
 import {HIGHEST_FRACTION, parsedHexColor} from "./uiColorValue";
 import {UiContentBox} from "./uiContentBox";
 import {UiContentDrawers} from "./uiContentDrawers";
@@ -210,7 +210,7 @@ export class UiColorFieldSystem extends System {
     private followFieldValue(field: Entity): void {
         const picker = colorPickerOf(this.world, field);
         const value = this.entityManager.getComponent<UiColorField>(field, UiColorField)!.value & PACKED_RGB_MASK;
-        if (picker !== undefined && picker.shown !== value) adoptPickerRgb(this.world, picker, value, field, NO_POSITION, NO_POSITION);
+        if (picker !== undefined && picker.shown !== value) followPickerRgb(this.world, picker, value);
     }
 
     private stateOf(entity: Entity): UiColorFieldState {

@@ -120,8 +120,9 @@ export function forgetDropdownPopup(state: UiDropdownState): void {
 
 export function chooseDropdownOption(world: World, entity: Entity, index: number, origin: Entity, x: number, y: number): void {
     const dropdown = world.entityManager.getComponent<UiDropdown>(entity, UiDropdown);
-    if (dropdown === undefined || !isDropdownOption(index, dropdown.options.length) || index === dropdown.selected) return;
+    if (dropdown === undefined || !isDropdownOption(index, dropdown.options.length) || (index === dropdown.selected && !dropdown.mixed)) return;
     dropdown.selected = index;
+    dropdown.mixed = false;
     world.resources.getOrCreate(UiEvents).emit("change", entity, origin, x, y);
 }
 

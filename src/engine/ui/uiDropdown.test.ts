@@ -21,7 +21,7 @@ import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {UiSize} from "./uiSize";
-import {UiState} from "./uiState";
+import {MIXED_VALUE_TEXT, UiState} from "./uiState";
 import {UiText} from "./uiText";
 
 const OPTIONS = ["low", "high"];
@@ -46,8 +46,9 @@ describe("UiDropdown", () => {
     });
 
     test("the shown label is the selected option, or nothing when the selection is unset or out of range", () => {
-        const shown = (selected: number) => selectedDropdownLabel({options: OPTIONS, selected});
+        const shown = (selected: number) => selectedDropdownLabel({options: OPTIONS, selected, mixed: false});
         expect([shown(HIGH), shown(NO_DROPDOWN_SELECTION), shown(OUT_OF_RANGE)]).toEqual(["high", "", ""]);
+        expect(selectedDropdownLabel({options: OPTIONS, selected: HIGH, mixed: true})).toBe(MIXED_VALUE_TEXT);
     });
 
     test("the indicator takes a gap after a label, no gap without one, and its colour from the dropdown, then the theme, then the label", () => {
