@@ -1,7 +1,7 @@
 import type {World} from "../core/world";
 import {DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS, DEFAULT_SNAPSHOTS_PER_SECOND, NetworkSettings} from "./networkSettings";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const MIN_TICKS_PER_SNAPSHOT = 1;
 const TICKS_PER_SNAPSHOT_EPSILON = 1e-9;
 

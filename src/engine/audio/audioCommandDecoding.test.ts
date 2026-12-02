@@ -5,9 +5,9 @@ import {HostCommands} from "../hostCommands/hostCommands";
 import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, SET_VOICE_GAIN_FIELDS, SET_VOICE_RATE_FIELDS} from "./audioCommands";
 import {readAudioCommand} from "./audioCommandDecoding";
 import type {AudioCommand} from "./audioCommandDecoding";
+import {HALF} from "../math/units";
 
 const VOICE = 3;
-const HALF = 0.5;
 const DOUBLE_RATE = 2;
 const UNKNOWN_OPCODE = 99;
 

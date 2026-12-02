@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
-import {Component, EntityCommandBufferSystem, Resource, World} from "../core";
+import {commandBufferOf, Component, Resource, World} from "../core";
 import type {Entity} from "../core";
 import {NULL_ENTITY} from "../core/entity";
 import {asFloat32Array, Vec, Vec3} from "../math/types/vec";
@@ -223,11 +223,7 @@ function positionOf(world: World, entity: Entity): number[] {
 }
 
 function playback(world: World): void {
-    world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().playback(world.entityManager);
-}
-
-function bufferOf(world: World) {
-    return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    commandBufferOf(world).playback(world.entityManager);
 }
 
 describe("prefab spawn plan", () => {
@@ -272,7 +268,7 @@ describe("prefab spawn plan", () => {
     test("keeps each spawn's LocalPosition.xyz after command buffer playback", () => {
         const {world, spawner} = setup();
         const prefab = prefabOf(positioned(INNER_XYZ));
-        const first = spawner.spawn(bufferOf(world), prefab), second = spawner.spawn(bufferOf(world), prefab);
+        const first = spawner.spawn(commandBufferOf(world), prefab), second = spawner.spawn(commandBufferOf(world), prefab);
         playback(world);
         expect([positionOf(world, first.root), positionOf(world, second.root)]).toEqual([INNER_XYZ, INNER_XYZ]);
         world.entityManager.getComponent<LocalPosition>(first.root, LocalPosition)!.x = EDITED;
@@ -324,8 +320,8 @@ describe("prefab spawn plan", () => {
             record(SECOND_ID, "dangling", {Parent: {entity: FIRST_SCENE_ENTITY_ID}, Tether: {to: MISSING_ID}}),
             record(THIRD_ID, "tethered", {Parent: {entity: FIRST_SCENE_ENTITY_ID}, Tether: {to: FIRST_SCENE_ENTITY_ID}}),
         );
-        const first = spawner.spawn(bufferOf(world), prefab);
-        const second = spawner.spawn(bufferOf(world), prefab);
+        const first = spawner.spawn(commandBufferOf(world), prefab);
+        const second = spawner.spawn(commandBufferOf(world), prefab);
         const firstLink = first.rootComponent(Link);
         playback(world);
         for (const spawned of [first, second]) {

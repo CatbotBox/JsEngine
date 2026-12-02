@@ -1,9 +1,9 @@
 import {Resource} from "../core/resource";
 import {ByteRateWindow} from "./byteRateWindow";
+import {BYTES_PER_KB} from "../math/units";
 
 const NO_BYTES = 0;
 const NO_CONNECTIONS = 0;
-const BYTES_PER_KB = 1024;
 const KB_DECIMALS = 1;
 const UNKNOWN_ROUND_TRIP_TEXT = "-";
 const NO_DEFERRED_GHOSTS = 0;

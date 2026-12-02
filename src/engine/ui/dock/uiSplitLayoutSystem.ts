@@ -1,4 +1,4 @@
-import {EntityCommandBuffer, EntityCommandBufferSystem, System, Unchanged} from "../../core";
+import {commandBufferOf, EntityCommandBuffer, EntityCommandBufferSystem, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import {Children} from "../../translation/children";
@@ -173,7 +173,7 @@ export class UiSplitLayoutSystem extends System {
         if (size === undefined) {
             const added = new UiSize();
             sizeAlong(added, axis, length);
-            this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().addComponent(child, added);
+            commandBufferOf(this.world).addComponent(child, added);
             return;
         }
         if (fitsAlong(size, axis, length)) return;

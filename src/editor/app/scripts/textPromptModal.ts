@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem} from "@jsengine/engine/core";
+import {commandBufferOf} from "@jsengine/engine/core";
 import type {Component, Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
@@ -56,7 +56,7 @@ function child(buffer: EntityCommandBuffer, name: string, parent: Entity, compon
 }
 
 export function spawnTextPromptModal(world: World, options: TextPromptOptions): TextPromptModal {
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     const modal = buffer.createEntity(PROMPT_NAME, [new UiModal()]);
     const dialog = child(buffer, "dialog", modal, [new UiBox(), new UiLayout()]);
     const title = child(buffer, "title", dialog, [textOf(options.title)]);

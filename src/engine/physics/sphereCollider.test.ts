@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {EntityQuery} from "../core/entityQuery";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
@@ -40,7 +40,7 @@ describe("SphereCollider", () => {
         const world = newWorld(), em = world.entityManager;
         const direct = em.createEntity("direct", [movedLocalToWorld()]);
         em.addComponent(direct, new SphereCollider());
-        const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+        const buffer = commandBufferOf(world);
         const buffered = buffer.createEntity("buffered", [new SphereCollider(), movedLocalToWorld()]);
         world.step();
         for (const entity of [direct, buffered]) expect(Vec.x(em.getComponent<LocalToWorld>(entity, LocalToWorld)!.position)).toBe(KEPT_X);

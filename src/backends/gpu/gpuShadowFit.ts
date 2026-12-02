@@ -2,8 +2,8 @@ import {MAT4_ELEMENT, MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {NEAR_PLANE_Z} from "../../engine/rendering/3d/software/meshRasterizer";
 import {BASIS_FLOATS, BASIS_RIGHT_OFFSET, BASIS_UP_OFFSET, writeLightBasis} from "./gpuLightBasis";
 import {largestAxisScaleOf, multiplyInto} from "./gpuMatrixMath";
+import {HALF} from "../../engine/math/units";
 
-const HALF = 0.5;
 const ORTHOGRAPHIC_CAMERA_Z = 0;
 const NDC_SPAN = 2;
 const SNAP_MARGIN_TEXELS = 1;

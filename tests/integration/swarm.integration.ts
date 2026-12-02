@@ -31,6 +31,7 @@ import {Sprite} from "../../src/engine/rendering/2d";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
+import {HALF} from "../../src/engine/math/units";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -53,7 +54,6 @@ const PERF_MEASURED_FRAMES = 120;
 const PERF_MIN_ENEMIES_ALIVE = 1000;
 const WAVE_10_STEP_BUDGET_MS = 50;
 const MS_DECIMALS = 2;
-const HALF = 0.5;
 const OCTANTS = 8;
 const OCTANT_RAD = Math.PI / 4;
 const BACKGROUND_RGB = 0x000000;

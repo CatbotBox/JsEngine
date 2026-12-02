@@ -1,6 +1,6 @@
+import {HALF} from "../../math/units";
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
-const HALF = 0.5;
 const TWICE = 2;
 const NO_MOVE = 0;
 const NO_TURN = 0;

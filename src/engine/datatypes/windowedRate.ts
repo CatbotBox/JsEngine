@@ -1,4 +1,4 @@
-const MS_PER_SECOND = 1000;
+import {MS_PER_SECOND} from "../math/units";
 const NO_DELTA = 0;
 
 export class RateWindow {

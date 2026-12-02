@@ -2,7 +2,7 @@ import type {Component} from "../core/component";
 import {ComponentType} from "../core/componentType";
 import {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {Input} from "../input/input";
 import {InputMap} from "../input/inputMap";
 import {LocalPosition} from "../translation/localPosition";
@@ -56,7 +56,6 @@ interface CorrectionRow {
 }
 
 const CORRECTION_ROWS = {read: {id: NetworkId, position: LocalPosition}, write: {predicted: PredictedGhost}};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const RESIMULATING = true;
 const NOT_RESIMULATING = false;
 const EVERY_PENDING_SPAWN = true;

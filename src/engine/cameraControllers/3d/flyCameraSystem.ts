@@ -1,4 +1,5 @@
 import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
+import {INCLUDING_DISABLED} from "../../core/entityStreamOptions";
 import {System} from "../../core/system";
 import type {SystemCtor} from "../../core/system";
 import {Input} from "../../input/input";
@@ -38,7 +39,6 @@ const POSITIVE = 1;
 const NEGATIVE = -1;
 const FORWARD: ReadonlyVec3 = Vec.alloc3(0, 0, 1);
 const RIGHT: ReadonlyVec3 = Vec.alloc3(1, 0, 0);
-const INCLUDING_DISABLED = {includeDisabled: true} as const;
 
 const zoomIn: FieldOfViewChange = (fieldOfView, camera) => {
     fieldOfView.degrees /= camera.fovKeyStep;

@@ -10,10 +10,10 @@ import {LifetimeSystem} from "./lifetimeSystem";
 import {MotionStep} from "./motionStep";
 import {MotionSystem} from "./motionSystem";
 import {Velocity} from "./velocity";
+import {MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500;
 const CLAMPED_STEP_MS = 100;
-const MS_PER_SECOND = 1000;
 const LIFETIME_MS = 1200;
 const STEPS_BEFORE_EXPIRY = 2;
 

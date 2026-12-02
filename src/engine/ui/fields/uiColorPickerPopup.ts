@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
+import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
 import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
@@ -143,7 +143,7 @@ export function openColorPicker(world: World, field: Entity): void {
     const theme = colorFieldThemeOf(world);
     const rgb = colorField.value & PACKED_RGB_MASK;
     const name = entityManager.nameOf(field) ?? UNNAMED_FIELD;
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     const root = buffer.createEntity(name + PICKER_NAME_SUFFIX);
     const row = buffer.createEntity(name + ROW_NAME_SUFFIX);
     const square = buffer.createEntity(name + SQUARE_NAME_SUFFIX,
@@ -195,7 +195,7 @@ export function closeColorPicker(world: World, field: Entity, emitsCancel: boole
         closeUiPopup(world, popup, emitsCancel);
         return;
     }
-    const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    const buffer = commandBufferOf(world);
     for (let i = 0; i < spawned.length; i++) buffer.destroyEntity(spawned[i]);
     const focus = world.resources.getOrCreate(UiFocus);
     if (spawned.includes(focus.focused)) returnUiFocus(world, focus, field);

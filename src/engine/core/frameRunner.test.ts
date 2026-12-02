@@ -10,7 +10,7 @@ import {Resource} from "./resource";
 import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
 import {Component} from "./component";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {commandBufferOf} from "./entityCommandBufferSystem";
 import {FrameLoopSettings, resolveLoopTiming, UNCAPPED_RENDER_RATE} from "./frameLoopSettings";
 import {MAX_FRAME_DELTA_MS} from "./frameLoop";
 import {DISPLAY_CAPPED_PACING, displayPacing, intervalPacing, UNCAPPED_PACING} from "../platform/framePacing";
@@ -18,8 +18,8 @@ import {Input} from "../input/input";
 import {Key} from "../input/key";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {KeyDownEvent} from "../input/inputEvent";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const LONG_WORK_MS = 20;
@@ -538,7 +538,7 @@ describe("World loop on a scheduler that caps frames on the display", () => {
 describe("World loop command playback", () => {
     test("commands recorded in a tick are played back as the next tick starts, so frames between ticks never show them half done", () => {
         const rig = renderedLoopRig(workSystem({name: "spawner", run: world => {
-            if (world.time.tickCount === 1) world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("marked", [new Marker()]);
+            if (world.time.tickCount === 1) commandBufferOf(world).createEntity("marked", [new Marker()]);
         }}));
         rig.world.ensureSystemExists(MarkerProbe);
         withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);

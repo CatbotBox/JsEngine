@@ -1,3 +1,4 @@
+import {HALF} from "../math/units";
 export enum Ease {
     Linear,
     SineIn,
@@ -58,7 +59,6 @@ export const EASE_SCHEMA_MEMBERS: Readonly<Record<string, Ease>> = {
 
 const START = 0;
 const END = 1;
-const HALF = 0.5;
 const TWO = 2;
 const QUAD_POWER = 2;
 const CUBIC_POWER = 3;

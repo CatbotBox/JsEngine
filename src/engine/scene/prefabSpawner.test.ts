@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import type {MemoryFileSource} from "../testing/memoryPlatform";
-import {Component, EntityCommandBufferSystem, World} from "../core";
+import {commandBufferOf, Component, World} from "../core";
 import type {Entity} from "../core";
 import {asFloat32Array} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
@@ -64,11 +64,7 @@ function patternedRoot(): SceneEntityRecord {
 }
 
 function playback(world: World): void {
-    world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().playback(world.entityManager);
-}
-
-function bufferOf(world: World) {
-    return world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
+    commandBufferOf(world).playback(world.entityManager);
 }
 
 function positionOf(world: World, entity: Entity): number[] {
@@ -78,7 +74,7 @@ function positionOf(world: World, entity: Entity): number[] {
 describe("PrefabSpawner", () => {
     test("spawns through a command buffer: nothing exists until playback, then the authored values arrive with the caller's changes", () => {
         const {world, spawner} = setup();
-        const spawned = spawner.spawn(bufferOf(world), prefabOf(patternedRoot()));
+        const spawned = spawner.spawn(commandBufferOf(world), prefabOf(patternedRoot()));
         spawned.rootComponent(LocalPosition).x = SPAWNED_X;
         expect(world.entityManager.exists(spawned.root)).toBe(false);
         playback(world);
@@ -136,7 +132,7 @@ describe("PrefabSpawner", () => {
             record(FIRST_SCENE_ENTITY_ID, "root", {LocalPosition: {xyz: ROOT_XYZ}}),
             record(SECOND_ID, "child", {LocalPosition: {xyz: CHILD_XYZ}, Parent: {entity: FIRST_SCENE_ENTITY_ID}}, DISABLED),
         );
-        const spawned = spawner.spawn(bufferOf(world), prefab);
+        const spawned = spawner.spawn(commandBufferOf(world), prefab);
         playback(world);
         const [root, child] = spawned.entities;
         expect(spawned.root).toBe(root);
@@ -267,7 +263,7 @@ describe("prefab source paths", () => {
         const {world, spawner} = taggedSetup();
         const prefab = taggedPrefab();
         const first = spawner.spawn(world.entityManager, prefab);
-        const second = spawner.spawn(bufferOf(world), prefab);
+        const second = spawner.spawn(commandBufferOf(world), prefab);
         playback(world);
         for (const spawned of [first, second]) {
             const tagged = world.entityManager.getComponent<SourceTagged>(spawned.root, SourceTagged)!;

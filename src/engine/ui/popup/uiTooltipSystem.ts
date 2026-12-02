@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
@@ -19,13 +19,13 @@ import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import type {SystemCtor} from "../../core/system";
+import {MS_PER_SECOND} from "../../math/units";
 
 type TooltipTrigger = "none" | "hover" | "focus";
 
 const NO_TRIGGER: TooltipTrigger = "none";
 const HOVER_TRIGGER: TooltipTrigger = "hover";
 const FOCUS_TRIGGER: TooltipTrigger = "focus";
-const MS_PER_SECOND = 1000;
 const NO_DELAY_MS = 0;
 const NO_GRACE_MS = 0;
 const NO_DEPTH = -1;
@@ -206,7 +206,7 @@ export class UiTooltipSystem extends System {
         const popup = this._popup;
         if (popup === NULL_ENTITY) return;
         this._popup = NULL_ENTITY;
-        if (this._popupQueued) this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().destroyEntity(popup);
+        if (this._popupQueued) commandBufferOf(this.world).destroyEntity(popup);
         else closeUiPopup(this.world, popup, WITHOUT_CANCEL);
         this._popupQueued = false;
     }

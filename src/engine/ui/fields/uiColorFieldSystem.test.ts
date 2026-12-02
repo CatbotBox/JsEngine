@@ -40,6 +40,7 @@ import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
+import {HALF} from "../../math/units";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 30;
@@ -50,7 +51,6 @@ const MID_GREY = 0x808080;
 const PURPLE = 0x8040C0;
 const DIMMED_RED = 0x7F0000;
 const RED_HUE = 0;
-const HALF = 0.5;
 const QUARTER = 0.25;
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};

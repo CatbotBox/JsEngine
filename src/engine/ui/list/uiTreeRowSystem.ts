@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, System, Unchanged} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, System, Unchanged} from "../../core";
 import type {EntityCommandBuffer} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
@@ -82,7 +82,7 @@ export class UiTreeRowSystem extends System {
             const treeRow = new UiTreeViewRow();
             treeRow.view = row.list;
             syncTreeRow(treeRow, shown);
-            (buffer ??= this.commandBuffer()).addComponent(entity, treeRow);
+            (buffer ??= commandBufferOf(this.world)).addComponent(entity, treeRow);
             return this.syncText(row, shown, text) ? undefined : Unchanged;
         });
         this._treeRows.stream(TREE_ROW_COMPONENTS, resyncsAll ? EVERY_TREE_ROW : this._changedTreeRows).consume(({row, treeRow, text}) => {
@@ -109,9 +109,5 @@ export class UiTreeRowSystem extends System {
         text.text = label;
         text.leadingColumns = leadingColumns;
         return true;
-    }
-
-    private commandBuffer(): EntityCommandBuffer {
-        return this.world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     }
 }

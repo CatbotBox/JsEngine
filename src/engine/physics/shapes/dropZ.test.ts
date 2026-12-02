@@ -5,12 +5,12 @@ import {LocalToWorld} from "../../translation/localToWorld";
 import {ShapeRecords} from "../shapeRecords";
 import {BOX_AXIS_0, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./box";
 import {dropZ} from "./dropZ";
+import {HALF} from "../../math/units";
 
 const TWO_RECORDS = 2;
 const FIRST = 0, SECOND = 1;
 const START = 0;
 const CLOSE_DIGITS = 9;
-const HALF = 0.5;
 const EIGHTH_TURN_ABOUT_X = [Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8)];
 
 function boundsOf(records: ShapeRecords, index: number): number[] {
