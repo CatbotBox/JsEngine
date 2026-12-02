@@ -9,7 +9,9 @@ import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPane
 export {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
 export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
     hierarchy: "Hierarchy",
+    systems: "System Hierarchy",
     inspector: "Inspector",
+    entitySystems: "Entity Systems",
     scene: "Scene",
     game: "Game",
     project: "Project",
@@ -21,6 +23,8 @@ export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
 };
 export const CLIENT_VIEW_TITLE = "Client";
 export const NETWORK_PANEL: DockPanelKind = "network";
+export const SYSTEMS_PANEL: DockPanelKind = "systems";
+export const ENTITY_SYSTEMS_PANEL: DockPanelKind = "entitySystems";
 export const HIERARCHY_WIDTH_PX = 260;
 export const INSPECTOR_WIDTH_PX = 340;
 export const BOTTOM_HEIGHT_PX = 220;
@@ -38,7 +42,9 @@ const HIERARCHY_COLUMN_SPLITTERS = 2;
 
 export const DOCK_PANEL_MINIMUMS: Readonly<Record<DockPanelKind, DockSize>> = {
     hierarchy: SIDE_PANEL_MINIMUM,
+    systems: SIDE_PANEL_MINIMUM,
     inspector: SIDE_PANEL_MINIMUM,
+    entitySystems: SIDE_PANEL_MINIMUM,
     scene: VIEW_MINIMUM,
     game: VIEW_MINIMUM,
     project: SIDE_PANEL_MINIMUM,
@@ -58,9 +64,19 @@ function bottomHomes(panel: DockPanelKind): DockViewHome[] {
     ];
 }
 
+const HIERARCHY_HOMES: readonly DockViewHome[] = [
+    {nextTo: "scene", edge: "left", sizePx: HIERARCHY_WIDTH_PX},
+    {nextTo: "game", edge: "left", sizePx: HIERARCHY_WIDTH_PX},
+    {rootEdge: "left", sizePx: HIERARCHY_WIDTH_PX},
+];
+
+const INSPECTOR_HOMES: readonly DockViewHome[] = [{rootEdge: "right", sizePx: INSPECTOR_WIDTH_PX}];
+
 export const DOCK_PANEL_HOMES: Readonly<Record<DockPanelKind, readonly DockViewHome[]>> = {
-    hierarchy: [{nextTo: "scene", edge: "left", sizePx: HIERARCHY_WIDTH_PX}, {nextTo: "game", edge: "left", sizePx: HIERARCHY_WIDTH_PX}, {rootEdge: "left", sizePx: HIERARCHY_WIDTH_PX}],
-    inspector: [{rootEdge: "right", sizePx: INSPECTOR_WIDTH_PX}],
+    hierarchy: HIERARCHY_HOMES,
+    systems: [{withPanel: "hierarchy"}, ...HIERARCHY_HOMES],
+    inspector: INSPECTOR_HOMES,
+    entitySystems: [{withPanel: "inspector"}, ...INSPECTOR_HOMES],
     scene: [{nextTo: "game", edge: "left"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     game: [{nextTo: "scene", edge: "right"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     project: bottomHomes("project"),
@@ -117,10 +133,10 @@ export function defaultDockLayout(area: DockSize = REFERENCE_DOCK_AREA): DockLay
     const viewShare = (WHOLE - hierarchyShare) / SPLIT_VIEWS;
     const bottomShare = shareOf(BOTTOM_HEIGHT_PX, heightPx - SPLITTER_THICKNESS_PX);
     const views = dockSplit<DockPanelId>("split-3", "row", [
-        dockStack("stack-4", ["hierarchy"]),
+        dockStack("stack-4", ["hierarchy", SYSTEMS_PANEL]),
         dockStack("stack-5", ["scene"]),
         dockStack("stack-6", ["game"]),
     ], [hierarchyShare, viewShare, viewShare]);
     const left = dockSplit("split-2", "column", [views, dockStack("stack-7", BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL)], [WHOLE - bottomShare, bottomShare]);
-    return dockLayoutOf(dockSplit("split-1", "row", [left, dockStack("stack-8", ["inspector"])], [WHOLE - inspectorShare, inspectorShare]));
+    return dockLayoutOf(dockSplit("split-1", "row", [left, dockStack("stack-8", ["inspector", ENTITY_SYSTEMS_PANEL])], [WHOLE - inspectorShare, inspectorShare]));
 }
