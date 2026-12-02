@@ -1108,6 +1108,148 @@
       }
     },
     {
+      "id": 80,
+      "name": "settingsToolbar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "settingsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis",
+          "foreground": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppSettingsNote": {}
+      }
+    },
+    {
+      "id": 82,
+      "name": "settingsAdd",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiPicker": {
+          "placeholder": "Search resources"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Add Resource"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppSettingsAdd": {}
+      }
+    },
+    {
+      "id": 83,
+      "name": "settingsRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "background": {
+            "palette": 238
+          }
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "UiTooltip": {
+          "text": "Read the resources again"
+        },
+        "EditorAppSettingsRefresh": {}
+      }
+    },
+    {
+      "id": 84,
+      "name": "settingsEmpty",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "The world holds no registered resource.",
+          "foreground": {
+            "palette": 8
+          },
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppSettingsEmpty": {}
+      }
+    },
+    {
+      "id": 85,
+      "name": "settingsResources",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppSettingsResources": {}
+      }
+    },
+    {
       "id": 16,
       "name": "gameView",
       "enabled": true,
