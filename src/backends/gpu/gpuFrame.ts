@@ -12,6 +12,9 @@ import {linearClearColorOf} from "./gpuColorSpace";
 
 export const DEPTH_FORMAT: GPUTextureFormat = "depth32float";
 export const COMPOSE_WITHOUT_HDR_SCENE = "GpuFrame.composeHdrScene needs beginHdrScene earlier in the same frame";
+export const SPRITE_LAYER_FAR_DEPTH = 1;
+export const SPRITE_LAYER_LABEL = "sprites";
+export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
 const REVERSED_DEPTH_CLEAR = 0;
 const OPAQUE_CLEAR_ALPHA = 1;
 const CLEARED_CANVAS: GPUColor = {r: 0, g: 0, b: 0, a: OPAQUE_CLEAR_ALPHA};
@@ -39,6 +42,13 @@ interface SceneTargets {
     readonly multisampledView: GPUTextureView | undefined;
 }
 
+interface SpriteLayerDepth {
+    readonly widthPx: number;
+    readonly heightPx: number;
+    readonly texture: GPUTexture;
+    readonly view: GPUTextureView;
+}
+
 export class GpuFrame {
     public readonly stats = new PresentationStats();
     private readonly overlay: GpuOverlayPass;
@@ -48,6 +58,7 @@ export class GpuFrame {
     private hdrSceneEncoded = false;
     private targets: SceneTargets | undefined;
     private hdrTargets: GpuHdrTargets | undefined;
+    private spriteLayerDepth: SpriteLayerDepth | undefined;
     private renderScale = MIN_RENDER_SCALE;
     private _framesInFlight = 0;
     private readonly presentedListeners = new Set<() => void>();
@@ -108,6 +119,30 @@ export class GpuFrame {
         this.sceneDrawn = true;
     }
 
+    public beginSpriteLayer(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
+        const overScene = this.sceneDrawn;
+        if (!overScene) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
+        const canvasView = this.currentCanvasTexture().createView();
+        const depth = this.spriteLayerDepthOfSize(this.canvas.width, this.canvas.height);
+        const pass = this.currentEncoder().beginRenderPass({
+            label: SPRITE_LAYER_LABEL,
+            colorAttachments: [{
+                view: canvasView,
+                clearValue: clearColorOf(clearRgb),
+                loadOp: overScene ? "load" : "clear",
+                storeOp: "store",
+            }],
+            depthStencilAttachment: {
+                view: depth.view,
+                depthClearValue: SPRITE_LAYER_FAR_DEPTH,
+                depthLoadOp: "clear",
+                depthStoreOp: "discard",
+            },
+        });
+        this.sceneDrawn = true;
+        return pass;
+    }
+
     public finish(frame: PixelFrame): void {
         if (frame.widthPx === 0 || frame.heightPx === 0) {
             this.abandonFrame();
@@ -137,6 +172,7 @@ export class GpuFrame {
     public dispose(): void {
         this.abandonFrame();
         this.destroyTargets();
+        this.destroySpriteLayerDepth();
         this.releaseHdrTargets();
         this.overlay.dispose();
         this.release();
@@ -221,6 +257,27 @@ export class GpuFrame {
         this.targets?.depth.destroy();
         this.targets?.multisampled?.destroy();
         this.targets = undefined;
+    }
+
+    private spriteLayerDepthOfSize(widthPx: number, heightPx: number): SpriteLayerDepth {
+        const current = this.spriteLayerDepth;
+        if (current !== undefined && current.widthPx === widthPx && current.heightPx === heightPx) return current;
+        this.destroySpriteLayerDepth();
+        const texture = this.device.createTexture({
+            label: SPRITE_LAYER_DEPTH_LABEL,
+            size: {width: widthPx, height: heightPx},
+            format: DEPTH_FORMAT,
+            sampleCount: SINGLE_SAMPLE_COUNT,
+            usage: GPU_TEXTURE_USAGE.RENDER_ATTACHMENT,
+        });
+        const depth: SpriteLayerDepth = {widthPx, heightPx, texture, view: texture.createView()};
+        this.spriteLayerDepth = depth;
+        return depth;
+    }
+
+    private destroySpriteLayerDepth(): void {
+        this.spriteLayerDepth?.texture.destroy();
+        this.spriteLayerDepth = undefined;
     }
 
     private trackSubmittedWork(): void {
