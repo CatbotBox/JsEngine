@@ -5,7 +5,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {isConnectedClient} from "./session";
 import {ScoreboardSystem} from "./scoreboard";
 import {SwarmHudSystem} from "./hud";

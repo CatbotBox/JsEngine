@@ -160,6 +160,7 @@ export interface AssetCommands {
     readonly createPrefab: Command<string>;
     readonly createScript: Command<string>;
     readonly createDataAsset: Command<DataAssetCreation>;
+    readonly createConfigAsset: Command<string>;
     readonly showInExplorer: Command<string>;
     readonly refresh: Command<void>;
     readonly open: Command<ProjectItem>;
@@ -614,6 +615,10 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
             },
             disabledReason: blocked,
             run: creation => void mounted().project.createDataAsset(creation.folder, creation.typeName),
+        }),
+        createConfigAsset: registry.addTargeted<string>({
+            id: "assets.createConfigAsset", category: ASSETS_CATEGORY, label: "Create Config Asset", target: currentFolder, disabledReason: blocked,
+            run: folder => void mounted().workspace.askAndCreateConfigAsset(folder),
         }),
         showInExplorer: registry.addTargeted<string>({
             id: "assets.showInExplorer", category: ASSETS_CATEGORY, label: "Show in Explorer", target: shownPath,

@@ -57,6 +57,7 @@ const NOT_BUNDLED = "Open it with the dev server (jsengine edit) or the desktop 
 const CREATE_NEEDS_SERVER = "Creating a project needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
 const NO_FOLDER_ACCESS = "This browser cannot open folders (it has no File System Access API). Use a Chromium-based browser, the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
 const BUILD_WARNINGS_TITLE = "The game code built with warnings:";
+const NO_TYPE_DIAGNOSTICS: readonly string[] = [];
 const PROJECT_QUERY_NEEDS_SERVER ="?project= opens a folder on the dev server or in the desktop editor, and neither is answering here.";
 const SWITCH_NEEDS_SERVER = "Switching the target rebuilds the game code, which needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window)";
 const NEW_PROJECT_TITLE = "New project";
@@ -76,6 +77,7 @@ interface ProjectLaunch {
     readonly target: GameTargetChoice;
     readonly switching?: TargetSwitching;
     readonly buildWarnings?: readonly string[];
+    readonly typeDiagnostics?: readonly string[];
     readonly events?: ServerEventStream;
     readonly editorExtensionsUrl?: string;
     readonly launchWarnings?: readonly string[];
@@ -266,7 +268,7 @@ class EditorStart {
             write: async settings => (await server.updateEditorSettings(opened.id, {network: settings})).network ?? settings,
         });
         await this.launch({
-            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
         });
     }
 
@@ -402,6 +404,7 @@ class EditorStart {
             if (warnings.length > 0) shell.notice("warn", `${BUILD_WARNINGS_TITLE}\n${text}`);
         };
         showBuildWarnings(launch.buildWarnings ?? []);
+        shell.showTypeDiagnostics(launch.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
         for (const warning of launch.launchWarnings ?? []) shell.notice("warn", warning);
         const extensions = new EditorExtensionLoader({reportError: text => shell.notice("error", text)});
         let extensionsUrl = launch.editorExtensionsUrl;
@@ -410,6 +413,7 @@ class EditorStart {
             if (!isRebuiltEvent(data) || !sameGameTarget(data.gameTarget, desiredTarget)) return;
             showBuildWarnings(data.warnings);
             runner.reload(data);
+            shell.showTypeDiagnostics(data.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
             extensionsUrl = data.editorExtensionsUrl;
             if (sessionStarted) void extensions.load(extensionsUrl);
         });

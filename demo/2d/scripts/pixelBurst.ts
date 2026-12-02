@@ -7,7 +7,7 @@ import {HALF, seededRandomOf, Vec} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {randomRgb} from "./color";
 import {Player} from "./components";
-import {Demo2dConfig} from "./config";
+import {Demo2dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {RandomizeTintSystem} from "./tint";

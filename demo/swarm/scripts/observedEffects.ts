@@ -4,7 +4,7 @@ import {GhostOwner, localGhostOwnerOf, NetworkClient, NetworkId, NO_GHOST_OWNER}
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy, HIDDEN_OPACITY, Ship, UNSEEN_COUNT} from "./components";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {spawnExplosionAt, spawnShockwave, spawnSparks} from "./combat";
 import {isConnectedClient} from "./session";
 import {playBombSound, playHitSounds} from "./sounds";

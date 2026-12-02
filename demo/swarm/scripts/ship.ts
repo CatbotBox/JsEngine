@@ -25,11 +25,10 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {Bullet, HIDDEN_OPACITY, NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship, ShipCommand} from "./components";
-import {SwarmPhase, SwarmState} from "./resources";
 import {SwarmArena} from "./arena";
-import {SWARM_CONFIG_FILE, SwarmConfig} from "./config";
-import type {ShipConfig, WeaponConfig} from "./config";
-import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo} from "./session";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {ShipConfig, WeaponConfig} from "../generated/config";
+import {isNetworked, presentsPredictedEffects, simulationStepMs, snappedTo, SWARM_CONFIG_FILE} from "./session";
 import {playShootSound} from "./sounds";
 import {SwarmUiDisplaySystem} from "./uiDisplay";
 

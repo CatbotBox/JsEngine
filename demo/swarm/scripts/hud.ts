@@ -6,9 +6,8 @@ import {FrameRate} from "@jsengine/engine/datatypes";
 import {formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {Enemy, SwarmHud} from "./components";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SwarmConfig} from "./config";
-import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
+import type {ControlHint, SwarmHudConfig, TitleBanner, WaveBanner} from "../generated/config";
 import {ShipContactSystem} from "./combat";
 
 const UNSHOWN = -1;

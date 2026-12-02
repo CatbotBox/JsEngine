@@ -6,8 +6,7 @@ import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from 
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, Ship, ShipCommand, Spark, SwarmHud, SwarmSettingsMenu} from "./components";
-import {SwarmPhase, SwarmState} from "./resources";
-import {SwarmConfig} from "./config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import {isServerHost} from "./session";
 import {PlayerShipSystem} from "./players";
 import {ShipCommandSystem} from "./ship";

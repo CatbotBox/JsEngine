@@ -6,7 +6,7 @@ import {Input} from "@jsengine/engine/input";
 import {LocalPosition, LocalRotation, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {DroppedBox} from "./components";
-import {Demo3dConfig} from "./config";
+import {Demo3dConfig} from "../generated/config";
 import {DEMO_3D_CONFIG_FILE} from "./modelCatalog";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";

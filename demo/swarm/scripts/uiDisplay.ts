@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {UiDisplaySettings} from "@jsengine/engine/ui";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {SwarmSettingsMenuSystem} from "./settingsMenu";
 import type {SystemCtor} from "@jsengine/engine/core";
 

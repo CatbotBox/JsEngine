@@ -1,6 +1,6 @@
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {simulationStepMs} from "./session";
-import {SwarmConfig} from "./config";
+import {SwarmConfig} from "../generated/config";
 import {EnemySeekSystem, WaveSystem} from "./waves";
 import {SceneShipRemovalSystem} from "./players";
 import {SparkFadeSystem} from "./combat";

@@ -16,6 +16,7 @@ import {DockView} from "./dockView";
 import type {DockPanel, DockViewHome} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
+import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
 import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
@@ -288,6 +289,8 @@ class EditorShellImplementation implements EditorShell {
     private readonly pendingNotices: {readonly level: EditorNoticeLevel, readonly text: string, readonly stack: string | undefined}[] = [];
     private readonly focusValues = new WeakMap<Element, string>();
     private mounted: MountedViews | undefined;
+    private readonly typeDiagnostics = new TypeDiagnosticsReporter();
+    private pendingTypeDiagnostics: readonly string[] | undefined;
     private gameViewAspectId: string;
     private targetLabel: string;
     private gameTargetMenu: readonly MenuEntry[] | undefined;
@@ -383,6 +386,8 @@ class EditorShellImplementation implements EditorShell {
         workspace.on("handles", () => this.commands.changed());
         workspace.on("entities", () => rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity))));
         for (const notice of this.pendingNotices.splice(0)) workspace.notice(notice.level, notice.text, notice.stack);
+        if (this.pendingTypeDiagnostics !== undefined) this.typeDiagnostics.report(workspace, this.pendingTypeDiagnostics);
+        this.pendingTypeDiagnostics = undefined;
         this.stateChanged(workspace);
         await workspace.start();
         await workspace.scenes.openStartScene();
@@ -407,6 +412,11 @@ class EditorShellImplementation implements EditorShell {
     public notice(level: EditorNoticeLevel, text: string, stack?: string): void {
         if (this.mounted === undefined) this.pendingNotices.push({level, text, stack});
         else this.mounted.workspace.notice(level, text, stack);
+    }
+
+    public showTypeDiagnostics(lines: readonly string[]): void {
+        if (this.mounted === undefined) this.pendingTypeDiagnostics = lines;
+        else this.typeDiagnostics.report(this.mounted.workspace, lines);
     }
 
     public showTargetLabel(text: string): void {

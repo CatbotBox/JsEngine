@@ -756,7 +756,7 @@ describe("scene serialization", () => {
     test("another backend's types are skipped silently under the throwing policy; an unknown type names the keep list as the fix", () => {
         const document = parseSceneDocument(JSON.stringify({
             format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-                {id: 1, name: "settings", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, CellAspectRatio: {}}},
+                {id: 1, name: "camera", enabled: true, components: {LocalPosition: {xyz: [1, 2, 3]}, CellAspectRatio: {}}},
             ],
         }));
         const registry = engineRegistry();
