@@ -1,0 +1,33 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "                                              ccccc    ",
+    "                                  C         cc     cc  ",
+    "                               CCCCCCC     cc       cc ",
+    "                   WWW        CC     CC    c         c ",
+    "      W           W   W       C   c   C   c           c",
+    "     WWW         W  C  W      C   c   C   c           c",
+    "    WW WW        W CCC W     CC ccccc CC  c           c",
+    "     WWW         W  C  W      C   c   C   c           c",
+    "      W           W   W       C   c   C   c           c",
+    "                   WWW        CC     CC    c         c ",
+    "                               CCCCCCC     cc       cc ",
+    "                                  C         cc     cc  ",
+    "                                              ccccc    "
+  ],
+  "palette": [
+    {
+      "char": "W",
+      "rgb": "#ffffff"
+    },
+    {
+      "char": "C",
+      "rgb": "#40e0ff"
+    },
+    {
+      "char": "c",
+      "rgb": "#2088a8"
+    }
+  ]
+}

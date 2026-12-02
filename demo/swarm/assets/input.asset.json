@@ -233,6 +233,42 @@
         "buttons": [],
         "gamepadButtons": [],
         "gamepadAxes": []
+      },
+      {
+        "name": "chooseFirstAugment",
+        "keys": [
+          "Num1"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "chooseSecondAugment",
+        "keys": [
+          "Num2"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "chooseThirdAugment",
+        "keys": [
+          "Num3"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": []
       }
     ]
   }

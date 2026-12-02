@@ -45,7 +45,7 @@ export class FakeEditorWorld {
         }
     }
 
-    private answer(request: EditorRequest): EditorResult {
+    protected answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "listEntities":
                 return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
