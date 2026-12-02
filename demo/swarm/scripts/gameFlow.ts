@@ -234,6 +234,7 @@ export class SwarmGameFlowSystem extends System {
         state.shipLivesAdded = this._shipLivesAdded;
         state.phase = SwarmPhase.Playing;
         state.wave = config.waves.firstWave;
+        state.startWave = config.waves.firstWave;
         state.lives = teamLoadoutOf(this.world).maxLives;
         state.bombs = Math.max(NO_BOMBS, config.bomb.startBombs + difficulty.startBombsAdded);
         state.rerolls = config.augments.rerollsPerRun;

@@ -61,7 +61,7 @@ export class SwarmProgressSystem extends System {
             this._sawPlay = true;
             progress.newHighScore = undefined;
         }
-        this.unlockReached(config);
+        if (state.startWave === progress.shippedFirstWave) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {
             this._sawPlay = false;
             this.record(state, config);

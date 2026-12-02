@@ -1,6 +1,7 @@
 import {App, commandBufferOf, EntityQuery} from "../../src/engine/core";
 import type {DebugWorld, Entity} from "../../src/engine/core";
-import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
+import {Input, Key, keyForCharacter, NO_MODIFIERS} from "../../src/engine/input";
+import type {Modifiers} from "../../src/engine/input";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
@@ -9,11 +10,13 @@ import type {SaveDataStore, SaveDataTexts} from "../../src/engine/saveData";
 import {SceneLoader} from "../../src/engine/scene";
 import {UI_GLYPH_SOURCES, UiFocus} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
+import type {TerminalSize} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {Boss, Enemy, SwarmSettingAction, SwarmSettingButton} from "../../demo/swarm/scripts/components";
+import {Boss, Enemy, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
+import {settingOf} from "../../demo/swarm/scripts/settingRows";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
 import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
@@ -22,7 +25,8 @@ import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
-const TERMINAL_SIZE = {columns: 120, rows: 40};
+const TERMINAL_SIZE: TerminalSize = {columns: 120, rows: 40};
+const SMALL_TERMINAL_SIZE: TerminalSize = {columns: 80, rows: 24};
 const SETTLE_FRAMES = 3;
 const START_FRAMES = 2;
 const MAX_WAIT_FRAMES = 600;
@@ -49,6 +53,12 @@ const NO_SCORES = "no scores yet";
 const SWARM_TITLE = "S W A R M";
 const MAX_TABS = 40;
 const OUT_OF_RANGE_LIVES = 99;
+const FIRST_WAVE_FIELD = "waves.firstWave";
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const MAX_CLOSE_PRESSES = 3;
+const TABLE_SIZE = 10;
+const TOP_SCORE = 90000;
+const SCORE_STEP = 7000;
 const SAFE_LIVES = 99;
 
 function log(message: string): void {
@@ -108,9 +118,19 @@ class ProgressRun {
         }
     }
 
-    public tap(key: Key): void {
-        this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
-        this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+    public tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
+        this.input.enqueue({type: "keyDown", key, repeat: false, ...modifiers});
+        this.input.enqueue({type: "keyUp", key, ...modifiers});
+        this.step(SETTLE_FRAMES);
+    }
+
+    public typeText(text: string): void {
+        for (const character of text) {
+            const typed = keyForCharacter(character);
+            if (typed !== undefined) this.input.enqueue({type: "keyDown", key: typed.key, repeat: false, ...NO_MODIFIERS, shift: typed.shift});
+            this.input.enqueue({type: "text", text: character});
+            if (typed !== undefined) this.input.enqueue({type: "keyUp", key: typed.key, ...NO_MODIFIERS, shift: typed.shift});
+        }
         this.step(SETTLE_FRAMES);
     }
 
@@ -137,9 +157,9 @@ class ProgressRun {
     }
 }
 
-async function startSwarm(store: SaveDataStore): Promise<ProgressRun> {
-    const terminal = new MemoryTerminal(TERMINAL_SIZE);
-    const screen = new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows);
+async function startSwarm(store: SaveDataStore, size: TerminalSize = TERMINAL_SIZE): Promise<ProgressRun> {
+    const terminal = new MemoryTerminal(size);
+    const screen = new TerminalScreen(size.columns, size.rows);
     const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)})}).createDebugWorld();
     world.resources.insert(await SaveData.open(store));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
@@ -319,6 +339,74 @@ async function checkResetProgress(): Promise<void> {
     run.world.stop();
 }
 
+function settingsMenuOpen(world: DebugWorld): boolean {
+    const query = new EntityQuery(world, [SwarmSettingsMenu]);
+    const open = query.hasEntity();
+    query.dispose();
+    return open;
+}
+
+function settingValue(world: DebugWorld, field: string): Entity | undefined {
+    const query = new EntityQuery(world, [SwarmSettingValue]);
+    let found: Entity | undefined;
+    query.stream({read: {value: SwarmSettingValue}}, {includeEntity: true}).forEach(({entity}) => {
+        if (settingOf(world.entityManager, entity)?.field === field) found = entity;
+    });
+    query.dispose();
+    return found;
+}
+
+async function checkSkippedStartWave(): Promise<void> {
+    log("--- a run started past the first wave unlocks nothing");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    run.tap(Key.O);
+    const firstWave = settingValue(run.world, FIRST_WAVE_FIELD);
+    if (firstWave !== undefined) {
+        run.world.resources.get(UiFocus).focus(firstWave);
+        run.step();
+        run.tap(Key.A, CTRL);
+        run.typeText(String(BULWARK_WAVE));
+        run.tap(Key.Enter);
+    }
+    for (let press = 0; press < MAX_CLOSE_PRESSES && settingsMenuOpen(run.world); press++) run.tap(Key.Escape);
+    const config = run.world.resources.get(SwarmConfig);
+    expect(firstWave !== undefined && config.waves.firstWave === BULWARK_WAVE, `the settings menu moves the first wave to ${BULWARK_WAVE} (${config.waves.firstWave})`);
+    expect(await run.startRun() && run.state.wave === BULWARK_WAVE && run.state.startWave === BULWARK_WAVE, `the run starts on wave ${run.state.wave} and records it as its start wave (${run.state.startWave})`);
+    run.step(SETTLE_FRAMES);
+    run.state.wave = HARD_WAVE;
+    run.step(SETTLE_FRAMES);
+    expect(run.progress.unlocks.ships.size === 0 && run.progress.unlocks.difficulties.size === 0 && !run.text().includes("UNLOCKED"),
+        `a run that started on wave ${BULWARK_WAVE} unlocks neither the ${BULWARK} nor ${HARD}, even past wave ${JUGGERNAUT_WAVE}`);
+    expect(!(await savedTexts(run, store)).has(UNLOCKS_DOCUMENT.key), "and saves no unlocks");
+    run.world.stop();
+}
+
+async function checkSmallTerminal(): Promise<void> {
+    log("--- a full table fits an 80x24 terminal");
+    const fullTable = Array.from({length: TABLE_SIZE}, (_, index) => ({score: TOP_SCORE - index * SCORE_STEP, wave: TABLE_SIZE - index, ship: STRIKER, bestCombo: TABLE_SIZE - index, date: "2026-12-01"}));
+    const store = new MemorySaveDataStore([[HIGH_SCORES_DOCUMENT.key, saveDocumentText(1, {solo: {[NORMAL]: fullTable}, coop: {}})]]);
+    const run = await startSwarm(store, SMALL_TERMINAL_SIZE);
+    run.tap(Key.H);
+    const title = run.text();
+    expect(title.includes("HIGH SCORES   SOLO   NORMAL") && title.includes(`5. ${fullTable[4].score}`) && !title.includes(`${fullTable[5].score}`),
+        "at 80x24 the title shows the top 5 of the full table");
+    expect(title.includes("press ENTER to start") && title.includes("SETTINGS"), "and its start prompt and settings button stay visible");
+    run.tap(Key.H);
+    run.tap(Key.H);
+    expect(await run.startRun(), "a run starts");
+    const config = run.world.resources.get(SwarmConfig);
+    run.state.augmentPicks = config.augments.list.map(() => 1);
+    const lowScore = fullTable[TABLE_SIZE - 1].score + SCORE_STEP / 2;
+    run.endRun(lowScore);
+    const lines = run.text().split("\n");
+    const newRow = lines.find(line => line.includes(`${TABLE_SIZE}. ${lowScore}`));
+    expect(newRow !== undefined && newRow.includes(NEW_HIGH_SCORE) && lines.some(line => line.includes(` 1. ${fullTable[0].score}`)) && !run.text().includes(`${fullTable[4].score}`),
+        `the game over table shows the top 4 and the new ${TABLE_SIZE}th place with its rank`);
+    expect(run.text().includes("press R to restart"), `the game over screen with every augment and a full table still shows "press R to restart" at 80x24`);
+    run.world.stop();
+}
+
 class FailingWrites extends MemorySaveDataStore {
     public override write(): Promise<void> {
         return Promise.reject(new Error("disk full"));
@@ -372,6 +460,8 @@ async function main(): Promise<void> {
     await checkUnlocks();
     await checkResetProgress();
     await checkCorruptSaves();
+    await checkSkippedStartWave();
+    await checkSmallTerminal();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
     consoleOverride.addConsoleEventListener(originalConsole);
