@@ -6,6 +6,11 @@ export {UiSize} from "./uiSize";
 export {UiOffset} from "./uiOffset";
 export {UiText} from "./uiText";
 export {UiImage} from "./uiImage";
+export {UiWorldView} from "./uiWorldView";
+export type {ReadonlyUiWorldView} from "./uiWorldView";
+export type {UiWorldViewSource} from "./uiWorldViewSource";
+export {UiWorldViewDrawer} from "./uiWorldViewDrawer";
+export type {UiWorldViewPainterFactory} from "./uiWorldViewDrawer";
 export {UiTextField} from "./uiTextField";
 export {UiTextFieldState} from "./uiTextFieldState";
 export {UiTextFieldSystem} from "./uiTextFieldSystem";
@@ -514,11 +519,13 @@ export {
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
+    UI_DRAW_PAINTER,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,
     UI_DRAW_Y,
 } from "./uiDrawList";
+export type {UiDrawPainter} from "./uiDrawList";
 export {UiDrawListSystem} from "./uiDrawListSystem";
 export {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 export {FlexLayout, DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE} from "./layout/flexLayout";
@@ -598,6 +605,7 @@ export {
     UI_FOCUSABLE_SCHEMA_ENTRY,
     UI_HIT_TEST_SCHEMA_ENTRY,
     UI_IMAGE_SCHEMA_ENTRY,
+    UI_WORLD_VIEW_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_LAYOUT_SCHEMA_ENTRY,
     UI_LIST_ROW_SCHEMA_ENTRY,

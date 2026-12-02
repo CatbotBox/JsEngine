@@ -3,12 +3,18 @@ import type {SpriteImage} from "../rendering/2d/spriteImage";
 import {TextColor} from "../rendering/textColor";
 import type {UiBorderStyle} from "./layout/flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "./layout/imageUnits";
+import type {SnappedUiRect} from "./uiSnapping";
 
 export const UI_DRAW_FILL = 0;
 export const UI_DRAW_BORDER = 1;
 export const UI_DRAW_TEXT = 2;
 export const UI_DRAW_CARET = 3;
 export const UI_DRAW_IMAGE = 4;
+export const UI_DRAW_PAINTER = 5;
+
+export interface UiDrawPainter<Target = unknown> {
+    paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect): void;
+}
 
 export const UI_BORDER_NONE = 0;
 export const UI_BORDER_SINGLE = 1;
@@ -82,6 +88,7 @@ export class UiDrawList extends Resource {
     private _opacities: Float64Array = new Float64Array(INITIAL_CAPACITY_COMMANDS);
     private _cornerRadii: Float64Array = new Float64Array(INITIAL_CAPACITY_COMMANDS);
     private readonly _images: (SpriteImage | undefined)[] = [];
+    private readonly _painters: (UiDrawPainter | undefined)[] = [];
     private _geometry = new Float64Array(INITIAL_CAPACITY_COMMANDS * UI_DRAW_FLOATS);
     private _glyphs: Int32Array = new Int32Array(INITIAL_CAPACITY_GLYPHS);
     private _glyphTotal = 0;
@@ -142,6 +149,10 @@ export class UiDrawList extends Resource {
         return this._images;
     }
 
+    public get painters(): readonly (UiDrawPainter | undefined)[] {
+        return this._painters;
+    }
+
     public get geometry(): Float64Array {
         return this._geometry;
     }
@@ -162,6 +173,7 @@ export class UiDrawList extends Resource {
         this._openText = NO_OPEN_TEXT;
         this._openFill = NO_OPEN_FILL;
         this._images.length = 0;
+        this._painters.length = 0;
     }
 
     public finish(): void {
@@ -202,6 +214,10 @@ export class UiDrawList extends Resource {
         this._opacities[command] = opacity;
     }
 
+    public paint(x: number, y: number, widthUnits: number, heightUnits: number, painter: UiDrawPainter): void {
+        this._painters[this.append(UI_DRAW_PAINTER, x, y, widthUnits, heightUnits, TextColor.DEFAULT)] = painter;
+    }
+
     public beginText(x: number, y: number, foreground: TextColor): void {
         this._openFill = NO_OPEN_FILL;
         this.openText(x, y, foreground);
@@ -239,6 +255,7 @@ export class UiDrawList extends Resource {
         this._opacities[command] = NO_OPACITY;
         this._cornerRadii[command] = SQUARE_CORNER_RADIUS;
         this._images[command] = undefined;
+        this._painters[command] = undefined;
         const base = command * UI_DRAW_FLOATS, geometry = this._geometry;
         geometry[base + UI_DRAW_X] = x;
         geometry[base + UI_DRAW_Y] = y;

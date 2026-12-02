@@ -5,8 +5,8 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {chooseRenderBackend} from "../../hosts/web/renderBackendBootstrap";
 import {GAME_TARGETS, sameGameTarget, SIMULATED_TARGETS} from "../project/editorSettings";
 import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
-import {commandEntryFor, submenuEntry} from "../page/commandMenus";
-import type {MenuEntry} from "../page/commandMenus";
+import {commandEntryFor, submenuEntry} from "../model/commandMenuEntries";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import type {Command, CommandRegistry} from "../model/commandRegistry";
 
 export const RENDER_BACKEND_LABELS: Readonly<Record<RenderBackendKind, string>> = {

@@ -5,9 +5,19 @@ import type {HttpRequestInit, HttpResponseLike} from "../project/httpProjectFile
 import {PROJECT_API_PREFIX, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import type {EditorEvent} from "../editorProtocol";
+import {NO_MODIFIERS} from "../../engine/input/inputEvent";
+import type {InputEvent} from "../../engine/input/inputEvent";
+import {Key} from "../../engine/input/key";
 import {FakeProjectWorker} from "./fakeProjectWorker";
+import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
+import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
-import {PROJECT_WORLD_TARGET, ProjectWorldSession} from "./projectWorldSession";
+import {projectWorldTarget, ProjectWorldSession} from "./projectWorldSession";
+import {EditorEventRelay} from "./editorEventRelay";
+import type {EntityRemap} from "./editorSession";
+import {BundleStackMapper} from "./stackMapper";
 
 const PROJECT_PATH = "demo/2d";
 const PROJECT_ID = "p1";
@@ -22,10 +32,19 @@ const POLL_MS = 1;
 const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
 const CAPABILITIES = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: PROJECT_NAME}};
+const START_SCENE = "scenes/main.scene.json";
 const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
 const AUTO_READY = true;
 const MANUAL_READY = false;
+const PROJECT_WORLD_BACKEND = "pixels";
+const PROJECT_WORLD_TARGET: GameTarget = projectWorldTarget(PROJECT_WORLD_BACKEND);
+const FAKE_CANVAS = {} as OffscreenCanvas;
+const VIEW_WIDTH_PX = 64;
+const VIEW_HEIGHT_PX = 48;
+const PIXEL_BYTES = 4;
+const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
+const SERVER_ORIGIN = "http://localhost:4000";
 
 interface ReadResult {
     readonly done: boolean;
@@ -121,13 +140,29 @@ interface Opened {
     readonly lines: string[];
     readonly spawned: FakeProjectWorker[];
     readonly opening: Promise<void>;
+    readonly events: EditorEvent[];
+    readonly changes: ProjectWorldChange[];
+    readonly remaps: EntityRemap[];
 }
 
-function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer()): Opened {
+function consoleEvent(text: string): EditorEvent {
+    return {kind: "console", level: "log", text, timeMs: 1};
+}
+
+function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
+    worker.send({type: EDITOR_MESSAGE_TYPE, event});
+}
+
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
+    const events: EditorEvent[] = [];
+    const changes: ProjectWorldChange[] = [];
+    const remaps: EntityRemap[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
+        backend: PROJECT_WORLD_BACKEND,
+        createCanvas: () => FAKE_CANVAS,
         fetch: server.fetch,
         spawnWorker: url => {
             const worker = new FakeProjectWorker(url, ENTITY_COUNT);
@@ -136,8 +171,14 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
             return worker;
         },
         report: (level, text) => lines.push(`${level}: ${text}`),
+        onEvent: event => events.push(event),
+        onWorldChanged: (change, remap) => {
+            changes.push(change);
+            remaps.push(remap);
+        },
+        ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
     });
-    return {server, session, lines, spawned, opening: session.open()};
+    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps};
 }
 
 function rebuilt(workerUrl: string, gameTarget: GameTarget = PROJECT_WORLD_TARGET): RebuiltEvent {
@@ -200,6 +241,21 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
+    test("every editor worker bundle it starts, the hot-reloaded one included, is given to the stack mapper resolved against the app's own URL", async () => {
+        const fetched: string[] = [];
+        const stackMapper = new BundleStackMapper(APP_WORKER_URL, url => {
+            fetched.push(url);
+            return Promise.resolve(undefined);
+        });
+        const {server, lines, opening, session} = openSession(AUTO_READY, new FakeProjectServer(), stackMapper);
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(fetched).toEqual([`${SERVER_ORIGIN}${FIRST_WORKER_URL}`, `${SERVER_ORIGIN}${SECOND_WORKER_URL}`]);
+        session.dispose();
+    });
+
     test("a failed reload keeps the old world running and says so", async () => {
         const {server, lines, spawned, opening, session} = openSession();
         await opening;
@@ -224,6 +280,97 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         spawned[1].ready();
         expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
         expect(spawned[1].url).toBe(SECOND_WORKER_URL);
+        session.dispose();
+    });
+
+    test("the current world's frames feed the view, follow its size, and are acknowledged once replaced and shown", async () => {
+        const {spawned, opening, session} = openSession();
+        await opening;
+        const frames = session.frames;
+        frames.show(VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
+        expect(spawned[0].posted.at(-1)).toEqual({type: "resize", surface: {kind: "pixels", widthPx: VIEW_WIDTH_PX, heightPx: VIEW_HEIGHT_PX}});
+        const first = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        const second = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        const firstBuffer = first.rgba.buffer;
+        spawned[0].send({type: "pixelFrame", frame: first});
+        spawned[0].send({type: "pixelFrame", frame: second});
+        expect(frames.frame).toBe(second);
+        const acknowledgements = () => spawned[0].posted.filter(message => (message as {type?: unknown}).type === "presented");
+        expect(acknowledgements()).toEqual([]);
+        frames.frameShown();
+        expect(acknowledgements()).toEqual([{type: "presented", returnedBuffer: firstBuffer}]);
+        session.dispose();
+        expect(frames.frame).toBeUndefined();
+    });
+
+    test("frames from a world that is not the current one, like a world still being reloaded into, are released at once", async () => {
+        const {server, lines, spawned, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        spawned[0].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE) && server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        spawned[1].ready();
+        spawned[1].send({type: "frame", frame: {width: 0, height: 0}});
+        expect(session.frames.frame).toBeUndefined();
+        expect(spawned[1].posted.at(-1)).toEqual({type: "presented"});
+        session.dispose();
+    });
+
+    test("the current world's editor events reach onEvent, those sent before it was ready included, and follow a hot reload to the new world", async () => {
+        const {server, lines, spawned, session, events, changes} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        sendEditorEvent(spawned[0], consoleEvent("early"));
+        spawned[0].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE) && server.openStreams > 0)).toBe(true);
+        expect([events, changes]).toEqual([[consoleEvent("early")], ["started"]]);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        sendEditorEvent(spawned[1], consoleEvent("from the import"));
+        spawned[1].ready();
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        sendEditorEvent(spawned[1], consoleEvent("after the reload"));
+        expect(events).toEqual([consoleEvent("early"), consoleEvent("from the import"), consoleEvent("after the reload")]);
+        expect(changes).toEqual(["started", "reloaded"]);
+        session.dispose();
+        expect(changes).toEqual(["started", "reloaded"]);
+    });
+
+    test("the editor session over the current world carries its client, the project's name, start scene, files and stack mapper, and a reload hands its entity remap on", async () => {
+        const server = new FakeProjectServer();
+        server.validation = {ok: true, manifest: {name: PROJECT_NAME, startScene: START_SCENE}};
+        const stackMapper = new BundleStackMapper(APP_WORKER_URL, () => Promise.resolve(undefined));
+        const relay = new EditorEventRelay();
+        const {lines, session, remaps, opening} = openSession(AUTO_READY, server, stackMapper);
+        expect(session.editorSessionOver(relay)).toBeUndefined();
+        await opening;
+        const first = session.editorSessionOver(relay)!;
+        expect([first.project, first.events, first.stackMapper, await first.files.list()]).toEqual([{name: PROJECT_NAME, startScene: START_SCENE}, relay, stackMapper, []]);
+        expect(await first.client.request({op: "listEntities"})).toEqual({entities: [1, 2, 3, 4], scenes: [], activeSceneId: 0, editedSceneIds: []});
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, rebuilt(SECOND_WORKER_URL));
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(session.editorSessionOver(relay)!.client).not.toBe(first.client);
+        expect(remaps.map(remap => [...remap])).toEqual([[], [[1, 5], [2, 6], [3, 7], [4, 8]]]);
+        session.dispose();
+    });
+
+    test("requests and input go to the current world; without one, requests reject and input is dropped, and a failed world says it stopped", async () => {
+        const {spawned, opening, session, changes} = openSession();
+        const keyDown: InputEvent = {type: "keyDown", key: Key.A, repeat: false, ...NO_MODIFIERS};
+        session.sendInput([keyDown]);
+        const rejection = await session.request({op: "setMode", mode: "play"}).then(() => undefined, (error: Error) => error.message);
+        expect(rejection).toBe(PROJECT_WORLD_NOT_RUNNING);
+        await opening;
+        expect(session.running).toBe(true);
+        await session.request({op: "step"});
+        expect(spawned[0].requestedOps.at(-1)).toBe("step");
+        session.sendInput([]);
+        session.sendInput([keyDown]);
+        expect(spawned[0].posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [keyDown]}]);
+        spawned[0].fail("uncaught in a system");
+        expect(session.running).toBe(false);
+        expect(changes).toEqual(["started", "stopped"]);
         session.dispose();
     });
 

@@ -11,6 +11,7 @@ export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => voi
 
 export interface OpenedProjectWorld {
     readonly name: string;
+    readonly startScene: string | null;
     readonly workerUrl: string;
     readonly events: ServerEventStream;
     readonly files: ProjectFileSystem;
@@ -54,5 +55,5 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
         return undefined;
     }
     const events = server.events(opened.id);
-    return {name, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events)};
+    return {name, startScene: validation.manifest.startScene ?? null, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events)};
 }

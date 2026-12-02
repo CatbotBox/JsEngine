@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 279 modules, 320165 bytes minified
+demo/2d terminal cells main: 279 modules, 320381 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -321,7 +321,7 @@ demo/2d web cells page: 30 modules, 38901 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 276 modules, 311704 bytes minified
+demo/2d web cells worker: 276 modules, 311921 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -627,7 +627,7 @@ demo/2d web pixels page: 28 modules, 31010 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 280 modules, 312384 bytes minified
+demo/2d web pixels worker: 280 modules, 312600 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -937,7 +937,7 @@ demo/2d web gpu page: 28 modules, 30524 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 313 modules, 375451 bytes minified
+demo/2d web gpu worker: 313 modules, 376068 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1251,7 +1251,7 @@ demo/2d web gpu worker: 313 modules, 375451 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 378 modules, 494853 bytes minified
+demo/3d terminal cells main: 378 modules, 495069 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1663,7 +1663,7 @@ demo/3d web cells page: 21 modules, 32241 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 374 modules, 486098 bytes minified
+demo/3d web cells worker: 374 modules, 486314 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2058,7 +2058,7 @@ demo/3d web pixels page: 19 modules, 24361 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 378 modules, 486283 bytes minified
+demo/3d web pixels worker: 378 modules, 486499 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2457,7 +2457,7 @@ demo/3d web gpu page: 19 modules, 23874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 414 modules, 563162 bytes minified
+demo/3d web gpu worker: 414 modules, 563780 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2872,7 +2872,7 @@ demo/3d web gpu worker: 414 modules, 563162 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 519 modules, 642295 bytes minified
+demo/swarm terminal cells main: 519 modules, 642519 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3438,7 +3438,7 @@ demo/swarm web cells page: 34 modules, 46763 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 516 modules, 633201 bytes minified
+demo/swarm web cells worker: 516 modules, 633427 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3988,7 +3988,7 @@ demo/swarm web pixels page: 32 modules, 38874 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 521 modules, 634278 bytes minified
+demo/swarm web pixels worker: 521 modules, 634498 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4543,7 +4543,7 @@ demo/swarm web gpu page: 32 modules, 38388 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 555 modules, 698185 bytes minified
+demo/swarm web gpu worker: 555 modules, 698814 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -5099,7 +5099,7 @@ demo/swarm web gpu worker: 555 modules, 698185 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 473 modules, 549884 bytes minified
+demo/widgets terminal cells main: 473 modules, 550227 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5606,7 +5606,7 @@ demo/widgets web cells page: 21 modules, 32245 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 469 modules, 541343 bytes minified
+demo/widgets web cells worker: 469 modules, 541670 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6096,7 +6096,7 @@ demo/widgets web pixels page: 19 modules, 24365 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 474 modules, 542389 bytes minified
+demo/widgets web pixels worker: 474 modules, 542716 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6591,7 +6591,7 @@ demo/widgets web gpu page: 19 modules, 23878 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 504 modules, 594679 bytes minified
+demo/widgets web gpu worker: 504 modules, 595409 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7096,7 +7096,7 @@ demo/widgets web gpu worker: 504 modules, 594679 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 250 modules, 312109 bytes minified
+demo/audio terminal cells main: 250 modules, 312325 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -7387,7 +7387,7 @@ demo/audio web cells page: 28 modules, 42046 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 247 modules, 303699 bytes minified
+demo/audio web cells worker: 247 modules, 303915 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -7662,7 +7662,7 @@ demo/audio web pixels page: 26 modules, 34156 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 252 modules, 304718 bytes minified
+demo/audio web pixels worker: 252 modules, 304934 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -7942,7 +7942,7 @@ demo/audio web gpu page: 26 modules, 33670 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 286 modules, 368029 bytes minified
+demo/audio web gpu worker: 286 modules, 368646 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -8229,7 +8229,7 @@ demo/audio web gpu worker: 286 modules, 368029 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 351 modules, 417841 bytes minified
+src/editor/app terminal cells main: 560 modules, 690149 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8241,8 +8241,11 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
   src/backends/cells/cellsUiPasses.ts
+  src/backends/cells/cellsUiWorldViewPasses.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/backends/cells/uiWorldViewCellPainter.ts
+  src/backends/cells/uiWorldViewCellPassSystem.ts
   src/editor/app/generated/game.ts
   src/editor/app/generated/main.terminal.ts
   src/editor/app/generated/schemas.cells.ts
@@ -8251,29 +8254,126 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/commandKeys.ts
+  src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
-  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/consoleCopy.ts
+  src/editor/app/scripts/consoleFollow.ts
+  src/editor/app/scripts/consoleHeader.ts
+  src/editor/app/scripts/consoleLines.ts
+  src/editor/app/scripts/consoleList.ts
+  src/editor/app/scripts/consolePanelState.ts
+  src/editor/app/scripts/consoleRowFill.ts
+  src/editor/app/scripts/consoleRowLook.ts
+  src/editor/app/scripts/consoleStackToggles.ts
+  src/editor/app/scripts/editorAppCommands.ts
+  src/editor/app/scripts/editorAppProject.ts
+  src/editor/app/scripts/editorAppPrompts.ts
+  src/editor/app/scripts/gameInput.ts
+  src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyDropTargets.ts
+  src/editor/app/scripts/hierarchyMenu.ts
+  src/editor/app/scripts/hierarchyMoves.ts
+  src/editor/app/scripts/hierarchyPanel.ts
+  src/editor/app/scripts/hierarchyPanelState.ts
+  src/editor/app/scripts/hierarchyRenames.ts
+  src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyTree.ts
+  src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/textPrompt.ts
+  src/editor/app/scripts/textPromptModal.ts
+  src/editor/app/scripts/toolbar.ts
   src/editor/editorProtocol.ts
+  src/editor/model/assetChoices.ts
+  src/editor/model/audioClipPreview.ts
+  src/editor/model/audioClipSettings.ts
+  src/editor/model/commandMenuEntries.ts
+  src/editor/model/commandRegistry.ts
+  src/editor/model/componentVisibility.ts
+  src/editor/model/configAssetCreation.ts
+  src/editor/model/consoleCopyText.ts
+  src/editor/model/consoleLog.ts
+  src/editor/model/consoleViewState.ts
+  src/editor/model/dataAssetDrafts.ts
+  src/editor/model/editCommands.ts
+  src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
+  src/editor/model/editorEventRelay.ts
+  src/editor/model/editorRefresh.ts
+  src/editor/model/editorSession.ts
+  src/editor/model/editorWorkspace.ts
+  src/editor/model/entityCommands.ts
+  src/editor/model/entityTemplates.ts
+  src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueText.ts
+  src/editor/model/fileUndo.ts
+  src/editor/model/gameViewOptions.ts
+  src/editor/model/handleModes.ts
+  src/editor/model/hierarchyDrops.ts
+  src/editor/model/hierarchyMenus.ts
+  src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
+  src/editor/model/imageExtraction.ts
+  src/editor/model/jsonTextFormat.ts
+  src/editor/model/latestOnly.ts
+  src/editor/model/mappedConsoleStacks.ts
+  src/editor/model/memoryEditorStorage.ts
+  src/editor/model/playModeRules.ts
+  src/editor/model/prefabInstancePaths.ts
+  src/editor/model/projectFiles.ts
+  src/editor/model/projectGamepads.ts
+  src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectPlay.ts
+  src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldConsole.ts
+  src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldInput.ts
+  src/editor/model/projectWorldInputMessages.ts
+  src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
+  src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/recentScenes.ts
+  src/editor/model/resourceUndo.ts
+  src/editor/model/sceneCommands.ts
+  src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabs.ts
+  src/editor/model/snapSteps.ts
+  src/editor/model/sourceMaps.ts
+  src/editor/model/stackMapper.ts
+  src/editor/model/startSceneCommand.ts
+  src/editor/model/tweenCurveCompanions.ts
+  src/editor/model/undoCommands.ts
+  src/editor/model/undoStack.ts
   src/editor/model/workerEditorEvents.ts
+  src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/gameViewProtocol.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/spriteAnimationFile.ts
+  src/engine/animation/textAnimationFile.ts
   src/engine/assets/image/decodedImage.ts
+  src/engine/assets/image/deflate.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -8318,14 +8418,25 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/debugging/errorStack.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadStickRepeats.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
@@ -8343,6 +8454,8 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/project/projectSchemas.ts
   src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -8351,6 +8464,7 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
+  src/engine/rendering/pixelScale.ts
   src/engine/rendering/renderBackend.ts
   src/engine/rendering/renderBounds.ts
   src/engine/rendering/renderBoundsOffset.ts
@@ -8370,10 +8484,13 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
   src/engine/scene/dataAssetDocument.ts
+  src/engine/scene/dataAssetSchemaDocument.ts
+  src/engine/scene/dataAssetSchemaSyntax.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -8383,6 +8500,7 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/scene/fieldValueError.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/sceneAssets.ts
@@ -8431,13 +8549,19 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
+  src/engine/ui/uiButton.ts
+  src/engine/ui/uiButtonSystem.ts
+  src/engine/ui/uiButtonSystems.ts
+  src/engine/ui/uiButtonTheme.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
+  src/engine/ui/uiContextMenuKeys.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDock.ts
   src/engine/ui/uiDockBuildSystem.ts
@@ -8465,11 +8589,14 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
   src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
@@ -8485,27 +8612,77 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/ui/uiLayoutHooks.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiList.ts
+  src/engine/ui/uiListContextMenu.ts
+  src/engine/ui/uiListKeys.ts
+  src/engine/ui/uiListLabels.ts
+  src/engine/ui/uiListLookSystem.ts
+  src/engine/ui/uiListRevealSystem.ts
   src/engine/ui/uiListRow.ts
+  src/engine/ui/uiListRowPool.ts
   src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
+  src/engine/ui/uiListSystem.ts
+  src/engine/ui/uiListSystems.ts
+  src/engine/ui/uiListTheme.ts
   src/engine/ui/uiListViewport.ts
+  src/engine/ui/uiMenu.ts
+  src/engine/ui/uiMenuBar.ts
+  src/engine/ui/uiMenuBarMenus.ts
+  src/engine/ui/uiMenuBarState.ts
+  src/engine/ui/uiMenuBarSystem.ts
+  src/engine/ui/uiMenuBarTitle.ts
+  src/engine/ui/uiMenuColumns.ts
+  src/engine/ui/uiMenuItem.ts
+  src/engine/ui/uiMenuKeys.ts
+  src/engine/ui/uiMenuLookSystem.ts
+  src/engine/ui/uiMenuPopup.ts
+  src/engine/ui/uiMenuRebuild.ts
+  src/engine/ui/uiMenuRow.ts
+  src/engine/ui/uiMenuRowDrawer.ts
+  src/engine/ui/uiMenuState.ts
+  src/engine/ui/uiMenuSystem.ts
+  src/engine/ui/uiMenuSystems.ts
+  src/engine/ui/uiMenuTheme.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalPendingCloseSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
+  src/engine/ui/uiModalTheme.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNodeParenting.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPendingModalCloses.ts
   src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupChain.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupHooks.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSidePlacementSystem.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
   src/engine/ui/uiRootSettingsWatch.ts
   src/engine/ui/uiRowIndex.ts
+  src/engine/ui/uiRowNavigation.ts
   src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
@@ -8534,6 +8711,7 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -8561,9 +8739,40 @@ src/editor/app terminal cells main: 351 modules, 417841 bytes minified
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiToggle.ts
+  src/engine/ui/uiToggleDrawer.ts
+  src/engine/ui/uiToggleIndicator.ts
+  src/engine/ui/uiToggleLookSystem.ts
+  src/engine/ui/uiToggleSystem.ts
+  src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiToggleTheme.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
+  src/engine/ui/uiTooltipTheme.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
   src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
+  src/engine/ui/uiWorldView.ts
+  src/engine/ui/uiWorldViewDrawer.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/terminal/ansi/ansiCellEncoder.ts
@@ -8592,13 +8801,18 @@ src/editor/app web all bootstrap: 10 modules, 4869 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/renderBackendBootstrap.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells page: 21 modules, 32232 bytes minified
+src/editor/app web cells page: 30 modules, 38892 bytes minified
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/main.web-cells.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadCommandDecoding.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadSettings.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -8611,10 +8825,14 @@ src/editor/app web cells page: 21 modules, 32232 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadCommandPlayer.ts
+  src/hosts/web/gamepadInput.ts
+  src/hosts/web/gamepadPageFeature.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 348 modules, 409174 bytes minified
+src/editor/app web cells worker: 558 modules, 680757 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -8626,8 +8844,11 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/backends/cells/cellRenderSystemGroup.ts
   src/backends/cells/cellsBackend.ts
   src/backends/cells/cellsUiPasses.ts
+  src/backends/cells/cellsUiWorldViewPasses.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/backends/cells/uiWorldViewCellPainter.ts
+  src/backends/cells/uiWorldViewCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/game.ts
   src/editor/app/generated/main.web-cells.worker.ts
@@ -8637,29 +8858,126 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/commandKeys.ts
+  src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
-  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/consoleCopy.ts
+  src/editor/app/scripts/consoleFollow.ts
+  src/editor/app/scripts/consoleHeader.ts
+  src/editor/app/scripts/consoleLines.ts
+  src/editor/app/scripts/consoleList.ts
+  src/editor/app/scripts/consolePanelState.ts
+  src/editor/app/scripts/consoleRowFill.ts
+  src/editor/app/scripts/consoleRowLook.ts
+  src/editor/app/scripts/consoleStackToggles.ts
+  src/editor/app/scripts/editorAppCommands.ts
+  src/editor/app/scripts/editorAppProject.ts
+  src/editor/app/scripts/editorAppPrompts.ts
+  src/editor/app/scripts/gameInput.ts
+  src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyDropTargets.ts
+  src/editor/app/scripts/hierarchyMenu.ts
+  src/editor/app/scripts/hierarchyMoves.ts
+  src/editor/app/scripts/hierarchyPanel.ts
+  src/editor/app/scripts/hierarchyPanelState.ts
+  src/editor/app/scripts/hierarchyRenames.ts
+  src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyTree.ts
+  src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/textPrompt.ts
+  src/editor/app/scripts/textPromptModal.ts
+  src/editor/app/scripts/toolbar.ts
   src/editor/editorProtocol.ts
+  src/editor/model/assetChoices.ts
+  src/editor/model/audioClipPreview.ts
+  src/editor/model/audioClipSettings.ts
+  src/editor/model/commandMenuEntries.ts
+  src/editor/model/commandRegistry.ts
+  src/editor/model/componentVisibility.ts
+  src/editor/model/configAssetCreation.ts
+  src/editor/model/consoleCopyText.ts
+  src/editor/model/consoleLog.ts
+  src/editor/model/consoleViewState.ts
+  src/editor/model/dataAssetDrafts.ts
+  src/editor/model/editCommands.ts
+  src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
+  src/editor/model/editorEventRelay.ts
+  src/editor/model/editorRefresh.ts
+  src/editor/model/editorSession.ts
+  src/editor/model/editorWorkspace.ts
+  src/editor/model/entityCommands.ts
+  src/editor/model/entityTemplates.ts
+  src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueText.ts
+  src/editor/model/fileUndo.ts
+  src/editor/model/gameViewOptions.ts
+  src/editor/model/handleModes.ts
+  src/editor/model/hierarchyDrops.ts
+  src/editor/model/hierarchyMenus.ts
+  src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
+  src/editor/model/imageExtraction.ts
+  src/editor/model/jsonTextFormat.ts
+  src/editor/model/latestOnly.ts
+  src/editor/model/mappedConsoleStacks.ts
+  src/editor/model/memoryEditorStorage.ts
+  src/editor/model/playModeRules.ts
+  src/editor/model/prefabInstancePaths.ts
+  src/editor/model/projectFiles.ts
+  src/editor/model/projectGamepads.ts
+  src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectPlay.ts
+  src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldConsole.ts
+  src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldInput.ts
+  src/editor/model/projectWorldInputMessages.ts
+  src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
+  src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/recentScenes.ts
+  src/editor/model/resourceUndo.ts
+  src/editor/model/sceneCommands.ts
+  src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabs.ts
+  src/editor/model/snapSteps.ts
+  src/editor/model/sourceMaps.ts
+  src/editor/model/stackMapper.ts
+  src/editor/model/startSceneCommand.ts
+  src/editor/model/tweenCurveCompanions.ts
+  src/editor/model/undoCommands.ts
+  src/editor/model/undoStack.ts
   src/editor/model/workerEditorEvents.ts
+  src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/gameViewProtocol.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/spriteAnimationFile.ts
+  src/engine/animation/textAnimationFile.ts
   src/engine/assets/image/decodedImage.ts
+  src/engine/assets/image/deflate.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -8701,14 +9019,25 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadStickRepeats.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
@@ -8726,6 +9055,8 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/project/projectSchemas.ts
   src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -8734,6 +9065,7 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
+  src/engine/rendering/pixelScale.ts
   src/engine/rendering/renderBackend.ts
   src/engine/rendering/renderBounds.ts
   src/engine/rendering/renderBoundsOffset.ts
@@ -8755,10 +9087,13 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
   src/engine/scene/dataAssetDocument.ts
+  src/engine/scene/dataAssetSchemaDocument.ts
+  src/engine/scene/dataAssetSchemaSyntax.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -8768,6 +9103,7 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/scene/fieldValueError.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/sceneAssets.ts
@@ -8816,13 +9152,19 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
+  src/engine/ui/uiButton.ts
+  src/engine/ui/uiButtonSystem.ts
+  src/engine/ui/uiButtonSystems.ts
+  src/engine/ui/uiButtonTheme.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
+  src/engine/ui/uiContextMenuKeys.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDock.ts
   src/engine/ui/uiDockBuildSystem.ts
@@ -8850,11 +9192,14 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
   src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
@@ -8870,27 +9215,77 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/ui/uiLayoutHooks.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiList.ts
+  src/engine/ui/uiListContextMenu.ts
+  src/engine/ui/uiListKeys.ts
+  src/engine/ui/uiListLabels.ts
+  src/engine/ui/uiListLookSystem.ts
+  src/engine/ui/uiListRevealSystem.ts
   src/engine/ui/uiListRow.ts
+  src/engine/ui/uiListRowPool.ts
   src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
+  src/engine/ui/uiListSystem.ts
+  src/engine/ui/uiListSystems.ts
+  src/engine/ui/uiListTheme.ts
   src/engine/ui/uiListViewport.ts
+  src/engine/ui/uiMenu.ts
+  src/engine/ui/uiMenuBar.ts
+  src/engine/ui/uiMenuBarMenus.ts
+  src/engine/ui/uiMenuBarState.ts
+  src/engine/ui/uiMenuBarSystem.ts
+  src/engine/ui/uiMenuBarTitle.ts
+  src/engine/ui/uiMenuColumns.ts
+  src/engine/ui/uiMenuItem.ts
+  src/engine/ui/uiMenuKeys.ts
+  src/engine/ui/uiMenuLookSystem.ts
+  src/engine/ui/uiMenuPopup.ts
+  src/engine/ui/uiMenuRebuild.ts
+  src/engine/ui/uiMenuRow.ts
+  src/engine/ui/uiMenuRowDrawer.ts
+  src/engine/ui/uiMenuState.ts
+  src/engine/ui/uiMenuSystem.ts
+  src/engine/ui/uiMenuSystems.ts
+  src/engine/ui/uiMenuTheme.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalPendingCloseSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
+  src/engine/ui/uiModalTheme.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNodeParenting.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPendingModalCloses.ts
   src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupChain.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupHooks.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSidePlacementSystem.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
   src/engine/ui/uiRootSettingsWatch.ts
   src/engine/ui/uiRowIndex.ts
+  src/engine/ui/uiRowNavigation.ts
   src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
@@ -8919,6 +9314,7 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -8946,14 +9342,46 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiToggle.ts
+  src/engine/ui/uiToggleDrawer.ts
+  src/engine/ui/uiToggleIndicator.ts
+  src/engine/ui/uiToggleLookSystem.ts
+  src/engine/ui/uiToggleSystem.ts
+  src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiToggleTheme.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
+  src/engine/ui/uiTooltipTheme.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
   src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
+  src/engine/ui/uiWorldView.ts
+  src/engine/ui/uiWorldViewDrawer.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
@@ -8963,11 +9391,16 @@ src/editor/app web cells worker: 348 modules, 409174 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels page: 19 modules, 24352 bytes minified
+src/editor/app web pixels page: 28 modules, 31001 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/main.web-pixels.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadCommandDecoding.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadSettings.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -8979,11 +9412,15 @@ src/editor/app web pixels page: 19 modules, 24352 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadCommandPlayer.ts
+  src/hosts/web/gamepadInput.ts
+  src/hosts/web/gamepadPageFeature.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 353 modules, 410266 bytes minified
+src/editor/app web pixels worker: 563 modules, 681722 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -8999,9 +9436,12 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/pixelsUiWorldViewPasses.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/backends/pixels/uiWorldViewPixelPainter.ts
+  src/backends/pixels/uiWorldViewPixelPassSystem.ts
   src/editor/app/generated/game.ts
   src/editor/app/generated/main.web-pixels.worker.ts
   src/editor/app/generated/schemas.pixels.ts
@@ -9010,29 +9450,126 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/commandKeys.ts
+  src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
-  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/consoleCopy.ts
+  src/editor/app/scripts/consoleFollow.ts
+  src/editor/app/scripts/consoleHeader.ts
+  src/editor/app/scripts/consoleLines.ts
+  src/editor/app/scripts/consoleList.ts
+  src/editor/app/scripts/consolePanelState.ts
+  src/editor/app/scripts/consoleRowFill.ts
+  src/editor/app/scripts/consoleRowLook.ts
+  src/editor/app/scripts/consoleStackToggles.ts
+  src/editor/app/scripts/editorAppCommands.ts
+  src/editor/app/scripts/editorAppProject.ts
+  src/editor/app/scripts/editorAppPrompts.ts
+  src/editor/app/scripts/gameInput.ts
+  src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyDropTargets.ts
+  src/editor/app/scripts/hierarchyMenu.ts
+  src/editor/app/scripts/hierarchyMoves.ts
+  src/editor/app/scripts/hierarchyPanel.ts
+  src/editor/app/scripts/hierarchyPanelState.ts
+  src/editor/app/scripts/hierarchyRenames.ts
+  src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyTree.ts
+  src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/textPrompt.ts
+  src/editor/app/scripts/textPromptModal.ts
+  src/editor/app/scripts/toolbar.ts
   src/editor/editorProtocol.ts
+  src/editor/model/assetChoices.ts
+  src/editor/model/audioClipPreview.ts
+  src/editor/model/audioClipSettings.ts
+  src/editor/model/commandMenuEntries.ts
+  src/editor/model/commandRegistry.ts
+  src/editor/model/componentVisibility.ts
+  src/editor/model/configAssetCreation.ts
+  src/editor/model/consoleCopyText.ts
+  src/editor/model/consoleLog.ts
+  src/editor/model/consoleViewState.ts
+  src/editor/model/dataAssetDrafts.ts
+  src/editor/model/editCommands.ts
+  src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
+  src/editor/model/editorEventRelay.ts
+  src/editor/model/editorRefresh.ts
+  src/editor/model/editorSession.ts
+  src/editor/model/editorWorkspace.ts
+  src/editor/model/entityCommands.ts
+  src/editor/model/entityTemplates.ts
+  src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueText.ts
+  src/editor/model/fileUndo.ts
+  src/editor/model/gameViewOptions.ts
+  src/editor/model/handleModes.ts
+  src/editor/model/hierarchyDrops.ts
+  src/editor/model/hierarchyMenus.ts
+  src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
+  src/editor/model/imageExtraction.ts
+  src/editor/model/jsonTextFormat.ts
+  src/editor/model/latestOnly.ts
+  src/editor/model/mappedConsoleStacks.ts
+  src/editor/model/memoryEditorStorage.ts
+  src/editor/model/playModeRules.ts
+  src/editor/model/prefabInstancePaths.ts
+  src/editor/model/projectFiles.ts
+  src/editor/model/projectGamepads.ts
+  src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectPlay.ts
+  src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldConsole.ts
+  src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldInput.ts
+  src/editor/model/projectWorldInputMessages.ts
+  src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
+  src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/recentScenes.ts
+  src/editor/model/resourceUndo.ts
+  src/editor/model/sceneCommands.ts
+  src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabs.ts
+  src/editor/model/snapSteps.ts
+  src/editor/model/sourceMaps.ts
+  src/editor/model/stackMapper.ts
+  src/editor/model/startSceneCommand.ts
+  src/editor/model/tweenCurveCompanions.ts
+  src/editor/model/undoCommands.ts
+  src/editor/model/undoStack.ts
   src/editor/model/workerEditorEvents.ts
+  src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/gameViewProtocol.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/spriteAnimationFile.ts
+  src/engine/animation/textAnimationFile.ts
   src/engine/assets/image/decodedImage.ts
+  src/engine/assets/image/deflate.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -9074,14 +9611,25 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadStickRepeats.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
@@ -9099,6 +9647,8 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/project/projectSchemas.ts
   src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
   src/engine/rendering/3d/software/meshRasterizer.ts
@@ -9107,6 +9657,7 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
+  src/engine/rendering/pixelScale.ts
   src/engine/rendering/renderBackend.ts
   src/engine/rendering/renderBounds.ts
   src/engine/rendering/renderBoundsOffset.ts
@@ -9129,10 +9680,13 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
   src/engine/scene/dataAssetDocument.ts
+  src/engine/scene/dataAssetSchemaDocument.ts
+  src/engine/scene/dataAssetSchemaSyntax.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -9142,6 +9696,7 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/scene/fieldValueError.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/sceneAssets.ts
@@ -9190,13 +9745,19 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
+  src/engine/ui/uiButton.ts
+  src/engine/ui/uiButtonSystem.ts
+  src/engine/ui/uiButtonSystems.ts
+  src/engine/ui/uiButtonTheme.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
+  src/engine/ui/uiContextMenuKeys.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDock.ts
   src/engine/ui/uiDockBuildSystem.ts
@@ -9224,11 +9785,14 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
   src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
@@ -9244,27 +9808,77 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/ui/uiLayoutHooks.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiList.ts
+  src/engine/ui/uiListContextMenu.ts
+  src/engine/ui/uiListKeys.ts
+  src/engine/ui/uiListLabels.ts
+  src/engine/ui/uiListLookSystem.ts
+  src/engine/ui/uiListRevealSystem.ts
   src/engine/ui/uiListRow.ts
+  src/engine/ui/uiListRowPool.ts
   src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
+  src/engine/ui/uiListSystem.ts
+  src/engine/ui/uiListSystems.ts
+  src/engine/ui/uiListTheme.ts
   src/engine/ui/uiListViewport.ts
+  src/engine/ui/uiMenu.ts
+  src/engine/ui/uiMenuBar.ts
+  src/engine/ui/uiMenuBarMenus.ts
+  src/engine/ui/uiMenuBarState.ts
+  src/engine/ui/uiMenuBarSystem.ts
+  src/engine/ui/uiMenuBarTitle.ts
+  src/engine/ui/uiMenuColumns.ts
+  src/engine/ui/uiMenuItem.ts
+  src/engine/ui/uiMenuKeys.ts
+  src/engine/ui/uiMenuLookSystem.ts
+  src/engine/ui/uiMenuPopup.ts
+  src/engine/ui/uiMenuRebuild.ts
+  src/engine/ui/uiMenuRow.ts
+  src/engine/ui/uiMenuRowDrawer.ts
+  src/engine/ui/uiMenuState.ts
+  src/engine/ui/uiMenuSystem.ts
+  src/engine/ui/uiMenuSystems.ts
+  src/engine/ui/uiMenuTheme.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalPendingCloseSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
+  src/engine/ui/uiModalTheme.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNodeParenting.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPendingModalCloses.ts
   src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupChain.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupHooks.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSidePlacementSystem.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
   src/engine/ui/uiRootSettingsWatch.ts
   src/engine/ui/uiRowIndex.ts
+  src/engine/ui/uiRowNavigation.ts
   src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
@@ -9293,6 +9907,7 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -9320,14 +9935,46 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiToggle.ts
+  src/engine/ui/uiToggleDrawer.ts
+  src/engine/ui/uiToggleIndicator.ts
+  src/engine/ui/uiToggleLookSystem.ts
+  src/engine/ui/uiToggleSystem.ts
+  src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiToggleTheme.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
+  src/engine/ui/uiTooltipTheme.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
   src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
+  src/engine/ui/uiWorldView.ts
+  src/engine/ui/uiWorldViewDrawer.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
@@ -9337,10 +9984,15 @@ src/editor/app web pixels worker: 353 modules, 410266 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu page: 19 modules, 23865 bytes minified
+src/editor/app web gpu page: 28 modules, 30515 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/main.web-gpu.ts
+  src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadCommandDecoding.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadSettings.ts
   src/engine/input/inputEvent.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
@@ -9352,12 +10004,16 @@ src/editor/app web gpu page: 19 modules, 23865 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/gamepadCommandPlayer.ts
+  src/hosts/web/gamepadInput.ts
+  src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuCanvasDisplay.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 383 modules, 462438 bytes minified
+src/editor/app web gpu worker: 597 modules, 738645 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -9379,6 +10035,10 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/backends/gpu/gpuSurfaceShader.ts
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
+  src/backends/gpu/gpuUiWorldViewPasses.ts
+  src/backends/gpu/gpuWorldViewBlits.ts
+  src/backends/gpu/gpuWorldViewFrame.ts
+  src/backends/gpu/gpuWorldViewTargets.ts
   src/backends/gpu/shaders/basicLitShader.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
   src/backends/gpu/shaders/overlayShader.ts
@@ -9386,6 +10046,9 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/backends/gpu/shaders/postProcessShader.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/shaders/worldViewShader.ts
+  src/backends/gpu/uiWorldViewGpuPainter.ts
+  src/backends/gpu/uiWorldViewGpuPassSystem.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
   src/backends/pixels/2d/spriteSourceRow.ts
@@ -9410,29 +10073,126 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/editor/app/generated/systems.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/commandKeys.ts
+  src/editor/app/scripts/commandMenuItems.ts
   src/editor/app/scripts/components.ts
-  src/editor/app/scripts/projectStatusLines.ts
+  src/editor/app/scripts/consoleCopy.ts
+  src/editor/app/scripts/consoleFollow.ts
+  src/editor/app/scripts/consoleHeader.ts
+  src/editor/app/scripts/consoleLines.ts
+  src/editor/app/scripts/consoleList.ts
+  src/editor/app/scripts/consolePanelState.ts
+  src/editor/app/scripts/consoleRowFill.ts
+  src/editor/app/scripts/consoleRowLook.ts
+  src/editor/app/scripts/consoleStackToggles.ts
+  src/editor/app/scripts/editorAppCommands.ts
+  src/editor/app/scripts/editorAppProject.ts
+  src/editor/app/scripts/editorAppPrompts.ts
+  src/editor/app/scripts/gameInput.ts
+  src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyDropTargets.ts
+  src/editor/app/scripts/hierarchyMenu.ts
+  src/editor/app/scripts/hierarchyMoves.ts
+  src/editor/app/scripts/hierarchyPanel.ts
+  src/editor/app/scripts/hierarchyPanelState.ts
+  src/editor/app/scripts/hierarchyRenames.ts
+  src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyTree.ts
+  src/editor/app/scripts/hierarchyTreeShape.ts
+  src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/textPrompt.ts
+  src/editor/app/scripts/textPromptModal.ts
+  src/editor/app/scripts/toolbar.ts
   src/editor/editorProtocol.ts
+  src/editor/model/assetChoices.ts
+  src/editor/model/audioClipPreview.ts
+  src/editor/model/audioClipSettings.ts
+  src/editor/model/commandMenuEntries.ts
+  src/editor/model/commandRegistry.ts
+  src/editor/model/componentVisibility.ts
+  src/editor/model/configAssetCreation.ts
+  src/editor/model/consoleCopyText.ts
+  src/editor/model/consoleLog.ts
+  src/editor/model/consoleViewState.ts
+  src/editor/model/dataAssetDrafts.ts
+  src/editor/model/editCommands.ts
+  src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
+  src/editor/model/editorEventRelay.ts
+  src/editor/model/editorRefresh.ts
+  src/editor/model/editorSession.ts
+  src/editor/model/editorWorkspace.ts
+  src/editor/model/entityCommands.ts
+  src/editor/model/entityTemplates.ts
+  src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fieldValueText.ts
+  src/editor/model/fileUndo.ts
+  src/editor/model/gameViewOptions.ts
+  src/editor/model/handleModes.ts
+  src/editor/model/hierarchyDrops.ts
+  src/editor/model/hierarchyMenus.ts
+  src/editor/model/hierarchySearch.ts
   src/editor/model/hotReload.ts
+  src/editor/model/imageExtraction.ts
+  src/editor/model/jsonTextFormat.ts
+  src/editor/model/latestOnly.ts
+  src/editor/model/mappedConsoleStacks.ts
+  src/editor/model/memoryEditorStorage.ts
+  src/editor/model/playModeRules.ts
+  src/editor/model/prefabInstancePaths.ts
+  src/editor/model/projectFiles.ts
+  src/editor/model/projectGamepads.ts
+  src/editor/model/projectManifestEdits.ts
+  src/editor/model/projectPlay.ts
+  src/editor/model/projectPlayWorld.ts
+  src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldConsole.ts
+  src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldInput.ts
+  src/editor/model/projectWorldInputMessages.ts
+  src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
+  src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/recentScenes.ts
+  src/editor/model/resourceUndo.ts
+  src/editor/model/sceneCommands.ts
+  src/editor/model/sceneDocuments.ts
+  src/editor/model/sceneHierarchy.ts
+  src/editor/model/sceneStatusText.ts
+  src/editor/model/sceneTabs.ts
+  src/editor/model/snapSteps.ts
+  src/editor/model/sourceMaps.ts
+  src/editor/model/stackMapper.ts
+  src/editor/model/startSceneCommand.ts
+  src/editor/model/tweenCurveCompanions.ts
+  src/editor/model/undoCommands.ts
+  src/editor/model/undoStack.ts
   src/editor/model/workerEditorEvents.ts
+  src/editor/model/workspaceCommandScope.ts
   src/editor/project/dockPanelIds.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/gameViewProtocol.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/serverEvents.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/spriteAnimationFile.ts
+  src/engine/animation/textAnimationFile.ts
   src/engine/assets/image/decodedImage.ts
+  src/engine/assets/image/deflate.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
   src/engine/assets/image/png.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -9474,14 +10234,25 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
   src/engine/debugging/errorStack.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
+  src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
+  src/engine/input/gamepadCommands.ts
+  src/engine/input/gamepadInputSystem.ts
+  src/engine/input/gamepadLayouts.ts
+  src/engine/input/gamepadSettings.ts
+  src/engine/input/gamepadStickRepeats.ts
+  src/engine/input/gamepadSystems.ts
+  src/engine/input/gamepads.ts
   src/engine/input/input.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/trsLayout.ts
@@ -9499,6 +10270,8 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/project/projectSchemas.ts
   src/engine/project/projectTargets.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -9509,6 +10282,7 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/rendering/aabbComponent.ts
   src/engine/rendering/camera.ts
   src/engine/rendering/packedRgb.ts
+  src/engine/rendering/pixelScale.ts
   src/engine/rendering/presentationStats.ts
   src/engine/rendering/renderBackend.ts
   src/engine/rendering/renderBounds.ts
@@ -9532,10 +10306,13 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/base64.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
   src/engine/scene/componentSchemaRegistry.ts
   src/engine/scene/dataAssetDocument.ts
+  src/engine/scene/dataAssetSchemaDocument.ts
+  src/engine/scene/dataAssetSchemaSyntax.ts
   src/engine/scene/dataAssets.ts
   src/engine/scene/documentMigrations.ts
   src/engine/scene/editorOnly.ts
@@ -9545,6 +10322,7 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/scene/fieldValueError.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/sceneAssets.ts
@@ -9593,13 +10371,19 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
   src/engine/ui/uiAncestorEnabledWatch.ts
   src/engine/ui/uiBlocksGameInput.ts
   src/engine/ui/uiBox.ts
+  src/engine/ui/uiButton.ts
+  src/engine/ui/uiButtonSystem.ts
+  src/engine/ui/uiButtonSystems.ts
+  src/engine/ui/uiButtonTheme.ts
   src/engine/ui/uiChord.ts
   src/engine/ui/uiClipboard.ts
   src/engine/ui/uiContentBox.ts
   src/engine/ui/uiContentDrawers.ts
+  src/engine/ui/uiContextMenuKeys.ts
   src/engine/ui/uiDisplaySettings.ts
   src/engine/ui/uiDock.ts
   src/engine/ui/uiDockBuildSystem.ts
@@ -9627,11 +10411,14 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/ui/uiEntityContent.ts
   src/engine/ui/uiEscape.ts
   src/engine/ui/uiEvents.ts
+  src/engine/ui/uiFirstTabStop.ts
   src/engine/ui/uiFocus.ts
   src/engine/ui/uiFocusScope.ts
   src/engine/ui/uiFocusSystem.ts
+  src/engine/ui/uiFocusWithin.ts
   src/engine/ui/uiFocusability.ts
   src/engine/ui/uiFocusable.ts
+  src/engine/ui/uiHierarchyClose.ts
   src/engine/ui/uiHitTest.ts
   src/engine/ui/uiHost.ts
   src/engine/ui/uiImage.ts
@@ -9647,27 +10434,77 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/ui/uiLayoutHooks.ts
   src/engine/ui/uiLayoutSystem.ts
   src/engine/ui/uiList.ts
+  src/engine/ui/uiListContextMenu.ts
+  src/engine/ui/uiListKeys.ts
+  src/engine/ui/uiListLabels.ts
+  src/engine/ui/uiListLookSystem.ts
+  src/engine/ui/uiListRevealSystem.ts
   src/engine/ui/uiListRow.ts
+  src/engine/ui/uiListRowPool.ts
   src/engine/ui/uiListRowUnder.ts
   src/engine/ui/uiListRows.ts
   src/engine/ui/uiListSelecting.ts
   src/engine/ui/uiListSelection.ts
+  src/engine/ui/uiListSpacer.ts
   src/engine/ui/uiListState.ts
+  src/engine/ui/uiListSystem.ts
+  src/engine/ui/uiListSystems.ts
+  src/engine/ui/uiListTheme.ts
   src/engine/ui/uiListViewport.ts
+  src/engine/ui/uiMenu.ts
+  src/engine/ui/uiMenuBar.ts
+  src/engine/ui/uiMenuBarMenus.ts
+  src/engine/ui/uiMenuBarState.ts
+  src/engine/ui/uiMenuBarSystem.ts
+  src/engine/ui/uiMenuBarTitle.ts
+  src/engine/ui/uiMenuColumns.ts
+  src/engine/ui/uiMenuItem.ts
+  src/engine/ui/uiMenuKeys.ts
+  src/engine/ui/uiMenuLookSystem.ts
+  src/engine/ui/uiMenuPopup.ts
+  src/engine/ui/uiMenuRebuild.ts
+  src/engine/ui/uiMenuRow.ts
+  src/engine/ui/uiMenuRowDrawer.ts
+  src/engine/ui/uiMenuState.ts
+  src/engine/ui/uiMenuSystem.ts
+  src/engine/ui/uiMenuSystems.ts
+  src/engine/ui/uiMenuTheme.ts
+  src/engine/ui/uiModal.ts
+  src/engine/ui/uiModalClose.ts
+  src/engine/ui/uiModalKeys.ts
+  src/engine/ui/uiModalLookSystem.ts
+  src/engine/ui/uiModalPendingCloseSystem.ts
+  src/engine/ui/uiModalStack.ts
+  src/engine/ui/uiModalSystem.ts
+  src/engine/ui/uiModalSystems.ts
+  src/engine/ui/uiModalTheme.ts
   src/engine/ui/uiNodeComponent.ts
   src/engine/ui/uiNodeParenting.ts
   src/engine/ui/uiOffset.ts
+  src/engine/ui/uiPendingModalCloses.ts
   src/engine/ui/uiPointerColumns.ts
   src/engine/ui/uiPointerDowns.ts
   src/engine/ui/uiPointerNodes.ts
   src/engine/ui/uiPointerScrollbars.ts
   src/engine/ui/uiPointerShape.ts
   src/engine/ui/uiPointerSystem.ts
+  src/engine/ui/uiPopup.ts
+  src/engine/ui/uiPopupChain.ts
+  src/engine/ui/uiPopupClose.ts
+  src/engine/ui/uiPopupDismissSystem.ts
+  src/engine/ui/uiPopupHooks.ts
+  src/engine/ui/uiPopupKeys.ts
+  src/engine/ui/uiPopupPlacement.ts
+  src/engine/ui/uiPopupPlacementSystem.ts
+  src/engine/ui/uiPopupScope.ts
+  src/engine/ui/uiPopupSidePlacementSystem.ts
+  src/engine/ui/uiPopupSystems.ts
   src/engine/ui/uiRect.ts
   src/engine/ui/uiRootOrder.ts
   src/engine/ui/uiRootSettings.ts
   src/engine/ui/uiRootSettingsWatch.ts
   src/engine/ui/uiRowIndex.ts
+  src/engine/ui/uiRowNavigation.ts
   src/engine/ui/uiScale.ts
   src/engine/ui/uiScaleSnapping.ts
   src/engine/ui/uiSceneRootOrderWatch.ts
@@ -9696,6 +10533,7 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/ui/uiSplitTheme.ts
   src/engine/ui/uiSplitterDrawer.ts
   src/engine/ui/uiState.ts
+  src/engine/ui/uiStyleOverrides.ts
   src/engine/ui/uiTabOrder.ts
   src/engine/ui/uiTabs.ts
   src/engine/ui/uiTabsDrawer.ts
@@ -9723,15 +10561,47 @@ src/editor/app web gpu worker: 383 modules, 462438 bytes minified
   src/engine/ui/uiTextFieldState.ts
   src/engine/ui/uiTextFieldSystem.ts
   src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiToggle.ts
+  src/engine/ui/uiToggleDrawer.ts
+  src/engine/ui/uiToggleIndicator.ts
+  src/engine/ui/uiToggleLookSystem.ts
+  src/engine/ui/uiToggleSystem.ts
+  src/engine/ui/uiToggleSystems.ts
+  src/engine/ui/uiToggleTheme.ts
+  src/engine/ui/uiTooltip.ts
+  src/engine/ui/uiTooltipPopup.ts
+  src/engine/ui/uiTooltipSystem.ts
+  src/engine/ui/uiTooltipSystems.ts
+  src/engine/ui/uiTooltipTheme.ts
+  src/engine/ui/uiTreeDisclosure.ts
+  src/engine/ui/uiTreeDrop.ts
   src/engine/ui/uiTreeIndex.ts
+  src/engine/ui/uiTreeNodes.ts
+  src/engine/ui/uiTreeRename.ts
+  src/engine/ui/uiTreeRenameKeys.ts
+  src/engine/ui/uiTreeRenameSystem.ts
+  src/engine/ui/uiTreeRenaming.ts
+  src/engine/ui/uiTreeRowDrawer.ts
+  src/engine/ui/uiTreeRowSystem.ts
+  src/engine/ui/uiTreeSources.ts
   src/engine/ui/uiTreeTheme.ts
+  src/engine/ui/uiTreeView.ts
+  src/engine/ui/uiTreeViewKeys.ts
+  src/engine/ui/uiTreeViewLabels.ts
+  src/engine/ui/uiTreeViewRow.ts
+  src/engine/ui/uiTreeViewState.ts
+  src/engine/ui/uiTreeViewSystem.ts
+  src/engine/ui/uiTreeViewSystems.ts
   src/engine/ui/uiTypeAhead.ts
+  src/engine/ui/uiWorldView.ts
+  src/engine/ui/uiWorldViewDrawer.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts

@@ -81,6 +81,14 @@ export class GpuFrame {
         return this.format;
     }
 
+    public get canvasWidthPx(): number {
+        return this.canvas.width;
+    }
+
+    public get canvasHeightPx(): number {
+        return this.canvas.height;
+    }
+
     public onPresented(listener: () => void): () => void {
         const entry = (): void => listener();
         this.presentedListeners.add(entry);
@@ -109,6 +117,16 @@ export class GpuFrame {
         const targets = this.sceneTargets(widthPx, heightPx, sampleCount, HDR_SCENE_FORMAT);
         const pass = this.beginScenePass(targets, hdr.sceneView, linearClearColorOf(clearRgb));
         this.hdrSceneEncoded = true;
+        return pass;
+    }
+
+    public beginUnderlay(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number): GPURenderPassEncoder {
+        if (!this.sceneDrawn) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, this.renderScale);
+        const pass = this.currentEncoder().beginRenderPass({
+            label: "underlay",
+            colorAttachments: [{view: this.currentCanvasTexture().createView(), clearValue: clearColorOf(clearRgb), loadOp: this.sceneDrawn ? "load" : "clear", storeOp: "store"}],
+        });
+        this.sceneDrawn = true;
         return pass;
     }
 

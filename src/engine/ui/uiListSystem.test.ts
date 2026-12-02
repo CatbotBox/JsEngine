@@ -508,6 +508,21 @@ describe("UiListSystem", () => {
             expect([scrollOf().scrollY, shownRows().includes(60), rowRect(60).y]).toEqual([60 - VIEWPORT_ROWS + 1, true, VIEWPORT_ROWS - 1]);
         });
 
+        test("a reveal in the frame that spawns the first rows places them once they exist", () => {
+            const empty = list({rowCount: 0});
+            settle();
+            listOf(empty).rowCount = ROW_COUNT;
+            const revealer = world.getOrCreateSystem(RowRevealSystem);
+            revealer.list = empty;
+            revealer.row = 60;
+            settle();
+            const shown: number[] = [];
+            rows.stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({row}) => {
+                if (row.list === empty) shown.push(row.index);
+            });
+            expect([scrollOf(empty).scrollY, shown.includes(60)]).toEqual([60 - VIEWPORT_ROWS + 1, true]);
+        });
+
         test("selected written directly, unsorted and with repeats, is put in order and shows on the rows", () => {
             selectionOf().selected = [9, 3, 3];
             settle();

@@ -12,3 +12,5 @@ export type {PlayedHostCommand} from "./memoryHostCommandPlayer";
 export type {MemoryUiHostOptions} from "./memoryUiHost";
 export {MemoryNetwork, memoryNetworkUrl, PERFECT_MEMORY_NETWORK_CONDITIONS} from "./memoryNetwork";
 export type {MemoryNetworkConditions, MemoryNetworkOptions} from "./memoryNetwork";
+export {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "./worldViewScene";
+export type {ShownSize, WorldViewScene} from "./worldViewScene";

@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {choiceEntries, commandEntry, commandEntryFor, menuItemsOf, submenuEntry} from "./commandMenus";
+import {choiceEntries, commandEntry, commandEntryFor, MENU_SEPARATOR, submenuEntry} from "../model/commandMenuEntries";
+import {menuItemsOf} from "./commandMenus";
 import {CommandRegistry} from "../model/commandRegistry";
-import {MENU_SEPARATOR} from "./popupMenu";
 import type {MenuAction, MenuItem, MenuSubmenu} from "./popupMenu";
 
 function labels(items: readonly MenuItem[]): string[] {

@@ -1,18 +1,33 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {GameTarget} from "../project/editorSettings";
+import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {GAME_VIEW_MESSAGE_TYPE} from "../project/gameViewProtocol";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
 import {PROJECT_FILES_MESSAGE_TYPE} from "../project/projectFilesProtocol";
 import {FakeProjectWorker} from "./fakeProjectWorker";
-import {HEADLESS_CELL_SURFACE, HEADLESS_PIXEL_SURFACE, ProjectWorldWorker} from "./projectWorldWorker";
+import {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectWorldFrame} from "./projectWorldFrames";
+import {ProjectWorldWorker} from "./projectWorldWorker";
 import type {ProjectWorldWorkerStart} from "./projectWorldWorker";
 
 const WORKER_URL = "/__project/p1/worker.js?v=1";
 const ENTITY_COUNT = 4;
 const SCENE_PATH = "scenes/main.scene.json";
 const SCENE_ENTRY: ProjectEntry = {path: SCENE_PATH, kind: "file", size: 2, mtimeMs: 1};
-const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
-const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
-const WEB_GPU: GameTarget = {target: "web", backend: "gpu"};
+const HIDDEN_PIXELS = {kind: "pixels", widthPx: 0, heightPx: 0};
+const HIDDEN_CELLS = {kind: "cells", columns: 0, rows: 0};
+const SHOWN_WIDTH = 320;
+const SHOWN_HEIGHT = 180;
+const RESIZED_WIDTH = 100;
+const RESIZED_HEIGHT = 50;
+const SMALLEST_CANVAS_PX = 1;
+const PIXEL_BYTES = 4;
+const BITMAP_PX = 2;
+const FAKE_CANVAS = {} as OffscreenCanvas;
+
+interface CanvasRequest {
+    readonly widthPx: number;
+    readonly heightPx: number;
+}
 
 function nextTask(): Promise<void> {
     return new Promise(done => setTimeout(done, 0));
@@ -37,25 +52,38 @@ interface Started {
     readonly spawned: readonly FakeProjectWorker[];
     readonly worker: FakeProjectWorker;
     readonly failures: string[];
+    readonly received: ProjectWorldFrame[];
+    readonly canvases: CanvasRequest[];
     readonly starting: Promise<ProjectWorldWorker>;
 }
 
-function startWorld(gameTarget: GameTarget = WEB_PIXELS): Started {
+function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels")): Started {
     const spawned: FakeProjectWorker[] = [];
     const failures: string[] = [];
+    const received: ProjectWorldFrame[] = [];
+    const canvases: CanvasRequest[] = [];
     const start: ProjectWorldWorkerStart = {
         workerUrl: WORKER_URL,
-        gameTarget,
         files: oneFileProject(),
+        frames,
         spawnWorker: url => {
             const worker = new FakeProjectWorker(url, ENTITY_COUNT);
             spawned.push(worker);
             return worker;
         },
+        createCanvas: (widthPx, heightPx) => {
+            canvases.push({widthPx, heightPx});
+            return FAKE_CANVAS;
+        },
+        onFrame: (_world, frame) => received.push(frame),
         onFailed: (_world, text) => failures.push(text),
     };
     const starting = ProjectWorldWorker.start(start);
-    return {spawned, worker: spawned[0], failures, starting};
+    return {spawned, worker: spawned[0], failures, received, canvases, starting};
+}
+
+function framesOf(backend: RenderBackendKind): ProjectWorldFrames {
+    return new ProjectWorldFrames(backend);
 }
 
 async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
@@ -67,14 +95,14 @@ async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
     throw new Error("expected the promise to reject");
 }
 
-describe("ProjectWorldWorker (an edited project's editor worker without a display)", () => {
-    test("spawns the build's worker, sends init with a surface of the build's backend, serves its files and answers once it is ready", async () => {
+describe("ProjectWorldWorker (an edited project's editor worker feeding a world view)", () => {
+    test("spawns the build's worker, sends init with the view's surface (hidden until shown), serves its files and answers once it is ready", async () => {
         const {worker, starting} = startWorld();
         expect(worker.url).toBe(WORKER_URL);
-        expect(worker.posted).toEqual([{type: "init", surface: HEADLESS_PIXEL_SURFACE}]);
+        expect(worker.posted).toEqual([{type: "init", surface: HIDDEN_PIXELS}]);
         await nextTask();
         expect(worker.posted).toEqual([
-            {type: "init", surface: HEADLESS_PIXEL_SURFACE},
+            {type: "init", surface: HIDDEN_PIXELS},
             {type: PROJECT_FILES_MESSAGE_TYPE, kind: "listing", files: [{path: SCENE_PATH, size: SCENE_ENTRY.size, mtimeMs: SCENE_ENTRY.mtimeMs}]},
         ]);
         worker.ready();
@@ -84,14 +112,91 @@ describe("ProjectWorldWorker (an edited project's editor worker without a displa
         expect(worker.terminated).toBe(true);
     });
 
-    test("a cells build gets a cell surface, a gpu build is refused before any worker starts", async () => {
-        const cells = startWorld(TERMINAL_CELLS);
-        expect(cells.worker.posted[0]).toEqual({type: "init", surface: HEADLESS_CELL_SURFACE});
+    test("a cells view gets a cell surface; a gpu view asks for bitmap frames before init, then gets a pixel surface and a canvas at least 1 px wide", async () => {
+        const cells = startWorld(framesOf("cells"));
+        expect(cells.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_CELLS});
+        expect(cells.canvases).toEqual([]);
         cells.worker.ready();
         (await cells.starting).dispose();
-        const gpu = startWorld(WEB_GPU);
-        expect((await rejectionOf(gpu.starting)).message).toBe("the editor app has no surface for the gpu backend yet");
-        expect(gpu.spawned.length).toBe(0);
+        const hidden = startWorld(framesOf("gpu"));
+        expect(hidden.worker.posted.slice(0, 2)).toEqual([
+            {type: GAME_VIEW_MESSAGE_TYPE, kind: "sendBitmaps"},
+            {type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS},
+        ]);
+        expect(hidden.canvases).toEqual([{widthPx: SMALLEST_CANVAS_PX, heightPx: SMALLEST_CANVAS_PX}]);
+        const shownFrames = framesOf("gpu");
+        shownFrames.show(SHOWN_WIDTH, SHOWN_HEIGHT);
+        const shown = startWorld(shownFrames);
+        expect(shown.canvases).toEqual([{widthPx: SHOWN_WIDTH, heightPx: SHOWN_HEIGHT}]);
+        hidden.worker.ready();
+        shown.worker.ready();
+        (await hidden.starting).dispose();
+        (await shown.starting).dispose();
+    });
+
+    test("the worker is resized whenever the view's surface changes, and not after it is disposed", async () => {
+        const frames = framesOf("pixels");
+        const {worker, starting} = startWorld(frames);
+        frames.show(RESIZED_WIDTH, RESIZED_HEIGHT);
+        frames.show(RESIZED_WIDTH, RESIZED_HEIGHT);
+        frames.hide();
+        const resizes = () => worker.posted.filter(message => (message as {type?: unknown}).type === "resize");
+        expect(resizes()).toEqual([
+            {type: "resize", surface: {kind: "pixels", widthPx: RESIZED_WIDTH, heightPx: RESIZED_HEIGHT}},
+            {type: "resize", surface: HIDDEN_PIXELS},
+        ]);
+        worker.ready();
+        (await starting).dispose();
+        frames.show(SHOWN_WIDTH, SHOWN_HEIGHT);
+        expect(resizes().length).toBe(2);
+    });
+
+    test("frames before ready are acknowledged at once; later ones go to onFrame and acknowledge when released", async () => {
+        const {worker, received, starting} = startWorld();
+        const early = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        const earlyBuffer = early.rgba.buffer;
+        worker.send({type: "pixelFrame", frame: early});
+        expect(worker.posted.at(-1)).toEqual({type: "presented", returnedBuffer: earlyBuffer});
+        worker.ready();
+        const world = await starting;
+        const cells = {width: 1, height: 1};
+        worker.send({type: "frame", frame: cells});
+        let closed = false;
+        const bitmapFrame = {bitmap: {width: BITMAP_PX, height: BITMAP_PX, close: () => closed = true}, widthPx: BITMAP_PX, heightPx: BITMAP_PX};
+        worker.send({type: GAME_VIEW_MESSAGE_TYPE, kind: "bitmapFrame", frame: bitmapFrame});
+        expect(received.map(frame => frame.frame)).toEqual([cells, bitmapFrame]);
+        received[0].release();
+        expect(worker.posted.at(-1)).toEqual({type: "presented"});
+        received[1].release();
+        expect(closed).toBe(true);
+        expect(worker.posted.at(-1)).toEqual({type: GAME_VIEW_MESSAGE_TYPE, kind: "presented"});
+        world.dispose();
+    });
+
+    test("pixel frames carry their own screen unit; bitmap frames carry the last one the world reported", async () => {
+        const {worker, received, starting} = startWorld(framesOf("gpu"));
+        worker.ready();
+        const world = await starting;
+        const bitmapFrame = (): unknown => ({type: GAME_VIEW_MESSAGE_TYPE, kind: "bitmapFrame", frame: {bitmap: {close: () => undefined}, widthPx: BITMAP_PX, heightPx: BITMAP_PX}});
+        worker.send(bitmapFrame());
+        worker.send({type: "screenUnit", pixelsPerScreenUnitX: 2, pixelsPerScreenUnitY: 4});
+        worker.send({type: "screenUnit", pixelsPerScreenUnitX: 0, pixelsPerScreenUnitY: 4});
+        worker.send(bitmapFrame());
+        worker.send({type: "pixelFrame", frame: {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES), pixelsPerScreenUnitX: 3, pixelsPerScreenUnitY: 6}});
+        expect(received.map(frame => frame.screenUnit)).toEqual([undefined, {x: 2, y: 4}, {x: 3, y: 6}]);
+        world.dispose();
+    });
+
+    test("input goes to the worker as one inputEvents message, and nothing is posted for no events or after dispose", async () => {
+        const {worker, starting} = startWorld();
+        worker.ready();
+        const world = await starting;
+        const focus = {type: "focus", focused: true} as const;
+        world.sendInput([]);
+        world.sendInput([focus]);
+        world.dispose();
+        world.sendInput([focus]);
+        expect(worker.posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [focus]}]);
     });
 
     test("an error before ready rejects the start and terminates the worker; later failures go to onFailed until disposed", async () => {
