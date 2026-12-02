@@ -1,10 +1,11 @@
 import {CanvasCellPresenter} from "../../backends/cells/canvas";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import {CanvasDisplayShell} from "./canvasDisplayShell";
-import type {CellArea} from "./domInput";
-import type {CellWorldDisplay} from "./worldWorkerPage";
-import {FIXED_TERMINAL_LIMITS, fixedTerminalSizeFromQuery} from "./worldWorkerProtocol";
-import type {CellSurfaceSize, FixedTerminalSize} from "./worldWorkerProtocol";
+import type {CellArea} from "./cellArea";
+import type {CellWorldDisplay} from "./worldDisplay";
+import {FIXED_TERMINAL_LIMITS, fixedTerminalSizeFromQuery} from "./pageQueryParameters";
+import type {FixedTerminalSize} from "./pageQueryParameters";
+import type {CellSurfaceSize} from "./worldWorkerProtocol";
 
 const VISIBLE = true;
 

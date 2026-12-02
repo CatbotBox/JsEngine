@@ -1,7 +1,7 @@
 import {sizeActionInput} from "./actionInput";
 import type {ActionInput, ReadonlyActionInput} from "./actionInput";
 import {INPUT_HISTORY_CAPACITY_TICKS} from "./clientInputCommands";
-import {replicatedComponentDiffers} from "./replicatedFieldCodec";
+import {replicatedComponentDiffers} from "./replicatedValueDiff";
 import type {ReplicationLayout} from "./replicationLayout";
 
 export const PREDICTION_HISTORY_CAPACITY_TICKS = INPUT_HISTORY_CAPACITY_TICKS;

@@ -4,7 +4,7 @@ import type {World} from "../core/world";
 import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import {PrefabSpawner} from "../scene/prefabSpawner";
-import type {SpawnedPrefab} from "../scene/prefabSpawner";
+import type {SpawnedPrefab} from "../scene/prefabTemplate";
 import {ClientGhosts} from "./clientGhosts";
 import {Ghost, GhostMode} from "./ghost";
 import {NetworkClient, NetworkClientState} from "./networkClient";

@@ -11,10 +11,13 @@ import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {resourceSchema} from "./componentSchemaBuilder";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
-import {platformSceneAssetLoader, sceneAssetPaths} from "./sceneAssets";
+import {platformSceneAssetLoader} from "./sceneAssets";
+import {sceneAssetPaths} from "./sceneAssetReferences";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument} from "./sceneDocument";
-import {applySceneInPlace, deserializeInto, serializeWorld} from "./sceneSerialization";
+import {serializeWorld} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 import {SceneManager} from "./sceneManager";
 
 const BACKDROP_PATH = "sprites/backdrop.ppm";

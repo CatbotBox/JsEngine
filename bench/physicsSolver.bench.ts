@@ -2,6 +2,7 @@ import * as os from "node:os";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {formatMs, median} from "./_harness";
+import {parseRounds, runtimeLabel, timeCalls} from "./benchRuntime";
 import {createSystems} from "../src/engine/core/createSystems";
 import type {Entity} from "../src/engine/core/entity";
 import {World} from "../src/engine/core/world";
@@ -26,7 +27,6 @@ import {LocalToWorld} from "../src/engine/translation/localToWorld";
 
 const TICKS_PER_SECOND = 60;
 const STEP_MS = 1000 / TICKS_PER_SECOND;
-const DEFAULT_ROUNDS = 7;
 const TICKS_PER_ROUND = 60;
 const HALF_UNIT = 0.5;
 const FLAT_HALF_Z = 0;
@@ -157,19 +157,6 @@ const RESTING_ROW_2D: Scene = {
 
 const SCENES: readonly Scene[] = [RESTING_GRID, STACKED, STAGGERED_TOWERS, RESTING_ROW_2D];
 
-function parseRounds(): number {
-    const i = process.argv.indexOf("--rounds");
-    if (i < 0) return DEFAULT_ROUNDS;
-    const n = Number(process.argv[i + 1]);
-    if (!Number.isInteger(n) || n < 1) throw new Error("--rounds expects a positive integer");
-    return n;
-}
-
-function runtimeLabel(): string {
-    const bunVersion = (process.versions as Record<string, string | undefined>).bun;
-    return bunVersion ? `bun ${bunVersion}` : `node ${process.version}`;
-}
-
 function newWorld(ignoreZ: boolean, sleepingEnabled: boolean): World {
     const world = new World({platform: new MemoryPlatform()});
     world.getOrCreateSystem(FixedStepMotionSystem);
@@ -180,16 +167,6 @@ function newWorld(ignoreZ: boolean, sleepingEnabled: boolean): World {
     settings.ignoreZ = ignoreZ;
     settings.sleepingEnabled = sleepingEnabled;
     return world;
-}
-
-function timeCalls<T extends object>(target: T, method: keyof T & string, add: (ms: number) => void): void {
-    const original = (target[method] as (...args: unknown[]) => unknown).bind(target);
-    (target as Record<string, unknown>)[method] = (...args: unknown[]) => {
-        const started = performance.now();
-        const result = original(...args);
-        add(performance.now() - started);
-        return result;
-    };
 }
 
 function instrument(world: World, timers: Timers): ContactSolver {

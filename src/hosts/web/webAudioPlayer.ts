@@ -2,7 +2,6 @@ import {
     AUDIO_OPCODES,
     LOAD_CLIP_FIELDS,
     LOOPING,
-    NOT_LOOPING,
     PLAY_FIELDS,
     SET_BUS_GAIN_FIELDS,
     SET_VOICE_GAIN_FIELDS,
@@ -12,26 +11,12 @@ import {
 } from "../../engine/audio/audioCommands";
 import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
+import {fieldCountOf, isBus, isGain, isId, isLoopFlag, isPan, isRate, UNKNOWN_FIELD_COUNT} from "./audioCommandValidation";
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../../engine/audio/webAudioContext";
 
 export type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../../engine/audio/webAudioContext";
 
 export const PARAM_SMOOTHING_SECONDS = 0.01;
-
-const FIRST_ID = 1;
-const MIN_PAN = -1;
-const MAX_PAN = 1;
-const MIN_GAIN = 0;
-const MIN_RATE_EXCLUSIVE = 0;
-const LOAD_CLIP_FIELD_COUNT = 2;
-const PLAY_FIELD_COUNT = 7;
-const UPDATE_FIELD_COUNT = 6;
-const STOP_FIELD_COUNT = 1;
-const SET_BUS_GAIN_FIELD_COUNT = 2;
-const SET_VOICE_GAIN_FIELD_COUNT = 2;
-const SET_VOICE_RATE_FIELD_COUNT = 2;
-const NO_FIELDS = 0;
-const UNKNOWN_FIELD_COUNT = -1;
 
 const UNKNOWN_OPCODE = "an unknown opcode";
 const WRONG_FIELD_COUNT = "the wrong number of fields for its opcode";
@@ -44,55 +29,6 @@ const INVALID_RATE = "a rate that is not a finite number > 0";
 const INVALID_LOOP = "a loop flag that is neither 0 nor 1";
 const INVALID_PAYLOAD = "a payload that is not an ArrayBuffer of the batch";
 const NOT_WAITING = -1;
-
-function isId(value: number): boolean {
-    return Number.isInteger(value) && value >= FIRST_ID;
-}
-
-function isBus(value: number): boolean {
-    return Number.isInteger(value) && value >= MASTER_BUS_INDEX;
-}
-
-function isGain(value: number): boolean {
-    return Number.isFinite(value) && value >= MIN_GAIN;
-}
-
-function isPan(value: number): boolean {
-    return value >= MIN_PAN && value <= MAX_PAN;
-}
-
-function isRate(value: number): boolean {
-    return Number.isFinite(value) && value > MIN_RATE_EXCLUSIVE;
-}
-
-function isLoopFlag(value: number): boolean {
-    return value === LOOPING || value === NOT_LOOPING;
-}
-
-function fieldCountOf(opcode: number): number {
-    switch (opcode) {
-        case AUDIO_OPCODES.loadClip:
-            return LOAD_CLIP_FIELD_COUNT;
-        case AUDIO_OPCODES.play:
-            return PLAY_FIELD_COUNT;
-        case AUDIO_OPCODES.update:
-            return UPDATE_FIELD_COUNT;
-        case AUDIO_OPCODES.stop:
-            return STOP_FIELD_COUNT;
-        case AUDIO_OPCODES.setBusGain:
-            return SET_BUS_GAIN_FIELD_COUNT;
-        case AUDIO_OPCODES.setVoiceGain:
-            return SET_VOICE_GAIN_FIELD_COUNT;
-        case AUDIO_OPCODES.setVoiceRate:
-            return SET_VOICE_RATE_FIELD_COUNT;
-        case AUDIO_OPCODES.suspend:
-        case AUDIO_OPCODES.resume:
-        case AUDIO_OPCODES.stopAll:
-            return NO_FIELDS;
-        default:
-            return UNKNOWN_FIELD_COUNT;
-    }
-}
 
 class ClipState {
     public buffer: WebAudioBuffer | undefined = undefined;

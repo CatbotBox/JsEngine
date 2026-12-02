@@ -1,5 +1,5 @@
 import {Entity, EntityCommandBuffer} from "../core";
-import {ComponentLookup} from "../core/entityArchetype";
+import {ComponentLookup} from "../core/componentLookup";
 import type {WorldSource} from "../core/worldSource";
 import {ParentTransform} from "./parent";
 import {LocalPosition} from "./localPosition";

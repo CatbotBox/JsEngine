@@ -2,7 +2,8 @@ import {GAMEPAD_CHANNEL_NAME} from "../../engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../engine/input/gamepadCommandDecoding";
 import {playGamepadCommand} from "./gamepadCommandPlayer";
 import {installGamepadPoller} from "./gamepadInput";
-import type {GamepadPageContainer, GamepadWindow} from "./gamepadInput";
+import type {GamepadPageContainer} from "./gamepadInput";
+import type {GamepadWindow} from "./gamepadSource";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 

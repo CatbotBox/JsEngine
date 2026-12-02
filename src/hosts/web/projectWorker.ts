@@ -1,7 +1,7 @@
 import type {System, SystemCtor, World} from "../../engine/core";
 import {Input} from "../../engine/input";
 import {joinPath} from "../../engine/platform/paths";
-import type {StartProject} from "../../engine/project/startGame";
+import type {StartProject} from "../../engine/project/startGameTypes";
 import {DataAssets} from "../../engine/scene/dataAssets";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import {insertHostGlyphSource} from "./canvasGlyphSource";

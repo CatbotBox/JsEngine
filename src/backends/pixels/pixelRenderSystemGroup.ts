@@ -6,7 +6,8 @@ import {ScreenSize} from "../../engine/rendering/screenSize";
 import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {TextColor} from "../../engine/rendering/textColor";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
-import {OPAQUE_ALPHA, PixelFramebuffer, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
+import {PixelFramebuffer} from "./pixelFramebuffer";
+import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {hasNoPixels} from "./pixelPresenter";
 import type {PixelPresenter} from "./pixelPresenter";
 import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResource";
@@ -14,7 +15,7 @@ import type {PixelRenderTarget} from "./pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
 import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
-import {UiDrawListSystem} from "../../engine/ui/uiDrawListSystem";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
 

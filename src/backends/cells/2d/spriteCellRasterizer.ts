@@ -1,4 +1,4 @@
-import {ScreenBuffer} from "../cellGrid";
+import {ScreenBuffer} from "../screenBuffer";
 import {NO_COLOR} from "../cellFrame";
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 

@@ -1,43 +1,13 @@
+import type {ConnectionGhost} from "./connectionGhost";
 import {varuintByteCount} from "./networkBytes";
-import type {ConnectionGhost, ServerGhost} from "./serverGhosts";
-
-export const CandidateKind = {
-    Spawn: 0,
-    FullState: 1,
-    Delta: 2,
-} as const;
-
-export type CandidateKind = typeof CandidateKind[keyof typeof CandidateKind];
-
-export const NO_PREFAB_DEFINITION = -1;
+import type {ServerGhost} from "./serverGhost";
+import {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate} from "./snapshotCandidate";
 
 const NO_BYTES = 0;
-const NO_PRIORITY = 0;
 const NO_COMPONENTS = 0;
 const NO_GHOST_ID = 0;
 const REQUIRED_FIRST = -1;
 const REQUIRED_LAST = 1;
-
-export class SnapshotCandidate {
-    public bytes = NO_BYTES;
-    public priority = NO_PRIORITY;
-    public definition = NO_PREFAB_DEFINITION;
-    public isSelected = true;
-
-    public constructor(public ghost: ServerGhost, public kind: CandidateKind, public record: ConnectionGhost | undefined, public isRequired: boolean) {
-    }
-
-    public reset(ghost: ServerGhost, kind: CandidateKind, record: ConnectionGhost | undefined, isRequired: boolean): void {
-        this.ghost = ghost;
-        this.kind = kind;
-        this.record = record;
-        this.isRequired = isRequired;
-        this.bytes = NO_BYTES;
-        this.priority = NO_PRIORITY;
-        this.definition = NO_PREFAB_DEFINITION;
-        this.isSelected = true;
-    }
-}
 
 function byDescendingPriority(a: SnapshotCandidate, b: SnapshotCandidate): number {
     if (a.isRequired !== b.isRequired) return a.isRequired ? REQUIRED_FIRST : REQUIRED_LAST;

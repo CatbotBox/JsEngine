@@ -1,5 +1,5 @@
-import {TRANSPARENT_GLYPH} from "../../engine/rendering/textSprite";
-import type {BlittableText} from "../../engine/rendering/textSprite";
+import {TRANSPARENT_GLYPH} from "../../engine/rendering/textCellRow";
+import type {BlittableText} from "../../engine/rendering/textCellRow";
 import {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {ASCII_PIXEL_FONT} from "../../engine/rendering/text/asciiPixelFont";
