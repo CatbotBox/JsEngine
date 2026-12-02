@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {BeforeTranslationSystemGroup, createSystems, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../core";
 import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -63,7 +63,6 @@ const ROW_PREFAB_PADDING = 2;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
-const INCLUDING_DISABLED = {includeEntity: true as const, includeDisabled: true};
 const ENABLED_ONLY = {includeEntity: true as const};
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
@@ -159,7 +158,7 @@ describe("UiListSystem", () => {
         return component(entityManager, entity, UiScroll);
     }
 
-    function rowEntities(options: typeof ENABLED_ONLY | typeof INCLUDING_DISABLED): Entity[] {
+    function rowEntities(options: typeof ENABLED_ONLY | typeof ENTITIES_INCLUDING_DISABLED): Entity[] {
         const found: Entity[] = [];
         rows.stream({read: {row: UiListRow}}, options).forEach(({entity, row}) => {
             if (row.list === names) found.push(entity);
@@ -172,7 +171,7 @@ describe("UiListSystem", () => {
     }
 
     function poolSize(): number {
-        return rowEntities(INCLUDING_DISABLED).length;
+        return rowEntities(ENTITIES_INCLUDING_DISABLED).length;
     }
 
     function rowShowing(index: number): Entity {
@@ -231,12 +230,12 @@ describe("UiListSystem", () => {
         });
 
         test("scrolling recycles the pool to the shown window without growing it", () => {
-            const pool = new Set(rowEntities(INCLUDING_DISABLED));
+            const pool = new Set(rowEntities(ENTITIES_INCLUDING_DISABLED));
             scrollOf().scrollY = 50;
             settle();
             expect(shownRows()).toEqual([48, 49, 50, 51, 52, 53, 54, 55, 56, 57]);
             expect(rowRect(50).y).toBe(0);
-            expect(new Set(rowEntities(INCLUDING_DISABLED))).toEqual(pool);
+            expect(new Set(rowEntities(ENTITIES_INCLUDING_DISABLED))).toEqual(pool);
         });
 
         test("the wheel scrolls through the virtual extent and stops at its end", () => {
@@ -249,7 +248,7 @@ describe("UiListSystem", () => {
         });
 
         test("rows past a shrunk row count are parked, up to what the viewport can show, and return when it grows, and the selection drops rows past the end", () => {
-            const pool = new Set(rowEntities(INCLUDING_DISABLED));
+            const pool = new Set(rowEntities(ENTITIES_INCLUDING_DISABLED));
             selectListRows(world, names, [1, 2, 50]);
             listOf().rowCount = 3;
             settle();
@@ -257,7 +256,7 @@ describe("UiListSystem", () => {
             listOf().rowCount = ROW_COUNT;
             settle();
             expect(shownRows()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-            expect(new Set(rowEntities(INCLUDING_DISABLED))).toEqual(pool);
+            expect(new Set(rowEntities(ENTITIES_INCLUDING_DISABLED))).toEqual(pool);
         });
 
         test("a shorter viewport shrinks the pool to the rows it can show plus overscan, keeping the shown rows", () => {
@@ -268,7 +267,7 @@ describe("UiListSystem", () => {
             component(entityManager, names, UiSize).height = VIEWPORT_ROWS;
             settle();
             expect([shownRows(), poolSize()]).toEqual([[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], DEFAULT_POOL]);
-            expect(shown.every(row => rowEntities(INCLUDING_DISABLED).includes(row))).toBe(true);
+            expect(shown.every(row => rowEntities(ENTITIES_INCLUDING_DISABLED).includes(row))).toBe(true);
         });
 
         test("a fit-height list without maxHeight is capped at the screen, pools the rows it shows, and scrolls to its last row", () => {
@@ -334,7 +333,7 @@ describe("UiListSystem", () => {
         test("scrolling a 10 000-row list from top to bottom keeps the pool the same rows and the same size", () => {
             listOf().rowCount = GALLERY_ROWS;
             settle();
-            const pool = new Set(rowEntities(INCLUDING_DISABLED));
+            const pool = new Set(rowEntities(ENTITIES_INCLUDING_DISABLED));
             const allRows = new EntityQuery(world, [UiListRow]);
             const maxScroll = GALLERY_ROWS - VIEWPORT_ROWS;
             let frames = 0;
@@ -349,7 +348,7 @@ describe("UiListSystem", () => {
             settle();
             expect(frames).toBeGreaterThan(GALLERY_ROWS / SCROLL_STRIDE_ROWS - 1);
             expect(shownRows().at(-1)).toBe(GALLERY_ROWS - 1);
-            expect(new Set(rowEntities(INCLUDING_DISABLED))).toEqual(pool);
+            expect(new Set(rowEntities(ENTITIES_INCLUDING_DISABLED))).toEqual(pool);
         });
     });
 
@@ -617,10 +616,10 @@ describe("UiListSystem", () => {
         });
 
         test("replacing the prefab respawns the pool from the new prefab", () => {
-            const before = new Set(rowEntities(INCLUDING_DISABLED));
+            const before = new Set(rowEntities(ENTITIES_INCLUDING_DISABLED));
             listOf().rowPrefab = rowPrefab();
             settle();
-            const after = rowEntities(INCLUDING_DISABLED);
+            const after = rowEntities(ENTITIES_INCLUDING_DISABLED);
             expect([after.length, after.some(entity => before.has(entity)), shownRows()]).toEqual([DEFAULT_POOL, false, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]);
         });
     });

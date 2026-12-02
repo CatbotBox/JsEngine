@@ -1,4 +1,4 @@
-import {commandBufferOf, createSystems, EntityQuery, NetworkRoles, System} from "../core";
+import {commandBufferOf, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, INCLUDING_DISABLED, NetworkRoles, System} from "../core";
 import type {Entity, World} from "../core";
 import {resolveInputActions} from "../input/inputActionResolution";
 import type {ResolvedInputActions} from "../input/inputActionResolution";
@@ -60,8 +60,6 @@ interface ShipRow {
 
 const SHIP_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: LocalPosition}};
 const BULLET_ROWS = {read: {position: LocalPosition, velocity: Velocity}, optional: {id: NetworkId, predicted: PredictedGhost, interpolated: InterpolatedGhost}};
-const INCLUDING_DISABLED = {includeDisabled: true};
-const WITH_ENTITY_INCLUDING_DISABLED = {includeEntity: true, includeDisabled: true} as const;
 const NO_TICK = -1;
 const NO_REMAINDER = 0;
 
@@ -125,7 +123,7 @@ export class BulletFireSystem extends System {
 export function bulletsIn(world: World): Bullet[] {
     const bullets: Bullet[] = [];
     const query = new EntityQuery(world, [Ghost, LocalPosition, Velocity]);
-    query.stream(BULLET_ROWS, WITH_ENTITY_INCLUDING_DISABLED).consume(({entity, position, velocity, id, predicted, interpolated}) => {
+    query.stream(BULLET_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, position, velocity, id, predicted, interpolated}) => {
         bullets.push({
             entity,
             id: id?.id ?? NO_NETWORK_ID,

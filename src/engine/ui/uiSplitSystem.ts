@@ -1,4 +1,4 @@
-import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "../core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
 import {PointerButton} from "../input/pointerButton";
 import {resizedLengths, sharesOf} from "./dock/dockGeometry";
@@ -31,7 +31,6 @@ const SPLIT_STATES = {write: {state: UiSplitState}};
 const HANDLE_OWNERS = {read: {state: UiSplitState}};
 const HANDLE_COMPONENTS = {read: {handle: UiSplitHandle}};
 const EVERY_SPLIT = {includeEntity: true as const};
-const EVERY_HANDLE = {includeEntity: true as const, includeDisabled: true};
 const ROW_GAP_SHAPE: UiPointerShape = "columnResize";
 const COLUMN_GAP_SHAPE: UiPointerShape = "rowResize";
 
@@ -125,7 +124,7 @@ export class UiSplitSystem extends System {
     private sweepOrphanHandles(): void {
         const entityManager = this.entityManager;
         let orphans: Entity[] | undefined;
-        this._handles.stream(HANDLE_COMPONENTS, EVERY_HANDLE).consume(({entity, handle}) => {
+        this._handles.stream(HANDLE_COMPONENTS, ENTITIES_INCLUDING_DISABLED).consume(({entity, handle}) => {
             const owner = entityManager.exists(handle.split) ? entityManager.getComponent<UiSplitState>(handle.split, UiSplitState) : undefined;
             if (owner === undefined || !owner.handles.includes(entity)) (orphans ??= []).push(entity);
         });

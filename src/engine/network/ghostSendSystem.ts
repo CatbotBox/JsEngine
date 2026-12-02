@@ -4,6 +4,7 @@ import {entityLabel} from "../core/entityLabel";
 import {commandBufferOf, EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
@@ -39,7 +40,6 @@ const UNREGISTERED_GHOST_ROWS = {read: {ghost: Ghost}, optional: {owner: GhostOw
 const PLACEMENT_ROWS = {read: {id: NetworkId, ghost: Ghost}, optional: {localToWorld: LocalToWorld}};
 const VIEWPOINT_ROWS = {read: {connection: NetworkConnection, viewpoint: NetworkViewpoint}};
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const INCLUDE_DISABLED = true;
 const NO_SNAPSHOT_DUE = 0;
 

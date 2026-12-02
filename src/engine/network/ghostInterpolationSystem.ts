@@ -3,7 +3,7 @@ import type {ComponentType} from "../core/componentType";
 import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
-import type {EntityStreamOptions} from "../core/entityStreamOptions";
+import {INCLUDING_DISABLED} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {ClientGhosts} from "./clientGhosts";
@@ -27,7 +27,6 @@ interface WriteStream {
     readonly spec: {readonly read: {readonly id: typeof NetworkId}, readonly write: {readonly component: ComponentType<Component>}};
 }
 
-const INCLUDING_DISABLED: EntityStreamOptions = {includeDisabled: true};
 const NO_BLEND = 0;
 
 export class GhostInterpolationSystem extends System {
