@@ -3,6 +3,8 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
 import {UiFoldout, UiFoldoutState, UiToggle} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
+import {CLOSED_FOLDOUTS_STORAGE_KEY, closedFoldoutsText} from "../../model/closedFoldouts";
+import {editorAppStorageOf} from "./editorAppStorage";
 import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE, TRANSFORM} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 
@@ -80,5 +82,22 @@ describe("the editor app's Inspector component foldouts", () => {
         expect(inspector.component(foldoutOf(LABEL), UiFoldout).open).toBe(false);
         await inspector.select(other);
         expect([inspector.component(foldoutOf(LABEL), UiFoldout).open, inspector.component(foldoutOf(SPRITE), UiFoldout).open]).toEqual([false, true]);
+    });
+
+    test("closed foldouts are kept in the editor storage, and a stored one starts closed", async () => {
+        await inspector.click(inspector.component(foldoutOf(LABEL), UiFoldoutState).header);
+        expect(editorAppStorageOf(inspector.world).read(CLOSED_FOLDOUTS_STORAGE_KEY)).toBe(closedFoldoutsText(new Set([LABEL])));
+        const next = new InspectorTestWorld(new MemoryPlatform());
+        try {
+            editorAppStorageOf(next.world).write(CLOSED_FOLDOUTS_STORAGE_KEY, closedFoldoutsText(new Set([SPRITE])));
+            next.editorWorld.schemas.push(...INSPECTED_SCHEMAS);
+            const shown = addSampleEntity(next.editorWorld, "shown", 1, 0.5);
+            await next.open();
+            await next.select(shown);
+            const sprite = [...next.panel.foldoutTypes].find(([, typeName]) => typeName === SPRITE)![0];
+            expect(next.component(sprite, UiFoldout).open).toBe(false);
+        } finally {
+            next.dispose();
+        }
     });
 });

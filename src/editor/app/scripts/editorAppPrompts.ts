@@ -6,24 +6,29 @@ export interface PendingTextPrompt {
     answer(value: string | undefined): void;
 }
 
+export interface PendingSavePathPrompt {
+    readonly options: SavePathOptions;
+
+    answer(value: ChosenSavePath | undefined): void;
+}
+
 export interface PendingChoicePrompt {
     readonly options: ChoiceOptions<unknown>;
 
     answer(value: unknown): void;
 }
 
-export const SAVE_PATH_PROMPT_UNAVAILABLE = "Choosing a save path is not available in the editor app yet; use the editor page (jsengine edit) for it";
-
 export class EditorAppPrompts implements EditorPrompts {
     public readonly pending: PendingTextPrompt[] = [];
+    public readonly pendingSavePaths: PendingSavePathPrompt[] = [];
     public readonly pendingChoices: PendingChoicePrompt[] = [];
 
     public askForText(options: TextPromptOptions): Promise<string | undefined> {
         return new Promise(resolve => this.pending.push({options, answer: resolve}));
     }
 
-    public askForSavePath(_options: SavePathOptions): Promise<ChosenSavePath | undefined> {
-        return Promise.reject(new Error(SAVE_PATH_PROMPT_UNAVAILABLE));
+    public askForSavePath(options: SavePathOptions): Promise<ChosenSavePath | undefined> {
+        return new Promise(resolve => this.pendingSavePaths.push({options, answer: resolve}));
     }
 
     public askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined> {

@@ -1,4 +1,4 @@
-import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
+import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {basename, join, resolve} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
@@ -18,6 +18,7 @@ import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarn
 import {editorMenuBar} from "../../src/editor/model/editorMenuBar";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
+import {parseSceneDocument} from "../../src/engine/scene";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
@@ -85,6 +86,11 @@ const RENAMED_FOLDER = "renamedByTheApp";
 const REBUILDS_ON_CODE_CHANGE = true;
 const DELETE_CONFIRMED = true;
 const PROMPT_TIMEOUT_MS = 10_000;
+const PROJECT_PATH_SEPARATOR = "/";
+const SAVED_AS_FOLDER = "scenes";
+const SAVED_AS_NAME = "savedByTheApp";
+const SAVED_AS_PATH = `${SAVED_AS_FOLDER}${PROJECT_PATH_SEPARATOR}${SAVED_AS_NAME}.scene.json`;
+const SAVE_TIMEOUT_MS = 30_000;
 const PLAY_SCRIPT = join("scripts", "playLog.ts");
 const ENTITY_MENU = "Entity";
 const EDIT_MENU = "Edit";
@@ -412,6 +418,19 @@ async function verifyProjectFileOperations(project: EditorAppProject, workspace:
     }
 }
 
+async function verifySaveSceneAs(project: EditorAppProject, workspace: EditorWorkspace, folder: string): Promise<void> {
+    const ran = project.commands.file.saveAs.runAlone();
+    const asked = await waitUntil(() => project.prompts.pendingSavePaths.length > 0, PROMPT_TIMEOUT_MS);
+    const prompt = project.prompts.pendingSavePaths.shift();
+    const offered = prompt?.options.folders.includes(SAVED_AS_FOLDER) === true && prompt.options.validate?.(SAVED_AS_FOLDER, SAVED_AS_NAME) === undefined;
+    prompt?.answer({folder: SAVED_AS_FOLDER, name: SAVED_AS_NAME});
+    const saved = join(folder, ...SAVED_AS_PATH.split(PROJECT_PATH_SEPARATOR));
+    const written = await waitUntil(() => existsSync(saved) && workspace.scenes.activeTab.scenes.some(entry => entry.path === SAVED_AS_PATH && !entry.dirty), SAVE_TIMEOUT_MS);
+    await workspaceIdle(workspace);
+    const entities = written ? parseSceneDocument(JSON.parse(readFileSync(saved, "utf8"))).entities.length : 0;
+    expect(ran && asked && offered && written && entities > 0, `File > Save As… asked the app's save-path prompt (folders offered: ${JSON.stringify(prompt?.options.folders)}) and wrote the scene to ${SAVED_AS_PATH} on disk (${entities} entities), now the tab's path`);
+}
+
 function menuItemOf(project: EditorAppProject, menuLabel: string, commandId: string): {readonly bar: CommandUiMenuBar, readonly id: string | undefined, readonly disabled: boolean} {
     const bar = new CommandUiMenuBar(editorMenuBar(project.commands));
     const item = bar.menus.find(menu => menu.label === menuLabel)?.items.find(candidate => candidate.id.endsWith(`${MENU_ITEM_ID_SEPARATOR}${commandId}`));
@@ -489,6 +508,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         await verifyInspectorEdits(session, inspector, workspace);
         await verifyReferenceAndListEdits(session, inspector, workspace);
         await verifyProjectFileOperations(project, workspace, folder);
+        await verifySaveSceneAs(project, workspace, folder);
         if (selected !== undefined) workspace.select([selected.entity]);
         const sessionBefore = workspace.session;
         appendFileSync(join(folder, EDITED_SCRIPT), "\n");

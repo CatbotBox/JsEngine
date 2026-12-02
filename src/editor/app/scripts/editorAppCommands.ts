@@ -32,7 +32,6 @@ import type {EditorAppUiHooks} from "./editorAppUi";
 export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
 export const NO_HISTORY_PANEL_REASON = "The editor app has no History panel yet";
 export const NO_SCENE_VIEW_REASON = "The editor app has no Scene view yet";
-export const NO_PREFERENCES_REASON = "The editor app has no Preferences yet";
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
 export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
@@ -41,7 +40,6 @@ const ENTITY_KEYS_FOCUSED = true;
 const NO_KEY_CAPTURE = false;
 const ROTATION_UNKNOWN_WITHOUT_SCENE_VIEW = true;
 const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
-const NOTHING_UNAVAILABLE_TO_BUILD = undefined;
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
@@ -49,6 +47,8 @@ export interface EditorAppCommandSources {
     projectOrNone(): ProjectOperations | undefined;
 
     play(): PlayControls;
+
+    buildUnavailableReason(): string | undefined;
 }
 
 export class EditorAppCommands implements EditorCommands {
@@ -71,19 +71,19 @@ export class EditorAppCommands implements EditorCommands {
     public constructor(sources: EditorAppCommandSources, ui: EditorAppUiHooks) {
         const scope = new WorkspaceCommandScope(this.registry, () => sources.workspaceOrNone());
         this.file = registerFileCommands(scope, {
-            openSceneChooser: NOT_IN_APP_YET,
-            saveAs: NOT_IN_APP_YET,
-            projectSettings: NOT_IN_APP_YET,
-            build: NOT_IN_APP_YET,
+            openSceneChooser: {run: () => ui.openDialog("sceneChooser")},
+            saveAs: {run: () => void sources.workspaceOrNone()?.scenes.saveAs()},
+            projectSettings: {run: () => ui.openDialog("projectSettings")},
+            build: {run: () => ui.openDialog("build")},
             closeProject: NOT_IN_APP_YET,
             otherDocuments: NO_OTHER_DOCUMENTS,
-            buildUnavailableReason: () => NOTHING_UNAVAILABLE_TO_BUILD,
+            buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
             showHistory: {plannedReason: NO_HISTORY_PANEL_REASON},
             frameSelection: {plannedReason: NO_SCENE_VIEW_REASON},
-            openPreferences: {plannedReason: NO_PREFERENCES_REASON},
+            openPreferences: {run: () => ui.openDialog("preferences")},
             beginRename: entity => this.renameRequest = entity,
             textSelected: () => NO_TEXT_SELECTION,
             entityKeysFocused: () => this.entityKeysFocused,
@@ -107,7 +107,7 @@ export class EditorAppCommands implements EditorCommands {
             addPanelBeside: (panel, besidePanel) => ui.addPanelBeside(panel, besidePanel),
             resetLayout: () => ui.resetLayout(),
         });
-        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: NOT_IN_APP_YET});
+        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: {run: () => ui.openDialog("shortcuts")}});
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
     }

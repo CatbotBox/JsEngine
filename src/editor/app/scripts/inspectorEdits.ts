@@ -4,8 +4,11 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {dragSessionOf, UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
 import type {UiEventOfType} from "@jsengine/engine/ui";
+import {CLOSED_FOLDOUTS_STORAGE_KEY, closedFoldoutsText, parseClosedFoldouts} from "../../model/closedFoldouts";
+import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppProject} from "./editorAppProject";
+import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorDrops} from "./inspectorDrops";
@@ -15,6 +18,8 @@ import {EditorAppInspectorPanel} from "./inspectorPanelState";
 export class EditorAppInspectorEditSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
     private _drops!: EditorAppInspectorDrops;
+    private _storage!: EditorStorage;
+    private _restored = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -29,6 +34,7 @@ export class EditorAppInspectorEditSystem extends System {
         const resources = this.world.resources;
         this._drops = new EditorAppInspectorDrops(this.world, () => resources.getOrCreate(EditorAppInspectorPanel), () => resources.getOrCreate(EditorAppProject).workspace);
         resources.getOrCreate(UiDropValidators).add(this._drops);
+        this._storage = editorAppStorageOf(this.world);
     }
 
     protected override onDestroy(): void {
@@ -37,9 +43,10 @@ export class EditorAppInspectorEditSystem extends System {
 
     onUpdate(): void {
         const resources = this.world.resources;
+        const panel = resources.getOrCreate(EditorAppInspectorPanel);
+        if (!this._restored) this.restoreClosedFoldouts(panel);
         const events = resources.tryGet(UiEvents);
         if (events === undefined) return;
-        const panel = resources.getOrCreate(EditorAppInspectorPanel);
         const workspace = resources.getOrCreate(EditorAppProject).workspace;
         for (const event of events.events) {
             if (event.type === "drop") this.dropped(panel, workspace, event);
@@ -48,6 +55,11 @@ export class EditorAppInspectorEditSystem extends System {
             if (binding !== undefined) binding.edited(event.target, event.type).catch(error => this.report(workspace, error));
             else if (event.type === "change") this.foldoutToggled(panel, event.target);
         }
+    }
+
+    private restoreClosedFoldouts(panel: EditorAppInspectorPanel): void {
+        this._restored = true;
+        for (const typeName of parseClosedFoldouts(this._storage.read(CLOSED_FOLDOUTS_STORAGE_KEY))) panel.closedTypes.add(typeName);
     }
 
     private dropped(panel: EditorAppInspectorPanel, workspace: EditorWorkspace | undefined, drop: UiEventOfType<"drop">): void {
@@ -65,6 +77,7 @@ export class EditorAppInspectorEditSystem extends System {
         if (typeName === undefined) return;
         if (foldout.open) panel.closedTypes.delete(typeName);
         else panel.closedTypes.add(typeName);
+        this._storage.write(CLOSED_FOLDOUTS_STORAGE_KEY, closedFoldoutsText(panel.closedTypes));
     }
 
     private report(workspace: EditorWorkspace | undefined, error: unknown): void {

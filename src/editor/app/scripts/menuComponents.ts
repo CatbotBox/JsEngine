@@ -11,6 +11,10 @@ export class EditorAppCommandPalette extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
+export class EditorAppSceneChooser extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
 export class EditorAppToolbarMenu extends Component {
     public static readonly category = EDITOR_CATEGORY;
 

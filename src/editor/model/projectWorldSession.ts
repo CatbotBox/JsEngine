@@ -15,6 +15,7 @@ import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
 import type {OpenedProjectWorld} from "./projectWorldOpening";
 import {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {ProjectWorldWorker} from "./projectWorldWorker";
@@ -67,6 +68,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         return this.current !== undefined;
     }
 
+    public get services(): ProjectServerServices | undefined {
+        return this.project?.services;
+    }
+
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
         const current = this.current;
         return current === undefined ? Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING)) : current.client.request(request);
@@ -83,9 +88,9 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper});
     }
 
-    public async open(): Promise<void> {
+    public async open(): Promise<boolean> {
         const project = await openProjectWorld(this.options.fetch, this.options.projectPath, this.gameTarget, (level, text) => this.report(level, text));
-        if (project === undefined || this.disposed) return;
+        if (project === undefined || this.disposed) return false;
         this.project = project;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
             if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.gameTarget)) this.rebuilt(data.workerUrl);
@@ -94,6 +99,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             if (isBuildFailedEvent(data)) this.report("error", `The game code did not build:${LINE_BREAK}${data.errors.join(LINE_BREAK)}`);
         });
         await this.startWorld(project, project.workerUrl);
+        return !this.disposed;
     }
 
     public dispose(): void {

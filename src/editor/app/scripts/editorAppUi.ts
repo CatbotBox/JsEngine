@@ -7,6 +7,7 @@ import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
 import {editorAppDockLayout} from "./appDockLayout";
 import {appPanelHomesOf} from "./appPanelHomes";
 import {EditorAppDock, EditorAppGameView} from "./components";
+import type {EditorAppDialogKind, EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppCommandPalette} from "./menuComponents";
 import type {CommandPaletteChoices} from "./paletteChoices";
 
@@ -27,6 +28,8 @@ export interface EditorAppUiHooks {
 
     toggleCommandPalette(): void;
 
+    openDialog(kind: EditorAppDialogKind): void;
+
     focusGameView(): void;
 }
 
@@ -41,7 +44,7 @@ export class EditorAppUi implements EditorAppUiHooks {
     private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
     private _gameViews: EntityQuery<[typeof EditorAppGameView]> | undefined;
 
-    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices) {
+    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs) {
     }
 
     public bind(world: World): void {
@@ -108,6 +111,10 @@ export class EditorAppUi implements EditorAppUiHooks {
         palette.picker.items = this._paletteChoices().refresh();
         this.paletteReturnFocus = world.resources.getOrCreate(UiFocus).focused;
         openUiPicker(world, palette.entity);
+    }
+
+    public openDialog(kind: EditorAppDialogKind): void {
+        this._dialogs.request(kind);
     }
 
     public focusGameView(): void {

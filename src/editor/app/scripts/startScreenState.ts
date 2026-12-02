@@ -1,0 +1,30 @@
+import type {Entity, World} from "@jsengine/engine/core";
+import type {ProjectStart} from "../../model/projectStart";
+import {NO_TEXT, showDisabled, showEnabled, showText, showWrappedText} from "./dialogTree";
+import {START_SCREEN_TEXT_WIDTH} from "./startScreenModal";
+import type {StartScreenModal} from "./startScreenModal";
+
+export function openingText(path: string): string {
+    return `Opening ${path}…`;
+}
+
+function showLine(world: World, entity: Entity, text: string): void {
+    showWrappedText(world, entity, text, START_SCREEN_TEXT_WIDTH);
+    showEnabled(world, entity, text.length > 0);
+}
+
+export function showStartScreenState(world: World, shown: StartScreenModal, start: ProjectStart): void {
+    const opening = start.phase === "opening";
+    showLine(world, shown.busy, opening ? openingText(start.openingPath) : NO_TEXT);
+    showLine(world, shown.problem, start.problem ?? NO_TEXT);
+    showDisabled(world, shown.openFolder, opening);
+    showEnabled(world, shown.noRecent, start.recent.length === 0);
+    for (const [index, slot] of shown.slots.entries()) {
+        const listed = start.recent[index];
+        showEnabled(world, slot.row, listed !== undefined);
+        showText(world, slot.open, listed?.name ?? NO_TEXT);
+        showText(world, slot.path, listed?.path ?? NO_TEXT);
+        showDisabled(world, slot.open, opening);
+        showDisabled(world, slot.forget, opening);
+    }
+}

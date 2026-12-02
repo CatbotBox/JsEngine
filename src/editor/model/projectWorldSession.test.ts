@@ -139,7 +139,7 @@ interface Opened {
     readonly session: ProjectWorldSession;
     readonly lines: string[];
     readonly spawned: FakeProjectWorker[];
-    readonly opening: Promise<void>;
+    readonly opening: Promise<boolean>;
     readonly events: EditorEvent[];
     readonly changes: ProjectWorldChange[];
     readonly remaps: EntityRemap[];
@@ -189,8 +189,8 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
     test("with no project server answering it says so and starts nothing", async () => {
         const server = new FakeProjectServer();
         server.reachable = false;
-        const {lines, spawned, opening} = openSession(AUTO_READY, server);
-        await opening;
+        const {lines, spawned, opening, session} = openSession(AUTO_READY, server);
+        expect([await opening, session.services]).toEqual([false, undefined]);
         expect(lines).toEqual([`info: Project: ${PROJECT_PATH}`, "info: Connecting to the project server...", `error: ${NO_PROJECT_SERVER}`]);
         expect(spawned.length).toBe(0);
     });
@@ -199,19 +199,20 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         const notProject = new FakeProjectServer();
         notProject.validation = {ok: false, problems: ["no jsengine.project.json", "no entry"]};
         const invalid = openSession(AUTO_READY, notProject);
-        await invalid.opening;
+        expect(await invalid.opening).toBe(false);
         expect(invalid.lines[invalid.lines.length - 1]).toBe(`error: /repo/${PROJECT_PATH} is not a JsEngine project: no jsengine.project.json; no entry`);
         const failing = new FakeProjectServer();
         failing.buildResult = {errors: ["game.ts(3,1): error TS1005"]};
         const unbuilt = openSession(AUTO_READY, failing);
-        await unbuilt.opening;
+        expect(await unbuilt.opening).toBe(false);
         expect(unbuilt.lines.slice(-2)).toEqual([`info: Building ${PROJECT_NAME}...`, `error: Could not build ${PROJECT_NAME}:\ngame.ts(3,1): error TS1005`]);
         expect(invalid.spawned.length + unbuilt.spawned.length).toBe(0);
     });
 
     test("opens the project, builds it for the web pixels target, starts its editor worker and reports the entity count", async () => {
         const {server, lines, spawned, opening, session} = openSession();
-        await opening;
+        expect(await opening).toBe(true);
+        expect([session.services?.name, session.services?.path]).toEqual([PROJECT_NAME, `/repo/${PROJECT_PATH}`]);
         expect(server.builtTargets).toEqual([PROJECT_WORLD_TARGET]);
         expect(spawned.map(worker => worker.url)).toEqual([FIRST_WORKER_URL]);
         expect(lines).toEqual([

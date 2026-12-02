@@ -1,35 +1,16 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {optionalFeature} from "@jsengine/engine/platform";
-import {LaunchParameters} from "@jsengine/engine/project";
-import {activeRenderBackend, RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {LaunchParameters} from "@jsengine/engine/project";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiWorldView} from "@jsengine/engine/ui";
-import {errorText} from "../../model/errorText";
-import {ProjectWorldSession} from "../../model/projectWorldSession";
-import type {ProjectWorldHost} from "../../model/projectWorldSession";
-import {BundleStackMapper} from "../../model/stackMapper";
 import {PROJECT_QUERY_PARAMETER} from "../../project/projectServerApi";
-import {browserFetch} from "../../project/projectServerClient";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
-import {NO_PROJECT_STATUS, NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
+import {editorAppStorageOf} from "./editorAppStorage";
+import {projectOpenerOf} from "./projectSessionOpening";
 
-const MODULE_WORKER: WorkerOptions = {type: "module"};
 const GAME_VIEW_COMPONENTS = {write: {view: UiWorldView}};
-
-interface WorkerProjectWorldHost extends ProjectWorldHost {
-    readonly stackMapper: BundleStackMapper;
-}
-
-function workerProjectWorldHostOrNone(): WorkerProjectWorldHost | undefined {
-    return optionalFeature("dom", () => ({
-        fetch: browserFetch(),
-        spawnWorker: (url: string) => new Worker(url, MODULE_WORKER),
-        createCanvas: (widthPx: number, heightPx: number) => new OffscreenCanvas(widthPx, heightPx),
-        stackMapper: new BundleStackMapper(location.href),
-    }));
-}
 
 export function editedProjectPathOf(parameters: LaunchParameters | undefined): string {
     return parameters?.get(PROJECT_QUERY_PARAMETER)?.trim() ?? "";
@@ -50,32 +31,8 @@ export class EditorAppProjectWorldSystem extends System {
     protected onCreate(): void {
         this.requireAnyForUpdate(this._gameViews);
         const project = this._project = this.world.resources.getOrCreate(EditorAppProject);
-        const projectPath = editedProjectPathOf(this.world.resources.tryGet(LaunchParameters));
-        if (projectPath.length === 0) {
-            project.notice("info", NO_PROJECT_STATUS);
-            return;
-        }
-        const host = workerProjectWorldHostOrNone();
-        if (host === undefined) {
-            project.notice("error", NO_PROJECT_WORLD_HOST_STATUS);
-            return;
-        }
-        const backend = activeRenderBackend(this.world);
-        if (backend === undefined) {
-            project.notice("error", NO_RENDER_BACKEND_STATUS);
-            return;
-        }
-        const session = new ProjectWorldSession({
-            projectPath,
-            backend,
-            ...host,
-            report: (level, text) => project.notice(level, text),
-            onEvent: event => project.receive(event),
-            onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-        });
-        project.session = session;
-        project.stackMapper = host.stackMapper;
-        session.open().catch(error => project.notice("error", errorText(error)));
+        project.storage = editorAppStorageOf(this.world);
+        project.opener = projectOpenerOf(this.world, project);
     }
 
     protected override onDestroy(): void {

@@ -9,6 +9,7 @@ import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
 import {EditorAppCommands, NO_SCENE_VIEW_REASON} from "./editorAppCommands";
+import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppUi} from "./editorAppUi";
 import type {PlayControls} from "../../model/playCommands";
 
@@ -34,9 +35,9 @@ function fixture() {
         destroy: (entities: readonly Entity[]) => calls.push(`destroy ${entities.join(",")}`),
         notice: (level: string, text: string) => calls.push(`${level}: ${text}`),
     } as unknown as EditorWorkspace;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
-    }));
+    }, new EditorAppDialogs()));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);
     const hierarchy = entityManager.createEntity("hierarchy", [new EditorAppHierarchy()]);
     const consoleRows = entityManager.createEntity("consoleRows", [Object.assign(new UiShortcut(), {chord: "Ctrl+C", name: "console.copy"})]);
