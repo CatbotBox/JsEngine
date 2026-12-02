@@ -1,8 +1,8 @@
 import type {Entity} from "../../engine/core";
-import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, VoidCommandSpec} from "../model/commandRegistry";
-import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "../model/asepriteImport";
+import {registerAssetCommands} from "../model/assetCommands";
+import type {AssetCommands} from "../model/assetCommands";
 import type {DataAssetsView} from "./dataAssetsView";
 import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "../model/editorTools";
@@ -35,20 +35,16 @@ import {
     STEP_LABEL,
     worldStoppedReason,
 } from "../model/playModeRules";
-import {opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "../model/projectFiles";
-import type {ProjectFileKind} from "../model/projectFiles";
 import {registerSceneCommands} from "../model/sceneCommands";
 import type {SceneCommands} from "../model/sceneCommands";
-import {PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
 import type {SceneDocuments} from "../model/sceneDocuments";
-import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectPreview";
 import type {ProjectView} from "./projectView";
 import type {SceneView} from "./sceneView";
 import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "../model/snapSteps";
 import type {SnapStepChoice} from "../model/snapSteps";
 import {DOCK_PANEL_KINDS, dockPanelKindOf} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
-import {FILE_CATEGORY, NOT_A_SCENE_REASON, setStartSceneCommand} from "../model/startSceneCommand";
+import {FILE_CATEGORY, setStartSceneCommand} from "../model/startSceneCommand";
 import {editingProblem, WAITING_REASON, WorkspaceCommandScope} from "../model/workspaceCommandScope";
 
 export interface EditorCommandViews {
@@ -115,19 +111,9 @@ export interface EditorCommandHost {
 
 export type FocusableView = "scene" | "game";
 
-export interface DataAssetCreation {
-    readonly folder: string;
-    readonly typeName: string;
-}
-
 export interface DockPanelAddition {
     readonly panel: DockPanelId;
     readonly beside: DockPanelId;
-}
-
-export interface ProjectItem {
-    readonly path: string;
-    readonly kind: ProjectFileKind;
 }
 
 export interface FileCommands {
@@ -142,24 +128,6 @@ export interface FileCommands {
     readonly projectSettings: Command<void>;
     readonly build: Command<void>;
     readonly closeProject: Command<void>;
-}
-
-export interface AssetCommands {
-    readonly createFolder: Command<string>;
-    readonly createScene: Command<string>;
-    readonly createPrefab: Command<string>;
-    readonly createScript: Command<string>;
-    readonly createDataAsset: Command<DataAssetCreation>;
-    readonly createConfigAsset: Command<string>;
-    readonly showInExplorer: Command<string>;
-    readonly refresh: Command<void>;
-    readonly open: Command<ProjectItem>;
-    readonly openSceneAdditive: Command<string>;
-    readonly addToScene: Command<string>;
-    readonly rename: Command<string>;
-    readonly duplicate: Command<readonly string[]>;
-    readonly remove: Command<readonly string[]>;
-    readonly importAseprite: Command<string | undefined>;
 }
 
 export interface PlayCommands {
@@ -263,12 +231,6 @@ function tweenPreviewProblem(workspace: EditorWorkspace): string | undefined {
     return worldStoppedReason(workspace.worldStoppedError) ?? (workspace.selectionHasTween ? undefined : NO_TWEEN_SELECTED_REASON);
 }
 
-function additiveProblem(scenes: SceneDocuments, path: string): string | undefined {
-    if (projectFileKind(path) !== "scene") return NOT_A_SCENE_REASON;
-    if (scenes.activeTab.kind === "prefab") return PREFAB_TAB_SCENES_REASON;
-    return scenes.tabs.tabHolding(path) === undefined ? undefined : ALREADY_OPEN_REASON;
-}
-
 export function registerEditorCommands(registry: CommandRegistry, host: EditorCommandHost): EditorCommands {
     const scope = new WorkspaceCommandScope(registry, () => host.views()?.workspace);
     const mounted = (): EditorCommandViews => {
@@ -280,12 +242,6 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
     const whenOpen = (problem: (views: EditorCommandViews) => string | undefined) => (): string | undefined => {
         const views = host.views();
         return scope.sessionProblem() ?? (views === undefined ? undefined : problem(views));
-    };
-    const currentFolder = (): string => host.views()?.project.currentFolder ?? ROOT_FOLDER_PATH;
-    const selectedPaths = (): readonly string[] => host.views()?.project.selectedPaths ?? [];
-    const shownPath = (): string => {
-        const selected = selectedPaths();
-        return selected[selected.length - 1] ?? currentFolder();
     };
     const playing = (): boolean => scope.playing();
     const action = (id: string, category: string, label: string, run: (views: EditorCommandViews) => void, extra: Partial<VoidCommandSpec> = {}): Command<void> =>
@@ -363,86 +319,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         entityKeysFocused: () => host.entityKeysFocused(),
     });
 
-    const assets: AssetCommands = {
-        createFolder: registry.addTargeted<string>({
-            id: "assets.createFolder", category: ASSETS_CATEGORY, label: "Create Folder", target: currentFolder, disabledReason: blocked,
-            run: folder => void mounted().project.createFolder(folder),
-        }),
-        createScene: registry.addTargeted<string>({
-            id: "assets.createScene", category: ASSETS_CATEGORY, label: "Create Scene", target: currentFolder, disabledReason: blocked,
-            run: folder => void mounted().project.createScene(folder),
-        }),
-        createPrefab: registry.addTargeted<string>({
-            id: "assets.createPrefab", category: ASSETS_CATEGORY, label: "Create Prefab", target: currentFolder, disabledReason: blocked,
-            run: folder => void mounted().project.createPrefab(folder),
-        }),
-        createScript: registry.addTargeted<string>({
-            id: "assets.createScript", category: ASSETS_CATEGORY, label: "Create Script", target: currentFolder, disabledReason: blocked,
-            run: folder => void mounted().project.createScript(folder),
-        }),
-        createDataAsset: registry.addTargeted<DataAssetCreation>({
-            id: "assets.createDataAsset", category: ASSETS_CATEGORY, label: "Create Data Asset",
-            labelFor: creation => `Create ${creation.typeName} Data Asset`,
-            choices: () => {
-                const folder = currentFolder();
-                return (host.views()?.workspace.dataAssetTypeNames() ?? []).map(typeName => ({folder, typeName}));
-            },
-            disabledReason: blocked,
-            run: creation => void mounted().project.createDataAsset(creation.folder, creation.typeName),
-        }),
-        createConfigAsset: registry.addTargeted<string>({
-            id: "assets.createConfigAsset", category: ASSETS_CATEGORY, label: "Create Config Asset", target: currentFolder, disabledReason: blocked,
-            run: folder => void mounted().workspace.askAndCreateConfigAsset(folder),
-        }),
-        showInExplorer: registry.addTargeted<string>({
-            id: "assets.showInExplorer", category: ASSETS_CATEGORY, label: "Show in Explorer", target: shownPath,
-            disabledReason: () => blocked() ?? (mounted().workspace.session.files.showInFolder === undefined ? SHOW_IN_EXPLORER_UNAVAILABLE_REASON : undefined),
-            run: path => void mounted().project.showInExplorer(path),
-        }),
-        refresh: action("assets.refresh", ASSETS_CATEGORY, "Refresh", ({project}) => void project.reload()),
-        openSceneAdditive: registry.addTargeted<string>({
-            id: "assets.openSceneAdditive", category: ASSETS_CATEGORY, label: "Open Scene Additive",
-            disabledReason: path => editing() ?? additiveProblem(scenes(), path),
-            run: path => void scenes().openSceneAdditive(path),
-        }),
-        open: registry.addTargeted<ProjectItem>({
-            id: "assets.open", category: ASSETS_CATEGORY, label: OPEN_LABEL,
-            labelFor: item => opensInEditor(item.kind) ? OPEN_LABEL : OPEN_IN_EDITOR_LABEL,
-            disabledReason: item => blocked() ?? (opensInEditor(item.kind) || mounted().workspace.session.files.openExternally !== undefined ? undefined : EXTERNAL_EDITOR_UNAVAILABLE_TEXT),
-            run: item => mounted().project.open(item.path, item.kind),
-        }),
-        addToScene: registry.addTargeted<string>({
-            id: "assets.addToScene", category: ASSETS_CATEGORY, label: "Add to Scene", disabledReason: blocked,
-            run: path => void mounted().workspace.instantiateAsset(path, {target: UNPARENT_TARGET}),
-        }),
-        rename: registry.addTargeted<string>({
-            id: "assets.rename", category: ASSETS_CATEGORY, label: "Rename", disabledReason: blocked,
-            run: path => void mounted().project.rename(path),
-        }),
-        duplicate: registry.addTargeted<readonly string[]>({
-            id: "assets.duplicate", category: ASSETS_CATEGORY, label: "Duplicate", target: selectedPaths,
-            labelFor: paths => paths.length > 1 ? `Duplicate ${paths.length} items` : "Duplicate",
-            disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
-            run: paths => void mounted().project.duplicate(paths),
-        }),
-        remove: registry.addTargeted<readonly string[]>({
-            id: "assets.delete", category: ASSETS_CATEGORY, label: "Delete", target: selectedPaths,
-            labelFor: paths => paths.length > 1 ? `Delete ${paths.length} items` : "Delete",
-            disabledReason: paths => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined),
-            run: paths => void mounted().project.remove(paths),
-        }),
-        importAseprite: registry.addTargeted<string | undefined>({
-            id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
-            target: () => {
-                const selected = selectedPaths();
-                return selected[selected.length - 1];
-            },
-            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
-            run: path => {
-                if (path !== undefined) void mounted().project.importAsepriteAnimation(path);
-            },
-        }),
-    };
+    const assets = registerAssetCommands(scope, () => host.views()?.project.panel);
 
     const entity = registerEntityCommands(scope);
 

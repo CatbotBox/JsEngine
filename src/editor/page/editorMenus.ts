@@ -1,6 +1,6 @@
 import {choiceEntries, commandEntry, commandEntryFor, MENU_SEPARATOR, submenuEntry} from "../model/commandMenuEntries";
 import type {MenuEntry} from "../model/commandMenuEntries";
-import type {EditorCommands, ProjectItem} from "./editorCommands";
+import type {EditorCommands} from "./editorCommands";
 import {BOTTOM_PANELS} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import type {EditorSceneTab} from "../model/sceneDocuments";
@@ -8,8 +8,7 @@ import {gameViewAspectOf} from "../model/gameViewAspect";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import type {MenuBarMenu} from "./menuBar";
 import type {EditorMenuId} from "../project/editorUiHooks";
-import {isAssetKind} from "../model/projectFiles";
-import {isAsepriteImportCandidate} from "../model/asepriteImport";
+import {CONFIG_ASSET_LABEL, CREATE_LABEL, CREATE_SUBMENU, DATA_ASSET_LABEL, DATA_ASSET_SUBMENU, dataAssetEntries, PREFAB_LABEL, SCRIPT_LABEL} from "../model/projectMenus";
 import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "../model/snapSteps";
 import type {SnapKind, SnapStepChoice} from "../model/snapSteps";
 
@@ -20,28 +19,14 @@ export const ENTITY_MENU_LABEL = "Entity";
 export const WINDOW_MENU_LABEL = "Window";
 export const HELP_MENU_LABEL = "Help";
 
-const CREATE_LABEL = "Create";
-const DATA_ASSET_LABEL = "Data Asset";
-const CONFIG_ASSET_LABEL = "Config Asset";
-const NEW_FOLDER_LABEL = "New Folder";
-const NEW_SCENE_LABEL = "New Scene";
 const OPEN_RECENT_LABEL = "Open Recent";
-const PREFAB_LABEL = "Prefab";
-const SCRIPT_LABEL = "Script";
 const OPEN_RECENT_SUBMENU = "openRecent";
-const CREATE_SUBMENU = "create";
-const DATA_ASSET_SUBMENU = "createDataAsset";
 const SNAP_SUBMENU_PREFIX = "snap.";
 const ADD_TAB_LABEL = "Add Tab";
 const ADD_TAB_SUBMENU = "addTab";
 const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "hierarchy", "systems", "inspector", "entitySystems"];
 const SCENE_PANEL: DockPanelKind = "scene";
 const MENU_IDS: Readonly<Record<EditorMenuId, EditorMenuId>> = {file: "file", edit: "edit", assets: "assets", entity: "entity", window: "window", help: "help"};
-
-function dataAssetEntries(commands: EditorCommands, folder: string | undefined): MenuEntry[] {
-    const command = commands.assets.createDataAsset;
-    return command.choices().map(choice => commandEntryFor(command, folder === undefined ? choice : {folder, typeName: choice.typeName}, choice.typeName));
-}
 
 function recentScenesMenu(commands: EditorCommands): MenuEntry[] {
     const file = commands.file;
@@ -103,7 +88,7 @@ function assetsMenu(commands: EditorCommands): MenuEntry[] {
             commandEntry(assets.createScript, SCRIPT_LABEL),
             MENU_SEPARATOR,
             commandEntry(assets.createConfigAsset, CONFIG_ASSET_LABEL),
-            submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands, undefined)),
+            submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands.assets, undefined)),
         ]),
         MENU_SEPARATOR,
         commandEntry(assets.showInExplorer),
@@ -169,50 +154,6 @@ export function dockTabMenu(commands: EditorCommands, panel: DockPanelId, addabl
         MENU_SEPARATOR,
         submenuEntry(ADD_TAB_SUBMENU, ADD_TAB_LABEL, addablePanels.map(added => commandEntryFor(window.addPanel, {panel: added, beside: panel}))),
     ];
-}
-
-function selectionIncluding(path: string, selection: readonly string[]): readonly string[] {
-    return selection.includes(path) ? selection : [path];
-}
-
-export function projectFolderMenu(commands: EditorCommands, folder: string, isRoot: boolean, selection: readonly string[] = [folder]): MenuEntry[] {
-    const assets = commands.assets;
-    const entries: MenuEntry[] = [
-        commandEntryFor(assets.createFolder, folder, NEW_FOLDER_LABEL),
-        commandEntryFor(assets.createScene, folder, NEW_SCENE_LABEL),
-        submenuEntry(CREATE_SUBMENU, CREATE_LABEL, [
-            commandEntryFor(assets.createPrefab, folder, PREFAB_LABEL),
-            commandEntryFor(assets.createScript, folder, SCRIPT_LABEL),
-            MENU_SEPARATOR,
-            commandEntryFor(assets.createConfigAsset, folder, CONFIG_ASSET_LABEL),
-            submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands, folder)),
-        ]),
-        MENU_SEPARATOR,
-        commandEntryFor(assets.showInExplorer, folder),
-    ];
-    if (!isRoot) {
-        const targets = selectionIncluding(folder, selection);
-        entries.push(MENU_SEPARATOR, commandEntryFor(assets.rename, folder), commandEntryFor(assets.duplicate, targets), commandEntryFor(assets.remove, targets));
-    }
-    return entries;
-}
-
-export function projectItemMenu(commands: EditorCommands, item: ProjectItem, selection: readonly string[] = [item.path]): MenuEntry[] {
-    const assets = commands.assets;
-    const targets = selectionIncluding(item.path, selection);
-    const entries: MenuEntry[] = [commandEntryFor(assets.open, item)];
-    if (item.kind === "scene") entries.push(commandEntryFor(assets.openSceneAdditive, item.path), commandEntryFor(commands.file.setStartScene, item.path));
-    if (isAssetKind(item.kind)) entries.push(commandEntryFor(assets.addToScene, item.path));
-    if (isAsepriteImportCandidate(item.path)) entries.push(commandEntryFor(assets.importAseprite, item.path));
-    entries.push(
-        MENU_SEPARATOR,
-        commandEntryFor(assets.showInExplorer, item.path),
-        MENU_SEPARATOR,
-        commandEntryFor(assets.rename, item.path),
-        commandEntryFor(assets.duplicate, targets),
-        commandEntryFor(assets.remove, targets),
-    );
-    return entries;
 }
 
 export function sceneTabMenu(commands: EditorCommands, tab: EditorSceneTab, active: boolean): MenuEntry[] {

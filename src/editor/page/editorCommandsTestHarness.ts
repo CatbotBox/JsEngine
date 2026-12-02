@@ -153,7 +153,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
         },
         scene: {capturesKeys: false, get selectionRotated() { return workspace.selectionRotated; }},
         hierarchy: {beginRename: (entity: Entity) => calls.push(`beginRename ${entity}`)},
-        project: {
+        project: {panel: {
             currentFolder: "assets",
             get selectedPaths() { return workspace.projectSelection; },
             createFolder: (folder: string) => calls.push(`createFolder ${folder}`),
@@ -164,7 +164,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
             open: (path: string) => calls.push(`open ${path}`),
             importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
-        },
+        }},
         dataAssets: {hasFocus: () => false, dirty: false},
     } as unknown as EditorCommandViews;
     const host: EditorCommandHost = {
