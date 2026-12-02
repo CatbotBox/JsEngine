@@ -1,9 +1,12 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {Input, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import {HALF} from "@jsengine/engine/math";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {
+    builtInUiTabsTheme,
     dockStacks,
     openDockPanels,
     UI_DOCK_SYSTEMS,
@@ -11,10 +14,13 @@ import {
     UI_INPUT_SYSTEMS,
     UI_SPLIT_SYSTEMS,
     UI_TABS_SYSTEMS,
+    UiBox,
     UiDock,
     UiDockState,
     UiLayout,
+    UiRect,
     UiTabs,
+    UiTabsState,
 } from "@jsengine/engine/ui";
 import {BOTTOM_PANELS, DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
 import editorScene from "../scenes/editor.scene.json";
@@ -26,6 +32,8 @@ const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 48;
 const SETTLE_STEPS = 5;
 const PANEL_COMPONENT = "EditorAppPanel";
+const BOTTOM_STACK = "stack-7";
+const CONSOLE_TAB = 1;
 
 interface ScenePanel {
     readonly panel: string;
@@ -90,5 +98,19 @@ describe("EditorAppDockSystem", () => {
         expect(state.built).toBe(entityManager.getComponent<UiDock>(dock, UiDock)!.layout);
         expect(entityManager.getComponent<UiTabs>(state.nodes.get("stack-7")!, UiTabs)!.titles).toEqual(["Project", "Console", "History", "Settings", "Data Assets", "Network"]);
         expect(entityManager.getComponent<Parent>(contents.get("inspector")!, Parent)!.entity).toBe(state.pages.get("inspector"));
+    });
+
+    test("clicking the Console tab of the bottom stack shows the Console page under a Console title that looks active, not the Project title", () => {
+        const entityManager = world.entityManager;
+        const state = entityManager.getComponent<UiDockState>(dock, UiDockState)!;
+        const titles = entityManager.getComponent<UiTabsState>(state.nodes.get(BOTTOM_STACK)!, UiTabsState)!.titles;
+        const rect = entityManager.getComponent<UiRect>(titles[CONSOLE_TAB], UiRect)!;
+        const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
+        const input = world.resources.getOrCreate(Input);
+        for (const event of [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS}, {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS}] as const) input.enqueue(event);
+        settle();
+        const activeBackground = builtInUiTabsTheme().activeBackground;
+        const looks = titles.slice(0, CONSOLE_TAB + 1).map(title => entityManager.getComponent<UiBox>(title, UiBox)!.background === activeBackground);
+        expect([entityManager.isEnabled(state.pages.get("console")!), entityManager.isEnabled(state.pages.get("project")!), looks]).toEqual([true, false, [false, true]]);
     });
 });

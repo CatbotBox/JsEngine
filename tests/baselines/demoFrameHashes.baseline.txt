@@ -69,7 +69,7 @@ widgets/cells colorSquare ticks=10 frames=9 sha1=f99c991169631d7960b1168ccbb868f
 widgets/cells colorHue ticks=10 frames=10 sha1=4c1ed7406ee0eb3ef475d22111dca954e3aa641c
 widgets/cells colorHex ticks=9 frames=9 sha1=f1fc821053687db5df497b2ee2aaadb4d925ec72
 widgets/cells colorRevert ticks=10 frames=10 sha1=91bb4aee86654482d5beeef8a25ded8b66c9d55a
-widgets/cells tabSwitch ticks=9 frames=9 sha1=44ab42b45bbe90c44dfe63ff652d799de667dc92
+widgets/cells tabSwitch ticks=9 frames=9 sha1=7563a41590bd2f91a8712450f3fc46a252e97a6c
 widgets/cells splitterDrag ticks=10 frames=10 sha1=f01328450452308fbf417eb65b58092e8da2223a
 widgets/cells splitterKeys ticks=15 frames=15 sha1=62081cc6ddef36283fa7343649658af4a70d0a6a
 widgets/cells maximise ticks=6 frames=6 sha1=cc719842bfa93e70d346bc1aa18bc2b1ba96f2da
@@ -102,7 +102,7 @@ widgets/pixels colorSquare ticks=10 frames=10 sha1=234501bd51538424cd1766765bd42
 widgets/pixels colorHue ticks=10 frames=10 sha1=fe2ea6cf289202d61533354c3c2628273daa4ece
 widgets/pixels colorHex ticks=9 frames=9 sha1=fdaf1a169b6f3860fe7a8ded11edd62f30b7a62a
 widgets/pixels colorRevert ticks=10 frames=10 sha1=cccfdbbc74bb2956ed3913e859d2aa9624184708
-widgets/pixels tabSwitch ticks=9 frames=9 sha1=1481f2f0592c0abecd2252c7dc54da49bd57cdc3
+widgets/pixels tabSwitch ticks=9 frames=9 sha1=cd302afb27c29f13bfede7e6138ded7e5a0bc9cf
 widgets/pixels splitterDrag ticks=10 frames=10 sha1=072a6caa3fb8992506c9f707fd8f3175945cc856
 widgets/pixels splitterKeys ticks=15 frames=15 sha1=d9975ebe82f95d2cf4a386556f502db99ef92e0d
 widgets/pixels maximise ticks=6 frames=6 sha1=b234302cc35ea2161e6e138ea24a74988a1a0ce9

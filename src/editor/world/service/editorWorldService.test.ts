@@ -130,6 +130,16 @@ describe("EditorWorldService requests", () => {
         expect(later.timeMs).toBeGreaterThan(first.timeMs);
     });
 
+    test("getTickStats also reports the gameplay ticks, which grow while playing and stay 0 while editing", async () => {
+        const harnessed = editorWorld();
+        expect(await framesPass(harnessed)).toBe(true);
+        const editing = await ask(harnessed, {op: "getTickStats"});
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        expect(await framesPass(harnessed)).toBe(true);
+        const playing = await ask(harnessed, {op: "getTickStats"});
+        expect([editing.gameplayTicks, playing.gameplayTicks > 0]).toEqual([0, true]);
+    });
+
     test("describeSchemas lists every registered type with its persistence, field kinds, nullability, enum names and category", async () => {
         const harnessed = editorWorld();
         const {components} = await ask(harnessed, {op: "describeSchemas"});

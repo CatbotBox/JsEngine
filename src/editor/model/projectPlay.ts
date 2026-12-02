@@ -7,14 +7,23 @@ import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 
 export type ProjectPlayReport = (level: EditorNoticeLevel, text: string) => void;
 
+export const PLAY_TICK_REFRESH_MS = 250;
+
 const EDIT_MODE: EditorMode = "edit";
+const PLAY_MODE: EditorMode = "play";
 const NO_GAMEPLAY_TICKS = 0;
+const NO_ELAPSED_MS = 0;
+
+function ignoreRefreshFailure(): void {
+}
 
 export class ProjectPlay {
     private _mode: EditorMode = EDIT_MODE;
     private _gameplayTicks = NO_GAMEPLAY_TICKS;
     private _worldStoppedError: string | null = null;
     private queue: Promise<void> = Promise.resolve();
+    private sinceTickRefreshMs = NO_ELAPSED_MS;
+    private refreshingTicks = false;
 
     public constructor(private readonly world: ProjectPlayWorld, private readonly report: ProjectPlayReport) {
     }
@@ -59,6 +68,20 @@ export class ProjectPlay {
 
     public step(): Promise<void> {
         return this.stepProblem === undefined ? this.run(() => this.world.request({op: "step"})) : this.queue;
+    }
+
+    public refreshTicks(elapsedMs: number): void {
+        if (this._mode !== PLAY_MODE || !this.world.running) {
+            this.sinceTickRefreshMs = NO_ELAPSED_MS;
+            return;
+        }
+        this.sinceTickRefreshMs += elapsedMs;
+        if (this.sinceTickRefreshMs < PLAY_TICK_REFRESH_MS || this.refreshingTicks) return;
+        this.sinceTickRefreshMs = NO_ELAPSED_MS;
+        this.refreshingTicks = true;
+        this.world.request({op: "getTickStats"}).then(stats => {
+            if (this._mode === PLAY_MODE) this._gameplayTicks = stats.gameplayTicks;
+        }, ignoreRefreshFailure).finally(() => this.refreshingTicks = false);
     }
 
     public receive(event: EditorEvent): void {

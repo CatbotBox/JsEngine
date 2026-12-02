@@ -25,7 +25,9 @@ import {UiTabs} from "./uiTabs";
 import {NOT_DRAGGABLE, UiTabsState} from "./uiTabsState";
 import {UiDraggable} from "../input/uiDraggable";
 import {UI_TABS_SYSTEMS} from "./uiTabsSystems";
-import {DEFAULT_TAB_CLOSE_GLYPH, DEFAULT_TAB_SEPARATOR_GLYPH} from "./uiTabsTheme";
+import {builtInUiTabsTheme, DEFAULT_TAB_CLOSE_GLYPH, DEFAULT_TAB_SEPARATOR_GLYPH} from "./uiTabsTheme";
+import {UiBox} from "../node/uiBox";
+import {TextColor} from "../../rendering/textColor";
 import {UiText} from "../node/uiText";
 
 const SCREEN_WIDTH = 40;
@@ -159,6 +161,15 @@ describe("UiTabs", () => {
         component(entityManager, tabs, UiTabs).active = 2;
         expect(settle()).toEqual([]);
         expect(shownPages()).toEqual(["pageThree"]);
+    });
+
+    test("a clicked tab's title takes the active look and the previous one gives it up, like the page and the close glyph", () => {
+        createTabs(["One", "Two", "Three"], true);
+        const theme = builtInUiTabsTheme();
+        const [x, y] = centreOf(title(1));
+        settle(...clickAt(x, y));
+        const backgrounds = stateOf().titles.map(entity => component(entityManager, entity, UiBox).background);
+        expect([shownPages(), backgrounds]).toEqual([["pageTwo"], [TextColor.DEFAULT, theme.activeBackground, TextColor.DEFAULT]]);
     });
 
     test("closable tabs show their close glyph on the active and hovered tab; it and a middle click ask to close by index", () => {
