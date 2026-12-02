@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
+import {GcSystem} from "../core/gcSystem";
 import {World} from "../core/world";
 import {Vec, Vec2} from "../math/types/vec";
 import {Camera} from "../rendering/camera";
@@ -99,15 +100,15 @@ function drawnImages(list: UiDrawList): DrawnImage[] {
 }
 
 describe("UI tween systems", () => {
-    test("UI tweens run in the root group after the simulation", () => {
+    test("UI tweens run in the root group after the simulation starts", () => {
         const world = newWorld();
         const root = world.rootSystemGroup!.systems;
-        const simulation = root.indexOf(world.simulationSystemGroup!);
+        const simulationStart = root.indexOf(world.getOrCreateSystem(GcSystem));
         expect([
             world.getOrCreateSystem(TweenUiOffsetSystem),
             world.getOrCreateSystem(TweenUiImageOpacitySystem),
             world.getOrCreateSystem(TweenUiImageTintSystem),
-        ].every(system => root.indexOf(system) > simulation)).toBe(true);
+        ].every(system => root.indexOf(system) > simulationStart)).toBe(true);
     });
 
     test("TweenUiOffset moves halfway at half time, lands exactly on its target and is removed", () => {

@@ -42,7 +42,7 @@ describe("createRenderPasses", () => {
     test("creates the passes in the order given", () => {
         const world = newWorld();
         createRenderPasses(world, [UiPass, SecondSpritePass, SpritePass]);
-        const order = world.simulationSystemGroup!.systems.filter(system => system instanceof SpritePass || system instanceof SecondSpritePass || system instanceof UiPass);
+        const order = world.rootSystemGroup!.systems.filter(system => system instanceof SpritePass || system instanceof SecondSpritePass || system instanceof UiPass);
         expect(order.map(system => system.constructor)).toEqual([UiPass, SecondSpritePass, SpritePass]);
     });
 

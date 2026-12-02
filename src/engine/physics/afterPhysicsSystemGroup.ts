@@ -1,17 +1,13 @@
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {SystemGroup} from "../core/systemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {System, SystemCtor} from "../core/system";
 
 export class AfterPhysicsSystemGroup extends SystemGroup {
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
+        return [GcSystem, TranslationSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

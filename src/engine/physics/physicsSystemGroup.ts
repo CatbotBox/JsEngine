@@ -1,4 +1,3 @@
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {SystemGroup} from "../core/systemGroup";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
@@ -9,7 +8,7 @@ import {PhysicsBody} from "./physicsBody";
 import {SphereCollider} from "./sphereCollider";
 import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {System, SystemCtor} from "../core/system";
 
@@ -19,12 +18,8 @@ export class PhysicsSystemGroup extends SystemGroup {
     private readonly boxes = this.createEntityQuery([BoxCollider, LocalToWorld]);
     private readonly bodies = this.createEntityQuery([PhysicsBody]);
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
+        return [TranslationSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

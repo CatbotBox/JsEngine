@@ -1,7 +1,6 @@
 import type {Entity} from "../core/entity";
 import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
@@ -10,7 +9,8 @@ import {SPRITE_ANIMATION_NOUN} from "./spriteAnimation";
 import {SpriteAnimator} from "./spriteAnimator";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
@@ -32,12 +32,8 @@ export class SpriteAnimationSystem extends System {
     private readonly unsprited = this.createEntityQuery([SpriteAnimator], [Sprite]);
     private updateStepMs = NO_STEP_MS;
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

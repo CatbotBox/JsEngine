@@ -56,7 +56,7 @@ describe("system introspection", () => {
 
         const move = moveSystemIn(describeSystems(world, recorder));
 
-        expect(move.groupPath.map(group => group.constructor.name)).toEqual(["SimulationSystemGroup", "MovementGroup"]);
+        expect(move.groupPath.map(group => group.constructor.name)).toEqual(["MovementGroup"]);
         expect(move.queries.length).toBe(1);
         expect(move.queries[0].required).toEqual([position]);
         expect(move.queries[0].excluded).toEqual([frozen]);

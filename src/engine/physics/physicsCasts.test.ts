@@ -4,6 +4,7 @@ import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {AABB_STRIDE} from "../datatypes/aabb";
 import {Mulberry32Random} from "../math/randomSource";
@@ -96,6 +97,10 @@ class EarlyCaster extends System {
     public readonly casts = new PhysicsCasts(this);
     public found = true;
     public count = -1;
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
+    }
 
     onUpdate(): void {
         this.found = this.casts.raycast(ORIGIN, PLUS_X, Infinity);

@@ -4,7 +4,7 @@ import type {EntityManager} from "./entityManager";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup, rootProbe, rootProbeGroup} from "./runningListTestFixtures";
+import {FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup} from "./runningListTestFixtures";
 
 type LifecycleCounts = Map<string, {disabled: number, destroyed: number}>;
 
@@ -235,28 +235,27 @@ describe("running list: groups", () => {
     });
 
     test("a group whose camera-like requirement is empty leaves its parent's walk and pays no boundary", () => {
-        const Outer = rootProbeGroup(log, "outer");
+        const Outer = probeGroup(log, "outer");
         const Render = probeGroup(log, "render", {group: () => Outer, all: [[Lens]]});
         world.createSystem(probe(log, "drawn", {group: () => Render}));
         world.createSystem(probe(log, "sibling", {group: () => Outer}));
         const render = world.tryGetSystem(Render)!;
         const boundaries = countBoundaries();
         const rootRunning = runningCount(world.rootSystemGroup!);
-        const simulationRunning = runningCount(world.simulationSystemGroup!);
 
         expect(render.requirementsMet).toBe(false);
         expect(simulationLog()).toEqual(["outer", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1);
+        expect(boundaries()).toBe(rootRunning - 1);
 
         em.createEntity("lens", [new Lens()]);
         expect(simulationLog()).toEqual(["outer", "render", "drawn", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1 + 1);
+        expect(boundaries()).toBe(rootRunning - 1 + 1);
     });
 
     test("atSystemBoundary runs once between each pair of systems that run, never for idle ones", () => {
-        const A = rootProbe(log, "a");
-        const IdleRoot = rootProbe(log, "idle root", {after: () => [A], all: [[Marker]]});
-        const Group = rootProbeGroup(log, "group", {after: () => [A, IdleRoot]});
+        const A = probe(log, "a");
+        const IdleRoot = probe(log, "idle root", {after: () => [A], all: [[Marker]]});
+        const Group = probeGroup(log, "group", {after: () => [A, IdleRoot]});
         world.createSystem(A);
         world.createSystem(IdleRoot);
         world.createSystem(probe(log, "x", {group: () => Group}));
@@ -265,11 +264,10 @@ describe("running list: groups", () => {
         world.createSystem(probe(log, "z", {group: () => Group}));
         const boundaries = countBoundaries();
         const rootRunning = runningCount(world.rootSystemGroup!);
-        const simulationRunning = runningCount(world.simulationSystemGroup!);
         const groupRunning = 3;
 
         expect(simulationLog()).toEqual(["a", "group", "x", "y", "z"]);
-        expect(boundaries()).toBe(rootRunning - 1 + simulationRunning - 1 + groupRunning - 1);
+        expect(boundaries()).toBe(rootRunning - 1 + groupRunning - 1);
     });
 
     test("updating a group from inside its own walk throws and the group still walks afterwards", () => {

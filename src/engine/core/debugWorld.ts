@@ -4,7 +4,6 @@ import {SystemGroup} from "./systemGroup";
 import {World} from "./world";
 import type {WorldOptions} from "./world";
 import {RootSystemGroup} from "./rootSystemGroup";
-import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {GcSystem} from "./gcSystem";
 import {InputSystem} from "../input/inputSystem";
@@ -58,7 +57,6 @@ export class DebugWorld extends World {
         super(options);
         this._rootSystemGroup.destroy();
         this._rootSystemGroup = this.createSystem(RootSystemGroup);
-        this._simulationSystemGroup = this.createSystem(SimulationSystemGroup);
         this.ensureSystemExists(GcSystem)
         this.ensureSystemExists(InputSystem)
     }

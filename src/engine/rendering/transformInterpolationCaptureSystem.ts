@@ -2,8 +2,7 @@ import {EntityCommandBufferSystem, System} from "../core";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "../translation/interpolatedTransform";
 import {LocalToWorld} from "../translation/localToWorld";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";
-import {RootSystemGroup} from "../core/rootSystemGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import type {SystemCtor} from "../core/system";
 
 const INTERPOLATED_TRANSFORM_FLOATS = InterpolatedTransform.f32Width;
@@ -12,12 +11,8 @@ export class TransformInterpolationCaptureSystem extends System {
     private readonly _interpolated = this.createEntityQuery([InterpolatedTransform, LocalToWorld]);
     private readonly _snaps = this.createEntityQuery([InterpolatedTransformSnap]);
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
+        return [TranslationSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

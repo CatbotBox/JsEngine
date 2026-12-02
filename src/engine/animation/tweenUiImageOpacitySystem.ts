@@ -3,7 +3,6 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {UiImage} from "../ui/uiImage";
@@ -14,7 +13,8 @@ import {TweenUiImageOpacity} from "./tweenUiImageOpacity";
 import type {ReadonlyTweenCurve} from "./tweenCurve";
 import {TweenUiImageOpacityCurve} from "./tweenUiImageOpacityCurve";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
@@ -33,12 +33,8 @@ export class TweenUiImageOpacitySystem extends System {
     private updateStepMs = NO_STEP_MS;
     private bufferOrUndefined: EntityCommandBuffer | undefined;
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

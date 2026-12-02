@@ -46,11 +46,9 @@ describe("PhysicsSystemGroup", () => {
     test("it sits in the root group, after translation and before rendering, and brings LocalToWorldSystem", () => {
         const world = newWorldWithPhysics();
         const group = world.tryGetSystem(PhysicsSystemGroup)!;
-        const simulation = world.simulationSystemGroup!;
-        expect(world.rootSystemGroup!.systems.includes(group)).toBe(true);
-        expect(simulation.systems.includes(world.getOrCreateSystem(TranslationSystemGroup))).toBe(true);
         const root = world.rootSystemGroup!.systems;
-        expect(root.indexOf(group)).toBeGreaterThan(root.indexOf(simulation));
+        expect(root.includes(group)).toBe(true);
+        expect(root.indexOf(group)).toBeGreaterThan(root.indexOf(world.getOrCreateSystem(TranslationSystemGroup)));
         expect(root.indexOf(group)).toBeLessThan(root.indexOf(world.getOrCreateSystem(RenderingSystemGroup)));
         expect(world.tryGetSystem(LocalToWorldSystem)).toBeDefined();
     });

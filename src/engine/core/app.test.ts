@@ -11,7 +11,6 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Resource} from "./resource";
 import {Component} from "./component";
 
@@ -62,7 +61,7 @@ class FailingGameplay extends System {
 
 class Screen extends PresentationSystemGroup {
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
+        return [Gameplay, LateGameplay];
     }
 }
 

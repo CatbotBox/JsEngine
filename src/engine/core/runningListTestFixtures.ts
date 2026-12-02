@@ -7,7 +7,6 @@ import {Resource} from "./resource";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {RootSystemGroup} from "./rootSystemGroup";
 
 export const FRAME_MS = 16;
 
@@ -50,56 +49,6 @@ export function systemsAfter(options: ProbeOptions): Systems {
 
 export function systemsBefore(options: ProbeOptions): Systems {
     return options.before?.() ?? NO_SYSTEMS;
-}
-
-export function rootProbe(log: string[], name: string, options: ProbeOptions = {}): SystemCtor<System> {
-    return class extends System {
-        override systemGroup(): GroupCtor {
-            return RootSystemGroup;
-        }
-
-        override updateAfter(): Systems {
-            return systemsAfter(options);
-        }
-
-        override updateBefore(): Systems {
-            return systemsBefore(options);
-        }
-
-        protected override onCreate(): void {
-            requireFromOptions(options, types => this.requireAnyForUpdate(types), types => this.requireAllForUpdate(types));
-        }
-
-        onUpdate(): void {
-            log.push(name);
-            options.run?.(this.world);
-        }
-    };
-}
-
-export function rootProbeGroup(log: string[], name: string, options: ProbeOptions = {}): GroupCtor {
-    return class extends SystemGroup {
-        override systemGroup(): GroupCtor {
-            return RootSystemGroup;
-        }
-
-        override updateAfter(): Systems {
-            return systemsAfter(options);
-        }
-
-        override updateBefore(): Systems {
-            return systemsBefore(options);
-        }
-
-        protected override onCreate(): void {
-            requireFromOptions(options, types => this.requireAnyForUpdate(types), types => this.requireAllForUpdate(types));
-        }
-
-        override onUpdate(): void {
-            log.push(name);
-            super.onUpdate();
-        }
-    };
 }
 
 export function probe(log: string[], name: string, options: ProbeOptions = {}): SystemCtor<System> {

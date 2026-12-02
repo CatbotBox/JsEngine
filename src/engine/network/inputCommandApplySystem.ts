@@ -4,7 +4,6 @@ import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {Input} from "../input/input";
 import {InputMap} from "../input/inputMap";
@@ -26,7 +25,7 @@ import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup
 import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputSystem} from "../input/inputSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 interface OwnedActionInputRow {
@@ -65,16 +64,12 @@ export class InputCommandApplySystem extends System {
         return NetworkRoles.Server;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem, GhostReceiveSystem, GhostInterpolationSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

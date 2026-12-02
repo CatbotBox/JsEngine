@@ -99,8 +99,8 @@ describe("createSystems", () => {
         const list: readonly SystemCtor<System>[] = [LateSystem, EarlySystem];
         createSystems(world, list);
         expect(created).toEqual(["LateSystem", "EarlySystem", "HelperSystem"]);
-        const simulation = world.simulationSystemGroup!.systems;
-        expect(simulation.indexOf(world.tryGetSystem(EarlySystem)!)).toBeLessThan(simulation.indexOf(world.tryGetSystem(LateSystem)!));
+        const root = world.rootSystemGroup!.systems;
+        expect(root.indexOf(world.tryGetSystem(EarlySystem)!)).toBeLessThan(root.indexOf(world.tryGetSystem(LateSystem)!));
     });
 
     test("keeps systems that already exist, including ones a listed system created in its onCreate", () => {

@@ -5,7 +5,6 @@ import type {EntityQuery} from "../core/entityQuery";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
@@ -17,7 +16,7 @@ import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCaden
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputSystem} from "../input/inputSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 export const CLOCK_SNAP_THRESHOLD_SNAPSHOTS = 2;
@@ -38,16 +37,12 @@ export class GhostInterpolationSystem extends System {
         return NetworkRoles.Client;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem, GhostReceiveSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

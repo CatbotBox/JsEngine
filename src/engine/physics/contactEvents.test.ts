@@ -4,6 +4,7 @@ import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
@@ -50,6 +51,10 @@ class PlayerContacts extends System {
 
 class EarlyPlayerContacts extends System {
     public readonly contacts = new ContactEvents(this, [Player]);
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
+    }
 
     onUpdate(): void {
         this.contacts.update();

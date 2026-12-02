@@ -4,7 +4,7 @@ import type {EntityManager} from "./entityManager";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import type {System, SystemCtor} from "./system";
-import {Lens, loggedWorld, Marker, probe, requireFromOptions, rootProbe, systemsAfter, systemsBefore} from "./runningListTestFixtures";
+import {Lens, loggedWorld, Marker, probe, requireFromOptions, systemsAfter, systemsBefore} from "./runningListTestFixtures";
 import type {GroupCtor, ProbeOptions} from "./runningListTestFixtures";
 
 interface Slot {
@@ -46,8 +46,8 @@ beforeEach(() => {
 
 describe("running list: root presentation slot", () => {
     function slotWorld(presentation: ProbeOptions | undefined): Slot {
-        const Before = rootProbe(log, "before");
-        const After = rootProbe(log, "after", {after: () => [Before], before: () => [EntityCommandBufferSystem]});
+        const Before = probe(log, "before");
+        const After = probe(log, "after", {after: () => [Before], before: () => [EntityCommandBufferSystem]});
         world.createSystem(Before);
         world.createSystem(After);
         if (presentation === undefined) return {before: Before, after: After, presentation: undefined};
@@ -77,13 +77,13 @@ describe("running list: root presentation slot", () => {
     });
 
     test("a presentation group created during a root walk leaves this pass's split alone and joins on the next root update", () => {
-        const Creator = rootProbe(log, "creator", {run: current => current.ensureSystemExists(presented)});
-        const Middle = rootProbe(log, "middle", {after: () => [Creator]});
+        const Creator = probe(log, "creator", {run: current => current.ensureSystemExists(presented)});
+        const Middle = probe(log, "middle", {after: () => [Creator]});
         const Presentation = probePresentationGroup(log, "presentation", {after: () => [Creator], before: () => [Middle]});
         const presented = probe(log, "presented", {group: () => Presentation});
         world.createSystem(Creator);
         world.createSystem(Middle);
-        world.createSystem(rootProbe(log, "after", {after: () => [Middle]}));
+        world.createSystem(probe(log, "after", {after: () => [Middle]}));
 
         expect(simulationLog()).toEqual(["creator", "middle", "after"]);
         expect(world.tryGetSystem(Presentation)).toBeDefined();
@@ -92,14 +92,14 @@ describe("running list: root presentation slot", () => {
     });
 
     test("a presentation group created with createSystemNow during a root walk is presented in that step without repeating earlier systems", () => {
-        const Creator = rootProbe(log, "creator", {
+        const Creator = probe(log, "creator", {
             run: current => {
                 if (current.hasSystem(Presentation)) return;
                 current.createSystemNow(Presentation);
                 current.createSystemNow(presented);
             },
         });
-        const Middle = rootProbe(log, "middle", {after: () => [Creator]});
+        const Middle = probe(log, "middle", {after: () => [Creator]});
         const Presentation = probePresentationGroup(log, "presentation", {after: () => [Creator], before: () => [Middle]});
         const presented = probe(log, "presented", {group: () => Presentation});
         world.createSystem(Creator);
@@ -111,14 +111,14 @@ describe("running list: root presentation slot", () => {
 
     test("a presentation group destroyed during a root walk leaves this pass's split alone and leaves on the next root update", () => {
         let Presentation: GroupCtor | undefined;
-        const Destroyer = rootProbe(log, "destroyer", {
+        const Destroyer = probe(log, "destroyer", {
             after: () => [slot.before],
             before: () => [Presentation!],
             run: current => {
                 if (current.hasSystem(Presentation!)) current.removeSystem(Presentation!);
             },
         });
-        const Middle = rootProbe(log, "middle", {after: () => [Presentation!, Destroyer], before: () => [slot.after]});
+        const Middle = probe(log, "middle", {after: () => [Presentation!, Destroyer], before: () => [slot.after]});
         const slot = slotWorld({});
         Presentation = slot.presentation;
         world.createSystem(Middle);
@@ -133,7 +133,7 @@ describe("running list: root presentation slot", () => {
     test("systems made runnable after the slot during a simulation tick run in it; ones before it run in the same tick after it", () => {
         world.getOrCreateSystem(EntityCommandBufferSystem);
         const slot = slotWorld({});
-        world.createSystem(rootProbe(log, "marked before", {after: () => [slot.before], before: () => [slot.presentation!], all: [[Marker]]}));
+        world.createSystem(probe(log, "marked before", {after: () => [slot.before], before: () => [slot.presentation!], all: [[Marker]]}));
         world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
         expect(simulationLog()).toEqual(["after", "before", "marked before"]);
     });

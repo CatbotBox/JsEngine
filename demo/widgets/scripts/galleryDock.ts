@@ -1,5 +1,6 @@
-import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {closePanel, dockLayoutOf, dockSplit, dockStack, EMPTY_DOCK_LAYOUT, isDockPanelOpen, openPanel, UiDock, UiDockPanels, UiText} from "@jsengine/engine/ui";
 import type {DockHome, DockLayout, DockNode, DockSize, UiDockPanelSource} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryPanel} from "./components";
@@ -83,7 +84,7 @@ class GalleryDockPanels implements UiDockPanelSource {
     }
 }
 
-export class GalleryDockSystem extends System {
+export class GalleryDockSystem extends GallerySystem {
     private readonly _panels = this.createEntityQuery([GalleryPanel]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
     private readonly _everyDock = {includeEntity: true as const};

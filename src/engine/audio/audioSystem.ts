@@ -6,7 +6,6 @@ import {entityLabel} from "../core/entityLabel";
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NO_ENDED_PLAY_SESSIONS, PlaySessions} from "../core/playSessions";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MAT4_ELEMENT} from "../math/mat4Layout";
 import type {ReadonlyVec16} from "../math/types/vec";
@@ -21,7 +20,8 @@ import {AudioPlayback, UNKNOWN_BUS, unknownBusError} from "./audioPlayback";
 import {AudioSource, NO_AUDIO_REQUEST, PLAY_AUDIO_REQUEST, STOP_AUDIO_REQUEST} from "./audioSource";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 
@@ -84,12 +84,8 @@ export class AudioSystem extends System {
     private _playback: AudioPlayback | undefined;
     private _commandBuffer: EntityCommandBuffer | undefined;
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

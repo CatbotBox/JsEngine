@@ -499,14 +499,12 @@ describe("InputSystem", () => {
         expect(probe.seen).toEqual([[keyDown(Key.A)], []]);
     });
 
-    test("a DebugWorld keeps both default systems under its rebuilt root group", () => {
+    test("a DebugWorld keeps both default systems in its rebuilt root group", () => {
         const world = new DebugWorld({platform: new MemoryPlatform()});
         const root = world.getOrCreateSystem(RootSystemGroup);
-        const simulation = world.simulationSystemGroup!;
         expect(root.systems.some(system => system instanceof InputSystem)).toBe(true);
-        expect(root.systems.includes(simulation)).toBe(true);
-        expect(simulation.systems.some(system => system instanceof GcSystem)).toBe(true);
-        expect(simulation.systems.includes(world.tryGetSystem(GcSystem)!)).toBe(true);
+        expect(root.systems.some(system => system instanceof GcSystem)).toBe(true);
+        expect(root.systems.includes(world.tryGetSystem(GcSystem)!)).toBe(true);
     });
 });
 

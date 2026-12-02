@@ -1,7 +1,6 @@
 ﻿import {System} from "./system";
 import {EntityCommandBuffer} from "./entityCommandBuffer";
-import {RootSystemGroup} from "./rootSystemGroup";
-import {SimulationSystemGroup} from "./simulationSystemGroup";
+import {GcSystem} from "./gcSystem";
 import type {SystemCtor} from "./system";
 import type {World} from "./world";
 
@@ -12,12 +11,8 @@ export class EntityCommandBufferSystem extends System {
     return this._buffer;
   }
 
-  protected override systemGroup() {
-    return RootSystemGroup;
-  }
-
   override updateAfter(): readonly SystemCtor<System>[] {
-    return [SimulationSystemGroup];
+    return [GcSystem];
   }
 
   public onUpdate(): void {

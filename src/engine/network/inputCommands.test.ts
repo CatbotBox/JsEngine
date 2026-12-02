@@ -1,8 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
-import {createSystems, NetworkRoles, System} from "../core";
+import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
 import type {SystemCtor, World} from "../core";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {Input} from "../input/input";
 import {inputMapOf, resolveInputActions} from "../input/inputMap";
 import type {InputMap, ResolvedInputActions} from "../input/inputMap";
@@ -153,6 +152,10 @@ class AimWriter extends System {
         return NetworkRoles.Client;
     }
 
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     public onUpdate(): void {
         const tick = this.world.time.tickCount, local = localGhostOwnerOf(this.world);
         this.pilots.stream({read: {owner: GhostOwner}, write: {aim: Aim}}, {includeDisabled: true}).consume(({owner, aim}) => {
@@ -173,10 +176,6 @@ class SentInputLog extends System {
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
-    }
-
-    protected override systemGroup() {
-        return RootSystemGroup;
     }
 
     public override updateAfter(): readonly SystemCtor<System>[] {

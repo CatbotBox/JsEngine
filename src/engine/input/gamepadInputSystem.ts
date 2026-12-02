@@ -1,4 +1,3 @@
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {applyGamepadActions} from "./gamepadActions";
@@ -10,23 +9,19 @@ import {GamepadStickRepeats} from "./gamepadStickRepeats";
 import {Input} from "./input";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {InputSystem} from "./inputSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 export class GamepadInputSystem extends System {
     private readonly defaultSettings = new GamepadSettings();
     private lastSentPollIntervalMs = DEFAULT_GAMEPAD_POLL_INTERVAL_MS;
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

@@ -6,7 +6,6 @@ import type {EntityQuery} from "../core/entityQuery";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -24,7 +23,8 @@ import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLa
 import {NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 import {ticksPerSnapshotOf} from "./snapshotCadence";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 
@@ -56,12 +56,8 @@ export class GhostSendSystem extends System {
         return NetworkRoles.Server;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

@@ -1,6 +1,5 @@
 import {BeforeTranslationSystemGroup, createSystems, NetworkRoles, System} from "../core";
 import type {World} from "../core";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {resolveInputActions} from "../input/inputMap";
 import type {ResolvedInputActions} from "../input/inputMap";
 import {ActionInput, actionInputAxis} from "../network/actionInput";
@@ -26,7 +25,8 @@ import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {InputCommandSendSystem} from "../network/inputCommandSendSystem";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "../network/predictionCorrectionSystems";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 import {PredictedMotionSystem} from "../network/predictedMotionSystem";
@@ -209,12 +209,8 @@ export class AdvanceLog extends System {
         return NetworkRoles.Client;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, AfterPhysicsSystemGroup];
+        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

@@ -91,7 +91,7 @@ export abstract class System extends WorldSource {
 
     private resolveUpdateGroup(createIfMissing: boolean): SystemGroup | undefined {
         const group = this.systemGroup();
-        if (group === undefined) return this.world.defaultSystemGroupFor(this);
+        if (group === undefined) return this.world.rootSystemGroup;
         return createIfMissing ? this.world.getOrCreateSystem(group) : this.world.tryGetSystem(group);
     }
 

@@ -6,7 +6,6 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Resource} from "./resource";
 import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
@@ -105,9 +104,6 @@ function plainGroup(parent: () => GroupCtor): GroupCtor {
 }
 
 class FramePresentation extends PresentationSystemGroup {
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
-    }
 }
 
 class Marker extends Component {
@@ -159,8 +155,8 @@ function displayCappedLoopRig(...systems: readonly SystemCtor<System>[]): LoopRi
 function loopRigOn(scheduler: ManualFrameScheduler, systems: readonly SystemCtor<System>[]): LoopRig {
     const platform = new MemoryPlatform({frameScheduler: scheduler});
     const world = new World({platform});
-    world.ensureSystemExists(FrameProbe);
     for (const system of systems) world.ensureSystemExists(system);
+    world.ensureSystemExists(FrameProbe);
     return {
         world,
         platform,

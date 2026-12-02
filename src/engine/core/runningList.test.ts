@@ -12,11 +12,10 @@ import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
-import {RootSystemGroup} from "./rootSystemGroup";
 import {Mulberry32Random} from "../math/randomSource";
 import type {RandomSource} from "../math/randomSource";
 import {DISABLED, ENABLED} from "./coreTestFixtures";
-import {FRAME_MS, loggedWorld, Marker, Position, probe, rootProbe, Velocity} from "./runningListTestFixtures";
+import {FRAME_MS, loggedWorld, Marker, Position, probe, Velocity} from "./runningListTestFixtures";
 import type {GroupCtor, Types} from "./runningListTestFixtures";
 
 let world: World;
@@ -38,11 +37,12 @@ describe("running list: changes during a walk", () => {
     test("command buffer playback makes a later system runnable in the same pass", () => {
         world.getOrCreateSystem(EntityCommandBufferSystem);
         world.createSystem(probe(log, "spawner", {
+            before: () => [EntityCommandBufferSystem],
             run: current => {
                 if (current.time.tickCount === 1) current.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer().createEntity("m", [new Marker()]);
             },
         }));
-        world.createSystem(rootProbe(log, "after playback", {after: () => [EntityCommandBufferSystem], all: [[Marker]]}));
+        world.createSystem(probe(log, "after playback", {after: () => [EntityCommandBufferSystem], all: [[Marker]]}));
         expect(stepLog()).toEqual(["spawner", "after playback"]);
     });
 
@@ -198,7 +198,7 @@ describe("running list: changes during a walk", () => {
         const created = creatingWorld((current, ctor) => current.ensureSystemExists(ctor));
         expect(stepLog()).toEqual(["creator"]);
         expect(created.length).toBe(3);
-        expect(created.every(system => world.simulationSystemGroup!.systems.includes(system))).toBe(true);
+        expect(created.every(system => world.rootSystemGroup!.systems.includes(system))).toBe(true);
         expect(stepLog()).toEqual(["created before", "creator", "created unordered", "created after"]);
     });
 
@@ -458,10 +458,6 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
     class ScenarioGroup extends SystemGroup implements Requirer {
         private reference: ReferenceGate | undefined;
 
-        override systemGroup() {
-            return RootSystemGroup;
-        }
-
         override updateBefore(): readonly SystemCtor<System>[] {
             return [ScenarioPresentation, EntityCommandBufferSystem];
         }
@@ -550,10 +546,6 @@ function scenarioWorld(spec: ScenarioSpec, mode: RequirementMode, seed: number):
         if (placement === "root") {
             const edges = rootEdges(systemSpec);
             return class extends ScenarioSystem {
-                override systemGroup(): GroupCtor {
-                    return RootSystemGroup;
-                }
-
                 override updateAfter(): readonly SystemCtor<System>[] {
                     return edges.after;
                 }

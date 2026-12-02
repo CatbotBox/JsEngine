@@ -1,5 +1,5 @@
-import {System} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {GallerySystem} from "./gallerySystem";
 import {PointerButton} from "@jsengine/engine/input";
 import {
     beginTreeRename,
@@ -260,7 +260,7 @@ export function galleryNodeLabel(key: number, depth: number): string {
     return `${NODE_KINDS[Math.min(depth, NODE_KINDS.length - 1)]} ${String(key).padStart(NODE_NUMBER_DIGITS, NODE_NUMBER_PADDING)}`;
 }
 
-export class GalleryTreeSystem extends System {
+export class GalleryTreeSystem extends GallerySystem {
     private readonly _views = this.createEntityQuery([GalleryTreeView, UiList, UiListSelection]);
     private readonly _changedViews = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _contextRow = new UiListContextRow();

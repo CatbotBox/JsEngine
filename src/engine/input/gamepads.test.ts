@@ -3,7 +3,7 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
 import {RootSystemGroup} from "../core/rootSystemGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import {Vec2} from "../math/types/vec";
 import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
@@ -381,20 +381,24 @@ describe("Gamepads.directedAxis", () => {
 class GamepadProbeSystem extends System {
     public seenHeld: boolean[] = [];
 
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     onUpdate(): void {
         this.seenHeld.push(this.world.resources.getOrCreate(Gamepads).buttonHeld(ANY_PAD, GamepadButton.South));
     }
 }
 
 describe("GamepadInputSystem", () => {
-    test("pad events enqueued on Input reach Gamepads in the same tick, before a simulation system", () => {
+    test("pad events enqueued on Input reach Gamepads in the same tick, before game systems that run before translation", () => {
         const world = new World({platform: new MemoryPlatform()});
         createSystems(world, GAMEPAD_SYSTEMS);
         const probe = world.getOrCreateSystem(GamepadProbeSystem);
         const root = world.getOrCreateSystem(RootSystemGroup);
         const order = root.systems.map(system => system.constructor);
-        expect(order.indexOf(GamepadInputSystem)).toBeLessThan(order.indexOf(SimulationSystemGroup));
-        expect(world.simulationSystemGroup!.systems.includes(probe)).toBe(true);
+        expect(order.indexOf(GamepadInputSystem)).toBeLessThan(order.indexOf(BeforeTranslationSystemGroup));
+        expect(world.getOrCreateSystem(BeforeTranslationSystemGroup).systems.includes(probe)).toBe(true);
 
         const input = world.resources.getOrCreate(Input);
         input.enqueue(connected(PAD_0));

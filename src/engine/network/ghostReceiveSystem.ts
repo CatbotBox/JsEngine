@@ -2,7 +2,6 @@ import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {MovedOutsidePhysics} from "../motion/externallyMoved";
 import {DataAssets} from "../scene/dataAssets";
@@ -20,7 +19,7 @@ import type {ReplicationLayout} from "./replicationLayout";
 import {SnapshotReader} from "./snapshotCodec";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {InputSystem} from "../input/inputSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 const DISABLED = false;
@@ -48,16 +47,12 @@ export class GhostReceiveSystem extends System {
         return NetworkRoles.Client;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

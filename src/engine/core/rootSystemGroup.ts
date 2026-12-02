@@ -14,10 +14,6 @@ export class RootSystemGroup extends SystemGroup {
     private readonly runsInSimulation = (system: System): boolean =>
         !(system instanceof PresentationSystemGroup) && system.enabled && system.requirementsMet && this.walksChild(system);
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override removeSystemInstance(systemInstance: System): void {
         if (systemInstance === this) return;
         super.removeSystemInstance(systemInstance);

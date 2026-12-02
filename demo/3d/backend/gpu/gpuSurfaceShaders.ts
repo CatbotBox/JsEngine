@@ -6,7 +6,7 @@ import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
 import {Demo3dConfig} from "../../scripts/config";
 import type {SurfaceShaderChoice} from "../../scripts/config";
 import {Demo3dDroppedBoxDespawnSystem} from "../../scripts/droppedBoxes";
-import {ExternallyMovedSyncSystem} from "@jsengine/engine/physics";
+import {ExternallyMovedSyncSystem, PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import type {SystemCtor} from "@jsengine/engine/core";
 
@@ -31,6 +31,10 @@ export class DemoSurfaceShaderSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, ExternallyMovedSyncSystem, Demo3dDroppedBoxDespawnSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
     }
 
     public cycle(): void {

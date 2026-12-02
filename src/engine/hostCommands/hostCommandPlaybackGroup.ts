@@ -3,12 +3,13 @@ import type {System, SystemCtor} from "../core/system";
 import {HostCommands} from "./hostCommands";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {TranslationSystemGroup} from "../translation/translationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 export class HostCommandPlaybackGroup extends PresentationSystemGroup {
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup, TransformInterpolationCaptureSystem, RenderingSystemGroup];
+        return [GcSystem, TranslationSystemGroup, TransformInterpolationCaptureSystem, RenderingSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

@@ -7,7 +7,6 @@ import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
-import {SimulationSystemGroup} from "./simulationSystemGroup";
 import {Component} from "./component";
 
 const TICK_DELTA_MS = 10;
@@ -37,15 +36,11 @@ class SimulationProbe extends System {
 
 class ProbePresentationGroup extends PresentationSystemGroup {
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationSystemGroup];
+        return [SimulationProbe];
     }
 }
 
 class AfterPresentationProbe extends System {
-    override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ProbePresentationGroup];
     }
@@ -135,6 +130,9 @@ describe("World phases", () => {
 
     test("a presentation group nested in a simulation group runs with the simulation", () => {
         class OuterSimulationGroup extends SystemGroup {
+            override updateBefore(): readonly SystemCtor<System>[] {
+                return [ProbePresentationGroup];
+            }
         }
 
         class NestedPresentationGroup extends PresentationSystemGroup {

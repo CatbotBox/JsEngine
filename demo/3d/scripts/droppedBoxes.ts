@@ -1,9 +1,10 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
-import type {ColumnSpan, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import type {ColumnSpan, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
 import {FULL_TURN_RAD, Quaternions, seededRandomOf, Vec} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Input} from "@jsengine/engine/input";
-import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
+import {LocalPosition, LocalRotation, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {DroppedBox} from "./components";
 import {Demo3dConfig} from "./config";
 import {DEMO_3D_CONFIG_FILE} from "./modelCatalog";
@@ -49,6 +50,14 @@ export class Demo3dDroppedBoxDespawnSystem extends System {
     private readonly boxes = this.createEntityQuery([DroppedBox, LocalPosition]);
     private buffer: EntityCommandBuffer | undefined;
     private despawnBelowUnits = 0;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PhysicsSystemGroup];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this.boxes);

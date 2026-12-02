@@ -52,7 +52,7 @@ describe("getEntitySystems", () => {
 
         expect(await healSystemFor(harnessed, patient)).toEqual({
             name: "HealSystem",
-            groupPath: ["SimulationSystemGroup"],
+            groupPath: [],
             enabled: true,
             running: false,
             suspendedWhileEditing: true,

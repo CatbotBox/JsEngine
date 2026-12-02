@@ -1,7 +1,6 @@
 import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NetworkRoles} from "../core/networkRoles";
-import {RootSystemGroup} from "../core/rootSystemGroup";
 import {System} from "../core/system";
 import {Input} from "../input/input";
 import type {InputAction} from "../input/input";
@@ -17,7 +16,7 @@ import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputSystem} from "../input/inputSystem";
-import {SimulationSystemGroup} from "../core/simulationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
 import {UiInputSystemGroup} from "../ui/uiInputSystemGroup";
 import type {SystemCtor} from "../core/system";
 
@@ -42,16 +41,12 @@ export class ActionInputSystem extends System {
         return NetworkRoles.Client;
     }
 
-    protected override systemGroup() {
-        return RootSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem, UiInputSystemGroup, GamepadInputSystem, GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, SimulationSystemGroup];
+        return [BeforeTranslationSystemGroup, GcSystem];
     }
 
     protected override onCreate(): void {

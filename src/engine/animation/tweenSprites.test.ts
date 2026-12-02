@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
@@ -56,6 +57,10 @@ function referenceInterpolateRgb(from: number, to: number, progress: number): nu
 
 class GameTintSystem extends System {
     private readonly sprites = this.createEntityQuery([Sprite]);
+
+    override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
 
     onUpdate(): void {
         this.sprites.stream({write: {sprite: Sprite}}).consume(({sprite}) => {
@@ -159,9 +164,9 @@ describe("sprite tween systems", () => {
         const world = newWorld();
         createSystems(world, [GameTintSystem]);
         const root = world.rootSystemGroup!.systems;
-        const simulation = root.indexOf(world.simulationSystemGroup!);
-        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteTintSystem))).toBeGreaterThan(simulation);
-        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteOpacitySystem))).toBeGreaterThan(simulation);
+        const gameLogic = root.indexOf(world.getOrCreateSystem(BeforeTranslationSystemGroup));
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteTintSystem))).toBeGreaterThan(gameLogic);
+        expect(root.indexOf(world.getOrCreateSystem(TweenSpriteOpacitySystem))).toBeGreaterThan(gameLogic);
         const entity = spriteEntity(world, BLACK);
         TweenSpriteTint.start(world.entityManager, entity, WHITE, DURATION_MS, {from: BLACK});
         world.step(HALF_MS);
