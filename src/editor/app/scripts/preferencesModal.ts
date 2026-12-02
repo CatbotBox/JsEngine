@@ -27,7 +27,7 @@ export interface PreferencesShown {
 
 const DIALOG_NAME = "preferences";
 const LABEL_WIDTH = 16;
-const CHOICE_WIDTH = 14;
+const CHOICE_WIDTH = 17;
 const NOTE_WIDTH = 60;
 
 function dropdownOf(options: readonly string[], selected: number): UiDropdown {

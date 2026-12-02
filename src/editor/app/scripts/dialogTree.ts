@@ -11,6 +11,8 @@ export const PROBLEM_COLOR = TextColor.RED;
 export const NOTE_COLOR = TextColor.BRIGHT_BLACK;
 export const NO_TEXT = "";
 
+const FILL_WIDTH = 1;
+
 const LINE_BREAK = "\n";
 
 export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
@@ -31,6 +33,10 @@ export function columnLayout(gap: number): UiLayout {
 
 export function fixedWidth(width: number): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fixed", width});
+}
+
+export function fillWidth(): UiSize {
+    return Object.assign(new UiSize(), {widthMode: "fill", width: FILL_WIDTH});
 }
 
 export function fixedSize(width: number, height: number): UiSize {

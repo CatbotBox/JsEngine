@@ -5,7 +5,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {BUILD_ALL_TEXT, BUILD_LOADING_TEXT, BUILD_OUTPUT_HINT, BUILD_TEXT, BUILD_WINDOW_TITLE, PACKAGE_TEXT} from "../../model/buildTargetStatus";
 import {CLOSE_TEXT} from "../../model/preferencesTexts";
 import {PACKAGED_TARGET} from "../../project/projectServerApi";
-import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedWidth, NO_TEXT, NOTE_COLOR, PROBLEM_COLOR, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fillWidth, fixedWidth, NO_TEXT, NOTE_COLOR, PROBLEM_COLOR, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface BuildTargetRow {
@@ -47,7 +47,7 @@ export function spawnBuildWindowModal(world: World): BuildWindowModal {
     const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, BUILD_WINDOW_WIDTH, NOTICE_COLOR));
     const loading = tree.add(tree.dialog, "loading", [textOf(BUILD_LOADING_TEXT, NOTE_COLOR)]);
     const rows = PROJECT_TARGETS.map(target => targetRow(tree, target));
-    const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fixedWidth(BUILD_WINDOW_WIDTH)]);
+    const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fillWidth()]);
     tree.add(footer, "hint", [textOf(BUILD_OUTPUT_HINT, NOTE_COLOR)]);
     const buttons = tree.add(footer, "buttons", [rowLayout(DIALOG_BUTTON_GAP)]);
     const buildAll = tree.add(buttons, "buildAll", buttonParts(BUILD_ALL_TEXT));

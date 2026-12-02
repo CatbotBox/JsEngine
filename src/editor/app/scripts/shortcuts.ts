@@ -2,7 +2,7 @@ import {UiTextField} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
 import {SHORTCUT_SEPARATOR, shortcutRows, shortcutRowsMatching} from "../../model/shortcutRows";
 import type {ShortcutRow} from "../../model/shortcutRows";
-import {NO_TEXT, showText} from "./dialogTree";
+import {NO_TEXT, showEnabled, showText} from "./dialogTree";
 import {EditorAppDialogSystem} from "./dialogSystem";
 import type {EditorAppDialogKind} from "./editorAppDialogs";
 import type {EditorAppProject} from "./editorAppProject";
@@ -37,6 +37,7 @@ export class EditorAppShortcutsSystem extends EditorAppDialogSystem<ShortcutsMod
         showText(this.world, shown.categories, rows.map(row => row.category).join(LINE_BREAK));
         showText(this.world, shown.labels, rows.map(row => row.label).join(LINE_BREAK));
         showText(this.world, shown.keys, rows.map(row => row.shortcuts.join(SHORTCUT_SEPARATOR)).join(LINE_BREAK));
-        showText(this.world, shown.empty, rows.length === 0 ? NO_MATCHING_SHORTCUTS : NO_TEXT);
+        showText(this.world, shown.empty, NO_MATCHING_SHORTCUTS);
+        showEnabled(this.world, shown.empty, rows.length === 0);
     }
 }
