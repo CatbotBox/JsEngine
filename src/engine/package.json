@@ -28,6 +28,7 @@
     "./rendering/2d": "./rendering/2d/index.ts",
     "./rendering/3d": "./rendering/3d/index.ts",
     "./rendering/text": "./rendering/text/index.ts",
+    "./saveData": "./saveData/index.ts",
     "./scene": "./scene/index.ts",
     "./testing": "./testing/index.ts",
     "./translation": "./translation/index.ts",

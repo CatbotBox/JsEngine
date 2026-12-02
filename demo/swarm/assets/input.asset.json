@@ -225,6 +225,16 @@
         "gamepadAxes": []
       },
       {
+        "name": "cycleHighScores",
+        "keys": [
+          "H"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      },
+      {
         "name": "closeSettings",
         "keys": [
           "Escape"

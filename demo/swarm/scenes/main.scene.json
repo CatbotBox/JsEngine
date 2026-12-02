@@ -188,7 +188,8 @@
           "status": 5,
           "stats": 6,
           "banner": 7,
-          "bossBar": 10
+          "bossBar": 10,
+          "unlockBanner": 11
         }
       }
     },
@@ -228,6 +229,31 @@
         "UiOffset": {
           "x": 0,
           "y": 2,
+          "anchorX": 0.5,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "swarmUnlockBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "background": {
+            "palette": 0
+          }
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 4,
           "anchorX": 0.5,
           "anchorY": 0
         }
