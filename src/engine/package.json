@@ -31,6 +31,7 @@
     "./scene": "./scene/index.ts",
     "./testing": "./testing/index.ts",
     "./translation": "./translation/index.ts",
-    "./ui": "./ui/index.ts"
+    "./ui": "./ui/index.ts",
+    "./ui/grid": "./ui/grid/index.ts"
   }
 }

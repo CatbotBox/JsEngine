@@ -158,6 +158,7 @@ import {
     UI_VECTOR_FIELD_STATE_SCHEMA_ENTRY,
     UI_WORLD_VIEW_SCHEMA_ENTRY,
 } from "../ui/schemas";
+import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
 import type {SchemaEntry} from "./schemaEntries";
@@ -275,6 +276,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_FOLDOUT_SCHEMA_ENTRY,
     UI_FOLDOUT_PART_SCHEMA_ENTRY,
     UI_PICKER_SCHEMA_ENTRY,
+    UI_GRID_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,

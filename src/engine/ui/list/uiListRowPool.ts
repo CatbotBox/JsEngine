@@ -2,6 +2,7 @@ import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import type {PrefabAsset} from "../../scene/prefabAsset";
 import type {SceneDocument} from "../../scene/sceneDocument";
+import {NO_COLUMN_WIDTH, SINGLE_LIST_COLUMN} from "./uiListColumns";
 import {pooledRowIndex} from "./uiListRows";
 import {NO_LIST_ROWS} from "./uiListSelection";
 import {NO_ROW_INDEX} from "./uiRowIndex";
@@ -18,6 +19,8 @@ export class UiListRowPool {
     public pooled = 0;
     public first = 0;
     public rowHeight = NO_ROW_HEIGHT;
+    public columns = SINGLE_LIST_COLUMN;
+    public columnWidth = NO_COLUMN_WIDTH;
     public selected: readonly number[] = NO_LIST_ROWS;
     public checkedSelected: readonly number[] | undefined = undefined;
     public cursor = NO_ROW_INDEX;
@@ -28,12 +31,19 @@ export class UiListRowPool {
     private _placedLive = 0;
     private _placedFirst = 0;
     private _placedRowHeight = NO_ROW_HEIGHT;
+    private _placedColumns = SINGLE_LIST_COLUMN;
+    private _placedColumnWidth = NO_COLUMN_WIDTH;
     private _placedSelected: readonly number[] = NO_LIST_ROWS;
     private _placedCursor = NO_ROW_INDEX;
     private _placedFocused = false;
 
     public get placedLive(): number {
         return this._placedLive;
+    }
+
+    public arrange(columns: number, columnWidth: number): void {
+        this.columns = columns;
+        this.columnWidth = columnWidth;
     }
 
     public target(pooled: number, first: number, rowHeight: number, selected: readonly number[], cursor: number, focused: boolean): void {
@@ -43,7 +53,8 @@ export class UiListRowPool {
         this.selected = selected;
         this.cursor = cursor;
         this.focused = focused;
-        this.restyling = rowHeight !== this._placedRowHeight || selected !== this._placedSelected || cursor !== this._placedCursor || focused !== this._placedFocused;
+        const rearranged = this.columns !== this._placedColumns || this.columnWidth !== this._placedColumnWidth;
+        this.restyling = rearranged || rowHeight !== this._placedRowHeight || selected !== this._placedSelected || cursor !== this._placedCursor || focused !== this._placedFocused;
         this.placing = this.restyling || first !== this._placedFirst || pooled !== this._placedLive;
     }
 
@@ -51,6 +62,8 @@ export class UiListRowPool {
         this._placedLive = this.pooled;
         this._placedFirst = this.first;
         this._placedRowHeight = this.rowHeight;
+        this._placedColumns = this.columns;
+        this._placedColumnWidth = this.columnWidth;
         this._placedSelected = this.selected;
         this._placedCursor = this.cursor;
         this._placedFocused = this.focused;

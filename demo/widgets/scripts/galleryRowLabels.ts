@@ -2,7 +2,7 @@ import {Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {NO_ROW_INDEX, UiListLabels, UiListRow, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
-import {GalleryList} from "./components";
+import {GalleryGrid, GalleryList} from "./components";
 import {GallerySystem} from "./gallerySystem";
 
 const ROW_NUMBER_DIGITS = 4;
@@ -19,6 +19,10 @@ export function galleryRowLabel(index: number): string {
     return `${galleryRowNumber(index)}  ${ROW_WORDS[index % ROW_WORDS.length]}`;
 }
 
+export function galleryCellLabel(index: number): string {
+    return String(index).padStart(ROW_NUMBER_DIGITS, ROW_NUMBER_PADDING);
+}
+
 class GalleryRowLabels implements UiListLabelProvider {
     public constructor(private readonly _world: World) {
     }
@@ -28,8 +32,8 @@ class GalleryRowLabels implements UiListLabelProvider {
         return entityManager.exists(list) && entityManager.hasComponent(list, GalleryList);
     }
 
-    public labelOf(_list: Entity, index: number): string {
-        return galleryRowLabel(index);
+    public labelOf(list: Entity, index: number): string {
+        return this._world.entityManager.hasComponent(list, GalleryGrid) ? galleryCellLabel(index) : galleryRowLabel(index);
     }
 }
 
@@ -52,7 +56,7 @@ export class GalleryRowLabelSystem extends GallerySystem {
         this._changedRows.filterLastUpdated = this.lastUpdateStamp;
         this._rows.stream(ROW_LABEL_COMPONENTS, this._changedRows).consume(({row, text}) => {
             if (row.index === NO_ROW_INDEX || !this._labels.labelsRowsOf(row.list)) return Unchanged;
-            const label = galleryRowLabel(row.index);
+            const label = this._labels.labelOf(row.list, row.index);
             if (text.text === label) return Unchanged;
             text.text = label;
             return undefined;

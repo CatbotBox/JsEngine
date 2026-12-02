@@ -7,6 +7,7 @@ import type {SelectionModifiers} from "../selection/listSelection";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import type {UiKeyHandler} from "../input/uiKeyHandlers";
 import {UiList} from "./uiList";
+import {listColumnsOf} from "./uiListColumns";
 import {UiListLabels} from "./uiListLabels";
 import {listRowCountOf, listRowHeightOf, pageRowsOf} from "./uiListRows";
 import {activateListRow, clickListRow, moveListCursor, selectAllListRows, selectionModifiersFrom} from "./uiListSelecting";
@@ -14,7 +15,7 @@ import {UiListSelection} from "./uiListSelection";
 import {UiListState} from "./uiListState";
 import {listViewportHeightOf} from "./uiListViewport";
 import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
-import {navigatedRow} from "./uiRowNavigation";
+import {navigatedCell} from "./uiCellNavigation";
 import {extendedPrefix, isBlankText, typeAheadLive, typeAheadMatchAmong} from "./uiTypeAhead";
 
 const CONSUMED = true;
@@ -58,7 +59,8 @@ export class UiListKeys implements UiKeyHandler {
                 return this.space(focused, selection, modifiers, count);
         }
         const pageRows = pageRowsOf(listViewportHeightOf(entityManager, focused), listRowHeightOf(list));
-        const target = navigatedRow(event.key, selection.cursor, count, pageRows);
+        const columns = listColumnsOf(entityManager.getComponent<UiListState>(focused, UiListState));
+        const target = navigatedCell(event.key, selection.cursor, count, pageRows, columns);
         if (target === undefined) return NOT_CONSUMED;
         if (togglesOnly(modifiers)) moveListCursor(this._world, focused, target);
         else clickListRow(this._world, focused, target, modifiers, focused, NO_POSITION, NO_POSITION);

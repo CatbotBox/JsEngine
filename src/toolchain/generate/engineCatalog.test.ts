@@ -58,12 +58,12 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: [
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
-                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiBlocksGameInput",
+                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiGrid", "UiBlocksGameInput",
                 ],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_SCROLL_LAYOUT_SYSTEMS"},
-                broughtBy: ["UiScroll", "UiDropdown", "UiList", "UiTreeView", "UiTabs", "UiDock", "UiPicker"],
+                broughtBy: ["UiScroll", "UiDropdown", "UiList", "UiTreeView", "UiTabs", "UiDock", "UiPicker", "UiGrid"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
@@ -105,9 +105,10 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_TOOLTIP_SYSTEMS"},
                 broughtBy: ["UiTooltip", "UiMenu", "UiMenuBar"],
             },
+            {source: {entryPoint: "engine/ui/grid", name: "UI_GRID_SYSTEMS"}, broughtBy: ["UiGrid"]},
             {
                 source: {entryPoint: "engine/ui", name: "UI_LIST_SYSTEMS"},
-                broughtBy: ["UiList", "UiTreeView", "UiPicker"],
+                broughtBy: ["UiList", "UiTreeView", "UiPicker", "UiGrid"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TREE_VIEW_SYSTEMS"},

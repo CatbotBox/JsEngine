@@ -20,6 +20,7 @@ import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UI_LIST_SELECTION_MODES, UiList} from "./uiList";
 import {UiListKeys} from "./uiListKeys";
+import {listColumnsOf, listColumnWidthOf, listLineCount, listLineOf, NO_COLUMN_WIDTH} from "./uiListColumns";
 import {UiListRow} from "./uiListRow";
 import {UiListRowPool} from "./uiListRowPool";
 import {listRowUnder} from "./uiListRowUnder";
@@ -95,6 +96,15 @@ function spacerSize(height: number): UiSize {
     return size;
 }
 
+function fitRowWidth(size: UiSize, columnWidth: number): boolean {
+    const fixed = columnWidth > NO_COLUMN_WIDTH;
+    const width = fixed ? columnWidth : ROW_WIDTH_WEIGHT;
+    if (size.widthMode === (fixed ? "fixed" : "fill") && size.width === width) return false;
+    size.widthMode = fixed ? "fixed" : "fill";
+    size.width = width;
+    return true;
+}
+
 function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number, pool: Readonly<UiListRowPool>): boolean {
     let changed = false;
     const listed = index !== NO_ROW_INDEX;
@@ -110,8 +120,11 @@ function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number,
         row.listFocused = pool.focused;
         changed = true;
     }
-    const y = index * pool.rowHeight;
-    if (offset.y !== y) {
+    const line = listLineOf(index, pool.columns);
+    const x = (index - line * pool.columns) * pool.columnWidth;
+    const y = line * pool.rowHeight;
+    if (offset.x !== x || offset.y !== y) {
+        offset.x = x;
         offset.y = y;
         changed = true;
     }
@@ -119,7 +132,7 @@ function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number,
         size.height = pool.rowHeight;
         changed = true;
     }
-    return changed;
+    return fitRowWidth(size, pool.columnWidth) || changed;
 }
 
 export class UiListSystem extends System {
@@ -179,25 +192,28 @@ export class UiListSystem extends System {
         this._lists.stream(LIST_COMPONENTS, LIST_OPTIONS).consume(({entity, list, rect, selection, state, box, layout, interactable, scroll}) => {
             if (interactable !== undefined && !interactable.press) this.entityManager.getComponent<UiInteractable>(entity, UiInteractable)!.press = true;
             const rowCount = listRowCountOf(list), rowHeight = listRowHeightOf(list), overscan = listOverscanRowsOf(list);
+            const columns = listColumnsOf(state), lineCount = listLineCount(rowCount, columns);
             const pool = this.poolOf(entity);
             const rowsChecked = selection.selected === pool.checkedSelected;
             if (!listSelectionFits(selection, list.selection, rowCount, rowsChecked)) fitListSelection(this.entityManager.getComponent<UiListSelection>(entity, UiListSelection)!, list.selection, rowCount);
             pool.checkedSelected = selection.selected;
             let changed = false;
             if (isRowIndex(state.revealRow, rowCount)) {
-                const scrollY = revealedRowScroll(scroll.scrollY, state.revealRow, rowHeight, rowCount, listViewportHeight(rect, box, layout, scroll));
+                const scrollY = revealedRowScroll(scroll.scrollY, listLineOf(state.revealRow, columns), rowHeight, lineCount, listViewportHeight(rect, box, layout, scroll));
                 if (scroll.scrollY !== scrollY) {
                     scroll.scrollY = scrollY;
                     changed = true;
                 }
             }
             if (state.revealRow !== NO_ROW_INDEX) this.entityManager.getComponent<UiListState>(entity, UiListState)!.revealRow = NO_ROW_INDEX;
-            this.fitSpacer(entity, pool, rowCount * rowHeight);
+            this.fitSpacer(entity, pool, lineCount * rowHeight);
             if ((this._tree?.indexOf(entity) ?? NOT_IN_TREE) === NOT_IN_TREE) return changed ? undefined : Unchanged;
-            const capacity = viewportRowCapacity(rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
-            const pooled = Math.min(rowCount, capacity);
-            const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, rowCount, pooled);
+            const capacityLines = viewportRowCapacity(rowHeight, listShownHeight(rect, box, layout, scroll), overscan);
+            const capacity = capacityLines * columns;
+            const first = firstPooledRow(scroll.scrollY, rowHeight, overscan, lineCount, Math.min(lineCount, capacityLines)) * columns;
+            const pooled = Math.min(capacity, rowCount - first);
             const focused = holdsFocusWithin(this._tree, entity, this._focused);
+            pool.arrange(columns, listColumnWidthOf(state));
             this.showFocusWithin(entity, focused);
             pool.target(pooled, first, rowHeight, selection.selected, selection.cursor, focused);
             if (pool.rows.length < pooled) this.spawnRows(entity, pool);
