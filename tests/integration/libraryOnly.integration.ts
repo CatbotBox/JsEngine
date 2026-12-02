@@ -12,13 +12,13 @@ import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalInput} from "../../src/hosts/terminalInput";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {Drift, startLibraryOnlyGame} from "../../demo/libraryOnly/scripts/game";
+import {MS_PER_SECOND} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
 const EXAMPLE_DIRECTORY = "demo/libraryOnly";
 const GENERATED_FILE_MARKER = ".generated.";
 const TERMINAL_SIZE = {columns: 80, rows: 24};
 const FRAMES = 30;
-const MS_PER_SECOND = 1000;
 const TICKS_PER_SECOND = 60;
 const FRAME_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 const START_X = -10;

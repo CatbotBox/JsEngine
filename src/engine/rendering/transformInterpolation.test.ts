@@ -17,8 +17,8 @@ import {RenderingSystemGroup} from "./renderingSystemGroup";
 import {TransformInterpolationBlendSystem} from "./transformInterpolationBlendSystem";
 import {TransformInterpolationCaptureSystem} from "./transformInterpolationCaptureSystem";
 import {TransformInterpolationRestoreSystem} from "./transformInterpolationRestoreSystem";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const FRAME_MS = 4;

@@ -17,6 +17,7 @@ import type {NetworkLinkSettings} from "./networkLink";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {ticksPerSnapshot} from "./snapshotCadence";
+import {MS_PER_SECOND} from "../math/units";
 
 type MutableLinkSettings = {-readonly [K in keyof NetworkLinkSettings]: NetworkLinkSettings[K]};
 
@@ -44,7 +45,6 @@ const DRONE_Y = -2.5;
 const DRONE_Z = 0.25;
 const RAISED_LEVEL = 9;
 const MS_DIGITS = 3;
-const MS_PER_SECOND = 1000;
 const SIXTY_HZ = 60;
 const THIRTY_HZ = 30;
 const SIXTY_HZ_TICK_MS = MS_PER_SECOND / SIXTY_HZ;
