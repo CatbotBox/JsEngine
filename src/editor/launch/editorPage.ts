@@ -38,7 +38,8 @@ import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gp
 import {registerGameTargetCommand} from "./gameTargetCommand";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
-import {browserStorageOrUndefined, forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
+import {browserStorageOrUndefined} from "./browserStorage";
+import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "../model/recentProjects";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
 

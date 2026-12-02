@@ -6,8 +6,8 @@ import {askForChoice, openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
 import {createButton, createElement, hasCommandModifier} from "./dom";
 import {changedManifestFields} from "../model/projectManifestEdits";
-import {ProjectSettingsModel} from "./projectSettingsModel";
-import type {ProjectSettingsServices} from "./projectSettingsModel";
+import {ProjectSettingsModel} from "../model/projectSettingsModel";
+import type {ProjectSettingsServices} from "../model/projectSettingsModel";
 import {BindingListener, buildInputMapTab, buildManifestTab, buildNetworkTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";
 import type {GamepadInputInstaller, ProjectSettingsTab, ProjectSettingsTabContext, ProjectSettingsTabName} from "./projectSettingsTabs";
 

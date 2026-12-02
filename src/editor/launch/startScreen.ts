@@ -2,7 +2,7 @@ import type {SampleProject} from "../project/sampleProjects";
 import {RECENT_PROJECT_HOOK, START_ACTION_HOOK, START_MESSAGE_ACTION_HOOK} from "../project/editorUiHooks";
 import type {StartAction, StartMessageAction} from "../project/editorUiHooks";
 import {button, element} from "./domElements";
-import type {RecentProject} from "./recentProjects";
+import type {RecentProject} from "../model/recentProjects";
 
 export interface StartScreenAction {
     readonly id: StartMessageAction;

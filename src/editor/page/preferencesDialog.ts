@@ -2,9 +2,10 @@ import {openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
 import {createButton, createElement} from "./dom";
 import {errorText} from "../model/errorText";
-import {SNAP_KIND_LABELS, SNAP_KINDS, SNAP_STEP_PRESETS, snapStepText} from "../model/snapSteps";
+import {CLOSE_TEXT, PREFERENCES_TITLE, SNAP_NOTE, SNAP_WAITING_NOTE, snapStepLabel, UI_SCALE_LABEL} from "../model/preferencesTexts";
+import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../model/snapSteps";
 import type {SnapKind, SnapStepChoice, SnapSteps} from "../model/snapSteps";
-import {uiScaleChoices} from "./uiScale";
+import {uiScaleChoices} from "../model/uiScaleChoices";
 import type {UiScale} from "./uiScale";
 
 export interface PreferencesHost {
@@ -17,14 +18,8 @@ export interface PreferencesHost {
     setSnapStep(choice: SnapStepChoice): void;
 }
 
-export const PREFERENCES_TITLE = "Preferences";
-
-const UI_SCALE_LABEL = "UI scale";
 const WINDOW_SCALE_NOTE = "Scales the whole window, the same as Ctrl+=, Ctrl+- and Ctrl+0.";
 const PAGE_SCALE_NOTE = "Scales the editor in this browser tab; the browser's own zoom (Ctrl+=, Ctrl+-) also works.";
-const SNAP_NOTE = "Snap steps used while snapping is on (the toolbar's Snap button; Ctrl flips it during a handle drag).";
-const SNAP_WAITING_NOTE = "Snap steps can be set once the game is connected.";
-const CLOSE_TEXT = "Close";
 
 export class PreferencesDialog {
     private readonly modal: Modal;
@@ -91,15 +86,14 @@ export class PreferencesDialog {
         const document = this.host.document;
         const field = createElement(document, "label", "editor-modal-field");
         const select = createElement(document, "select", "field-input");
-        const presets = SNAP_STEP_PRESETS[kind].includes(current) ? SNAP_STEP_PRESETS[kind] : [...SNAP_STEP_PRESETS[kind], current].sort((a, b) => a - b);
-        for (const step of presets) {
+        for (const step of snapStepChoicesOf(kind, current)) {
             const option = createElement(document, "option", "", snapStepText({kind, step}));
             option.value = String(step);
             select.append(option);
         }
         select.value = String(current);
         select.addEventListener("change", () => this.host.setSnapStep({kind, step: Number(select.value)}));
-        field.append(createElement(document, "span", "", `${SNAP_KIND_LABELS[kind]} step`), select);
+        field.append(createElement(document, "span", "", snapStepLabel(kind)), select);
         return field;
     }
 }

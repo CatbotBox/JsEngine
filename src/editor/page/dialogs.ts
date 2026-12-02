@@ -2,6 +2,7 @@ import {createButton, createElement, isHtmlElement} from "./dom";
 import {MODAL_ACTION_HOOK, MODAL_HOOK, MODAL_INPUT_HOOK} from "../project/editorUiHooks";
 import type {ModalAction, ModalKind} from "../project/editorUiHooks";
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "../model/editorPrompts";
+import {savePathAnswerOf, savePathFolderLabels} from "../model/savePathAnswers";
 
 const CANCEL_TEXT = "Cancel";
 const CONFIRM_ACTION: ModalAction = "confirm";
@@ -108,8 +109,9 @@ export function askForSavePath(document: Document, options: SavePathOptions): Pr
         const modal = openModal(document, options.title, "savePath", () => finish(undefined));
         const folderLabel = createElement(document, "label", "editor-modal-field");
         const folder = createElement(document, "select", "field-input");
-        for (const path of options.folders) {
-            const option = createElement(document, "option", "", path.length === 0 ? options.rootLabel : path);
+        const labels = savePathFolderLabels(options);
+        for (const [index, path] of options.folders.entries()) {
+            const option = createElement(document, "option", "", labels[index]);
             option.value = path;
             folder.append(option);
         }
@@ -127,13 +129,13 @@ export function askForSavePath(document: Document, options: SavePathOptions): Pr
         const problem = createElement(document, "p", "editor-modal-problem");
         problem.hidden = true;
         const submit = (): void => {
-            const reason = options.validate?.(folder.value, name.value);
-            if (reason !== undefined) {
-                problem.textContent = reason;
+            const answer = savePathAnswerOf(options, folder.value, name.value);
+            if (answer.kind === "problem") {
+                problem.textContent = answer.problem;
                 problem.hidden = false;
                 return;
             }
-            finish({folder: folder.value, name: name.value.trim()});
+            finish(answer.chosen);
         };
         name.addEventListener("keydown", event => {
             if (event.key !== "Enter") return;
