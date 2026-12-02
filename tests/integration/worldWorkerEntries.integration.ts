@@ -21,6 +21,7 @@ import type {AssetManifestFile, ProjectAssetManifest} from "../../src/hosts/web/
 import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolchain/build/projectAssets";
 import {projectSlug, WEB_PROJECT_DIRECTORY, webBundleFile, webWorkerBundle, webWorkerMainFile} from "../../src/toolchain/projectLayout";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
+import {BYTES_PER_MB} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
 const SHIM = join(ROOT, "tests", "support", "worldWorkerShim.ts");
@@ -38,7 +39,6 @@ const RASTER_WORKERS = 3;
 const TIMEOUT_MS = 20_000;
 const LAZY_SPAWN_TIMEOUT_MS = 60_000;
 const PRESS_INTERVAL_MS = 200;
-const BYTES_PER_MB = 1024 * 1024;
 const POLL_INTERVAL_MS = 10;
 const FRAME_ARRIVAL_WINDOW_MS = 300;
 const MIN_SCENE_CELL_DIVISOR = 50;

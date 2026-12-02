@@ -18,8 +18,8 @@ import {Input} from "../input/input";
 import {Key} from "../input/key";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {KeyDownEvent} from "../input/inputEvent";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const TICK_RATE = 60;
 const TICK_MS = MS_PER_SECOND / TICK_RATE;
 const LONG_WORK_MS = 20;

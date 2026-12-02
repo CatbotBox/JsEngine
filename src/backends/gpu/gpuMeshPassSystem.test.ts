@@ -35,6 +35,7 @@ import {MATERIAL_BIND_GROUP, MATERIAL_SAMPLER_BINDING, MATERIAL_TEXTURED_OFFSET,
 import {compilationError, FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeRenderPass, FakeGpuTexture, FakeGpuTextureView} from "./testing/fakeGpuDevice";
 import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {MS_PER_SECOND} from "../../engine/math/units";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
@@ -87,7 +88,6 @@ const BROKEN_TOKEN = "oops";
 const BROKEN_COLUMN = 12;
 const MANY_FRAMES = 8;
 const CLOCK_ADVANCE_MS = 20;
-const MS_PER_SECOND = 1000;
 const HALF = 2;
 
 function ignore(): void {

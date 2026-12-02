@@ -23,9 +23,9 @@ import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {compareText} from "../generate/projectSources";
 import {RecordingFileSource} from "./recordingFileSource";
 import {isWebProjectDataFile} from "./webDistFiles";
+import {BYTES_PER_MB} from "../../engine/math/units";
 
 const WRITABLE = true;
-const BYTES_PER_MB = 1024 * 1024;
 export const ON_DEMAND_PREFAB_BYTES = 16 * BYTES_PER_MB;
 const NO_SCHEMAS: readonly SchemaEntry[] = [];
 const NO_SIDECAR_FILES: readonly string[] = [];

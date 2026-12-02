@@ -14,10 +14,10 @@ import {NetworkSessions} from "./networkSessions";
 import type {ClientSession, ServerSession} from "./networkSessions";
 import {replicationRegistry} from "./replicationComponents";
 import {replicationProjectFiles} from "./replicationPrefabs";
+import {MS_PER_SECOND} from "../math/units";
 
 export const RIG_TICKS_PER_SECOND = 60;
 
-const MS_PER_SECOND = 1000;
 export const RIG_TICK_MS = MS_PER_SECOND / RIG_TICKS_PER_SECOND;
 
 export function spawnPrefab(world: World, path: string): SpawnedPrefab {

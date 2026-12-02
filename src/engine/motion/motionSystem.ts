@@ -8,8 +8,8 @@ import {AngularVelocity} from "./angularVelocity";
 import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
+import {MS_PER_SECOND} from "../math/units";
 
-const MS_PER_SECOND = 1000;
 const NO_STEP_SECONDS = 0;
 const STILL_UNITS_PER_SECOND = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;

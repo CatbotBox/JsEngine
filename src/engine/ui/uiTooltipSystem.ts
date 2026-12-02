@@ -19,13 +19,13 @@ import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "./uiTextFieldHostSystem";
 import type {SystemCtor} from "../core/system";
+import {MS_PER_SECOND} from "../math/units";
 
 type TooltipTrigger = "none" | "hover" | "focus";
 
 const NO_TRIGGER: TooltipTrigger = "none";
 const HOVER_TRIGGER: TooltipTrigger = "hover";
 const FOCUS_TRIGGER: TooltipTrigger = "focus";
-const MS_PER_SECOND = 1000;
 const NO_DELAY_MS = 0;
 const NO_GRACE_MS = 0;
 const NO_DEPTH = -1;
