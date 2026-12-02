@@ -10,11 +10,15 @@ import {componentSchema, resourceSchema, structFields} from "./componentSchemaBu
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "./dataAssetDocument";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabAsset} from "./prefabAsset";
-import {platformSceneAssetLoader, sceneAssetPaths} from "./sceneAssets";
+import {platformSceneAssetLoader} from "./sceneAssets";
+import {sceneAssetPaths} from "./sceneAssetReferences";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument} from "./sceneDocument";
 import {SceneManager} from "./sceneManager";
-import {applySceneInPlace, deserializeInto, instantiateDocument, sceneEntitiesInCreationOrder, serializeEntities, serializeWorld} from "./sceneSerialization";
+import {serializeEntities, serializeWorld} from "./sceneSerialization";
+import {deserializeInto, instantiateDocument} from "./sceneDeserialization";
+import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 
 const FILLER_ENTITIES = 5;
 const SQUAD_RANK = 3;

@@ -9,8 +9,8 @@ import {targetSettingsOf} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
-import {projectAssetManifestPath} from "../../hosts/web/webProjectAssets";
-import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/webProjectAssets";
+import {projectAssetManifestPath} from "../../hosts/web/projectAssetManifest";
+import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {CliError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
@@ -37,9 +37,11 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
-import {ENGINE_IMPORT_CHECK} from "./editorBuild";
-import {checkBundleFeatures, targetFeatureReport} from "./featureDetection";
-import type {FeatureCheckBundle, TargetFeatureReport} from "./featureDetection";
+import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
+import {checkBundleFeatures} from "./featureDetection";
+import type {FeatureCheckBundle} from "./featureDetection";
+import {targetFeatureReport} from "./featureReport";
+import type {TargetFeatureReport} from "./featureReport";
 import {projectPageHtml} from "./projectPage";
 
 export interface WebBuildOptions {

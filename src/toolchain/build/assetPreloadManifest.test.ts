@@ -8,7 +8,7 @@ import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_
 import type {SceneFieldValues} from "../../engine/scene";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
 import type {SyncFileSystem} from "../../engine/testing/fsFileSource";
-import type {ProjectAssetManifest} from "../../hosts/web/webProjectAssets";
+import type {ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {buildProjectAssetManifest} from "./projectAssets";
 
 const PROJECT_DIRECTORY = "games/demo";

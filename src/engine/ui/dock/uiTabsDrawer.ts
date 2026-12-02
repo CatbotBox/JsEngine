@@ -1,6 +1,6 @@
 import {EntityQuery} from "../../core";
 import type {Entity} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {codeUnitLength} from "../text/codePoints";
 import {glyphColumnsOf, lineColumns} from "../text/textColumns";

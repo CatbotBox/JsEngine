@@ -1,5 +1,5 @@
 import type {Entity} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import type {UiListLabelProvider} from "./uiListLabels";
 import {isRowIndex} from "./uiRowIndex";

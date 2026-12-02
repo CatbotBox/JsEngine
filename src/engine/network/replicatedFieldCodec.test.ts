@@ -10,6 +10,7 @@ import type {Int} from "../scene/fieldTypeAliases";
 import {LocalPosition} from "../translation/localPosition";
 import {MAX_VARINT, NetworkByteReader, NetworkByteWriter} from "./networkBytes";
 import {MalformedNetworkMessageError} from "./networkMessages";
+import {interpolateReplicatedComponentSlots, readReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import {
     decodeReplicatedComponent,
     decodeReplicatedComponentSlots,
@@ -18,14 +19,10 @@ import {
     encodeReplicatedComponent,
     encodeReplicatedComponentWire,
     encodeReplicatedSlotDelta,
-    interpolateReplicatedComponentSlots,
-    readReplicatedComponentSlots,
     readReplicatedComponentWire,
-    replicatedComponentDiffers,
-    replicatedSlotDiffers,
     wireToReplicatedSlots,
-    writeReplicatedComponentSlots,
 } from "./replicatedFieldCodec";
+import {replicatedComponentDiffers, replicatedSlotDiffers} from "./replicatedValueDiff";
 import {replicationLayoutOf} from "./replicationLayout";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 

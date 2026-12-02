@@ -3,17 +3,15 @@ import {asFloat32Array, Vec} from "../../engine/math/types/vec";
 import {Quaternions} from "../../engine/math/quaternions";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {MAT4_FLOATS} from "../../engine/math/mat4Layout";
-import {GpuShadowFit, writeLightBasis} from "./gpuShadowFit";
-import {GpuShadowCube, GpuShadowFrustum} from "./gpuShadowFrustum";
+import {GpuShadowFit} from "./gpuShadowFit";
+import {writeLightBasis} from "./gpuLightBasis";
+import {GpuShadowFrustum} from "./gpuShadowFrustum";
+import {GpuShadowCube} from "./gpuShadowCube";
 import {
     GpuShadowPacking,
     MAX_DISTANCE_BIAS_FRACTION,
     MIN_SHADOW_FADE_LENGTH,
     NO_SHADOWED_LIGHT,
-    packCubeShadowMap,
-    packDirectionalShadowMap,
-    packPerspectiveShadowMap,
-    packShadowsOff,
     SHADOW_MAP_DEPTH_BIAS_OFFSET,
     SHADOW_MAP_DEPTH_OFFSET_OFFSET,
     SHADOW_MAP_DEPTH_SCALE_OFFSET,
@@ -33,6 +31,7 @@ import {
     SHADOWS_MAP_COUNT_OFFSET,
     SHADOWS_PRIMARY_LIGHT_OFFSET,
 } from "./gpuShadowPacking";
+import {packCubeShadowMap, packDirectionalShadowMap, packPerspectiveShadowMap, packShadowsOff} from "./gpuShadowMapPacking";
 import {
     CUBE_FACES,
     GpuShadowSettings,

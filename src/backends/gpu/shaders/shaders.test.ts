@@ -7,7 +7,7 @@ import {
     SMALLEST_RAY_PLANE_COSINE,
     SMALLEST_ROUGHNESS,
     SMALLEST_SEGMENT_RAY_SPREAD,
-} from "../../../engine/rendering/3d/lighting/shapedLights";
+} from "../../../engine/rendering/3d/lighting/shapedLightMath";
 import {
     FLOAT_BYTES,
     LIGHT_AXIS_X_OFFSET,

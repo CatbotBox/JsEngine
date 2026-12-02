@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {UI_POINTER_SHAPES} from "../../engine/ui/input/uiPointerShape";
-import type {CellArea} from "./domInput";
+import type {CellArea} from "./cellArea";
 import {caretClientRect, CSS_CURSOR_OF_SHAPE} from "./domUiHost";
 
 const AREA: CellArea = {left: 10, top: 20, width: 800, height: 400, columns: 80, rows: 20};

@@ -4,18 +4,12 @@ import type {Entity, World} from "../core";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
-import {
-    consoleMessagesDuring,
-    DRONE_PREFAB_PATH,
-    ghostPositionsIn,
-    PILOT_PREFAB_PATH,
-    networkIdsIn,
-    ReplicationRig,
-    ROCK_PREFAB_PATH,
-    spawnPrefab,
-} from "../testing/replicationRig";
+import {ghostPositionsIn, networkIdsIn, ReplicationRig, spawnPrefab} from "../testing/replicationRig";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {DRONE_PREFAB_PATH, PILOT_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
 import type {ClientSession} from "../testing/networkSessions";
-import {ghostMoverOf, joinedProbe, probeLayout, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
+import {joinedProbe, probeLayout, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
+import {ghostMoverOf} from "../testing/ghostMover";
 import {DEFAULT_GHOST_IMPORTANCE, Ghost} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
 import {distanceWeightOf, isGhostRelevant, MIN_DISTANCE_WEIGHT, relevancyExitRadiusOf, ViewpointPosition} from "./ghostRelevancy";
@@ -24,7 +18,7 @@ import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {NetworkViewpoint} from "./networkViewpoint";
-import {ServerGhost} from "./serverGhosts";
+import {ServerGhost} from "./serverGhost";
 
 const RADIUS_UNITS = 10;
 const INSIDE_X = 5;

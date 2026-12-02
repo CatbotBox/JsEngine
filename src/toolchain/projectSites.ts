@@ -3,7 +3,7 @@ import {join, resolve} from "path";
 import type {RenderBackendKind} from "../engine/rendering/renderBackend";
 import {SAMPLE_PROJECTS} from "../editor/project/sampleProjects";
 import {PROJECT_QUERY_PARAMETER} from "../editor/project/projectServerApi";
-import {BACKEND_QUERY_PARAMETER, PIXEL_SCALE_QUERY_PARAMETER} from "../hosts/web/worldWorkerProtocol";
+import {BACKEND_QUERY_PARAMETER, PIXEL_SCALE_QUERY_PARAMETER} from "../hosts/web/pageQueryParameters";
 import {CliError} from "./cliArguments";
 import {projectSlug} from "./projectLayout";
 import {REPO_ROOT, repoRelative} from "./repoPaths";

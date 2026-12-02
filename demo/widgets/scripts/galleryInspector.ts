@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
 import type {UiVectorFieldView} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
-import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDock";
+import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDockLayout";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

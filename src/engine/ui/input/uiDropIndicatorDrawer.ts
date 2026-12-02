@@ -1,6 +1,6 @@
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {UI_DROP_ZONES} from "../tree/hierarchyDrop";

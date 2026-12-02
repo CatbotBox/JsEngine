@@ -7,7 +7,8 @@ import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../scene/dataAssetDocume
 import {dataAssetsOf} from "../../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
 import {registerSchemaEntries} from "../../scene/schemaEntries";
-import {deserializeInto, serializeWorld} from "../../scene/sceneSerialization";
+import {serializeWorld} from "../../scene/sceneSerialization";
+import {deserializeInto} from "../../scene/sceneDeserialization";
 import {UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY} from "../schemas";
 import {DEFAULT_VECTOR_AXIS_LABELS, MAX_VECTOR_AXES, MIN_VECTOR_AXES, UiVectorField} from "./uiVectorField";
 import {setVectorAxisValue, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./uiVectorFieldAxes";

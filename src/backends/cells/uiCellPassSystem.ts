@@ -32,7 +32,7 @@ import type {UiScaleRule} from "../../engine/ui/node/uiScaleSnapping";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import {caretGlyphColor} from "./caretGlyphColor";
 import {CellGrid} from "./cellGrid";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 import {UiCellImages} from "./uiCellImages";

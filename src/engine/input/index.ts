@@ -1,17 +1,10 @@
 export {Input} from "./input"
 export type {InputAction} from "./input"
-export {
-    DEFAULT_GAMEPAD_AXIS_THRESHOLD,
-    GamepadAxisBinding,
-    INPUT_MAP_RESOURCE_NAME,
-    InputMap,
-    InputMapAction,
-    KeyChord,
-    inputMapOf,
-    resolveInputAction,
-    resolveInputActions,
-} from "./inputMap"
-export type {GamepadAxisBindingDefinition, InputActionDefinition, InputActionNames, KeyChordDefinition, ResolvedInputActions} from "./inputMap"
+export {DEFAULT_GAMEPAD_AXIS_THRESHOLD, GamepadAxisBinding, INPUT_MAP_RESOURCE_NAME, InputMap, InputMapAction, KeyChord} from "./inputMap"
+export {inputMapOf} from "./inputMapDefinitions"
+export type {GamepadAxisBindingDefinition, InputActionDefinition, KeyChordDefinition} from "./inputMapDefinitions"
+export {resolveInputAction, resolveInputActions} from "./inputActionResolution"
+export type {InputActionNames, ResolvedInputActions} from "./inputActionResolution"
 export {actionAxis} from "./actionAxis"
 export {actionStepWithoutKeyDown} from "./actionStepWithoutKeyDown"
 export {inputMapFieldsBindGamepad} from "./inputMapFieldsBindGamepad"
@@ -19,7 +12,8 @@ export {InputSystem} from "./inputSystem"
 export {Key, keyForCharacter} from "./key"
 export type {CharacterKey} from "./key"
 export {PointerButton, POINTER_BUTTONS} from "./pointerButton"
-export {NO_MODIFIERS, isInputEvent} from "./inputEvent"
+export {NO_MODIFIERS} from "./inputEvent"
+export {isInputEvent} from "./inputEventValidation"
 export type {
     ClipboardCommand,
     ClipboardCommandEvent,

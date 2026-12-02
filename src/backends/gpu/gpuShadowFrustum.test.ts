@@ -2,7 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {asFloat32Array, Vec} from "../../engine/math/types/vec";
 import {Quaternions} from "../../engine/math/quaternions";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
-import {BASIS_FLOATS, writeLightBasis} from "./gpuShadowFit";
+import {BASIS_FLOATS, writeLightBasis} from "./gpuLightBasis";
+import {GpuShadowFrustum} from "./gpuShadowFrustum";
 import {
     CUBE_FACE_BASES,
     CUBE_FACE_NEGATIVE_X,
@@ -12,8 +13,7 @@ import {
     CUBE_FACE_POSITIVE_Y,
     CUBE_FACE_POSITIVE_Z,
     GpuShadowCube,
-    GpuShadowFrustum,
-} from "./gpuShadowFrustum";
+} from "./gpuShadowCube";
 import {CUBE_FACES} from "./gpuShadowSettings";
 
 type Vec4 = [number, number, number, number];

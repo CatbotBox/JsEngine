@@ -121,12 +121,15 @@ import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabInstance} from "./prefabInstance";
 import {SceneInstance} from "./sceneInstance";
-import {platformSceneAssetLoader, sceneAssetPaths} from "./sceneAssets";
+import {platformSceneAssetLoader} from "./sceneAssets";
+import {sceneAssetPaths} from "./sceneAssetReferences";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {MESH_ASSET_TYPE_NAME} from "./fieldSchema";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues, SceneJsonValue} from "./sceneDocument";
-import {applySceneInPlace, deserializeInto, serializeWorld} from "./sceneSerialization";
+import {serializeWorld} from "./sceneSerialization";
+import {deserializeInto} from "./sceneDeserialization";
+import {applySceneInPlace} from "./sceneInPlaceApply";
 
 const LAMP_PATTERN_ROWS = ["#.", ".#"];
 const LAMP_PATTERN_RGB = 0x4FA3F7;

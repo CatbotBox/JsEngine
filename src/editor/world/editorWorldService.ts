@@ -35,7 +35,8 @@ import type {
     ScenePreload,
     SceneSnapshot,
 } from "../../engine/scene";
-import {EDITOR_MESSAGE_TYPE, isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocol";
+import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
+import {isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocolGuards";
 import type {
     AddResourceRequest,
     EditorComponentValues,
@@ -76,22 +77,20 @@ import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
 import {entitySystems} from "./entitySystems";
 import {QueryAccessRecorder} from "./systemIntrospection";
-import {describeSchemas, entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
-import {SceneMembership, serializeSceneRoots} from "./sceneMembership";
+import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
+import {describeSchemas} from "./schemaDescription";
+import {SceneMembership} from "./sceneMembership";
+import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
-    assetReferencesOf,
-    assetReferencesOfEdits,
-    assignField,
-    assignFields,
     createEditorEntity,
     destroyAllEntities,
     destroyWithDescendants,
-    fullFieldValueOf,
     removeComponentFrom,
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
+import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {duplicateEntities, setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
@@ -100,7 +99,8 @@ import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter, errorText} from "./editorErrorReporter";
 import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} from "./editorSnapshots";
-import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS, TweenPreview} from "./tweenPreview";
+import {TweenPreview} from "./tweenPreview";
+import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS} from "./tweenPreviewEffects";
 import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
 import {
     addResource,

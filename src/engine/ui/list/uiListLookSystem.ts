@@ -1,5 +1,5 @@
 import {System, Unchanged} from "../../core";
-import {ComponentLookup} from "../../core/entityArchetype";
+import {ComponentLookup} from "../../core/componentLookup";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";

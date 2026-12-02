@@ -7,7 +7,7 @@ import {PERFECT_NETWORK_CONDITIONS} from "../../engine/network/networkConditions
 import {NETWORK_SYSTEMS} from "../../engine/network/networkSystems";
 import type {NetworkClientTransport} from "../../engine/network/networkTransport";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
-import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortNetwork";
+import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortClientTransport";
 import {EditorNetworkServer, editorNetworkStatsOf} from "../world/editorNetworkServer";
 import {NetworkSessionChannel} from "./networkSessionChannel";
 import type {NetworkSessionScope} from "./networkSessionChannel";

@@ -6,7 +6,7 @@ import type {PixelPresenter} from "../../backends/pixels/pixelPresenter";
 import {pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
-import type {HostCommandBatch} from "../../engine/hostCommands/hostCommands";
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {UiHost} from "../../engine/ui/node/uiHost";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
