@@ -1,6 +1,6 @@
 import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
-import {requestedRasterWorkersFromQuery} from "../../hosts/web/worldWorkerProtocol";
+import {requestedRasterWorkersFromQuery} from "../../hosts/web/pageQueryParameters";
 import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
 import type {EditorViewInfo} from "../editorProtocol";
 import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "../model/editorClient";
@@ -12,13 +12,15 @@ import type {ProjectFileServing} from "../project/projectFileServing";
 import type {SceneViewId} from "../project/dockPanelIds";
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
-import type {EditorSessionDisplay, EditorViewport, SceneSessionDisplay, SceneViewport, SessionDisplayEvents} from "./editorViewport";
+import type {EditorViewport, SceneViewport} from "./editorViewport";
+import type {EditorSessionDisplay, SceneSessionDisplay, SessionDisplayEvents} from "./sessionDisplays";
 import type {SessionGamepadRoute} from "./editorGamepads";
 import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
 import {terminalInputMessage} from "./terminalInputChannel";
+import {SceneFrameListeners} from "./sceneFrameListeners";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const SCENE_VIEW_FAILURES_KEEP_THE_SESSION: SessionDisplayEvents = {failed: () => undefined};
@@ -50,22 +52,6 @@ export interface ProjectWorkerSessionOptions {
     readonly onQuit: () => void;
     readonly gamepads?: SessionGamepadRoute;
     readonly network?: WorkerNetworkJoin;
-}
-
-export class SceneFrameListeners implements SceneFrameSource {
-    private readonly listeners = new Set<(info: EditorViewInfo) => void>();
-
-    public onFrameInfo(listener: (info: EditorViewInfo) => void): () => void {
-        const entry = (info: EditorViewInfo): void => listener(info);
-        this.listeners.add(entry);
-        return () => {
-            this.listeners.delete(entry);
-        };
-    }
-
-    public deliver(info: EditorViewInfo): void {
-        for (const listener of [...this.listeners]) listener(info);
-    }
 }
 
 interface SessionSceneView {

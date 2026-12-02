@@ -1,23 +1,24 @@
 import {app, BrowserWindow, crashReporter, dialog, Menu, protocol, screen, shell} from "electron";
-import type {Details, GPUFeatureStatus, NativeImage, WebContents} from "electron";
+import type {Details, GPUFeatureStatus, NativeImage} from "electron";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
 import {access, mkdtemp, readFile, rm, writeFile} from "fs/promises";
 import {tmpdir} from "os";
 import {join} from "path";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop";
-import {createProjectServer, locateBun} from "./projectServer";
+import {createProjectServer} from "./projectServer";
+import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
 import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
-import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlows";
-import type {SmokeFlow, SmokeFlowResult, SmokeHost, SmokeViewport, SmokeWindowPage} from "./smokeFlows";
-import type {SmokeInputEvent} from "./smokeInput";
-import type {SmokeClock, SmokePage} from "./smokeUi";
+import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
+import type {SmokeFlow, SmokeFlowResult, SmokeHost, SmokeViewport} from "./smokeFlows";
+import type {SmokeClock} from "./smokeUi";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
 import {boundsOfDockWindowFeatures, clampedScreenBounds, DOCK_WINDOW_BACKGROUND, DOCK_WINDOW_URL, isDockWindowName} from "../project/dockWindows";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {EDITOR_VIEWPORT_HOOK, hookSelector} from "../project/editorUiHooks";
 import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnPixelsIn, pixelHashIn, scaledRect} from "./capturedViews";
 import type {CapturedRect} from "./capturedViews";
+import {smokePageOf, smokeWindowPageOf} from "./electronSmokePages";
 
 const SCHEME = "app";
 const HOST = "bundle";
@@ -50,7 +51,6 @@ const SMOKE_PROJECT_PREFIX = "jsengine-smoke-project-";
 const SMOKE_FLOW_BUDGET_MS = 60_000;
 const SMOKE_WAIT_TIMEOUT_MS = 10_000;
 const SMOKE_POLL_MS = 50;
-const SMOKE_EVALUATE_TIMEOUT_MS = 15_000;
 const SMOKE_REMOVE_RETRIES = 5;
 const FLOW_LIST_SEPARATOR = ",";
 const NO_FLOWS = "none";
@@ -153,7 +153,6 @@ const dockWindows = new Set<BrowserWindow>();
 let crashDumpsBeforeSmoke: ReadonlySet<string> = new Set();
 let mainWindow: BrowserWindow | undefined;
 let pendingSmokeFailure: SmokeFailure | undefined;
-let lastSmokeInput: WebContents | undefined;
 
 function isolatedSmokeProfile(): string {
     const fixed = join(tmpdir(), SMOKE_PROFILE_FOLDER);
@@ -222,7 +221,6 @@ async function respond(request: Request): Promise<Response> {
     });
 }
 
-
 function drawnPixelCount(bitmap: Buffer): number {
     let drawn = 0;
     for (let offset = 0; offset < bitmap.length; offset += BITMAP_BYTES_PER_PIXEL) {
@@ -242,53 +240,6 @@ async function editorStateOf(window: BrowserWindow): Promise<string | undefined>
 async function waitWhileEditorLoads(window: BrowserWindow): Promise<void> {
     const deadline = Date.now() + EDITOR_READY_TIMEOUT_MS;
     while (await editorStateOf(window) === EDITOR_LOADING_STATE && Date.now() < deadline) await sleep(EDITOR_READY_POLL_MS);
-}
-
-function withTimeout<T>(work: Promise<T>, timeoutMs: number, what: string): Promise<T> {
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`${what} did not finish within ${timeoutMs} ms`)), timeoutMs);
-        work.then(value => {
-            clearTimeout(timer);
-            resolve(value);
-        }, error => {
-            clearTimeout(timer);
-            reject(error);
-        });
-    });
-}
-
-function focusForSmokeInput(contents: WebContents): void {
-    if (lastSmokeInput === contents) return;
-    lastSmokeInput = contents;
-    contents.focus();
-}
-
-function smokePageOf(window: BrowserWindow): SmokePage {
-    const contents = window.webContents;
-    return {
-        evaluate: <T>(script: string) => withTimeout(contents.executeJavaScript(script) as Promise<T>, SMOKE_EVALUATE_TIMEOUT_MS, "the page script"),
-        sendInput: (event: SmokeInputEvent) => {
-            focusForSmokeInput(contents);
-            contents.sendInputEvent(event);
-        },
-        insertText: text => {
-            focusForSmokeInput(contents);
-            return contents.insertText(text);
-        },
-        zoomFactor: () => contents.getZoomFactor(),
-    };
-}
-
-function smokeWindowPageOf(window: BrowserWindow): SmokeWindowPage {
-    return {
-        ...smokePageOf(window),
-        id: window.id,
-        bounds: () => window.getBounds(),
-        setBounds: bounds => window.setBounds(bounds),
-        minimize: () => window.minimize(),
-        showInactive: () => window.showInactive(),
-        close: () => window.close(),
-    };
 }
 
 async function viewportsIn(window: BrowserWindow, captured?: NativeImage): Promise<SmokeViewport[]> {

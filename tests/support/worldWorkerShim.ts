@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {PROJECT_ASSET_MANIFEST_FILE} from "../../src/hosts/web/webProjectAssets";
+import {PROJECT_ASSET_MANIFEST_FILE} from "../../src/hosts/web/projectAssetManifest";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolchain/build/projectAssets";
 import {WEB_PROJECT_DIRECTORY} from "../../src/toolchain/projectLayout";

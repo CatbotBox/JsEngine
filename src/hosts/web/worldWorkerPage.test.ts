@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {connectWorldWorker, displayBackendOf, STOPPED_STATUS, startingStatus, surfaceMismatchMessage} from "./worldWorkerPage";
-import type {CellWorldDisplay, GpuWorldDisplay, PageTransferable, PageUiHost, PixelWorldDisplay, WorldWorker} from "./worldWorkerPage";
+import type {PageTransferable, PageUiHost, WorldWorker} from "./worldWorkerPage";
+import type {CellWorldDisplay, GpuWorldDisplay, PixelWorldDisplay} from "./worldDisplay";
 import {isPageToWorldMessage} from "./worldWorkerProtocol";
 import type {CellSurfaceSize, PageToWorldMessage, PixelSurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import type {CellFrame} from "../../backends/cells/cellFrame";
@@ -12,7 +13,6 @@ import {
     LETTER_A,
     nextTask,
     NO_QUERY,
-    offscreenCanvas,
     PIXEL_SURFACE,
     pixelFrame,
     PIXELS_PER_SCREEN_UNIT_X,
@@ -20,8 +20,8 @@ import {
     TYPED_X,
     UP_PRESSED,
     UP_RELEASED,
-    withOffscreenCanvasGlobal,
 } from "./worldWorkerTestFixtures";
+import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 
 const STATUS_HIDDEN = "(status hidden)";
 

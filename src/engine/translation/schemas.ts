@@ -4,7 +4,7 @@ import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {EntityFieldOptions} from "../scene/componentSchemaBuilder";
 import type {ReplicatedFieldOptions} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
-import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../scene/sceneSerialization";
+import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../scene/sceneDocumentPaths";
 import {Children} from "./children";
 import {EulerAngles} from "./eulerAngles";
 import {InterpolatedTransform, InterpolatedTransformSnap} from "./interpolatedTransform";

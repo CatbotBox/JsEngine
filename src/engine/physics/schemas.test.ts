@@ -8,7 +8,8 @@ import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../
 import {dataAssetsOf, serializeDataAsset} from "../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {parseSceneDocument} from "../scene/sceneDocument";
-import {deserializeInto, serializeWorld} from "../scene/sceneSerialization";
+import {serializeWorld} from "../scene/sceneSerialization";
+import {deserializeInto} from "../scene/sceneDeserialization";
 import {AABBCollider} from "./aabbCollider";
 import {BodyMotionType} from "./bodyMotionType";
 import {BoxCollider} from "./boxCollider";

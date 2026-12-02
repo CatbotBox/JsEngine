@@ -1,6 +1,6 @@
 import {formatMs} from "../_harness";
 import {PHASE_BUILD, PHASE_PAIRS, PHASE_RANDOM_QUERIES, PHASE_SWARM_QUERIES} from "./tickRunner";
-import type {ContenderResult, SceneResult} from "./timing";
+import type {ContenderResult, SceneResult} from "./sceneResult";
 
 const COLUMN_GAP = 2, CONTENDER_WIDTH = 15, COUNT_WIDTH = 11, RATIO_WIDTH = 8;
 const RATIO_DECIMALS = 2, REBUILD_DECIMALS = 1;

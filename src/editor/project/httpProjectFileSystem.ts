@@ -6,28 +6,12 @@ import {
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     projectApiError,
-    projectApiFailureOf,
     projectApiUrl,
     projectFileRoute,
 } from "./projectServerApi";
-import type {MakeDirectoryRequest, OpenExternallyRequest, ProjectApiFailure, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
-
-export interface HttpRequestInit {
-    readonly method?: string;
-    readonly body?: string | Uint8Array;
-    readonly headers?: Readonly<Record<string, string>>;
-    readonly cache?: RequestCache;
-    readonly signal?: AbortSignal;
-}
-
-export interface HttpResponseLike {
-    readonly ok: boolean;
-    readonly status: number;
-    text(): Promise<string>;
-    arrayBuffer(): Promise<ArrayBuffer>;
-}
-
-export type HttpFetch = (url: string, init?: HttpRequestInit) => Promise<HttpResponseLike>;
+import type {MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
+import {responseFailure} from "./httpFetch";
+import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 
 export interface ProjectEventSource {
     on(eventName: string, listener: (data: unknown) => void): () => void;
@@ -45,10 +29,6 @@ const PROJECT_ROOT_PATH = "";
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const BINARY_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/octet-stream"};
 const NO_STORE: RequestCache = "no-store";
-
-export async function responseFailure(response: HttpResponseLike): Promise<ProjectApiFailure> {
-    return projectApiFailureOf(await response.text().catch(() => ""), response.status);
-}
 
 export class HttpProjectFileSystem implements ProjectFileSystem {
     public readonly rootLabel: string;

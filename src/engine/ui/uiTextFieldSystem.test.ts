@@ -5,7 +5,7 @@ import type {Component, Entity, EntityManager} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {InputEvent, Modifiers} from "../input/inputEvent";
-import {inputMapOf} from "../input/inputMap";
+import {inputMapOf} from "../input/inputMapDefinitions";
 import {Key, keyForCharacter} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
 import {Camera} from "../rendering/camera";

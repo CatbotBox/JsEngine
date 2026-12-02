@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DRAWN_TILE_SIZE_PX, PixelDrawnTiles} from "./pixelDrawnTiles";
-import {PixelFramebuffer, TRANSPARENT_ALPHA} from "./pixelFramebuffer";
+import {PixelFramebuffer} from "./pixelFramebuffer";
+import {TRANSPARENT_ALPHA} from "./pixelPacking";
 
 const WIDTH_PX = 3 * DRAWN_TILE_SIZE_PX + 5;
 const HEIGHT_PX = 2 * DRAWN_TILE_SIZE_PX;

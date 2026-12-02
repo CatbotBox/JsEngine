@@ -1,4 +1,5 @@
-import {MessagePortClientTransport, MessagePortServerTransport} from "../../hosts/web/messagePortNetwork";
+import {MessagePortClientTransport} from "../../hosts/web/messagePortClientTransport";
+import {MessagePortServerTransport} from "../../hosts/web/messagePortServerTransport";
 import {isNetworkSessionMessage} from "./networkSessionProtocol";
 import type {NetworkSessionMessage} from "./networkSessionProtocol";
 

@@ -14,7 +14,6 @@ import {
 } from "./sceneLights";
 import {
     isShapedLightKind,
-    roughnessOfShininess,
     SHAPED_DIFFUSE,
     SHAPED_HIGHLIGHT_ATTENUATION,
     SHAPED_HIGHLIGHT_X,
@@ -22,6 +21,7 @@ import {
     SHAPED_HIGHLIGHT_Z,
     ShapedLights,
 } from "./shapedLights";
+import {roughnessOfShininess} from "./shapedLightMath";
 import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../packedRgb";
 
 const NEGLIGIBLE_SPECULAR = 0.005;

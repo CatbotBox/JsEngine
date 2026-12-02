@@ -3,18 +3,10 @@ import {LocalPosition} from "../translation/localPosition";
 import {memoryNetworkUrl} from "../testing/memoryNetwork";
 import {NetworkSessions} from "../testing/networkSessions";
 import type {ClientSession} from "../testing/networkSessions";
-import {
-    Beacon,
-    consoleMessagesDuring,
-    DRONE_PREFAB_PATH,
-    LANTERN_FLAME_INDEX,
-    LANTERN_PREFAB_PATH,
-    LANTERN_UNLIT_INDEX,
-    ghostPositionsIn,
-    networkIdsIn,
-    replicationProjectFiles,
-    replicationRegistry,
-} from "../testing/replicationRig";
+import {ghostPositionsIn, networkIdsIn} from "../testing/replicationRig";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {Beacon, replicationRegistry} from "../testing/replicationComponents";
+import {DRONE_PREFAB_PATH, LANTERN_FLAME_INDEX, LANTERN_PREFAB_PATH, LANTERN_UNLIT_INDEX, replicationProjectFiles} from "../testing/replicationPrefabs";
 import {SceneManager} from "../scene/sceneManager";
 import {ComponentType} from "../core/componentType";
 import type {Component, ComponentCtor} from "../core/component";
@@ -24,7 +16,8 @@ import type {SampleBracket} from "./ghostSamples";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink} from "./networkLink";
-import {NetworkMessageCodec, NetworkMessageKind, NO_REPORTED_INPUT_MARGIN_TICKS, NO_REPORTED_INPUT_TICK} from "./networkMessages";
+import {NetworkMessageCodec} from "./networkMessageCodec";
+import {NetworkMessageKind, NO_REPORTED_INPUT_MARGIN_TICKS, NO_REPORTED_INPUT_TICK} from "./networkMessages";
 import {DEFAULT_POSITION_QUANTIZE_STEP, NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {readReplicatedComponentWire} from "./replicatedFieldCodec";

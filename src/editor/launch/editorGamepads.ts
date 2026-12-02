@@ -4,7 +4,8 @@ import {readGamepadCommand} from "../../engine/input/gamepadCommandDecoding";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS} from "../../engine/input/gamepadSettings";
 import {playGamepadCommand} from "../../hosts/web/gamepadCommandPlayer";
 import {installGamepadPoller} from "../../hosts/web/gamepadInput";
-import type {GamepadInputTarget, GamepadPoller, GamepadWindow} from "../../hosts/web/gamepadInput";
+import type {GamepadInputTarget, GamepadPoller} from "../../hosts/web/gamepadInput";
+import type {GamepadWindow} from "../../hosts/web/gamepadSource";
 import {hostCommandRouterOf} from "../../hosts/web/hostCommandRouter";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
 

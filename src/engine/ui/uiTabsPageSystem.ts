@@ -1,6 +1,6 @@
 import {NULL_ENTITY, System, Unchanged} from "../core";
 import type {Entity} from "../core";
-import {ComponentLookup} from "../core/entityArchetype";
+import {ComponentLookup} from "../core/componentLookup";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Children} from "../translation/children";
 import {UiTabs} from "./uiTabs";

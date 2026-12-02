@@ -10,7 +10,7 @@ import {ClientGhosts} from "./clientGhosts";
 import {NetworkClient} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {PredictedGhost} from "./predictedGhost";
-import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedFieldCodec";
+import {interpolateReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCadence";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";

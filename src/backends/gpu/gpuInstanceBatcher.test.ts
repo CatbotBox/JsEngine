@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {Mesh, MeshBuilder} from "../../engine/rendering/3d/mesh";
+import {Mesh} from "../../engine/rendering/3d/mesh";
+import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import {MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {GpuInstanceBatcher, INSTANCE_FLOATS, INSTANCE_MATRIX_OFFSET, INSTANCE_PARAMS_OFFSET, INSTANCE_TINT_OFFSET} from "./gpuInstanceBatcher";

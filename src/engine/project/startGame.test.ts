@@ -20,7 +20,7 @@ import type {SchemaEntry} from "../scene";
 import {AssetFiles} from "./assetFiles";
 import type {ProjectAssetFiles} from "./assetFiles";
 import {startGame} from "./startGame";
-import type {GameOptions} from "./startGame";
+import type {GameOptions} from "./startGameTypes";
 
 const DIRECTORY = "games/demo";
 const START_SCENE = "scenes/start.scene.json";

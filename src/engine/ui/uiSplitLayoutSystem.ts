@@ -1,6 +1,6 @@
 import {EntityCommandBuffer, EntityCommandBufferSystem, System, Unchanged} from "../core";
 import type {Entity} from "../core";
-import {ComponentLookup} from "../core/entityArchetype";
+import {ComponentLookup} from "../core/componentLookup";
 import {Children} from "../translation/children";
 import type {UiDirection} from "./layout/flexStyle";
 import {UiBox} from "./uiBox";

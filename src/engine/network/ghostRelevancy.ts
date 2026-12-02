@@ -5,7 +5,7 @@ import {getOwner} from "../core/ownership";
 import type {World} from "../core/world";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {LocalToWorld} from "../translation/localToWorld";
-import type {ServerGhost} from "./serverGhosts";
+import type {ServerGhost} from "./serverGhost";
 
 export const RELEVANCY_EXIT_MARGIN = 0.1;
 export const MIN_DISTANCE_WEIGHT = 0.05;

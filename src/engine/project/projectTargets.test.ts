@@ -11,8 +11,8 @@ import {
     TARGET_DEFAULT_BACKENDS,
     targetDrawsPixels,
     targetRenderDefaults,
-    targetsProblems,
 } from "./projectTargets";
+import {targetsProblems} from "./projectTargetsValidation";
 import type {ProjectTargets} from "./projectTargets";
 
 function problemsOf(validation: ProjectManifestValidation): readonly string[] {

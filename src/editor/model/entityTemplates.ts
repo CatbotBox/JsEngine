@@ -1,5 +1,5 @@
 import type {SceneJsonObject} from "../../engine/scene";
-import {UNIT_CUBE_MESH_PATH} from "../../engine/scene/fieldSchema";
+import {UNIT_CUBE_MESH_PATH} from "../../engine/scene/builtInAssets";
 import type {CreateEntityRequest, EditorComponentValues, EditorEntitySummary} from "../editorProtocol";
 import {AXIS_X, degreesToRadians, quaternionFromAxisAngle} from "./editorCameraMath";
 import type {Quaternion} from "./editorCameraMath";

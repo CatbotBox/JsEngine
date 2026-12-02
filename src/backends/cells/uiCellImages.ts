@@ -1,7 +1,7 @@
 import type {UiDrawList} from "../../engine/ui/uiDrawList";
 import {UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/uiDrawList";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/uiSnapping";
-import type {ScreenBuffer} from "./cellGrid";
+import type {ScreenBuffer} from "./screenBuffer";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 import {SpriteCellRasterizer} from "./2d/spriteCellRasterizer";
 
