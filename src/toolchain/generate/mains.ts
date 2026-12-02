@@ -28,7 +28,7 @@ import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {GENERATED_INDENT, generatedText, importLines} from "./generatedModule";
 import type {ModuleExport, ModuleImport} from "./generatedModule";
-import {HOST_FEATURE_MAINS, reachableHostFeatureMains} from "./hostFeatureMains";
+import {HOST_FEATURE_MAINS, HostFeatureCall, HostFeatureInEditor, reachableHostFeatureMains} from "./hostFeatureMains";
 import type {HostFeatureMain} from "./hostFeatureMains";
 import type {ProjectSources} from "./projectSources";
 import {backendTypeNames} from "./reachability";
@@ -118,8 +118,14 @@ const EDITOR_INSTALLER_PARAMETERS_WITH_GAME_VIEW = "world, page, gameView";
 
 type HostFeatureModule = (entry: HostFeatureMain) => ModuleExport | undefined;
 
+interface HostFeatureInstall {
+    readonly module: ModuleExport;
+    readonly call: HostFeatureCall;
+}
+
 const PAGE_FEATURE: HostFeatureModule = entry => entry.page;
 const WORKER_FEATURE: HostFeatureModule = entry => entry.worker;
+const EDITOR_WORKER_FEATURE: HostFeatureModule = entry => entry.inEditor === HostFeatureInEditor.Skipped ? undefined : entry.worker;
 const TERMINAL_FEATURE: HostFeatureModule = entry => entry.terminal;
 
 class MainsWriter {
@@ -155,21 +161,30 @@ class MainsWriter {
         return {names: [module.name], module: this.sources.entryPointModule(module.entryPoint)};
     }
 
-    private hostFeatureModules(module: HostFeatureModule): ModuleExport[] {
-        const modules: ModuleExport[] = [];
+    private hostFeatureInstalls(module: HostFeatureModule): HostFeatureInstall[] {
+        const installs: HostFeatureInstall[] = [];
         for (const entry of this.hostFeatures) {
             const named = module(entry);
-            if (named !== undefined && !modules.some(each => each.name === named.name)) modules.push(named);
+            if (named !== undefined && !installs.some(each => each.module.name === named.name)) installs.push({module: named, call: entry.call ?? HostFeatureCall.WithHostArguments});
         }
-        return modules;
+        return installs;
+    }
+
+    private hostFeatureModules(module: HostFeatureModule): ModuleExport[] {
+        return this.hostFeatureInstalls(module).map(install => install.module);
     }
 
     private hostFeatureImports(module: HostFeatureModule): ModuleImport[] {
         return this.hostFeatureModules(module).map(named => this.exported(named));
     }
 
-    private hostFeatureInstallLines(module: HostFeatureModule, installArguments: string): string[] {
-        return this.hostFeatureModules(module).map(named => `${GENERATED_INDENT}${named.name}(${installArguments});`);
+    private hostFeatureInstallLines(module: HostFeatureModule, hostArguments: string): string[] {
+        return this.hostFeatureInstalls(module).map(install => GENERATED_INDENT + this.installCall(install, hostArguments));
+    }
+
+    private installCall(install: HostFeatureInstall, hostArguments: string): string {
+        if (install.call === HostFeatureCall.AwaitedWithGameName) return `await ${install.module.name}(${WORLD_ARGUMENT}, ${JSON.stringify(this.gameName)});`;
+        return `${install.module.name}(${hostArguments});`;
     }
 
     private startProjectImport(): ModuleImport {
@@ -295,7 +310,7 @@ class MainsWriter {
             this.exported(backend.editorPasses),
             ...(editorPresenter?.imports ?? backend.setupImports).map(module => this.exported(module)),
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
-            ...this.hostFeatureImports(WORKER_FEATURE),
+            ...this.hostFeatureImports(EDITOR_WORKER_FEATURE),
             this.startProjectImport(),
             {names: [GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
@@ -303,7 +318,7 @@ class MainsWriter {
             `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}}, async (${installerParameters}) => {`,
             ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
-            ...this.hostFeatureInstallLines(WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
+            ...this.hostFeatureInstallLines(EDITOR_WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
             ...(canvasPresenter === undefined ? [] : [`${GENERATED_INDENT}return {canvasPresenter: ${canvasPresenter.name}(${GPU_DEVICE_VARIABLE})};`]),
             "});",
         ]);

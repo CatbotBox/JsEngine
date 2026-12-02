@@ -235,6 +235,8 @@ describe("mains generator host features", () => {
     const CODE_NAMING_NETWORK_CLIENT = `import {NetworkClient} from "@jsengine/engine/network";\nexport const CLIENT_RESOURCE = NetworkClient;\n`;
     const LAUNCH_PARAMETERS_INSTALLER = "installLaunchParameters";
     const CODE_NAMING_LAUNCH_PARAMETERS = `import {LaunchParameters} from "@jsengine/engine/project";\nexport const PARAMETERS_RESOURCE = LaunchParameters;\n`;
+    const SAVE_DATA_INSTALLER = "installSaveData";
+    const CODE_NAMING_SAVE_DATA = `import {SaveData} from "@jsengine/engine/saveData";\nexport const SAVE_RESOURCE = SaveData;\n`;
     const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
     const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
     const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
@@ -367,6 +369,29 @@ describe("mains generator host features", () => {
             expect(lines[installer + 1]).toBe(`    ${LAUNCH_PARAMETERS_INSTALLER}(world, page);`);
         }
         expect(output.sources.filter(source => !workerFiles.includes(source.file) && source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project whose code names SaveData awaits its store with the game's name before starting, in every game main but no editor main", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Saved Game"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_SAVE_DATA});
+        for (const kind of RENDER_BACKEND_KINDS) {
+            const lines = linesOf(output, webWorkerMainFile(kind));
+            expectLine(lines, `import {${SAVE_DATA_INSTALLER}} from "@jsengine/hosts/web/worker/saveData";`);
+            const install = lines.indexOf(`    await ${SAVE_DATA_INSTALLER}(world, "Saved Game");`);
+            expect(install > lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line))).toBe(true);
+            expect(install < lines.findIndex(line => line.includes("await runProjectInWorker("))).toBe(true);
+        }
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {runTerminalGame} from "@jsengine/hosts/terminal";`);
+        expectLine(terminal, `import {${SAVE_DATA_INSTALLER}} from "@jsengine/hosts/terminal/saveData";`);
+        expect(terminal[terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`) + 1]).toBe(`    await ${SAVE_DATA_INSTALLER}(world, "Saved Game");`);
+        const editorFiles = RENDER_BACKEND_KINDS.map(editorWorkerMainFile);
+        expect(output.sources.filter(source => editorFiles.includes(source.file) && source.source.includes(SAVE_DATA_INSTALLER)).map(source => source.file)).toEqual([]);
+        expect(RENDER_BACKEND_KINDS.some(kind => sourceOf(output, webPageMainFile(kind)).includes(SAVE_DATA_INSTALLER))).toBe(false);
+    });
+
+    test("a project that never names SaveData gets no save data installer", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Unsaved"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LAUNCH_PARAMETERS});
+        expect(output.sources.filter(source => source.source.includes(SAVE_DATA_INSTALLER)).map(source => source.file)).toEqual([]);
     });
 
     test("a project that never names LaunchParameters gets no launch parameters installer", () => {
