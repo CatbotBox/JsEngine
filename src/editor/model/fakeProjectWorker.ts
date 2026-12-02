@@ -41,7 +41,7 @@ export class FakeProjectWorker implements ProjectWorker {
     public constructor(public readonly url: string, public entityCount: number) {
     }
 
-    public postMessage(message: unknown, _transfer: ArrayBuffer[] = []): void {
+    public postMessage(message: unknown, _transfer: Transferable[] = []): void {
         this.posted.push(message);
         if (!isEditorRequestMessage(message) || this.terminated) return;
         const {requestId, request} = message;

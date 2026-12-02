@@ -1,3 +1,4 @@
+import {MENU_SEPARATOR} from "../model/commandMenuEntries";
 import {CHOICE_HOOK, COMMAND_HOOK, POPUP_MENU_HOOK, SUBMENU_HOOK} from "../project/editorUiHooks";
 import {createElement, isDomNode, visualScaleOf} from "./dom";
 
@@ -24,8 +25,6 @@ export interface PopupMenuOptions {
     readonly anchor?: Element;
     readonly onClose?: () => void;
 }
-
-export const MENU_SEPARATOR = "separator";
 
 export type MenuItem = MenuAction | MenuSubmenu | typeof MENU_SEPARATOR;
 

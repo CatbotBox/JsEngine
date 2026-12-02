@@ -3,6 +3,7 @@ export type {GpuBufferDevice, GpuCanvasContext, GpuCanvasSurface, GpuDevice, Gpu
 export {GpuDeviceResource} from "./gpuDeviceResource";
 export type {GpuCanvasAttacher, GpuEntryPoint} from "./gpuDeviceResource";
 export {GpuFrame, DEPTH_FORMAT, clearColorOf} from "./gpuFrame";
+export {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 export {GpuCanvasPixelPresenter, gpuCanvasPresenterFactory, gpuFrameOf, MAX_GPU_FRAMES_IN_FLIGHT} from "./gpuCanvasPixelPresenter";
 export type {GpuCanvasPresenterFactory, GpuCanvasPresenterSurface, ScreenUnitReport} from "./gpuCanvasPixelPresenter";
 export {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";

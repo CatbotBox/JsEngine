@@ -1,5 +1,5 @@
 import {showCommandMenu} from "./commandMenus";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {DockArea, onPointerEnd} from "./dockArea";
 import type {DockAreaHost} from "./dockArea";
 import {capturePointer, createButton, createElement, releasePointer} from "./dom";

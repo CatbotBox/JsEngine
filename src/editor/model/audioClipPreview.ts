@@ -16,6 +16,10 @@ interface PreviewPlayback {
 
 export const NO_WEB_AUDIO_TEXT = "This browser has no Web Audio (AudioContext), so clips cannot be previewed";
 
+export function noPreviewAudioContext(): undefined {
+    return undefined;
+}
+
 function ignoreRejection(): void {
 }
 

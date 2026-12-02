@@ -150,6 +150,7 @@ import {
     UI_VECTOR_FIELD_PART_SCHEMA_ENTRY,
     UI_VECTOR_FIELD_SCHEMA_ENTRY,
     UI_VECTOR_FIELD_STATE_SCHEMA_ENTRY,
+    UI_WORLD_VIEW_SCHEMA_ENTRY,
 } from "../ui/schemas";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
@@ -245,6 +246,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_VECTOR_FIELD_PART_SCHEMA_ENTRY,
     UI_COLOR_FIELD_SCHEMA_ENTRY,
     UI_IMAGE_SCHEMA_ENTRY,
+    UI_WORLD_VIEW_SCHEMA_ENTRY,
     UI_SCROLL_SCHEMA_ENTRY,
     UI_INTERACTABLE_SCHEMA_ENTRY,
     UI_FOCUSABLE_SCHEMA_ENTRY,

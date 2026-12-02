@@ -1,5 +1,5 @@
 import type {SceneViewId} from "../project/dockPanelIds";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import type {CommandRegistry} from "../model/commandRegistry";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
 

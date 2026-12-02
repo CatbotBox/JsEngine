@@ -1,18 +1,7 @@
+import {noPreviewAudioContext} from "./audioClipPreview";
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
-import type {EditorStorage} from "./editorStorage";
 import type {EditorWorkspaceServices} from "./editorWorkspace";
-
-export class MemoryEditorStorage implements EditorStorage {
-    public readonly values = new Map<string, string>();
-
-    public read(key: string): string | null {
-        return this.values.get(key) ?? null;
-    }
-
-    public write(key: string, value: string): void {
-        this.values.set(key, value);
-    }
-}
+import {MemoryEditorStorage} from "./memoryEditorStorage";
 
 export class RecordingEditorPrompts implements EditorPrompts {
     public readonly askedTitles: string[] = [];
@@ -32,10 +21,6 @@ export class RecordingEditorPrompts implements EditorPrompts {
         this.askedTitles.push(options.title);
         return Promise.resolve(undefined);
     }
-}
-
-export function noPreviewAudioContext(): undefined {
-    return undefined;
 }
 
 export function memoryWorkspaceServices(): EditorWorkspaceServices {

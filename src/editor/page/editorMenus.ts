@@ -1,16 +1,13 @@
-import type {Entity} from "../../engine/core";
-import {choiceEntries, commandEntry, commandEntryFor, submenuEntry} from "./commandMenus";
-import type {MenuEntry} from "./commandMenus";
+import {choiceEntries, commandEntry, commandEntryFor, MENU_SEPARATOR, submenuEntry} from "../model/commandMenuEntries";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import type {ComponentTarget, EditorCommands, ProjectItem} from "./editorCommands";
 import {BOTTOM_PANELS} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import type {EditorSceneTab} from "../model/sceneDocuments";
-import type {SceneEntry} from "../model/sceneTabs";
 import {gameViewAspectOf} from "../model/gameViewAspect";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import type {MenuBarMenu} from "./menuBar";
 import type {EditorMenuId} from "../project/editorUiHooks";
-import {MENU_SEPARATOR} from "./popupMenu";
 import {extractableImageFieldKeys, patternFileFieldKeys} from "../model/imageExtraction";
 import {isAssetKind} from "../model/projectFiles";
 import {isAsepriteImportCandidate} from "../model/asepriteImport";
@@ -175,21 +172,6 @@ export function dockTabMenu(commands: EditorCommands, panel: DockPanelId, addabl
     ];
 }
 
-export function hierarchyMenu(commands: EditorCommands, clicked: Entity | undefined, selection: readonly Entity[]): MenuEntry[] {
-    const {edit, entity} = commands;
-    return [
-        commandEntry(entity.createEmpty),
-        commandEntryFor(entity.createEmptyChild, clicked),
-        MENU_SEPARATOR,
-        commandEntryFor(edit.cut, selection),
-        commandEntryFor(edit.copy, selection),
-        commandEntry(edit.paste),
-        commandEntryFor(edit.duplicate, selection),
-        commandEntryFor(edit.rename, clicked),
-        commandEntryFor(edit.remove, selection),
-    ];
-}
-
 function selectionIncluding(path: string, selection: readonly string[]): readonly string[] {
     return selection.includes(path) ? selection : [path];
 }
@@ -232,21 +214,6 @@ export function projectItemMenu(commands: EditorCommands, item: ProjectItem, sel
         commandEntryFor(assets.remove, targets),
     );
     return entries;
-}
-
-export function sceneMenu(commands: EditorCommands, entry: SceneEntry): MenuEntry[] {
-    const scene = commands.scene;
-    return [
-        commandEntryFor(scene.setActive, entry),
-        MENU_SEPARATOR,
-        commandEntryFor(scene.save, entry),
-        commandEntryFor(scene.saveAs, entry),
-        MENU_SEPARATOR,
-        entry.loaded ? commandEntryFor(scene.unload, entry) : commandEntryFor(scene.load, entry),
-        commandEntryFor(scene.remove, entry),
-        MENU_SEPARATOR,
-        commandEntryFor(commands.file.setStartScene, entry.path ?? undefined),
-    ];
 }
 
 export function sceneTabMenu(commands: EditorCommands, tab: EditorSceneTab, active: boolean): MenuEntry[] {

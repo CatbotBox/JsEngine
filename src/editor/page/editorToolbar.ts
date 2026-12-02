@@ -1,12 +1,12 @@
-import type {EditorMode, EditorPlayState} from "../editorProtocol";
 import {commandButton, dropdownButton} from "./commandButtons";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {createElement} from "./dom";
 import type {EditorCommands} from "./editorCommands";
 import {gameViewAspectMenu, snapMenu} from "./editorMenus";
 import {EDITOR_TOOLS} from "../model/editorTools";
 import type {EditorTool} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
+import {playStateText, worldStoppedReason, worldStoppedText} from "../model/playModeRules";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import {HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "../model/handleModes";
 import type {HandleModes} from "../model/handleModes";
@@ -14,7 +14,6 @@ import type {GameViewOption} from "../model/gameViewOptions";
 import {EDITOR_TITLE_HOOK} from "../project/editorUiHooks";
 import type {DropdownId} from "../project/editorUiHooks";
 
-const MODE_LABELS: Readonly<Record<EditorMode, string>> = {edit: "Editing", play: "Playing", paused: "Paused"};
 const HANDLE_POSITION_HINT = "where the handles sit: the primary selection's pivot or the selection's bounds centre";
 const HANDLE_ROTATION_HINT = "which way the move handles point: along the primary selection's rotation (Local) or along the world axes (Global)";
 const SNAP_HINT = "moves land on the grid, rotation on angle steps and scale on scale steps; hold Ctrl while dragging to flip it for that drag";
@@ -42,10 +41,6 @@ const DIRTY_MARK = " *";
 const TITLE_SEPARATOR = " - ";
 const NOT_SAVED_TITLE = "Not saved yet";
 const DROPDOWN_IDS: Readonly<Record<DropdownId, DropdownId>> = {snapSteps: "snapSteps", gameTarget: "gameTarget", gameViewAspect: "gameViewAspect"};
-
-export function playStateText(state: EditorPlayState): string {
-    return state.mode === "edit" ? MODE_LABELS.edit : `${MODE_LABELS[state.mode]} (tick ${state.gameplayTicks})`;
-}
 
 export function editorTitleText(projectName: string, documentName: string, dirty: boolean): string {
     const document = `${documentName}${dirty ? DIRTY_MARK : ""}`;
@@ -147,8 +142,8 @@ export class EditorStatusView {
         this.mode.textContent = playStateText({mode, gameplayTicks});
         this.mode.dataset.mode = mode;
         this.stopped.hidden = !stopped;
-        this.stopped.textContent = stopped ? `World stopped: ${worldStoppedError}` : "";
-        this.stopped.title = stopped ? `World stopped: ${worldStoppedError}. Load a scene to reset it.` : "";
+        this.stopped.textContent = stopped ? worldStoppedText(worldStoppedError) : "";
+        this.stopped.title = worldStoppedReason(worldStoppedError) ?? "";
     }
 
     private showTitle(): void {

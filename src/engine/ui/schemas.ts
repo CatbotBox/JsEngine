@@ -80,6 +80,7 @@ import {UiVectorField} from "./uiVectorField";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
 import {UiVectorFieldState} from "./uiVectorFieldState";
 import {UI_VECTOR_FIELD_THEME_RESOURCE_NAME, UiVectorFieldTheme} from "./uiVectorFieldTheme";
+import {UiWorldView} from "./uiWorldView";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
@@ -129,6 +130,11 @@ export const UI_TEXT_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiImage, "UiImage").spriteImage("image").rgb("tint").number("opacity").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_WORLD_VIEW_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiWorldView, "UiWorldView").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {

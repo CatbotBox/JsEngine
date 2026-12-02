@@ -1,7 +1,7 @@
 import {GAME_TARGETS, sameGameTarget, SIMULATED_TARGETS} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
-import {commandEntryFor, submenuEntry} from "../page/commandMenus";
-import type {MenuEntry} from "../page/commandMenus";
+import {commandEntryFor, submenuEntry} from "../model/commandMenuEntries";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import type {Command, CommandRegistry} from "../model/commandRegistry";
 import {backendsOf, gameTargetName, GPU_BACKEND, RENDER_BACKEND_LABELS, SIMULATED_TARGET_LABELS, SINGLE_BACKEND} from "./gameTargets";
 import type {WebGpuAvailability} from "./gameTargets";

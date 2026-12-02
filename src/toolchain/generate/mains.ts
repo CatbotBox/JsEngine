@@ -38,6 +38,11 @@ export const MAINS_GENERATOR_NAME = "mains";
 export const MAINS_GENERATOR_VERSION = 7;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
+interface EditorPresenterMain {
+    readonly setup: readonly string[];
+    readonly imports: readonly ModuleExport[];
+}
+
 interface BackendMain {
     readonly installer: ModuleExport;
     readonly editorPasses: ModuleExport;
@@ -47,6 +52,7 @@ interface BackendMain {
     readonly installArguments: string;
     readonly setupImports: readonly ModuleExport[];
     readonly editorCanvasPresenter?: ModuleExport;
+    readonly editorPresenter?: EditorPresenterMain;
 }
 
 const TERMINAL_BACKEND: RenderBackendKind = "cells";
@@ -96,11 +102,19 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
             {entryPoint: "hosts/web/worker/gpu", name: "gpuCanvasPresenter"},
         ],
         editorCanvasPresenter: {entryPoint: "backends/gpu", name: "gpuCanvasPresenterFactory"},
+        editorPresenter: {
+            setup: ["const device = await requestGpuDevice(page);", "const presenter = gameViewGpuPresenter(page, device, gameView);"],
+            imports: [
+                {entryPoint: "hosts/web/worker/gpu", name: "requestGpuDevice"},
+                {entryPoint: "editor/launch", name: "gameViewGpuPresenter"},
+            ],
+        },
     },
 };
 const GPU_DEVICE_VARIABLE = "device";
 const WORLD_ARGUMENT = "world";
 const WORLD_AND_PAGE_ARGUMENTS = "world, page";
+const EDITOR_INSTALLER_PARAMETERS_WITH_GAME_VIEW = "world, page, gameView";
 
 type HostFeatureModule = (entry: HostFeatureMain) => ModuleExport | undefined;
 
@@ -273,19 +287,21 @@ class MainsWriter {
     private editorWorkerMain(kind: RenderBackendKind): GeneratedSource {
         const backend = BACKEND_MAINS[kind];
         const canvasPresenter = backend.editorCanvasPresenter;
+        const editorPresenter = backend.editorPresenter;
+        const installerParameters = editorPresenter === undefined ? WORLD_AND_PAGE_ARGUMENTS : EDITOR_INSTALLER_PARAMETERS_WITH_GAME_VIEW;
         return this.source(editorWorkerMainFile(kind), [
             ...(canvasPresenter === undefined ? [] : [this.exported(canvasPresenter)]),
             this.exported(backend.installer),
             this.exported(backend.editorPasses),
-            ...backend.setupImports.map(module => this.exported(module)),
+            ...(editorPresenter?.imports ?? backend.setupImports).map(module => this.exported(module)),
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
             ...this.hostFeatureImports(WORKER_FEATURE),
             this.startProjectImport(),
             {names: [GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
         ], [
-            `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}}, async (world, page) => {`,
-            ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
+            `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}}, async (${installerParameters}) => {`,
+            ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
             ...this.hostFeatureInstallLines(WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
             ...(canvasPresenter === undefined ? [] : [`${GENERATED_INDENT}return {canvasPresenter: ${canvasPresenter.name}(${GPU_DEVICE_VARIABLE})};`]),

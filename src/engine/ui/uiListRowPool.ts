@@ -23,6 +23,7 @@ export class UiListRowPool {
     public cursor = NO_ROW_INDEX;
     public focused = false;
     public placing = false;
+    public placedRows = 0;
     public restyling = false;
     private _placedLive = 0;
     private _placedFirst = 0;

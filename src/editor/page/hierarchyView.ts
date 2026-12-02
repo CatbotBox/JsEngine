@@ -1,21 +1,20 @@
 import type {Entity} from "../../engine/core";
 import {clickedSelection, selectionModifiersOf} from "../../engine/ui/selection/listSelection";
-import {dropTargetFor, dropZoneAt, isDropAllowed, parentLookupOf, siblingListsOf, UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
-import type {DropTarget, UiDropZone} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorEntitySummary} from "../editorProtocol";
+import {dropZoneAt} from "../../engine/ui/tree/hierarchyDrop";
+import type {UiDropZone} from "../../engine/ui/tree/hierarchyDrop";
 import {createElement, hasCommandModifier, isDomElement, isDomNode} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {buildEntityTree, ENTITY_TREE_ROW_LIMIT, entitySummaryLabel} from "../model/entityTree";
 import type {EntityTreeNode, EntityTreeRow} from "../model/entityTree";
+import {acceptsHierarchyDrag, EMPTY_AREA_DROP, entityRowDrop, sceneGroupDrop} from "../model/hierarchyDrops";
+import type {HierarchyDrop} from "../model/hierarchyDrops";
 import {parseHierarchySearch} from "../model/hierarchySearch";
-import {isAssetKind} from "../model/projectFiles";
 import {showCommandMenu} from "./commandMenus";
 import {commandButton} from "./commandButtons";
 import type {EditorCommands} from "./editorCommands";
-import {hierarchyMenu, sceneMenu} from "./editorMenus";
-import {hierarchyRows, sceneGroups} from "../model/sceneHierarchy";
+import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
+import {hierarchyRows, sceneGroups, sceneGroupText} from "../model/sceneHierarchy";
 import type {HierarchyRow, SceneGroup} from "../model/sceneHierarchy";
-import {TAB_DIRTY_MARKER} from "../model/sceneTabs";
 
 const CREATE_BUTTON_TEXT = "+";
 const INDENT_PX_PER_LEVEL = 14;
@@ -30,7 +29,6 @@ const SCENE_DROP_CLASS = "drop-onto";
 const SELECTED_CLASS = "selected";
 const ENTITY_ROW_SELECTOR = ".entity-row";
 const SCENE_ROW_SELECTOR = ".scene-row";
-const UNLOADED_SUFFIX = " (not loaded)";
 const ACTIVE_SCENE_TITLE = "the active scene: new entities go here";
 const START_SCENE_TITLE = "the start scene";
 const START_BADGE_TEXT = "start";
@@ -42,8 +40,7 @@ interface RenderedRow {
 }
 
 interface FoundTarget {
-    readonly target: DropTarget<Entity>;
-    readonly sceneId: number | undefined;
+    readonly drop: HierarchyDrop;
     readonly indicator: HTMLElement;
     readonly className: string;
 }
@@ -219,8 +216,7 @@ export class HierarchyView {
         element.style.paddingLeft = indentPx(0);
         const arrow = createElement(document, "span", group.roots.length === 0 ? "tree-arrow leaf" : expanded ? "tree-arrow expanded" : "tree-arrow");
         arrow.dataset.sceneToggle = group.key;
-        const text = `${group.label}${group.dirty ? TAB_DIRTY_MARKER : ""}${group.loaded ? "" : UNLOADED_SUFFIX}`;
-        const label = createElement(document, "span", "tree-label", text);
+        const label = createElement(document, "span", "tree-label", sceneGroupText(group));
         const notes = [group.active ? ACTIVE_SCENE_TITLE : undefined, group.start ? START_SCENE_TITLE : undefined].filter((note): note is string => note !== undefined);
         label.title = `${group.path ?? group.label}${notes.length === 0 ? "" : ` (${notes.join("; ")})`}`;
         element.append(arrow, label);
@@ -352,35 +348,24 @@ export class HierarchyView {
         const group = this.sceneGroupAt(event.target);
         if (group !== undefined) {
             const indicator = isDomElement(event.target) ? event.target.closest<HTMLElement>(SCENE_ROW_SELECTOR) : null;
-            if (!group.loaded || group.sceneId === null || indicator === null) return undefined;
-            return {target: UNPARENT_TARGET, sceneId: group.sceneId, indicator, className: SCENE_DROP_CLASS};
+            const drop = sceneGroupDrop(group);
+            if (drop === undefined || indicator === null) return undefined;
+            return {drop, indicator, className: SCENE_DROP_CLASS};
         }
         const rowElement = this.rowOf(event.target);
-        if (rowElement === undefined) return {target: UNPARENT_TARGET, sceneId: undefined, indicator: this.list, className: EMPTY_DROP_CLASS};
+        if (rowElement === undefined) return {drop: EMPTY_AREA_DROP, indicator: this.list, className: EMPTY_DROP_CLASS};
         const entity = Number(rowElement.dataset.entity) as Entity;
         const rendered = this.rendered.find(entry => entityRowOf(entry.row)?.summary.entity === entity);
         const row = rendered === undefined ? undefined : entityRowOf(rendered.row);
         if (row === undefined) return undefined;
         const bounds = rowElement.getBoundingClientRect();
         const zone = dropZoneAt(event.clientY - bounds.top, bounds.height);
-        const summary: EditorEntitySummary = row.summary;
-        const target = dropTargetFor({entity, parent: summary.parent, expandedWithChildren: row.expanded}, zone, siblingListsOf(this.workspace.links()));
-        return {target, sceneId: summary.sceneId, indicator: rowElement, className: DROP_CLASSES[zone]};
-    }
-
-    private staysInScene(entities: readonly Entity[], sceneId: number | undefined): boolean {
-        if (sceneId === undefined) return true;
-        return entities.every(entity => this.workspace.summaryOf(entity)?.sceneId === sceneId);
+        return {drop: entityRowDrop(row, zone, this.workspace.links()), indicator: rowElement, className: DROP_CLASSES[zone]};
     }
 
     private acceptsDrag(found: FoundTarget): boolean {
         const drag = this.workspace.drag;
-        if (drag === undefined) return false;
-        if (drag.kind === "asset") {
-            const landsInActiveScene = found.target.parent !== null || found.sceneId === undefined || found.sceneId === this.workspace.scenes.worldScenes.activeSceneId;
-            return isAssetKind(drag.fileKind) && landsInActiveScene;
-        }
-        return this.staysInScene(drag.entities, found.sceneId) && isDropAllowed(found.target, new Set(drag.entities), parentLookupOf(this.workspace.links()));
+        return drag !== undefined && acceptsHierarchyDrag(this.workspace, drag, found.drop);
     }
 
     private onDragOver(event: DragEvent): void {
@@ -404,8 +389,8 @@ export class HierarchyView {
         this.endDrag();
         if (found === undefined || drag === undefined || !accepted) return;
         event.preventDefault();
-        if (drag.kind === "asset") void this.workspace.instantiateAsset(drag.path, {target: found.target});
-        else void this.workspace.reparent(drag.entities, found.target);
+        if (drag.kind === "asset") void this.workspace.instantiateAsset(drag.path, {target: found.drop.target});
+        else void this.workspace.reparent(drag.entities, found.drop.target);
     }
 
     private clearDropIndicator(): void {

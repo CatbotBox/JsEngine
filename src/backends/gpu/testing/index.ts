@@ -13,5 +13,5 @@ export {
     FakeGpuTextureView,
     FakeRenderPass,
 } from "./fakeGpuDevice";
-export type {CompilationMessages, PipelineCreationFailure, RecordedBufferWrite, RecordedCall, RecordedTextureWrite} from "./fakeGpuDevice";
+export type {CompilationMessages, PipelineCreationFailure, RecordedBufferWrite, RecordedCall, RecordedExternalImageCopy, RecordedTextureWrite} from "./fakeGpuDevice";
 export {ConsoleRecorder} from "./consoleRecorder";

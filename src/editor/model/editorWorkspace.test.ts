@@ -3,7 +3,9 @@ import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem
 import type {EditorClient} from "./editorClient";
 import type {EditorSession} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
-import {MemoryEditorStorage, noPreviewAudioContext, RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {noPreviewAudioContext} from "./audioClipPreview";
+import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {MemoryEditorStorage} from "./memoryEditorStorage";
 import {RECENT_SCENES_STORAGE_KEY, withRecentScene} from "./recentScenes";
 
 const PROJECT_NAME = "Workspace fixture";

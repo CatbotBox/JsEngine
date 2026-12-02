@@ -1,19 +1,20 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "../model/asepriteImport";
-import {commandEntry} from "./commandMenus";
-import type {MenuEntry} from "./commandMenus";
+import {commandEntry} from "../model/commandMenuEntries";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {
     EXTRACT_ONE_ENTITY_REASON,
     INLINE_ONE_ENTITY_REASON,
-    LAST_TAB_REASON,
     NOTHING_SELECTED_IN_PROJECT_REASON,
     PANEL_ALREADY_OPEN_REASON,
     PANEL_CLOSED_REASON,
-    STOP_GAME_REASON,
 } from "./editorCommands";
+import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
+import {LAST_TAB_REASON} from "../model/sceneCommands";
+import {STOP_GAME_REASON} from "../model/workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
-import {componentMenu, dockTabMenu, hierarchyMenu, projectFolderMenu, projectItemMenu, sceneMenu, sceneTabMenu, snapMenu} from "./editorMenus";
+import {componentMenu, dockTabMenu, projectFolderMenu, projectItemMenu, sceneTabMenu, snapMenu} from "./editorMenus";
 import {LAST_LOADED_SCENE_REASON} from "../model/sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import type {MenuItem, MenuSubmenu} from "./popupMenu";

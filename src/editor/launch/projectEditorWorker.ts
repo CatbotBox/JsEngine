@@ -11,6 +11,8 @@ import {insertHostGlyphSource} from "../../hosts/web/canvasGlyphSource";
 import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortClientTransport";
 import {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../hosts/web/worldWorkerPlatform";
+import {GameViewBitmaps} from "./gameViewBitmaps";
+import type {GameViewScope} from "./gameViewBitmaps";
 import {TerminalInputChannel} from "./terminalInputChannel";
 import {NetworkSessionChannel} from "./networkSessionChannel";
 import type {NetworkSessionScope} from "./networkSessionChannel";
@@ -25,7 +27,7 @@ import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
 import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
 
-type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope;
+type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope & GameViewScope;
 type SystemList = readonly SystemCtor<System>[];
 
 export interface ProjectSystemLists {
@@ -37,7 +39,7 @@ export interface EditorBackend {
     readonly canvasPresenter?: GpuCanvasPresenterFactory;
 }
 
-export type EditorBackendInstaller = (world: DebugWorld, page: PageConnection) => Promise<EditorBackend | void>;
+export type EditorBackendInstaller = (world: DebugWorld, page: PageConnection, gameView: GameViewBitmaps) => Promise<EditorBackend | void>;
 
 const SKIPPED_UNKNOWN_TYPES = "skip";
 const TERMINAL_MOUSE_REPORTING = true;
@@ -51,15 +53,16 @@ async function startProjectWorld(
     files: ProjectFileSource,
     sceneView: SceneViewChannel,
     network: NetworkSessionChannel,
+    gameView: GameViewBitmaps,
     startProject: StartProject,
     systemLists: ProjectSystemLists,
     installBackend: EditorBackendInstaller,
 ): Promise<void> {
     registerBuiltinImageDecoders();
     let editorService: EditorWorldService | undefined;
-    const app = new App({platform: page.platform, handleRequestedQuit: () => editorService?.handleRequestedQuit() ?? QUIT_WITHOUT_EDITOR});
+    const app = new App({platform: gameView.platformOf(page.platform), handleRequestedQuit: () => editorService?.handleRequestedQuit() ?? QUIT_WITHOUT_EDITOR});
     const world = app.createDebugWorld();
-    const installed = await installBackend(world, page);
+    const installed = await installBackend(world, page, gameView);
     const joining = network.client;
     const networkClient = joining === undefined ? undefined : world.resources.insert(new NetworkClient(joining, () => world.platform.now()));
     const backendSystems = systemLists.backend;
@@ -112,9 +115,10 @@ export function runProjectEditorWorker(startProject: StartProject, systemLists: 
     const files = new ProjectFileSource(scope);
     const sceneView = new SceneViewChannel(scope);
     const network = new NetworkSessionChannel(scope);
+    const gameView = new GameViewBitmaps(scope);
     void PageConnection.open(scope, files).then(async page => {
         try {
-            await startProjectWorld(scope, page, files, sceneView, network, startProject, systemLists, installBackend);
+            await startProjectWorld(scope, page, files, sceneView, network, gameView, startProject, systemLists, installBackend);
         } catch (error) {
             console.error(error);
             page.fail(error);

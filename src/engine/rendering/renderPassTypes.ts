@@ -1,6 +1,8 @@
 import {UI_NODE_TYPE_NAMES} from "../ui/uiNodeTypeNames";
 import type {RenderPassKind} from "./renderPasses";
 
+const UI_WORLD_VIEW_TYPE_NAME = "UiWorldView";
+
 export type RequiredTypeAlternatives = readonly string[];
 
 export const RENDER_PASS_REQUIRED_TYPES: Readonly<Record<RenderPassKind, readonly RequiredTypeAlternatives[]>> = {
@@ -8,4 +10,5 @@ export const RENDER_PASS_REQUIRED_TYPES: Readonly<Record<RenderPassKind, readonl
     sprites: [["Sprite"]],
     worldText: [["TextSprite"]],
     ui: [UI_NODE_TYPE_NAMES],
+    worldViews: [[UI_WORLD_VIEW_TYPE_NAME]],
 };

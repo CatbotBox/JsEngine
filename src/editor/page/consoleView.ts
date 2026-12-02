@@ -1,7 +1,9 @@
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleLevel} from "../editorProtocol";
-import {allConsoleLevels, consoleRows, countMatchingSearch} from "../model/consoleLog";
+import {consoleTimeText} from "../model/consoleLog";
 import type {ConsoleRow} from "../model/consoleLog";
+import {consoleRepeatText} from "../model/consoleCopyText";
+import {COLLAPSED_STACK_MARKER, CONSOLE_LEVEL_LABELS, ConsoleViewState, EXPANDED_STACK_MARKER, followsNewestEntry} from "../model/consoleViewState";
 import {createButton, createElement} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import type {StackLine} from "../model/sourceMaps";
@@ -10,14 +12,9 @@ import type {ConsoleAction} from "../project/editorUiHooks";
 
 export const CONSOLE_BOTTOM_SLACK_PX = 8;
 
-const LEVEL_LABELS: Readonly<Record<EditorConsoleLevel, string>> = {log: "Log", info: "Info", warn: "Warnings", error: "Errors", debug: "Debug"};
-const TIME_DIGITS = 2;
-const MILLISECOND_DIGITS = 3;
 const ACTIVE_CLASS = "active";
 const EXPANDED_CLASS = "expanded";
 const HAS_STACK_CLASS = "has-stack";
-const COLLAPSED_MARKER = "▸";
-const EXPANDED_MARKER = "▾";
 const SHOW_STACK_TITLE = "Show the stack trace";
 const HIDE_STACK_TITLE = "Hide the stack trace";
 const MAPPED_FRAME_CLASS = "console-mapped-frame";
@@ -41,12 +38,6 @@ interface RenderedRow {
     mappedStack: string | undefined;
 }
 
-function timeText(timeMs: number): string {
-    const time = new Date(timeMs);
-    const pad = (value: number, digits: number = TIME_DIGITS): string => String(value).padStart(digits, "0");
-    return `${pad(time.getHours())}:${pad(time.getMinutes())}:${pad(time.getSeconds())}.${pad(time.getMilliseconds(), MILLISECOND_DIGITS)}`;
-}
-
 function sameRow(a: ConsoleRow | undefined, b: ConsoleRow): boolean {
     return a !== undefined && a.count === b.count && a.timeMs === b.timeMs && a.stack === b.stack && a.text === b.text && a.level === b.level;
 }
@@ -55,12 +46,9 @@ export class ConsoleView {
     private readonly list: HTMLElement;
     private readonly toggles = new Map<EditorConsoleLevel, {readonly button: HTMLButtonElement, readonly count: HTMLElement}>();
     private readonly collapseButton: HTMLButtonElement;
-    private readonly shown = allConsoleLevels();
+    private readonly state = new ConsoleViewState();
     private readonly rows = new Map<string, RenderedRow>();
-    private readonly expanded = new Set<string>();
     private readonly countListeners = new Set<() => void>();
-    private search = "";
-    private collapsed = false;
     private renderScheduled = false;
 
     public constructor(container: HTMLElement, private readonly workspace: EditorWorkspace) {
@@ -75,7 +63,7 @@ export class ConsoleView {
         toolbar.append(this.collapseButton);
         for (const level of EDITOR_CONSOLE_LEVELS) {
             const count = createElement(document, "span", "console-count", "0");
-            const button = createButton(document, {className: `console-filter level-${level} ${ACTIVE_CLASS}`, text: LEVEL_LABELS[level], title: `Show or hide ${LEVEL_LABELS[level].toLowerCase()}`, onClick: () => this.toggle(level)});
+            const button = createButton(document, {className: `console-filter level-${level} ${ACTIVE_CLASS}`, text: CONSOLE_LEVEL_LABELS[level], title: `Show or hide ${CONSOLE_LEVEL_LABELS[level].toLowerCase()}`, onClick: () => this.toggle(level)});
             button.setAttribute("aria-pressed", "true");
             button.setAttribute(CONSOLE_LEVEL_HOOK, level);
             button.append(count);
@@ -88,7 +76,7 @@ export class ConsoleView {
         search.setAttribute("aria-label", "Search messages");
         search.setAttribute(CONSOLE_SEARCH_HOOK, "");
         search.addEventListener("input", () => {
-            this.search = search.value;
+            this.state.setSearch(search.value);
             this.render(SCROLL_TO_END);
             this.showCounts();
         });
@@ -107,7 +95,7 @@ export class ConsoleView {
     }
 
     private atBottom(): boolean {
-        return this.list.scrollHeight - this.list.scrollTop - this.list.clientHeight <= CONSOLE_BOTTOM_SLACK_PX;
+        return followsNewestEntry(this.list.scrollTop, this.list.scrollHeight, this.list.clientHeight, CONSOLE_BOTTOM_SLACK_PX);
     }
 
     private appended(): void {
@@ -127,14 +115,14 @@ export class ConsoleView {
 
     private render(scrollToEnd: boolean): void {
         const follow = scrollToEnd || this.atBottom();
-        const models = consoleRows(this.workspace.consoleLog.entries, {levels: this.shown, search: this.search}, this.collapsed);
+        const models = this.state.rows(this.workspace.consoleLog.entries);
         const keys = new Set(models.map(model => model.key));
         for (const [key, row] of this.rows) {
             if (keys.has(key)) continue;
             row.element.remove();
             this.rows.delete(key);
-            this.expanded.delete(key);
         }
+        this.state.forgetExpandedExcept(keys);
         let cursor = this.list.firstChild;
         for (const model of models) {
             const row = this.rows.get(model.key) ?? this.createRow(model.key);
@@ -148,7 +136,7 @@ export class ConsoleView {
     private createRow(key: string): RenderedRow {
         const document = this.list.ownerDocument;
         const element = createElement(document, "div", "console-entry");
-        const expander = createButton(document, {className: "console-expander", text: COLLAPSED_MARKER, title: SHOW_STACK_TITLE, onClick: event => {
+        const expander = createButton(document, {className: "console-expander", text: COLLAPSED_STACK_MARKER, title: SHOW_STACK_TITLE, onClick: event => {
             event.stopPropagation();
             this.toggleStack(key);
         }});
@@ -179,9 +167,9 @@ export class ConsoleView {
         row.shown = model;
         row.element.className = `console-entry level-${model.level}`;
         row.element.setAttribute(CONSOLE_ENTRY_HOOK, model.level);
-        row.time.textContent = timeText(model.timeMs);
+        row.time.textContent = consoleTimeText(model.timeMs);
         row.text.textContent = model.text;
-        row.repeat.textContent = String(model.count);
+        row.repeat.textContent = consoleRepeatText(model.count);
         row.repeat.hidden = model.count === SINGLE_OCCURRENCE;
         if (stackChanged) {
             row.stack.textContent = model.stack ?? "";
@@ -218,11 +206,11 @@ export class ConsoleView {
 
     private showExpansion(row: RenderedRow, key: string): void {
         const hasStack = row.shown?.stack !== undefined;
-        const expanded = hasStack && this.expanded.has(key);
+        const expanded = hasStack && this.state.isExpanded(key);
         row.element.classList.toggle(HAS_STACK_CLASS, hasStack);
         row.element.classList.toggle(EXPANDED_CLASS, expanded);
         row.expander.hidden = !hasStack;
-        row.expander.textContent = expanded ? EXPANDED_MARKER : COLLAPSED_MARKER;
+        row.expander.textContent = expanded ? EXPANDED_STACK_MARKER : COLLAPSED_STACK_MARKER;
         row.expander.title = expanded ? HIDE_STACK_TITLE : SHOW_STACK_TITLE;
         row.expander.setAttribute("aria-expanded", String(expanded));
         row.stack.hidden = !expanded;
@@ -232,24 +220,22 @@ export class ConsoleView {
     private toggleStack(key: string): void {
         const row = this.rows.get(key);
         if (row === undefined) return;
-        if (this.expanded.has(key)) this.expanded.delete(key);
-        else this.expanded.add(key);
+        this.state.toggleExpanded(key);
         this.showExpansion(row, key);
     }
 
     private toggle(level: EditorConsoleLevel): void {
-        if (this.shown.has(level)) this.shown.delete(level);
-        else this.shown.add(level);
+        this.state.toggleLevel(level);
         const toggle = this.toggles.get(level)!;
-        toggle.button.classList.toggle(ACTIVE_CLASS, this.shown.has(level));
-        toggle.button.setAttribute("aria-pressed", String(this.shown.has(level)));
+        toggle.button.classList.toggle(ACTIVE_CLASS, this.state.shows(level));
+        toggle.button.setAttribute("aria-pressed", String(this.state.shows(level)));
         this.render(SCROLL_TO_END);
     }
 
     private toggleCollapse(): void {
-        this.collapsed = !this.collapsed;
-        this.collapseButton.classList.toggle(ACTIVE_CLASS, this.collapsed);
-        this.collapseButton.setAttribute("aria-pressed", String(this.collapsed));
+        this.state.toggleCollapsed();
+        this.collapseButton.classList.toggle(ACTIVE_CLASS, this.state.collapsed);
+        this.collapseButton.setAttribute("aria-pressed", String(this.state.collapsed));
         this.render(SCROLL_TO_END);
     }
 
@@ -260,8 +246,7 @@ export class ConsoleView {
     }
 
     private showCounts(): void {
-        const log = this.workspace.consoleLog;
-        const counts = this.search.length === 0 ? log.levelCounts : countMatchingSearch(log.entries, this.search);
+        const counts = this.state.counts(this.workspace.consoleLog);
         for (const [level, {count}] of this.toggles) count.textContent = String(counts[level]);
         for (const listener of this.countListeners) listener();
     }

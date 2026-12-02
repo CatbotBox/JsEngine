@@ -39,7 +39,7 @@ import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
 import type {Vector3} from "./editorCameraMath";
 import type {EditorTool} from "./editorTools";
-import {ConsoleLog} from "./consoleLog";
+import {ConsoleLog, NOTICE_CONSOLE_LEVELS} from "./consoleLog";
 import type {ConsoleAppend} from "./consoleLog";
 import type {EditorPrompts} from "./editorPrompts";
 import type {EditorStorage} from "./editorStorage";
@@ -49,6 +49,7 @@ import type {EntityTemplate} from "./entityTemplates";
 import {entitySummaryLabel} from "./entityTree";
 import {isInlineAssetSummary} from "./fieldValueText";
 import {LatestOnly} from "./latestOnly";
+import {worldStoppedText} from "./playModeRules";
 import {
     extractedImagePath,
     extractedImagePathProblem,
@@ -134,7 +135,6 @@ export const DEFAULT_ENTITY_NAME = "Entity";
 export const ERROR_REPEAT_SUPPRESSION_MS = 5000;
 export const MAX_SELECTION_BOUNDS = 64;
 
-const NOTICE_CONSOLE_LEVELS: Readonly<Record<EditorNoticeLevel, EditorConsoleLevel>> = {info: "info", warn: "warn", error: "error"};
 const LOCAL_POSITION_TYPE_NAME = "LocalPosition";
 const LOCAL_POSITION_KEY = "xyz";
 const RENDER_MESH_TYPE_NAME = "RenderMesh";
@@ -194,10 +194,11 @@ export interface EditorWorkspaceServices {
     readonly storage: EditorStorage;
     readonly prompts: EditorPrompts;
     readonly createPreviewAudioContext: PreviewAudioContextFactory;
+    readonly consoleLog?: ConsoleLog;
 }
 
 export class EditorWorkspace implements UndoContext {
-    public readonly consoleLog = new ConsoleLog();
+    public readonly consoleLog: ConsoleLog;
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
@@ -240,6 +241,7 @@ export class EditorWorkspace implements UndoContext {
     private entityPick: EntityPick | undefined;
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
+        this.consoleLog = services.consoleLog ?? new ConsoleLog();
         this.snapSteps = parseSnapSteps(services.storage.read(SNAP_STEPS_STORAGE_KEY));
         this.snapEnabled = parseSnapEnabled(services.storage.read(SNAP_ENABLED_STORAGE_KEY));
         this.handleModes = parseHandleModes(services.storage.read(HANDLE_MODES_STORAGE_KEY));
@@ -1301,7 +1303,7 @@ export class EditorWorkspace implements UndoContext {
                 return;
             case "worldStopped":
                 this.worldStoppedError = event.error;
-                this.notice("error", `World stopped: ${event.error}`, event.stack);
+                this.notice("error", worldStoppedText(event.error), event.stack);
                 this.emit("state");
                 return;
             case "modeChanged":

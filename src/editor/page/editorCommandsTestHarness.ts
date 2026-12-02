@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {menuItemsOf} from "./commandMenus";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {CommandRegistry} from "../model/commandRegistry";
 import {registerEditorCommands} from "./editorCommands";
 import type {EditorCommandHost, EditorCommands, EditorCommandViews} from "./editorCommands";
@@ -10,7 +10,7 @@ import {SceneTabs} from "../model/sceneTabs";
 import type {SceneEntry} from "../model/sceneTabs";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
-import {MENU_SEPARATOR} from "./popupMenu";
+import {MENU_SEPARATOR} from "../model/commandMenuEntries";
 import type {MenuAction, MenuItem, MenuSubmenu} from "./popupMenu";
 import {DEFAULT_GAME_VIEW_OPTIONS, isLayoutMaximized, withGameViewOption} from "../model/gameViewOptions";
 import type {GameViewOptionChoice, GameViewOptions} from "../model/gameViewOptions";

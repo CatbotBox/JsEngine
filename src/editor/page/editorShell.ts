@@ -1,7 +1,7 @@
 import type {Entity} from "../../engine/core";
 import type {EditorMode} from "../editorProtocol";
 import {closeChoicePopup, showChoicePopup} from "./choicePopup";
-import type {MenuEntry} from "./commandMenus";
+import type {MenuEntry} from "../model/commandMenuEntries";
 import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./commandPalette";
 import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
 import type {RegisteredCommand} from "../model/commandRegistry";

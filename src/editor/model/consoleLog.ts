@@ -1,5 +1,6 @@
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleLevel} from "../editorProtocol";
+import type {EditorNoticeLevel} from "./editorSession";
 
 export interface ConsoleEntry {
     readonly id: number;
@@ -26,12 +27,22 @@ export interface ConsoleRow {
 }
 
 export const MAX_CONSOLE_ENTRIES = 1000;
+export const NOTICE_CONSOLE_LEVELS: Readonly<Record<EditorNoticeLevel, EditorConsoleLevel>> = {info: "info", warn: "warn", error: "error"};
 
 const FIRST_ENTRY_ID = 1;
 const SINGLE_OCCURRENCE = 1;
 const ENTRY_KEY_PREFIX = "entry:";
 const GROUP_KEY_PREFIX = "group:";
 const GROUP_KEY_SEPARATOR = ":";
+const TIME_DIGITS = 2;
+const MILLISECOND_DIGITS = 3;
+const TIME_PADDING = "0";
+
+export function consoleTimeText(timeMs: number): string {
+    const time = new Date(timeMs);
+    const pad = (value: number, digits: number = TIME_DIGITS): string => String(value).padStart(digits, TIME_PADDING);
+    return `${pad(time.getHours())}:${pad(time.getMinutes())}:${pad(time.getSeconds())}.${pad(time.getMilliseconds(), MILLISECOND_DIGITS)}`;
+}
 
 export function emptyLevelCounts(): Record<EditorConsoleLevel, number> {
     return {log: 0, info: 0, warn: 0, error: 0, debug: 0};

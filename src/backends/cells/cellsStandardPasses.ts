@@ -6,13 +6,16 @@ import {TextSpriteCellPassSystem} from "./2d/textSpriteCellPassSystem";
 import {CELLS_MESH_PASSES} from "./3d/cellsMeshPasses";
 import {MeshCellPassSystem} from "./3d/meshCellPassSystem";
 import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_WORLD_VIEW_PASSES} from "./cellsUiWorldViewPasses";
 import {UiCellPassSystem} from "./uiCellPassSystem";
+import {UiWorldViewCellPassSystem} from "./uiWorldViewCellPassSystem";
 
 export const CELLS_PASS_LISTS: readonly (readonly RenderPassCtor[])[] = [
     CELLS_MESH_PASSES,
     CELLS_SPRITE_PASSES,
     CELLS_WORLD_TEXT_PASSES,
     CELLS_UI_PASSES,
+    CELLS_UI_WORLD_VIEW_PASSES,
 ];
 
 export const CELLS_STANDARD_PASSES: readonly RenderPassCtor[] = [
@@ -20,4 +23,5 @@ export const CELLS_STANDARD_PASSES: readonly RenderPassCtor[] = [
     SpriteCellPassSystem,
     TextSpriteCellPassSystem,
     UiCellPassSystem,
+    UiWorldViewCellPassSystem,
 ];

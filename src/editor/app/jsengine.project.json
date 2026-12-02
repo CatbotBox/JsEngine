@@ -1,4 +1,11 @@
 {
   "name": "Editor",
-  "startScene": "scenes/editor.scene.json"
+  "startScene": "scenes/editor.scene.json",
+  "schemas": {
+    "exclude": [
+      "EditorAppConsolePanel",
+      "EditorAppHierarchyPanel",
+      "EditorAppProject"
+    ]
+  }
 }
