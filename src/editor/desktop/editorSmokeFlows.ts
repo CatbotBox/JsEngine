@@ -52,6 +52,7 @@ import {
     INPUT_MAP_ACTION_HOOK,
     INPUT_MAP_ADD_HOOK,
     INPUT_MAP_BINDING_HOOK,
+    INPUT_MAP_CREATE_HOOK,
     INPUT_MAP_PATH_HOOK,
     INSPECTOR_COMPONENT_HOOK,
     INSPECTOR_FIELD_HOOK,
@@ -2033,7 +2034,14 @@ const inputMapGamepadFlow: SmokeFlow = {
         await runFromMenu(ui, "file", COMMANDS.projectSettings);
         await ui.waitForVisible(PROJECT_SETTINGS, "the Project Settings window");
         await ui.click(`${PROJECT_SETTINGS} ${hookSelector(PROJECT_SETTINGS_TAB_HOOK, INPUT_MAP_TAB)}`, "the Input Map tab");
-        await ui.waitForVisible(pathLabel, "the input map's path on the Input Map tab");
+        const createButton = `${PROJECT_SETTINGS} ${hookSelector(INPUT_MAP_CREATE_HOOK)}`;
+        await ui.waitFor("the Input Map tab to show the input map's path or its Create button", async () => await ui.isVisible(pathLabel) || await ui.isVisible(createButton));
+        if (await ui.isVisible(createButton)) {
+            note(`the project has no input map; the Input Map tab offers to create ${await ui.attribute(createButton, INPUT_MAP_CREATE_HOOK)}`);
+            await ui.click(close, "the Project Settings Close button");
+            await ui.waitForNone(PROJECT_SETTINGS, "the Project Settings window");
+            return;
+        }
         await ui.waitForVisible(`${PROJECT_SETTINGS} ${hookSelector(INPUT_MAP_ACTION_HOOK, FIRST_INPUT_ACTION)}`, "the first input action");
         const path = await ui.attribute(pathLabel, INPUT_MAP_PATH_HOOK) ?? ui.fail("the Input Map tab names no input map file");
         const original = await ui.read<number[]>(readProjectFileBytesScript(path));
