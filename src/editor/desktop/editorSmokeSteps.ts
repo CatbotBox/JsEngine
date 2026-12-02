@@ -69,6 +69,7 @@ export const COMMANDS = {
     showConsole: "window.console",
     showDataAssets: "window.assets",
     showNetwork: "window.network",
+    showEntitySystems: "window.entitySystems",
     pivotCenter: "tools.togglePivotCenter",
     localGlobal: "tools.toggleLocalGlobal",
     moveTool: "tools.move",
