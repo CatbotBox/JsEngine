@@ -8,7 +8,7 @@ export {GpuCanvasPixelPresenter, gpuCanvasPresenterFactory, gpuFrameOf, MAX_GPU_
 export type {GpuCanvasPresenterFactory, GpuCanvasPresenterSurface, ScreenUnitReport} from "./gpuCanvasPixelPresenter";
 export {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 export type {GpuSampleCount, GpuTextureFiltering} from "./gpuMeshPassSettings";
-export {GpuMeshPassSystem, GPU_BACKEND_EXPERIMENTAL_NOTICE} from "./gpuMeshPassSystem";
+export {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 export {
     GpuShadowSettings,
     MAX_POINT_SHADOWS,
