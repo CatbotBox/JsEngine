@@ -1,6 +1,6 @@
 import {choiceEntries, commandEntry, commandEntryFor, MENU_SEPARATOR, submenuEntry} from "../model/commandMenuEntries";
 import type {MenuEntry} from "../model/commandMenuEntries";
-import type {ComponentTarget, EditorCommands, ProjectItem} from "./editorCommands";
+import type {EditorCommands, ProjectItem} from "./editorCommands";
 import {BOTTOM_PANELS} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import type {EditorSceneTab} from "../model/sceneDocuments";
@@ -8,7 +8,6 @@ import {gameViewAspectOf} from "../model/gameViewAspect";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import type {MenuBarMenu} from "./menuBar";
 import type {EditorMenuId} from "../project/editorUiHooks";
-import {extractableImageFieldKeys, patternFileFieldKeys} from "../model/imageExtraction";
 import {isAssetKind} from "../model/projectFiles";
 import {isAsepriteImportCandidate} from "../model/asepriteImport";
 import {SNAP_KIND_LABELS, SNAP_KINDS, snapStepText} from "../model/snapSteps";
@@ -219,23 +218,6 @@ export function projectItemMenu(commands: EditorCommands, item: ProjectItem, sel
 export function sceneTabMenu(commands: EditorCommands, tab: EditorSceneTab, active: boolean): MenuEntry[] {
     const entries: MenuEntry[] = active ? [commandEntry(commands.file.save), commandEntry(commands.file.saveAs), MENU_SEPARATOR] : [];
     entries.push(commandEntryFor(commands.scene.closeTab, tab));
-    return entries;
-}
-
-export function componentMenu(commands: EditorCommands, target: ComponentTarget): MenuEntry[] {
-    const component = commands.component;
-    const entries: MenuEntry[] = [
-        commandEntryFor(component.reset, target),
-        commandEntryFor(component.remove, target),
-        MENU_SEPARATOR,
-        commandEntryFor(component.copyValues, target),
-        commandEntryFor(component.pasteValues, target),
-    ];
-    const extractableKeys = extractableImageFieldKeys(target.first);
-    const patternFileKeys = patternFileFieldKeys(target.first);
-    if (extractableKeys.length + patternFileKeys.length > 0) entries.push(MENU_SEPARATOR);
-    for (const key of extractableKeys) entries.push(commandEntryFor(component.extractImage, {entities: target.entities, typeName: target.typeName, key}));
-    for (const key of patternFileKeys) entries.push(commandEntryFor(component.inlinePattern, {entities: target.entities, typeName: target.typeName, key}));
     return entries;
 }
 

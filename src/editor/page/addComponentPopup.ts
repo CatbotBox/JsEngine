@@ -1,4 +1,4 @@
-import type {EditorComponentDescription, EditorFieldDescription} from "../editorProtocol";
+import type {EditorComponentDescription} from "../editorProtocol";
 import {isHiddenComponent} from "../model/componentVisibility";
 import {createElement, isDomNode} from "./dom";
 import {isCurveCompanion} from "../model/tweenCurveCompanions";
@@ -28,10 +28,6 @@ const HIGHLIGHT_CLASS = "highlighted";
 
 export function isAddableSchema(schema: EditorComponentDescription): boolean {
     return schema.persistence === "fields" && !isHiddenComponent(schema);
-}
-
-export function requiredEntityFields(schema: EditorComponentDescription): EditorFieldDescription[] {
-    return schema.fields.filter(field => field.kind === "entity" && !field.nullable);
 }
 
 export function addableComponentGroups(schemas: Iterable<EditorComponentDescription>, presentInAll: ReadonlySet<string>, search: string): AddableComponentGroup[] {

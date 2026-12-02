@@ -3,17 +3,18 @@ import type {AudioClipPreview} from "../model/audioClipPreview";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorEntitySummary, EditorFieldDescription, EditorFieldValue} from "../editorProtocol";
 import {capturePointer, createElement} from "./dom";
-import {numberOfWire} from "../model/fieldValueText";
 import type {ParsedFieldText} from "../model/fieldValueText";
+import {FieldValueEdits, gestureKey, InvalidFieldText, showsStoredValues, TYPING} from "../model/fieldValueEdits";
 import type {ImageFieldTarget} from "../model/imageExtraction";
 import {LatestOnly} from "../model/latestOnly";
-import {fieldValuesEqual} from "../model/multiSelection";
 import type {ProjectFileKind} from "../model/projectFiles";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {arrowStepDirection, scrubbedValue, wheelStepDirection} from "../model/scrubMath";
 import type {ScrubKind, StepDirection, StepModifiers} from "../model/scrubMath";
 import {FIELD_INPUT_HOOK} from "../project/editorUiHooks";
 import type {FieldInputKind} from "../project/editorUiHooks";
+
+export {gestureKey, InvalidFieldText, numericOf, TYPING} from "../model/fieldValueEdits";
 
 export interface DraggedAsset {
     readonly path: string;
@@ -89,7 +90,6 @@ export const MIXED_CLASS = "mixed";
 export const DROP_TARGET_CLASS = "drop-target";
 export const DECIMAL_INPUT_MODE = "decimal";
 export const NUMERIC_INPUT_MODE = "numeric";
-export const TYPING = true;
 
 const NUMBER_FIELD_INPUT: FieldInputKind = "number";
 const SCRUB_HINT = "Drag to change (Shift faster, Alt slower); Arrow keys and the wheel step while the field is focused";
@@ -101,25 +101,8 @@ const LEFT_BUTTON = 0;
 const STEP_UP: StepDirection = 1;
 const STEP_DOWN: StepDirection = -1;
 
-let nextGestureId = 1;
-
-export function gestureKey(prefix: string): string {
-    return `${prefix}:${nextGestureId++}`;
-}
-
-export class InvalidFieldText extends Error {
-    public constructor(public readonly reason: string) {
-        super(reason);
-    }
-}
-
 export function modifiersOf(event: {readonly shiftKey: boolean, readonly altKey: boolean}): StepModifiers {
     return {faster: event.shiftKey, slower: event.altKey};
-}
-
-export function numericOf(value: EditorFieldValue | undefined): number {
-    if (value === undefined) return Number.NaN;
-    return numberOfWire(value as SceneJsonValue) ?? Number.NaN;
 }
 
 export function fieldLabelElement(document: Document, text: string, field: EditorFieldDescription): HTMLElement {
@@ -275,9 +258,9 @@ export function stepperButtons(document: Document, ariaLabel: string, step: (dir
 
 export abstract class FieldEditorBase implements FieldEditor {
     public readonly element: HTMLElement;
-    protected values: readonly EditorFieldValue[] = [];
     protected focusKey = gestureKey("focus");
     private readonly typingSender = new LatestOnly();
+    private readonly edits = new FieldValueEdits((before, after, coalesceKey) => this.context.commit(before, after, coalesceKey));
 
     protected constructor(protected readonly context: FieldEditorContext, protected readonly document: Document) {
         this.element = createElement(document, "div", `field-editor kind-${context.field.kind}`);
@@ -287,13 +270,20 @@ export abstract class FieldEditorBase implements FieldEditor {
         return this.context.services;
     }
 
+    protected get values(): readonly EditorFieldValue[] {
+        return this.edits.values;
+    }
+
+    protected set values(values: readonly EditorFieldValue[]) {
+        this.edits.values = values;
+    }
+
     protected get fieldLabel(): string {
         return `${this.context.typeName}.${this.context.field.key}`;
     }
 
     public show(values: readonly EditorFieldValue[]): void {
-        this.values = values;
-        if (!this.hasFocus()) this.render(values);
+        if (this.edits.show(values, this.hasFocus())) this.render(values);
     }
 
     public showEntityChoices(): void {
@@ -355,28 +345,18 @@ export abstract class FieldEditorBase implements FieldEditor {
         }
         const mapped = typing ? this.mapValuesQuietly(map) : this.mapValues(map);
         if (mapped === undefined || mapped.length === 0) return undefined;
-        const unchanged = mapped.every((value, index) => fieldValuesEqual(value, this.values[index]));
-        if (unchanged && typing) return this.values;
-        if (unchanged && coalesceKey === undefined) {
-            this.revert();
-            return this.values;
-        }
-        const before = this.values;
-        this.values = mapped;
-        const stored = await this.context.commit(before, mapped, coalesceKey);
-        if (stored === undefined) {
-            this.values = before;
+        const outcome = await this.edits.commit(mapped, coalesceKey, typing);
+        if (outcome.kind !== "stored") {
             if (!typing) this.revert();
-            return undefined;
+            return outcome.kind === "unchanged" ? this.values : undefined;
         }
-        this.stored(stored, mapped);
-        this.values = stored;
-        if (this.rendersAfterCommit(coalesceKey, typing)) this.render(stored);
-        return stored;
+        this.stored(outcome.values, mapped);
+        if (this.rendersAfterCommit(coalesceKey, typing)) this.render(outcome.values);
+        return outcome.values;
     }
 
     protected rendersAfterCommit(coalesceKey: string | undefined, typing: boolean): boolean {
-        return !this.hasFocus() || (coalesceKey !== undefined && !typing);
+        return showsStoredValues(this.hasFocus(), coalesceKey, typing);
     }
 
     protected commitAll(value: SceneJsonValue): void {

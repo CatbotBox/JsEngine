@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorComponentDetails, EditorMode} from "../editorProtocol";
+import type {EditorMode} from "../editorProtocol";
 import type {Command, CommandRegistry, VoidCommandSpec} from "../model/commandRegistry";
 import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "../model/asepriteImport";
 import type {DataAssetsView} from "./dataAssetsView";
@@ -8,6 +8,8 @@ import {DOCK_PANEL_TITLES} from "./editorPanels";
 import {EDITOR_TOOLS} from "../model/editorTools";
 import type {EditorTool} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
+import {registerComponentCommands} from "../model/componentCommands";
+import type {ComponentCommands} from "../model/componentCommands";
 import {registerEditCommands} from "../model/editCommands";
 import type {EditCommands} from "../model/editCommands";
 import {registerEntityCommands} from "../model/entityCommands";
@@ -17,7 +19,6 @@ import {handleRotationProblem, withHandlePositionToggled, withHandleRotationTogg
 import {GAME_VIEW_OPTION_LABELS, GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import type {GameViewOption} from "../model/gameViewOptions";
 import type {HierarchyView} from "./hierarchyView";
-import type {ImageFieldTarget} from "../model/imageExtraction";
 import {
     PAUSE_COMMAND_ID,
     PAUSE_LABEL,
@@ -127,13 +128,6 @@ export interface ProjectItem {
     readonly kind: ProjectFileKind;
 }
 
-export interface ComponentTarget {
-    readonly entities: readonly Entity[];
-    readonly typeName: string;
-    readonly first: EditorComponentDetails | undefined;
-    readonly resettable: boolean;
-}
-
 export interface FileCommands {
     readonly newScene: Command<void>;
     readonly openScene: Command<void>;
@@ -203,15 +197,6 @@ export interface HelpCommands {
     readonly keyboardShortcuts: Command<void>;
 }
 
-export interface ComponentCommands {
-    readonly reset: Command<ComponentTarget>;
-    readonly remove: Command<ComponentTarget>;
-    readonly copyValues: Command<ComponentTarget>;
-    readonly pasteValues: Command<ComponentTarget>;
-    readonly extractImage: Command<ImageFieldTarget>;
-    readonly inlinePattern: Command<ImageFieldTarget>;
-}
-
 export interface EditorCommands {
     readonly registry: CommandRegistry;
     readonly file: FileCommands;
@@ -235,13 +220,10 @@ export const VIEW_CATEGORY = "View";
 export const GAME_VIEW_CATEGORY = "Game View";
 export const WINDOW_CATEGORY = "Window";
 export const HELP_CATEGORY = "Help";
-export const COMPONENT_CATEGORY = "Component";
 export const SHOW_IN_EXPLORER_UNAVAILABLE_REASON = "Show in Explorer needs the desktop app; a browser page cannot open the file manager";
 export const NOTHING_SELECTED_IN_PROJECT_REASON = "No files are selected in the Project panel";
 export const CLOSE_PROJECT_UNAVAILABLE_REASON = "This editor page cannot return to the start screen";
 export const NO_RECENT_SCENES_REASON = "No recent scenes";
-export const EXTRACT_ONE_ENTITY_REASON = "Select one entity; each inline image is extracted to its own file";
-export const INLINE_ONE_ENTITY_REASON = "Select one entity; a pattern file is inlined into one entity at a time";
 export const PANEL_CLOSED_REASON = "The panel is closed";
 export const PANEL_ALREADY_OPEN_REASON = "The panel is already open";
 export const PANEL_HAS_OWN_WINDOW_REASON = "The tab already has a window of its own";
@@ -253,9 +235,6 @@ export const PREVIEW_WHILE_PLAYING_REASON = "Tweens preview only while editing; 
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const SCENE_VIEW_HIDDEN_REASON = "The Scene view is hidden while the game view is maximized";
-const NOT_RESETTABLE_REASON = "This component has required entity fields, so it has no default to reset to";
-const NO_COMPONENT_VALUES_REASON = "Nothing to copy yet";
-const NO_COPIED_VALUES_REASON = "No component values copied";
 const HISTORY_PANEL: DockPanelKind = "history";
 const OPEN_LABEL = "Open";
 const OPEN_RECENT_LABEL = "Open Recent";
@@ -572,47 +551,7 @@ export function registerEditorCommands(registry: CommandRegistry, host: EditorCo
         keyboardShortcuts: registry.add({id: "help.keyboardShortcuts", category: HELP_CATEGORY, label: "Keyboard Shortcuts", run: () => host.showKeyboardShortcuts()}),
     };
 
-    const component: ComponentCommands = {
-        reset: registry.addTargeted<ComponentTarget>({
-            id: "component.reset", category: COMPONENT_CATEGORY, label: "Reset",
-            disabledReason: target => blocked() ?? (target.resettable ? undefined : NOT_RESETTABLE_REASON),
-            run: target => void mounted().workspace.resetComponent(target.entities, target.typeName),
-        }),
-        remove: registry.addTargeted<ComponentTarget>({
-            id: "component.remove", category: COMPONENT_CATEGORY, label: "Remove Component", disabledReason: blocked,
-            run: target => void mounted().workspace.removeComponent(target.entities, target.typeName),
-        }),
-        copyValues: registry.addTargeted<ComponentTarget>({
-            id: "component.copyValues", category: COMPONENT_CATEGORY, label: "Copy Component Values",
-            disabledReason: target => blocked() ?? (target.first === undefined ? NO_COMPONENT_VALUES_REASON : undefined),
-            run: target => {
-                if (target.first !== undefined) mounted().workspace.copyComponentValues(target.first);
-            },
-        }),
-        pasteValues: registry.addTargeted<ComponentTarget>({
-            id: "component.pasteValues", category: COMPONENT_CATEGORY, label: "Paste Component Values",
-            disabledReason: target => {
-                const problem = blocked();
-                if (problem !== undefined) return problem;
-                const copied = mounted().workspace.componentClipboard;
-                if (copied === undefined) return NO_COPIED_VALUES_REASON;
-                return copied.typeName === target.typeName ? undefined : `The copied values are for ${copied.typeName}`;
-            },
-            run: target => void mounted().workspace.pasteComponentValues(target.entities, target.typeName),
-        }),
-        extractImage: registry.addTargeted<ImageFieldTarget>({
-            id: "component.extractImage", category: COMPONENT_CATEGORY, label: "Extract to File…",
-            labelFor: target => `Extract ${target.key} to File…`,
-            disabledReason: target => blocked() ?? editingProblem(mounted().workspace) ?? (target.entities.length === 1 ? undefined : EXTRACT_ONE_ENTITY_REASON),
-            run: target => void mounted().workspace.extractInlineImage(target.entities[0], target.typeName, target.key),
-        }),
-        inlinePattern: registry.addTargeted<ImageFieldTarget>({
-            id: "component.inlinePattern", category: COMPONENT_CATEGORY, label: "Inline Pattern File",
-            labelFor: target => `Inline ${target.key} Pattern File`,
-            disabledReason: target => blocked() ?? editingProblem(mounted().workspace) ?? (target.entities.length === 1 ? undefined : INLINE_ONE_ENTITY_REASON),
-            run: target => void mounted().workspace.inlinePatternFile(target.entities[0], target.typeName, target.key),
-        }),
-    };
+    const component = registerComponentCommands(scope);
 
     return {registry, file, scene, edit, assets, entity, play, tools, view, window: windowCommands, help, component};
 }
