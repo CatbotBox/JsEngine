@@ -376,8 +376,10 @@ export {
     DEFAULT_SPLITTER_THICKNESS,
     splitThemeOf,
     UI_SPLIT_THEME_RESOURCE_NAME,
+    UI_SPLITTER_LOOKS,
     UiSplitTheme,
 } from "./dock/uiSplitTheme";
+export type {UiSplitterLook} from "./dock/uiSplitTheme";
 export {UiSplitSystem} from "./dock/uiSplitSystem";
 export {UiSplitLayoutSystem} from "./dock/uiSplitLayoutSystem";
 export {UiSplitHandleSyncSystem} from "./dock/uiSplitHandleSyncSystem";

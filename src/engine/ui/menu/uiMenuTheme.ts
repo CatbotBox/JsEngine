@@ -13,6 +13,7 @@ export class UiMenuTheme extends Resource {
     public background: TextColor = TextColor.BLACK;
     public border: UiBorderStyle = "single";
     public borderColor: TextColor = TextColor.DEFAULT;
+    public cornerRadius = 0;
     public foreground: TextColor = TextColor.DEFAULT;
     public highlightBackground: TextColor = TextColor.BLUE;
     public highlightForeground: TextColor = TextColor.BRIGHT_WHITE;

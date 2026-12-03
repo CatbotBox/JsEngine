@@ -67,6 +67,7 @@ export function applyMenuBox(box: UiBox, theme: Readonly<UiMenuTheme>): void {
     if (box.background !== theme.background) box.background = theme.background;
     if (box.border !== theme.border) box.border = theme.border;
     if (box.borderColor !== theme.borderColor) box.borderColor = theme.borderColor;
+    if (box.cornerRadius !== theme.cornerRadius) box.cornerRadius = theme.cornerRadius;
 }
 
 export function disabledReasonOf(item: UiMenuItem): string {

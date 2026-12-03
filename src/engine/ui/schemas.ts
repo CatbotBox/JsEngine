@@ -63,7 +63,7 @@ import {UiSlider} from "./controls/uiSlider";
 import {UiSplit} from "./dock/uiSplit";
 import {UiSplitHandle} from "./dock/uiSplitHandle";
 import {UiSplitState} from "./dock/uiSplitState";
-import {UI_SPLIT_THEME_RESOURCE_NAME, UiSplitTheme} from "./dock/uiSplitTheme";
+import {UI_SPLIT_THEME_RESOURCE_NAME, UI_SPLITTER_LOOKS, UiSplitTheme} from "./dock/uiSplitTheme";
 import {UI_SLIDER_THEME_RESOURCE_NAME, UiSliderTheme} from "./controls/uiSliderTheme";
 import {UiSize} from "./node/uiSize";
 import {UiSortOrder} from "./node/uiSortOrder";
@@ -420,7 +420,7 @@ export const UI_MENU_BAR_TITLE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+    build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor").number("cornerRadius")
         .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
         .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
         .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
@@ -454,7 +454,7 @@ export const UI_SPLIT_HANDLE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_SPLIT_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiSplitTheme, UI_SPLIT_THEME_RESOURCE_NAME).number("thickness").textColor("color").textColor("draggedColor").string("rowGlyph").string("columnGlyph")
+    build: () => resourceSchema(UiSplitTheme, UI_SPLIT_THEME_RESOURCE_NAME).number("thickness").enum("look", UI_SPLITTER_LOOKS).textColor("color").textColor("draggedColor").string("rowGlyph").string("columnGlyph")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -477,7 +477,8 @@ export const UI_TABS_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTabsTheme, UI_TABS_THEME_RESOURCE_NAME).textColor("foreground").textColor("hoveredBackground").textColor("activeForeground")
         .textColor("activeBackground").textColor("stripBackground").textColor("focusedStripBackground").string("separatorGlyph").textColor("separatorColor")
-        .string("closeGlyph").textColor("closeColor").number("paddingX").number("closeGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .string("closeGlyph").textColor("closeColor").textColor("activeUnderlineColor").number("activeUnderlineRows").textColor("stripBorderColor")
+        .number("paddingX").number("closeGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DOCK_SCHEMA_ENTRY: SchemaEntry = {

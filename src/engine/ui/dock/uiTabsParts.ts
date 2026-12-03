@@ -4,6 +4,7 @@ import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
 import {lineWidthUnits} from "../text/textColumns";
 import {COLUMN_METRICS} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
 import {UiBox} from "../node/uiBox";
 import {UiDraggable} from "../input/uiDraggable";
 import {UiFocusable} from "../input/uiFocusable";
@@ -24,6 +25,7 @@ export interface TabsTitleLook {
     readonly closable: boolean;
     readonly dragKind: string;
     readonly theme: Readonly<UiTabsTheme>;
+    readonly metrics: UiTextMetrics;
 }
 
 const NO_TRAILING_COLUMNS = 0;
@@ -42,7 +44,7 @@ function tabsPart(tabs: Entity, index: number, role: UiTabsPartRole): UiTabsPart
 }
 
 export function tabsCloseColumns(look: TabsTitleLook): number {
-    return look.closable ? look.theme.closeGap + lineWidthUnits(look.theme.closeGlyph, COLUMN_METRICS) : NO_TRAILING_COLUMNS;
+    return look.closable ? look.theme.closeGap + lineWidthUnits(look.theme.closeGlyph, look.metrics) : NO_TRAILING_COLUMNS;
 }
 
 export function styleTabsStrip(theme: Readonly<UiTabsTheme>, layout: UiLayout, box: UiBox): void {
@@ -50,6 +52,7 @@ export function styleTabsStrip(theme: Readonly<UiTabsTheme>, layout: UiLayout, b
     layout.gap = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
     box.background = theme.stripBackground;
     box.focusedBackground = theme.focusedStripBackground;
+    box.borderColor = theme.stripBorderColor;
 }
 
 export function styleTabsTitle(look: TabsTitleLook, index: number, label: string, text: UiText, layout: UiLayout, box: UiBox): void {

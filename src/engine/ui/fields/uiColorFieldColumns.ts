@@ -1,6 +1,12 @@
+import {lineWidthUnits} from "../text/textColumns";
+import type {UiTextMetrics} from "../text/textMetrics";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
 
 export const HEX_COLOR_COLUMNS = 7;
+
+const HEX_PREFIX = "#";
+const HEX_DIGITS = "0123456789abcdef";
+const HEX_DIGIT_COUNT = 6;
 
 const NO_COLUMNS = 0;
 const MIN_PICKER_UNITS = 1;
@@ -21,9 +27,15 @@ export function colorHexLeftColumns(theme: Readonly<UiColorFieldTheme>): number 
     return colorSwatchColumns(theme) + wholeColumns(theme.swatchGap);
 }
 
-export function colorFieldLeadingColumns(theme: Readonly<UiColorFieldTheme>, label: string): number {
+export function colorHexUnits(metrics: UiTextMetrics): number {
+    let widestDigit = NO_COLUMNS;
+    for (const digit of HEX_DIGITS) widestDigit = Math.max(widestDigit, metrics.advanceOf(digit.codePointAt(0)!));
+    return lineWidthUnits(HEX_PREFIX, metrics) + HEX_DIGIT_COUNT * widestDigit;
+}
+
+export function colorFieldLeadingColumns(theme: Readonly<UiColorFieldTheme>, label: string, metrics: UiTextMetrics): number {
     const labelGap = label.length === 0 ? NO_COLUMNS : wholeColumns(theme.labelGap);
-    return colorHexLeftColumns(theme) + HEX_COLOR_COLUMNS + labelGap;
+    return colorHexLeftColumns(theme) + colorHexUnits(metrics) + labelGap;
 }
 
 export function pickerGapColumns(theme: Readonly<UiColorFieldTheme>): number {
