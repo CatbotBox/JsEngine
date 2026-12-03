@@ -3,7 +3,7 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {Boss, Enemy, Scatter, SteersItself} from "./components";
+import {Boss, Enemy, Scatter, Ship, SteersItself} from "./components";
 import {fullExtentOf, scaledEnemyCount, SwarmArena} from "./arena";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {EnemySpawn, WaveConfig} from "../generated/config";
@@ -15,6 +15,7 @@ import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {desyncEnemy} from "./enemies";
 import {isBossWave, maxEnemiesAliveOf, playWaveStartSoundFor, spawnBoss} from "./bosses";
 import {difficultyOf, scaledHitPoints} from "./runOptions";
+import {playerCountFrom, waveEnemyCountScaleOf} from "./teamScaling";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -41,6 +42,7 @@ function enemySpawnFor(enemies: readonly EnemySpawn[], wave: number, roll: numbe
 export class WaveSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
     private _bosses = this.createEntityQuery([Boss, Enemy]);
+    private _ships = this.createEntityQuery([Ship]);
     private _liveBosses = 0;
 
     override networkRoles(): NetworkRoles {
@@ -95,11 +97,12 @@ export class WaveSystem extends System {
         state.intermissionRemainingMs = 0;
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
+        state.wavePlayers = playerCountFrom(this._ships.entityCountIncludingDisabled());
         if (isBossWave(config.bosses, state.wave)) {
             state.waveEnemyTarget = NO_ENEMIES;
             spawnBoss(this.world, commandBufferOf(this.world), state.wave);
         } else {
-            const unscaled = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier;
+            const unscaled = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier * waveEnemyCountScaleOf(this.world);
             state.waveEnemyTarget = scaledEnemyCount(unscaled, this.world.resources.get(SwarmArena).enemyCountScale);
         }
         if (presentsEffects(this.world)) playWaveStartSoundFor(this.world, state.wave);

@@ -144,7 +144,10 @@ fixed 160x90 play area (`arena.widthUnits` x `arena.heightUnits`, the size every
     and weak point, the Lancers' volleys;
   - boss hit points x `s`^`stats.arenaHitPointsExponent`: 1 for the Juggernaut, 0 for the others.
 - **Co-op** plays the server's fixed arena (`coop.arenaWidthUnits` x `arenaHeightUnits`, 80x46, small enough for an 80x24
-  terminal) on every player whatever their screen, framed the same way, with the same scaling for its size.
+  terminal) on every player whatever their screen, framed the same way. It skips the small-arena scaling and scales by
+  the players in the game when a wave starts instead (`coop.playerScaling`, `p` players): wave enemy counts
+  x(1 + 0.5(p-1)), boss hit points x(1 + 0.6(p-1)) and the boss escort cap x(1 + 0.5(p-1)). A player who leaves
+  mid-wave leaves that wave as it began. The harness plays single-player only, so these numbers are unmeasured.
 
 Why these levers: regular waves hardly depend on arena size (hits per run in waves 6-9: 0.37 at 80x48, 0.30 at 120x68,
 0.25 at 160x90, 0.14 at 240x135), the bosses do. The Queen's 24-shot rings can only be slipped between shots beyond
