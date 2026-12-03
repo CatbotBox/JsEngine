@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {FAKE_TEXT_METRICS, NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {createSystems, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -44,6 +44,8 @@ const SCREEN_HEIGHT = 12;
 const FRUITS = ["Apple", "Banana", "Blueberry", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Kiwi", "Lemon"];
 const WIDEST_FRUIT_COLUMNS = "Elderberry".length;
 const INDICATOR_COLUMNS = 1;
+const DOUBLED_ADVANCES = 2;
+const NARROW_OPTION = 0;
 const FIXED_WIDTH = 8;
 const HALF_ROW = 0.5;
 const APPLE = 0;
@@ -225,6 +227,22 @@ describe("UiDropdownSystem", () => {
         const kinds = Array.from(list.kinds.subarray(0, list.count));
         expect(kinds.includes(UI_DRAW_FONT_TEXT)).toBe(true);
         expect(textsOf(list).filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x])).toEqual([[DEFAULT_DROPDOWN_INDICATOR, widest + DROPDOWN_INDICATOR_GAP_COLUMNS]]);
+    });
+
+    test("a dropdown laid out under column metrics refits its trailing width when the metrics or their version change", () => {
+        const narrow = "iii", wide = "WW";
+        Object.assign(dropdownOf(fruit), {options: [narrow, wide], selected: NARROW_OPTION});
+        world.step();
+        world.step();
+        const trailing = () => component(entityManager, fruit, UiText).trailingColumns;
+        expect(trailing()).toBe(Math.max(narrow.length, wide.length) - narrow.length + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS);
+        const metrics = new RescalableFakeTextMetrics();
+        world.resources.getOrCreate(UiLayoutHooks).text = metrics;
+        world.step();
+        expect(trailing()).toBe(wide.length * WIDE_ADVANCE - narrow.length * NARROW_ADVANCE + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS);
+        metrics.rescale(DOUBLED_ADVANCES);
+        world.step();
+        expect(trailing()).toBe(DOUBLED_ADVANCES * (wide.length * WIDE_ADVANCE - narrow.length * NARROW_ADVANCE) + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS);
     });
 
     test("a disabled dropdown draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {

@@ -15,6 +15,7 @@ import {UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -24,6 +25,7 @@ export class UiMenuLookSystem extends System {
     private readonly _bars = this.createEntityQuery([UiMenuBarState]);
     private readonly _titles = this.createEntityQuery([UiMenuBarTitle, UiState]);
     private readonly _themeWatch = new UiMenuThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _changedWithEntity = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _every = {includeDisabled: INCLUDE_DISABLED};
@@ -46,10 +48,11 @@ export class UiMenuLookSystem extends System {
         const theme = menuThemeOf(this.world);
         const themeChanged = this._themeWatch.differs(theme);
         if (themeChanged) this._themeWatch.record(theme);
+        const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         const stamp = this.lastUpdateStamp;
         this._changed.filterLastUpdated = stamp;
         this._changedWithEntity.filterLastUpdated = stamp;
-        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged ? this._everyWithEntity : this._changedWithEntity)
+        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged || metricsChanged ? this._everyWithEntity : this._changedWithEntity)
             .consume(({entity, menu, state}) => this.paintMenu(entity, menu, state, theme));
         this._bars.stream({read: {state: UiMenuBarState}}, themeChanged ? this._every : this._changed).consume(({state}) => {
             for (let i = 0; i < state.titles.length; i++) this.paintTitle(state.titles[i], theme);

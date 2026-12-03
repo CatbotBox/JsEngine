@@ -280,6 +280,17 @@ describe("UiMenuSystem", () => {
         expect(content).toBe(widthOf("More") + MENU_SHORTCUT_GAP_COLUMNS + widthOf(wideShortcut) + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length);
     });
 
+    test("an open menu's rows refit their shortcut column when the text metrics change", () => {
+        const shortcut = "WWi";
+        const menu = open([menuItem("cut", "Cut", {shortcut}), menuItem("copy", "Copy")]);
+        const trailing = () => [CUT, COPY].map(index => component(entityManager, rowOf(menu, index), UiText).trailingColumns);
+        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcut.length, MENU_SHORTCUT_GAP_COLUMNS + shortcut.length]);
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        drawn();
+        const shortcutUnits = Array.from(shortcut).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
+        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits, MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits]);
+    });
+
     test("Down and Up wrap and skip separators, Home and End jump, and a disabled item takes the highlight", () => {
         const menu = open();
         const steps: number[] = [];

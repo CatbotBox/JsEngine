@@ -10,6 +10,7 @@ import {NO_PICKER_ITEMS, NO_PICKER_QUERY, UiPickerState} from "./uiPickerState";
 import {pickerThemeOf} from "./uiPickerTheme";
 import {closeUiPopup} from "../popup/uiPopupClose";
 import {UiRect} from "../node/uiRect";
+import {UiSize} from "../node/uiSize";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {isRowIndex} from "../list/uiRowIndex";
 
@@ -19,6 +20,11 @@ const SEARCH_NAME_SUFFIX = ".search";
 const LIST_NAME_SUFFIX = ".list";
 const EMPTY_NAME_SUFFIX = ".empty";
 const NO_WIDTH = 0;
+
+function fittedPopupWidth(world: World, entity: Entity, picker: Readonly<UiPicker>): number {
+    const anchorWidth = world.entityManager.getComponent<UiRect>(entity, UiRect)?.width ?? NO_WIDTH;
+    return pickerPopupWidth(picker.items, anchorWidth, pickerThemeOf(world), uiTextMetricsOf(world));
+}
 
 export function openUiPicker(world: World, entity: Entity): void {
     const entityManager = world.entityManager;
@@ -33,11 +39,20 @@ export function openUiPicker(world: World, entity: Entity): void {
     const empty = buffer.createEntity(name + EMPTY_NAME_SUFFIX, pickerEmptyComponents(theme, root));
     const list = buffer.createEntity(name + LIST_NAME_SUFFIX);
     buffer.addComponents(list, pickerListComponents(entity, filteredPickerItems(picker.items, NO_PICKER_QUERY, theme), theme, root, {list, empty}, buffer));
-    const width = pickerPopupWidth(picker.items, entityManager.getComponent<UiRect>(entity, UiRect)?.width ?? NO_WIDTH, theme, uiTextMetricsOf(world));
-    buffer.addComponents(root, pickerPopupComponents(entity, width, theme, [search, list, empty]));
+    buffer.addComponents(root, pickerPopupComponents(entity, fittedPopupWidth(world, entity, picker), theme, [search, list, empty]));
     Object.assign(state, {popup: root, search, list, empty, opening: true, query: NO_PICKER_QUERY, filteredItems: picker.items});
     const focus = world.resources.getOrCreate(UiFocus);
     focus.focus(search, focus.focusVisible);
+}
+
+export function refitUiPickerPopup(world: World, entity: Entity): void {
+    const entityManager = world.entityManager;
+    const picker = entityManager.getComponent<UiPicker>(entity, UiPicker);
+    const popup = entityManager.getComponent<UiPickerState>(entity, UiPickerState)?.popup ?? NULL_ENTITY;
+    const size = popup === NULL_ENTITY || !entityManager.exists(popup) ? undefined : entityManager.getComponent<UiSize>(popup, UiSize);
+    if (picker === undefined || size === undefined) return;
+    const width = fittedPopupWidth(world, entity, picker);
+    if (size.minWidth !== width) size.minWidth = width;
 }
 
 export function forgetUiPicker(state: UiPickerState): void {
