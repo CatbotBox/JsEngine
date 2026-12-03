@@ -7,9 +7,8 @@ import {
     BROKEN_MANIFEST_TEXT, ENTRY_HINT, GENERATED_ENTRY_LABEL, KEEP_HINT, OWN_ENTRY_LABEL, OWN_ENTRY_PLACEHOLDER, SCHEMAS_HINT, SETTINGS_LOADING_TEXT,
     SYSTEM_NAME_PLACEHOLDER, SYSTEMS_EXCLUDE_HINT, SYSTEMS_INCLUDE_HINT, TARGET_LABELS, TARGETS_HINT, TYPE_NAME_PLACEHOLDER,
 } from "../../model/projectSettingsTexts";
-import {DIALOG_ROW_GAP, fixedWidth, NO_TEXT, rowLayout, textOf} from "./dialogTree";
+import {DIALOG_ROW_GAP, NO_TEXT, rowLayout, textOf} from "./dialogTree";
 import {SettingsPage} from "./settingsPage";
-import {SETTINGS_FIELD_WIDTH} from "./settingsPageContext";
 import type {SettingsPageContext} from "./settingsPageContext";
 import {selectedIn, textIn, toggledIn} from "./widgetValues";
 
@@ -36,22 +35,22 @@ const ENTRY_PATH_WIDTH = 34;
 
 function addEntry(page: SettingsPage, root: Entity, entry: string | null, edit: ManifestEdit): void {
     const world = page.context.world;
-    const row = page.labeled(root, "entry", "Entry", [rowLayout(DIALOG_ROW_GAP)]);
+    const row = page.labeled(root, "entry", "Entry", [rowLayout(DIALOG_ROW_GAP), page.controlSize()]);
     const own = page.add(row, "entryOwn", [Object.assign(new UiToggle(), {on: entry !== null}), textOf(OWN_ENTRY_LABEL)]);
-    const path = page.add(row, "entryPath", [Object.assign(new UiTextField(), {text: entry ?? NO_TEXT, placeholder: OWN_ENTRY_PLACEHOLDER}), fixedWidth(ENTRY_PATH_WIDTH)]);
+    const path = page.add(row, "entryPath", [Object.assign(new UiTextField(), {text: entry ?? NO_TEXT, placeholder: OWN_ENTRY_PLACEHOLDER}), page.controlSize(ENTRY_PATH_WIDTH)]);
     page.onChange(own, () => edit(current => ({...current, entry: toggledIn(world, own) ? textIn(world, path) : null})));
     page.onChange(path, () => {
         const toggle = world.entityManager.getComponent<UiToggle>(own, UiToggle);
         if (toggle !== undefined) toggle.on = true;
         edit(current => ({...current, entry: textIn(world, path)}));
     });
-    page.note(root, "entryNote", ENTRY_NOTE);
+    page.hint(root, "entryNote", ENTRY_NOTE);
 }
 
 function addStartScene(page: SettingsPage, root: Entity, current: string, edit: ManifestEdit): void {
     const choices = startSceneChoices(page.context.model.projectFiles, current);
     const dropdown = Object.assign(new UiDropdown(), {options: choices.map(choice => choice.label), selected: choices.findIndex(choice => choice.value === current)});
-    const scene = page.labeled(root, "startScene", "Start scene", [dropdown, fixedWidth(SETTINGS_FIELD_WIDTH)]);
+    const scene = page.labeled(root, "startScene", "Start scene", [dropdown, page.controlSize()]);
     page.onChange(scene, () => {
         const chosen = choices[selectedIn(page.context.world, scene)];
         if (chosen !== undefined) edit(draft => ({...draft, startScene: chosen.value}));
@@ -64,7 +63,7 @@ function addTargets(page: SettingsPage, root: Entity, draft: ManifestDraft, edit
         const toggle = page.add(row, `target${TARGET_LABELS[target]}`, [Object.assign(new UiToggle(), {on: draft.targets[target].declared}), textOf(TARGET_LABELS[target])]);
         page.onChange(toggle, () => edit(current => ({...current, targets: {...current.targets, [target]: {...current.targets[target], declared: toggledIn(page.context.world, toggle)}}})));
     }
-    page.note(root, "targetsNote", TARGETS_HINT);
+    page.hint(root, "targetsNote", TARGETS_HINT);
 }
 
 export function buildManifestPage(context: SettingsPageContext): SettingsPage {
@@ -83,18 +82,18 @@ export function buildManifestPage(context: SettingsPageContext): SettingsPage {
     page.problemSlot(root, "generalProblems", problemsOf("general"));
     page.heading(root, "projectHeading", "Project");
     page.textField(root, "name", "Name", manifest.draft.name, NO_TEXT, name => edit(current => ({...current, name})));
-    page.problemSlot(root, "nameProblems", problemsOf("name"));
+    page.fieldProblemSlot(root, "nameProblems", problemsOf("name"));
     addEntry(page, root, manifest.draft.entry, edit);
-    page.problemSlot(root, "entryProblems", problemsOf("entry"));
+    page.fieldProblemSlot(root, "entryProblems", problemsOf("entry"));
     addStartScene(page, root, manifest.draft.startScene, edit);
-    page.problemSlot(root, "startSceneProblems", problemsOf("startScene"));
+    page.fieldProblemSlot(root, "startSceneProblems", problemsOf("startScene"));
     addTargets(page, root, manifest.draft, edit);
-    page.problemSlot(root, "targetsProblems", problemsOf("targets"));
+    page.fieldProblemSlot(root, "targetsProblems", problemsOf("targets"));
     page.heading(root, "listsHeading", "Generated lists");
     for (const list of MANIFEST_LISTS) {
         page.textField(root, list.key, list.label, listFieldText(manifest.draft[list.key]), list.placeholder, text => edit(current => ({...current, [list.key]: listFieldValues(text)})));
-        page.note(root, `${list.key}Note`, list.hint + LIST_NOTE_SUFFIX);
-        page.problemSlot(root, `${list.key}Problems`, problemsOf(list.key));
+        page.hint(root, `${list.key}Note`, list.hint + LIST_NOTE_SUFFIX);
+        page.fieldProblemSlot(root, `${list.key}Problems`, problemsOf(list.key));
     }
     return page;
 }

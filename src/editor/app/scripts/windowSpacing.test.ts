@@ -75,6 +75,9 @@ describe("the window look's spacing (the DOM editor's paddings, gaps and row hei
             rem.componentHeaderPaddingLeft, [rem.componentTogglePaddingY, rem.componentTogglePaddingX]]);
         expect([cssRems(".field-row", "margin-top")[FIRST], cssRems(".field-row", "gap")[FIRST], cssRems(".field-row", "grid-template-columns")[FIRST]])
             .toEqual([rem.fieldRowMarginTop, rem.fieldColumnGap, rem.fieldLabelWidth]);
+        expect([cssRems(".editor-modal.project-settings-dialog", "width")[FIRST], cssRems(".settings-form-row", "grid-template-columns")[FIRST], cssRems(".settings-form-row", "gap")[FIRST],
+            cssRems(".settings-form-row", "margin-top")[FIRST], cssRems(".settings-form-control", "gap")[FIRST], cssRems(".settings-section-title", "margin")[FIRST]])
+            .toEqual([rem.settingsDialogWidth, rem.settingsLabelWidth, rem.settingsColumnGap, rem.settingsRowMarginTop, rem.settingsControlGap, rem.settingsSectionMarginTop]);
         expect([cssRems(".console-entry", "padding"), cssRems(".console-entry", "gap")[FIRST], cssRems(".project-folder-row", "padding")])
             .toEqual([[rem.consoleEntryPaddingY, rem.consoleEntryPaddingX], rem.consoleEntryGap, [rem.folderRowPaddingY, rem.folderRowPaddingX]]);
         const body = cssRems(".component-body", "padding");

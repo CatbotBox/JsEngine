@@ -1,11 +1,14 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiRect, UiSize, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
 import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {DialogTestWorld} from "./dialogTestWorld";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProjectSettingsSystem} from "./projectSettings";
 import {NETWORK_UNAVAILABLE_IN_APP} from "./projectSettingsPages";
 
@@ -17,19 +20,43 @@ const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", 
 const RENAMED = "Renamed game";
 const DISCARD_INDEX = 1;
 
+async function openedProjectSettings(backend?: RenderBackendKind): Promise<{app: DialogTestWorld, files: MemoryProjectTree}> {
+    const app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
+    if (backend !== undefined) insertRenderBackendMarker(app.world, backend);
+    const files = new MemoryProjectTree();
+    await files.write(MANIFEST_PATH, MANIFEST);
+    await files.write(INPUT_PATH, INPUT_MAP);
+    await files.write(SCENE_PATH, "{}");
+    await app.openWorkspace(files);
+    expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
+    await app.settle();
+    return {app, files};
+}
+
+describe("the window look's Project Settings grid", () => {
+    let app: DialogTestWorld;
+
+    afterEach(() => app.dispose());
+
+    test("labels sit in a muted column of the DOM's width, controls fill the rest of the row and hints start under the controls", async () => {
+        ({app} = await openedProjectSettings("pixels"));
+        const look = editorAppLookOf(app.world), form = look.settingsFormOrNone!;
+        const label = app.named("projectSettings.manifest.nameLabel"), name = app.named("projectSettings.manifest.name");
+        expect([app.component(label, UiText).foreground, app.component(label, UiSize).width, app.component(name, UiSize).widthMode]).toEqual([look.note, form.labelWidth, "fill"]);
+        const tabs = app.component(app.named("projectSettings.tabs"), UiRect), field = app.component(name, UiRect);
+        expect(tabs.x + tabs.width - (field.x + field.width)).toBeLessThan(form.labelWidth);
+        const hint = app.component(app.named("projectSettings.manifest.targetsNote"), UiRect);
+        expect(hint.x).toBe(field.x);
+        expect(app.component(app.named("projectSettings.manifest.startScene"), UiSize).widthMode).toBe("fill");
+    });
+});
+
 describe("EditorAppProjectSettingsSystem (File > Project Settings… in the editor app)", () => {
     let app: DialogTestWorld;
     let files: MemoryProjectTree;
 
     beforeEach(async () => {
-        app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
-        files = new MemoryProjectTree();
-        await files.write(MANIFEST_PATH, MANIFEST);
-        await files.write(INPUT_PATH, INPUT_MAP);
-        await files.write(SCENE_PATH, "{}");
-        await app.openWorkspace(files);
-        expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
-        await app.settle();
+        ({app, files} = await openedProjectSettings());
     });
 
     afterEach(() => app.dispose());
