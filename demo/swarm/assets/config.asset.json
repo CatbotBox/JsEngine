@@ -531,14 +531,22 @@
       "pausedNote": "string",
       "coopPauseNote": "string"
     },
+    "VariedSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
     "SoundConfig": {
-      "shoot": "asset<audioClip>?",
-      "hit": "asset<audioClip>?",
+      "volume": "number",
+      "shoot": "VariedSound",
+      "hit": "VariedSound",
       "bomb": "asset<audioClip>?",
       "waveStart": "asset<audioClip>?",
       "gameOver": "asset<audioClip>?",
-      "enemyShot": "asset<audioClip>?",
-      "burst": "asset<audioClip>?",
+      "enemyShot": "VariedSound",
+      "burst": "VariedSound",
       "bossWarning": "asset<audioClip>?",
       "bossDefeated": "asset<audioClip>?",
       "uiNavigate": "asset<audioClip>?",
@@ -623,6 +631,7 @@
   "schema": {
     "pilotName": "string",
     "uiScale": "number",
+    "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
@@ -657,6 +666,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
+    "masterVolume": 1,
     "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
@@ -2040,11 +2050,36 @@
       "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {
+      "volume": 1,
       "shoot": {
-        "path": "sounds/shoot.wav"
+        "clips": [
+          {
+            "path": "sounds/shoot.wav"
+          },
+          {
+            "path": "sounds/shoot2.wav"
+          },
+          {
+            "path": "sounds/shoot3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.05,
+        "volumeJitterFraction": 0.1
       },
       "hit": {
-        "path": "sounds/hit.wav"
+        "clips": [
+          {
+            "path": "sounds/hit.wav"
+          },
+          {
+            "path": "sounds/hit2.wav"
+          },
+          {
+            "path": "sounds/hit3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.1
       },
       "bomb": {
         "path": "sounds/bomb.wav"
@@ -2056,10 +2091,34 @@
         "path": "sounds/gameOver.wav"
       },
       "enemyShot": {
-        "path": "sounds/enemyShot.wav"
+        "clips": [
+          {
+            "path": "sounds/enemyShot.wav"
+          },
+          {
+            "path": "sounds/enemyShot2.wav"
+          },
+          {
+            "path": "sounds/enemyShot3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.06,
+        "volumeJitterFraction": 0.1
       },
       "burst": {
-        "path": "sounds/burst.wav"
+        "clips": [
+          {
+            "path": "sounds/burst.wav"
+          },
+          {
+            "path": "sounds/burst2.wav"
+          },
+          {
+            "path": "sounds/burst3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.12
       },
       "bossWarning": {
         "path": "sounds/bossWarning.wav"

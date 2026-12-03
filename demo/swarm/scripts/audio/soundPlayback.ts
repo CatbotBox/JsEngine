@@ -5,7 +5,7 @@ import type {World} from "@jsengine/engine/core";
 import {SwarmConfig} from "../../generated/config";
 import type {SoundConfig} from "../../generated/config";
 
-const EFFECTS_BUS = "sfx";
+export const EFFECTS_BUS = "sfx";
 export const EFFECT_PLAY_OPTIONS: AudioClipPlayOptions = {bus: EFFECTS_BUS, whenNotLoaded: AudioWhenNotLoaded.Skip};
 const NO_TICK = -1;
 

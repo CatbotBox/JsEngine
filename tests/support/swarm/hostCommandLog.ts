@@ -22,11 +22,45 @@ export const UNMATCHED_CLIP = "unmatched";
 type SoundFile = typeof SOUND_FILES[number];
 type ClipFile = SoundFile | typeof UNMATCHED_CLIP;
 
+export const SOUND_VARIANT_FILES: ReadonlyMap<SoundFile, readonly string[]> = new Map<SoundFile, readonly string[]>([
+    ["shoot.wav", ["shoot2.wav", "shoot3.wav"]],
+    ["hit.wav", ["hit2.wav", "hit3.wav"]],
+    ["enemyShot.wav", ["enemyShot2.wav", "enemyShot3.wav"]],
+    ["burst.wav", ["burst2.wav", "burst3.wav"]],
+]);
+
 interface PlayedClip {
     readonly clip: number;
     readonly voice: number;
     readonly loop: boolean;
     readonly gain: number;
+    readonly rate: number;
+    readonly file: string;
+}
+
+interface ClipMatch {
+    readonly sound: ClipFile;
+    readonly file: string;
+}
+
+const UNMATCHED: ClipMatch = {sound: UNMATCHED_CLIP, file: UNMATCHED_CLIP};
+
+function bytesOf(file: string): Uint8Array {
+    return new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)));
+}
+
+interface SoundFileBytes {
+    readonly sound: SoundFile;
+    readonly bytes: Uint8Array;
+}
+
+function soundFileBytes(): Map<string, SoundFileBytes> {
+    const files = new Map<string, SoundFileBytes>();
+    for (const sound of SOUND_FILES) {
+        files.set(sound, {sound, bytes: bytesOf(sound)});
+        for (const variant of SOUND_VARIANT_FILES.get(sound) ?? []) files.set(variant, {sound, bytes: bytesOf(variant)});
+    }
+    return files;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -50,8 +84,8 @@ export function areOnly(commands: readonly GamepadCommand[], expected: GamepadCo
 export class SwarmHostCommandLog {
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
-    private readonly fileBytes = new Map<SoundFile, Uint8Array>(SOUND_FILES.map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
-    private readonly clipFiles = new Map<number, ClipFile>();
+    private readonly fileBytes = soundFileBytes();
+    private readonly clipFiles = new Map<number, ClipMatch>();
     private readonly plays: PlayedClip[] = [];
     private readonly gamepadCommands: GamepadCommand[] = [];
     private readonly stoppedVoices = new Set<number>();
@@ -72,7 +106,7 @@ export class SwarmHostCommandLog {
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
                 else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
                 else if (command.kind === "play") {
-                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop, gain: command.gain});
+                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop, gain: command.gain, rate: command.rate, file: this.clipFiles.get(command.clip)?.file ?? UNMATCHED_CLIP});
                     playsThisFrame.set(command.clip, (playsThisFrame.get(command.clip) ?? NO_PLAYS) + 1);
                 }
             }
@@ -94,12 +128,12 @@ export class SwarmHostCommandLog {
     }
 
     public playsOf(file: SoundFile): PlayedClip[] {
-        return this.plays.filter(play => this.clipFiles.get(play.clip) === file);
+        return this.plays.filter(play => this.clipFiles.get(play.clip)?.sound === file);
     }
 
     public mostPlaysInOneFrameOf(file: SoundFile): number {
         let most = NO_PLAYS;
-        for (const [clip, count] of this.mostPlaysInOneFrame) if (this.clipFiles.get(clip) === file) most = Math.max(most, count);
+        for (const [clip, count] of this.mostPlaysInOneFrame) if (this.clipFiles.get(clip)?.sound === file) most = Math.max(most, count);
         return most;
     }
 
@@ -108,11 +142,11 @@ export class SwarmHostCommandLog {
     }
 
     public loadedFiles(): ClipFile[] {
-        return [...this.clipFiles.values()];
+        return [...this.clipFiles.values()].map(match => match.sound);
     }
 
-    private fileOf(bytes: Uint8Array): ClipFile {
-        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected)) return file;
-        return UNMATCHED_CLIP;
+    private fileOf(bytes: Uint8Array): ClipMatch {
+        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected.bytes)) return {sound: expected.sound, file};
+        return UNMATCHED;
     }
 }
