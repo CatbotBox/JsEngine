@@ -1,10 +1,12 @@
 import {glyphColumnsOf, wholeColumnsIn} from "./textColumns";
 import {CARET_COLUMNS} from "./textFieldGeometry";
+import type {UiTextPainter} from "./textPainter";
 
 export interface UiTextMetrics {
     advanceOf(codePoint: number): number;
     readonly caretUnits: number;
     readonly version?: number;
+    readonly painter?: UiTextPainter;
 }
 
 export const COLUMN_METRICS: UiTextMetrics = {advanceOf: glyphColumnsOf, caretUnits: CARET_COLUMNS};
