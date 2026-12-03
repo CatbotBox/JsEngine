@@ -78,6 +78,15 @@ export interface EditorAppConsoleFilterLook {
     readonly countCornerRadius: number;
 }
 
+export interface EditorAppSettingsFormLook {
+    readonly contentWidth: number;
+    readonly labelWidth: number;
+    readonly columnGap: number;
+    readonly rowGap: number;
+    readonly hintGap: number;
+    readonly sectionGap: number;
+}
+
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
@@ -103,6 +112,7 @@ export interface EditorAppLook {
     readonly inspector: EditorAppInspectorLook;
     readonly dialog: EditorAppDialogLook;
     readonly readOnlyBadgeOrNone: string | undefined;
+    readonly settingsFormOrNone: EditorAppSettingsFormLook | undefined;
     readonly inferredBadgeOrNone: string | undefined;
     readonly listAddTextOrNone: string | undefined;
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;

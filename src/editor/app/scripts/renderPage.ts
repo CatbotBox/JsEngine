@@ -8,9 +8,7 @@ import {backendChoices} from "../../model/projectSettingsChoices";
 import {
     BROKEN_MANIFEST_TEXT, PASS_SETTINGS_NOTE, PIXEL_SCALE_HINT, PIXEL_SCALE_PLACEHOLDER, SETTINGS_LOADING_TEXT, TARGET_BACKEND_HINTS, TARGET_LABELS, UNDECLARED_TARGET_TEXT,
 } from "../../model/projectSettingsTexts";
-import {fixedWidth} from "./dialogTree";
 import {SettingsPage} from "./settingsPage";
-import {SETTINGS_FIELD_WIDTH} from "./settingsPageContext";
 import type {SettingsPageContext} from "./settingsPageContext";
 import {selectedIn} from "./widgetValues";
 
@@ -30,15 +28,15 @@ function addTarget(page: SettingsPage, root: Entity, target: ProjectTarget, sett
     const choices = backendChoices(target, settings.backend);
     const fixed = TARGET_RENDER_BACKENDS[target].length === ONE_BACKEND && settings.backend === DEFAULT_TARGET_SETTING;
     const dropdown = Object.assign(new UiDropdown(), {options: choices.map(choice => choice.label), selected: choices.findIndex(choice => choice.value === settings.backend)});
-    const backend = page.labeled(root, `${target}Backend`, "Backend", [dropdown, Object.assign(new UiInteractable(), {disabled: fixed}), fixedWidth(SETTINGS_FIELD_WIDTH)]);
+    const backend = page.labeled(root, `${target}Backend`, "Backend", [dropdown, Object.assign(new UiInteractable(), {disabled: fixed}), page.controlSize()]);
     page.onChange(backend, () => {
         const chosen = choices[selectedIn(world, backend)];
         if (chosen !== undefined) editTarget(current => ({...current, backend: chosen.value}));
     });
-    page.note(root, `${target}BackendNote`, TARGET_BACKEND_HINTS[target]);
+    page.hint(root, `${target}BackendNote`, TARGET_BACKEND_HINTS[target]);
     if (targetDrawsPixels(target)) {
         page.textField(root, `${target}PixelScale`, "Pixel scale", settings.pixelScale, PIXEL_SCALE_PLACEHOLDER, pixelScale => editTarget(current => ({...current, pixelScale})));
-        page.note(root, `${target}PixelScaleNote`, PIXEL_SCALE_HINT);
+        page.hint(root, `${target}PixelScaleNote`, PIXEL_SCALE_HINT);
     }
     page.problemSlot(root, `${target}Problems`, () => model.manifestCheck()?.problems.get(`targets.${target}`));
 }

@@ -1,9 +1,10 @@
 import type {Component, Entity} from "@jsengine/engine/core";
-import {UiTextField} from "@jsengine/engine/ui";
-import type {UiEvents} from "@jsengine/engine/ui";
-import {fixedWidth, labeledRow, NO_TEXT, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
+import type {TextColor} from "@jsengine/engine/rendering";
+import {SCROLLBAR_THICKNESS_UNITS, UiLayout, UiTextField} from "@jsengine/engine/ui";
+import type {UiEvents, UiSize} from "@jsengine/engine/ui";
+import {fillWidth, fixedWidth, labeledRow, NO_TEXT, rowLayout, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
-import type {EditorAppLook} from "./editorAppLook";
+import type {EditorAppLook, EditorAppSettingsFormLook} from "./editorAppLook";
 import {SETTINGS_FIELD_WIDTH, SETTINGS_LABEL_WIDTH, SETTINGS_TEXT_WIDTH} from "./settingsPageContext";
 import type {SettingsPageContext} from "./settingsPageContext";
 import {textIn} from "./widgetValues";
@@ -21,7 +22,13 @@ interface PickHandler {
 
 interface ProblemSlot {
     readonly slot: Entity;
+    readonly shown: Entity;
     problems(): readonly string[] | undefined;
+}
+
+interface UnderControl {
+    readonly row: Entity;
+    readonly text: Entity;
 }
 
 const LINE_BREAK = "\n";
@@ -45,25 +52,62 @@ export class SettingsPage {
     }
 
     public note(parent: Entity, name: string, text: string): Entity {
-        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, this.look.note));
+        return this.add(parent, name, wrappedTextParts(text, this.noteWidth(), this.look.note));
+    }
+
+    public hint(parent: Entity, name: string, text: string): Entity {
+        const form = this.look.settingsFormOrNone;
+        return form === undefined ? this.note(parent, name, text) : this.underControl(parent, name, text, this.look.note, form).text;
     }
 
     public heading(parent: Entity, name: string, text: string): Entity {
-        return this.add(parent, name, [textOf(text)]);
+        const form = this.look.settingsFormOrNone;
+        return this.add(parent, name, form === undefined ? [textOf(text)] : [textOf(text), Object.assign(new UiLayout(), {paddingTop: form.sectionGap})]);
     }
 
     public labeled(parent: Entity, name: string, label: string, control: readonly Component[]): Entity {
-        return labeledRow(this.context.tree, parent, name, label, SETTINGS_LABEL_WIDTH, control);
+        const form = this.look.settingsFormOrNone;
+        if (form === undefined) return labeledRow(this.context.tree, parent, name, label, SETTINGS_LABEL_WIDTH, control);
+        const row = this.add(parent, `${name}Row`, [Object.assign(rowLayout(form.columnGap), {paddingTop: form.rowGap}), fillWidth()]);
+        this.add(row, `${name}Label`, [textOf(label, this.look.note), fixedWidth(form.labelWidth)]);
+        return this.add(row, name, control);
+    }
+
+    public controlSize(cellsWidth: number = SETTINGS_FIELD_WIDTH): UiSize {
+        return this.look.settingsFormOrNone === undefined ? fixedWidth(cellsWidth) : fillWidth();
     }
 
     public textField(parent: Entity, name: string, label: string, text: string, placeholder: string, edited: (text: string) => void): Entity {
-        const field = this.labeled(parent, name, label, [Object.assign(new UiTextField(), {text, placeholder}), fixedWidth(SETTINGS_FIELD_WIDTH)]);
+        const field = this.labeled(parent, name, label, [Object.assign(new UiTextField(), {text, placeholder}), this.controlSize()]);
         this.onChange(field, () => edited(textIn(this.context.world, field)));
         return field;
     }
 
     public problemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
-        this._slots.push({slot: this.add(parent, name, wrappedTextParts(NO_TEXT, SETTINGS_TEXT_WIDTH, this.look.problem)), problems});
+        const slot = this.add(parent, name, wrappedTextParts(NO_TEXT, this.noteWidth(), this.look.problem));
+        this._slots.push({slot, shown: slot, problems});
+    }
+
+    public fieldProblemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
+        const form = this.look.settingsFormOrNone;
+        if (form === undefined) {
+            this.problemSlot(parent, name, problems);
+            return;
+        }
+        const {row, text} = this.underControl(parent, name, NO_TEXT, this.look.problem, form);
+        this._slots.push({slot: text, shown: row, problems});
+    }
+
+    private noteWidth(): number {
+        const form = this.look.settingsFormOrNone;
+        return form === undefined ? SETTINGS_TEXT_WIDTH : form.contentWidth - SCROLLBAR_THICKNESS_UNITS;
+    }
+
+    private underControl(parent: Entity, name: string, text: string, foreground: TextColor, form: EditorAppSettingsFormLook): UnderControl {
+        const row = this.add(parent, `${name}Row`, [Object.assign(rowLayout(form.columnGap), {paddingTop: form.hintGap}), fillWidth()]);
+        this.add(row, `${name}Indent`, [fixedWidth(form.labelWidth)]);
+        const controlWidth = form.contentWidth - SCROLLBAR_THICKNESS_UNITS - form.labelWidth - form.columnGap;
+        return {row, text: this.add(row, name, wrappedTextParts(text, controlWidth, foreground))};
     }
 
     public onChange(widget: Entity, handle: () => void): void {
@@ -89,10 +133,10 @@ export class SettingsPage {
 
     public showState(): void {
         const world = this.context.world;
-        for (const {slot, problems} of this._slots) {
+        for (const {slot, shown, problems} of this._slots) {
             const text = (problems() ?? []).join(LINE_BREAK);
             showText(world, slot, text);
-            showEnabled(world, slot, text.length > 0);
+            showEnabled(world, shown, text.length > 0);
         }
     }
 }
