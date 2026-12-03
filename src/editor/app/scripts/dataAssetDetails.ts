@@ -1,6 +1,6 @@
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
 import {UiText} from "@jsengine/engine/ui";
@@ -8,12 +8,12 @@ import type {DataAssetDraft} from "../../model/dataAssetDrafts";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {dataAssetDetailsOf} from "../../model/dataAssetsPanelView";
 import type {DataAssetDetailsView} from "../../model/dataAssetsPanelView";
-import {columnLayout, NOTE_COLOR, rowLayout, textOf} from "./dialogTree";
+import {columnLayout, rowLayout, textOf} from "./dialogTree";
 import type {EditorAppDataAssetsPanel} from "./dataAssetsPanelState";
+import {editorAppLookOf} from "./editorAppLook";
 import {FieldFormBuilder} from "./fieldFormBuilder";
 import {destroyUiTrees} from "./uiTrees";
 
-const WARNING_COLOR = TextColor.YELLOW;
 const DETAILS_GAP = 0;
 const HEADER_GAP = 2;
 const WORD_WRAP = "word";
@@ -49,19 +49,20 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
     state.detailsKey = key;
     state.detailsDescription = description;
     const builder = new FieldFormBuilder(world, buffer, panel.workspace, state.form);
+    const look = editorAppLookOf(world);
     const root = builder.child(container, "dataAssets.details", [columnLayout(DETAILS_GAP)]);
     const parts: Entity[] = [];
     const header = (draft: DataAssetDraft): void => {
         const row = builder.child(root, "dataAssets.header", [rowLayout(HEADER_GAP)]);
-        buffer.addComponents(row, [new Children(builder.child(row, "dataAssets.type", [textOf(draft.type)]), builder.child(row, "dataAssets.path", [textOf(draft.path, NOTE_COLOR)]))]);
+        buffer.addComponents(row, [new Children(builder.child(row, "dataAssets.type", [textOf(draft.type)]), builder.child(row, "dataAssets.path", [textOf(draft.path, look.note)]))]);
         parts.push(row);
     };
-    if (view.kind === "message") parts.push(builder.child(root, "dataAssets.message", [wrappedTextOf(view.text, view.warning ? WARNING_COLOR : NOTE_COLOR)]));
+    if (view.kind === "message") parts.push(builder.child(root, "dataAssets.message", [wrappedTextOf(view.text, view.warning ? look.warning : look.note)]));
     else header(view.draft);
-    if (view.kind === "unregistered") parts.push(builder.child(root, "dataAssets.warning", [wrappedTextOf(view.text, WARNING_COLOR)]));
+    if (view.kind === "unregistered") parts.push(builder.child(root, "dataAssets.warning", [wrappedTextOf(view.text, look.warning)]));
     if (view.kind === "fields") {
         const {draft} = view;
-        view.warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, WARNING_COLOR)])));
+        view.warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, look.warning)])));
         parts.push(...builder.rows(root, `dataAssets.${draft.type}`, {
             typeName: draft.type,
             fields: view.editable,

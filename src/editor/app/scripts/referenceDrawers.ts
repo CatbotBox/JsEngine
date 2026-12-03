@@ -46,7 +46,7 @@ export function entityDrawer(context: DrawerContext, nullable: boolean, values: 
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: shown => Promise.resolve(entityFieldChoices(context.services.entityChoices(), nullable, sharedValueOrNone(shown)).map(entityChoiceDetail)),
         droppedValue: drag => drag.kind === "entities" && drag.entities.length === DROPPED_ENTITY_COUNT ? drag.entities[0] : undefined,
-    }, values, "entity", [fieldButton(), fillWidth(), dropTarget]);
+    }, values, "entity", [fieldButton(context.world), fillWidth(), dropTarget]);
 }
 
 export function droppedAssetPath(drag: DragPayload, suffixes: readonly string[] | undefined): SceneJsonValue | undefined {
@@ -65,6 +65,6 @@ export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: async () => assetFieldChoices(await context.services.assetChoices(asset.assetType)),
         droppedValue: drag => droppedAssetPath(drag, context.services.assetFileSuffixes(asset.assetType)),
-    }, values, "asset", [fieldButton(), fillWidth(), assetDropTarget]);
+    }, values, "asset", [fieldButton(context.world), fillWidth(), assetDropTarget]);
     return context.services.isDataAssetType(asset.assetType) ? dataAssetDrawer(context, asset.assetType, picker, values) : picker;
 }

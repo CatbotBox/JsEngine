@@ -2,6 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiText} from "@jsengine/engine/ui";
 import type {PrefabOverrideMarks} from "../../model/prefabOverrideMarks";
+import {editorAppLookOf} from "./editorAppLook";
 import {widgetOf} from "./inspectorDrawer";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
 
@@ -10,8 +11,8 @@ export const ADDED_COMPONENT_MARK = "+";
 
 const NO_MARK = "";
 
-export function fieldLabelColor(overridden: boolean): TextColor {
-    return overridden ? PREFAB_OVERRIDE_COLOR : TextColor.DEFAULT;
+export function fieldLabelColor(world: World, overridden: boolean): TextColor {
+    return overridden ? PREFAB_OVERRIDE_COLOR : editorAppLookOf(world).fieldLabel;
 }
 
 export function componentMarkText(added: boolean): string {
@@ -21,7 +22,7 @@ export function componentMarkText(added: boolean): string {
 export function showOverrideMarks(world: World, panel: EditorAppInspectorPanel, marks: PrefabOverrideMarks): void {
     for (const [label, {typeName, key}] of panel.fieldLabels) {
         const text = widgetOf(world, label, UiText);
-        const foreground = fieldLabelColor(marks.fieldKeys(typeName).has(key));
+        const foreground = fieldLabelColor(world, marks.fieldKeys(typeName).has(key));
         if (text !== undefined && text.foreground !== foreground) text.foreground = foreground;
     }
     for (const [marker, typeName] of panel.componentMarkers) {

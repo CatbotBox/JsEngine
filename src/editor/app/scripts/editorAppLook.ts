@@ -1,0 +1,48 @@
+import type {World} from "@jsengine/engine/core";
+import {activeRenderBackend} from "@jsengine/engine/rendering";
+import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
+import type {UiToastLook} from "@jsengine/engine/ui/notice";
+import type {EditorConsoleLevel} from "../../editorProtocol";
+import type {EditorNoticeLevel} from "../../model/editorSession";
+import {CELLS_APP_LOOK} from "./cellsAppLook";
+import {WINDOW_APP_LOOK} from "./windowAppLook";
+
+export type EditorAppLookKind = "cells" | "window";
+
+export type EditorAppLookRoleName = "surface" | "bar" | "panel" | "field" | "raisedButton" | "heading" | "note" | "overlay";
+
+export type EditorAppToastColors = Pick<UiToastLook, "foreground" | "borderColor">;
+
+export interface EditorAppTextFieldLook {
+    readonly foreground: TextColor;
+    readonly placeholderColor: TextColor;
+    readonly selectionBackground: TextColor;
+    readonly caretColor: TextColor;
+}
+
+export interface EditorAppLook {
+    readonly kind: EditorAppLookKind;
+    readonly roles: Readonly<Record<EditorAppLookRoleName, TextColor>>;
+    readonly consoleLevels: Readonly<Record<EditorConsoleLevel, TextColor>>;
+    readonly toasts: Readonly<Record<EditorNoticeLevel, EditorAppToastColors>>;
+    readonly text: TextColor;
+    readonly note: TextColor;
+    readonly problem: TextColor;
+    readonly warning: TextColor;
+    readonly fieldLabel: TextColor;
+    readonly fieldBackground: TextColor;
+    readonly focusedFieldBackground: TextColor;
+    readonly toolbarChecked: TextColor;
+    readonly textFieldOrNone: EditorAppTextFieldLook | undefined;
+}
+
+export const WINDOW_LOOK_BACKENDS: readonly RenderBackendKind[] = ["pixels", "gpu"];
+
+export function editorAppLookKindOf(world: World): EditorAppLookKind {
+    const backend = activeRenderBackend(world);
+    return backend !== undefined && WINDOW_LOOK_BACKENDS.includes(backend) ? "window" : "cells";
+}
+
+export function editorAppLookOf(world: World): EditorAppLook {
+    return editorAppLookKindOf(world) === "window" ? WINDOW_APP_LOOK : CELLS_APP_LOOK;
+}

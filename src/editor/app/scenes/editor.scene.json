@@ -28,6 +28,10 @@
       "components": {
         "UiLayout": {
           "direction": "column"
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "surface"
         }
       }
     },
@@ -45,6 +49,10 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
         }
       }
     },
@@ -82,6 +90,10 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
         }
       }
     },
@@ -368,7 +380,10 @@
         "UiText": {
           "text": ""
         },
-        "EditorAppPlayState": {}
+        "EditorAppPlayState": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        }
       }
     },
     {
@@ -527,6 +542,10 @@
           "title": "Hierarchy",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -552,6 +571,10 @@
           "title": "System Hierarchy",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -577,6 +600,10 @@
           "title": "Scene",
           "minimumWidth": 20,
           "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -602,6 +629,10 @@
           "title": "Game",
           "minimumWidth": 20,
           "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -627,6 +658,10 @@
           "title": "Project",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -652,6 +687,10 @@
           "title": "Console",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -677,6 +716,10 @@
           "title": "History",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -702,6 +745,10 @@
           "title": "Settings",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -727,6 +774,10 @@
           "title": "Data Assets",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -752,6 +803,10 @@
           "title": "Network",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -777,6 +832,10 @@
           "title": "Inspector",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -802,6 +861,10 @@
           "title": "Entity Systems",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -987,7 +1050,11 @@
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppConsoleSearch": {}
+        "EditorAppConsoleSearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
       }
     },
     {
@@ -1138,17 +1205,17 @@
         },
         "UiText": {
           "text": "",
-          "overflow": "ellipsis",
-          "foreground": {
-            "palette": 8
-          }
+          "overflow": "ellipsis"
         },
         "UiSize": {
           "widthMode": "fill",
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppSettingsNote": {}
+        "EditorAppSettingsNote": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
       }
     },
     {
@@ -1164,10 +1231,7 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Add Resource"
@@ -1175,7 +1239,10 @@
         "UiTooltip": {
           "text": ""
         },
-        "EditorAppSettingsAdd": {}
+        "EditorAppSettingsAdd": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
       }
     },
     {
@@ -1188,10 +1255,7 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Refresh"
@@ -1199,7 +1263,10 @@
         "UiTooltip": {
           "text": "Read the resources again"
         },
-        "EditorAppSettingsRefresh": {}
+        "EditorAppSettingsRefresh": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
       }
     },
     {
@@ -1212,16 +1279,16 @@
         },
         "UiText": {
           "text": "The world holds no registered resource.",
-          "foreground": {
-            "palette": 8
-          },
           "wrap": "word"
         },
         "UiLayout": {
           "paddingLeft": 1,
           "paddingRight": 1
         },
-        "EditorAppSettingsEmpty": {}
+        "EditorAppSettingsEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
       }
     },
     {
@@ -1300,10 +1367,7 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Save"
@@ -1313,6 +1377,9 @@
         },
         "EditorAppDataAssetsAction": {
           "action": "save"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
         }
       }
     },
@@ -1326,10 +1393,7 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Revert"
@@ -1339,6 +1403,9 @@
         },
         "EditorAppDataAssetsAction": {
           "action": "revert"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
         }
       }
     },
@@ -1352,10 +1419,7 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Refresh"
@@ -1365,6 +1429,9 @@
         },
         "EditorAppDataAssetsAction": {
           "action": "refresh"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
         }
       }
     },
@@ -1513,7 +1580,11 @@
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppHierarchySearch": {}
+        "EditorAppHierarchySearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
       }
     },
     {
@@ -1527,7 +1598,10 @@
         "UiText": {
           "text": ""
         },
-        "EditorAppHierarchyCount": {}
+        "EditorAppHierarchyCount": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        }
       }
     },
     {
@@ -1620,7 +1694,11 @@
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppInspectorName": {}
+        "EditorAppInspectorName": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
       }
     },
     {
@@ -1632,12 +1710,12 @@
           "entity": 38
         },
         "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 8
-          }
+          "text": ""
         },
-        "EditorAppInspectorHandle": {}
+        "EditorAppInspectorHandle": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
       }
     },
     {
@@ -1650,16 +1728,16 @@
         },
         "UiText": {
           "text": "Select an entity in the Hierarchy or the Scene view.",
-          "foreground": {
-            "palette": 8
-          },
           "wrap": "word"
         },
         "UiLayout": {
           "paddingLeft": 1,
           "paddingRight": 1
         },
-        "EditorAppInspectorPlaceholder": {}
+        "EditorAppInspectorPlaceholder": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
       }
     },
     {
@@ -1700,15 +1778,15 @@
         },
         "UiButton": {
           "border": "none",
-          "paddingX": 1,
-          "background": {
-            "palette": 238
-          }
+          "paddingX": 1
         },
         "UiText": {
           "text": "Add Component"
         },
-        "EditorAppInspectorAddComponent": {}
+        "EditorAppInspectorAddComponent": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
       }
     },
     {
@@ -1767,7 +1845,11 @@
           "widthMode": "fixed",
           "width": 26
         },
-        "EditorAppProjectSearch": {}
+        "EditorAppProjectSearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
       }
     },
     {
@@ -1905,12 +1987,12 @@
           "entity": 53
         },
         "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 8
-          }
+          "text": ""
         },
-        "EditorAppProjectEmpty": {}
+        "EditorAppProjectEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
       }
     },
     {
@@ -2011,11 +2093,7 @@
             "palette": 15
           }
         },
-        "UiBox": {
-          "background": {
-            "palette": 236
-          }
-        },
+        "UiBox": {},
         "UiLayout": {
           "paddingLeft": 1,
           "paddingRight": 1
@@ -2027,7 +2105,10 @@
         "UiHitTest": {
           "mode": "never"
         },
-        "EditorAppGameStats": {}
+        "EditorAppGameStats": {},
+        "EditorAppLookRole": {
+          "role": "overlay"
+        }
       }
     }
   ],

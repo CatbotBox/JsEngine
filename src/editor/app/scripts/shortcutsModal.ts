@@ -1,7 +1,7 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiScroll, UiTextField} from "@jsengine/engine/ui";
 import {CLOSE_TEXT} from "../../model/preferencesTexts";
-import {buttonParts, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedSize, fixedWidth, NO_TEXT, NOTE_COLOR, rowLayout, textOf} from "./dialogTree";
+import {buttonParts, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedSize, fixedWidth, NO_TEXT, rowLayout, textOf} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface ShortcutsModal extends ShownDialog {
@@ -29,10 +29,10 @@ export function spawnShortcutsModal(world: World): ShortcutsModal {
     const tree = new DialogTree(world, DIALOG_NAME, SHORTCUTS_TITLE);
     const search = tree.add(tree.dialog, "search", [Object.assign(new UiTextField(), {placeholder: SHORTCUTS_SEARCH_PLACEHOLDER}), fixedWidth(LIST_WIDTH)]);
     const list = tree.add(tree.dialog, "list", [new UiScroll(), rowLayout(DIALOG_ROW_GAP, "start", "start"), fixedSize(LIST_WIDTH, LIST_HEIGHT)]);
-    const categories = tree.add(list, "categories", [textOf(NO_TEXT, NOTE_COLOR), fixedWidth(CATEGORY_WIDTH)]);
+    const categories = tree.add(list, "categories", [textOf(NO_TEXT, tree.look.note), fixedWidth(CATEGORY_WIDTH)]);
     const labels = tree.add(list, "labels", [textOf(NO_TEXT), fixedWidth(LABEL_WIDTH)]);
     const keys = tree.add(list, "keys", [textOf(NO_TEXT), fixedWidth(KEYS_WIDTH)]);
-    const empty = tree.add(tree.dialog, "empty", [textOf(NO_TEXT, NOTE_COLOR)]);
+    const empty = tree.add(tree.dialog, "empty", [textOf(NO_TEXT, tree.look.note)]);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));
     tree.finish();

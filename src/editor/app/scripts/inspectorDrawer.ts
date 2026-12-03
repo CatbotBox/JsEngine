@@ -1,11 +1,11 @@
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {UiBox, UiButton, UiFocus, UiState} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
 import type {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {InspectedField} from "../../model/vectorFieldValues";
+import {editorAppLookOf} from "./editorAppLook";
 import type {InspectorServices} from "./inspectorServices";
 
 export {fillWidth} from "./dialogTree";
@@ -54,10 +54,6 @@ export const NO_EDIT = undefined;
 export const COALESCES = true;
 export const SEPARATE_STEPS = false;
 
-const FIELD_BACKGROUND_PALETTE_INDEX = 236;
-const FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX = 238;
-const FIELD_BACKGROUND = TextColor.palette(FIELD_BACKGROUND_PALETTE_INDEX);
-const FOCUSED_FIELD_BACKGROUND = TextColor.palette(FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX);
 const NO_PADDING = 0;
 
 export function valuesEdit(after: readonly SceneJsonValue[], stored?: (values: readonly EditorFieldValue[]) => void): DrawerEdit {
@@ -92,14 +88,16 @@ export function focusedOrPressed(world: World, entities: readonly Entity[]): boo
 }
 
 
-export function fieldBox(): UiBox {
-    return Object.assign(new UiBox(), {background: FIELD_BACKGROUND, focusedBackground: FOCUSED_FIELD_BACKGROUND});
+export function fieldBox(world: World): UiBox {
+    const look = editorAppLookOf(world);
+    return Object.assign(new UiBox(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground});
 }
 
 export function plainButton(): UiButton {
     return Object.assign(new UiButton(), {border: "none", paddingX: NO_PADDING});
 }
 
-export function fieldButton(): UiButton {
-    return Object.assign(plainButton(), {background: FIELD_BACKGROUND, focusedBackground: FOCUSED_FIELD_BACKGROUND});
+export function fieldButton(world: World): UiButton {
+    const look = editorAppLookOf(world);
+    return Object.assign(plainButton(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground});
 }

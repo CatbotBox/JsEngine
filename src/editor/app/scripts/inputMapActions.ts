@@ -4,7 +4,7 @@ import {inputBindingChoices, inputBindingLabel} from "../../model/inputBindingCh
 import {withActionMoved, withActionRenamed, withBinding, withNewAction, withoutAction, withoutBinding} from "../../model/inputMapDraft";
 import type {InputActionDraft, InputMapDraft} from "../../model/inputMapDraft";
 import {ADD_ACTION_TEXT, ADD_BINDING_PLACEHOLDER, ADD_BINDING_TEXT, NO_ACTIONS_TEXT} from "../../model/projectSettingsTexts";
-import {buttonParts, columnLayout, DIALOG_ROW_GAP, fixedWidth, NOTE_COLOR, rowLayout, textOf} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_ROW_GAP, fixedWidth, rowLayout, textOf} from "./dialogTree";
 import type {SettingsPage} from "./settingsPage";
 import {textIn} from "./widgetValues";
 
@@ -60,7 +60,7 @@ export function addInputMapActions(page: SettingsPage, root: Entity, path: strin
         page.context.rebuild();
     };
     const header = page.add(root, "header", [rowLayout(DIALOG_ROW_GAP)]);
-    page.add(header, "path", [textOf(path, NOTE_COLOR)]);
+    page.add(header, "path", [textOf(path, page.look.note)]);
     page.onClick(page.add(header, "addAction", buttonParts(ADD_ACTION_TEXT)), () => structural(draft => withNewAction(draft)));
     if (shown.actions.length === 0) page.note(root, "empty", NO_ACTIONS_TEXT);
     shown.actions.forEach((action, index) => addAction(page, root, index, action, current, structural));

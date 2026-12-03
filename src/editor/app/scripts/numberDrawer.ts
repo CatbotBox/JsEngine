@@ -1,6 +1,5 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
 import {UiNumberField, UiText, UiToggle} from "@jsengine/engine/ui";
 import type {UiNumberLimits} from "@jsengine/engine/ui";
 import type {EditorFieldValue, NumberFieldDescription} from "../../editorProtocol";
@@ -8,6 +7,7 @@ import {numericOf} from "../../model/fieldValueEdits";
 import {wireNumber} from "../../model/fieldValueText";
 import {mixedValueOf} from "../../model/multiSelection";
 import {boundedNumber, FALLBACK_NUMBER, sharedFiniteNumber} from "../../model/numberFieldFlags";
+import {editorAppLookOf} from "./editorAppLook";
 import {COALESCES, fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {coveringFlagOf, coveringPlaceholderOf, isUncappedNumber, numberFlagKinds, showNumberFlags, spawnNumberFlags} from "./numberFlags";
@@ -31,9 +31,9 @@ class NumberDrawer implements InspectorDrawer {
     public constructor(private readonly context: DrawerContext, private readonly description: NumberFieldDescription, values: readonly EditorFieldValue[]) {
         this.limits = numberLimitsOf(description);
         this.remember(values);
-        this.field = context.spawn("number", [Object.assign(new UiNumberField(), this.limits, {value: this.shown, mixed: this.shownMixed}), fillWidth(), fieldBox()]);
+        this.field = context.spawn("number", [Object.assign(new UiNumberField(), this.limits, {value: this.shown, mixed: this.shownMixed}), fillWidth(), fieldBox(context.world)]);
         const placeholderText = coveringPlaceholderOf(description, values) ?? NO_PLACEHOLDER_TEXT;
-        this.placeholder = numberFlagKinds(description).length === 0 ? NULL_ENTITY : context.spawn("numberPlaceholder", [Object.assign(new UiText(), {text: placeholderText, foreground: TextColor.BRIGHT_BLACK}), fillWidth()]);
+        this.placeholder = numberFlagKinds(description).length === 0 ? NULL_ENTITY : context.spawn("numberPlaceholder", [Object.assign(new UiText(), {text: placeholderText, foreground: editorAppLookOf(context.world).note}), fillWidth()]);
         this.flags = spawnNumberFlags(context, description, values);
         this.widgets = [this.field, ...this.flags.map(flag => flag.toggle)];
         this.showCovering(coveringFlagOf(this.flags, values));

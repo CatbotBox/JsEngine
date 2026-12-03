@@ -2,12 +2,12 @@ import type {Component, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText, wrapTextLines} from "@jsengine/engine/ui";
 import type {UiAlign, UiJustify} from "@jsengine/engine/ui";
+import {editorAppLookOf} from "./editorAppLook";
+import type {EditorAppLook} from "./editorAppLook";
 import {UiTreeBuilder} from "./uiTreeBuilder";
 
 export const DIALOG_BUTTON_GAP = 2;
 export const DIALOG_ROW_GAP = 1;
-export const PROBLEM_COLOR = TextColor.RED;
-export const NOTE_COLOR = TextColor.BRIGHT_BLACK;
 export const NO_TEXT = "";
 
 const FILL_WIDTH = 1;
@@ -72,9 +72,11 @@ export function showEnabled(world: World, entity: Entity, enabled: boolean): voi
 export class DialogTree extends UiTreeBuilder {
     public readonly modal: Entity;
     public readonly dialog: Entity;
+    public readonly look: EditorAppLook;
 
     public constructor(world: World, name: string, title: string, modal: UiModal = new UiModal()) {
         super(world, name);
+        this.look = editorAppLookOf(world);
         this.modal = this.buffer.createEntity(name, [modal]);
         this.dialog = this.add(this.modal, "dialog", [new UiBox(), columnLayout(DIALOG_ROW_GAP)]);
         this.add(this.dialog, "title", [textOf(title)]);

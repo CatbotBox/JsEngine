@@ -1,10 +1,12 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {TextColor} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {NO_ROW_INDEX, UiListLookSystem, UiListRow, UiText, UiTreeRowSystem} from "@jsengine/engine/ui";
 import type {UndoHistoryRow} from "../../model/undoHistoryRows";
-import {NOTE_COLOR} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
+import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppHistory, EditorAppHistoryRowLabel} from "./historyComponents";
 import {EditorAppHistoryPanel} from "./historyPanel";
 
@@ -15,8 +17,8 @@ const LABEL_COMPONENTS = {read: {label: EditorAppHistoryRowLabel, parent: Parent
 const EVERY_LABEL = {includeDisabled: INCLUDE_DISABLED};
 const ROW_COMPONENTS = {read: {row: UiListRow}};
 
-function colorOf(row: UndoHistoryRow | undefined): TextColor {
-    return row?.state === "undone" ? NOTE_COLOR : TextColor.DEFAULT;
+function colorOf(look: EditorAppLook, row: UndoHistoryRow | undefined): TextColor {
+    return row?.state === "undone" ? look.note : look.text;
 }
 
 export class EditorAppHistoryRowFillSystem extends System {
@@ -51,11 +53,12 @@ export class EditorAppHistoryRowFillSystem extends System {
         this._filledVersion = panel.rowsVersion;
         this._filledLabelCount = labelCount;
         const entityManager = this.entityManager;
+        const look = editorAppLookOf(this.world);
         this._labels.stream(LABEL_COMPONENTS, EVERY_LABEL).consume(({parent, text}) => {
             const row = entityManager.exists(parent.entity) ? entityManager.getComponent<UiListRow>(parent.entity, UiListRow) : undefined;
             if (row === undefined || !entityManager.exists(row.list) || !entityManager.hasComponent(row.list, EditorAppHistory)) return Unchanged;
             const shown = row.index === NO_ROW_INDEX ? undefined : panel.rows[row.index];
-            const label = shown?.label ?? NO_LABEL, foreground = colorOf(shown);
+            const label = shown?.label ?? NO_LABEL, foreground = colorOf(look, shown);
             if (text.text === label && text.foreground === foreground) return Unchanged;
             text.text = label;
             text.foreground = foreground;

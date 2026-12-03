@@ -25,7 +25,7 @@ class TextColorDrawer implements InspectorDrawer {
     public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
         this.shown = shownPartsOf(values);
         this.mode = context.spawn("textColorMode", [Object.assign(new UiDropdown(), {options: [...TEXT_COLOR_MODES]}), plainButton()]);
-        this.text = context.spawn("textColorValue", [new UiTextField(), fillWidth(), fieldBox()]);
+        this.text = context.spawn("textColorValue", [new UiTextField(), fillWidth(), fieldBox(context.world)]);
         this.widgets = [this.mode, this.text];
     }
 

@@ -8,6 +8,7 @@ import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {commandTitle} from "../../model/toolbarTexts";
 import {EditorAppCommandButton, EditorAppPlayState} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {toolbarHintOf, toolbarTextOf} from "./toolbarLooks";
 
@@ -18,7 +19,6 @@ export interface ToolbarButtonLook {
     readonly tooltip: string;
 }
 
-const CHECKED_BACKGROUND = TextColor.BLUE;
 const UNCHECKED_BACKGROUND = TextColor.DEFAULT;
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeDisabled: INCLUDE_DISABLED};
@@ -67,8 +67,9 @@ export class EditorAppToolbarSystem extends System {
         }
         project.play.refreshTicks(this.world.time.deltaTimeMs);
         const workspace = project.workspace;
+        const checkedBackground = editorAppLookOf(this.world).toolbarChecked;
         this._buttons.stream(BUTTON_LOOKS, EVERY_BUTTON).consume(({entity, command, button, text, interactable}) =>
-            this.applyLook(entity, toolbarButtonLook(commands, command.command, workspace), button, text, interactable) ? undefined : Unchanged);
+            this.applyLook(entity, toolbarButtonLook(commands, command.command, workspace), checkedBackground, button, text, interactable) ? undefined : Unchanged);
         const stateText = project.play.stateText;
         this._states.stream(STATE_TEXTS, ALSO_DISABLED).consume(({text}) => {
             if (text.text === stateText) return Unchanged;
@@ -77,10 +78,10 @@ export class EditorAppToolbarSystem extends System {
         });
     }
 
-    private applyLook(entity: Entity, look: ToolbarButtonLook, button: UiButton, text: UiText, interactable: UiInteractable): boolean {
+    private applyLook(entity: Entity, look: ToolbarButtonLook, checkedBackground: TextColor, button: UiButton, text: UiText, interactable: UiInteractable): boolean {
         const tooltip = this.entityManager.getComponent<UiTooltip>(entity, UiTooltip);
         if (tooltip !== undefined && tooltip.text !== look.tooltip) tooltip.text = look.tooltip;
-        const background = look.checked ? CHECKED_BACKGROUND : UNCHECKED_BACKGROUND;
+        const background = look.checked ? checkedBackground : UNCHECKED_BACKGROUND;
         if (text.text === look.label && interactable.disabled === look.disabled && button.background === background) return false;
         text.text = look.label;
         interactable.disabled = look.disabled;

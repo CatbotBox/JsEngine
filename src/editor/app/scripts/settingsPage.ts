@@ -1,7 +1,9 @@
 import type {Component, Entity} from "@jsengine/engine/core";
 import {UiTextField} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
-import {fixedWidth, labeledRow, NO_TEXT, NOTE_COLOR, PROBLEM_COLOR, showEnabled, showWrappedText, textOf, wrappedTextParts} from "./dialogTree";
+import {fixedWidth, labeledRow, NO_TEXT, showEnabled, showWrappedText, textOf, wrappedTextParts} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
+import type {EditorAppLook} from "./editorAppLook";
 import {SETTINGS_FIELD_WIDTH, SETTINGS_LABEL_WIDTH, SETTINGS_TEXT_WIDTH} from "./settingsPageContext";
 import type {SettingsPageContext} from "./settingsPageContext";
 import {textIn} from "./widgetValues";
@@ -34,12 +36,16 @@ export class SettingsPage {
     public constructor(public readonly context: SettingsPageContext) {
     }
 
+    public get look(): EditorAppLook {
+        return editorAppLookOf(this.context.world);
+    }
+
     public add(parent: Entity, name: string, components: readonly Component[]): Entity {
         return this.context.tree.add(parent, name, components);
     }
 
     public note(parent: Entity, name: string, text: string): Entity {
-        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, NOTE_COLOR));
+        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, this.look.note));
     }
 
     public heading(parent: Entity, name: string, text: string): Entity {
@@ -57,7 +63,7 @@ export class SettingsPage {
     }
 
     public problemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
-        this._slots.push({slot: this.add(parent, name, [textOf(NO_TEXT, PROBLEM_COLOR), fixedWidth(SETTINGS_TEXT_WIDTH)]), problems});
+        this._slots.push({slot: this.add(parent, name, [textOf(NO_TEXT, this.look.problem), fixedWidth(SETTINGS_TEXT_WIDTH)]), problems});
     }
 
     public onChange(widget: Entity, handle: () => void): void {

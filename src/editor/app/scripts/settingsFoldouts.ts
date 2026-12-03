@@ -9,7 +9,8 @@ import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {REMOVE_RESOURCE_TEXT, resourceLookOf} from "../../model/settingsLooks";
 import type {ResourceLook} from "../../model/settingsLooks";
 import type {SettingsResources} from "../../model/settingsResources";
-import {NOTE_COLOR, showDisabled, showText, textOf} from "./dialogTree";
+import {showDisabled, showText, textOf} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
 import {FieldFormBuilder} from "./fieldFormBuilder";
 import {plainButton, widgetOf} from "./inspectorDrawer";
 import {rowLayout} from "./inspectorFoldoutParts";
@@ -71,8 +72,9 @@ export class SettingsFoldoutBuilder {
     private trailing(foldout: Entity, name: string, details: EditorResourceDetails): Entity {
         const look = resourceLookOf(details.typeName, details.dataAssetPath, this.workspace.mode);
         const trailing = this.builder.child(foldout, `${name}.trailing`, [rowLayout()]);
-        const source = this.builder.child(trailing, `${name}.source`, [textOf(look.source, NOTE_COLOR), tooltipOf(look.sourceTitle)]);
-        const badge = this.builder.child(trailing, `${name}.badge`, [textOf(look.badge, NOTE_COLOR), tooltipOf(look.badgeTitle)]);
+        const note = editorAppLookOf(this.world).note;
+        const source = this.builder.child(trailing, `${name}.source`, [textOf(look.source, note), tooltipOf(look.sourceTitle)]);
+        const badge = this.builder.child(trailing, `${name}.badge`, [textOf(look.badge, note), tooltipOf(look.badgeTitle)]);
         const remove = this.builder.child(trailing, `${name}.remove`, [plainButton(), textOf(REMOVE_RESOURCE_TEXT), Object.assign(new UiInteractable(), {disabled: !look.removable}), tooltipOf(look.removeTitle)]);
         commandBufferOf(this.world).addComponents(trailing, [new Children(source, badge, remove)]);
         this.panel.trailing.set(details.typeName, {source, badge, remove});

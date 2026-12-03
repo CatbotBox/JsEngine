@@ -6,6 +6,7 @@ import {NO_ROW_INDEX, UiListLookSystem, UiListRow, UiText, UiTreeRowSystem} from
 import {EditorAppConsole, EditorAppConsoleRowPart} from "./components";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {showConsoleLinePart} from "./consoleRowLook";
+import {editorAppLookOf} from "./editorAppLook";
 
 const INCLUDE_DISABLED = true;
 const NEVER_FILLED = -1;
@@ -46,11 +47,12 @@ export class EditorAppConsoleRowFillSystem extends System {
         this._filledPartCount = partCount;
         const entityManager = this.entityManager;
         const lines = panel.lines;
+        const look = editorAppLookOf(this.world);
         this._parts.stream(PART_COMPONENTS, EVERY_PART).consume(({part, parent, text}) => {
             const row = entityManager.exists(parent.entity) ? entityManager.getComponent<UiListRow>(parent.entity, UiListRow) : undefined;
             if (row === undefined || !entityManager.exists(row.list) || !entityManager.hasComponent(row.list, EditorAppConsole)) return Unchanged;
             const line = row.index === NO_ROW_INDEX ? undefined : lines[row.index];
-            return showConsoleLinePart(text, part.part, line) ? undefined : Unchanged;
+            return showConsoleLinePart(text, part.part, line, look) ? undefined : Unchanged;
         });
     }
 }
