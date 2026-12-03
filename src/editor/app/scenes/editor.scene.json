@@ -2687,6 +2687,53 @@
           "role": "overlay"
         }
       }
+    },
+    {
+      "id": 115,
+      "name": "networkEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppNetworkEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 116,
+      "name": "networkSessions",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppNetworkSessions": {}
+      }
     }
   ],
   "resources": {
