@@ -14,7 +14,7 @@ import {targetRenderDefaults} from "../../engine/project/projectTargets";
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {EDITOR_SETTINGS_FILE, gameTargetKey, parseEditorSettings, sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
-import {CachedNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
+import {CachedNetworkPlaySettings, serverNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {
@@ -266,10 +266,10 @@ class EditorStart {
             packageProject: () => server.packageProject(opened.id),
             ...(unavailableReason === undefined ? {} : {unavailableReason}),
         };
-        const networkPlay = new CachedNetworkPlaySettings({
-            read: async () => (await server.editorSettings(opened.id)).network,
-            write: async settings => (await server.updateEditorSettings(opened.id, {network: settings})).network ?? settings,
-        });
+        const networkPlay = new CachedNetworkPlaySettings(serverNetworkPlaySettings({
+            editorSettings: () => server.editorSettings(opened.id),
+            updateEditorSettings: settings => server.updateEditorSettings(opened.id, settings),
+        }));
         await this.launch({
             manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
         });

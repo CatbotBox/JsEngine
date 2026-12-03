@@ -16,8 +16,8 @@ import type {SceneViewId} from "../project/dockPanelIds";
 import {BundleStackMapper} from "../model/stackMapper";
 import {gameTargetLabelText} from "./gameTargets";
 import type {SessionGamepadRoute} from "./editorGamepads";
-import {NetworkPlaySessions} from "./networkPlaySessions";
-import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "./networkPlaySessions";
+import {NetworkPlaySessions} from "../model/networkPlaySessions";
+import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "../model/networkPlaySessions";
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
@@ -97,7 +97,7 @@ export class ProjectRunner {
 
     private readonly stackMapper = new BundleStackMapper(location.href);
     private readonly sceneSlots = new Map<SceneViewId, SceneSlotState>();
-    private readonly networkPlay: NetworkPlaySessions<MessagePort>;
+    private readonly networkPlay: NetworkPlaySessions<MessagePort, ClientViewSlot>;
     private current: ProjectWorkerSession | undefined;
     private viewports: EditorViewports;
     private mounted = false;
@@ -111,7 +111,7 @@ export class ProjectRunner {
 
     public constructor(private readonly options: ProjectRunnerOptions) {
         this.viewports = {game: options.viewportFor(options.gameTarget, options.gameContainer, VISIBLE_VIEWPORT), scenes: new Map()};
-        this.networkPlay = new NetworkPlaySessions<MessagePort>({
+        this.networkPlay = new NetworkPlaySessions<MessagePort, ClientViewSlot>({
             settings: () => options.networkPlay?.load() ?? Promise.resolve(DEFAULT_NETWORK_PLAY_SETTINGS),
             server: () => this.networkServer(),
             channel: () => new MessageChannel(),
@@ -180,7 +180,7 @@ export class ProjectRunner {
         });
     }
 
-    private async startClientSession(start: NetworkPlayClientStart<MessagePort>): Promise<NetworkPlayClient> {
+    private async startClientSession(start: NetworkPlayClientStart<MessagePort, ClientViewSlot>): Promise<NetworkPlayClient> {
         const viewport = this.options.viewportFor(this.gameTarget, start.slot.viewport, VISIBLE_VIEWPORT);
         let session: ProjectWorkerSession;
         try {
@@ -214,7 +214,7 @@ export class ProjectRunner {
         };
     }
 
-    private clientEvent(start: NetworkPlayClientStart<MessagePort>, event: EditorEvent): void {
+    private clientEvent(start: NetworkPlayClientStart<MessagePort, ClientViewSlot>, event: EditorEvent): void {
         if (isPlayStopped(event)) start.ended();
         else if (event.kind === "console" && event.level === "error") this.notice("error", `${start.label}: ${event.text}`, event.stack);
         else if (event.kind === "worldStopped") this.notice("error", `${start.label} stopped: ${event.error}`, event.stack);

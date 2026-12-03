@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {formatNetworkStats, NetworkStats} from "../../engine/network/networkStats";
 import type {EditorNetworkStats} from "../editorProtocol";
-import {networkSessionLine, networkStatsOf} from "./networkSessionsView";
+import {networkSessionLine, networkStatsOf} from "./networkSessionLines";
 
 const CLIENT_STATS: EditorNetworkStats = {
     roundTripMs: 84.4, bytesSentPerSecond: 1536, bytesReceivedPerSecond: 4096, lastSnapshotBytes: 2200, ghostCount: 140, deferredGhostCount: 3,

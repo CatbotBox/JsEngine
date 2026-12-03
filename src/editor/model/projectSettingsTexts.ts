@@ -1,6 +1,8 @@
 import {PIXEL_SCALE_LIMITS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
 import type {ChoiceOption} from "./editorPrompts";
+import type {NetworkPlayField} from "./networkPlayDraft";
 
 export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
 
@@ -47,6 +49,19 @@ export const PROJECT_SETTINGS_CLOSE_CHOICES: readonly ChoiceOption<ProjectSettin
 export const ADD_ACTION_TEXT = "Add Action";
 export const ADD_BINDING_TEXT = "Add binding…";
 export const ADD_BINDING_PLACEHOLDER = "Search keys, buttons and sticks";
+export const NETWORK_UNAVAILABLE_TEXT = "This editor has nowhere to keep network play settings for the project.";
+export const MULTIPLAYER_PLAY_SECTION_TITLE = "Multiplayer Play";
+export const SIMULATED_NETWORK_SECTION_TITLE = "Simulated network";
+export const CLIENT_COUNT_HINT = `Client sessions Play starts beside the server (${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}), each in its own Game panel; ${NO_PLAY_CLIENTS} plays single-player. During a multiplayer Play the edited world is the server and the Game view shows it.`;
+export const CONDITIONS_NOTE = "Each client's link to the server, both ways: a message arrives after the one-way latency plus up to the jitter; a lost one (loss is its chance) arrives the retransmit delay later and holds back everything sent after it. Saved conditions apply to running clients at once.";
+export const NETWORK_FIELD_LABELS: Readonly<Record<NetworkPlayField, string>> = {
+    clientCount: "Clients",
+    oneWayLatencyMs: "One-way latency (ms)",
+    jitterMs: "Jitter (ms)",
+    lossFraction: "Loss (0 to 1)",
+    retransmitDelayMs: "Retransmit delay (ms)",
+};
+export const CLIENT_COUNT_FIELD: NetworkPlayField = "clientCount";
 
 export function missingInputMapText(path: string): string {
     return `The manifest binds the input map to ${path}, which does not exist.`;

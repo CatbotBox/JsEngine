@@ -2,7 +2,6 @@ import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {Key} from "../../engine/input/key";
 import {PROJECT_TARGETS, TARGET_RENDER_BACKENDS, targetDrawsPixels} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
 import {
     INPUT_MAP_ACTION_HOOK,
     INPUT_MAP_ADD_HOOK,
@@ -44,6 +43,9 @@ import {
     ADD_ACTION_TEXT,
     BROKEN_MANIFEST_TEXT,
     brokenInputMapText,
+    CLIENT_COUNT_FIELD,
+    CLIENT_COUNT_HINT,
+    CONDITIONS_NOTE,
     createInputMapText,
     ENTRY_HINT,
     GENERATED_ENTRY_LABEL,
@@ -51,6 +53,9 @@ import {
     KEEP_HINT,
     MANIFEST_DIRTY_REASON,
     missingInputMapText,
+    MULTIPLAYER_PLAY_SECTION_TITLE,
+    NETWORK_FIELD_LABELS,
+    NETWORK_UNAVAILABLE_TEXT,
     NO_ACTIONS_TEXT,
     OWN_ENTRY_LABEL,
     OWN_ENTRY_PLACEHOLDER,
@@ -59,6 +64,7 @@ import {
     PIXEL_SCALE_PLACEHOLDER,
     SCHEMAS_HINT,
     SETTINGS_LOADING_TEXT,
+    SIMULATED_NETWORK_SECTION_TITLE,
     SYSTEM_NAME_PLACEHOLDER,
     SYSTEMS_EXCLUDE_HINT,
     SYSTEMS_INCLUDE_HINT,
@@ -120,17 +126,6 @@ const MOVE_DOWN = 1;
 const WITH_MODIFIERS = true;
 const CAPTURE: AddEventListenerOptions = {capture: true};
 const ACTION_NAME_CLASS = "input-map-name";
-const NETWORK_UNAVAILABLE_TEXT = "This editor has nowhere to keep network play settings for the project.";
-const CLIENT_COUNT_HINT = `Client sessions Play starts beside the server (${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}), each in its own Game panel; ${NO_PLAY_CLIENTS} plays single-player. During a multiplayer Play the edited world is the server and the Game view shows it.`;
-const CONDITIONS_NOTE = "Each client's link to the server, both ways: a message arrives after the one-way latency plus up to the jitter; a lost one (loss is its chance) arrives the retransmit delay later and holds back everything sent after it. Saved conditions apply to running clients at once.";
-const NETWORK_FIELD_LABELS: Readonly<Record<NetworkPlayField, string>> = {
-    clientCount: "Clients",
-    oneWayLatencyMs: "One-way latency (ms)",
-    jitterMs: "Jitter (ms)",
-    lossFraction: "Loss (0 to 1)",
-    retransmitDelayMs: "Retransmit delay (ms)",
-};
-const CLIENT_COUNT_FIELD: NetworkPlayField = "clientCount";
 const WHOLE_NUMBER_INPUT_MODE = "numeric";
 const FRACTION_INPUT_MODE = "decimal";
 
@@ -300,8 +295,8 @@ export function buildNetworkTab(context: ProjectSettingsTabContext): ProjectSett
     if (network.kind === "unavailable") return loadingTab(document, NETWORK_UNAVAILABLE_TEXT);
     const draft = (): NetworkPlayDraft => model.network.kind === "loaded" ? model.network.draft : network.draft;
     const element = createElement(document, "div", "project-settings-tab");
-    const play = section(document, "Multiplayer Play");
-    const conditions = section(document, "Simulated network");
+    const play = section(document, MULTIPLAYER_PLAY_SECTION_TITLE);
+    const conditions = section(document, SIMULATED_NETWORK_SECTION_TITLE);
     const problemSlots = new Map<NetworkPlayField, HTMLElement>();
     for (const field of NETWORK_PLAY_FIELDS) {
         const clientCount = field === CLIENT_COUNT_FIELD;
