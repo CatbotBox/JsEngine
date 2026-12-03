@@ -1,8 +1,10 @@
 import {NULL_ENTITY, System} from "../../core";
 import type {Entity} from "../../core";
+import {offsetsWidth} from "../text/glyphOffsets";
 import {wholeColumnsIn} from "../text/textColumns";
 import type {TextEditing} from "../text/textEditing";
-import {CARET_COLUMNS, clampedFieldScroll, TEXT_FIELD_LINES} from "../text/textFieldGeometry";
+import {clampedFieldScroll, TEXT_FIELD_LINES} from "../text/textFieldGeometry";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiBox} from "../node/uiBox";
 import {UiContentBox} from "../node/uiContentBox";
 import {UiFocus} from "../input/uiFocus";
@@ -14,7 +16,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
-import {shownCaretColumn, shownFieldColumns} from "./uiTextFieldShown";
+import {shownCaretIndex, storeShownOffsets} from "./uiTextFieldShown";
 import {UiTextFieldState} from "./uiTextFieldState";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
@@ -47,6 +49,8 @@ export class UiTextFieldHostSystem extends System {
     private readonly _content = new UiContentBox();
     private readonly _caret = new CaretRect();
     private readonly _sentCaret = new CaretRect();
+    private readonly _codePoints: number[] = [];
+    private readonly _offsets: number[] = [];
     private _host: UiHost | undefined;
     private _textInputActive = false;
     private _copyText = NO_COPY_TEXT;
@@ -110,12 +114,14 @@ export class UiTextFieldHostSystem extends System {
         const text = entityManager.getComponent<UiTextField>(entity, UiTextField)!.text;
         const layout = entityManager.getComponent<UiLayout>(entity, UiLayout);
         const content = this._content.measure(rect.x, rect.y, rect.width, rect.height, layout, entityManager.getComponent<UiBox>(entity, UiBox));
-        const scroll = clampedFieldScroll(state.scrollColumns, shownFieldColumns(text, state), wholeColumnsIn(content.width));
+        const metrics = COLUMN_METRICS;
+        const offsets = storeShownOffsets(text, state, metrics, this._codePoints, this._offsets);
+        const scroll = clampedFieldScroll(state.scrollUnits, offsetsWidth(offsets), wholeColumnsIn(content.width), metrics.caretUnits);
         const scale = this.rootScaleOf(entity);
         const caret = this._caret;
-        caret.x = (content.left + shownCaretColumn(text, state) - scroll) * scale;
+        caret.x = (content.left + offsets[shownCaretIndex(text, state)] - scroll) * scale;
         caret.y = content.top * scale;
-        caret.width = CARET_COLUMNS * scale;
+        caret.width = metrics.caretUnits * scale;
         caret.height = TEXT_FIELD_LINES * scale;
     }
 

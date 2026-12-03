@@ -1,4 +1,4 @@
-import {boundaryNearColumn, columnsBefore, glyphIndexAtColumn, insertableCodePoints, replaceCodePoints, storeCodePoints} from "./codePoints";
+import {insertableCodePoints, replaceCodePoints, storeCodePoints} from "./codePoints";
 import {classRunEnd, classRunStart, wordEndAfter, wordStartBefore} from "./textBoundaries";
 import {BACKSPACE_RUN, DELETE_RUN, NO_RUN, TextEditHistory, TextSnapshot, TYPING_RUN} from "./textEditHistory";
 import {UNLIMITED_LENGTH} from "./textLength";
@@ -56,16 +56,8 @@ export class TextEditing {
         return selected;
     }
 
-    public get caretColumn(): number {
-        return columnsBefore(this._codePoints, this._caret);
-    }
-
-    public get anchorColumn(): number {
-        return columnsBefore(this._codePoints, this._anchor);
-    }
-
-    public get columns(): number {
-        return columnsBefore(this._codePoints, this._codePoints.length);
+    public get codePoints(): readonly number[] {
+        return this._codePoints;
     }
 
     public get canUndo(): boolean {
@@ -166,16 +158,17 @@ export class TextEditing {
         this._history.endRun();
     }
 
-    public placeCaretAt(column: number, extend: boolean): void {
-        this.moveTo(boundaryNearColumn(this._codePoints, column), extend);
+    public placeCaretAt(index: number, extend: boolean): void {
+        this.moveTo(Math.max(0, Math.min(index, this._codePoints.length)), extend);
     }
 
-    public selectWordAt(column: number): void {
-        if (this._codePoints.length === 0) {
+    public selectWordAt(glyphIndex: number): void {
+        const last = this._codePoints.length - 1;
+        if (last < 0) {
             this.moveTo(0, COLLAPSE_SELECTION);
             return;
         }
-        const index = glyphIndexAtColumn(this._codePoints, column);
+        const index = Math.max(0, Math.min(glyphIndex, last));
         this._anchor = classRunStart(this._codePoints, index);
         this._caret = classRunEnd(this._codePoints, index);
         this._history.endRun();

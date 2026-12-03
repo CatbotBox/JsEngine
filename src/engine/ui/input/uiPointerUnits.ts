@@ -6,7 +6,7 @@ import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 
 const DEFAULT_SCALE = 1;
 
-export function pointerColumnsFrom(world: World, entity: Entity, leftUnits: number, pointerX: number): number {
+export function pointerUnitsFrom(world: World, entity: Entity, leftUnits: number, pointerX: number): number {
     const resources = world.resources;
     const tree = resources.tryGet(UiTreeIndex);
     const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
