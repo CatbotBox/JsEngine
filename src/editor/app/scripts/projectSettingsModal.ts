@@ -5,7 +5,7 @@ import {projectSettingsStatusText} from "../../model/projectSettingsChoices";
 import type {ProjectSettingsModel} from "../../model/projectSettingsModel";
 import {CHANGED_ON_DISK_TEXT, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS, PROJECT_SETTINGS_TITLE} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
-import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DialogTree, fillWidth, fixedSize, NO_TEXT, rowLayout, showDisabled, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DialogTree, fillWidth, fixedSize, NO_TEXT, primaryButtonParts, rowLayout, showDisabled, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface ProjectSettingsModal extends ShownDialog {
@@ -43,7 +43,7 @@ export function spawnProjectSettingsModal(world: World): ProjectSettingsModal {
     const status = tree.add(footer, "status", [textOf(NO_TEXT, tree.look.note)]);
     const buttons = tree.add(footer, "buttons", [rowLayout(DIALOG_BUTTON_GAP)]);
     const revert = tree.add(buttons, "revert", buttonParts(REVERT_TEXT));
-    const save = tree.add(buttons, "save", buttonParts(SAVE_TEXT));
+    const save = tree.add(buttons, "save", primaryButtonParts(SAVE_TEXT, tree.look));
     const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));
     tree.finish();
     return {modal: tree.modal, firstFocus: close, tabs, pages, notice, status, revert, save, close};

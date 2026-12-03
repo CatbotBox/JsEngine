@@ -4,15 +4,15 @@ import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engi
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {EntityQuery} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiBox, UiButton, UiListRow, UiSize, UiText, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
-import {UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
+import {UiBox, UiButton, UiListRow, UiSize, UiText, UiTextField, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
+import {UI_HAIRLINE_EDGES, UiBoxPaint, UiBoxPaintRules} from "@jsengine/engine/ui/boxPaint";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {consoleCountWidth} from "./consoleHeader";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {EDITOR_CSS_SPACING_REM as rem, WINDOW_SPACING} from "./editorCssSpacing";
 import {EditorAppProject} from "./editorAppProject";
 
@@ -104,6 +104,14 @@ describe("the editor app's Console header and rows in the window look", () => {
         const search = consoleWorld.entity("consoleSearch"), size = component(search, UiSize);
         expect([size.widthMode, size.width, size.minWidth]).toEqual(["fixed", WINDOW_SPACING.consoleSearchWidth, WINDOW_SPACING.consoleSearchMinWidth]);
         expect(component(consoleWorld.entity("consoleSearchSpacer"), UiSize).widthMode).toBe("fill");
+    });
+
+    test("the search field has the native dark input's grey background, border and placeholder the DOM page shows", async () => {
+        const search = consoleWorld.entity("consoleSearch");
+        expect([component(search, UiBox).background, component(search, UiTextField).placeholderColor])
+            .toEqual([NATIVE_DARK_INPUT_COLORS.background, NATIVE_DARK_INPUT_COLORS.placeholder]);
+        const paints = consoleWorld.world.resources.get(UiBoxPaintRules).rules.filter(rule => consoleWorld.world.entityManager.hasComponent(search, rule.type));
+        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, css.accent]);
     });
 
     test("a thin divider ends each entry, after its last line rather than between the lines of one message", async () => {

@@ -3,7 +3,8 @@ import type {Component, Entity, EntityCommandBuffer, World} from "@jsengine/engi
 import {Children, Parent} from "@jsengine/engine/translation";
 import {UiBox, UiButton, UiLayout, UiModal, UiText} from "@jsengine/engine/ui";
 import type {ChoiceOptions} from "../../model/editorPrompts";
-import {wrappedTextParts} from "./dialogTree";
+import {primaryButtonParts, wrappedTextParts} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 export interface ChoicePromptModal {
@@ -26,7 +27,7 @@ function child(buffer: EntityCommandBuffer, name: string, parent: Entity, compon
 }
 
 export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unknown>): ChoicePromptModal {
-    const buffer = commandBufferOf(world);
+    const buffer = commandBufferOf(world), look = editorAppLookOf(world);
     const modal = buffer.createEntity(PROMPT_NAME, [new UiModal()]);
     const dialog = child(buffer, "dialog", modal, [new UiBox(), new UiLayout()]);
     const title = child(buffer, "title", dialog, [textOf(options.title)]);
@@ -36,7 +37,7 @@ export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unkn
     const choices = new Map<Entity, unknown>();
     let primary = cancel;
     for (const [index, choice] of options.choices.entries()) {
-        const button = child(buffer, `choice${index}`, buttons, [new UiButton(), textOf(choice.label)]);
+        const button = child(buffer, `choice${index}`, buttons, choice.primary === true ? primaryButtonParts(choice.label, look) : [new UiButton(), textOf(choice.label)]);
         choices.set(button, choice.value);
         if (choice.primary === true) primary = button;
     }

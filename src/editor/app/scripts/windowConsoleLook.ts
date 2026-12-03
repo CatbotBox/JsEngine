@@ -3,7 +3,7 @@ import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorAppConsoleFilterColors, EditorAppConsoleFilterLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, seenThroughOpacity} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, NATIVE_DARK_INPUT_COLORS, seenThroughOpacity} from "./editorCssColors";
 import {EDITOR_CSS_OPACITY} from "./editorCssShapes";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 
@@ -32,6 +32,7 @@ const HIDDEN_FILTER: EditorAppConsoleFilterColors = {
 };
 
 export const WINDOW_CONSOLE_FILTERS: EditorAppConsoleFilterLook = {
+    searchPlaceholder: NATIVE_DARK_INPUT_COLORS.placeholder,
     shown: SHOWN_FILTER,
     hidden: HIDDEN_FILTER,
     countGap: spacing.consoleCountGap,

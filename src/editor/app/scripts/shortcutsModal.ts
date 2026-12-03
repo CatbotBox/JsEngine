@@ -1,7 +1,7 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiScroll, UiTextField} from "@jsengine/engine/ui";
 import {CLOSE_TEXT} from "../../model/preferencesTexts";
-import {buttonParts, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedSize, fixedWidth, NO_TEXT, rowLayout, textOf} from "./dialogTree";
+import {DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedSize, fixedWidth, NO_TEXT, primaryButtonParts, rowLayout, textOf} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface ShortcutsModal extends ShownDialog {
@@ -34,7 +34,7 @@ export function spawnShortcutsModal(world: World): ShortcutsModal {
     const keys = tree.add(list, "keys", [textOf(NO_TEXT), fixedWidth(KEYS_WIDTH)]);
     const empty = tree.add(tree.dialog, "empty", [textOf(NO_TEXT, tree.look.note)]);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
-    const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));
+    const close = tree.add(buttons, "close", primaryButtonParts(CLOSE_TEXT, tree.look));
     tree.finish();
     return {modal: tree.modal, firstFocus: search, search, categories, labels, keys, empty, close};
 }

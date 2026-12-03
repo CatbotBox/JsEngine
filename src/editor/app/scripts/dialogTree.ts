@@ -11,6 +11,7 @@ export const DIALOG_ROW_GAP = 1;
 export const NO_TEXT = "";
 
 const FILL_WIDTH = 1;
+const THEME_BUTTON_COLORS = {};
 const WORD_WRAP: UiTextWrap = "word";
 
 export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
@@ -43,6 +44,10 @@ export function wrappedTextParts(text: string, widthColumns: number, foreground:
 
 export function buttonParts(text: string): Component[] {
     return [new UiButton(), textOf(text)];
+}
+
+export function primaryButtonParts(text: string, look: EditorAppLook): Component[] {
+    return [Object.assign(new UiButton(), look.primaryButtonOrNone ?? THEME_BUTTON_COLORS), textOf(text)];
 }
 
 export function showText(world: World, entity: Entity, text: string): void {

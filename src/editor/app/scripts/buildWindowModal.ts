@@ -4,7 +4,7 @@ import type {ProjectTarget} from "@jsengine/engine/project";
 import {BUILD_ALL_TEXT, BUILD_LOADING_TEXT, BUILD_OUTPUT_HINT, BUILD_TEXT, BUILD_WINDOW_TITLE, PACKAGE_TEXT} from "../../model/buildTargetStatus";
 import {CLOSE_TEXT} from "../../model/preferencesTexts";
 import {PACKAGED_TARGET} from "../../project/projectServerApi";
-import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fillWidth, fixedWidth, NO_TEXT, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fillWidth, fixedWidth, NO_TEXT, primaryButtonParts, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface BuildTargetRow {
@@ -48,7 +48,7 @@ export function spawnBuildWindowModal(world: World): BuildWindowModal {
     const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fillWidth()]);
     tree.add(footer, "hint", [textOf(BUILD_OUTPUT_HINT, tree.look.note)]);
     const buttons = tree.add(footer, "buttons", [rowLayout(DIALOG_BUTTON_GAP)]);
-    const buildAll = tree.add(buttons, "buildAll", buttonParts(BUILD_ALL_TEXT));
+    const buildAll = tree.add(buttons, "buildAll", primaryButtonParts(BUILD_ALL_TEXT, tree.look));
     const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));
     tree.finish();
     return {modal: tree.modal, firstFocus: buildAll, notice, loading, rows, buildAll, close};

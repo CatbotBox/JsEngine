@@ -4,7 +4,7 @@ import {CLOSE_TEXT, PREFERENCES_TITLE, SNAP_NOTE, SNAP_WAITING_NOTE, snapStepLab
 import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../../model/snapSteps";
 import type {SnapKind, SnapSteps} from "../../model/snapSteps";
 import {uiScaleChoiceIndex, uiScaleChoices} from "../../model/uiScaleChoices";
-import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, rowLayout, wrappedTextParts} from "./dialogTree";
+import {DIALOG_BUTTON_GAP, DialogTree, primaryButtonParts, rowLayout, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 import {APP_UI_SCALE_NOTE} from "./uiScalePreference";
 
@@ -55,7 +55,7 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, noteWidth, tree.look.note));
     const snaps = steps === undefined ? new Map<Entity, SnapStepDropdown>() : addSnapRows(tree, steps);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
-    const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));
+    const close = tree.add(buttons, "close", primaryButtonParts(CLOSE_TEXT, tree.look));
     tree.finish();
     return {modal: tree.modal, firstFocus: unavailable === undefined ? scale : close, scale, snaps, close};
 }

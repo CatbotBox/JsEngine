@@ -4,7 +4,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
 import {UiBox, UiButton, UiLayout, UiModal, UiSize, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {TextPromptOptions} from "../../model/editorPrompts";
-import {dialogContentWidth} from "./dialogTree";
+import {dialogContentWidth, primaryButtonParts} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 
 export interface TextPromptModal {
@@ -67,7 +67,7 @@ export function spawnTextPromptModal(world: World, options: TextPromptOptions): 
     const problem = child(buffer, "problem", dialog, [textOf(NO_PROBLEM, look.problem)]);
     const buttons = child(buffer, "buttons", dialog, [rowLayout(BUTTON_GAP)]);
     const cancel = child(buffer, "cancel", buttons, [new UiButton(), textOf(CANCEL_TEXT)]);
-    const confirm = child(buffer, "confirm", buttons, [new UiButton(), textOf(options.confirmText)]);
+    const confirm = child(buffer, "confirm", buttons, primaryButtonParts(options.confirmText, look));
     buffer.addComponents(modal, [new Children(dialog)]);
     buffer.addComponents(dialog, [new Children(title, label, field, problem, buttons)]);
     buffer.addComponents(buttons, [new Children(cancel, confirm)]);
