@@ -398,9 +398,19 @@
       "color": "textColor"
     },
     "LastLifeWarning": {
-      "format": "string",
       "blinkIntervalMs": "number",
       "color": "textColor"
+    },
+    "StatusLayout": {
+      "statusFormat": "string",
+      "comboFormat": "string",
+      "magazineFormat": "string",
+      "lastLifeFormat": "string"
+    },
+    "AugmentTagLayout": {
+      "format": "string",
+      "singleFormat": "string",
+      "separator": "string"
     },
     "HighScoresConfig": {
       "tableSize": "integer",
@@ -483,14 +493,19 @@
       "nextHighScores": "HintText"
     },
     "SwarmHudConfig": {
-      "statusFormat": "string",
+      "statusLayouts": [
+        "StatusLayout"
+      ],
       "statusColor": "textColor",
-      "comboFormat": "string",
-      "magazineFormat": "string",
       "lastLife": "LastLifeWarning",
-      "augmentTagFormat": "string",
-      "augmentTagSeparator": "string",
-      "statsFormat": "string",
+      "augmentTagLayouts": [
+        "AugmentTagLayout"
+      ],
+      "augmentOverflowFormat": "string",
+      "statsFormats": [
+        "string"
+      ],
+      "statusStatsGapColumns": "integer",
       "statsRefreshMs": "number",
       "bossBar": "BossBar",
       "logo": "TitleLogo",
@@ -516,14 +531,22 @@
       "pausedNote": "string",
       "coopPauseNote": "string"
     },
+    "VariedSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
     "SoundConfig": {
-      "shoot": "asset<audioClip>?",
-      "hit": "asset<audioClip>?",
+      "volume": "number",
+      "shoot": "VariedSound",
+      "hit": "VariedSound",
       "bomb": "asset<audioClip>?",
       "waveStart": "asset<audioClip>?",
       "gameOver": "asset<audioClip>?",
-      "enemyShot": "asset<audioClip>?",
-      "burst": "asset<audioClip>?",
+      "enemyShot": "VariedSound",
+      "burst": "VariedSound",
       "bossWarning": "asset<audioClip>?",
       "bossDefeated": "asset<audioClip>?",
       "uiNavigate": "asset<audioClip>?",
@@ -545,6 +568,16 @@
     "AudioCueConfig": {
       "heartbeatVolume": "number",
       "newHighScoreDelayMs": "number"
+    },
+    "MusicConfig": {
+      "title": "asset<audioClip>?",
+      "gameplay": "asset<audioClip>?",
+      "boss": "asset<audioClip>?",
+      "volume": "number",
+      "crossfadeMs": "number",
+      "gameOverFadeMs": "number",
+      "pausedVolume": "number",
+      "pauseDuckMs": "number"
     },
     "StarLayer": {
       "count": "integer",
@@ -598,6 +631,7 @@
   "schema": {
     "pilotName": "string",
     "uiScale": "number",
+    "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
@@ -622,6 +656,7 @@
     "menu": "SettingsMenuConfig",
     "sounds": "SoundConfig",
     "audioCues": "AudioCueConfig",
+    "music": "MusicConfig",
     "bombRumble": "RumbleConfig",
     "shipHitRumble": "RumbleConfig",
     "bossDefeatedRumble": "RumbleConfig",
@@ -631,6 +666,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
+    "masterVolume": 1,
     "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
@@ -1298,8 +1334,8 @@
       "spawnMarginUnits": 3,
       "enemyCount": {
         "base": 16,
-        "perWave": 10,
-        "perWaveSquared": 2.5,
+        "perWave": 24,
+        "perWaveSquared": 0.8,
         "max": "Infinity"
       },
       "spawnDurationMs": {
@@ -1542,22 +1578,54 @@
       }
     },
     "hud": {
-      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+      "statusLayouts": [
+        {
+          "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+          "comboFormat": "   x{multiplier} COMBO {combo}",
+          "magazineFormat": "   MAG {magazine}/{capacity}",
+          "lastLifeFormat": "   !! LAST LIFE !!"
+        },
+        {
+          "statusFormat": "{pilot}  SCORE {score}  WAVE {wave}  LIVES {lives}  BOMBS {bombs}  {difficulty}",
+          "comboFormat": "  x{multiplier} COMBO {combo}",
+          "magazineFormat": "  MAG {magazine}/{capacity}",
+          "lastLifeFormat": "  !! LAST LIFE !!"
+        },
+        {
+          "statusFormat": "{pilot} SC {score} WV {wave} LV {lives} BM {bombs} {difficulty}",
+          "comboFormat": " x{multiplier} C{combo}",
+          "magazineFormat": " MAG {magazine}/{capacity}",
+          "lastLifeFormat": " !LAST LIFE!"
+        }
+      ],
       "statusColor": {
         "palette": 10
       },
-      "comboFormat": "   x{multiplier} COMBO {combo}",
-      "magazineFormat": "   MAG {magazine}/{capacity}",
       "lastLife": {
-        "format": "   !! LAST LIFE !!",
         "blinkIntervalMs": 400,
         "color": {
           "palette": 9
         }
       },
-      "augmentTagFormat": "{tag} x{count}",
-      "augmentTagSeparator": "  ",
-      "statsFormat": "ENEMIES {enemies}   FPS {fps}",
+      "augmentTagLayouts": [
+        {
+          "format": "{tag} x{count}",
+          "singleFormat": "{tag} x{count}",
+          "separator": "  "
+        },
+        {
+          "format": "{tag}x{count}",
+          "singleFormat": "{tag}",
+          "separator": " "
+        }
+      ],
+      "augmentOverflowFormat": "+{more} more",
+      "statsFormats": [
+        "ENEMIES {enemies}   FPS {fps}",
+        "ENEMIES {enemies}",
+        "EN {enemies}"
+      ],
+      "statusStatsGapColumns": 2,
       "statsRefreshMs": 250,
       "bossBar": {
         "format": "[{bar}] {name}",
@@ -1982,11 +2050,36 @@
       "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {
+      "volume": 1,
       "shoot": {
-        "path": "sounds/shoot.wav"
+        "clips": [
+          {
+            "path": "sounds/shoot.wav"
+          },
+          {
+            "path": "sounds/shoot2.wav"
+          },
+          {
+            "path": "sounds/shoot3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.05,
+        "volumeJitterFraction": 0.1
       },
       "hit": {
-        "path": "sounds/hit.wav"
+        "clips": [
+          {
+            "path": "sounds/hit.wav"
+          },
+          {
+            "path": "sounds/hit2.wav"
+          },
+          {
+            "path": "sounds/hit3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.1
       },
       "bomb": {
         "path": "sounds/bomb.wav"
@@ -1998,10 +2091,34 @@
         "path": "sounds/gameOver.wav"
       },
       "enemyShot": {
-        "path": "sounds/enemyShot.wav"
+        "clips": [
+          {
+            "path": "sounds/enemyShot.wav"
+          },
+          {
+            "path": "sounds/enemyShot2.wav"
+          },
+          {
+            "path": "sounds/enemyShot3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.06,
+        "volumeJitterFraction": 0.1
       },
       "burst": {
-        "path": "sounds/burst.wav"
+        "clips": [
+          {
+            "path": "sounds/burst.wav"
+          },
+          {
+            "path": "sounds/burst2.wav"
+          },
+          {
+            "path": "sounds/burst3.wav"
+          }
+        ],
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.12
       },
       "bossWarning": {
         "path": "sounds/bossWarning.wav"
@@ -2043,6 +2160,22 @@
     "audioCues": {
       "heartbeatVolume": 0.35,
       "newHighScoreDelayMs": 900
+    },
+    "music": {
+      "title": {
+        "path": "sounds/musicTitle.wav"
+      },
+      "gameplay": {
+        "path": "sounds/musicGameplay.wav"
+      },
+      "boss": {
+        "path": "sounds/musicBoss.wav"
+      },
+      "volume": 0.5,
+      "crossfadeMs": 1200,
+      "gameOverFadeMs": 2500,
+      "pausedVolume": 0.3,
+      "pauseDuckMs": 250
     },
     "bombRumble": {
       "durationMs": 350,

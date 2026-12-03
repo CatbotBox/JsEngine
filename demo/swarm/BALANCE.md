@@ -6,16 +6,16 @@ expect real players to land somewhere near the bot of their skill.
 
 ## Running the harness
 
-`scripts/swarmBalance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
+`scripts/swarm/balance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
 processes. It is a tool, not part of `bun run check`.
 
 ```
-bun scripts/swarmBalance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
-bun scripts/swarmBalance.ts --seeds 300 --difficulty all --skill low,mid,high
-bun scripts/swarmBalance.ts --seeds 300 --ship all
-bun scripts/swarmBalance.ts --seeds 300 --max-wave 15 --augments skip,always:each
-bun scripts/swarmBalance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
-bun scripts/swarmBalance.ts --help
+bun scripts/swarm/balance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
+bun scripts/swarm/balance.ts --seeds 300 --difficulty all --skill low,mid,high
+bun scripts/swarm/balance.ts --seeds 300 --ship all
+bun scripts/swarm/balance.ts --seeds 300 --max-wave 15 --augments skip,always:each
+bun scripts/swarm/balance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
+bun scripts/swarm/balance.ts --help
 ```
 
 - Every option takes a comma list; the harness plays the product of ships x difficulties x augment policies x skills.
@@ -81,6 +81,63 @@ every boss fight (killed or died, seconds). Per configuration:
 - **Warm-up waves** 1-3 send 16 swarmers and brutes each at base speed; from wave 4 one new enemy kind arrives per regular
   wave (dasher 4, weaver 6, splitter 7, spitter 8, armoured 9).
 
+## Mid-run pacing
+
+After the easier start, waves 6-9 on Normal cost almost nothing (0.00-0.11 hits per mid run) and the run was flat
+between the Queen and the Juggernaut. `waves.enemyCount` 16 + 10s + 2.5s^2 -> 16 + 24s + 0.8s^2 moves enemies from the
+late waves into the middle ones:
+
+| Wave (`s`) | 4 (1) | 6 (3) | 7 (4) | 8 (5) | 9 (6) | 11 (8) | 12 (9) | 14 (11) | 17 (14) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 29 | 69 | 96 | 129 | 166 | 256 | 309 | 429 | 646 |
+| After | 41 | 95 | 125 | 156 | 189 | 259 | 297 | 377 | 509 |
+
+Waves 1-3 (16 each), the spawn durations, the speed curve, the enemy mix and the bosses are unchanged. The curves cross at
+wave 11, so waves 12 and later send fewer enemies than before and pay for the busier middle.
+
+All numbers: INTERCEPTOR, random augments, 160x90 arena, seeds 1-100 unless the row says otherwise. Before and after use
+the same harness and seeds.
+
+| Configuration | Before p10/p50/p90 (mean) | After p10/p50/p90 (mean) |
+| --- | --- | --- |
+| Normal, mid | 5/13/19 (13.4) | 5/13/20 (13.5) |
+| Normal, mid, seeds 1-300 | 5/13/19 (13.0) | 5/13/20 (13.5) |
+| Normal, low skill | 5/10/18 (11.6) | 5/10/17 (11.2) |
+| Hard, mid | 5/10/15 (9.9) | 5/9/15 (10.0) |
+| Hard, mid, seeds 1-300 | 5/10/15 (10.4) | 5/10/15 (10.3) |
+| Hard, low skill | 5/8/12 (8.0) | 5/9/14 (8.7) |
+
+The Hard mid median on seeds 1-100 sits on the 9/10 boundary (50 runs reach wave 10); on 300 seeds it is 10 before and
+after. Seeds 1-300 in blocks of 100 give Normal mid medians of 13, 14 and 13.
+
+| Boss | Before: killed (runs that reached it), lives lost | After |
+| --- | --- | --- |
+| HIVE QUEEN, Normal mid | 90% (100), 0.93 | 90% (100), 1.01 |
+| HIVE QUEEN, Normal mid, seeds 1-300 | 89% (300), 0.93 | 91% (300), 0.96 |
+| HIVE QUEEN, Normal low | 84% (100), 1.10 | 82% (100), 1.15 |
+| JUGGERNAUT, Normal mid | 78% (87), 0.76 | 80% (79), 0.58 |
+| JUGGERNAUT, Normal mid, seeds 1-300 | 78% (247), 0.72 | 76% (246), 0.68 |
+| JUGGERNAUT, Normal low | 62% (73), 0.95 | 59% (66), 1.09 |
+| HIVE QUEEN, Hard mid | 78% (100), 1.47 | 82% (100), 1.29 |
+
+Hits per run reaching the wave, w6/w7/w8/w9 (and w11-w14):
+
+| Configuration | Before | After |
+| --- | --- | --- |
+| Normal, mid | 0.01/0.00/0.02/0.09 (0.16-0.23) | 0.01/0.02/0.07/0.19 (0.11-0.31) |
+| Normal, mid, seeds 1-300 | 0.00/0.01/0.03/0.11 (0.14-0.27) | 0.00/0.02/0.07/0.16 (0.13-0.27) |
+| Normal, low skill | 0.01/0.05/0.08/0.18 (0.17-0.48) | 0.04/0.05/0.17/0.18 (0.11-0.35) |
+| Hard, mid, seeds 1-300 | 0.03/0.07/0.17/0.33 (0.24-0.45) | 0.07/0.22/0.40/0.38 (0.23-0.40) |
+
+Waves 6 and 7 stay gentle: they introduce the weaver and the splitter, and 95-125 enemies is still well inside what
+three augments handle. Waves 8 and 9 now cost a few lives per hundred runs on their own, rising into the Juggernaut.
+
+Tried and not taken (Normal mid, seeds 1-300): bringing the weaver, splitter, spitter and armoured shares to their
+maximum at their first wave, alone (w8/w9 0.07/0.16, median 12) or with the spitter and armoured a wave earlier (median
+13, w8/w9 0.05/0.10): the shares mostly raise waves 10-13, where they are still climbing. `perWave` 20 / `perWaveSquared`
+1.5 (w9 0.11, flat from w8), 24 / 0.9 (w8/w9 0.13/0.17 but median 12 on seeds 1-100), 26 / 0.8 (w9 0.22, median 12,
+wave 10 reached by 220 runs instead of 247) and a matching mid-heavy speed curve (median 12).
+
 ## Results
 
 All numbers: INTERCEPTOR, random augments, 160x90 arena, seeds 1-100. Before and after use the same harness and seeds.
@@ -126,7 +183,8 @@ milestones, the bosses did not move, and Hard is now the old Normal, so it opens
 - `waves.rampStartWave` (new) 4: every curve sits two steps lower from wave 4 on (wave 10 plays the old wave 8 speeds,
   wave 13 the old wave 11).
 - `enemyCount` 20 + 10w + 2w^2 -> 16 + 10s + 2.5s^2: waves 1-3 send 16 (were 20, 32, 48), wave 4 29 (68), wave 9 166
-  (228), wave 14 429 (488). The steeper square closes part of the two-wave shift late in the run.
+  (228), wave 14 429 (488). The steeper square closes part of the two-wave shift late in the run. Since reshaped to
+  16 + 24s + 0.8s^2, see Mid-run pacing.
 - Enemy first waves: DASHER 2 -> 4, WEAVER 3 -> 6, SPLITTER 4 -> 7, SPITTER 5 -> 8, ARMOURED 7 -> 9. Waves 1-3 have no
   lunges, snakes or shots, the Queen's escorts are swarmers, brutes and dashers, and each kind gets its own regular wave.
 - `bosses.escortsPerSecond` 0.4 + 0.18w -> 0.4 + 0.21s (cap 3): the Queen 1.12 -> 0.82 escorts/s, the Juggernaut
@@ -294,12 +352,13 @@ Ships and difficulty:
   barely uses move speed; its absolute waves say more about relative changes than about a person's first run.
 - Every bot reaches the Queen on Normal with three picks; the low-skill median death is wave 10, the mid one wave 13.
 - Hard's median is 3 waves before Normal's (10 against 13, mid), and the Queen still ends 22-38% of Hard runs.
-- Waves 6-9 on Normal now cost almost nothing (0.00-0.09 hits per mid run): the bosses decide the first half of a run.
-  If that middle plays flat for people, move `rampStartWave` or the later enemies' first waves, not the bosses.
+- Waves 8-9 on Normal cost 0.07-0.19 hits per mid run and waves 6-7 still almost nothing (Mid-run pacing). For more
+  tension there, raise `enemyCount.perWave` and lower `perWaveSquared` together so the curves still cross near wave 11;
+  earlier enemy kinds or bigger shares mostly land on waves 10-13 instead.
 - 100 seeds put a boss kill rate within about 5 points and a median within one boss wave; the targets above were
   checked again on seeds 1-200 for Normal (Queen 90% / 85%, Juggernaut 77% / 64%, mid / low).
-- The wave-10 perf sample (`tests/integration/swarm.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
-  count and spawn time (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
+- The wave-10 perf sample (`tests/integration/swarm/play.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
+  count and spawn time (`tests/support/swarm/perfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
   size); enemy speeds and the enemy mix still follow the tuned curves, so a balance pass moves them a little.
 - The arena scaling is tuned for 80x48 and 120x68 with the mid bot; at 80x48 the Queen is 6 points under the 160x90
   kill rate and at 120x68 8 points over, which is about the spread a single exponent can reach for both.

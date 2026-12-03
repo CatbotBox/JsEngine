@@ -7,7 +7,8 @@ import type {HashedDemo} from "./demoFrameHashLaunch";
 import {HALF} from "../../src/engine/math/units";
 import {PrefabSpawner, requirePrefab} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
-import {Enemy, Ship} from "../../demo/swarm/scripts/components";
+import {Enemy} from "../../demo/swarm/scripts/enemies/enemyComponents";
+import {Ship} from "../../demo/swarm/scripts/player/shipComponents";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
 
