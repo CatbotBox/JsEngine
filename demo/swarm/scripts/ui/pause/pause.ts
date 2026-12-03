@@ -16,7 +16,6 @@ import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SimulationFreeze} from "./simulationFreeze";
 import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, orderMenuChildren, PREVIOUS_BUTTON} from "./pauseMenuButtons";
-import {StarfieldSystem} from "../../arena/starfield";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
 const NO_MENU_ENTITIES: readonly Entity[] = [];
@@ -60,7 +59,7 @@ export class SwarmPauseMenuSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [SwarmControlSystem, StarfieldSystem];
+        return [SwarmControlSystem];
     }
 
     protected onCreate(): void {

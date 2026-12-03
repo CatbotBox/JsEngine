@@ -15,7 +15,6 @@ import {spawnScatteredAt} from "../enemies/enemySpawning";
 import {BossPhaseSystem} from "./bossPhaseSystem";
 import {bossesAct, fireEnemyShot, maxEnemiesAliveOf, RAD_PER_DEGREE} from "./bossActions";
 import {FULL_ARENA_SCALE, SwarmArena} from "../arena/arena";
-import {WeaverSystem} from "../enemies/weaverSystem";
 
 const BROOD_FIELD = "SwarmConfig.bosses.hiveQueen.brood";
 const SHOT_FIELD = "SwarmConfig.bosses.hiveQueen.shot";
@@ -44,7 +43,7 @@ export class HiveQueenSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem, WeaverSystem];
+        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem];
     }
 
     protected onCreate(): void {

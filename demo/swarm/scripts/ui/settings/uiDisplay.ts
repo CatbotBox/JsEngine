@@ -3,7 +3,6 @@ import {UiDisplaySettings} from "@jsengine/engine/ui";
 import {SwarmConfig} from "../../../generated/config";
 import {SwarmSettingsMenuSystem} from "./settingsMenu";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {TitleSelectSystem} from "../title/titleSelect";
 
 export class SwarmUiDisplaySystem extends System {
     protected override systemGroup() {
@@ -11,7 +10,7 @@ export class SwarmUiDisplaySystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmSettingsMenuSystem, TitleSelectSystem];
+        return [SwarmSettingsMenuSystem];
     }
 
     protected onCreate(): void {
