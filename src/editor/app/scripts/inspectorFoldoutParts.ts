@@ -1,6 +1,6 @@
 import type {Component, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
+import {UiInteractable, UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
 import type {EditorComponentDescription, EditorFieldDescription, EditorFieldTypeDescription, EditorFieldValue} from "../../editorProtocol";
 import type {SharedComponent} from "../../model/multiSelection";
 import {toggleDrawer} from "./choiceDrawers";
@@ -20,8 +20,18 @@ export function componentEnabledField(schema: EditorComponentDescription | undef
     return schema?.fields.find(field => field.key === ENABLED_FIELD_KEY && field.kind === "boolean");
 }
 
-export function foldoutLabelOf(component: SharedComponent, editable: boolean): string {
-    return `${component.typeName}${component.inferred ? " (inferred)" : ""}${editable ? "" : " (read-only)"}`;
+const NO_SUFFIX = "";
+const INFERRED_SUFFIX = " (inferred)";
+const READ_ONLY_SUFFIX = " (read-only)";
+const DISABLED = true;
+
+export function foldoutLabelOf(component: SharedComponent, editable: boolean, look: EditorAppLook): string {
+    const readOnly = editable || look.readOnlyBadgeOrNone !== undefined ? NO_SUFFIX : READ_ONLY_SUFFIX;
+    return `${component.typeName}${component.inferred ? INFERRED_SUFFIX : NO_SUFFIX}${readOnly}`;
+}
+
+export function disabledMenuButtonParts(world: World): readonly Component[] {
+    return [...menuButtonParts(world), Object.assign(new UiInteractable(), {disabled: DISABLED})];
 }
 
 export function fieldLabelParts(text: string, columns: number, foreground: TextColor = TextColor.DEFAULT): readonly Component[] {

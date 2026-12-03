@@ -73,7 +73,8 @@ export class EditorAppInspectorSystem extends System {
         if (workspace === undefined || list === NULL_ENTITY) return;
         panel.entities = inspection.entities;
         panel.rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity)));
-        const builder = new InspectorFoldoutBuilder(this.world, buffer, workspace, panel, prefabOverrideMarksOf(inspection.selectionDetails ?? EMPTY_SELECTION_DETAILS, entity => workspace.summaryOf(entity)));
+        const marks = prefabOverrideMarksOf(inspection.selectionDetails ?? EMPTY_SELECTION_DETAILS, entity => workspace.summaryOf(entity));
+        const builder = new InspectorFoldoutBuilder(this.world, buffer, workspace, panel, marks, this.world.resources.getOrCreate(EditorAppProject).commands.component);
         panel.foldouts = components.map(component => builder.build(list, component));
     }
 

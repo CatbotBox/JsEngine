@@ -1,6 +1,9 @@
 import type {SceneDocument, SchemaEntry} from "@jsengine/engine/scene";
 import {appPanelDocument} from "./appPanelDocument";
-import {EditorAppConsole, EditorAppConsoleClear, EditorAppConsoleCollapse, EditorAppConsoleLevelToggle, EditorAppConsoleRowPart, EditorAppConsoleSearch} from "./components";
+import {
+    EditorAppConsole, EditorAppConsoleClear, EditorAppConsoleCollapse, EditorAppConsoleCollapseButton, EditorAppConsoleCount, EditorAppConsoleCountPill, EditorAppConsoleLevelFilter,
+    EditorAppConsoleLevelToggle, EditorAppConsoleRowPart, EditorAppConsoleSearch,
+} from "./components";
 
 export const CONSOLE_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppConsole, name: "EditorAppConsole", fields: []},
@@ -9,6 +12,10 @@ export const CONSOLE_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppConsoleCollapse, name: "EditorAppConsoleCollapse", fields: []},
     {kind: "component", ctor: EditorAppConsoleSearch, name: "EditorAppConsoleSearch", fields: []},
     {kind: "component", ctor: EditorAppConsoleClear, name: "EditorAppConsoleClear", fields: []},
+    {kind: "component", ctor: EditorAppConsoleLevelFilter, name: "EditorAppConsoleLevelFilter", fields: [{key: "level", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleCollapseButton, name: "EditorAppConsoleCollapseButton", fields: []},
+    {kind: "component", ctor: EditorAppConsoleCountPill, name: "EditorAppConsoleCountPill", fields: [{key: "level", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleCount, name: "EditorAppConsoleCount", fields: [{key: "level", kind: "string", nullable: false}]},
 ];
 
 const CONSOLE_PANEL_NAME = "consolePanel";

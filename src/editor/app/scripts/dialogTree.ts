@@ -60,6 +60,15 @@ export function showEnabled(world: World, entity: Entity, enabled: boolean): voi
     if (entityManager.exists(entity) && entityManager.isEnabled(entity) !== enabled) entityManager.setEnabledState(entity, enabled);
 }
 
+export interface DialogFieldWidths {
+    readonly label: number;
+    readonly control: number;
+}
+
+export function dialogContentWidth(look: EditorAppLook, cellsWidth: number): number {
+    return look.dialog.contentWidthOrNone ?? cellsWidth;
+}
+
 export class DialogTree extends UiTreeBuilder {
     public readonly modal: Entity;
     public readonly dialog: Entity;
@@ -71,6 +80,18 @@ export class DialogTree extends UiTreeBuilder {
         this.modal = this.buffer.createEntity(name, [modal]);
         this.dialog = this.add(this.modal, "dialog", [new UiBox(), columnLayout(DIALOG_ROW_GAP)]);
         this.add(this.dialog, "title", [textOf(title)]);
+    }
+
+    public contentWidth(cellsWidth: number): number {
+        return dialogContentWidth(this.look, cellsWidth);
+    }
+
+    public field(parent: Entity, name: string, label: string, widths: DialogFieldWidths, control: readonly Component[]): Entity {
+        const dialog = this.look.dialog;
+        if (dialog.fieldLabels === "beside") return labeledRow(this, parent, name, label, widths.label, [...control, fixedWidth(widths.control)]);
+        const field = this.add(parent, `${name}Row`, [columnLayout(dialog.fieldGap), fixedWidth(this.contentWidth(widths.label + widths.control))]);
+        this.add(field, `${name}Label`, [textOf(label)]);
+        return this.add(field, name, [...control, fillWidth()]);
     }
 }
 

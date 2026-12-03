@@ -28,8 +28,6 @@ export interface EditorAppGlyphs {
     readonly removeItem: string;
     readonly componentMenu: string;
     readonly pickEntity: string;
-    readonly chevron: string;
-    readonly chevronRaiseRows: number;
 }
 
 export interface EditorAppProjectItemLook {
@@ -54,6 +52,32 @@ export interface EditorAppConsoleColumns {
     readonly time: number;
 }
 
+export type EditorAppFieldLabelPlacement = "beside" | "above";
+
+export interface EditorAppDialogLook {
+    readonly fieldLabels: EditorAppFieldLabelPlacement;
+    readonly fieldGap: number;
+    readonly contentWidthOrNone: number | undefined;
+}
+
+export interface EditorAppConsoleFilterColors {
+    readonly foreground: TextColor;
+    readonly background: TextColor;
+    readonly borderColor: TextColor;
+    readonly countBackground: TextColor;
+    readonly counts: Readonly<Record<EditorConsoleLevel, TextColor>>;
+}
+
+export interface EditorAppConsoleFilterLook {
+    readonly shown: EditorAppConsoleFilterColors;
+    readonly hidden: EditorAppConsoleFilterColors;
+    readonly countGap: number;
+    readonly countPaddingX: number;
+    readonly countMinWidth: number;
+    readonly countHeight: number;
+    readonly countCornerRadius: number;
+}
+
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
@@ -73,10 +97,15 @@ export interface EditorAppLook {
     readonly toolbarChecked: TextColor;
     readonly textFieldOrNone: EditorAppTextFieldLook | undefined;
     readonly glyphs: EditorAppGlyphs;
+    readonly chevronColorOrNone: TextColor | undefined;
     readonly projectItem: EditorAppProjectItemLook;
     readonly spacings: EditorAppSpacings;
     readonly inspector: EditorAppInspectorLook;
+    readonly dialog: EditorAppDialogLook;
+    readonly readOnlyBadgeOrNone: string | undefined;
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;
+    readonly consoleFiltersOrNone: EditorAppConsoleFilterLook | undefined;
+    readonly consoleDividerOrNone: TextColor | undefined;
     readonly folderBadgeOrNone: UiTreeRowBadge | undefined;
     readonly startSceneSuffix: string;
     hierarchyCountText(entityCount: number): string;

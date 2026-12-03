@@ -12,8 +12,10 @@ import {editorAppLookOf} from "./editorAppLook";
 import {entityPickDrawer} from "./entityPickDrawer";
 import {HIERARCHY_DRAG_KIND} from "./hierarchyDropTargets";
 import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
+import {inlineAssetDrawer} from "./inlineAssetDrawer";
 import {fieldButton, fillWidth} from "./inspectorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+import type {DrawerFactory} from "./nestedFieldRows";
 import {pickerDrawer} from "./pickerDrawer";
 import type {PickerChoice} from "./pickerDrawer";
 
@@ -45,7 +47,7 @@ export function entityDrawer(context: DrawerContext, nullable: boolean, values: 
     const dropTarget = Object.assign(new UiDropTarget(), {accepts: [HIERARCHY_DRAG_KIND], zones: UI_DROP_ZONE_MODES.onto});
     return entityPickDrawer(context, pickerDrawer(context, {
         placeholder: ENTITY_SEARCH_PLACEHOLDER,
-        chevronOrNone: editorAppLookOf(context.world).glyphs.chevron,
+        chevronColorOrNone: editorAppLookOf(context.world).chevronColorOrNone,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: shown => Promise.resolve(entityFieldChoices(context.services.entityChoices(), nullable, sharedValueOrNone(shown)).map(entityChoiceDetail)),
         droppedValue: drag => drag.kind === "entities" && drag.entities.length === DROPPED_ENTITY_COUNT ? drag.entities[0] : undefined,
@@ -56,18 +58,23 @@ export function droppedAssetPath(drag: DragPayload, suffixes: readonly string[] 
     return drag.kind === "asset" && suffixes !== undefined && matchesFileSuffix(drag.path, suffixes) ? {path: drag.path} : undefined;
 }
 
-export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[]): InspectorDrawer {
+function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[]): InspectorDrawer {
     const assetDropTarget = Object.assign(new UiDropTarget(), {accepts: [PROJECT_ASSET_DRAG_KIND], zones: UI_DROP_ZONE_MODES.onto});
     const editableStruct = asset.editableStruct;
     const labelOfValue = (value: EditorFieldValue): string => {
         if (value === null) return NO_REFERENCE_LABEL;
         return editableStruct !== undefined && areEditableInlineValues([value], editableStruct) ? EDITABLE_INLINE_TEXT : assetText(value);
     };
-    const picker = pickerDrawer(context, {
+    return pickerDrawer(context, {
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: async () => assetFieldChoices(await context.services.assetChoices(asset.assetType)),
         droppedValue: drag => droppedAssetPath(drag, context.services.assetFileSuffixes(asset.assetType)),
     }, values, "asset", [fieldButton(context.world), fillWidth(), assetDropTarget]);
-    return context.services.isDataAssetType(asset.assetType) ? dataAssetDrawer(context, asset.assetType, picker, values) : picker;
+}
+
+export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
+    if (context.services.isDataAssetType(asset.assetType)) return dataAssetDrawer(context, asset.assetType, assetPickerDrawer(context, asset, values), values);
+    if (asset.editableStruct === undefined && context.services.extractInlineImageOrNone === undefined) return assetPickerDrawer(context, asset, values);
+    return inlineAssetDrawer(context, asset.editableStruct, pickerContext => assetPickerDrawer(pickerContext, asset, values), values, create);
 }

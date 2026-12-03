@@ -1,9 +1,11 @@
 import type {EditorFieldTypeDescription, EditorFieldValue} from "../editorProtocol";
 import {listItemAt, sharedListLength, structMemberOf} from "./compoundValues";
+import {areEditableInlineValues} from "./fieldValueText";
 
 export const PLAIN_SHAPE = "";
 export const MIXED_LENGTH_SHAPE = "?";
 export const NULL_STRUCT_SHAPE = "null";
+export const INLINE_ASSET_SHAPE_PREFIX = "inline";
 
 const SHAPE_SEPARATOR = ",";
 const LENGTH_SEPARATOR = ":";
@@ -31,6 +33,10 @@ export function fieldShapeKey(field: EditorFieldTypeDescription, values: readonl
         case "struct":
             if (allNull(values)) return NULL_STRUCT_SHAPE;
             return `{${field.fields.map(member => fieldShapeKey(member, structMemberValues(values, member.key))).join(SHAPE_SEPARATOR)}}`;
+        case "asset": {
+            const inline = field.editableStruct;
+            return inline !== undefined && areEditableInlineValues(values, inline) ? INLINE_ASSET_SHAPE_PREFIX + fieldShapeKey(inline, values) : PLAIN_SHAPE;
+        }
         default:
             return PLAIN_SHAPE;
     }
