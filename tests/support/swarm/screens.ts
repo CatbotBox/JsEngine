@@ -1,4 +1,4 @@
-import type {TitleLogo} from "../../demo/swarm/generated/config";
+import type {TitleLogo} from "../../../demo/swarm/generated/config";
 
 const LETTER_GAP = " ";
 

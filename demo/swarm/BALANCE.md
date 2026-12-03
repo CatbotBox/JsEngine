@@ -357,8 +357,8 @@ Ships and difficulty:
   earlier enemy kinds or bigger shares mostly land on waves 10-13 instead.
 - 100 seeds put a boss kill rate within about 5 points and a median within one boss wave; the targets above were
   checked again on seeds 1-200 for Normal (Queen 90% / 85%, Juggernaut 77% / 64%, mid / low).
-- The wave-10 perf sample (`tests/integration/swarm.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
-  count and spawn time (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
+- The wave-10 perf sample (`tests/integration/swarm/play.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
+  count and spawn time (`tests/support/swarm/perfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
   size); enemy speeds and the enemy mix still follow the tuned curves, so a balance pass moves them a little.
 - The arena scaling is tuned for 80x48 and 120x68 with the mid bot; at 80x48 the Queen is 6 points under the 160x90
   kill rate and at 120x68 8 points over, which is about the spread a single exponent can reach for both.

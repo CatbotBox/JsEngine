@@ -1,12 +1,12 @@
 import {createHash} from "crypto";
-import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
-import type {DebugWorld, Entity} from "../../src/engine/core";
-import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
-import {Input, Key, keyForCharacter, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
-import type {Modifiers} from "../../src/engine/input";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
-import {Parent} from "../../src/engine/translation";
+import {App, EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
+import type {DebugWorld, Entity} from "../../../src/engine/core";
+import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {Input, Key, keyForCharacter, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
+import type {Modifiers} from "../../../src/engine/input";
+import {consoleOverride} from "../../../src/engine/debugging";
+import {originalConsole} from "../../../src/engine/debugging/originalConsole";
+import {Parent} from "../../../src/engine/translation";
 import {
     borderInsetOf,
     NOT_IN_TREE,
@@ -36,26 +36,26 @@ import {
     UiTooltip,
     UiTooltipTheme,
     UiTreeIndex,
-} from "../../src/engine/ui";
-import type {UiGlyphSourceKind} from "../../src/engine/ui";
-import {FULL_COVERAGE} from "../../src/engine/rendering/text/glyphSource";
-import type {GlyphSource} from "../../src/engine/rendering/text/glyphSource";
-import {HostGlyphSource} from "../../src/engine/rendering/text/hostGlyphSource";
-import {MemoryPixelPresenter} from "../../src/backends/pixels";
-import type {PixelPresenterSize} from "../../src/backends/pixels";
-import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
-import {TerminalScreen} from "../support/terminalScreen";
-import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
-import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
-import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {SwarmHud} from "../../demo/swarm/scripts/ui/hud/hudComponents";
-import {SwarmPauseMenu} from "../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/ui/settings/settingsComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/progress/saveDocuments";
-import type {SavedSetting} from "../../demo/swarm/scripts/progress/saveDocuments";
-import {SaveData} from "../../src/engine/saveData";
-import {HALF, MS_PER_SECOND} from "../../src/engine/math/units";
+} from "../../../src/engine/ui";
+import type {UiGlyphSourceKind} from "../../../src/engine/ui";
+import {FULL_COVERAGE} from "../../../src/engine/rendering/text/glyphSource";
+import type {GlyphSource} from "../../../src/engine/rendering/text/glyphSource";
+import {HostGlyphSource} from "../../../src/engine/rendering/text/hostGlyphSource";
+import {MemoryPixelPresenter} from "../../../src/backends/pixels";
+import type {PixelPresenterSize} from "../../../src/backends/pixels";
+import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {TerminalScreen} from "../../support/terminalScreen";
+import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
+import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
+import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
+import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
+import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
+import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import type {SavedSetting} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {SaveData} from "../../../src/engine/saveData";
+import {HALF, MS_PER_SECOND} from "../../../src/engine/math/units";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;

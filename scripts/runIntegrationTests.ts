@@ -6,7 +6,15 @@ const ROOT = resolve(__dirname, "..");
 const INTEGRATION_TESTS = join(ROOT, "tests", "integration");
 const INTEGRATION_SUFFIX = ".integration.ts";
 
-const files = readdirSync(INTEGRATION_TESTS).filter(name => name.endsWith(INTEGRATION_SUFFIX)).sort().map(name => join(INTEGRATION_TESTS, name));
+function integrationTestsUnder(directory: string): string[] {
+    return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) return integrationTestsUnder(path);
+        return entry.name.endsWith(INTEGRATION_SUFFIX) ? [path] : [];
+    });
+}
+
+const files = integrationTestsUnder(INTEGRATION_TESTS).sort();
 if (files.length === 0) {
     console.error(`no *${INTEGRATION_SUFFIX} files found under tests/integration/`);
     process.exit(1);
