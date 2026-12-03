@@ -2,7 +2,8 @@ import {EntityCommandBufferSystem, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {lineWidthUnits} from "../text/textColumns";
-import {COLUMN_METRICS} from "../text/textMetrics";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiEvents} from "../input/uiEvents";
 import type {UiClickEvent} from "../input/uiEvents";
@@ -33,6 +34,7 @@ export class UiTabsSystem extends System {
     private readonly _tabs = this.createEntityQuery([UiTabs, UiTabsState]);
     private readonly _changedTabs = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _themeWatch = new UiTabsThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _drawer = new UiTabsDrawer(this);
     private _keys!: UiTabsKeys;
 
@@ -75,8 +77,9 @@ export class UiTabsSystem extends System {
         const theme = tabsThemeOf(this.world);
         const themeChanged = this._themeWatch.differs(theme);
         if (themeChanged) this._themeWatch.record(theme);
+        const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         this._changedTabs.filterLastUpdated = this.lastUpdateStamp;
-        this._tabs.stream(TABS_COMPONENTS, themeChanged ? EVERY_TABS : this._changedTabs).consume(({entity, tabs}) => syncUiTabsParts(this.world, entity, tabs, theme));
+        this._tabs.stream(TABS_COMPONENTS, themeChanged || metricsChanged ? EVERY_TABS : this._changedTabs).consume(({entity, tabs}) => syncUiTabsParts(this.world, entity, tabs, theme));
     }
 
     private click(event: UiClickEvent): void {
@@ -101,7 +104,7 @@ export class UiTabsSystem extends System {
         const rect = entityManager.getComponent<UiRect>(title, UiRect);
         const layout = entityManager.getComponent<UiLayout>(title, UiLayout);
         if (rect === undefined || layout === undefined) return false;
-        const closeLeft = rect.x + rect.width - layout.paddingRight - lineWidthUnits(tabsThemeOf(this.world).closeGlyph, COLUMN_METRICS);
+        const closeLeft = rect.x + rect.width - layout.paddingRight - lineWidthUnits(tabsThemeOf(this.world).closeGlyph, uiTextMetricsOf(this.world));
         return x >= closeLeft;
     }
 

@@ -26,7 +26,8 @@ import {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./uiColorPickerKeys";
 import {closeColorPicker, colorPickerOf, openColorPicker} from "./uiColorPickerPopup";
 import {hexColorText, rgbOfHsv} from "./uiColorValue";
 import {UiContentBox} from "../node/uiContentBox";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {measuredContentOf} from "../node/uiEntityContent";
 import {UiEvents} from "../input/uiEvents";
@@ -59,6 +60,10 @@ const EMPTY_Y = SCREEN_HEIGHT - 1;
 const FIELD_ROW_Y = 0;
 const HEX_LEFT = DEFAULT_COLOR_SWATCH_COLUMNS + DEFAULT_COLOR_SWATCH_GAP_COLUMNS;
 const PRECISION_DIGITS = 9;
+const HEX_WIDE_DIGIT = "d";
+const HEX_DIGITS = 6;
+const WIDE_ADVANCE = 0.75;
+const NARROW_ADVANCE = 0.5;
 
 interface DrawnText {
     readonly x: number;
@@ -244,6 +249,18 @@ describe("UiColorFieldSystem", () => {
         theme.swatchGap = 2;
         const {fills, texts} = drawnFieldRow();
         expect([fills[0].width, texts.map(text => [text.text, text.x])]).toEqual([3, [["#ff0000", 5], ["Tint", 5 + HEX_COLOR_COLUMNS + 1]]]);
+    });
+
+    test("with font metrics the hex is font text and the label sits after the widest hex the font can draw", () => {
+        const digitAdvance = (codePoint: number) => codePoint === HEX_WIDE_DIGIT.codePointAt(0)! ? WIDE_ADVANCE : NARROW_ADVANCE;
+        world.resources.getOrCreate(UiLayoutHooks).text = {advanceOf: digitAdvance, caretUnits: NARROW_ADVANCE};
+        component(entityManager, tint, UiText).text = "Tint";
+        world.step();
+        const hexUnits = NARROW_ADVANCE + HEX_DIGITS * WIDE_ADVANCE;
+        expect(component(entityManager, tint, UiText).leadingColumns).toBe(HEX_LEFT + hexUnits + 1);
+        const list = world.resources.get(UiDrawList);
+        const fontTexts = Array.from({length: list.count}, (_, command) => command).filter(command => list.kinds[command] === UI_DRAW_FONT_TEXT && list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y] === FIELD_ROW_Y);
+        expect(fontTexts.map(command => list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_X])).toEqual([HEX_LEFT, HEX_LEFT + hexUnits + 1]);
     });
 
     test("a click opens the picker below the field with the square focused and the field's colour shown, and a second click closes it with no change", () => {

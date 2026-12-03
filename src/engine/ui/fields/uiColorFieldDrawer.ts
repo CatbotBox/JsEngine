@@ -11,7 +11,7 @@ import {hexColorText} from "./uiColorValue";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
-import {emitGlyphRun} from "./uiGlyphRun";
+import {emitGlyphRun, emitProseRun} from "./uiGlyphRun";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiRect} from "../node/uiRect";
 import {MIXED_VALUE_TEXT} from "../node/uiState";
@@ -86,6 +86,6 @@ export class UiColorFieldDrawer implements UiContentDrawer {
         const swatchColumns = colorSwatchColumns(theme);
         if (mixed) emitGlyphRun(list, content.left, content.top, foreground, MIXED_SWATCH_GLYPH.repeat(swatchColumns));
         else if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
-        emitGlyphRun(list, content.left + colorHexLeftColumns(theme), content.top, foreground, mixed ? MIXED_VALUE_TEXT : hexColorText(value));
+        emitProseRun(list, content.left + colorHexLeftColumns(theme), content.top, foreground, mixed ? MIXED_VALUE_TEXT : hexColorText(value));
     }
 }

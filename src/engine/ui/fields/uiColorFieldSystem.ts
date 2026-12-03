@@ -31,6 +31,8 @@ import {EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiPopupClose";
 import {isWithinEntity} from "../popup/uiPopupScope";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import type {SystemCtor} from "../../core/system";
@@ -45,6 +47,7 @@ export class UiColorFieldSystem extends System {
     private readonly _changedFields = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _everyField = {includeDisabled: INCLUDE_DISABLED};
     private readonly _themeWatch = new UiColorFieldThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _fieldDrawer = new UiColorFieldDrawer(this);
     private readonly _pickerDrawer = new UiColorPickerDrawer(this);
     private readonly _content = new UiContentBox();
@@ -116,9 +119,10 @@ export class UiColorFieldSystem extends System {
         const theme = colorFieldThemeOf(this.world);
         const themeChanged = this._themeWatch.differs(theme);
         if (themeChanged) this._themeWatch.record(theme);
+        const metrics = uiTextMetricsOf(this.world), metricsChanged = this._metricsWatch.changed(metrics);
         this._changedFields.filterLastUpdated = this.lastUpdateStamp;
-        this._fields.stream(FIELD_LOOK_COMPONENTS, themeChanged ? this._everyField : this._changedFields).consume(({text}) => {
-            const leadingColumns = colorFieldLeadingColumns(theme, text.text);
+        this._fields.stream(FIELD_LOOK_COMPONENTS, themeChanged || metricsChanged ? this._everyField : this._changedFields).consume(({text}) => {
+            const leadingColumns = colorFieldLeadingColumns(theme, text.text, metrics);
             if (text.leadingColumns === leadingColumns) return Unchanged;
             text.leadingColumns = leadingColumns;
             return undefined;

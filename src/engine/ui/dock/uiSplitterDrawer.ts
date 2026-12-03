@@ -22,6 +22,7 @@ const NO_COLUMNS = 0;
 const GLYPH_ROWS = 1;
 const DRAWN_SPLIT_COMPONENTS = {split: UiSplit, state: UiSplitState};
 const NO_GAPS: readonly number[] = [];
+const BAR_LOOK = "bar";
 
 interface SplitterLines {
     readonly axis: UiDirection;
@@ -80,9 +81,16 @@ export class UiSplitterDrawer implements UiContentDrawer {
         const theme = this._theme;
         for (let gap = 0; gap < lines.gaps.length; gap++) {
             const color = gap === lines.dragged || gap === lines.focused ? theme.draggedColor : theme.color;
-            if (lines.axis === "row") this.emitColumnLine(list, lines.gaps[gap], content, color);
+            if (theme.look === BAR_LOOK) this.emitBar(list, lines.axis, lines.gaps[gap], content, color);
+            else if (lines.axis === "row") this.emitColumnLine(list, lines.gaps[gap], content, color);
             else this.emitRowLine(list, lines.gaps[gap], content, color);
         }
+    }
+
+    private emitBar(list: UiDrawList, axis: UiDirection, gapStart: number, content: UiContentBox, color: TextColor): void {
+        const thickness = this._theme.thickness;
+        if (axis === "row") list.fillRect(gapStart, content.top, thickness, content.height, color);
+        else list.fillRect(content.left, gapStart, content.width, thickness, color);
     }
 
     private emitColumnLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
