@@ -20,6 +20,7 @@
     "./web/gamepad": "./web/gamepad/index.ts",
     "./web/gpu": "./web/gpu/index.ts",
     "./web/pixels": "./web/pixels/index.ts",
+    "./web/window": "./web/window/index.ts",
     "./web/worker": "./web/worker/index.ts",
     "./web/worker/gpu": "./web/worker/gpu/index.ts",
     "./web/worker/devicePixelRatio": "./web/worker/devicePixelRatio/index.ts",

@@ -168,6 +168,7 @@ export class MemoryPlatform implements Platform {
     private readonly _hardwareConcurrency: number;
     private readonly _requestedRasterWorkers: number | undefined;
     private readonly exitCallbacks = new Set<() => void>();
+    private readonly quitRequestCallbacks = new Set<() => void>();
     private _now: number;
     private _quitCount = 0;
 
@@ -212,6 +213,18 @@ export class MemoryPlatform implements Platform {
         const callbacks = [...this.exitCallbacks];
         this.exitCallbacks.clear();
         for (const callback of callbacks) callback();
+    }
+
+    public readonly onQuitRequested = (callback: () => void): () => void => {
+        const entry = () => callback();
+        this.quitRequestCallbacks.add(entry);
+        return () => {
+            this.quitRequestCallbacks.delete(entry);
+        };
+    };
+
+    public requestQuitFromHost(): void {
+        for (const callback of [...this.quitRequestCallbacks]) callback();
     }
 
     public get quitCount(): number {

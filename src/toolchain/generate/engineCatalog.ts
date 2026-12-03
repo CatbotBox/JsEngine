@@ -21,6 +21,7 @@ import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
 import type {System, SystemCtor} from "../../engine/core/system";
+import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
@@ -119,6 +120,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/core", exports: core},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/physics", exports: physics},
@@ -176,6 +178,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
 ];
 
@@ -381,6 +384,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
         broughtByClasses: [input.Gamepads],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
+    },
+    {
+        systems: hostWindow.HOST_WINDOW_SYSTEMS,
+        broughtBy: [],
+        broughtByClasses: [hostWindow.HostWindow],
     },
     {
         systems: network.NETWORK_SYSTEMS,

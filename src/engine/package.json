@@ -17,6 +17,7 @@
     "./datatypes": "./datatypes/index.ts",
     "./debugging": "./debugging/index.ts",
     "./hostCommands": "./hostCommands/index.ts",
+    "./hostWindow": "./hostWindow/index.ts",
     "./input": "./input/index.ts",
     "./math": "./math/index.ts",
     "./motion": "./motion/index.ts",

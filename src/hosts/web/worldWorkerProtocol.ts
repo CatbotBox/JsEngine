@@ -57,6 +57,7 @@ export type PageToWorldMessage =
     | ResizeMessage
     | PresentedMessage
     | ReloadDataAssetsMessage
+    | {readonly type: "requestQuit"}
     | {readonly type: "exit"};
 
 export interface FrameMessage {
@@ -115,7 +116,7 @@ export type WorldToPageMessage =
     | {readonly type: "quit"}
     | {readonly type: "error", readonly message: string};
 
-const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "exit"]);
+const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
     "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "ready", "quit", "error",
 ]);

@@ -77,6 +77,11 @@
     ]
   },
   "targets": {
+    "web": {},
+    "window": {
+      "backend": "gpu"
+    },
+    "terminal": {},
     "server": {
       "port": 7777
     }

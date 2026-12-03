@@ -9,6 +9,7 @@ export const SwarmSettingKind = {
     Text: "text",
     OptionalInteger: "optionalInteger",
     Choice: "choice",
+    Flag: "flag",
 } as const;
 
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];
