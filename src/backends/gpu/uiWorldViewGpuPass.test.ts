@@ -5,6 +5,7 @@ import type {ShownSize} from "../../engine/testing/worldViewScene";
 import {World} from "../../engine/core/world";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
+import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui/node/uiWorldView";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
@@ -28,6 +29,7 @@ const PANEL_UNITS: ShownSize = {width: 12, height: 6};
 const FRAME_WIDTH_PX = 40, FRAME_HEIGHT_PX = 32;
 const BITMAP_SCALE = 2;
 const UNDERLAY_LABEL = "underlay";
+const DOUBLED = 2;
 
 const recorders: ConsoleRecorder[] = [];
 
@@ -57,7 +59,7 @@ async function step(world: World, device: FakeGpuDevice): Promise<void> {
     await nextTask();
 }
 
-async function render(sourceOrNoView: RecordingWorldViewSource | undefined): Promise<Rendered> {
+async function render(sourceOrNoView: RecordingWorldViewSource | undefined, pixelScale: number = UNSCALED_WORLD_VIEW): Promise<Rendered> {
     recorders.push(new ConsoleRecorder());
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
@@ -65,7 +67,8 @@ async function render(sourceOrNoView: RecordingWorldViewSource | undefined): Pro
     const world = new World({platform: new MemoryPlatform()});
     installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), [...PIXELS_UI_PASSES, ...GPU_UI_WORLD_VIEW_PASSES]);
     world.entityManager.createEntity("camera", [new Camera()]);
-    if (sourceOrNoView !== undefined) createWorldViewScene(world.entityManager, sourceOrNoView, VIEW_UNITS, PANEL_UNITS, TextColor.BLUE);
+    const scene = sourceOrNoView === undefined ? undefined : createWorldViewScene(world.entityManager, sourceOrNoView, VIEW_UNITS, PANEL_UNITS, TextColor.BLUE);
+    if (scene !== undefined) world.entityManager.getComponent<UiWorldView>(scene.view, UiWorldView)!.pixelScale = pixelScale;
     for (let settled = 0; settled < SETTLE_STEPS; settled++) await step(world, device);
     return {world, device};
 }
@@ -85,6 +88,17 @@ describe("UiWorldView on the gpu backend", () => {
         expect(last.callsOf("setScissorRect").map(call => call.args)).toEqual([[0, 0, FRAME_WIDTH_PX, FRAME_HEIGHT_PX]]);
         expect(last.callsOf("draw").map(call => call.args)).toEqual([[WORLD_VIEW_QUAD_VERTICES]]);
         expect(source.framesShown).toBe(underlays.length);
+    });
+
+    test("a pixel scale shows its source the view's size over the scale and blits the frame over that many times its pixels", async () => {
+        const source = new RecordingWorldViewSource();
+        source.present(bitmapFrame());
+        const {world, device} = await render(source, DOUBLED);
+        expect(source.shown).toEqual({width: VIEW_WIDTH_PX / DOUBLED, height: VIEW_HEIGHT_PX / DOUBLED});
+        const overlay = world.resources.get(PixelFramebuffer);
+        expect([overlay.alphaAt(FRAME_WIDTH_PX * DOUBLED - 1, 0), overlay.alphaAt(FRAME_WIDTH_PX * DOUBLED, 0)]).toEqual([TRANSPARENT_ALPHA, OPAQUE_ALPHA]);
+        const underlays = device.submittedPasses.filter(pass => pass.descriptor.label === UNDERLAY_LABEL);
+        expect(underlays[underlays.length - 1].callsOf("setScissorRect").map(call => call.args)).toEqual([[0, 0, FRAME_WIDTH_PX * DOUBLED, FRAME_HEIGHT_PX * DOUBLED]]);
     });
 
     test("uploads each bitmap once into a texture of the bitmap's size, and again only for a new frame", async () => {

@@ -153,7 +153,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_WORLD_VIEW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiWorldView, "UiWorldView").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiWorldView, "UiWorldView").number("pixelScale").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
