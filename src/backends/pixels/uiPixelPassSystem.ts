@@ -116,7 +116,10 @@ export class UiPixelPassSystem extends System {
             const color = list.colors[command] as TextColor;
             const kind = kinds[command];
             if (kind === UI_DRAW_TEXT || kind === UI_DRAW_FONT_TEXT) {
-                this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+                const rgb = resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB);
+                const fontPainter = kind === UI_DRAW_FONT_TEXT ? list.textMetrics.painter : undefined;
+                if (fontPainter === undefined) this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, rgb);
+                else fontPainter.paint(framebuffer, list, command, unitWidthPx, unitHeightPx, clip, rgb, UI_DEPTH);
                 continue;
             }
             if (kind === UI_DRAW_IMAGE) {
