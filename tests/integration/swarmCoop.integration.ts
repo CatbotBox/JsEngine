@@ -37,13 +37,14 @@ import {SaveData} from "../../src/engine/saveData";
 import {HIGH_SCORES_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
 import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
 import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {augmentPicksAfterWave} from "../../demo/swarm/scripts/augmentSchedule";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena";
 import {bossHitPointsAt, maxEnemiesAliveOf} from "../../demo/swarm/scripts/bosses";
 import {difficultyOf, scaledHitPoints} from "../../demo/swarm/scripts/runOptions";
 import {extraPlayerScale} from "../../demo/swarm/scripts/teamScaling";
-import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
+import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import type {Rgb} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
@@ -328,7 +329,7 @@ function seesServerBoss(client: CoopClient, config: SwarmConfig, serverBoss: Bos
 
 function checkTwoPlayerWave(server: CoopServer, config: SwarmConfig): void {
     const scaling = config.coop.playerScaling, waves = config.waves, state = server.state;
-    const onePlayerCount = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(server.world).enemyCountMultiplier;
+    const onePlayerCount = waveCurveValueAt(waves.enemyCount, rampStepsAt(waves, state.wave)) * difficultyOf(server.world).enemyCountMultiplier;
     const expectedCount = Math.round(onePlayerCount * extraPlayerScale(scaling.enemyCountPerExtraPlayer, TWO_PLAYERS));
     const expectedCap = Math.round(config.bosses.maxEnemiesAlive * extraPlayerScale(scaling.escortCapPerExtraPlayer, TWO_PLAYERS));
     expect(state.wavePlayers === TWO_PLAYERS && state.waveEnemyTarget === expectedCount && maxEnemiesAliveOf(server.world) === expectedCap,
@@ -372,9 +373,22 @@ async function checkCoopBoss(session: CoopSession, config: SwarmConfig, bomber: 
     const bonusShown = await session.runUntil(() => server.state.phase === SwarmPhase.Choosing
         && session.clients.every(client => client.state.phase === SwarmPhase.Choosing && client.state.augmentChoices.length === config.augments.choices));
     expect(bonusShown, `clearing the ${stats.name}'s wave offers both players the team's bonus augment pick`);
-    bomber.tap(Key.Num1);
-    const resumed = await session.runUntil(() => server.state.phase === SwarmPhase.Playing && session.clients.every(client => client.state.phase === SwarmPhase.Playing));
-    expect(resumed && server.state.wave === bossWave + ONE_WAVE, `a player's bonus pick resumes the team's game on wave ${server.state.wave}`);
+    const picks = augmentPicksAfterWave(config, bossWave);
+    const resumed = await answerTeamOffers(session, bomber, Key.Num1, picks);
+    expect(resumed && server.state.wave === bossWave + ONE_WAVE, `a player's ${picks} picks, the bonus one included, resume the team's game on wave ${server.state.wave}`);
+}
+
+async function answerTeamOffers(session: CoopSession, chooser: CoopClient, answer: Key, offers: number): Promise<boolean> {
+    const state = session.server.state;
+    for (let offer = 0; offer < offers; offer++) {
+        const queued = state.augmentOffersQueued;
+        const shown = await session.runUntil(() => state.phase === SwarmPhase.Choosing && chooser.state.phase === SwarmPhase.Choosing
+            && sameChoices(chooser.state.augmentChoices, state.augmentChoices));
+        if (!shown) return false;
+        chooser.tap(answer);
+        if (!await session.runUntil(() => state.phase === SwarmPhase.Playing || state.augmentOffersQueued < queued)) return false;
+    }
+    return session.runUntil(() => state.phase === SwarmPhase.Playing && session.clients.every(client => client.state.phase === SwarmPhase.Playing));
 }
 
 class CoopServer {
@@ -712,8 +726,12 @@ async function main(): Promise<void> {
     expect(hitShip !== undefined, `the server counted the hit on the ship that was touched (${shipsIn(server.world).map(ship => ship.hitsTaken).join(", ")})`);
 
     server.state.lives = SAFE_LIVES;
+    const clearedWave = server.state.wave;
     clearServerWave(server.world, server.state);
     const fieldCleared = await session.runUntil(() => server.state.intermissionRemainingMs > 0 && liveEnemiesIn(server.world).length === 0);
+    const scheduledPicks = augmentPicksAfterWave(config, clearedWave);
+    const offersSkipped = await answerTeamOffers(session, second, Key.X, scheduledPicks);
+    expect(offersSkipped, `clearing wave ${clearedWave} offers the team its ${scheduledPicks} scheduled augment pick(s), which skips answer (${server.state.phase})`);
     server.state.intermissionRemainingMs = HELD_INTERMISSION_MS;
     expect(fieldCleared, "the server's field is cleared for the spitter shot checks");
     const shotPrefab = enemyShotPrefabOf(server.world);
