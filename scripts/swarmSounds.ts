@@ -29,6 +29,12 @@ const C5_HZ = 523.25;
 const D5_HZ = 587.33;
 const E5_HZ = 659.25;
 const G5_HZ = 783.99;
+const A5_HZ = 880.0;
+const B5_HZ = 987.77;
+const C6_HZ = 1046.5;
+const D6_HZ = 1174.66;
+const E6_HZ = 1318.51;
+const G6_HZ = 1567.98;
 const F2_HZ = 87.31;
 const G2_HZ = 98.0;
 const A2_HZ = 110.0;
@@ -89,6 +95,67 @@ const BOSS_DEFEATED_NOISE_SMOOTHING = 0.06;
 const BOSS_DEFEATED_NOISE_GAIN = 3;
 const BOSS_DEFEATED_NOISE_DECAY_SECONDS = 0.45;
 const BOSS_DEFEATED_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.3};
+
+const UI_NAVIGATE_SECONDS = 0.05;
+const UI_NAVIGATE_START_HZ = 1400;
+const UI_NAVIGATE_END_HZ = 1100;
+const UI_NAVIGATE_DECAY_SECONDS = 0.02;
+const UI_NAVIGATE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.015};
+
+const UI_CONFIRM_NOTES_HZ: readonly number[] = [E5_HZ, B5_HZ];
+const UI_CONFIRM_NOTE_SECONDS: readonly number[] = [0.06, 0.11];
+const UI_CONFIRM_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.05};
+
+const AUGMENT_OFFERED_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ, E6_HZ];
+const AUGMENT_OFFERED_NOTE_SECONDS = 0.07;
+const AUGMENT_OFFERED_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.06};
+
+const AUGMENT_PICKED_SWEEP_SECONDS = 0.22;
+const AUGMENT_PICKED_SWEEP_START_HZ = 330;
+const AUGMENT_PICKED_SWEEP_END_HZ = 1320;
+const AUGMENT_PICKED_SWEEP_DECAY_SECONDS = 0.5;
+const AUGMENT_PICKED_SWEEP_GAIN = 0.7;
+const AUGMENT_PICKED_CHIME_SECONDS = 0.3;
+const AUGMENT_PICKED_CHIME_HZ: readonly number[] = [G5_HZ, D6_HZ];
+const AUGMENT_PICKED_CHIME_GAIN = 0.5;
+const AUGMENT_PICKED_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.12};
+
+const REROLL_NOTES_HZ: readonly number[] = [G5_HZ, D5_HZ, A5_HZ, E5_HZ];
+const REROLL_NOTE_SECONDS = 0.045;
+const REROLL_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.02};
+
+const SKIP_SECONDS = 0.18;
+const SKIP_START_HZ = 700;
+const SKIP_END_HZ = 180;
+const SKIP_DECAY_SECONDS = 0.09;
+const SKIP_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.04};
+
+const UNLOCK_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ, G5_HZ, C6_HZ];
+const UNLOCK_NOTE_SECONDS: readonly number[] = [0.1, 0.1, 0.1, 0.18, 0.1, 0.5];
+const UNLOCK_ENVELOPE: NoteEnvelope = {attackSeconds: 0.005, releaseSeconds: 0.12};
+const UNLOCK_OCTAVE_GAIN = 0.35;
+
+const BOSS_INTRO_SECONDS = 1.4;
+const BOSS_INTRO_LOW_HZ = 330;
+const BOSS_INTRO_HIGH_HZ = 660;
+const BOSS_INTRO_SWEEPS_PER_SECOND = 1.45;
+const BOSS_INTRO_ENVELOPE: NoteEnvelope = {attackSeconds: 0.02, releaseSeconds: 0.35};
+const SWEEP_SLOPE = 2;
+
+const HEARTBEAT_SECONDS = 0.9;
+const HEARTBEAT_BEAT_SECONDS = 0.16;
+const HEARTBEAT_SECOND_BEAT_START_SECONDS = 0.24;
+const HEARTBEAT_FIRST_BEAT_START_HZ = 75;
+const HEARTBEAT_SECOND_BEAT_START_HZ = 65;
+const HEARTBEAT_BEAT_END_HZ = 40;
+const HEARTBEAT_FIRST_BEAT_GAIN = 1;
+const HEARTBEAT_SECOND_BEAT_GAIN = 0.7;
+const HEARTBEAT_DECAY_SECONDS = 0.05;
+const HEARTBEAT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.03};
+
+const NEW_HIGH_SCORE_NOTES_HZ: readonly number[] = [G5_HZ, C6_HZ, E6_HZ, G6_HZ, E6_HZ, G6_HZ];
+const NEW_HIGH_SCORE_NOTE_SECONDS: readonly number[] = [0.08, 0.08, 0.08, 0.16, 0.08, 0.45];
+const NEW_HIGH_SCORE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.1};
 
 const WAVE_START_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ];
 const WAVE_START_NOTE_SECONDS = 0.13;
@@ -196,6 +263,58 @@ function phraseSamples(notesHz: readonly number[], noteSeconds: readonly number[
     return normalizeToPeak(samples);
 }
 
+function phraseWithOctaveSamples(notesHz: readonly number[], noteSeconds: readonly number[], envelope: NoteEnvelope, octaveGain: number): Float32Array {
+    const noteSamples = noteSeconds.map(sampleCountOf);
+    const samples = new Float32Array(noteSamples.reduce((total, length) => total + length, 0));
+    let start = 0;
+    for (let note = 0; note < notesHz.length; note++) {
+        addNote(samples, start, noteSamples[note], notesHz[note], FULL_GAIN, triangleWave, envelope);
+        addNote(samples, start, noteSamples[note], notesHz[note] * OCTAVE_RATIO, octaveGain, sineWave, envelope);
+        start += noteSamples[note];
+    }
+    return normalizeToPeak(samples);
+}
+
+function uiNavigateSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(UI_NAVIGATE_SECONDS));
+    sweptTone(samples, UI_NAVIGATE_START_HZ, UI_NAVIGATE_END_HZ, FULL_GAIN, UI_NAVIGATE_DECAY_SECONDS, triangleWave);
+    return shaped(samples, UI_NAVIGATE_ENVELOPE);
+}
+
+function augmentPickedSamples(): Float32Array {
+    const sweepLength = sampleCountOf(AUGMENT_PICKED_SWEEP_SECONDS), chimeLength = sampleCountOf(AUGMENT_PICKED_CHIME_SECONDS);
+    const samples = new Float32Array(sweepLength + chimeLength);
+    sweptTone(samples.subarray(0, sweepLength), AUGMENT_PICKED_SWEEP_START_HZ, AUGMENT_PICKED_SWEEP_END_HZ, AUGMENT_PICKED_SWEEP_GAIN, AUGMENT_PICKED_SWEEP_DECAY_SECONDS, triangleWave);
+    for (const hz of AUGMENT_PICKED_CHIME_HZ) addNote(samples, sweepLength, chimeLength, hz, AUGMENT_PICKED_CHIME_GAIN, sineWave, AUGMENT_PICKED_ENVELOPE);
+    return shaped(samples, AUGMENT_PICKED_ENVELOPE);
+}
+
+function skipSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(SKIP_SECONDS));
+    sweptTone(samples, SKIP_START_HZ, SKIP_END_HZ, FULL_GAIN, SKIP_DECAY_SECONDS, triangleWave);
+    return shaped(samples, SKIP_ENVELOPE);
+}
+
+function bossIntroSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(BOSS_INTRO_SECONDS));
+    let phaseCycles = 0;
+    for (let i = 0; i < samples.length; i++) {
+        const sweep = secondsAt(i) * BOSS_INTRO_SWEEPS_PER_SECOND;
+        const rise = FULL_GAIN - Math.abs(SWEEP_SLOPE * (sweep - Math.floor(sweep)) - FULL_GAIN);
+        samples[i] = triangleWave(phaseCycles);
+        phaseCycles += (BOSS_INTRO_LOW_HZ + (BOSS_INTRO_HIGH_HZ - BOSS_INTRO_LOW_HZ) * rise) / SAMPLE_RATE_HZ;
+    }
+    return shaped(samples, BOSS_INTRO_ENVELOPE);
+}
+
+function heartbeatSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(HEARTBEAT_SECONDS));
+    const beatLength = sampleCountOf(HEARTBEAT_BEAT_SECONDS), secondStart = sampleCountOf(HEARTBEAT_SECOND_BEAT_START_SECONDS);
+    sweptTone(samples.subarray(0, beatLength), HEARTBEAT_FIRST_BEAT_START_HZ, HEARTBEAT_BEAT_END_HZ, HEARTBEAT_FIRST_BEAT_GAIN, HEARTBEAT_DECAY_SECONDS, sineWave);
+    sweptTone(samples.subarray(secondStart, secondStart + beatLength), HEARTBEAT_SECOND_BEAT_START_HZ, HEARTBEAT_BEAT_END_HZ, HEARTBEAT_SECOND_BEAT_GAIN, HEARTBEAT_DECAY_SECONDS, sineWave);
+    return shaped(samples, HEARTBEAT_ENVELOPE);
+}
+
 function musicSamples(): Float32Array {
     const samples = new Float32Array(SAMPLES_PER_BAR * MUSIC_BARS.length);
     for (let bar = 0; bar < MUSIC_BARS.length; bar++) {
@@ -225,6 +344,16 @@ export function writeSwarmSounds(fs: typeof FileSystem): readonly string[] {
         ["burst.wav", burstSamples(noise)],
         ["bossWarning.wav", phraseSamples(BOSS_WARNING_NOTES_HZ, BOSS_WARNING_NOTE_SECONDS, BOSS_WARNING_ENVELOPE)],
         ["bossDefeated.wav", bossDefeatedSamples(noise)],
+        ["uiNavigate.wav", uiNavigateSamples()],
+        ["uiConfirm.wav", phraseSamples(UI_CONFIRM_NOTES_HZ, UI_CONFIRM_NOTE_SECONDS, UI_CONFIRM_ENVELOPE)],
+        ["augmentOffered.wav", phraseSamples(AUGMENT_OFFERED_NOTES_HZ, AUGMENT_OFFERED_NOTES_HZ.map(() => AUGMENT_OFFERED_NOTE_SECONDS), AUGMENT_OFFERED_ENVELOPE)],
+        ["augmentPicked.wav", augmentPickedSamples()],
+        ["reroll.wav", phraseSamples(REROLL_NOTES_HZ, REROLL_NOTES_HZ.map(() => REROLL_NOTE_SECONDS), REROLL_ENVELOPE)],
+        ["skip.wav", skipSamples()],
+        ["unlock.wav", phraseWithOctaveSamples(UNLOCK_NOTES_HZ, UNLOCK_NOTE_SECONDS, UNLOCK_ENVELOPE, UNLOCK_OCTAVE_GAIN)],
+        ["bossIntro.wav", bossIntroSamples()],
+        ["heartbeat.wav", heartbeatSamples()],
+        ["newHighScore.wav", phraseSamples(NEW_HIGH_SCORE_NOTES_HZ, NEW_HIGH_SCORE_NOTE_SECONDS, NEW_HIGH_SCORE_ENVELOPE)],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;

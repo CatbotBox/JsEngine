@@ -12,6 +12,7 @@ import {SwarmSettingsMenuSystem} from "./settingsMenu";
 import {saveRunOptions, swarmProgressOf} from "./progress";
 import {nextTitleScores, titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
+import {playUiNavigateSound} from "./sounds";
 
 const NEXT_OPTION = 1;
 const PREVIOUS_OPTION = -1;
@@ -50,7 +51,9 @@ export class TitleSelectSystem extends System {
         const difficultyStep = this.stepOf(input, actions.navigateUp, actions.navigateDown);
         if (shipStep !== SAME_OPTION) menu.ship = cycledOption(menu.ship, shipStep, config.shipModels.length, SHIP_MODELS_LIST);
         if (difficultyStep !== SAME_OPTION) menu.difficulty = cycledOption(menu.difficulty, difficultyStep, config.difficulties.length, DIFFICULTIES_LIST);
-        if (input.actionPressed(actions.cycleHighScores)) menu.scores = nextTitleScores(menu.scores);
+        const cyclesScores = input.actionPressed(actions.cycleHighScores);
+        if (cyclesScores) menu.scores = nextTitleScores(menu.scores);
+        if (shipStep !== SAME_OPTION || difficultyStep !== SAME_OPTION || cyclesScores) playUiNavigateSound(this.world);
         const chosenShip = isShipUnlocked(config, unlocks, menu.ship) && options.ship !== menu.ship;
         const chosenDifficulty = isDifficultyUnlocked(config, unlocks, menu.difficulty) && options.difficulty !== menu.difficulty;
         if (chosenShip) options.ship = menu.ship;

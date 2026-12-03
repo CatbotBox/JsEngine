@@ -7,19 +7,27 @@ import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../src/engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../src/engine/saveData";
-import {SceneLoader} from "../../src/engine/scene";
-import {UI_GLYPH_SOURCES, UiFocus} from "../../src/engine/ui";
+import {PrefabSpawner, requirePrefab, SceneLoader} from "../../src/engine/scene";
+import {formatHudLines, UI_GLYPH_SOURCES, UiFocus} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import type {TerminalSize} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {Boss, Enemy, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
+import {Boss, Enemy, Ship, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {settingOf} from "../../demo/swarm/scripts/settingRows";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
+import type {TipConfig} from "../../demo/swarm/generated/config";
+import {fullLogoRow} from "../support/swarmScreens";
+import {offerAugments} from "../../demo/swarm/scripts/augments";
+import {hintValuesFor} from "../../demo/swarm/scripts/controlHints";
+import {SwarmInputDevice} from "../../demo/swarm/scripts/inputDevice";
+import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
+import {LocalPosition} from "../../src/engine/translation";
+import {FULL_TURN_RAD} from "../../src/engine/math/units";
 import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
-import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
+import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
 import {SwarmProgress} from "../../demo/swarm/scripts/progress";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 
@@ -50,7 +58,13 @@ const HARD_LOCK = "LOCKED - clear wave 10 on Normal";
 const LOCKED_PROMPT = "locked: choose an unlocked ship and difficulty";
 const RESET_PROGRESS_QUESTION = "Reset progress?";
 const NO_SCORES = "no scores yet";
-const SWARM_TITLE = "S W A R M";
+const FIRST_LOGO_ROW = 0;
+const TIP_SWARMER = "SWARMER";
+const TIP_SWARMER_FIELD = "SwarmConfig.waves.enemies[SWARMER].prefab";
+const TIP_RING_FRACTION = 0.5;
+const EXTRA_FRAME = 1;
+const ONE_MORE_ENEMY = 1;
+const LINE_SEPARATOR = "\n";
 const MAX_TABS = 40;
 const OUT_OF_RANGE_LIVES = 99;
 const FIRST_WAVE_FIELD = "waves.firstWave";
@@ -425,7 +439,7 @@ async function checkCorruptSaves(): Promise<void> {
     const run = await startSwarm(store);
     const config = run.world.resources.get(SwarmConfig);
     const newWarnings = warnings.slice(warningsBefore);
-    expect(run.onTitle() && run.text().includes(SWARM_TITLE), "the game opens on its title despite the corrupt save");
+    expect(run.onTitle() && run.text().includes(fullLogoRow(config.hud.logo, FIRST_LOGO_ROW)), "the game opens on its title despite the corrupt save");
     expect(newWarnings.filter(text => text.includes("unreadable")).length === 2 && newWarnings.filter(text => text.includes("ignores the saved setting")).length === 3,
         `each unreadable document and each unusable setting warns once (${newWarnings.length} warnings)`);
     expect(run.progress.unlocks.ships.size === 0 && run.options.ship === 0 && run.options.difficulty === 0,
@@ -454,7 +468,58 @@ async function checkCorruptSaves(): Promise<void> {
     failing.world.stop();
 }
 
+function tipText(config: SwarmConfig, tip: TipConfig): string {
+    return formatHudLines(tip.lines, hintValuesFor(config.hud.hints, SwarmInputDevice.Keys)).join(LINE_SEPARATOR);
+}
+
+function crowdShip(world: DebugWorld, config: SwarmConfig, count: number): void {
+    const ships = new EntityQuery(world, [Ship, LocalPosition]);
+    let shipX = 0, shipY = 0;
+    ships.stream({read: {position: LocalPosition}}).forEach(({position}) => {
+        shipX = position.x;
+        shipY = position.y;
+    });
+    ships.dispose();
+    const prefab = requirePrefab(config.waves.enemies.find(enemy => enemy.name === TIP_SWARMER)?.prefab, TIP_SWARMER_FIELD, SWARM_CONFIG_FILE);
+    const ringUnits = config.bomb.radiusUnits * TIP_RING_FRACTION;
+    for (let i = 0; i < count; i++) {
+        const angle = i * FULL_TURN_RAD / count;
+        const position = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab).rootComponent(LocalPosition);
+        position.x = shipX + Math.cos(angle) * ringUnits;
+        position.y = shipY + Math.sin(angle) * ringUnits;
+    }
+}
+
+async function checkFirstRunTips(): Promise<void> {
+    log("--- first-run tips show on the first run only");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    const config = run.world.resources.get(SwarmConfig), tips = config.hud.tips;
+    expect(await run.startRun() && run.text().includes(tipText(config, tips.move)) && !run.progress.seenTips,
+        `the first run opens with the move tip ("${tipText(config, tips.move)}")`);
+    run.state.lives = SAFE_LIVES;
+    crowdShip(run.world, config, tips.bombNearbyEnemies + ONE_MORE_ENEMY);
+    run.step(SETTLE_FRAMES);
+    expect(run.state.bombs > 0 && run.text().includes(tipText(config, tips.bomb)) && !run.text().includes(tipText(config, tips.move)),
+        `with a bomb in hand and ${tips.bombNearbyEnemies}+ enemies close, the bomb tip takes over ("${tipText(config, tips.bomb)}")`);
+    offerAugments(run.world, run.state);
+    run.step(SETTLE_FRAMES);
+    expect(run.state.phase === SwarmPhase.Choosing && run.text().includes(tipText(config, tips.augment)), `the first augment choice shows the augment tip ("${tipText(config, tips.augment)}")`);
+    run.step(Math.ceil(tips.augment.shownMs / FRAME_MS) + EXTRA_FRAME);
+    expect(run.state.phase === SwarmPhase.Choosing && !run.text().includes(tipText(config, tips.augment)), `the tip dismisses itself after ${tips.augment.shownMs} ms`);
+    run.endRun(FIRST_SCORE);
+    expect(run.progress.seenTips && (await savedTexts(run, store)).has(TIPS_DOCUMENT.key), "the end of the first run marks the tips seen and saves it");
+    run.tap(Key.R);
+    run.step(START_FRAMES);
+    expect(run.state.phase === SwarmPhase.Playing && !run.text().includes(tipText(config, tips.move)), "the next run shows no tips");
+    run.world.stop();
+    const later = await startSwarm(store);
+    expect(await later.startRun() && later.progress.seenTips && !later.text().includes(tipText(config, tips.move)), "a later session on the same save shows no tips");
+    later.world.stop();
+}
+
 async function main(): Promise<void> {
+    await checkFirstRunTips();
     await checkHighScores();
     await checkLockedOptions();
     await checkUnlocks();

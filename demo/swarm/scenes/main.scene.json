@@ -189,7 +189,9 @@
           "stats": 6,
           "banner": 7,
           "bossBar": 10,
-          "unlockBanner": 11
+          "unlockBanner": 11,
+          "bossIntro": 20,
+          "tip": 19
         }
       }
     },
@@ -412,6 +414,86 @@
           "borderColor": {
             "palette": 8
           }
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "starfield",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "SwarmStarfield": {}
+      }
+    },
+    {
+      "id": 19,
+      "name": "swarmTip",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "background": {
+            "palette": 0
+          },
+          "alignX": "center"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "swarmBossIntro",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -4,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 9
+          }
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 9
+          },
+          "alignX": "center"
         }
       }
     }
