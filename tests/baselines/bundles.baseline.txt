@@ -9354,7 +9354,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
+src/editor/app terminal cells main: 968 modules, 1099883 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9389,6 +9389,7 @@ src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
+  src/editor/app/scripts/cellsAppLook.ts
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
@@ -9419,11 +9420,14 @@ src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
+  src/editor/app/scripts/editorAppLook.ts
+  src/editor/app/scripts/editorAppLookSystem.ts
   src/editor/app/scripts/editorAppNotices.ts
   src/editor/app/scripts/editorAppProject.ts
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/editorCssColors.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -9464,6 +9468,8 @@ src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/editor/app/scripts/inspectorServices.ts
   src/editor/app/scripts/inspectorStructure.ts
   src/editor/app/scripts/listDrawer.ts
+  src/editor/app/scripts/lookComponents.ts
+  src/editor/app/scripts/lookRoles.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -9545,6 +9551,10 @@ src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/widgetValues.ts
+  src/editor/app/scripts/windowAppLook.ts
+  src/editor/app/scripts/windowControlThemes.ts
+  src/editor/app/scripts/windowFieldThemes.ts
+  src/editor/app/scripts/windowListThemes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/addableComponents.ts
@@ -9949,6 +9959,7 @@ src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
   src/engine/ui/controls/uiButtonTheme.ts
+  src/engine/ui/controls/uiSliderTheme.ts
   src/engine/ui/controls/uiToggle.ts
   src/engine/ui/controls/uiToggleDrawer.ts
   src/engine/ui/controls/uiToggleIndicator.ts
@@ -10352,7 +10363,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 948 modules, 1076149 bytes minified
+src/editor/app web cells worker: 959 modules, 1084579 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10388,6 +10399,7 @@ src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
+  src/editor/app/scripts/cellsAppLook.ts
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
@@ -10418,11 +10430,14 @@ src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
+  src/editor/app/scripts/editorAppLook.ts
+  src/editor/app/scripts/editorAppLookSystem.ts
   src/editor/app/scripts/editorAppNotices.ts
   src/editor/app/scripts/editorAppProject.ts
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/editorCssColors.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -10463,6 +10478,8 @@ src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/editor/app/scripts/inspectorServices.ts
   src/editor/app/scripts/inspectorStructure.ts
   src/editor/app/scripts/listDrawer.ts
+  src/editor/app/scripts/lookComponents.ts
+  src/editor/app/scripts/lookRoles.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -10544,6 +10561,10 @@ src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/widgetValues.ts
+  src/editor/app/scripts/windowAppLook.ts
+  src/editor/app/scripts/windowControlThemes.ts
+  src/editor/app/scripts/windowFieldThemes.ts
+  src/editor/app/scripts/windowListThemes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/addableComponents.ts
@@ -10947,6 +10968,7 @@ src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
   src/engine/ui/controls/uiButtonTheme.ts
+  src/engine/ui/controls/uiSliderTheme.ts
   src/engine/ui/controls/uiToggle.ts
   src/engine/ui/controls/uiToggleDrawer.ts
   src/engine/ui/controls/uiToggleIndicator.ts
@@ -11334,7 +11356,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
+src/editor/app web pixels worker: 964 modules, 1085723 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11374,6 +11396,7 @@ src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
+  src/editor/app/scripts/cellsAppLook.ts
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
@@ -11404,11 +11427,14 @@ src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
+  src/editor/app/scripts/editorAppLook.ts
+  src/editor/app/scripts/editorAppLookSystem.ts
   src/editor/app/scripts/editorAppNotices.ts
   src/editor/app/scripts/editorAppProject.ts
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/editorCssColors.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -11449,6 +11475,8 @@ src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/editor/app/scripts/inspectorServices.ts
   src/editor/app/scripts/inspectorStructure.ts
   src/editor/app/scripts/listDrawer.ts
+  src/editor/app/scripts/lookComponents.ts
+  src/editor/app/scripts/lookRoles.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -11530,6 +11558,10 @@ src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/widgetValues.ts
+  src/editor/app/scripts/windowAppLook.ts
+  src/editor/app/scripts/windowControlThemes.ts
+  src/editor/app/scripts/windowFieldThemes.ts
+  src/editor/app/scripts/windowListThemes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/addableComponents.ts
@@ -11934,6 +11966,7 @@ src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
   src/engine/ui/controls/uiButtonTheme.ts
+  src/engine/ui/controls/uiSliderTheme.ts
   src/engine/ui/controls/uiToggle.ts
   src/engine/ui/controls/uiToggleDrawer.ts
   src/engine/ui/controls/uiToggleIndicator.ts
@@ -12320,7 +12353,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
+src/editor/app web gpu worker: 998 modules, 1142490 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12390,6 +12423,7 @@ src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
+  src/editor/app/scripts/cellsAppLook.ts
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
@@ -12420,11 +12454,14 @@ src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/editor/app/scripts/dialogTree.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
+  src/editor/app/scripts/editorAppLook.ts
+  src/editor/app/scripts/editorAppLookSystem.ts
   src/editor/app/scripts/editorAppNotices.ts
   src/editor/app/scripts/editorAppProject.ts
   src/editor/app/scripts/editorAppPrompts.ts
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
+  src/editor/app/scripts/editorCssColors.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -12465,6 +12502,8 @@ src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/editor/app/scripts/inspectorServices.ts
   src/editor/app/scripts/inspectorStructure.ts
   src/editor/app/scripts/listDrawer.ts
+  src/editor/app/scripts/lookComponents.ts
+  src/editor/app/scripts/lookRoles.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -12546,6 +12585,10 @@ src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/widgetValues.ts
+  src/editor/app/scripts/windowAppLook.ts
+  src/editor/app/scripts/windowControlThemes.ts
+  src/editor/app/scripts/windowFieldThemes.ts
+  src/editor/app/scripts/windowListThemes.ts
   src/editor/editorProtocol.ts
   src/editor/editorProtocolGuards.ts
   src/editor/model/addableComponents.ts
@@ -12953,6 +12996,7 @@ src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
   src/engine/ui/controls/uiButtonTheme.ts
+  src/engine/ui/controls/uiSliderTheme.ts
   src/engine/ui/controls/uiToggle.ts
   src/engine/ui/controls/uiToggleDrawer.ts
   src/engine/ui/controls/uiToggleIndicator.ts
