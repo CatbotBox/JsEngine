@@ -17,6 +17,7 @@ import type {BrowserWorkerHost} from "./browserWorkers";
 import {inflate} from "../../engine/assets/image/inflate";
 import {PixelFrameBufferPool} from "./pixelFrameBufferPool";
 import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
+import {QuitHolds} from "../../engine/platform/quitHolds";
 import {DISPLAY_CAPPED_PACING} from "../../engine/platform/framePacing";
 import {displayFrameScheduler} from "./animationFrameScheduler";
 import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
@@ -61,6 +62,8 @@ export class PageConnection {
     private inputSink: InputEventSink | undefined;
     private readonly resizeListeners = new Set<() => void>();
     private readonly exitCallbacks = new Set<() => void>();
+    private readonly quitRequestCallbacks = new Set<() => void>();
+    private readonly quitHolds = new QuitHolds();
     private readonly dataAssetReloadListeners = new Set<(paths: readonly string[]) => void>();
     private framesInFlight = 0;
     private readyReported = false;
@@ -89,6 +92,14 @@ export class PageConnection {
                 };
             },
             quit: () => this.quit(),
+            onQuitRequested: callback => {
+                const entry = () => callback();
+                this.quitRequestCallbacks.add(entry);
+                return () => {
+                    this.quitRequestCallbacks.delete(entry);
+                };
+            },
+            holdQuitUntil: settled => this.quitHolds.hold(settled),
         };
     }
 
@@ -195,7 +206,7 @@ export class PageConnection {
     }
 
     public quit(): void {
-        this.scope.postMessage({type: "quit"});
+        this.quitHolds.quitAfterSettling(() => this.scope.postMessage({type: "quit"}));
     }
 
     public fail(error: unknown): void {
@@ -257,6 +268,9 @@ export class PageConnection {
                 break;
             case "reloadDataAssets":
                 for (const listener of [...this.dataAssetReloadListeners]) listener(message.paths);
+                break;
+            case "requestQuit":
+                for (const callback of [...this.quitRequestCallbacks]) callback();
                 break;
             case "exit": {
                 const callbacks = [...this.exitCallbacks];

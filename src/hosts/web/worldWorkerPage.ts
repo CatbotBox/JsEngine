@@ -35,6 +35,7 @@ export interface WorldWorkerPageOptions {
 export interface WorldWorkerPage {
     readonly input: InputEventSink;
     exit(): void;
+    requestQuit(): boolean;
     reloadDataAssets(paths: readonly string[]): boolean;
     onHostCommands(listener: (message: HostCommandsMessage) => void): () => void;
     onClose(listener: () => void): () => void;
@@ -177,6 +178,10 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     return {
         input,
         exit: () => post({type: "exit"}),
+        requestQuit: () => {
+            post({type: "requestQuit"});
+            return !closed;
+        },
         reloadDataAssets: paths => {
             if (paths.length > 0) post({type: "reloadDataAssets", paths: [...paths]});
             return !closed;

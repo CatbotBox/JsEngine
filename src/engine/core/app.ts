@@ -6,6 +6,7 @@ import type {Platform} from "../platform/platform";
 const NOT_FOUND = -1;
 const ONE_WORLD = 1;
 const HANDLED_BY_OWNER: RequestedQuitHandling = "handled";
+const NOT_WATCHING = (): void => {};
 
 export type RequestedQuitHandling = "handled" | "proceed";
 
@@ -37,11 +38,13 @@ export class App {
     private _quitRequested = false;
     private _quitStarted = false;
     private readonly stopWatchingExit: () => void;
+    private readonly stopWatchingQuitRequests: () => void;
 
     public constructor(options: AppOptions) {
         this.platform = options.platform;
         this.handleRequestedQuit = options.handleRequestedQuit;
         this.stopWatchingExit = options.platform.onExit(() => this.runQuitGroupsAndStop());
+        this.stopWatchingQuitRequests = options.platform.onQuitRequested?.(() => this.requestQuit()) ?? NOT_WATCHING;
     }
 
     public get worlds(): readonly World[] {
@@ -119,6 +122,7 @@ export class App {
     private startStopping(): void {
         this._quitStarted = true;
         this.stopWatchingExit();
+        this.stopWatchingQuitRequests();
     }
 
     private stopWorlds(): void {

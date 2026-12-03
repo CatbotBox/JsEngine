@@ -43,6 +43,7 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
     pointerMove: event => hasPosition(event) && hasModifiers(event),
     wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
     focus: event => isBoolean(event.focused),
+    windowState: event => isBoolean(event.fullscreen) && isBoolean(event.fullscreenSwitchable),
     paste: event => typeof event.text === "string",
     clipboard: event => CLIPBOARD_COMMANDS.has(event.command),
     composition: event => typeof event.text === "string" && isCompositionCaret(event.caret, event.text),

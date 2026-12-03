@@ -250,6 +250,25 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(scope.posted).toEqual([{type: "quit"}]);
     });
 
+    test("a page quit request reaches each quit request listener, and a quit waits for what holds it before posting quit", async () => {
+        const scope = new FakeScope();
+        const {platform} = await openConnection(scope);
+        let requests = 0;
+        platform.onQuitRequested!(() => requests++);
+        scope.send({type: "requestQuit"});
+        let releaseSave = (): void => {};
+        platform.holdQuitUntil!(() => new Promise<void>(resolve => {
+            releaseSave = resolve;
+        }));
+        platform.quit();
+        await nextTask();
+        const postedWhileHeld = scope.posted.length;
+        releaseSave();
+        await nextTask();
+        expect([requests, postedWhileHeld]).toEqual([1, 0]);
+        expect(scope.posted).toEqual([{type: "quit"}]);
+    });
+
     test("ready is posted once, however often it is reported, with no frame needed first", async () => {
         const scope = new FakeScope();
         const connection = await openConnection(scope);

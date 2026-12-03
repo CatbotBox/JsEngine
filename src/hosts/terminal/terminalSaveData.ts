@@ -39,5 +39,7 @@ function nodeUserDataDirectory(): string {
 export async function installSaveData(world: World, gameName: string): Promise<SaveData> {
     const files = require("fs") as SaveDataFileSystem;
     const store = new FileSaveDataStore(files, terminalSaveDataDirectory(gameName, nodeUserDataDirectory()));
-    return world.resources.insert(await SaveData.open(store));
+    const saveData = world.resources.insert(await SaveData.open(store));
+    world.platform.holdQuitUntil?.(() => saveData.flush());
+    return saveData;
 }

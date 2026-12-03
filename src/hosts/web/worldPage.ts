@@ -1,3 +1,4 @@
+import {WINDOW_CLOSE_REQUEST_EVENT} from "../../engine/hostWindow/desktopWindowRoutes";
 import {connectWorldWorker} from "./worldWorkerPage";
 import type {WorldDisplay} from "./worldDisplay";
 import {projectPathsIn, siteFolderOf, takeDevDataAssetsChanges} from "./devReload";
@@ -43,6 +44,9 @@ function start(workerUrl: string, name: string, createDisplay: PageDisplayFactor
         for (const uninstall of uninstalls) uninstall();
     });
     window.addEventListener("pagehide", () => page.exit());
+    window.addEventListener(WINDOW_CLOSE_REQUEST_EVENT, event => {
+        if (page.requestQuit()) event.preventDefault();
+    });
     if (typeof JSENGINE_DEV_RELOAD === "undefined" || !JSENGINE_DEV_RELOAD) return;
     const siteFolder = siteFolderOf(workerUrl, location.href);
     takeDevDataAssetsChanges(window, change => page.reloadDataAssets(projectPathsIn(siteFolder, change.paths)));

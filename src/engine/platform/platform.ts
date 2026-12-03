@@ -7,6 +7,8 @@ export interface Platform {
     readonly now: () => number;
     readonly onExit: (callback: () => void) => () => void;
     readonly quit: () => void;
+    readonly onQuitRequested?: (callback: () => void) => () => void;
+    readonly holdQuitUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
 }
 
