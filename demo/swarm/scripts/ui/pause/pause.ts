@@ -1,7 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {NetworkClient} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -16,6 +15,8 @@ import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SimulationFreeze} from "./simulationFreeze";
 import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, orderMenuChildren, PREVIOUS_BUTTON} from "./pauseMenuButtons";
+import {leaveCoop} from "../coop/coopSession";
+import {hostingNoteOf} from "../coop/hostAddresses";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
 const NO_MENU_ENTITIES: readonly Entity[] = [];
@@ -197,14 +198,14 @@ export class SwarmPauseMenuSystem extends System {
             this.world.resources.getOrCreate(SwarmRunRequests).returnToTitle = true;
             return;
         }
-        this.world.resources.get(NetworkClient).disconnect();
+        leaveCoop(this.world);
         reloadSwarmState(this.world, state);
         void loadSceneLoggingFailures(this.world, TITLE_SCENE_FILE);
     }
 
     private refreshNote(): void {
-        const menu = this.world.resources.get(SwarmConfig).menu;
-        this._note = isNetworked(this.world) ? menu.coopPauseNote : menu.pausedNote;
+        const config = this.world.resources.get(SwarmConfig), menu = config.menu;
+        this._note = isNetworked(this.world) ? hostingNoteOf(this.world, config.coop.menu) ?? menu.coopPauseNote : menu.pausedNote;
         this._notes.stream(NOTE_ROWS).consume(({label}) => {
             if (label.text === this._note) return Unchanged;
             label.text = this._note;

@@ -5,6 +5,7 @@ import type {InputAction} from "@jsengine/engine/input";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
+import {SwarmCoopMenu} from "../coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {cycledOption} from "../../flow/runOptions";
@@ -23,6 +24,7 @@ const DIFFICULTIES_LIST = "difficulties";
 
 export class TitleSelectSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _actions!: ProjectInputActions;
 
     override networkRoles(): NetworkRoles {
@@ -49,7 +51,7 @@ export class TitleSelectSystem extends System {
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || isConnectedClient(this.world)) return;
+        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || this._coopMenus.hasEntity() || isConnectedClient(this.world)) return;
         const input = this.world.resources.get(Input), options = this.world.resources.get(SwarmRunOptions), config = this.world.resources.get(SwarmConfig);
         const actions = this._actions, menu = titleMenuOf(this.world), unlocks = swarmProgressOf(this.world).unlocks;
         const shipStep = this.stepOf(input, actions.navigateLeft, actions.navigateRight);
