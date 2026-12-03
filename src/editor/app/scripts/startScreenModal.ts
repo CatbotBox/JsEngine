@@ -54,9 +54,9 @@ export function spawnStartScreenModal(world: World): StartScreenModal {
     const openRow = tree.add(tree.dialog, "openRow", [rowLayout(DIALOG_ROW_GAP)]);
     const folder = tree.add(openRow, "folder", [Object.assign(new UiTextField(), {placeholder: FOLDER_PLACEHOLDER}), fixedWidth(FIELD_WIDTH)]);
     const openFolder = tree.add(openRow, "openFolder", buttonParts(OPEN_FOLDER_TEXT));
-    tree.add(tree.dialog, "note", wrappedTextParts(NO_FOLDER_DIALOG_NOTE, START_SCREEN_TEXT_WIDTH, tree.look.note));
-    const busy = tree.add(tree.dialog, "busy", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.note));
-    const problem = tree.add(tree.dialog, "problem", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.problem));
+    tree.add(tree.dialog, "note", wrappedTextParts(NO_FOLDER_DIALOG_NOTE, START_SCREEN_TEXT_WIDTH, tree.metrics, tree.look.note));
+    const busy = tree.add(tree.dialog, "busy", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.metrics, tree.look.note));
+    const problem = tree.add(tree.dialog, "problem", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.metrics, tree.look.problem));
     tree.finish();
     return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, openFolder, busy, problem};
 }

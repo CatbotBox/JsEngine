@@ -1,10 +1,14 @@
 import {describe, expect, test} from "../../testing/harness";
-import {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, textFieldFitColumns} from "./textFieldGeometry";
+import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, textFieldFitUnits} from "./textFieldGeometry";
+import {COLUMN_METRICS} from "./textMetrics";
 
 describe("text field geometry", () => {
     test("a field fits the longer of its text and placeholder plus one caret column", () => {
-        expect(textFieldFitColumns("abc", "name")).toBe(5);
-        expect(textFieldFitColumns("", "")).toBe(1);
+        expect(textFieldFitUnits("abc", "name", COLUMN_METRICS)).toBe(5);
+        expect(textFieldFitUnits("", "", COLUMN_METRICS)).toBe(1);
+        expect(textFieldFitUnits("iii", "W", FAKE_TEXT_METRICS)).toBe("iii".length * NARROW_ADVANCE + FAKE_CARET_UNITS);
+        expect(textFieldFitUnits("i", "WW", FAKE_TEXT_METRICS)).toBe("WW".length * WIDE_ADVANCE + FAKE_CARET_UNITS);
     });
 
     test("scroll is clamped so the end of the text and the caret column after it fill the field", () => {

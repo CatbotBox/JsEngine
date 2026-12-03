@@ -9,6 +9,7 @@ import type {UiContentDrawer} from "./uiContentDrawers";
 import {UiDrawList} from "./uiDrawList";
 import {UiImage} from "./uiImage";
 import {UiLayout} from "./uiLayout";
+import {uiTextMetricsOf} from "./uiLayoutHooks";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y, UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
@@ -135,6 +136,7 @@ export class UiDrawListSystem extends System {
 
     private build(index: UiTreeIndex, list: UiDrawList): void {
         list.clear();
+        list.textMetrics = uiTextMetricsOf(this.world);
         const roots = index.roots, scales = index.rootScales, subtreeEnd = index.subtreeEnd;
         for (let i = 0; i < roots.length; i++) {
             list.beginRoot(scales[i]);

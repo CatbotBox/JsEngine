@@ -1,7 +1,8 @@
-import {TextColor} from "../../rendering/textColor";
 import {adornmentColumnsOf} from "../layout/flexStyle";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns, textLines, wholeColumnsIn} from "../text/textColumns";
+import {lineWidthUnits, textLines} from "../text/textColumns";
+import {visibleTextUnits} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
 import {wrapTextLines} from "../text/wrapTextLines";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiDrawList} from "./uiDrawList";
@@ -10,35 +11,38 @@ import {HALF} from "../../math/units";
 
 export const ELLIPSIS_CODE_POINT = 0x2026;
 
+const MEASURE_ONLY = undefined;
 
-function addGlyphs(list: UiDrawList, line: string, maxColumns: number): void {
+function fittingGlyphs(line: string, maxUnits: number, metrics: UiTextMetrics, listOrNone: UiDrawList | undefined): number {
     let used = 0;
     for (let i = 0; i < line.length;) {
         const codePoint = line.codePointAt(i)!;
-        const columns = glyphColumnsOf(codePoint);
-        if (used + columns > maxColumns) return;
-        list.addGlyph(codePoint, columns);
-        used += columns;
+        const advance = metrics.advanceOf(codePoint);
+        if (used + advance > maxUnits) break;
+        listOrNone?.addGlyph(codePoint, advance);
+        used += advance;
         i += codeUnitLength(codePoint);
     }
+    return used;
 }
 
 export function emitText(list: UiDrawList, text: Readonly<UiText>, content: UiContentBox): void {
+    const metrics = list.textMetrics;
     const left = content.left + text.leadingColumns;
     const width = Math.max(0, content.width - adornmentColumnsOf(text));
-    const lines = text.wrap === "word" ? wrapTextLines(text.text, width) : textLines(text.text);
-    const maxColumns = wholeColumnsIn(width);
+    const lines = text.wrap === "word" ? wrapTextLines(text.text, width, metrics) : textLines(text.text);
+    const maxUnits = visibleTextUnits(width, metrics);
+    const ellipsisUnits = metrics.advanceOf(ELLIPSIS_CODE_POINT);
     for (let row = 0; row < lines.length && row < content.height; row++) {
         const line = lines[row];
-        const columns = lineColumns(line);
-        const visible = Math.min(columns, maxColumns);
-        if (visible === 0) continue;
-        const ellipsis = text.overflow === "ellipsis" && columns > maxColumns;
+        const ellipsis = text.overflow === "ellipsis" && lineWidthUnits(line, metrics) > maxUnits && ellipsisUnits <= maxUnits;
+        const glyphUnits = ellipsis ? maxUnits - ellipsisUnits : maxUnits;
+        const visible = fittingGlyphs(line, glyphUnits, metrics, MEASURE_ONLY) + (ellipsis ? ellipsisUnits : 0);
+        if (visible <= 0) continue;
         const free = width - visible;
         const offset = text.alignX === "center" ? free * HALF : text.alignX === "end" ? free : 0;
-        if (TextColor.isDefault(text.background)) list.beginText(left + offset, content.top + row, text.foreground);
-        else list.beginTextOnBackground(left + offset, content.top + row, text.foreground, text.background);
-        addGlyphs(list, line, ellipsis ? visible - glyphColumnsOf(ELLIPSIS_CODE_POINT) : visible);
-        if (ellipsis) list.addGlyph(ELLIPSIS_CODE_POINT, glyphColumnsOf(ELLIPSIS_CODE_POINT));
+        list.beginProseText(left + offset, content.top + row, text.foreground, text.background);
+        fittingGlyphs(line, glyphUnits, metrics, list);
+        if (ellipsis) list.addGlyph(ELLIPSIS_CODE_POINT, ellipsisUnits);
     }
 }

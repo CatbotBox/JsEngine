@@ -6,7 +6,7 @@ import {UiBox} from "../node/uiBox";
 import {UiMenu} from "./uiMenu";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
-import {menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
+import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
 import {applyMenuBox, menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
 import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
@@ -14,6 +14,7 @@ import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -62,7 +63,7 @@ export class UiMenuLookSystem extends System {
         const box = entityManager.getComponent<UiBox>(entity, UiBox);
         if (box !== undefined) applyMenuBox(box, theme);
         const items = menu.items, rows = state.rows;
-        const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
+        const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingUnits(items, theme, uiTextMetricsOf(this.world));
         for (let index = 0; index < rows.length && index < items.length; index++) {
             const box = entityManager.getComponent<UiBox>(rows[index], UiBox);
             const text = entityManager.getComponent<UiText>(rows[index], UiText);

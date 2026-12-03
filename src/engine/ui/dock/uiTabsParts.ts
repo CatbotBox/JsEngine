@@ -2,7 +2,8 @@ import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiBox} from "../node/uiBox";
 import {UiDraggable} from "../input/uiDraggable";
 import {UiFocusable} from "../input/uiFocusable";
@@ -41,12 +42,12 @@ function tabsPart(tabs: Entity, index: number, role: UiTabsPartRole): UiTabsPart
 }
 
 export function tabsCloseColumns(look: TabsTitleLook): number {
-    return look.closable ? look.theme.closeGap + lineColumns(look.theme.closeGlyph) : NO_TRAILING_COLUMNS;
+    return look.closable ? look.theme.closeGap + lineWidthUnits(look.theme.closeGlyph, COLUMN_METRICS) : NO_TRAILING_COLUMNS;
 }
 
 export function styleTabsStrip(theme: Readonly<UiTabsTheme>, layout: UiLayout, box: UiBox): void {
     layout.direction = "row";
-    layout.gap = lineColumns(theme.separatorGlyph);
+    layout.gap = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
     box.background = theme.stripBackground;
     box.focusedBackground = theme.focusedStripBackground;
 }

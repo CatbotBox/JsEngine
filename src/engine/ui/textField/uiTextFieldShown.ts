@@ -1,6 +1,8 @@
 import {codePointCount, storeCodePoints} from "../text/codePoints";
-import {glyphOffsets} from "../text/glyphOffsets";
+import {glyphOffsets, offsetsWidth} from "../text/glyphOffsets";
 import {composedCaretIndex, composedText, isComposing} from "../text/textComposition";
+import {clampedFieldScroll} from "../text/textFieldGeometry";
+import {visibleTextUnits} from "../text/textMetrics";
 import type {UiTextMetrics} from "../text/textMetrics";
 import type {UiTextFieldState} from "./uiTextFieldState";
 
@@ -17,6 +19,10 @@ export function shownFieldText(text: string, state: ShownFieldState): string {
 export function shownCaretIndex(text: string, state: ShownFieldState): number {
     if (state.syncedText !== text) return codePointCount(text);
     return isComposing(state) ? composedCaretIndex(state) : state.caretIndex;
+}
+
+export function shownFieldScroll(scrollUnits: number, offsets: readonly number[], contentWidth: number, metrics: UiTextMetrics): number {
+    return clampedFieldScroll(scrollUnits, offsetsWidth(offsets), visibleTextUnits(contentWidth, metrics), metrics.caretUnits);
 }
 
 export function storeShownOffsets(text: string, state: ShownFieldState, metrics: UiTextMetrics, codePoints: number[], offsets: number[]): number[] {

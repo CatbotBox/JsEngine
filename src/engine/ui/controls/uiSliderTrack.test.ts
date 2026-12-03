@@ -1,7 +1,8 @@
 import {describe, expect, test} from "../../testing/harness";
 import {TextColor} from "../../rendering/textColor";
 import {ASCII_PIXEL_FONT} from "../../rendering/text/asciiPixelFont";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiSlider} from "./uiSlider";
 import {UiSliderTheme} from "./uiSliderTheme";
 import {
@@ -36,7 +37,7 @@ function style(fields: Partial<UiSliderTheme>): UiSliderTheme {
 describe("slider tracks", () => {
     test("every track glyph is one column the pixel font draws, and the caps add one column each side", () => {
         const glyphs = Object.values(UI_SLIDER_GLYPHS);
-        expect(glyphs.map(glyph => lineColumns(glyph))).toEqual(glyphs.map(() => 1));
+        expect(glyphs.map(glyph => lineWidthUnits(glyph, COLUMN_METRICS))).toEqual(glyphs.map(() => 1));
         expect(glyphs.filter(glyph => !ASCII_PIXEL_FONT.hasGlyph(glyph.codePointAt(0)!))).toEqual([]);
         expect(sliderWidthColumns(TRACK_COLUMNS)).toBe(TRACK_COLUMNS + CAP_COLUMNS);
     });

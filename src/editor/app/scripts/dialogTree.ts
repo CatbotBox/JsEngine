@@ -1,7 +1,7 @@
 import type {Component, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText, wrapTextLines} from "@jsengine/engine/ui";
-import type {UiAlign, UiJustify} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText, uiTextMetricsOf, wrapTextLines} from "@jsengine/engine/ui";
+import type {UiAlign, UiJustify, UiTextMetrics} from "@jsengine/engine/ui";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -18,8 +18,8 @@ export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT):
     return Object.assign(new UiText(), {text, foreground});
 }
 
-export function wrappedText(text: string, widthColumns: number): string {
-    return wrapTextLines(text, widthColumns).join(LINE_BREAK);
+export function wrappedText(text: string, widthColumns: number, metrics: UiTextMetrics): string {
+    return wrapTextLines(text, widthColumns, metrics).join(LINE_BREAK);
 }
 
 export function rowLayout(gap: number, justify: UiJustify = "start", align: UiAlign = "center"): UiLayout {
@@ -42,8 +42,8 @@ export function fixedSize(width: number, height: number): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
 }
 
-export function wrappedTextParts(text: string, widthColumns: number, foreground: TextColor = TextColor.DEFAULT): Component[] {
-    return [textOf(wrappedText(text, widthColumns), foreground), fixedWidth(widthColumns)];
+export function wrappedTextParts(text: string, widthColumns: number, metrics: UiTextMetrics, foreground: TextColor = TextColor.DEFAULT): Component[] {
+    return [textOf(wrappedText(text, widthColumns, metrics), foreground), fixedWidth(widthColumns)];
 }
 
 export function buttonParts(text: string): Component[] {
@@ -56,7 +56,7 @@ export function showText(world: World, entity: Entity, text: string): void {
 }
 
 export function showWrappedText(world: World, entity: Entity, text: string, widthColumns: number): void {
-    showText(world, entity, wrappedText(text, widthColumns));
+    showText(world, entity, wrappedText(text, widthColumns, uiTextMetricsOf(world)));
 }
 
 export function showDisabled(world: World, entity: Entity, disabled: boolean): void {
@@ -73,10 +73,12 @@ export class DialogTree extends UiTreeBuilder {
     public readonly modal: Entity;
     public readonly dialog: Entity;
     public readonly look: EditorAppLook;
+    public readonly metrics: UiTextMetrics;
 
     public constructor(world: World, name: string, title: string, modal: UiModal = new UiModal()) {
         super(world, name);
         this.look = editorAppLookOf(world);
+        this.metrics = uiTextMetricsOf(world);
         this.modal = this.buffer.createEntity(name, [modal]);
         this.dialog = this.add(this.modal, "dialog", [new UiBox(), columnLayout(DIALOG_ROW_GAP)]);
         this.add(this.dialog, "title", [textOf(title)]);

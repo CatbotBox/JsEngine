@@ -37,7 +37,7 @@ export function spawnProjectSettingsModal(world: World): ProjectSettingsModal {
     const titles = PROJECT_SETTINGS_TABS.map(tab => PROJECT_SETTINGS_TAB_LABELS[tab]);
     const tabs = tree.add(tree.dialog, "tabs", [Object.assign(new UiTabs(), {titles}), fixedSize(PROJECT_SETTINGS_WIDTH, TABS_HEIGHT)]);
     const pages = Object.fromEntries(PROJECT_SETTINGS_TABS.map(tab => [tab, tree.add(tabs, tab, [new UiScroll(), columnLayout(PAGE_GAP), pageSize()])])) as Record<ProjectSettingsTabName, Entity>;
-    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, PROJECT_SETTINGS_WIDTH, tree.look.warning));
+    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, PROJECT_SETTINGS_WIDTH, tree.metrics, tree.look.warning));
     const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fillWidth()]);
     const status = tree.add(footer, "status", [textOf(NO_TEXT, tree.look.note)]);
     const buttons = tree.add(footer, "buttons", [rowLayout(DIALOG_BUTTON_GAP)]);

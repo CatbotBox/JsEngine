@@ -513,7 +513,7 @@ export {
 export {UiNodeComponent} from "./node/uiNodeComponent";
 export {UiTreeIndex, NO_PARENT_INDEX, NOT_IN_TREE} from "./node/uiTreeIndex";
 export {UiLayoutSystem} from "./node/uiLayoutSystem";
-export {UiLayoutHooks} from "./node/uiLayoutHooks";
+export {UiLayoutHooks, uiTextMetricsOf} from "./node/uiLayoutHooks";
 export type {UiScrollLayoutHook} from "./node/uiLayoutHooks";
 export {UiInputSystemGroup} from "./input/uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./input/uiInputSystems";
@@ -567,6 +567,7 @@ export {
     UI_DRAW_CLIP_TOP,
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
+    UI_DRAW_FONT_TEXT,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
     UI_DRAW_PAINTER,
@@ -630,11 +631,13 @@ export type {
     UiTextOverflow,
     UiTextWrap,
 } from "./layout/flexStyle";
-export {glyphColumnsOf, lineColumns, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
+export {glyphColumnsOf, lineWidthUnits, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
+export {COLUMN_METRICS} from "./text/textMetrics";
+export type {UiTextMetrics} from "./text/textMetrics";
 export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing} from "./text/textEditing";
 export {UNLIMITED_LENGTH} from "./text/textLength";
 export {MAX_UNDO_STEPS} from "./text/textEditHistory";
-export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
+export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitUnits} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
 export {formatCompact, formatHudLines, formatHudText} from "./text/hudText";

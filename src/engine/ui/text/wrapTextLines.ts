@@ -1,49 +1,52 @@
-import {glyphColumnsOf, lineColumns, textLines} from "./textColumns";
+import {lineWidthUnits, textLines} from "./textColumns";
+import type {UiTextMetrics} from "./textMetrics";
 
 const WORD_SEPARATOR = " ";
-const MIN_WRAP_COLUMNS = 1;
+const SPACE_CODE_POINT = 0x20;
+const MIN_WRAP_UNITS = 1;
 
-function hardBrokenPieces(word: string, widthColumns: number): string[] {
+function hardBrokenPieces(word: string, widthUnits: number, metrics: UiTextMetrics): string[] {
     const pieces: string[] = [];
     let piece = "";
-    let pieceColumns = 0;
+    let pieceUnits = 0;
     for (const glyph of word) {
-        const columns = glyphColumnsOf(glyph.codePointAt(0)!);
-        if (pieceColumns + columns > widthColumns && piece.length > 0) {
+        const advance = metrics.advanceOf(glyph.codePointAt(0)!);
+        if (pieceUnits + advance > widthUnits && piece.length > 0) {
             pieces.push(piece);
             piece = "";
-            pieceColumns = 0;
+            pieceUnits = 0;
         }
         piece += glyph;
-        pieceColumns += columns;
+        pieceUnits += advance;
     }
     pieces.push(piece);
     return pieces;
 }
 
-function wrapParagraph(paragraph: string, widthColumns: number, out: string[]): void {
+function wrapParagraph(paragraph: string, widthUnits: number, metrics: UiTextMetrics, out: string[]): void {
     const words = paragraph.split(WORD_SEPARATOR).filter(word => word.length > 0);
+    const gap = metrics.advanceOf(SPACE_CODE_POINT);
     let line = "";
     let lineWidth = 0;
     for (const word of words) {
-        const wordColumns = lineColumns(word);
-        if (lineWidth > 0 && lineWidth + WORD_SEPARATOR.length + wordColumns <= widthColumns) {
+        const wordUnits = lineWidthUnits(word, metrics);
+        if (lineWidth > 0 && lineWidth + gap + wordUnits <= widthUnits) {
             line += WORD_SEPARATOR + word;
-            lineWidth += WORD_SEPARATOR.length + wordColumns;
+            lineWidth += gap + wordUnits;
             continue;
         }
         if (lineWidth > 0) out.push(line);
-        const pieces = wordColumns > widthColumns ? hardBrokenPieces(word, widthColumns) : [word];
+        const pieces = wordUnits > widthUnits ? hardBrokenPieces(word, widthUnits, metrics) : [word];
         for (let i = 0; i < pieces.length - 1; i++) out.push(pieces[i]);
         line = pieces[pieces.length - 1];
-        lineWidth = lineColumns(line);
+        lineWidth = lineWidthUnits(line, metrics);
     }
     out.push(line);
 }
 
-export function wrapTextLines(text: string, widthUnits: number): string[] {
-    const widthColumns = Math.max(MIN_WRAP_COLUMNS, Math.floor(widthUnits));
+export function wrapTextLines(text: string, widthUnits: number, metrics: UiTextMetrics): string[] {
+    const width = Math.max(MIN_WRAP_UNITS, widthUnits);
     const lines: string[] = [];
-    for (const paragraph of textLines(text)) wrapParagraph(paragraph, widthColumns, lines);
+    for (const paragraph of textLines(text)) wrapParagraph(paragraph, width, metrics, lines);
     return lines;
 }

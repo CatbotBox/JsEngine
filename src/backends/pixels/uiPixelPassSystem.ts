@@ -22,6 +22,7 @@ import {
     UI_DRAW_CLIP_TOP,
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
+    UI_DRAW_FONT_TEXT,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
     UI_DRAW_PAINTER,
@@ -114,7 +115,7 @@ export class UiPixelPassSystem extends System {
             if (clip.isEmpty) continue;
             const color = list.colors[command] as TextColor;
             const kind = kinds[command];
-            if (kind === UI_DRAW_TEXT) {
+            if (kind === UI_DRAW_TEXT || kind === UI_DRAW_FONT_TEXT) {
                 this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
                 continue;
             }

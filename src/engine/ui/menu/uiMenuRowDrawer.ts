@@ -3,7 +3,9 @@ import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns, wholeColumnsIn} from "../text/textColumns";
+import {lineWidthUnits, wholeColumnsIn} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
@@ -27,10 +29,10 @@ const NO_COLUMNS = 0;
 const DRAWN_ROW_COMPONENTS = {row: UiMenuRow, text: UiText};
 const DRAWN_MENU_COMPONENTS = {menu: UiMenu};
 
-function addLine(list: UiDrawList, text: string): void {
+function addLine(list: UiDrawList, text: string, metrics: UiTextMetrics): void {
     for (let i = 0; i < text.length;) {
         const codePoint = text.codePointAt(i)!;
-        list.addGlyph(codePoint, glyphColumnsOf(codePoint));
+        list.addGlyph(codePoint, metrics.advanceOf(codePoint));
         i += codeUnitLength(codePoint);
     }
 }
@@ -110,25 +112,25 @@ export class UiMenuRowDrawer implements UiContentDrawer {
         const right = content.left + content.width;
         if (this._checks[node]) {
             list.beginText(content.left, content.top, this._colors[node]);
-            addLine(list, theme.checkGlyph);
+            addLine(list, theme.checkGlyph, COLUMN_METRICS);
         }
         const shortcut = this._shortcuts[node];
         if (shortcut.length > 0) {
-            list.beginText(right - this._submenuColumns[node] - lineColumns(shortcut), content.top, this._shortcutColors[node]);
-            addLine(list, shortcut);
+            list.beginProseText(right - this._submenuColumns[node] - lineWidthUnits(shortcut, list.textMetrics), content.top, this._shortcutColors[node]);
+            addLine(list, shortcut, list.textMetrics);
         }
         if (this._arrows[node]) {
-            list.beginText(right - lineColumns(theme.submenuGlyph), content.top, this._colors[node]);
-            addLine(list, theme.submenuGlyph);
+            list.beginText(right - lineWidthUnits(theme.submenuGlyph, COLUMN_METRICS), content.top, this._colors[node]);
+            addLine(list, theme.submenuGlyph, COLUMN_METRICS);
         }
     }
 
     private emitSeparator(list: UiDrawList, content: UiContentBox, theme: Readonly<UiMenuTheme>): void {
-        const glyphColumns = lineColumns(theme.separatorGlyph);
+        const glyphColumns = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
         if (glyphColumns === NO_COLUMNS) return;
         const repeats = Math.floor(wholeColumnsIn(content.width) / glyphColumns);
         list.beginText(content.left, content.top, theme.separatorColor);
-        for (let i = 0; i < repeats; i++) addLine(list, theme.separatorGlyph);
+        for (let i = 0; i < repeats; i++) addLine(list, theme.separatorGlyph, COLUMN_METRICS);
     }
 
     private theme(): Readonly<UiMenuTheme> {

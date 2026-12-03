@@ -1,10 +1,11 @@
-import {lineColumns} from "./textColumns";
+import {lineWidthUnits} from "./textColumns";
+import type {UiTextMetrics} from "./textMetrics";
 
 export const CARET_COLUMNS = 1;
 export const TEXT_FIELD_LINES = 1;
 
-export function textFieldFitColumns(text: string, placeholder: string): number {
-    return Math.max(lineColumns(text), lineColumns(placeholder)) + CARET_COLUMNS;
+export function textFieldFitUnits(text: string, placeholder: string, metrics: UiTextMetrics): number {
+    return Math.max(lineWidthUnits(text, metrics), lineWidthUnits(placeholder, metrics)) + metrics.caretUnits;
 }
 
 export function clampedFieldScroll(scroll: number, textUnits: number, visibleUnits: number, caretUnits: number): number {

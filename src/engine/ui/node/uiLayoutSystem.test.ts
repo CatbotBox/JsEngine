@@ -9,6 +9,7 @@ import {untrackedComponentOf} from "../../scene/sceneHierarchy";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiLayout} from "./uiLayout";
+import {UiLayoutHooks} from "./uiLayoutHooks";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
@@ -123,6 +124,27 @@ describe("UiLayoutSystem", () => {
         expect(rectOf(entityManager, footer)).toEqual({x: 0, y: 3, width: SCREEN_WIDTH, height: 1});
         const clip = component(entityManager, right, UiRect);
         expect([clip.clipLeft, clip.clipTop, clip.clipRight, clip.clipBottom]).toEqual([0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]);
+    });
+
+    test("installed text metrics lay text out by their advances, again when their version changes, and columns return without them", () => {
+        const firstAdvance = 0.5, secondAdvance = 2;
+        let advance = firstAdvance;
+        const metrics = {advanceOf: () => advance, caretUnits: firstAdvance, version: 1};
+        const leftWidth = () => rectOf(entityManager, left).width;
+        world.step();
+        expect(leftWidth()).toBe("abc".length);
+        world.resources.getOrCreate(UiLayoutHooks).text = metrics;
+        world.step();
+        expect(leftWidth()).toBe("abc".length * firstAdvance);
+        advance = secondAdvance;
+        world.step();
+        expect(leftWidth()).toBe("abc".length * firstAdvance);
+        metrics.version++;
+        world.step();
+        expect(leftWidth()).toBe("abc".length * secondAdvance);
+        world.resources.get(UiLayoutHooks).text = undefined;
+        world.step();
+        expect(leftWidth()).toBe("abc".length);
     });
 
     test("the tree index lists each root's nodes in pre-order with parents, depths and subtree ends", () => {
