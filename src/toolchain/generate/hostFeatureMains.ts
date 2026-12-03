@@ -58,6 +58,7 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "launch parameters",
         broughtByClasses: [LaunchParameters],
         worker: {entryPoint: "hosts/web/worker/launchParameters", name: "installLaunchParameters"},
+        terminal: {entryPoint: "hosts/terminal/launchParameters", name: "installLaunchParameters"},
     },
     {
         name: "save data",
