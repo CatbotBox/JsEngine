@@ -13,6 +13,7 @@ import {saveRunOptions, swarmProgressOf} from "../../progress/progress";
 import {nextTitleScores, titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
 import {playUiNavigateSound} from "../../audio/cueSounds";
+import {ShipCommandSystem} from "../../player/shipCommandSystem";
 
 const NEXT_OPTION = 1;
 const PREVIOUS_OPTION = -1;
@@ -34,6 +35,10 @@ export class TitleSelectSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [SwarmSettingsMenuSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [ShipCommandSystem];
     }
 
     protected onCreate(): void {
