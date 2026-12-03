@@ -6,7 +6,8 @@ import {UiEvents} from "@jsengine/engine/ui";
 import type {EditorSceneTab} from "../../model/sceneDocuments";
 import {PREFAB_MODE_TEXT, prefabBreadcrumbOf} from "../../model/sceneTabStrip";
 import type {PrefabCrumb} from "../../model/sceneTabStrip";
-import {NOTE_COLOR, rowLayout, textOf} from "./dialogTree";
+import {rowLayout, textOf} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {plainButton} from "./inspectorDrawer";
 import {EditorAppPrefabBreadcrumb} from "./sceneTabsComponents";
@@ -68,12 +69,13 @@ export class EditorAppPrefabBreadcrumbSystem extends System {
             rows.push(entity);
         });
         const tree = new UiTreeBuilder(this.world, TREE_NAME);
+        const note = editorAppLookOf(this.world).note;
         for (const row of rows) {
             if (crumbs.length === 0) continue;
             const crumbsRow = tree.add(row, "crumbs", [rowLayout(CRUMB_GAP)]);
-            tree.add(crumbsRow, "mode", [textOf(PREFAB_MODE_TEXT, NOTE_COLOR)]);
+            tree.add(crumbsRow, "mode", [textOf(PREFAB_MODE_TEXT, note)]);
             crumbs.forEach((crumb, index) => {
-                if (index > 0) tree.add(crumbsRow, `separator${index}`, [textOf(CRUMB_SEPARATOR, NOTE_COLOR)]);
+                if (index > 0) tree.add(crumbsRow, `separator${index}`, [textOf(CRUMB_SEPARATOR, note)]);
                 if (crumb.current) tree.add(crumbsRow, `crumb${index}`, [textOf(crumb.label)]);
                 else this._buttons.set(tree.add(crumbsRow, `crumb${index}`, [plainButton(), textOf(crumb.label)]), crumb.tab);
             });

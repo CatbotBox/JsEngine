@@ -57,7 +57,7 @@ export class InspectorFoldoutBuilder {
     private row(foldout: Entity, component: SharedComponent, field: EditorFieldDescription): Entity {
         const typeName = component.typeName, name = `inspector.${typeName}.${field.key}`;
         const row = this.child(foldout, name, [fieldRowLayout(field)]);
-        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, LABEL_COLUMNS, fieldLabelColor(this.marks.fieldKeys(typeName).has(field.key))));
+        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, LABEL_COLUMNS, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
         this.panel.fieldLabels.set(label, {typeName, key: field.key});
         const items = [label];
         this.bind(component, field, this.context(row, name, component, field, items), drawerFor);

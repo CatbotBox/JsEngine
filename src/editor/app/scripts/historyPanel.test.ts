@@ -5,7 +5,7 @@ import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {INITIAL_STATE_LABEL} from "../../model/undoHistoryRows";
 import {openFakeWorkspace} from "./appTestWorkspace";
-import {NOTE_COLOR} from "./dialogTree";
+import {CELLS_APP_LOOK} from "./cellsAppLook";
 import {HistoryTestWorld} from "./historyTestHarness";
 
 const RENAME = "Rename";
@@ -45,7 +45,7 @@ describe("the editor app's History panel", () => {
         await history.clickRow(1);
         await history.settle();
         expect(editorWorld.nameOf(box)).toBe(FIRST_NAME);
-        expect(history.shownRows().map(row => row.text.foreground)).toEqual([TextColor.DEFAULT, TextColor.DEFAULT, NOTE_COLOR]);
+        expect(history.shownRows().map(row => row.text.foreground)).toEqual([TextColor.DEFAULT, TextColor.DEFAULT, CELLS_APP_LOOK.note]);
         await history.clickRow(0);
         await history.settle();
         expect(editorWorld.nameOf(box)).toBe(ORIGINAL_NAME);

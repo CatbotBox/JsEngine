@@ -4,6 +4,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
 import {UiBox, UiButton, UiLayout, UiModal, UiSize, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {TextPromptOptions} from "../../model/editorPrompts";
+import {editorAppLookOf} from "./editorAppLook";
 
 export interface TextPromptModal {
     readonly modal: Entity;
@@ -19,7 +20,6 @@ const PROMPT_NAME = "textPrompt";
 const FIELD_WIDTH = 40;
 const BUTTON_GAP = 2;
 const NO_PROBLEM = "";
-const PROBLEM_COLOR = TextColor.RED;
 const SELECTS_ON_FOCUS = true;
 
 function textOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
@@ -62,7 +62,7 @@ export function spawnTextPromptModal(world: World, options: TextPromptOptions): 
     const title = child(buffer, "title", dialog, [textOf(options.title)]);
     const label = child(buffer, "label", dialog, [textOf(options.label)]);
     const field = child(buffer, "field", dialog, [fieldOf(options.initialValue), fixedWidth(FIELD_WIDTH)]);
-    const problem = child(buffer, "problem", dialog, [textOf(NO_PROBLEM, PROBLEM_COLOR)]);
+    const problem = child(buffer, "problem", dialog, [textOf(NO_PROBLEM, editorAppLookOf(world).problem)]);
     const buttons = child(buffer, "buttons", dialog, [rowLayout(BUTTON_GAP)]);
     const cancel = child(buffer, "cancel", buttons, [new UiButton(), textOf(CANCEL_TEXT)]);
     const confirm = child(buffer, "confirm", buttons, [new UiButton(), textOf(options.confirmText)]);

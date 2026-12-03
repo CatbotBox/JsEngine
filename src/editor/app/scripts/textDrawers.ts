@@ -1,9 +1,9 @@
 import type {Entity} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
 import {MIXED_VALUE_TEXT, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
 import {NULL_STRING_PLACEHOLDER, parseStringText, stringText} from "../../model/fieldValueText";
 import {shownChoiceOf} from "./choiceDrawers";
+import {editorAppLookOf} from "./editorAppLook";
 import {fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {readOnlyFieldText} from "./readOnlyFieldText";
@@ -11,7 +11,6 @@ import {readOnlyFieldText} from "./readOnlyFieldText";
 const NO_TEXT = "";
 const NO_PLACEHOLDER = "";
 const NEVER_EDITING = false;
-const READ_ONLY_FOREGROUND = TextColor.BRIGHT_BLACK;
 
 class StringDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
@@ -21,7 +20,7 @@ class StringDrawer implements InspectorDrawer {
 
     public constructor(private readonly context: DrawerContext, private readonly nullable: boolean, values: readonly EditorFieldValue[]) {
         const placeholder = this.remember(values);
-        this.field = context.spawn("string", [Object.assign(new UiTextField(), {text: this.shownText, placeholder}), fillWidth(), fieldBox()]);
+        this.field = context.spawn("string", [Object.assign(new UiTextField(), {text: this.shownText, placeholder}), fillWidth(), fieldBox(context.world)]);
         this.widgets = [this.field];
     }
 
@@ -57,7 +56,7 @@ class ReadOnlyDrawer implements InspectorDrawer {
     private readonly line: Entity;
 
     public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
-        this.line = context.spawn("readOnly", [Object.assign(new UiText(), {text: this.textOf(values), overflow: "ellipsis", foreground: READ_ONLY_FOREGROUND}), fillWidth()]);
+        this.line = context.spawn("readOnly", [Object.assign(new UiText(), {text: this.textOf(values), overflow: "ellipsis", foreground: editorAppLookOf(context.world).note}), fillWidth()]);
         this.widgets = [this.line];
     }
 

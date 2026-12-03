@@ -28,9 +28,9 @@ class DataAssetDrawer implements InspectorDrawer {
 
     public constructor(private readonly context: DrawerContext, private readonly assetType: string, private readonly picker: InspectorDrawer, values: readonly EditorFieldValue[]) {
         const field = context.field.key;
-        this.open = context.spawn("openDataAsset", [fieldButton(), textOf(OPEN_DATA_ASSET_TEXT), Object.assign(new UiInteractable(), {disabled: sharedPathOf(values) === undefined}),
+        this.open = context.spawn("openDataAsset", [fieldButton(context.world), textOf(OPEN_DATA_ASSET_TEXT), Object.assign(new UiInteractable(), {disabled: sharedPathOf(values) === undefined}),
             tooltipOf(`Open the ${assetType} data asset of ${field} in the Data Assets panel`)]);
-        this.create = context.spawn("newDataAsset", [fieldButton(), textOf(CREATE_DATA_ASSET_TEXT), tooltipOf(`Create a new ${assetType} data asset with default values and assign it to ${field}`)]);
+        this.create = context.spawn("newDataAsset", [fieldButton(context.world), textOf(CREATE_DATA_ASSET_TEXT), tooltipOf(`Create a new ${assetType} data asset with default values and assign it to ${field}`)]);
         this.widgets = [...picker.widgets, this.open, this.create];
     }
 
