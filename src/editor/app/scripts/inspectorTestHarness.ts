@@ -6,6 +6,7 @@ import {
     UI_BUTTON_SYSTEMS, UI_COLOR_FIELD_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_FOLDOUT_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS,
     UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_VECTOR_FIELD_SYSTEMS,
 } from "@jsengine/engine/ui";
+import {UI_TEXT_AREA_SYSTEMS} from "@jsengine/engine/ui/textArea";
 import {editorSessionOf} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
@@ -42,7 +43,7 @@ export class InspectorTestWorld extends AppUiTestWorld {
         const world = this.world;
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS,
             ...UI_MENU_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS, ...UI_FOLDOUT_SYSTEMS,
-            ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem, EditorAppInspectorSystem, EditorAppInspectorMenuSystem,
+            ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS, EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem, EditorAppInspectorSystem, EditorAppInspectorMenuSystem,
             EditorAppInspectorAddComponentSystem]);
         this.named = loadAppPanel(world, {panelName: INSPECTOR_PANEL_NAME, schemas: INSPECTOR_SCHEMAS, screenWidth: INSPECTOR_SCREEN_WIDTH, screenHeight: INSPECTOR_SCREEN_HEIGHT});
         this.project = world.resources.getOrCreate(EditorAppProject);

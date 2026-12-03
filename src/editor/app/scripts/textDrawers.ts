@@ -1,9 +1,11 @@
 import type {Entity} from "@jsengine/engine/core";
-import {MIXED_VALUE_TEXT, UiLayout, UiText, UiTextField} from "@jsengine/engine/ui";
+import {MIXED_VALUE_TEXT, textLines, UiLayout, UiSize, UiText, UiTextField} from "@jsengine/engine/ui";
+import {UiTextArea} from "@jsengine/engine/ui/textArea";
 import type {EditorFieldValue} from "../../editorProtocol";
-import {NULL_STRING_PLACEHOLDER, parseStringText, stringText, textLinesText} from "../../model/fieldValueText";
+import {NULL_STRING_PLACEHOLDER, parseStringText, parseTextLinesText, stringText, textLinesText} from "../../model/fieldValueText";
 import {shownChoiceOf} from "./choiceDrawers";
 import {editorAppLookOf} from "./editorAppLook";
+import type {EditorAppLook} from "./editorAppLook";
 import {fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {readOnlyFieldText} from "./readOnlyFieldText";
@@ -11,6 +13,17 @@ import {readOnlyFieldText} from "./readOnlyFieldText";
 const NO_TEXT = "";
 const NO_PLACEHOLDER = "";
 const NEVER_EDITING = false;
+const MIN_TEXT_AREA_ROWS = 2;
+const MAX_TEXT_AREA_ROWS = 12;
+const VERTICAL_PADDING_EDGES = 2;
+
+export function textAreaRows(text: string): number {
+    return Math.max(MIN_TEXT_AREA_ROWS, Math.min(MAX_TEXT_AREA_ROWS, textLines(text).length));
+}
+
+function textAreaHeight(text: string, look: EditorAppLook): number {
+    return textAreaRows(text) + look.fieldPaddingY * VERTICAL_PADDING_EDGES;
+}
 
 class StringDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
@@ -86,34 +99,44 @@ class TextLinesDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
     public readonly coalesces = SEPARATE_STEPS;
     private readonly lines: Entity;
+    private shownText = NO_TEXT;
 
     public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
         const look = editorAppLookOf(context.world);
+        const placeholder = this.remember(values);
         const padding = Object.assign(new UiLayout(), {paddingLeft: look.fieldPaddingX, paddingRight: look.fieldPaddingX, paddingTop: look.fieldPaddingY, paddingBottom: look.fieldPaddingY});
-        this.lines = context.spawn("textLines", [Object.assign(new UiText(), {text: textLinesOf(values), foreground: look.text}), padding, fillWidth(), fieldBox(context.world)]);
+        const size = Object.assign(fillWidth(), {heightMode: "fixed", height: textAreaHeight(this.shownText, look)});
+        const field = Object.assign(new UiTextField(), {text: this.shownText, placeholder, selectOnFocus: false});
+        this.lines = context.spawn("textLines", [new UiTextArea(), field, padding, size, fieldBox(context.world)]);
         this.widgets = [this.lines];
     }
 
     public show(values: readonly EditorFieldValue[]): boolean {
-        const lines = widgetOf(this.context.world, this.lines, UiText);
-        if (lines === undefined) return false;
-        lines.text = textLinesOf(values);
+        const placeholder = this.remember(values);
+        const world = this.context.world;
+        const field = widgetOf(world, this.lines, UiTextField), size = widgetOf(world, this.lines, UiSize);
+        if (field === undefined || size === undefined) return false;
+        field.text = this.shownText;
+        field.placeholder = placeholder;
+        size.height = textAreaHeight(this.shownText, editorAppLookOf(world));
         return true;
     }
 
     public editing(): boolean {
-        return NEVER_EDITING;
+        return focusedOrPressed(this.context.world, this.widgets);
     }
 
-    public edited(): DrawerEdit | undefined {
-        return NO_EDIT;
+    public edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
+        const field = target === this.lines && event === "submit" ? widgetOf(this.context.world, this.lines, UiTextField) : undefined;
+        if (field === undefined || field.text === this.shownText) return NO_EDIT;
+        return valuesEdit(sameValueForAll(values, parseTextLinesText(field.text)));
     }
-}
 
-function textLinesOf(values: readonly EditorFieldValue[]): string {
-    const shown = shownChoiceOf(values);
-    if (shown.mixed) return MIXED_VALUE_TEXT;
-    return shown.value === undefined ? NO_TEXT : textLinesText(shown.value);
+    private remember(values: readonly EditorFieldValue[]): string {
+        const shown = shownChoiceOf(values);
+        this.shownText = shown.mixed || shown.value === undefined ? NO_TEXT : textLinesText(shown.value);
+        return shown.mixed ? MIXED_VALUE_TEXT : NO_PLACEHOLDER;
+    }
 }
 
 export function textLinesDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {

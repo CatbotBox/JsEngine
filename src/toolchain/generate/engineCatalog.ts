@@ -43,6 +43,7 @@ import * as ui from "../../engine/ui";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
+import * as uiTextArea from "../../engine/ui/textArea";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
@@ -130,6 +131,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/network", exports: network},
 ];
 
@@ -172,6 +174,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/network", exports: network},
 ];
@@ -234,6 +237,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_PICKER_SCHEMA_ENTRY,
             uiGrid.UI_GRID_SCHEMA_ENTRY,
             uiNotice.UI_TOAST_SCHEMA_ENTRY,
+            uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
@@ -288,6 +292,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: uiNotice.UI_TOAST_SYSTEMS,
         broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiTextArea.UI_TEXT_AREA_SYSTEMS,
+        broughtBy: [uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_LIST_SYSTEMS,

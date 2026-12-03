@@ -58,7 +58,7 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: [
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
-                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiGrid", "UiToast", "UiBlocksGameInput",
+                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiGrid", "UiToast", "UiTextArea", "UiBlocksGameInput",
                 ],
             },
             {
@@ -107,6 +107,7 @@ describe("engine system lists", () => {
             },
             {source: {entryPoint: "engine/ui/grid", name: "UI_GRID_SYSTEMS"}, broughtBy: ["UiGrid"]},
             {source: {entryPoint: "engine/ui/notice", name: "UI_TOAST_SYSTEMS"}, broughtBy: ["UiToast"]},
+            {source: {entryPoint: "engine/ui/textArea", name: "UI_TEXT_AREA_SYSTEMS"}, broughtBy: ["UiTextArea"]},
             {
                 source: {entryPoint: "engine/ui", name: "UI_LIST_SYSTEMS"},
                 broughtBy: ["UiList", "UiTreeView", "UiPicker", "UiGrid"],

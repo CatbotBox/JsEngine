@@ -1,7 +1,10 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {EntityQuery} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {UiFoldout, UiText} from "@jsengine/engine/ui";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
+import type {InputEvent, Modifiers} from "@jsengine/engine/input";
+import {UiFocus, UiFoldout, UiText, UiTextField} from "@jsengine/engine/ui";
+import {UiTextArea} from "@jsengine/engine/ui/textArea";
 import type {StructFieldDescription} from "../../editorProtocol";
 import {EDITABLE_INLINE_TEXT} from "./referenceDrawers";
 import {EXTRACT_IMAGE_TEXT} from "./inlineAssetDrawer";
@@ -22,6 +25,11 @@ const SPRITE_PATTERN: StructFieldDescription = {
 };
 const INLINE_PATTERN = {rows: [" #", "###", " #"], palette: [{char: "#", rgb: "#ffffff"}]};
 const ADD_SUFFIX = "/add";
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+
+function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
+    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
+}
 
 describe("the Inspector's inline sprite pattern editor", () => {
     let inspector: InspectorTestWorld;
@@ -41,10 +49,15 @@ describe("the Inspector's inline sprite pattern editor", () => {
         return labels;
     }
 
-    function shownTexts(): string[] {
-        const texts: string[] = [];
-        new EntityQuery(inspector.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
-        return texts;
+    function rowsArea(): Entity {
+        const areas: Entity[] = [];
+        new EntityQuery(inspector.world, [UiTextArea]).stream({}, {includeEntity: true}).forEach(({entity}) => areas.push(entity));
+        return areas[0];
+    }
+
+    async function typeRow(row: string): Promise<void> {
+        await inspector.focus(rowsArea());
+        await inspector.frame(...tap(Key.Enter), {type: "text", text: row});
     }
 
     beforeEach(async () => {
@@ -63,7 +76,24 @@ describe("the Inspector's inline sprite pattern editor", () => {
         expect(inspector.component(widgets()[0], UiText).text).toBe(EDITABLE_INLINE_TEXT);
         expect(inspector.world.entityManager.isEnabled(widgetShowing(EXTRACT_IMAGE_TEXT)!)).toBe(true);
         expect(shownFoldoutLabels().includes(SPRITE_PATTERN.typeName!)).toBe(true);
-        expect(shownTexts().includes(INLINE_PATTERN.rows.join("\n"))).toBe(true);
+        expect(inspector.component(rowsArea(), UiTextField).text).toBe(INLINE_PATTERN.rows.join("\n"));
+    });
+
+    test("the rows are a text area: Enter adds a row and Ctrl+Enter writes the whole pattern back as one undo step", async () => {
+        await typeRow("#");
+        expect(inspector.editorWorld.fieldOf(art, PATTERN_ART, "image")).toEqual(INLINE_PATTERN);
+        await inspector.frame(...tap(Key.Enter, CTRL));
+        expect(inspector.editorWorld.fieldOf(art, PATTERN_ART, "image")).toEqual({...INLINE_PATTERN, rows: [...INLINE_PATTERN.rows, "#"]});
+        expect(inspector.workspace.undo.undoLabel).toBe(`Edit ${PATTERN_ART}.image`);
+        await inspector.workspace.undoLast();
+        expect(inspector.editorWorld.fieldOf(art, PATTERN_ART, "image")).toEqual(INLINE_PATTERN);
+    });
+
+    test("leaving the rows commits them", async () => {
+        await typeRow("##");
+        inspector.world.resources.getOrCreate(UiFocus).blur();
+        await inspector.frame();
+        expect(inspector.editorWorld.fieldOf(art, PATTERN_ART, "image")).toEqual({...INLINE_PATTERN, rows: [...INLINE_PATTERN.rows, "##"]});
     });
 
     test("adding a palette entry through the inline form writes the whole pattern back as one undo step", async () => {

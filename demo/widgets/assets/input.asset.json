@@ -51,6 +51,14 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "textArea",
+        "keys": [
+          "F9"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }
