@@ -6,7 +6,7 @@ import {deflateRawSync} from "zlib";
 import type {PackagedLaunch} from "../../editor/desktop";
 import {fileSafeNameOf} from "../../engine/platform";
 import {CliError} from "../cliArguments";
-import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess} from "../build/windowBuild";
+import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess, PROJECT_ICON_FOLDER} from "../build/windowBuild";
 import {readProjectManifest} from "../project";
 import {projectSlug, slugOf} from "../projectLayout";
 import {builtProjectSite} from "../projectSites";
@@ -71,10 +71,16 @@ function productFor(project: string): Product {
     };
 }
 
-function iconPath(): string {
-    const path = join(APP_ICON_DIRECTORY, ICON_FILES_BY_PLATFORM[PLATFORM] ?? APP_ICON_PNG_FILE);
+function iconFilePath(project: string, fileName: string): string {
+    const projectIcon = join(project, PROJECT_ICON_FOLDER, fileName);
+    if (existsSync(projectIcon)) return projectIcon;
+    const path = join(APP_ICON_DIRECTORY, fileName);
     if (!existsSync(path)) throw new CliError(`${repoRelative(path)} is missing; run ${ICON_GENERATOR_COMMAND}`);
     return path;
+}
+
+function iconPath(project: string): string {
+    return iconFilePath(project, ICON_FILES_BY_PLATFORM[PLATFORM] ?? APP_ICON_PNG_FILE);
 }
 
 function fusedBinaryPath(packagedDirectory: string, product: Product): string {
@@ -108,7 +114,7 @@ async function stageApp(project: string, page: string, product: Product): Promis
         author: product.author,
         main: "main.js",
     }, null, 2));
-    copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_PNG_FILE), join(STAGING, STAGED_WINDOW_ICON_FILE));
+    copyFileSync(iconFilePath(project, APP_ICON_PNG_FILE), join(STAGING, STAGED_WINDOW_ICON_FILE));
     cpSync(site, join(STAGING, STAGED_SITE_FOLDER, projectSlug(project)), {recursive: true, filter: source => !source.endsWith(SOURCE_MAP_EXTENSION)});
 }
 
@@ -119,13 +125,14 @@ function zipRelease(packagedDirectory: string, product: Product): string {
     return zipPath;
 }
 
-export function checkWindowPackageInputs(): void {
-    iconPath();
+export function checkWindowPackageInputs(project: string): void {
+    iconPath(project);
+    iconFilePath(project, APP_ICON_PNG_FILE);
 }
 
 export async function packageWindow(options: WindowPackageOptions): Promise<void> {
     const product = productFor(options.project);
-    const icon = iconPath();
+    const icon = iconPath(options.project);
     await stageApp(options.project, options.page, product);
     const [output] = await packager({
         dir: STAGING,
