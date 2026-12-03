@@ -2,12 +2,11 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PERFECT_NETWORK_CONDITIONS} from "../../engine/network/networkConditions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorNetworkStats, EditorRequest, EditorResultOf} from "../editorProtocol";
-import type {EditorNoticeLevel} from "../model/editorSession";
-import type {ClientViewSlot} from "../page/editorShellContract";
+import type {EditorNoticeLevel} from "./editorSession";
 import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../project/editorSettings";
 import type {NetworkPlaySettings} from "../project/editorSettings";
 import {NetworkPlaySessions, NOT_NETWORKED_TEXT} from "./networkPlaySessions";
-import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "./networkPlaySessions";
+import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer, NetworkPlaySlot} from "./networkPlaySessions";
 
 interface FakePort {
     readonly name: string;
@@ -21,7 +20,6 @@ const SERVER_STATS: EditorNetworkStats = {
 };
 const FIRST_CLIENT = 1;
 const SECOND_CLIENT = 2;
-const DETACHED_VIEWPORT = {} as HTMLElement;
 
 function answer<R extends EditorRequest>(request: R, listening: boolean): EditorResultOf<R> {
     switch (request.op) {
@@ -56,7 +54,7 @@ class FakeClient implements NetworkPlayClient {
     public readonly conditions: NetworkConditions[] = [];
     public disposed = false;
 
-    public constructor(public readonly start: NetworkPlayClientStart<FakePort>) {
+    public constructor(public readonly start: NetworkPlayClientStart<FakePort, NetworkPlaySlot>) {
     }
 
     public async request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -74,7 +72,7 @@ class FakeClient implements NetworkPlayClient {
 }
 
 interface Rig {
-    readonly sessions: NetworkPlaySessions<FakePort>;
+    readonly sessions: NetworkPlaySessions<FakePort, NetworkPlaySlot>;
     readonly server: FakeServer;
     readonly clients: FakeClient[];
     readonly opened: number[];
@@ -97,7 +95,7 @@ function rig(settings: NetworkPlaySettings, options: {readonly listening?: boole
     const held = new Promise<void>(resolve => releaseHeld = resolve);
     const built: Rig = {
         server, clients, opened, focused, notices, log, current: server, release: () => releaseHeld(),
-        sessions: new NetworkPlaySessions<FakePort>({
+        sessions: new NetworkPlaySessions<FakePort, NetworkPlaySlot>({
             settings: async () => settings,
             server: () => built.current,
             channel: () => {
@@ -108,7 +106,7 @@ function rig(settings: NetworkPlaySettings, options: {readonly listening?: boole
                 open: count => {
                     opened.push(count);
                     log.push(`open ${count} views`);
-                    return Array.from({length: count}, (_, index): ClientViewSlot => ({client: index + FIRST_CLIENT, viewport: DETACHED_VIEWPORT}));
+                    return Array.from({length: count}, (_, index): NetworkPlaySlot => ({client: index + FIRST_CLIENT}));
                 },
                 focus: client => focused.push(client),
                 close: () => log.push("close views"),

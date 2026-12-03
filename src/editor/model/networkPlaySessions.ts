@@ -1,8 +1,8 @@
 import {networkConditionsOf} from "../../engine/network/networkConditions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorMode, EditorNetworkStats, EditorRequest, EditorResultOf} from "../editorProtocol";
-import type {EditorNoticeLevel, EditorPlaySession, EditorPlaySessions} from "../model/editorSession";
-import type {ClientViewSlot} from "../page/editorShellContract";
+import type {EditorNoticeLevel, EditorPlaySession, EditorPlaySessions} from "./editorSession";
+import {errorText} from "./errorText";
 import {NO_PLAY_CLIENTS} from "../project/editorSettings";
 import type {NetworkPlaySettings} from "../project/editorSettings";
 import {FIRST_CLIENT} from "../project/dockPanelIds";
@@ -25,26 +25,30 @@ export interface NetworkPlayChannel<Port> {
     readonly port2: Port;
 }
 
-export interface NetworkPlayViews {
-    open(count: number): readonly ClientViewSlot[];
+export interface NetworkPlaySlot {
+    readonly client: number;
+}
+
+export interface NetworkPlayViews<Slot extends NetworkPlaySlot> {
+    open(count: number): readonly Slot[];
     focus(client: number): void;
     close(): void;
 }
 
-export interface NetworkPlayClientStart<Port> {
-    readonly slot: ClientViewSlot;
+export interface NetworkPlayClientStart<Port, Slot extends NetworkPlaySlot> {
+    readonly slot: Slot;
     readonly label: string;
     readonly port: Port;
     readonly conditions: NetworkConditions;
     readonly ended: () => void;
 }
 
-export interface NetworkPlayOptions<Port> {
+export interface NetworkPlayOptions<Port, Slot extends NetworkPlaySlot> {
     readonly settings: () => Promise<NetworkPlaySettings>;
     readonly server: () => NetworkPlayServer<Port> | undefined;
     readonly channel: () => NetworkPlayChannel<Port>;
-    readonly views: NetworkPlayViews;
-    readonly startClient: (start: NetworkPlayClientStart<Port>) => Promise<NetworkPlayClient>;
+    readonly views: NetworkPlayViews<Slot>;
+    readonly startClient: (start: NetworkPlayClientStart<Port, Slot>) => Promise<NetworkPlayClient>;
     readonly notice: (level: EditorNoticeLevel, text: string) => void;
 }
 
@@ -63,22 +67,18 @@ const PAUSED_MODE: EditorMode = "paused";
 const NO_SESSIONS: readonly EditorPlaySession[] = [];
 const NO_STATS = null;
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export function clientSessionLabel(client: number): string {
     return CLIENT_LABEL_PREFIX + client;
 }
 
-export class NetworkPlaySessions<Port> implements EditorPlaySessions {
+export class NetworkPlaySessions<Port, Slot extends NetworkPlaySlot> implements EditorPlaySessions {
     private mode: EditorMode = EDIT_MODE;
     private running: RunningPlay | undefined;
     private starting: Promise<void> | undefined;
     private conditions: NetworkConditions | undefined;
     private readonly listeners = new Set<() => void>();
 
-    public constructor(private readonly options: NetworkPlayOptions<Port>) {
+    public constructor(private readonly options: NetworkPlayOptions<Port, Slot>) {
     }
 
     public get sessions(): readonly EditorPlaySession[] {
@@ -160,7 +160,7 @@ export class NetworkPlaySessions<Port> implements EditorPlaySessions {
         try {
             listening = (await server.request({op: "startNetworkServer"})).listening;
         } catch (error) {
-            this.options.notice("error", `The multiplayer Play could not start its server: ${describeError(error)}`);
+            this.options.notice("error", `The multiplayer Play could not start its server: ${errorText(error)}`);
             return;
         }
         if (!listening) {
@@ -189,12 +189,12 @@ export class NetworkPlaySessions<Port> implements EditorPlaySessions {
         void Promise.all(pending).then(() => resolveStarted());
     }
 
-    private async startClient(running: RunningPlay, start: NetworkPlayClientStart<Port>): Promise<void> {
+    private async startClient(running: RunningPlay, start: NetworkPlayClientStart<Port, Slot>): Promise<void> {
         let client: NetworkPlayClient;
         try {
             client = await this.options.startClient(start);
         } catch (error) {
-            if (this.running === running) this.options.notice("error", `${start.label} could not start: ${describeError(error)}`);
+            if (this.running === running) this.options.notice("error", `${start.label} could not start: ${errorText(error)}`);
             return;
         }
         if (this.running !== running) {
@@ -207,7 +207,7 @@ export class NetworkPlaySessions<Port> implements EditorPlaySessions {
         try {
             await client.request({op: "setMode", mode: this.mode});
         } catch (error) {
-            if (this.running === running) this.options.notice("error", `${start.label} could not play: ${describeError(error)}`);
+            if (this.running === running) this.options.notice("error", `${start.label} could not play: ${errorText(error)}`);
         }
     }
 
@@ -239,7 +239,7 @@ export class NetworkPlaySessions<Port> implements EditorPlaySessions {
             try {
                 await action(session);
             } catch (error) {
-                if (this.running === running) this.options.notice("error", `${clientSessionLabel(client)}: ${describeError(error)}`);
+                if (this.running === running) this.options.notice("error", `${clientSessionLabel(client)}: ${errorText(error)}`);
             }
         }));
     }
