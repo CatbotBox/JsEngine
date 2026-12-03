@@ -1,4 +1,4 @@
-import {commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
+import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
@@ -11,18 +11,22 @@ import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {windowBarUnderline, windowDialogOutline} from "./windowBoxPaints";
 
 const INCLUDE_DISABLED = true;
-const SHOWN = true;
-const HIDDEN = false;
 const ADDED = {includeDisabled: INCLUDE_DISABLED, includeEntity: true as const, structuralFilter: "additions" as const};
 const BAR_ROLE = "bar";
 const FIELD_ROLE = "field";
+const SQUARE = 0;
 const WINDOW_LOOK: EditorAppLookKind = "window";
+
+type AddedSince = typeof ADDED & {filterLastUpdated: number};
 
 export class EditorAppLookDetailsSystem extends System {
     private readonly _lookOnly = this.createEntityQuery([EditorAppLookOnly]);
     private readonly _roles = this.createEntityQuery([EditorAppLookRole, UiBox]);
     private readonly _modals = this.createEntityQuery([UiModal, Children]);
     private readonly _textFields = this.createEntityQuery([UiTextField]);
+    private readonly _textFieldBoxes = this.createEntityQuery([UiTextField, UiBox]);
+    private readonly _shown: Entity[] = [];
+    private readonly _hidden: Entity[] = [];
     private readonly _unpadded: Entity[] = [];
     private readonly _underlined: Entity[] = [];
     private readonly _dialogs: Entity[] = [];
@@ -33,39 +37,46 @@ export class EditorAppLookDetailsSystem extends System {
 
     onUpdate(): void {
         const kind = editorAppLookKindOf(this.world), added = {...ADDED, filterLastUpdated: this.lastUpdateStamp};
-        const buffer = commandBufferOf(this.world);
-        this._lookOnly.stream({read: {only: EditorAppLookOnly}}, added).forEach(({entity, only}) => {
-            const shown = only.look === kind ? SHOWN : HIDDEN;
-            if (this.entityManager.isEnabled(entity) !== shown) buffer.setEnabledState(entity, shown);
-        });
+        this.showLookOnly(kind, added);
         if (kind !== WINDOW_LOOK) return;
         this._roles.stream({read: {role: EditorAppLookRole}, write: {box: UiBox}}, added).forEach(({entity, role, box}) => {
             if (role.role === BAR_ROLE) this._underlined.push(entity);
-            if (role.role !== FIELD_ROLE || box.cornerRadius === WINDOW_SHAPES.fieldRadius) return Unchanged;
-            box.cornerRadius = WINDOW_SHAPES.fieldRadius;
-            return undefined;
+            return role.role === FIELD_ROLE ? roundedField(box) : Unchanged;
         });
         this._modals.stream({read: {children: Children}}, added).forEach(({children}) => this._dialogs.push(...children.children));
-        this.padTextFields(added);
+        this.shapeTextFields(added);
         this.attach(this._underlined, windowBarUnderline);
         this.attach(this._dialogs, windowDialogOutline);
     }
 
-    private padTextFields(added: typeof ADDED & {filterLastUpdated: number}): void {
-        const padding = WINDOW_SHAPES.fieldPaddingX;
+    private showLookOnly(kind: EditorAppLookKind, added: AddedSince): void {
+        const entityManager = this.entityManager;
+        this._lookOnly.stream({read: {only: EditorAppLookOnly}}, added).forEach(({entity, only}) => {
+            (only.look === kind ? this._shown : this._hidden).push(entity);
+        });
+        for (const entity of this._shown.splice(0)) if (!entityManager.isEnabled(entity)) entityManager.setEnabledState(entity, true);
+        for (const entity of this._hidden.splice(0)) if (entityManager.isEnabled(entity)) entityManager.setEnabledState(entity, false);
+    }
+
+    private shapeTextFields(added: AddedSince): void {
+        const padding = WINDOW_SHAPES.fieldPaddingX, entityManager = this.entityManager;
         this._textFields.stream({read: {field: UiTextField}, optional: {layout: UiLayout}}, added).forEach(({entity, layout}) => {
             if (layout === undefined) this._unpadded.push(entity);
         });
-        const buffer = commandBufferOf(this.world);
-        for (const entity of this._unpadded) buffer.addComponent(entity, Object.assign(new UiLayout(), {direction: "row", paddingLeft: padding, paddingRight: padding}));
-        this._unpadded.length = 0;
+        this._textFieldBoxes.stream({read: {field: UiTextField}, write: {box: UiBox}}, added).forEach(({box}) => box.cornerRadius === SQUARE ? roundedField(box) : Unchanged);
+        for (const entity of this._unpadded.splice(0)) entityManager.addComponent(entity, Object.assign(new UiLayout(), {direction: "row", paddingLeft: padding, paddingRight: padding}));
     }
 
     private attach(entities: Entity[], paint: () => UiBoxPaint): void {
-        const entityManager = this.entityManager, buffer = commandBufferOf(this.world);
-        for (const entity of entities) {
-            if (entityManager.exists(entity) && entityManager.hasComponent(entity, UiBox) && !entityManager.hasComponent(entity, UiBoxPaint)) buffer.addComponent(entity, paint());
+        const entityManager = this.entityManager;
+        for (const entity of entities.splice(0)) {
+            if (entityManager.exists(entity) && entityManager.hasComponent(entity, UiBox) && !entityManager.hasComponent(entity, UiBoxPaint)) entityManager.addComponent(entity, paint());
         }
-        entities.length = 0;
     }
+}
+
+function roundedField(box: UiBox): typeof Unchanged | undefined {
+    if (box.cornerRadius === WINDOW_SHAPES.fieldRadius) return Unchanged;
+    box.cornerRadius = WINDOW_SHAPES.fieldRadius;
+    return undefined;
 }

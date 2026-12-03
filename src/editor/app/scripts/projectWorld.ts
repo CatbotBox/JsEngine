@@ -9,6 +9,7 @@ import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {projectOpenerOf} from "./projectSessionOpening";
+import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
 const GAME_VIEW_COMPONENTS = {write: {view: UiWorldView}};
 
@@ -40,9 +41,10 @@ export class EditorAppProjectWorldSystem extends System {
     }
 
     onUpdate(): void {
-        const frames = this._project.session?.frames;
+        const frames = this._project.session?.frames, pixelScale = worldViewPixelScaleFor(this.world);
         this._gameViews.stream(GAME_VIEW_COMPONENTS).consume(({view}) => {
-            if (view.source === frames) return Unchanged;
+            const scaled = rescaledWorldView(view, pixelScale);
+            if (view.source === frames) return scaled ? undefined : Unchanged;
             view.source = frames;
             return undefined;
         });

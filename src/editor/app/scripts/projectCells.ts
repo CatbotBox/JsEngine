@@ -10,6 +10,7 @@ import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {hasThumbnail} from "../../model/projectThumbnails";
 import type {Thumbnail} from "../../model/projectThumbnails";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppProjectItemPart, EditorAppProjectItems, PROJECT_ITEM_PARTS} from "./projectComponents";
 import {BADGE_BACKGROUNDS, BADGE_FOREGROUND, thumbnailBoxOf, thumbnailSpriteOf} from "./projectItemLook";
@@ -110,9 +111,20 @@ export class EditorAppProjectCellSystem extends System {
             const box = entityManager.getComponent<UiBox>(entity, UiBox);
             const background = item === undefined ? undefined : BADGE_BACKGROUNDS[item.kind];
             if (box !== undefined && background !== undefined && box.background !== background) box.background = background;
+            this.shapeBadge(entity, box);
             showEnabled(entityManager, entity, picture === undefined);
         } else if (part === PROJECT_ITEM_PARTS.thumbnail) showEnabled(entityManager, entity, picture !== undefined);
         else if (part === PROJECT_ITEM_PARTS.thumbnailImage) showPicture(entityManager.getComponent<UiImage>(entity, UiImage), entityManager.getComponent<UiSize>(entity, UiSize), picture);
+    }
+
+    private shapeBadge(badge: Entity, box: UiBox | undefined): void {
+        const entityManager = this.entityManager, look = editorAppLookOf(this.world).projectItem;
+        const size = entityManager.getComponent<UiSize>(badge, UiSize), item = parentEntityOf(this.world, badge);
+        const itemBox = item === undefined ? undefined : entityManager.getComponent<UiBox>(item, UiBox);
+        if (size !== undefined && size.width !== look.badgeWidth) size.width = look.badgeWidth;
+        if (size !== undefined && size.height !== look.badgeHeight) size.height = look.badgeHeight;
+        if (box !== undefined && box.cornerRadius !== look.badgeCornerRadius) box.cornerRadius = look.badgeCornerRadius;
+        if (itemBox !== undefined && itemBox.cornerRadius !== look.itemCornerRadius) itemBox.cornerRadius = look.itemCornerRadius;
     }
 
     private shownItem(panel: ProjectPanel, shown: EditorAppProjectPanel, item: ProjectItemRef | undefined): ShownItem {

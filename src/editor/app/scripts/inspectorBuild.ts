@@ -48,7 +48,7 @@ export class InspectorFoldoutBuilder {
         this.panel.componentMarkers.set(marker, typeName);
         const items: Entity[] = [marker];
         if (enabledField !== undefined) this.bind(component, enabledField, this.context(trailing, name, component, enabledField, items), componentToggleDrawer);
-        const menu = this.child(trailing, `${name}.menu`, menuButtonParts());
+        const menu = this.child(trailing, `${name}.menu`, menuButtonParts(this.world));
         this.panel.menuButtons.set(menu, typeName);
         this.buffer.addComponents(trailing, [new Children(...items, menu)]);
         return trailing;

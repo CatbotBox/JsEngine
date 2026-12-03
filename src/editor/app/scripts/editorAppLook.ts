@@ -20,6 +20,20 @@ export interface EditorAppTextFieldLook {
     readonly caretColor: TextColor;
 }
 
+export interface EditorAppGlyphs {
+    readonly moveUp: string;
+    readonly moveDown: string;
+    readonly removeItem: string;
+    readonly componentMenu: string;
+}
+
+export interface EditorAppProjectItemLook {
+    readonly badgeWidth: number;
+    readonly badgeHeight: number;
+    readonly badgeCornerRadius: number;
+    readonly itemCornerRadius: number;
+}
+
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
@@ -37,6 +51,8 @@ export interface EditorAppLook {
     readonly focusedFieldBackground: TextColor;
     readonly toolbarChecked: TextColor;
     readonly textFieldOrNone: EditorAppTextFieldLook | undefined;
+    readonly glyphs: EditorAppGlyphs;
+    readonly projectItem: EditorAppProjectItemLook;
 }
 
 export const WINDOW_LOOK_BACKENDS: readonly RenderBackendKind[] = ["pixels", "gpu"];

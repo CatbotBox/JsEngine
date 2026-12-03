@@ -1,5 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
-import {cssPxAcross, cssPxDown, cssRemAcross} from "./editorCssLengths";
+import {cssPxAcross, cssPxDown, cssRemAcross, cssRemDown} from "./editorCssLengths";
 
 export const EDITOR_CSS_REM = {
     buttonRadius: 0.3,
@@ -7,6 +7,13 @@ export const EDITOR_CSS_REM = {
     fieldRadius: 0.25,
     fieldPaddingX: 0.35,
     menuRadius: 0.35,
+    menuPadding: 0.25,
+    menuItemRadius: 0.2,
+    menuItemPaddingX: 0.6,
+    badgeWidth: 3,
+    badgeHeight: 2.4,
+    badgeRadius: 0.2,
+    projectItemRadius: 0.3,
     modalRadius: 0.45,
     tabPaddingLeft: 0.6,
     tabCloseGap: 0.25,
@@ -32,6 +39,14 @@ export const WINDOW_SHAPES = {
     fieldRadius: cssRemAcross(EDITOR_CSS_REM.fieldRadius),
     fieldPaddingX: cssRemAcross(EDITOR_CSS_REM.fieldPaddingX),
     menuRadius: cssRemAcross(EDITOR_CSS_REM.menuRadius),
+    menuPaddingX: cssRemAcross(EDITOR_CSS_REM.menuPadding),
+    menuPaddingY: cssRemDown(EDITOR_CSS_REM.menuPadding),
+    menuItemRadius: cssRemAcross(EDITOR_CSS_REM.menuItemRadius),
+    menuItemPaddingX: cssRemAcross(EDITOR_CSS_REM.menuItemPaddingX),
+    badgeWidth: cssRemAcross(EDITOR_CSS_REM.badgeWidth),
+    badgeHeight: cssRemDown(EDITOR_CSS_REM.badgeHeight),
+    badgeRadius: cssRemAcross(EDITOR_CSS_REM.badgeRadius),
+    projectItemRadius: cssRemAcross(EDITOR_CSS_REM.projectItemRadius),
     modalRadius: cssRemAcross(EDITOR_CSS_REM.modalRadius),
     tabPaddingX: cssRemAcross(EDITOR_CSS_REM.tabPaddingLeft),
     tabCloseGap: cssRemAcross(EDITOR_CSS_REM.tabCloseGap + EDITOR_CSS_REM.tabClosePaddingX),

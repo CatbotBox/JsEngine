@@ -9,6 +9,7 @@ import type {SceneViewId} from "../../project/dockPanelIds";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {gameViewArea} from "./gameViewArea";
+import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
 const VIEW_COMPONENTS = {read: {marker: EditorAppSceneView, rect: UiRect}, write: {view: UiWorldView}};
 const WITH_ENTITY = {includeEntity: true as const};
@@ -34,6 +35,7 @@ export class EditorAppSceneViewSystem extends System {
         const resources = this.world.resources;
         const project = resources.getOrCreate(EditorAppProject);
         const session = project.session, workspace = project.workspace, tree = resources.tryGet(UiTreeIndex), registry = project.sceneViews;
+        const pixelScale = worldViewPixelScaleFor(this.world);
         this._seen.clear();
         this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, marker, rect, view}) => {
             const id = marker.view;
@@ -49,7 +51,8 @@ export class EditorAppSceneViewSystem extends System {
                 bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames);
                 if (registry.takeFocusRequest(id)) resources.getOrCreate(UiFocus).focus(entity, KEYBOARD_FOCUS);
             }
-            if (view.source === frames) return Unchanged;
+            const scaled = rescaledWorldView(view, pixelScale);
+            if (view.source === frames) return scaled ? undefined : Unchanged;
             view.source = frames;
             return undefined;
         });

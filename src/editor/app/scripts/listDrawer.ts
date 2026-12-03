@@ -6,6 +6,7 @@ import {listItemValues} from "../../model/compoundFieldShapes";
 import {canMoveListItem, listCountText, listItemPath, MOVE_DOWN, MOVE_UP, sharedListLength, withAppendedListItem, withListItem, withMovedListItem, withoutListItem} from "../../model/compoundValues";
 import type {MoveDirection} from "../../model/compoundValues";
 import {CompoundDrawer} from "./compoundDrawer";
+import {editorAppLookOf} from "./editorAppLook";
 import type {DrawerPart} from "./compoundDrawer";
 import {fillWidth, NO_EDIT, valuesEdit} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
@@ -14,9 +15,6 @@ import {BUTTON_ENABLED, foldoutPathOf, partName, spawnNestedRow, textButtonParts
 import type {DrawerFactory} from "./nestedFieldRows";
 
 export const ADD_ITEM_TEXT = "+";
-export const MOVE_UP_TEXT = "^";
-export const MOVE_DOWN_TEXT = "v";
-export const REMOVE_ITEM_TEXT = "×";
 
 type ListEdit = (value: EditorFieldValue) => SceneJsonValue;
 
@@ -48,7 +46,7 @@ function itemPart(drawer: InspectorDrawer, index: number): DrawerPart {
 }
 
 export function listDrawer(context: DrawerContext, list: ListFieldDescription, values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
-    const services = context.services;
+    const services = context.services, glyphs = editorAppLookOf(context.world).glyphs;
     const path = foldoutPathOf(context);
     const length = sharedListLength(values);
     const foldoutWidget = Object.assign(new UiFoldout(), {open: services.foldoutOpen(path, LISTS_OPEN_BY_DEFAULT), label: listCountText(values, MIXED_VALUE_TEXT)});
@@ -63,13 +61,13 @@ export function listDrawer(context: DrawerContext, list: ListFieldDescription, v
         const name = `${path}[${index}]`;
         const field = {...list.element, key: listItemPath(context.field.key, index)};
         const nested = spawnNestedRow(context, {under: foldout, name, label: String(index), labelColumns: INDEX_LABEL_COLUMNS, field, layout: rowLayout()}, listItemValues(values, index), create);
-        const moves: readonly [string, string, MoveDirection][] = [[MOVE_UP_TEXT, "up", MOVE_UP], [MOVE_DOWN_TEXT, "down", MOVE_DOWN]];
+        const moves: readonly [string, string, MoveDirection][] = [[glyphs.moveUp, "up", MOVE_UP], [glyphs.moveDown, "down", MOVE_DOWN]];
         for (const [text, buttonName, direction] of moves) {
             const button = services.spawnUnder(nested.row, partName(name, buttonName), textButtonParts(text, !canMoveListItem(length ?? NO_ITEMS, index, direction)));
             nested.items.push(button);
             edits.set(button, value => withMovedListItem(value, index, direction));
         }
-        const remove = services.spawnUnder(nested.row, partName(name, "remove"), textButtonParts(REMOVE_ITEM_TEXT, BUTTON_ENABLED));
+        const remove = services.spawnUnder(nested.row, partName(name, "remove"), textButtonParts(glyphs.removeItem, BUTTON_ENABLED));
         nested.items.push(remove);
         edits.set(remove, value => withoutListItem(value, index));
         services.adopt(nested.row, nested.items);

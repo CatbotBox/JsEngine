@@ -1,15 +1,15 @@
-import type {Component} from "@jsengine/engine/core";
+import type {Component, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
 import type {EditorComponentDescription, EditorFieldDescription, EditorFieldTypeDescription, EditorFieldValue} from "../../editorProtocol";
 import type {SharedComponent} from "../../model/multiSelection";
 import {toggleDrawer} from "./choiceDrawers";
+import {editorAppLookOf} from "./editorAppLook";
 import {plainButton} from "./inspectorDrawer";
 import {noOutline} from "./windowBoxPaints";
 import {PREFAB_OVERRIDE_COLOR} from "./inspectorOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 
-export const MENU_BUTTON_TEXT = "…";
 export const NO_FIELDS_TEXT = "No fields";
 
 export const LABEL_COLUMNS = 12;
@@ -45,8 +45,8 @@ export function fieldRowLayout(field: EditorFieldTypeDescription): UiLayout {
     return isFoldoutField(field) ? Object.assign(new UiLayout(), {direction: "column"}) : rowLayout();
 }
 
-export function menuButtonParts(): readonly Component[] {
-    return [plainButton(), Object.assign(new UiText(), {text: MENU_BUTTON_TEXT}), noOutline()];
+export function menuButtonParts(world: World): readonly Component[] {
+    return [plainButton(), Object.assign(new UiText(), {text: editorAppLookOf(world).glyphs.componentMenu}), noOutline()];
 }
 
 export function componentToggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {
