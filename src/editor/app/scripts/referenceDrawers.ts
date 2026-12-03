@@ -68,7 +68,9 @@ function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription,
         return editableStruct !== undefined && areEditableInlineValues([value], editableStruct) ? EDITABLE_INLINE_TEXT : assetText(value);
     };
     const plain = look === ASSET_PICKER_LOOKS.plain;
-    const plainLook = [Object.assign(plainButton(), {foreground: editorAppLookOf(context.world).note}), noOutline(), assetDropTarget];
+    const appLook = editorAppLookOf(context.world), surface = appLook.roles.panel;
+    const plainText = Object.assign(plainButton(), {foreground: appLook.note, background: surface, hoveredBackground: surface, pressedBackground: surface});
+    const plainLook = [plainText, noOutline(), assetDropTarget];
     return pickerDrawer(context, {
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
