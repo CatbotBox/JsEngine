@@ -23,11 +23,11 @@
             "palette": [
               {
                 "char": "#",
-                "rgb": "#a0ff30"
+                "rgb": "#ff40d0"
               },
               {
                 "char": "o",
-                "rgb": "#ffffff"
+                "rgb": "#ffd8f4"
               }
             ]
           },
