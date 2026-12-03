@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 311 modules, 320415 bytes minified
+demo/2d terminal cells main: 312 modules, 321072 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -281,6 +281,7 @@ demo/2d terminal cells main: 311 modules, 320415 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -351,7 +352,7 @@ demo/2d web cells page: 33 modules, 38909 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 300 modules, 312277 bytes minified
+demo/2d web cells worker: 301 modules, 312934 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -633,6 +634,7 @@ demo/2d web cells worker: 300 modules, 312277 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -685,7 +687,7 @@ demo/2d web pixels page: 32 modules, 31022 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 304 modules, 312926 bytes minified
+demo/2d web pixels worker: 305 modules, 313583 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -971,6 +973,7 @@ demo/2d web pixels worker: 304 modules, 312926 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -1022,7 +1025,7 @@ demo/2d web gpu page: 31 modules, 30532 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 337 modules, 376219 bytes minified
+demo/2d web gpu worker: 338 modules, 376876 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1340,6 +1343,7 @@ demo/2d web gpu worker: 337 modules, 376219 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -1360,7 +1364,7 @@ demo/2d web gpu worker: 337 modules, 376219 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 414 modules, 495235 bytes minified
+demo/3d terminal cells main: 415 modules, 495892 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1745,6 +1749,7 @@ demo/3d terminal cells main: 414 modules, 495235 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -1806,7 +1811,7 @@ demo/3d web cells page: 24 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 402 modules, 486727 bytes minified
+demo/3d web cells worker: 403 modules, 487384 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2191,6 +2196,7 @@ demo/3d web cells worker: 402 modules, 486727 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -2233,7 +2239,7 @@ demo/3d web pixels page: 23 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 406 modules, 486909 bytes minified
+demo/3d web pixels worker: 407 modules, 487566 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2622,6 +2628,7 @@ demo/3d web pixels worker: 406 modules, 486909 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -2663,7 +2670,7 @@ demo/3d web gpu page: 22 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 450 modules, 564213 bytes minified
+demo/3d web gpu worker: 451 modules, 564892 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3095,6 +3102,7 @@ demo/3d web gpu worker: 450 modules, 564213 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -3114,7 +3122,7 @@ demo/3d web gpu worker: 450 modules, 564213 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 604 modules, 760187 bytes minified
+demo/swarm terminal cells main: 606 modules, 761023 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3587,12 +3595,12 @@ demo/swarm terminal cells main: 604 modules, 760187 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -3669,6 +3677,7 @@ demo/swarm terminal cells main: 604 modules, 760187 bytes minified
   src/engine/ui/popup/uiTooltipTheme.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -3677,6 +3686,7 @@ demo/swarm terminal cells main: 604 modules, 760187 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -3764,7 +3774,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 595 modules, 753383 bytes minified
+demo/swarm web cells worker: 597 modules, 754219 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4237,12 +4247,12 @@ demo/swarm web cells worker: 595 modules, 753383 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -4319,6 +4329,7 @@ demo/swarm web cells worker: 595 modules, 753383 bytes minified
   src/engine/ui/popup/uiTooltipTheme.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -4327,6 +4338,7 @@ demo/swarm web cells worker: 595 modules, 753383 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -4398,7 +4410,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 600 modules, 754523 bytes minified
+demo/swarm web pixels worker: 602 modules, 755359 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4876,12 +4888,12 @@ demo/swarm web pixels worker: 600 modules, 754523 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -4958,6 +4970,7 @@ demo/swarm web pixels worker: 600 modules, 754523 bytes minified
   src/engine/ui/popup/uiTooltipTheme.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -4966,6 +4979,7 @@ demo/swarm web pixels worker: 600 modules, 754523 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -5036,7 +5050,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 634 modules, 818517 bytes minified
+demo/swarm web gpu worker: 636 modules, 819347 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -5547,12 +5561,12 @@ demo/swarm web gpu worker: 634 modules, 818517 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -5629,6 +5643,7 @@ demo/swarm web gpu worker: 634 modules, 818517 bytes minified
   src/engine/ui/popup/uiTooltipTheme.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -5637,6 +5652,7 @@ demo/swarm web gpu worker: 634 modules, 818517 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -5671,7 +5687,7 @@ demo/swarm web gpu worker: 634 modules, 818517 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 588 modules, 603173 bytes minified
+demo/widgets terminal cells main: 590 modules, 604160 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6050,12 +6066,12 @@ demo/widgets terminal cells main: 588 modules, 603173 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -6210,6 +6226,7 @@ demo/widgets terminal cells main: 588 modules, 603173 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -6218,6 +6235,7 @@ demo/widgets terminal cells main: 588 modules, 603173 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -6291,7 +6309,7 @@ demo/widgets web cells page: 24 modules, 32253 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 576 modules, 594415 bytes minified
+demo/widgets web cells worker: 578 modules, 595402 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6670,12 +6688,12 @@ demo/widgets web cells worker: 576 modules, 594415 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -6830,6 +6848,7 @@ demo/widgets web cells worker: 576 modules, 594415 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -6838,6 +6857,7 @@ demo/widgets web cells worker: 576 modules, 594415 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -6892,7 +6912,7 @@ demo/widgets web pixels page: 23 modules, 24375 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 581 modules, 595658 bytes minified
+demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7276,12 +7296,12 @@ demo/widgets web pixels worker: 581 modules, 595658 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -7436,6 +7456,7 @@ demo/widgets web pixels worker: 581 modules, 595658 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -7444,6 +7465,7 @@ demo/widgets web pixels worker: 581 modules, 595658 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -7497,7 +7519,7 @@ demo/widgets web gpu page: 22 modules, 23884 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 611 modules, 648581 bytes minified
+demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7910,12 +7932,12 @@ demo/widgets web gpu worker: 611 modules, 648581 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -8070,6 +8092,7 @@ demo/widgets web gpu worker: 611 modules, 648581 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -8078,6 +8101,7 @@ demo/widgets web gpu worker: 611 modules, 648581 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -8109,7 +8133,7 @@ demo/widgets web gpu worker: 611 modules, 648581 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 282 modules, 312384 bytes minified
+demo/audio terminal cells main: 283 modules, 313041 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -8362,6 +8386,7 @@ demo/audio terminal cells main: 282 modules, 312384 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -8431,7 +8456,7 @@ demo/audio web cells page: 32 modules, 42058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 271 modules, 304274 bytes minified
+demo/audio web cells worker: 272 modules, 304931 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -8684,6 +8709,7 @@ demo/audio web cells worker: 271 modules, 304274 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -8735,7 +8761,7 @@ demo/audio web pixels page: 31 modules, 34171 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 276 modules, 305268 bytes minified
+demo/audio web pixels worker: 277 modules, 305925 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -8993,6 +9019,7 @@ demo/audio web pixels worker: 276 modules, 305268 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -9043,7 +9070,7 @@ demo/audio web gpu page: 30 modules, 33681 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 310 modules, 368807 bytes minified
+demo/audio web gpu worker: 311 modules, 369464 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -9334,6 +9361,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldState.ts
@@ -9354,7 +9382,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 968 modules, 1099883 bytes minified
+src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10099,12 +10127,12 @@ src/editor/app terminal cells main: 968 modules, 1099883 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -10271,6 +10299,7 @@ src/editor/app terminal cells main: 968 modules, 1099883 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -10279,6 +10308,7 @@ src/editor/app terminal cells main: 968 modules, 1099883 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -10363,7 +10393,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 959 modules, 1084579 bytes minified
+src/editor/app web cells worker: 961 modules, 1085719 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11108,12 +11138,12 @@ src/editor/app web cells worker: 959 modules, 1084579 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -11280,6 +11310,7 @@ src/editor/app web cells worker: 959 modules, 1084579 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -11288,6 +11319,7 @@ src/editor/app web cells worker: 959 modules, 1084579 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -11356,7 +11388,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 964 modules, 1085723 bytes minified
+src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12106,12 +12138,12 @@ src/editor/app web pixels worker: 964 modules, 1085723 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -12278,6 +12310,7 @@ src/editor/app web pixels worker: 964 modules, 1085723 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -12286,6 +12319,7 @@ src/editor/app web pixels worker: 964 modules, 1085723 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -12353,7 +12387,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 998 modules, 1142490 bytes minified
+src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13136,12 +13170,12 @@ src/editor/app web gpu worker: 998 modules, 1142490 bytes minified
   src/engine/ui/input/uiInteractable.ts
   src/engine/ui/input/uiKeyHandlers.ts
   src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerColumns.ts
   src/engine/ui/input/uiPointerDowns.ts
   src/engine/ui/input/uiPointerNodes.ts
   src/engine/ui/input/uiPointerScrollbars.ts
   src/engine/ui/input/uiPointerShape.ts
   src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
@@ -13308,6 +13342,7 @@ src/editor/app web gpu worker: 998 modules, 1142490 bytes minified
   src/engine/ui/schemas.ts
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/searchRanking.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
@@ -13316,6 +13351,7 @@ src/editor/app web gpu worker: 998 modules, 1142490 bytes minified
   src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
