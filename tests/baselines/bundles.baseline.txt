@@ -9354,7 +9354,7 @@ demo/audio web gpu worker: 310 modules, 368807 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 954 modules, 1090119 bytes minified
+src/editor/app terminal cells main: 957 modules, 1091420 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9385,6 +9385,7 @@ src/editor/app terminal cells main: 954 modules, 1090119 bytes minified
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/appMenuBar.ts
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
@@ -9659,6 +9660,7 @@ src/editor/app terminal cells main: 954 modules, 1090119 bytes minified
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/providedProjectWorldHost.ts
   src/editor/model/recentProjects.ts
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
@@ -10296,6 +10298,7 @@ src/editor/app terminal cells main: 954 modules, 1090119 bytes minified
   src/hosts/terminal/nodeTerminal.ts
   src/hosts/terminal/nodeWorkers.ts
   src/hosts/terminal/terminalGame.ts
+  src/hosts/terminal/terminalLaunchParameters.ts
   src/hosts/terminal/terminalSaveData.ts
   src/hosts/terminal/terminalUiHost.ts
   src/hosts/terminalInput/ansiKeyDecoder.ts
@@ -10349,7 +10352,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 946 modules, 1075488 bytes minified
+src/editor/app web cells worker: 948 modules, 1076149 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10381,6 +10384,7 @@ src/editor/app web cells worker: 946 modules, 1075488 bytes minified
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/appMenuBar.ts
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
@@ -10655,6 +10659,7 @@ src/editor/app web cells worker: 946 modules, 1075488 bytes minified
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/providedProjectWorldHost.ts
   src/editor/model/recentProjects.ts
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
@@ -11329,7 +11334,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 951 modules, 1076631 bytes minified
+src/editor/app web pixels worker: 953 modules, 1077293 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11365,6 +11370,7 @@ src/editor/app web pixels worker: 951 modules, 1076631 bytes minified
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/appMenuBar.ts
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
@@ -11639,6 +11645,7 @@ src/editor/app web pixels worker: 951 modules, 1076631 bytes minified
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/providedProjectWorldHost.ts
   src/editor/model/recentProjects.ts
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
@@ -12313,7 +12320,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 985 modules, 1133401 bytes minified
+src/editor/app web gpu worker: 987 modules, 1134063 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12379,6 +12386,7 @@ src/editor/app web gpu worker: 985 modules, 1133401 bytes minified
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
   src/editor/app/scripts/appDockLayout.ts
+  src/editor/app/scripts/appMenuBar.ts
   src/editor/app/scripts/appPanelHomes.ts
   src/editor/app/scripts/buildWindow.ts
   src/editor/app/scripts/buildWindowModal.ts
@@ -12653,6 +12661,7 @@ src/editor/app web gpu worker: 985 modules, 1133401 bytes minified
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
+  src/editor/model/providedProjectWorldHost.ts
   src/editor/model/recentProjects.ts
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
