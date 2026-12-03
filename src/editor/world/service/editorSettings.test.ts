@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {FrameLoopSettings, Resource, UNCAPPED_RENDER_RATE} from "../../../engine/core";
+import {FrameLoopSettings, Resource, System, UNCAPPED_RENDER_RATE} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
 import {
@@ -13,7 +13,7 @@ import {
     UNIT_CUBE_MESH_PATH,
 } from "../../../engine/scene";
 import type {SceneDocument} from "../../../engine/scene";
-import {ask, disposeEditorWorlds, editorWorld, failureOf} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const TUNING_PATH = "data/swarm.tuning.asset.json";
@@ -24,6 +24,7 @@ const EDITED_SCORE = 11;
 const SCENE_SPEED = 9;
 const SCENE_VALUE = 5;
 const DEFAULT_POINTS = 0;
+const PLAY_VALUE = 4;
 
 class Tuning extends Resource {
     public static readonly schema = resourceSchema(Tuning, "Tuning").number("speed").list("waves", {kind: "integer"}).build();
@@ -43,6 +44,12 @@ class Unplaced extends Resource {
 }
 
 const TUNING_TEXT = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", fields: {speed: FILE_SPEED, waves: [1, 2]}});
+
+class UnplacedPlaySystem extends System {
+    public onUpdate(): void {
+        this.world.resources.getOrCreate(Unplaced).value = PLAY_VALUE;
+    }
+}
 
 afterEach(disposeEditorWorlds);
 
@@ -118,6 +125,27 @@ describe("editor settings and resources", () => {
         await ask(harnessed, {op: "setMode", mode: "edit"});
         expect(harnessed.world.resources.get(Tuning)).toBe(tuning);
         expect([tuning.speed, tuning.waves]).toEqual([FILE_SPEED, [1, 2]]);
+        expect(harnessed.world.resources.get(Score).points).toBe(START_SCORE);
+    });
+
+    test("stopping removes a resource that play created; pausing keeps it", async () => {
+        const harnessed = editorWorld(world => {
+            world.getOrCreateSystem(UnplacedPlaySystem);
+            const score = new Score();
+            score.points = START_SCORE;
+            world.resources.insert(score);
+        }, {register: registry => registry.registerResourceClasses([Score, Unplaced]), gameplaySystems: [UnplacedPlaySystem]});
+        await framesPass(harnessed);
+        expect(harnessed.world.resources.tryGet(Unplaced)).toBeUndefined();
+
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        expect(await framesPass(harnessed)).toBe(true);
+        expect(harnessed.world.resources.get(Unplaced).value).toBe(PLAY_VALUE);
+        await ask(harnessed, {op: "setMode", mode: "paused"});
+        expect(harnessed.world.resources.get(Unplaced).value).toBe(PLAY_VALUE);
+
+        await ask(harnessed, {op: "setMode", mode: "edit"});
+        expect(harnessed.world.resources.tryGet(Unplaced)).toBeUndefined();
         expect(harnessed.world.resources.get(Score).points).toBe(START_SCORE);
     });
 
