@@ -6,6 +6,7 @@ export const APP_ICON_DIRECTORY = join(REPO_ROOT, "assets", "icon");
 export const APP_ICON_ICO_FILE = "icon.ico";
 export const APP_ICON_ICNS_FILE = "icon.icns";
 export const APP_ICON_PNG_FILE = "icon.png";
+export const PROJECT_ICON_FOLDER = "icon";
 
 const MAIN_PROCESS_ENTRY = join(SOURCE_ROOT, "editor", "desktop", "main.ts");
 const MAIN_PROCESS_BUNDLE = "main.js";
