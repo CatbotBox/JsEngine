@@ -1,4 +1,4 @@
-import {boundaryNearUnits, offsetsWidth} from "../text/glyphOffsets";
+import {boundaryNearUnits} from "../text/glyphOffsets";
 import type {UiTextMetrics} from "../text/textMetrics";
 
 export const LINE_FEED = 0x0a;
@@ -54,10 +54,6 @@ export function indexNearUnitsOnLine(codePoints: readonly number[], starts: read
     const start = starts[line];
     const offsets = storeLineOffsets(codePoints, start, lineEndOf(codePoints, starts, line), metrics, scratch);
     return start + boundaryNearUnits(offsets, units);
-}
-
-export function lineWidthOnLine(codePoints: readonly number[], starts: readonly number[], line: number, metrics: UiTextMetrics, scratch: number[]): number {
-    return offsetsWidth(storeLineOffsets(codePoints, starts[line], lineEndOf(codePoints, starts, line), metrics, scratch));
 }
 
 export function verticalMoveTarget(codePoints: readonly number[], starts: readonly number[], caret: number, goalUnits: number, lineDelta: number, metrics: UiTextMetrics, scratch: number[]): number {
