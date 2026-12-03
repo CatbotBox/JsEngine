@@ -18,6 +18,7 @@ export interface PixelSurfaceSize {
     readonly kind: "pixels";
     readonly widthPx: number;
     readonly heightPx: number;
+    readonly devicePixelRatio?: number;
 }
 
 export type SurfaceSize = CellSurfaceSize | PixelSurfaceSize;

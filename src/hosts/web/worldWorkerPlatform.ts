@@ -122,10 +122,7 @@ export class PageConnection {
     public pixelPresenter(): PixelPresenter {
         this.pixelSurface();
         return this.pixels ??= {
-            size: () => {
-                const {widthPx, heightPx} = this.pixelSurface();
-                return {widthPx, heightPx};
-            },
+            size: () => this.pixelSurface(),
             onResize: listener => this.watchResize(listener),
             backlogged: () => this.backlogged(),
             start: () => {},
