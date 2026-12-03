@@ -226,6 +226,7 @@
       "points": "integer",
       "armour": "integer",
       "speedUnitsPerSecond": "number",
+      "arenaHitPointsExponent": "number",
       "phaseTwoHitPointFraction": "number",
       "tint": "rgb",
       "phaseTwoTint": "rgb"
@@ -296,9 +297,19 @@
       "juggernaut": "JuggernautConfig",
       "twinLancers": "TwinLancersConfig"
     },
+    "ArenaScalingConfig": {
+      "minAreaFraction": "number",
+      "enemyCountExponent": "number",
+      "escortExponent": "number",
+      "patternExponent": "number",
+      "patternTimeExponent": "number"
+    },
     "ArenaConfig": {
       "fallbackScreenColumns": "number",
-      "fallbackScreenRows": "number"
+      "fallbackScreenRows": "number",
+      "widthUnits": "number",
+      "heightUnits": "number",
+      "scaling": "ArenaScalingConfig"
     },
     "ControlHint": {
       "keys": "string",
@@ -476,7 +487,16 @@
     "maxSimulationStepMs": 100,
     "arena": {
       "fallbackScreenColumns": 80,
-      "fallbackScreenRows": 24
+      "fallbackScreenRows": 24,
+      "widthUnits": 160,
+      "heightUnits": 90,
+      "scaling": {
+        "minAreaFraction": 0.2,
+        "enemyCountExponent": 0.5,
+        "escortExponent": 1,
+        "patternExponent": 1,
+        "patternTimeExponent": 0.6
+      }
     },
     "ship": {
       "startLives": 3,
@@ -1280,6 +1300,7 @@
           "points": 2500,
           "armour": 0,
           "speedUnitsPerSecond": 3.5,
+          "arenaHitPointsExponent": 0,
           "phaseTwoHitPointFraction": 0.8,
           "tint": "#ffffff",
           "phaseTwoTint": "#ff8080"
@@ -1314,6 +1335,7 @@
           "points": 3000,
           "armour": 2,
           "speedUnitsPerSecond": 5,
+          "arenaHitPointsExponent": 1,
           "phaseTwoHitPointFraction": 0.7,
           "tint": "#ffffff",
           "phaseTwoTint": "#ffa060"
@@ -1342,6 +1364,7 @@
           "points": 1500,
           "armour": 0,
           "speedUnitsPerSecond": 30,
+          "arenaHitPointsExponent": 0,
           "phaseTwoHitPointFraction": 0.5,
           "tint": "#ffffff",
           "phaseTwoTint": "#80c0ff"

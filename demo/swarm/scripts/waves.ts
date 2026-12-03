@@ -4,7 +4,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Boss, Enemy, Scatter, SteersItself} from "./components";
-import {fullExtentOf, SwarmArena} from "./arena";
+import {fullExtentOf, scaledEnemyCount, SwarmArena} from "./arena";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {EnemySpawn, WaveConfig} from "../generated/config";
 import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
@@ -13,7 +13,7 @@ import {enemyShareAt, waveCurveValueAt} from "./waveCurves";
 import {offerAugments, teamLoadoutOf} from "./augments";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {desyncEnemy} from "./enemies";
-import {isBossWave, playWaveStartSoundFor, spawnBoss} from "./bosses";
+import {isBossWave, maxEnemiesAliveOf, playWaveStartSoundFor, spawnBoss} from "./bosses";
 import {difficultyOf, scaledHitPoints} from "./runOptions";
 
 const POSITION_STRIDE = LocalPosition.f32Width;
@@ -99,7 +99,8 @@ export class WaveSystem extends System {
             state.waveEnemyTarget = NO_ENEMIES;
             spawnBoss(this.world, commandBufferOf(this.world), state.wave);
         } else {
-            state.waveEnemyTarget = Math.round(waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier);
+            const unscaled = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier;
+            state.waveEnemyTarget = scaledEnemyCount(unscaled, this.world.resources.get(SwarmArena).enemyCountScale);
         }
         if (presentsEffects(this.world)) playWaveStartSoundFor(this.world, state.wave);
     }
@@ -122,9 +123,10 @@ export class WaveSystem extends System {
 
     private trickleEscorts(state: SwarmState, config: SwarmConfig, stepMs: number): void {
         const waves = config.waves, bosses = config.bosses;
-        const room = bosses.maxEnemiesAlive - this._enemies.enabledEntityCount();
+        const room = maxEnemiesAliveOf(this.world) - this._enemies.enabledEntityCount();
         if (room <= 0) return;
-        state.spawnBudget += stepMs * waveCurveValueAt(bosses.escortsPerSecond, state.wave - waves.firstWave) / MS_PER_SECOND;
+        const escortsPerSecond = waveCurveValueAt(bosses.escortsPerSecond, state.wave - waves.firstWave) * this.world.resources.get(SwarmArena).escortScale;
+        state.spawnBudget += stepMs * escortsPerSecond / MS_PER_SECOND;
         const spawns = Math.min(Math.floor(state.spawnBudget), room, waves.maxSpawnsPerFrame);
         if (spawns <= 0) return;
         const buffer = commandBufferOf(this.world);
