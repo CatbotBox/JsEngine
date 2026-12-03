@@ -2,8 +2,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
-import {CanvasGlyphSource, canvasGlyphSourceIn, DEFAULT_GLYPH_FONT_FAMILY, insertHostGlyphSource} from "./canvasGlyphSource";
-import type {GlyphCanvas, GlyphCanvasContext, GlyphCanvasMetrics, GlyphCanvasScope} from "./canvasGlyphSource";
+import type {GlyphCanvasContext, GlyphCanvasMetrics} from "../../engine/rendering/text/glyphCanvas";
+import {CanvasGlyphSource, DEFAULT_GLYPH_FONT_FAMILY, glyphCanvasFactoryIn, insertHostGlyphSource} from "./canvasGlyphSource";
+import type {GlyphCanvas, GlyphCanvasScope} from "./canvasGlyphSource";
 
 const ADVANCE_PER_EM = 0.5;
 const ASCENT_PER_EM = 0.75;
@@ -138,11 +139,12 @@ describe("CanvasGlyphSource", () => {
     test("a host glyph source is inserted only where OffscreenCanvas gives a 2d context", () => {
         const withCanvas = new World({platform: new MemoryPlatform()});
         insertHostGlyphSource(withCanvas, fakeScope(true));
-        expect(withCanvas.resources.tryGet(HostGlyphSource)?.source instanceof CanvasGlyphSource).toBe(true);
+        const inserted = withCanvas.resources.tryGet(HostGlyphSource);
+        expect([inserted?.source instanceof CanvasGlyphSource, typeof inserted?.canvas]).toEqual([true, "function"]);
         const without2d = new World({platform: new MemoryPlatform()});
         insertHostGlyphSource(without2d, fakeScope(false));
         expect(without2d.resources.tryGet(HostGlyphSource)).toBeUndefined();
-        expect(canvasGlyphSourceIn({})).toBeUndefined();
+        expect(glyphCanvasFactoryIn({})).toBeUndefined();
         const headless = new World({platform: new MemoryPlatform()});
         insertHostGlyphSource(headless);
         expect(headless.resources.tryGet(HostGlyphSource)).toBeUndefined();
