@@ -2,17 +2,18 @@ import {AudioSource, NO_AUDIO_VOICE} from "@jsengine/engine/audio";
 import type {AudioVoice} from "@jsengine/engine/audio";
 import type {World} from "@jsengine/engine/core";
 import {EFFECT_PLAY_OPTIONS, playEffect, soundsOf} from "./soundPlayback";
+import {playVariedEffect} from "./soundVariation";
 
 export const MAX_HIT_SOUNDS_PER_FRAME = 1;
 export const MAX_ENEMY_SHOT_SOUNDS_PER_FRAME = 1;
 
 export function playShootSound(world: World): void {
-    playEffect(world, soundsOf(world).shoot);
+    playVariedEffect(world, soundsOf(world).shoot);
 }
 
 export function playHitSounds(world: World, hits: number): void {
     const played = Math.min(hits, MAX_HIT_SOUNDS_PER_FRAME);
-    for (let i = 0; i < played; i++) playEffect(world, soundsOf(world).hit);
+    for (let i = 0; i < played; i++) playVariedEffect(world, soundsOf(world).hit);
 }
 
 export function playBombSound(world: World): void {
@@ -29,11 +30,11 @@ export function playGameOverSound(world: World): void {
 
 export function playEnemyShotSounds(world: World, shots: number): void {
     const played = Math.min(shots, MAX_ENEMY_SHOT_SOUNDS_PER_FRAME);
-    for (let i = 0; i < played; i++) playEffect(world, soundsOf(world).enemyShot);
+    for (let i = 0; i < played; i++) playVariedEffect(world, soundsOf(world).enemyShot);
 }
 
 export function playBurstSound(world: World): void {
-    playEffect(world, soundsOf(world).burst);
+    playVariedEffect(world, soundsOf(world).burst);
 }
 
 export function playBossWarningSound(world: World): void {
