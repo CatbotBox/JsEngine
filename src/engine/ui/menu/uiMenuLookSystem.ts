@@ -4,11 +4,12 @@ import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {UiLayout} from "../node/uiLayout";
+import {UiSize} from "../node/uiSize";
 import {UiMenu} from "./uiMenu";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
-import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
-import {applyMenuBox, menuThemeOf, syncMenuRowParts, syncMenuTitleSpacing} from "./uiMenuPopup";
+import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
+import {applyMenuBox, applyMenuMinWidth, menuThemeOf, syncMenuRowParts, syncMenuTitleSpacing} from "./uiMenuPopup";
 import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
@@ -66,9 +67,11 @@ export class UiMenuLookSystem extends System {
         const entityManager = this.entityManager;
         const box = entityManager.getComponent<UiBox>(entity, UiBox);
         if (box !== undefined) applyMenuBox(box, theme);
+        const size = entityManager.getComponent<UiSize>(entity, UiSize);
+        if (size !== undefined) applyMenuMinWidth(size, theme);
         const items = menu.items, rows = state.rows;
-        const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingUnits(items, theme, uiTextMetricsOf(this.world));
-        for (let index = 0; index < rows.length && index < items.length; index++) syncMenuRowParts(this.world, rows[index], items[index], index === state.highlighted, theme, checkColumns, trailingColumns);
+        const checkColumns = menuCheckColumns(items, theme), trailing = menuTrailingUnitsByRow(items, theme, uiTextMetricsOf(this.world));
+        for (let index = 0; index < rows.length && index < items.length; index++) syncMenuRowParts(this.world, rows[index], items[index], index === state.highlighted, theme, checkColumns, trailing[index]);
     }
 
     private paintTitle(entity: Entity, theme: Readonly<UiMenuTheme>): void {

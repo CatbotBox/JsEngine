@@ -1,5 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
-import {UI_MENU_CHECK_INDENTS, UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
+import {UI_MENU_CHECK_INDENTS, UI_MENU_SHORTCUT_LAYOUTS, UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT, EDITOR_CSS_DROP_PREVIEW} from "./editorCssColors";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {WINDOW_SPACING} from "./editorCssSpacing";
@@ -83,6 +83,9 @@ export function windowMenuTheme(): UiMenuTheme {
         cornerRadius: WINDOW_SHAPES.menuRadius,
         popupPaddingX: WINDOW_SHAPES.menuPaddingX,
         popupPaddingY: WINDOW_SHAPES.menuPaddingY,
+        popupMinWidth: WINDOW_SHAPES.menuMinWidth,
+        shortcutLayout: UI_MENU_SHORTCUT_LAYOUTS.row,
+        shortcutGap: WINDOW_SHAPES.menuItemGap,
         rowCornerRadius: WINDOW_SHAPES.menuItemRadius,
         paddingX: WINDOW_SHAPES.menuItemPaddingX,
         rowPaddingY: WINDOW_SPACING.menuRowPaddingY,

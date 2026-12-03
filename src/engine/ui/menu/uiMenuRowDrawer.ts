@@ -11,7 +11,7 @@ import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
 import {UiMenu} from "./uiMenu";
-import {menuSubmenuColumns} from "./uiMenuColumns";
+import {laysOutShortcutsByRow, menuRowArrowUnits, menuSubmenuColumns} from "./uiMenuColumns";
 import {isMenuItemEnabled, isMenuSeparator, UI_MENU_ITEM_KINDS} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
@@ -94,7 +94,7 @@ export class UiMenuRowDrawer implements UiContentDrawer {
             this._checks[node] = item.checked === true;
             this._arrows[node] = item.kind === UI_MENU_ITEM_KINDS.submenu;
             this._shortcuts[node] = item.shortcut ?? NO_SHORTCUT;
-            this._submenuColumns[node] = menuSubmenuColumns(menu.items, theme);
+            this._submenuColumns[node] = laysOutShortcutsByRow(theme) ? menuRowArrowUnits(item, theme) : menuSubmenuColumns(menu.items, theme);
             this._colors[node] = text.foreground;
             const plain = isMenuItemEnabled(item) && !highlighted;
             this._shortcutColors[node] = plain ? resolvedColor(theme.shortcutForeground, text.foreground) : text.foreground;

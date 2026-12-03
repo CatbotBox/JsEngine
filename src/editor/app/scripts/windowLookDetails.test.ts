@@ -74,6 +74,7 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
             .toEqual([EDITOR_CSS_REM.buttonPaddingX, EDITOR_CSS_REM.fieldPaddingX, EDITOR_CSS_REM.tabPaddingLeft, EDITOR_CSS_REM.tabClosePaddingX]);
         expect([cssRem(".popup-menu", "padding"), cssRem(".popup-menu-item", "border-radius"), cssRem(".popup-menu-item", "padding", SECOND)])
             .toEqual([EDITOR_CSS_REM.menuPadding, EDITOR_CSS_REM.menuItemRadius, EDITOR_CSS_REM.menuItemPaddingX]);
+        expect([cssRem(".popup-menu-item", "gap"), cssRem(".popup-menu", "min-width")]).toEqual([EDITOR_CSS_REM.menuItemGap, EDITOR_CSS_REM.menuMinWidth]);
         expect([cssRem(".project-item .file-icon", "min-width"), cssRem(".project-item .file-icon", "height"), cssRem(".file-icon", "border-radius"), cssRem(".project-item", "border-radius")])
             .toEqual([EDITOR_CSS_REM.badgeWidth, EDITOR_CSS_REM.badgeHeight, EDITOR_CSS_REM.badgeRadius, EDITOR_CSS_REM.projectItemRadius]);
     });

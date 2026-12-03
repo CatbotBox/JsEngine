@@ -33,7 +33,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
-import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UI_MENU_CHECK_INDENTS, UiMenuTheme} from "./uiMenuTheme";
+import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UI_MENU_CHECK_INDENTS, UI_MENU_SHORTCUT_LAYOUTS, UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "../popup/uiPopup";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
@@ -66,6 +66,9 @@ const SEPARATOR_LINE_ROWS = 0.125;
 const SEPARATOR_RGB = 0x243041;
 const TEXT_ROW = 1;
 const HALF = 0.5;
+const ROW_SHORTCUT_GAP = 3;
+const WIDE_MENU_UNITS = 20;
+const WIDER_MENU_UNITS = 24;
 
 const DEEPER_ITEMS: readonly UiMenuItem[] = [menuItem("deep", "Deep")];
 const MORE_ITEMS: readonly UiMenuItem[] = [menuItem("one", "One"), submenuItem("deeper", "Deeper", DEEPER_ITEMS)];
@@ -312,6 +315,34 @@ describe("UiMenuSystem", () => {
         const trailing = MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
         const content = component(entityManager, rowOf(menu, CUT), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
         expect(content).toBe(Math.max("Paste".length, checkColumns + "Wrap".length) + trailing);
+    });
+
+    test("with the row shortcut layout each row is its label, a gap and its own right-aligned shortcut or arrow, and the menu fits the widest such row", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {shortcutLayout: UI_MENU_SHORTCUT_LAYOUTS.row, shortcutGap: ROW_SHORTCUT_GAP, checkIndent: UI_MENU_CHECK_INDENTS.row});
+        const menu = open([menuItem("cut", "Cut", {shortcut: "Ctrl+X"}), menuItem("project", "Project Settings"), submenuItem("more", "More", MORE_ITEMS)]);
+        const texts = drawn();
+        const trailing = [0, 1, 2].map(index => component(entityManager, rowOf(menu, index), UiText).trailingColumns);
+        expect(trailing).toEqual([ROW_SHORTCUT_GAP + "Ctrl+X".length, 0, ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length]);
+        const rect = component(entityManager, rowOf(menu, 0), UiRect);
+        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        expect(content).toBe(Math.max("Cut".length + ROW_SHORTCUT_GAP + "Ctrl+X".length, "Project Settings".length, "More".length + ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length));
+        const rowTexts = (index: number) => {
+            const row = component(entityManager, rowOf(menu, index), UiRect);
+            return texts.filter(text => text.y === row.y).map(text => [text.text, text.x - row.x]).sort();
+        };
+        const right = ROW_PADDING_COLUMNS + content;
+        expect(rowTexts(0)).toEqual([["Ctrl+X", right - "Ctrl+X".length], ["Cut", ROW_PADDING_COLUMNS]]);
+        expect(rowTexts(2)).toEqual([["More", ROW_PADDING_COLUMNS], [DEFAULT_MENU_SUBMENU_GLYPH, right - DEFAULT_MENU_SUBMENU_GLYPH.length]]);
+    });
+
+    test("a popup minimum width widens a narrow menu and follows the theme", () => {
+        const theme = Object.assign(world.resources.insert(new UiMenuTheme()), {popupMinWidth: WIDE_MENU_UNITS});
+        const menu = open([menuItem("cut", "Cut")]);
+        drawn();
+        expect(component(entityManager, menu, UiRect).width).toBe(WIDE_MENU_UNITS);
+        theme.popupMinWidth = WIDER_MENU_UNITS;
+        drawn();
+        expect(component(entityManager, menu, UiRect).width).toBe(WIDER_MENU_UNITS);
     });
 
     test("under proportional text metrics shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
