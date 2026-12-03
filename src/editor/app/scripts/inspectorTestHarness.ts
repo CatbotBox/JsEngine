@@ -23,11 +23,12 @@ import {EditorAppInspectorMenuSystem} from "./inspectorMenu";
 import {EditorAppInspectorSystem} from "./inspectorPanel";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 import {InspectorTestFiles} from "./inspectorTestFiles";
+import * as systemsComponents from "./systemsComponents";
 
 const INSPECTOR_SCREEN_WIDTH = 60;
 const INSPECTOR_SCREEN_HEIGHT = 40;
 const INSPECTOR_PANEL_NAME = "inspectorPanel";
-const INSPECTOR_SCHEMAS: readonly SchemaEntry[] = Object.values(inspectorComponents).map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
+const INSPECTOR_SCHEMAS: readonly SchemaEntry[] = [...Object.values(inspectorComponents), ...Object.values(systemsComponents)].map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
 const PROJECT = {name: "Fixture", startScene: null};
 const PROJECT_WORLD_BACKEND = "pixels";
 const FIRST_WIDGET = 0;

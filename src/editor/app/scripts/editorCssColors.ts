@@ -24,6 +24,7 @@ export const EDITOR_CSS_RULE_COLORS = {
     gameStatsBackground: TextColor.packedRgb(0x0a0d12),
     consoleEntryBorder: TextColor.packedRgb(0x111a26),
     primaryButtonBackground: TextColor.packedRgb(0x173a5c),
+    runningSystemState: TextColor.packedRgb(0x6fd08c),
 } as const;
 
 export const NATIVE_DARK_INPUT_COLORS = {
