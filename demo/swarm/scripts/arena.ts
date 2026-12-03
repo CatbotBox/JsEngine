@@ -89,6 +89,7 @@ export class SwarmArenaSystem extends System {
         const height = shared ? arena.targetHeightUnits : Math.min(view.heightUnits, arena.targetHeightUnits);
         arena.halfWidthUnits = width * HALF;
         arena.halfHeightUnits = height * HALF;
-        scaleToArea(arena, config.arena, width, height);
+        const pressureWidth = shared ? config.arena.widthUnits : width, pressureHeight = shared ? config.arena.heightUnits : height;
+        scaleToArea(arena, config.arena, pressureWidth, pressureHeight);
     }
 }

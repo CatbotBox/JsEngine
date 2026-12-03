@@ -436,6 +436,11 @@
       "xUnits": "number",
       "yUnits": "number"
     },
+    "CoopPlayerScalingConfig": {
+      "enemyCountPerExtraPlayer": "number",
+      "bossHitPointsPerExtraPlayer": "number",
+      "escortCapPerExtraPlayer": "number"
+    },
     "CoopConfig": {
       "ship": "asset<prefab>?",
       "scoreboard": "asset<prefab>?",
@@ -445,6 +450,7 @@
       ],
       "arenaWidthUnits": "number",
       "arenaHeightUnits": "number",
+      "playerScaling": "CoopPlayerScalingConfig",
       "shipChoiceWaitMs": "number"
     }
   },
@@ -1669,6 +1675,11 @@
       ],
       "arenaWidthUnits": 80,
       "arenaHeightUnits": 46,
+      "playerScaling": {
+        "enemyCountPerExtraPlayer": 0.5,
+        "bossHitPointsPerExtraPlayer": 0.6,
+        "escortCapPerExtraPlayer": 0.5
+      },
       "shipChoiceWaitMs": 2000
     }
   }

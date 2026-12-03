@@ -39,6 +39,10 @@ import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/au
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena";
+import {bossHitPointsAt, maxEnemiesAliveOf} from "../../demo/swarm/scripts/bosses";
+import {difficultyOf, scaledHitPoints} from "../../demo/swarm/scripts/runOptions";
+import {extraPlayerScale} from "../../demo/swarm/scripts/teamScaling";
+import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import type {Rgb} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
@@ -59,6 +63,8 @@ const FIRST_PLAYER = 1;
 const SECOND_PLAYER = 2;
 const ONE_SHIP = 1;
 const TWO_SHIPS = 2;
+const TWO_PLAYERS = 2;
+const FIRST_CYCLE = 0;
 const LAST_LIFE = 1;
 const SAFE_LIVES = 99;
 const FIRST_CHOICE = 0;
@@ -319,6 +325,15 @@ function seesServerBoss(client: CoopClient, config: SwarmConfig, serverBoss: Bos
         && clientBoss.hitPoints === serverBoss.hitPoints && clientBoss.maxHitPoints === serverBoss.maxHitPoints && showsBossBar(client, config, serverBoss);
 }
 
+function checkTwoPlayerWave(server: CoopServer, config: SwarmConfig): void {
+    const scaling = config.coop.playerScaling, waves = config.waves, state = server.state;
+    const onePlayerCount = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(server.world).enemyCountMultiplier;
+    const expectedCount = Math.round(onePlayerCount * extraPlayerScale(scaling.enemyCountPerExtraPlayer, TWO_PLAYERS));
+    const expectedCap = Math.round(config.bosses.maxEnemiesAlive * extraPlayerScale(scaling.escortCapPerExtraPlayer, TWO_PLAYERS));
+    expect(state.wavePlayers === TWO_PLAYERS && state.waveEnemyTarget === expectedCount && maxEnemiesAliveOf(server.world) === expectedCap,
+        `with two players wave ${state.wave} sends ${state.waveEnemyTarget} enemies (expected ${expectedCount}, one player ${Math.round(onePlayerCount)}) and lets ${maxEnemiesAliveOf(server.world)} live during boss fights (expected ${expectedCap})`);
+}
+
 async function checkCoopBoss(session: CoopSession, config: SwarmConfig, bomber: CoopClient): Promise<void> {
     const server = session.server, stats = config.bosses.hiveQueen.stats, bossWave = config.bosses.everyWaves;
     server.state.lives = SAFE_LIVES;
@@ -329,6 +344,10 @@ async function checkCoopBoss(session: CoopSession, config: SwarmConfig, bomber: 
     expect(bossShown && serverBoss?.kind === BossKind.HiveQueen,
         `the server's wave ${bossWave} ${stats.name} reaches both players as a ghost, with its HP bar on their HUDs`);
     if (serverBoss === undefined) return;
+    const bossScale = extraPlayerScale(config.coop.playerScaling.bossHitPointsPerExtraPlayer, TWO_PLAYERS);
+    const expectedHitPoints = scaledHitPoints(bossHitPointsAt(stats, FIRST_CYCLE) * bossScale, difficultyOf(server.world).bossHitPointsMultiplier);
+    expect(server.state.wavePlayers === TWO_PLAYERS && serverBoss.maxHitPoints === expectedHitPoints,
+        `the ${stats.name} fighting two players has ${serverBoss.maxHitPoints} hit points, x${bossScale} of one player's (expected ${expectedHitPoints})`);
 
     setServerBossHitPoints(server.world, Math.floor(serverBoss.maxHitPoints * stats.phaseTwoHitPointFraction));
     const phaseShown = await session.runUntil(() => liveBossesIn(server.world)[0]?.phase === BossPhase.Second
@@ -614,8 +633,10 @@ async function main(): Promise<void> {
         `moving the ships mispredicts nothing (first ${firstMispredictionsBeforeMoving} -> ${first.stats().mispredictionCount}, second ${secondMispredictionsBeforeMoving} -> ${second.stats().mispredictionCount})`);
 
     server.state.lives = SAFE_LIVES;
+    server.state.intermissionRemainingMs = TICK_MS;
     const wave = await session.runUntil(() => liveEnemiesIn(server.world).length > 0 && session.clients.every(client => liveEnemiesIn(client.world).length > 0));
     expect(wave, `the server's wave shows on both players (${liveEnemiesIn(server.world).length} on the server, ${session.clients.map(client => liveEnemiesIn(client.world).length).join(" and ")} drawn)`);
+    checkTwoPlayerWave(server, config);
 
     first.tap(Key.Escape);
     const pauseShown = await session.runUntil(() => pauseMenuOpenIn(first.world) && first.screen.text().includes(config.menu.coopPauseNote) && restartDisabledIn(first.world));

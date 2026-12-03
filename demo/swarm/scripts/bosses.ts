@@ -15,6 +15,7 @@ import {ShipTargets} from "./shipTargets";
 import {teamLoadoutOf} from "./augments";
 import {SWARM_CONFIG_FILE} from "./session";
 import {difficultyOf, scaledHitPoints} from "./runOptions";
+import {waveBossHitPointsScaleOf, waveEscortCapScaleOf} from "./teamScaling";
 import {playBossWarningSound, playWaveStartSound} from "./sounds";
 import {WaveSystem} from "./waves";
 import {HiveQueenSystem} from "./hiveQueen";
@@ -99,7 +100,7 @@ export function lancerOrbitRadiusUnits(arena: SwarmArena, lancers: TwinLancersCo
 }
 
 export function maxEnemiesAliveOf(world: World): number {
-    return scaledEnemyCount(world.resources.get(SwarmConfig).bosses.maxEnemiesAlive, world.resources.get(SwarmArena).escortScale);
+    return scaledEnemyCount(world.resources.get(SwarmConfig).bosses.maxEnemiesAlive, world.resources.get(SwarmArena).escortScale * waveEscortCapScaleOf(world));
 }
 
 export function fireEnemyShot(buffer: EntityCommandBuffer, world: World, prefab: PrefabAsset, x: number, y: number, angleRad: number, speedUnitsPerSecond: number): void {
@@ -155,8 +156,9 @@ export function spawnBoss(world: World, buffer: EntityCommandBuffer, wave: numbe
     const bosses = world.resources.get(SwarmConfig).bosses;
     const kind = bossKindAt(bosses, wave), stats = bossStatsOf(bosses, kind), bodies = bodiesOf(kind);
     const template = world.resources.get(PrefabSpawner).templateOf(requirePrefab(stats.prefab, prefabFieldOf(kind), SWARM_CONFIG_FILE));
-    const arena = world.resources.get(SwarmArena), arenaHitPoints = bossHitPointsAt(stats, bossCycleAt(bosses, wave)) * bossHitPointsScaleOf(arena, stats);
-    const hitPoints = scaledHitPoints(arenaHitPoints, difficultyOf(world).bossHitPointsMultiplier);
+    const arena = world.resources.get(SwarmArena);
+    const unscaledHitPoints = bossHitPointsAt(stats, bossCycleAt(bosses, wave)) * bossHitPointsScaleOf(arena, stats) * waveBossHitPointsScaleOf(world);
+    const hitPoints = scaledHitPoints(unscaledHitPoints, difficultyOf(world).bossHitPointsMultiplier);
     const speed = stats.speedUnitsPerSecond * teamLoadoutOf(world).enemySpeedMultiplier * arena.patternScale;
     const radius = template.rootComponentDefaults(SphereCollider)?.radiusUnits ?? NO_RADIUS;
     for (let body = 0; body < bodies; body++) {
