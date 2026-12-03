@@ -1,5 +1,5 @@
 import type {EditorWorkspace} from "../model/editorWorkspace";
-import {enclosingGroupNames, systemTreeRows} from "../model/systemTree";
+import {enclosingGroupNames, SYSTEMS_LOADING_TEXT, systemTreePlaceholderText, systemTreeRows} from "../model/systemTree";
 import {SYSTEM_RERUN_LINK_HOOK, SYSTEM_ROW_HOOK, SYSTEM_TOGGLE_HOOK} from "../project/editorUiHooks";
 import {createElement, isDomElement, replaceChildrenInPlace} from "./dom";
 import {createSystemRow, showSystemRowSelected, showSystemRowState, systemRowStructureKey} from "./systemHierarchyRow";
@@ -10,8 +10,7 @@ interface ShownRow {
     readonly parts: SystemRowParts;
 }
 
-const LOADING_TEXT = "Loading…";
-const NO_SYSTEMS_TEXT = "This world has no systems.";
+const NO_TEXT = "";
 
 function hookSelector(hook: string): string {
     return `[${hook}]`;
@@ -26,7 +25,7 @@ export class SystemHierarchyView {
 
     public constructor(container: HTMLElement, private readonly workspace: EditorWorkspace) {
         const document = container.ownerDocument;
-        this.placeholder = createElement(document, "p", "panel-placeholder", LOADING_TEXT);
+        this.placeholder = createElement(document, "p", "panel-placeholder", SYSTEMS_LOADING_TEXT);
         this.list = createElement(document, "div", "system-hierarchy-list");
         this.list.setAttribute("role", "tree");
         this.list.addEventListener("click", event => this.clicked(event.target));
@@ -42,8 +41,9 @@ export class SystemHierarchyView {
 
     private render(): void {
         const tree = this.workspace.systems.tree;
-        this.placeholder.hidden = tree !== undefined && tree.length > 0;
-        this.placeholder.textContent = tree === undefined ? LOADING_TEXT : NO_SYSTEMS_TEXT;
+        const placeholder = systemTreePlaceholderText(tree);
+        this.placeholder.hidden = placeholder === undefined;
+        this.placeholder.textContent = placeholder ?? NO_TEXT;
         const document = this.list.ownerDocument;
         const selected = this.workspace.selectedSystem;
         const shown = new Map<string, ShownRow>();

@@ -1,14 +1,13 @@
 import type {EditorSystemDetails, EditorSystemNode} from "../editorProtocol";
 import type {EditorWorkspace} from "../model/editorWorkspace";
-import {averageMsText, directChildNames, systemKindText, systemStateText} from "../model/systemTree";
+import {selectSystemTitle} from "../model/entitySystemsPanel";
+import {
+    CHILDREN_SECTION_TITLE, NO_LINKED_SYSTEMS_TEXT, QUERIES_SECTION_TITLE, SYSTEM_DETAILS_LOADING_TEXT, systemInspectorKey, systemInspectorSummary,
+} from "../model/systemInspectorSummary";
+import type {SystemInspectorSummary, SystemSummaryRow} from "../model/systemInspectorSummary";
 import {SYSTEM_INSPECTOR_HOOK, SYSTEM_LINK_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {systemQueriesElement} from "./systemQueriesView";
-
-const LOADING_TEXT = "Loading…";
-const NONE_TEXT = "none";
-const RUNNING_STATE_TEXT = "running";
-const NO_CHILDREN: readonly string[] = [];
 
 export class SystemInspectorView {
     public readonly element: HTMLElement;
@@ -20,41 +19,44 @@ export class SystemInspectorView {
     }
 
     public show(name: string, details: EditorSystemDetails | undefined, tree: readonly EditorSystemNode[] | undefined): void {
-        const children = details?.isGroup === true ? directChildNames(tree ?? [], details.name) : NO_CHILDREN;
-        const text = JSON.stringify([name, details ?? null, children]);
+        const text = systemInspectorKey(name, details, tree);
         if (text === this.shownText) return;
         this.shownText = text;
         this.element.setAttribute(SYSTEM_INSPECTOR_HOOK, name);
         if (details === undefined) {
-            this.element.replaceChildren(this.header(name), createElement(this.document, "p", "component-empty", LOADING_TEXT));
+            this.element.replaceChildren(this.header(name), createElement(this.document, "p", "component-empty", SYSTEM_DETAILS_LOADING_TEXT));
             return;
         }
-        this.element.replaceChildren(this.header(name, details), this.summary(details));
-        if (details.isGroup) this.element.append(this.section("Children", this.links(children)));
-        if (!details.isGroup || details.queries.length > 0) this.element.append(this.section("Queries", systemQueriesElement(this.document, details)));
+        const summary = systemInspectorSummary(details, tree);
+        this.element.replaceChildren(this.header(name, summary), this.summary(summary));
+        if (summary.childrenOrNone !== undefined) this.element.append(this.section(CHILDREN_SECTION_TITLE, this.links(summary.childrenOrNone)));
+        if (summary.showsQueries) this.element.append(this.section(QUERIES_SECTION_TITLE, systemQueriesElement(this.document, details)));
     }
 
-    private header(name: string, details?: EditorSystemDetails): HTMLElement {
+    private header(name: string, summary?: SystemInspectorSummary): HTMLElement {
         const header = createElement(this.document, "header", "system-inspector-header");
         header.append(createElement(this.document, "span", "system-inspector-name", name));
-        if (details === undefined) return header;
-        const kindText = systemKindText(details);
-        header.append(details.rerunOf === undefined ? createElement(this.document, "span", "system-inspector-kind", kindText) : this.link(details.rerunOf, kindText));
+        if (summary === undefined) return header;
+        const kindLink = summary.kindLinkOrNone;
+        header.append(kindLink === undefined ? createElement(this.document, "span", "system-inspector-kind", summary.kindText) : this.link(kindLink, summary.kindText));
         return header;
     }
 
-    private summary(details: EditorSystemDetails): HTMLElement {
-        const summary = createElement(this.document, "div", "system-inspector-summary");
-        const state = systemStateText(details);
-        const stateElement = createElement(this.document, "span", state === RUNNING_STATE_TEXT ? "system-inspector-state running" : "system-inspector-state", state);
-        summary.append(
-            this.row("State", stateElement),
-            this.row("Average", createElement(this.document, "span", "system-inspector-timing", averageMsText(details.averageMs))),
-            this.row("Group", this.links(details.groupPath)),
-            this.row("After", this.links(details.updateAfter)),
-            this.row("Before", this.links(details.updateBefore)),
-        );
-        return summary;
+    private summary(summary: SystemInspectorSummary): HTMLElement {
+        const element = createElement(this.document, "div", "system-inspector-summary");
+        element.append(...summary.rows.map(row => this.row(row.label, this.value(row))));
+        return element;
+    }
+
+    private value(row: SystemSummaryRow): HTMLElement {
+        switch (row.kind) {
+            case "state":
+                return createElement(this.document, "span", row.running ? "system-inspector-state running" : "system-inspector-state", row.text);
+            case "timing":
+                return createElement(this.document, "span", "system-inspector-timing", row.text);
+            case "links":
+                return this.links(row.names);
+        }
     }
 
     private row(label: string, value: HTMLElement): HTMLElement {
@@ -71,7 +73,7 @@ export class SystemInspectorView {
 
     private links(names: readonly string[]): HTMLElement {
         const list = createElement(this.document, "span", "system-links");
-        if (names.length === 0) list.append(createElement(this.document, "span", "system-links-empty", NONE_TEXT));
+        if (names.length === 0) list.append(createElement(this.document, "span", "system-links-empty", NO_LINKED_SYSTEMS_TEXT));
         else list.append(...names.map(name => this.link(name, name)));
         return list;
     }
@@ -79,7 +81,7 @@ export class SystemInspectorView {
     private link(name: string, text: string): HTMLElement {
         const link = createElement(this.document, "button", "system-link", text);
         link.type = "button";
-        link.title = `Select ${name}`;
+        link.title = selectSystemTitle(name);
         link.setAttribute(SYSTEM_LINK_HOOK, name);
         link.addEventListener("click", () => this.workspace.selectSystem(name));
         return link;

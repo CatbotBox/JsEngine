@@ -1,0 +1,77 @@
+import type {EditorSystemDetails, EditorSystemNode, EditorSystemQuery} from "../editorProtocol";
+import type {ChipAccess} from "./entitySystemsPanel";
+import {averageMsText, directChildNames, isRunningSystem, systemKindText, systemStateText} from "./systemTree";
+
+export type SystemSummaryRow =
+    | {readonly kind: "state", readonly label: string, readonly text: string, readonly running: boolean}
+    | {readonly kind: "timing", readonly label: string, readonly text: string}
+    | {readonly kind: "links", readonly label: string, readonly names: readonly string[]};
+
+export interface SystemInspectorSummary {
+    readonly name: string;
+    readonly kindText: string;
+    readonly kindLinkOrNone: string | undefined;
+    readonly rows: readonly SystemSummaryRow[];
+    readonly childrenOrNone: readonly string[] | undefined;
+    readonly showsQueries: boolean;
+}
+
+export type SystemQueryLineLabel = "requires" | "excludes" | "stream";
+
+export interface SystemQueryChip {
+    readonly typeName: string;
+    readonly access: ChipAccess;
+}
+
+export interface SystemQueryLine {
+    readonly label: SystemQueryLineLabel;
+    readonly chips: readonly SystemQueryChip[];
+}
+
+export const SYSTEM_DETAILS_LOADING_TEXT = "Loading…";
+export const NO_LINKED_SYSTEMS_TEXT = "none";
+export const NO_QUERIES_TEXT = "No queries.";
+export const CHILDREN_SECTION_TITLE = "Children";
+export const QUERIES_SECTION_TITLE = "Queries";
+
+const FIRST_QUERY_NUMBER = 1;
+const NO_CHILDREN: readonly string[] = [];
+
+export function systemInspectorKey(name: string, details: EditorSystemDetails | undefined, tree: readonly EditorSystemNode[] | undefined): string {
+    const children = details?.isGroup === true ? directChildNames(tree ?? [], details.name) : NO_CHILDREN;
+    return JSON.stringify([name, details ?? null, children]);
+}
+
+export function systemInspectorSummary(details: EditorSystemDetails, tree: readonly EditorSystemNode[] | undefined): SystemInspectorSummary {
+    return {
+        name: details.name,
+        kindText: systemKindText(details),
+        kindLinkOrNone: details.rerunOf,
+        rows: [
+            {kind: "state", label: "State", text: systemStateText(details), running: isRunningSystem(details)},
+            {kind: "timing", label: "Average", text: averageMsText(details.averageMs)},
+            {kind: "links", label: "Group", names: details.groupPath},
+            {kind: "links", label: "After", names: details.updateAfter},
+            {kind: "links", label: "Before", names: details.updateBefore},
+        ],
+        childrenOrNone: details.isGroup ? directChildNames(tree ?? [], details.name) : undefined,
+        showsQueries: !details.isGroup || details.queries.length > 0,
+    };
+}
+
+export function systemQueryTitle(index: number): string {
+    return `Query ${index + FIRST_QUERY_NUMBER}`;
+}
+
+function chipsOf(typeNames: readonly string[], access: ChipAccess): SystemQueryChip[] {
+    return typeNames.map(typeName => ({typeName, access}));
+}
+
+export function systemQueryLines(query: EditorSystemQuery): SystemQueryLine[] {
+    const lines: SystemQueryLine[] = [
+        {label: "requires", chips: chipsOf(query.required, "required")},
+        {label: "excludes", chips: chipsOf(query.excluded, "excluded")},
+        ...query.streams.map((stream): SystemQueryLine => ({label: "stream", chips: [...chipsOf(stream.write, "write"), ...chipsOf(stream.read, "read"), ...chipsOf(stream.optional, "optional")]})),
+    ];
+    return lines.filter(line => line.chips.length > 0);
+}
