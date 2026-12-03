@@ -1,14 +1,12 @@
 import {AudioMixer, AudioSource} from "@jsengine/engine/audio";
 import type {AudioClip, AudioClipPlayOptions, AudioVoice} from "@jsengine/engine/audio";
 import {NetworkRoles, PlaySessions, System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Boss} from "../bosses/bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import type {MusicConfig} from "../../generated/config";
-import {ScorePopupSystem} from "../fx/scorePopupSystem";
 
 export const MUSIC_BUS = "music";
 
@@ -53,10 +51,6 @@ export class SwarmMusicSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [ScorePopupSystem];
     }
 
     protected onCreate(): void {

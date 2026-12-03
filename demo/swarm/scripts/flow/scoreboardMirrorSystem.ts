@@ -13,7 +13,6 @@ import {comboMultiplierOf} from "../fx/killScoring";
 import {presentComboTier} from "../fx/popups";
 import {startShake} from "../fx/impactFeel";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {LastInputDeviceSystem} from "../input/inputDevice";
 
 const NO_INTERMISSION_MS = 0;
 const UNSHOWN_COMBO = -1;
@@ -35,7 +34,7 @@ export class ScoreboardMirrorSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmArenaSystem, LastInputDeviceSystem];
+        return [SwarmArenaSystem];
     }
 
     protected onCreate(): void {

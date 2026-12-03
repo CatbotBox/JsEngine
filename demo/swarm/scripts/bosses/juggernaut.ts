@@ -13,7 +13,6 @@ import {ShipTargets, ShipTargetsSystem} from "../player/shipTargets";
 import {EnemySeekSystem} from "../enemies/enemySeekSystem";
 import {arenaLimitOf, bossesAct, clampedTo} from "./bossActions";
 import {BossPhaseSystem} from "./bossPhaseSystem";
-import {HiveQueenSystem} from "./hiveQueen";
 
 const MIRROR = 2;
 const NO_DISTANCE = 0;
@@ -40,7 +39,7 @@ export class JuggernautSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem, HiveQueenSystem];
+        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem];
     }
 
     protected onCreate(): void {
