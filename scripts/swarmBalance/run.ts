@@ -10,7 +10,7 @@ import {nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
 import {startProject} from "../../demo/swarm/generated/game";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
-import {unlockOption, UnlockedOption} from "../../demo/swarm/scripts/progress";
+import {unlockOption, UnlockedOption} from "../../demo/swarm/scripts/progress/progress";
 import {RunOutcome} from "./runTypes";
 import type {RunJob, RunResult} from "./runTypes";
 import {RunPlayer} from "./runPlayer";

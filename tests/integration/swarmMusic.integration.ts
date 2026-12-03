@@ -19,8 +19,8 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {Boss, Enemy, EnemyShot, SwarmSetting, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
-import {MUSIC_BUS} from "../../demo/swarm/scripts/music";
+import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/progress/saveDocuments";
+import {MUSIC_BUS} from "../../demo/swarm/scripts/audio/music";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
