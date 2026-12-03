@@ -10,7 +10,7 @@ import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
-import {pointerColumnsFrom} from "../input/uiPointerColumns";
+import {pointerUnitsFrom} from "../input/uiPointerUnits";
 import {UiSlider} from "./uiSlider";
 import {UiSliderDrawer} from "./uiSliderDrawer";
 import {UiSliderKeys} from "./uiSliderKeys";
@@ -112,7 +112,7 @@ export class UiSliderSystem extends System {
 
     private columnAt(entity: Entity, x: number): number {
         const content = measuredContentOf(this.entityManager, entity, this._content);
-        return Math.floor(pointerColumnsFrom(this.world, entity, content.left, x));
+        return Math.floor(pointerUnitsFrom(this.world, entity, content.left, x));
     }
 
     private movableSlider(entity: Entity): UiSlider | undefined {

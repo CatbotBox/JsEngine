@@ -64,13 +64,13 @@ export class UiTextFieldSystem extends System {
                 this.blurred(editing);
                 break;
             case "press":
-                if (event.button === PointerButton.Left) editing.placeCaretAt(this._edit.pointerColumn(event.x), event.shift);
+                if (event.button === PointerButton.Left) editing.placeCaretAt(this._edit.caretIndexAt(event.x), event.shift);
                 break;
             case "drag":
-                if (event.button === PointerButton.Left) editing.placeCaretAt(this._edit.pointerColumn(event.x), EXTEND_SELECTION);
+                if (event.button === PointerButton.Left) editing.placeCaretAt(this._edit.caretIndexAt(event.x), EXTEND_SELECTION);
                 break;
             case "doubleClick":
-                if (event.button === PointerButton.Left) editing.selectWordAt(this._edit.pointerColumn(event.x));
+                if (event.button === PointerButton.Left) editing.selectWordAt(this._edit.glyphIndexAt(event.x));
                 break;
         }
         this._edit.close();

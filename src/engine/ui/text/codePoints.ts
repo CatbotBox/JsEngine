@@ -1,6 +1,4 @@
 import {isControlCodePoint} from "./textBoundaries";
-import {glyphColumnsOf} from "./textColumns";
-import {HALF} from "../../math/units";
 
 const SURROGATE_PAIR_MIN_CODE_POINT = 0x10000;
 const SURROGATE_PAIR_LENGTH = 2;
@@ -37,47 +35,8 @@ export function codePointCount(text: string): number {
     return count;
 }
 
-export function columnsOfFirstCodePoints(text: string, count: number): number {
-    let columns = 0;
-    for (let i = 0, index = 0; i < text.length && index < count; index++) {
-        const codePoint = text.codePointAt(i)!;
-        columns += glyphColumnsOf(codePoint);
-        i += codeUnitLength(codePoint);
-    }
-    return columns;
-}
-
-export function codeUnitOffsetAtColumn(text: string, column: number): number {
+export function codeUnitOffsetAtIndex(text: string, index: number): number {
     let i = 0;
-    for (let columns = 0; i < text.length && columns < column;) {
-        const codePoint = text.codePointAt(i)!;
-        columns += glyphColumnsOf(codePoint);
-        i += codeUnitLength(codePoint);
-    }
+    for (let count = 0; i < text.length && count < index; count++) i += codeUnitLength(text.codePointAt(i)!);
     return i;
-}
-
-export function columnsBefore(codePoints: readonly number[], index: number): number {
-    let columns = 0;
-    for (let i = 0; i < index; i++) columns += glyphColumnsOf(codePoints[i]);
-    return columns;
-}
-
-export function boundaryNearColumn(codePoints: readonly number[], column: number): number {
-    let start = 0;
-    for (let i = 0; i < codePoints.length; i++) {
-        const end = start + glyphColumnsOf(codePoints[i]);
-        if (column < (start + end) * HALF) return i;
-        start = end;
-    }
-    return codePoints.length;
-}
-
-export function glyphIndexAtColumn(codePoints: readonly number[], column: number): number {
-    let end = 0;
-    for (let i = 0; i < codePoints.length; i++) {
-        end += glyphColumnsOf(codePoints[i]);
-        if (column < end) return i;
-    }
-    return codePoints.length - 1;
 }
