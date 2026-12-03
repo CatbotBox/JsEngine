@@ -5,6 +5,7 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {EditorNoticeLevel} from "../../model/editorSession";
 import {errorText} from "../../model/errorText";
 import type {ProjectOpener, ProjectOpening} from "../../model/projectStart";
+import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
@@ -14,11 +15,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectS
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 
-interface WorkerProjectWorldHost extends ProjectWorldHost {
-    readonly stackMapper: BundleStackMapper;
-}
-
-function workerProjectWorldHostOrNone(): WorkerProjectWorldHost | undefined {
+function pageProjectWorldHostOrNone(): ProjectWorldHost | undefined {
     return optionalFeature("dom", () => ({
         fetch: browserFetch(),
         spawnWorker: (url: string) => new Worker(url, MODULE_WORKER),
@@ -27,11 +24,15 @@ function workerProjectWorldHostOrNone(): WorkerProjectWorldHost | undefined {
     }));
 }
 
+function projectWorldHostOrNone(): ProjectWorldHost | undefined {
+    return providedProjectWorldHost() ?? pageProjectWorldHostOrNone();
+}
+
 export function failingProjectOpener(problem: string): ProjectOpener {
     return {open: () => Promise.resolve({kind: "failed", problem})};
 }
 
-async function openProjectSession(project: EditorAppProject, projectPath: string, host: WorkerProjectWorldHost, backend: RenderBackendKind): Promise<ProjectOpening> {
+async function openProjectSession(project: EditorAppProject, projectPath: string, host: ProjectWorldHost, backend: RenderBackendKind): Promise<ProjectOpening> {
     let problem = `Could not open ${projectPath}`;
     const report = (level: EditorNoticeLevel, text: string): void => {
         if (level === "error") problem = text;
@@ -66,7 +67,7 @@ function failedOpening(project: EditorAppProject, problem: string): Promise<Proj
 export function projectOpenerOf(world: World, project: EditorAppProject): ProjectOpener {
     return {
         open: projectPath => {
-            const host = workerProjectWorldHostOrNone();
+            const host = projectWorldHostOrNone();
             if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
             const backend = activeRenderBackend(world);
             if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
