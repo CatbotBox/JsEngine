@@ -63,10 +63,11 @@ import {quitConfirmArmed} from "../../demo/swarm/scripts/quitConfirm";
 import {titleMenuOf, TitleScores} from "../../demo/swarm/scripts/titleMenu";
 import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../support/swarmPerfLoad";
 import type {AugmentConfig, BossStats, HintText, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
-import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
+import {arenaLimitOf, bossHitPointsAt, bossKindAt, isBossWave, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
 import {augmentsOwned, offerAugments, picksOf, ShipLoadout, shipLoadoutOf, teamLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {scheduledPickAfter} from "../../demo/swarm/scripts/augmentSchedule";
 import {shockwaveFor} from "../../demo/swarm/scripts/effects";
 import {difficultyAt, scaledHitPoints, shipModelAt} from "../../demo/swarm/scripts/runOptions";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
@@ -216,6 +217,7 @@ const TRANSPARENT_ALPHA = 0;
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const NOT_PICKED = 0;
+const PICK_SEARCH_WAVES = 100;
 const LAST_LIFE_TEXT = "LAST LIFE";
 const FIRST_CYCLE = 0;
 const SECOND_CYCLE = 1;
@@ -622,18 +624,26 @@ function swarmerColorOf(world: DebugWorld): number {
     return palette[0].rgb;
 }
 
+function firstRegularPickWave(config: SwarmConfig): number {
+    for (let wave = config.waves.firstWave; wave < config.waves.firstWave + PICK_SEARCH_WAVES; wave++) {
+        if (scheduledPickAfter(config.augments, wave) && !isBossWave(config.bosses, wave)) return wave;
+    }
+    throw new Error(`SwarmConfig.augments schedules no pick off a boss wave within ${PICK_SEARCH_WAVES} waves`);
+}
+
 function checkAugments(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
     const state = driver.state;
     const augments = config.augments;
     driver.runUntil(() => state.waveEnemyTarget > 0, () => driver.hold(NO_KEYS));
-    state.wave = augments.everyWaves;
+    const pickWave = firstRegularPickWave(config);
+    state.wave = pickWave;
     state.lives = SAFE_LIVES;
     const offered = driver.runUntil(() => state.phase === SwarmPhase.Choosing, () => driver.aimAtNearest());
     driver.hold(NO_KEYS);
     driver.step();
     const choices = [...state.augmentChoices];
     expect(offered && choices.length === augments.choices && new Set(choices).size === choices.length,
-        `clearing wave ${augments.everyWaves} offers ${augments.choices} distinct augments (${choices.map(index => augments.list[index].name).join(", ")})`);
+        `clearing wave ${pickWave} offers ${augments.choices} distinct augments (${choices.map(index => augments.list[index].name).join(", ")})`);
     expect(choices.every(index => screenText().includes(augments.list[index].name) && screenText().includes(augments.list[index].downside)),
         "the banner lists each offered augment with its upside and downside");
     const heldIntermissionMs = state.intermissionRemainingMs;
@@ -1238,7 +1248,7 @@ function pickBonusAugment(world: DebugWorld, driver: SwarmDriver, config: SwarmC
     const state = driver.state;
     destroyEnemies(world, INCLUDING_BOSSES);
     const offered = driver.runUntil(() => state.phase === SwarmPhase.Choosing, () => driver.hold(NO_KEYS));
-    const onCadence = wave % config.augments.everyWaves === 0;
+    const onCadence = scheduledPickAfter(config.augments, wave);
     const expectedQueued = config.bosses.bonusAugmentPicks + (onCadence ? ONE_PICK : NOT_PICKED) - ONE_PICK;
     expect(offered && state.augmentChoices.length === config.augments.choices && state.augmentOffersQueued === expectedQueued,
         `clearing boss wave ${wave} offers ${expectedQueued + ONE_PICK} augment pick(s): the ${bossName} bonus${onCadence ? " plus the regular pick" : ", off the regular cadence"}`);
@@ -2015,6 +2025,8 @@ async function runOnCells(): Promise<void> {
     const cleared = driver.runUntil(() => state.wave === SECOND_WAVE, () => driver.aimAtNearest());
     driver.hold(NO_KEYS);
     expect(cleared && driver.enemyCount() === 0, `clearing wave 1 advances to wave ${state.wave}`);
+    expect(state.phase === SwarmPhase.Choosing, `clearing wave 1 offers the first augment pick (${state.phase})`);
+    driver.tap(Key.X);
     driver.step();
     expect(screen.text().includes(`W A V E   ${SECOND_WAVE}`), "the wave banner announces the next wave");
 

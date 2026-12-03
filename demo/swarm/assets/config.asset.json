@@ -105,6 +105,9 @@
       "livesAdded": "integer"
     },
     "AugmentsConfig": {
+      "pickAfterWaves": [
+        "integer"
+      ],
       "everyWaves": "integer",
       "choices": "integer",
       "list": [
@@ -854,6 +857,11 @@
     },
     "augments": {
       "everyWaves": 2,
+      "pickAfterWaves": [
+        1,
+        2,
+        3
+      ],
       "choices": 3,
       "rerollsPerRun": 1,
       "rerollsPerBossKill": 1,

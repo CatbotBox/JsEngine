@@ -11,6 +11,7 @@ import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {SceneShipRemovalSystem} from "./players";
 import {enemyShareAt, waveCurveValueAt} from "./waveCurves";
 import {offerAugments, teamLoadoutOf} from "./augments";
+import {augmentPicksAfterWave} from "./augmentSchedule";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {desyncEnemy} from "./enemies";
 import {isBossWave, maxEnemiesAliveOf, playWaveStartSoundFor, spawnBoss} from "./bosses";
@@ -24,7 +25,6 @@ const ENEMY_PREFAB_FIELD = "SwarmConfig.waves.enemies[].prefab";
 const BOSS_ROWS = {read: {enemy: Enemy}};
 
 const UNSCALED = 1;
-const NO_AUGMENT_WAVES = 0;
 const NO_ENEMIES = 0;
 const NO_OFFERS = 0;
 const ONE_OFFER = 1;
@@ -150,10 +150,7 @@ export class WaveSystem extends System {
         state.waveEnemyTarget = 0;
         state.waveEnemiesSpawned = 0;
         state.spawnBudget = 0;
-        const everyWaves = config.augments.everyWaves;
-        const cadenceOffers = everyWaves > NO_AUGMENT_WAVES && clearedWave % everyWaves === 0 ? ONE_OFFER : NO_OFFERS;
-        const bossOffers = isBossWave(config.bosses, clearedWave) ? config.bosses.bonusAugmentPicks : NO_OFFERS;
-        const offers = cadenceOffers + bossOffers;
+        const offers = augmentPicksAfterWave(config, clearedWave);
         if (offers <= NO_OFFERS) return;
         state.augmentOffersQueued = offers - ONE_OFFER;
         offerAugments(this.world, state);
