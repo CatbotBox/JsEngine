@@ -59,7 +59,8 @@ describe("the editor app's look (DOM editor colours on pixels and gpu, terminal 
             world.step();
             expect([editorAppLookOf(world).kind, world.resources.get(UiButtonTheme).background]).toEqual(["window", css.panelRaised]);
         }
-        for (const backend of ["cells", NO_BACKEND]) {
+        const terminalBackends: readonly (RenderBackendKind | undefined)[] = ["cells", NO_BACKEND];
+        for (const backend of terminalBackends) {
             const world = lookWorld(backend);
             world.step();
             expect([editorAppLookOf(world), world.resources.tryGet(UiButtonTheme), world.resources.tryGet(UiDisplaySettings)?.glyphSource]).toEqual([CELLS_APP_LOOK, undefined, undefined]);
