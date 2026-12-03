@@ -257,6 +257,22 @@ describe("App quit", () => {
         expect(platform.quitCount).toBe(0);
     });
 
+    test("a host quit request (a window close button) quits after the frame like a requested quit, and is ignored once quitting", () => {
+        const entries: string[] = [];
+        const platform = new MemoryPlatform();
+        const app = new App({platform});
+        const world = journaled(app.createWorld(), "world", entries, [Gameplay, ...QUIT_SYSTEMS]);
+
+        platform.requestQuitFromHost();
+        expect(app.quitPending).toBe(true);
+        world.step();
+        platform.requestQuitFromHost();
+
+        expect(entries).toEqual(["world gameplay", "world save", "world close", "world stopped"]);
+        expect(platform.quitCount).toBe(1);
+        expect(app.quitPending).toBe(false);
+    });
+
     test("an external exit runs the quit groups and stops every world without calling platform.quit", () => {
         const entries: string[] = [];
         const platform = new MemoryPlatform();

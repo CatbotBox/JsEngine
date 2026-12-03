@@ -62,6 +62,12 @@ export interface FocusChangeEvent {
     readonly focused: boolean;
 }
 
+export interface WindowStateEvent {
+    readonly type: "windowState";
+    readonly fullscreen: boolean;
+    readonly fullscreenSwitchable: boolean;
+}
+
 export interface TextPastedEvent {
     readonly type: "paste";
     readonly text: string;
@@ -116,6 +122,7 @@ export type InputEvent =
     | PointerMoveEvent
     | WheelScrollEvent
     | FocusChangeEvent
+    | WindowStateEvent
     | TextPastedEvent
     | ClipboardCommandEvent
     | TextCompositionEvent
