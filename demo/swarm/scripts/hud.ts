@@ -24,6 +24,9 @@ import {swarmProgressOf} from "./progress";
 import {titleMenuOf, TitleScores} from "./titleMenu";
 import {SwarmArena} from "./arena";
 import {difficultySelectionLines, selectionPromptLines, shipSelectionLines, titleChoiceOf} from "./titleText";
+import {lastInputDeviceOf} from "./inputDevice";
+import type {SwarmInputDevice} from "./inputDevice";
+import {augmentChoiceKeyFor, hintValuesFor} from "./controlHints";
 
 const UNSHOWN = -1;
 const NO_ROWS = 0;
@@ -33,7 +36,7 @@ const CHOICE_SEPARATOR = ",";
 const BANNER_SHOWN = true;
 const BANNER_HIDDEN = false;
 const NOT_PICKED = 0;
-const FIRST_CHOICE_KEY = 1;
+const KEY_EFFECT_GAP = 2;
 const NO_MAGAZINE = 0;
 const NO_COMBO = 0;
 const NO_REROLLS = 0;
@@ -62,8 +65,10 @@ function widestLength(lines: readonly string[]): number {
     return width;
 }
 
-function controlLines(controls: readonly ControlHint[], keyColumns: number): string[] {
-    const lines = controls.map(control => control.keys.padEnd(keyColumns) + control.effect);
+function controlLines(controls: readonly ControlHint[], keyColumns: number, values: HudValues): string[] {
+    const rows = controls.map(control => ({keys: formatHudText(control.keys, values), effect: formatHudText(control.effect, values)})).filter(row => row.keys !== NO_TEXT);
+    const columns = Math.max(keyColumns, widestLength(rows.map(row => row.keys)) + KEY_EFFECT_GAP);
+    const lines = rows.map(row => row.keys.padEnd(columns) + row.effect);
     const width = widestLength(lines);
     return lines.map(line => line.padEnd(width));
 }
@@ -85,7 +90,7 @@ function onLastLife(state: SwarmState): boolean {
 }
 
 function titleLines(title: TitleBanner, values: HudValues, promptSeparately: boolean, scoreLines: readonly string[] | undefined): string[] {
-    const lines = [...formatHudLines(title.lines, values), ...(scoreLines ?? controlLines(title.controls, title.controlKeyColumns))];
+    const lines = [...formatHudLines(title.lines, values), ...(scoreLines ?? controlLines(title.controls, title.controlKeyColumns, values))];
     return promptSeparately ? lines : [...lines, ...formatHudLines(title.promptLines, values)];
 }
 
@@ -143,14 +148,14 @@ function gameOverLines(banner: GameOverBanner, augments: readonly AugmentConfig[
     return lines;
 }
 
-function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues): string[] {
+function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues, device: SwarmInputDevice): string[] {
     const config = swarmConfig.hud, banner = config.augmentChoice, augments = swarmConfig.augments.list;
     const lines = [...formatHudLines(banner.lines, values), ...bombEarnedLines(config.wave, state, values)];
     state.augmentChoices.forEach((index, choice) => {
         const augment = augments[index];
         if (augment === undefined) return;
-        const owned = picksOf(ownedPicks, index);
-        lines.push(...formatHudLines(banner.choiceLines, {...values, key: choice + FIRST_CHOICE_KEY, name: augment.name, upside: augment.upside, downside: augment.downside, owned}));
+        const owned = picksOf(ownedPicks, index), key = augmentChoiceKeyFor(config.hints, device, choice);
+        lines.push(...formatHudLines(banner.choiceLines, {...values, key, name: augment.name, upside: augment.upside, downside: augment.downside, owned}));
     });
     const rerollValues = {...values, skipBombs: swarmConfig.augments.skipBombs};
     lines.push(...formatHudLines(state.rerolls > NO_REROLLS ? banner.rerollLines : banner.noRerollLines, rerollValues));
@@ -203,6 +208,7 @@ export class SwarmHudSystem extends System {
     private _shownBannerShip: string | undefined;
     private _shownBannerDifficulty: string | undefined;
     private _shownChoices = NO_TEXT;
+    private _shownBannerDevice: SwarmInputDevice | undefined;
     private _localOwner = NO_GHOST_OWNER;
     private _localMagazine = NO_MAGAZINE;
     private _localModel = FIRST_SHIP_MODEL;
@@ -388,13 +394,13 @@ export class SwarmHudSystem extends System {
         return uiRows >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
     }
 
-    private titleScores(swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined): string[] | undefined {
+    private titleScores(swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {
         if (options === undefined) return undefined;
         const menu = titleMenuOf(this.world);
         if (menu.scores === TitleScores.Hidden) return undefined;
         const mode = menu.scores === TitleScores.Coop ? HighScoreMode.Coop : HighScoreMode.Solo;
         const book = swarmProgressOf(this.world).highScores, difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
-        return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, this.titleTableRows(swarmConfig));
+        return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, this.titleTableRows(swarmConfig), hints);
     }
 
     private gameOverScores(swarmConfig: SwarmConfig, difficulty: string): string[] {
@@ -405,28 +411,29 @@ export class SwarmHudSystem extends System {
 
     private refreshBanner(state: SwarmState, swarmConfig: SwarmConfig, pilot: string, names: RunNames, options: SwarmRunOptions | undefined): void {
         const banner = this.bannerOf(state);
-        const choices = this.choicesKeyOf(banner, state, swarmConfig, options);
+        const choices = this.choicesKeyOf(banner, state, swarmConfig, options), device = lastInputDeviceOf(this.world);
         if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && names.ship === this._shownBannerShip
-            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices) return;
+            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices && device === this._shownBannerDevice) return;
         this._shownBanner = banner;
         this._shownBannerWave = state.wave;
         this._shownBannerPilot = pilot;
         this._shownBannerShip = names.ship;
         this._shownBannerDifficulty = names.difficulty;
         this._shownChoices = choices;
-        const config = swarmConfig.hud;
-        const values = stateValues(state, pilot, names);
+        this._shownBannerDevice = device;
+        const config = swarmConfig.hud, hints = hintValuesFor(config.hints, device);
+        const values = {...hints, ...stateValues(state, pilot, names)};
         const showsSelection = banner === "title" && options !== undefined && this._selection !== NULL_ENTITY;
         switch (banner) {
             case "title":
-                this.showBanner(config.title.color, titleLines(config.title, values, showsSelection, this.titleScores(swarmConfig, options)));
-                if (showsSelection) this.showSelection(swarmConfig);
+                this.showBanner(config.title.color, titleLines(config.title, values, showsSelection, this.titleScores(swarmConfig, options, hints)));
+                if (showsSelection) this.showSelection(swarmConfig, hints);
                 break;
             case "wave":
                 this.showBanner(config.wave.color, waveLines(config.wave, swarmConfig, state, values));
                 break;
             case "augmentChoice":
-                this.showBanner(config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, this._ownedPicks, values));
+                this.showBanner(config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, this._ownedPicks, values, device));
                 break;
             case "gameOver":
                 this.showBanner(config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values, this.gameOverScores(swarmConfig, names.difficulty)));
@@ -438,14 +445,14 @@ export class SwarmHudSystem extends System {
         this.setSelectionShown(showsSelection);
     }
 
-    private showSelection(swarmConfig: SwarmConfig): void {
+    private showSelection(swarmConfig: SwarmConfig, hints: HudValues): void {
         const title = swarmConfig.hud.title, choice = titleChoiceOf(this.world, swarmConfig);
         this.paint(this._shipText, choice.shipUnlocked ? title.color : title.lockedColor);
-        this.showText(this._shipText, shipSelectionLines(swarmConfig, choice).join(LINE_SEPARATOR));
+        this.showText(this._shipText, shipSelectionLines(swarmConfig, choice, hints).join(LINE_SEPARATOR));
         this.paint(this._difficultyText, choice.difficultyUnlocked ? title.color : title.lockedColor);
-        this.showText(this._difficultyText, difficultySelectionLines(swarmConfig, choice).join(LINE_SEPARATOR));
+        this.showText(this._difficultyText, difficultySelectionLines(swarmConfig, choice, hints).join(LINE_SEPARATOR));
         this.paint(this._promptText, choice.shipUnlocked && choice.difficultyUnlocked ? title.color : title.lockedColor);
-        this.showText(this._promptText, selectionPromptLines(swarmConfig, choice).join(LINE_SEPARATOR));
+        this.showText(this._promptText, selectionPromptLines(swarmConfig, choice, hints).join(LINE_SEPARATOR));
         const preview = this.world.entityManager.getComponent<UiImage>(this._shipPreview, UiImage);
         if (preview === undefined) return;
         const image = shipModelAt(swarmConfig, choice.ship).sprite, tint = choice.shipUnlocked ? WHITE_RGB : title.lockedTint;
