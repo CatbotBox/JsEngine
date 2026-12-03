@@ -124,7 +124,7 @@ export class EditorAppEntitySystemsSystem extends System {
             if (!system.accessRecorded) tree.add(entry, `entry${index}Note`, [textOf(ACCESS_NOT_RECORDED_TEXT, appLook.note)]);
             return entry;
         });
-        tree.finish();
+        tree.finishReplacingChildrenOf(list);
     }
 
     private showSelected(panel: EditorAppEntitySystemsPanel, selected: string | undefined): void {

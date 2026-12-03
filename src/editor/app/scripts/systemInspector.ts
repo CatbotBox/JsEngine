@@ -84,7 +84,7 @@ export class EditorAppSystemInspectorSystem extends System {
         const tree = new UiTreeBuilder(this.world, "systemInspector");
         const build: InspectorBuild = {tree, look, appLook: editorAppLookOf(this.world), metrics: uiTextMetricsOf(this.world), width};
         panel.parts = this.build(build, inspector, selected, workspace);
-        tree.finish();
+        tree.finishReplacingChildrenOf(inspector);
     }
 
     private build(build: InspectorBuild, inspector: Entity, selected: string, workspace: EditorWorkspace): Entity[] {

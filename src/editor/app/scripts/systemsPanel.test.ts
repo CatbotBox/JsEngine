@@ -1,5 +1,6 @@
 import type {Entity} from "@jsengine/engine/core";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {Children} from "@jsengine/engine/translation";
 import {listThemeOf, UiBox, UiListSelection, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorEntitySystem, EditorSystemDetails, EditorSystemNode} from "../../editorProtocol";
 import {ACCESS_NOT_RECORDED_TEXT, SELECT_ONE_ENTITY_TEXT} from "../../model/entitySystemsPanel";
@@ -124,6 +125,20 @@ describe("the editor app's Entity Systems panel", () => {
         expect(systems.workspace.selectedSystem).toBe("PhysicsStepSystem");
         await systems.settle();
         expect(systems.component(entry, UiBox).background).toBe(listThemeOf(systems.world).selectedRowBackground);
+    });
+
+    test("rebuilt entries keep the order the world listed the systems in", async () => {
+        const systems = await opened("entitySystemsPanel");
+        const player = systems.editorWorld.add("Player"), other = systems.editorWorld.add("Other");
+        systems.workspace.refresh.refreshAll();
+        await systems.settle();
+        for (const shown of [player, other, player]) {
+            systems.workspace.select([shown]);
+            await systems.settle();
+            await systems.settle();
+        }
+        const entryNames = systems.component(systems.entity("entitySystemsList"), Children).children.map(entry => systems.world.entityManager.nameOf(entry));
+        expect(entryNames).toEqual(["entitySystems.entry0", "entitySystems.entry1"]);
     });
 });
 
