@@ -95,6 +95,8 @@ const FULL_HD_PIXELS_PER_SCREEN_UNIT = 12;
 const ARENA_SAMPLE_WAVE = 3;
 const ARENA_SAMPLE_SPAWNS = 8;
 const NO_MASK_UNITS = 0;
+const HINT_STICK_DRIFT = 0.1;
+const HINT_AUGMENT_CHOICES: readonly number[] = [0, 1, 2];
 const SETTLE_FRAMES = 3;
 const RESTART_FRAMES = 2;
 const MAX_WAIT_FRAMES = 90 * FRAMES_PER_SECOND;
@@ -2219,12 +2221,65 @@ async function runArenaSizes(): Promise<void> {
         `an 80x24 terminal plays the arena it has with fewer enemies (${describeArena(smallTerminal)}, expected ${smallExpected}, x${smallTerminal.enemyCountScale.toFixed(UNIT_DECIMALS)})`);
 }
 
+async function runHintDevices(): Promise<void> {
+    log("--- Swarm hints follow the last device");
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const screen = new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows);
+    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    const driver = new SwarmDriver(world, () => {
+        screen.write(terminal.text());
+        terminal.clear();
+    });
+    const state = driver.state, hints = world.resources.get(SwarmConfig).hud.hints;
+    const keyPrompt = `press ${hints.start.keys} to start`, padPrompt = `press ${hints.start.pad} to start`;
+    const showsKeyTitle = () => screen.text().includes(keyPrompt) && screen.text().includes(hints.move.keys) && !screen.text().includes(padPrompt);
+    const showsPadTitle = () => screen.text().includes(padPrompt) && screen.text().includes(hints.move.pad) && !screen.text().includes(keyPrompt);
+
+    driver.step(SETTLE_FRAMES);
+    expect(showsKeyTitle(), `the title starts with key hints ("${keyPrompt}", ${hints.move.keys})`);
+    driver.connectPad();
+    driver.step(SETTLE_FRAMES);
+    expect(showsKeyTitle(), "connecting a pad without pressing anything keeps the key hints");
+    driver.tiltStick(GamepadAxis.LeftX, HINT_STICK_DRIFT);
+    driver.step(SETTLE_FRAMES);
+    driver.tiltStick(GamepadAxis.LeftX, STICK_AT_REST);
+    driver.step(SETTLE_FRAMES);
+    expect(showsKeyTitle(), `left stick drift of ${HINT_STICK_DRIFT} under the deadzone keeps the key hints`);
+    driver.tapPad(GamepadButton.North);
+    driver.step(SETTLE_FRAMES);
+    expect(showsPadTitle() && screen.text().includes(hints.shipSelect.pad) && !screen.text().includes(hints.menuKeys.keys),
+        `a pad button press switches the title to pad hints ("${padPrompt}", ${hints.move.pad}, ${hints.shipSelect.pad}, no row for ${hints.menuKeys.keys})`);
+    driver.tap(Key.Z);
+    driver.step(SETTLE_FRAMES);
+    expect(showsKeyTitle(), "a key press switches the title back to key hints");
+
+    driver.tapPad(GamepadButton.Start);
+    driver.step();
+    await pendingWorkSettled();
+    driver.runUntil(() => state.phase === SwarmPhase.Playing, () => driver.hold(NO_KEYS));
+    state.lives = SAFE_LIVES;
+    state.phase = SwarmPhase.Choosing;
+    state.augmentChoices = [...HINT_AUGMENT_CHOICES];
+    driver.step(SETTLE_FRAMES);
+    const padPick = `press ${hints.firstAugment.pad}, ${hints.secondAugment.pad} or ${hints.thirdAugment.pad}`;
+    const keyPick = `press ${hints.firstAugment.keys}, ${hints.secondAugment.keys} or ${hints.thirdAugment.keys}`;
+    expect(screen.text().includes(padPick) && screen.text().includes(`[${hints.firstAugment.pad}]`) && screen.text().includes(`[${hints.skip.pad}]`),
+        `after the pad's Start the augment banner names pad buttons ("${padPick}", [${hints.firstAugment.pad}], [${hints.skip.pad}])`);
+    driver.tap(Key.Z);
+    driver.step(SETTLE_FRAMES);
+    expect(screen.text().includes(keyPick) && screen.text().includes(`[${hints.firstAugment.keys}]`) && screen.text().includes(`[${hints.skip.keys}]`),
+        `a key press switches the augment banner back to keys ("${keyPick}")`);
+    world.stop();
+}
+
 async function main(): Promise<void> {
     await runOnCells();
     await runWithPad();
     await runPauseAndRunOptions();
     await runOnPixels();
     await runArenaSizes();
+    await runHintDevices();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);

@@ -389,6 +389,31 @@
       "shownMs": "number",
       "color": "textColor"
     },
+    "HintText": {
+      "keys": "string",
+      "pad": "string"
+    },
+    "ControlHints": {
+      "move": "HintText",
+      "fire": "HintText",
+      "fireWithPointer": "HintText",
+      "bomb": "HintText",
+      "augmentKeys": "HintText",
+      "menuKeys": "HintText",
+      "pause": "HintText",
+      "quitFromTitle": "HintText",
+      "start": "HintText",
+      "shipSelect": "HintText",
+      "difficultySelect": "HintText",
+      "firstAugment": "HintText",
+      "secondAugment": "HintText",
+      "thirdAugment": "HintText",
+      "reroll": "HintText",
+      "skip": "HintText",
+      "restart": "HintText",
+      "quit": "HintText",
+      "nextHighScores": "HintText"
+    },
     "SwarmHudConfig": {
       "statusFormat": "string",
       "statusColor": "textColor",
@@ -405,7 +430,8 @@
       "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner",
       "highScores": "HighScoresConfig",
-      "unlockBanner": "UnlockBannerConfig"
+      "unlockBanner": "UnlockBannerConfig",
+      "hints": "ControlHints"
     },
     "SettingsMenuConfig": {
       "settingsPrefab": "asset<prefab>?",
@@ -1429,43 +1455,43 @@
         ],
         "controls": [
           {
-            "keys": "WASD",
+            "keys": "{move}",
             "effect": "move"
           },
           {
-            "keys": "ARROWS",
-            "effect": "fire, or hold the left mouse button"
+            "keys": "{fire}",
+            "effect": "fire{fireWithPointer}"
           },
           {
-            "keys": "SPACE",
+            "keys": "{bomb}",
             "effect": "bomb"
           },
           {
-            "keys": "1 2 3 R X",
+            "keys": "{augmentKeys}",
             "effect": "pick, reroll or skip an augment"
           },
           {
-            "keys": "TAB  O  H",
+            "keys": "{menuKeys}",
             "effect": "toggle HUD, settings, high scores"
           },
           {
-            "keys": "ESC",
-            "effect": "pause (quits from the title)"
+            "keys": "{pause}",
+            "effect": "pause{quitFromTitle}"
           }
         ],
         "controlKeyColumns": 11,
         "shipLines": [
-          "SHIP        < {ship} >   A D{locked}",
+          "SHIP        < {ship} >   {shipSelect}{locked}",
           "{shipDescription}"
         ],
         "difficultyLines": [
-          "DIFFICULTY  < {difficulty} >   W S{locked}",
+          "DIFFICULTY  < {difficulty} >   {difficultySelect}{locked}",
           "{difficultyDescription}"
         ],
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
           "",
-          "press ENTER to start"
+          "press {start} to start"
         ],
         "lockedPromptLines": [
           "",
@@ -1514,15 +1540,15 @@
         ],
         "rerollLines": [
           "",
-          "[R/4] reroll ({rerolls} left)   [X/5] skip for +{skipBombs} bomb"
+          "[{reroll}] reroll ({rerolls} left)   [{skip}] skip for +{skipBombs} bomb"
         ],
         "noRerollLines": [
           "",
-          "no rerolls left   [X/5] skip for +{skipBombs} bomb"
+          "no rerolls left   [{skip}] skip for +{skipBombs} bomb"
         ],
         "promptLines": [
           "",
-          "press 1, 2 or 3"
+          "press {firstAugment}, {secondAugment} or {thirdAugment}"
         ],
         "color": {
           "palette": 13
@@ -1549,7 +1575,7 @@
         "augmentsPerLine": 3,
         "promptLines": [
           "",
-          "press R to restart   ESC to quit"
+          "press {restart} to restart{quit}"
         ],
         "color": {
           "palette": 9
@@ -1561,7 +1587,7 @@
         "titleFullTableScreenRows": 30,
         "gameOverRows": 5,
         "titleLines": [
-          "HIGH SCORES   {mode}   {difficulty}   H  next table"
+          "HIGH SCORES   {mode}   {difficulty}{nextHighScores}"
         ],
         "titleRowFormat": "{rank}. {score}   W{wave}   {ship}   x{bestCombo}   {date}",
         "gameOverLines": [
@@ -1583,6 +1609,84 @@
         "shownMs": 3000,
         "color": {
           "palette": 11
+        }
+      },
+      "hints": {
+        "move": {
+          "keys": "WASD",
+          "pad": "L-STICK"
+        },
+        "fire": {
+          "keys": "ARROWS",
+          "pad": "R-STICK"
+        },
+        "fireWithPointer": {
+          "keys": ", or hold the left mouse button",
+          "pad": ""
+        },
+        "bomb": {
+          "keys": "SPACE",
+          "pad": "SOUTH"
+        },
+        "augmentKeys": {
+          "keys": "1 2 3 R X",
+          "pad": "WEST NORTH EAST LB RB"
+        },
+        "menuKeys": {
+          "keys": "TAB  O  H",
+          "pad": ""
+        },
+        "pause": {
+          "keys": "ESC",
+          "pad": "START"
+        },
+        "quitFromTitle": {
+          "keys": " (quits from the title)",
+          "pad": ""
+        },
+        "start": {
+          "keys": "ENTER",
+          "pad": "START"
+        },
+        "shipSelect": {
+          "keys": "A D",
+          "pad": "D-PAD L/R"
+        },
+        "difficultySelect": {
+          "keys": "W S",
+          "pad": "D-PAD U/D"
+        },
+        "firstAugment": {
+          "keys": "1",
+          "pad": "WEST"
+        },
+        "secondAugment": {
+          "keys": "2",
+          "pad": "NORTH"
+        },
+        "thirdAugment": {
+          "keys": "3",
+          "pad": "EAST"
+        },
+        "reroll": {
+          "keys": "R/4",
+          "pad": "LB"
+        },
+        "skip": {
+          "keys": "X/5",
+          "pad": "RB"
+        },
+        "restart": {
+          "keys": "R",
+          "pad": "START"
+        },
+        "quit": {
+          "keys": "   ESC to quit",
+          "pad": ""
+        },
+        "nextHighScores": {
+          "keys": "   H  next table",
+          "pad": ""
         }
       }
     },
