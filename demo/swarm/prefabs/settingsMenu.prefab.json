@@ -1424,6 +1424,73 @@
       }
     },
     {
+      "id": 88,
+      "name": "setting.fullscreen",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Fill the screen (F11 or Alt+Enter)"
+        },
+        "SwarmSetting": {
+          "field": "fullscreen",
+          "kind": "Flag",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "fullscreen.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "fullscreen",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "fullscreen.toggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiToggle": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 70,
       "name": "setting.uiScale",
       "enabled": true,

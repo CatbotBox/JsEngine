@@ -51,5 +51,7 @@ function workerGlobals(): SaveDataGlobals {
 }
 
 export async function installSaveData(world: World, gameName: string): Promise<SaveData> {
-    return world.resources.insert(await SaveData.open(workerSaveDataStore(workerGlobals(), gameName)));
+    const saveData = world.resources.insert(await SaveData.open(workerSaveDataStore(workerGlobals(), gameName)));
+    world.platform.holdQuitUntil?.(() => saveData.flush());
+    return saveData;
 }

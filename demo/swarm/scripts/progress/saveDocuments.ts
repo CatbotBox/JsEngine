@@ -12,7 +12,7 @@ export interface SavedRunOptions {
     readonly difficulty: string;
 }
 
-export type SavedSetting = number | string | null;
+export type SavedSetting = number | string | boolean | null;
 
 export interface SavedTips {
     readonly seen: boolean;
@@ -37,7 +37,7 @@ function isTextList(value: unknown): value is string[] {
 }
 
 function isSavedSetting(value: unknown): value is SavedSetting {
-    return value === null || typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
+    return value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
 }
 
 function inFirstVersion<T>(read: (data: unknown) => T | undefined): (data: unknown, storedVersion: number) => T | undefined {

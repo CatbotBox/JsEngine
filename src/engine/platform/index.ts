@@ -28,3 +28,5 @@ export {
     interleavedFrameIntervalMs,
 } from "./framePacing";
 export {timerFrameScheduler} from "./timerFrameScheduler";
+export {QUIT_HOLD_TIMEOUT_MS, QuitHolds} from "./quitHolds";
+export type {QuitHold} from "./quitHolds";

@@ -672,6 +672,7 @@
     "uiScale": "number",
     "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
+    "fullscreen": "boolean",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
     "arena": "ArenaConfig",
@@ -707,6 +708,7 @@
     "uiScale": 1,
     "masterVolume": 1,
     "glyphSource": "host",
+    "fullscreen": true,
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
