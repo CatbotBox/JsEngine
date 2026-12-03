@@ -1,7 +1,7 @@
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
-import {formatHudText, UiInteractable, wrapTextLines} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudText, UiInteractable, wrapTextLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {showLabelText} from "../hud/hudLabels";
@@ -81,7 +81,7 @@ export class CoopMenuTexts {
     }
 
     private show(role: SwarmCoopTextRole, text: string): void {
-        showLabelText(this.world, this.parts.text(role), wrapTextLines(text, this.menu.textColumns).join(LINE_SEPARATOR));
+        showLabelText(this.world, this.parts.text(role), wrapTextLines(text, this.menu.textColumns, COLUMN_METRICS).join(LINE_SEPARATOR));
     }
 
     private showOptional(role: SwarmCoopTextRole, text: string): void {
