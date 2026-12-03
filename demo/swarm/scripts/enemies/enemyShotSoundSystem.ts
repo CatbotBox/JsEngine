@@ -1,9 +1,12 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {NetworkClient} from "@jsengine/engine/network";
 import {EnemyShot} from "./enemyComponents";
 import {SwarmConfig} from "../../generated/config";
 import {isConnectedClient} from "../session";
 import {playEnemyShotSounds} from "../audio/sounds";
+import {TitleAttractSystem} from "../ui/title/attract";
+import {LastInputDeviceSystem} from "../input/inputDevice";
 
 const NO_SHOTS = 0;
 const SHOT_ROWS = {write: {shot: EnemyShot}};
@@ -18,6 +21,14 @@ export class EnemyShotSoundSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TitleAttractSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [LastInputDeviceSystem];
     }
 
     protected onCreate(): void {

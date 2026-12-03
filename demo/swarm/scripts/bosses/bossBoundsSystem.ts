@@ -8,6 +8,7 @@ import {HiveQueenSystem} from "./hiveQueen";
 import {JuggernautSystem} from "./juggernaut";
 import {TwinLancerSystem} from "./twinLancers";
 import {arenaLimitOf, clampedTo} from "./bossActions";
+import {ExplosionChainSystem} from "./explosionChainSystem";
 
 const BOUNDS_ROWS = {read: {collider: SphereCollider}, write: {position: LocalPosition}};
 
@@ -24,7 +25,7 @@ export class BossBoundsSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [HiveQueenSystem, JuggernautSystem, TwinLancerSystem];
+        return [HiveQueenSystem, JuggernautSystem, TwinLancerSystem, ExplosionChainSystem];
     }
 
     protected onCreate(): void {

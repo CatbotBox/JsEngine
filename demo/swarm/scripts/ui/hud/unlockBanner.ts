@@ -9,6 +9,7 @@ import {swarmProgressOf, UnlockedOption} from "../../progress/progress";
 import type {UnlockNotice} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
 import {playUnlockSound} from "../../audio/cueSounds";
+import {TitleLogoSystem} from "../title/titleLogo";
 
 const NO_TIME_LEFT_MS = 0;
 const SHOWN = true;
@@ -34,7 +35,7 @@ export class SwarmUnlockBannerSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmProgressSystem];
+        return [SwarmProgressSystem, TitleLogoSystem];
     }
 
     protected onCreate(): void {
