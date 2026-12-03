@@ -93,7 +93,7 @@ describe("the window look's Inspector details", () => {
         const look = editorAppLookOf(inspector.world);
         const shown = inspector.binding(PATTERN_ART, "image").drawer.widgets[0];
         expect([textOf(shown), inspector.component(shown, UiText).foreground, inspector.world.entityManager.hasComponent(shown, UiButton)]).toEqual([EDITABLE_INLINE_TEXT, look.note, true]);
-        expect(inspector.component(shown, UiBoxPaint).hairlineEdges).toBe(UI_HAIRLINE_EDGES.none);
+        expect([inspector.component(shown, UiBoxPaint).hairlineEdges, inspector.component(shown, UiButton).background]).toEqual([UI_HAIRLINE_EDGES.none, look.roles.panel]);
         const pick = inspector.binding(PATTERN_ART, "image").drawer.widgets.find(widget => inspector.world.entityManager.getComponent<UiText>(widget, UiText)?.text === PICK_ASSET_TEXT)!;
         await inspector.click(pick);
         expect(inspector.component(shown, UiPickerState).popup).not.toBe(NULL_ENTITY);
