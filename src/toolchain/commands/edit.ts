@@ -1,21 +1,25 @@
 import {isAbsolute, relative, resolve} from "path";
-import {parseOptions} from "../cliArguments";
+import {parseOptions, usageError} from "../cliArguments";
 import {editorAppFolder, projectPagePath, withProjectQuery} from "../projectSites";
 import {EDITOR_PAGE} from "../build/webDistFiles";
+import {writeGeneratedFiles} from "../generate/generatedFiles";
+import {reportGeneratedFiles} from "../generate/generatedFilesReport";
+import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN} from "../launch/terminalEditorLaunch";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
 import {declaredTargetDefaults, hasProjectManifest, projectFolderOf} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
 import {serveSite} from "../serve/devServer";
-import {BACKEND_OPTION, backendFor, HOST_TARGETS, PROJECT_OPTION, targetOf} from "../targets";
-import type {HostTarget} from "../targets";
+import {BACKEND_OPTION, backendFor, EDIT_TARGETS, PROJECT_OPTION, targetOf} from "../targets";
+import type {EditTarget, HostTarget} from "../targets";
 import {KEEP_RUNNING, requireScope} from "./command";
 import type {CommandResult} from "./command";
 
 const OPTIONS = {
     project: PROJECT_OPTION,
-    target: {kind: "value", values: HOST_TARGETS},
+    target: {kind: "value", values: EDIT_TARGETS},
     backend: BACKEND_OPTION,
     app: {kind: "flag"},
+    node: {kind: "flag"},
     "no-build": {kind: "flag"},
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
@@ -24,6 +28,7 @@ const OPTIONS = {
 } as const;
 
 const PARENT_SEGMENT = "..";
+const TERMINAL_TARGET = "terminal" satisfies EditTarget;
 
 interface EditorLaunch {
     readonly page: string;
@@ -54,15 +59,25 @@ function editorAppLaunch(target: HostTarget, requestedBackend: string | undefine
     return {page: withProjectQuery(sitePage, editedProjectPathOrNone), siteProject: app};
 }
 
+async function editInTerminal(requestedBackend: string | undefined, editedProjectPathOrNone: string | undefined): Promise<CommandResult> {
+    backendFor(TERMINAL_TARGET, requestedBackend);
+    reportGeneratedFiles(writeGeneratedFiles(editorAppFolder()), "regenerate");
+    return await launchTerminalEditor(editedProjectPathOrNone);
+}
+
 export async function editCommand(args: readonly string[]): Promise<CommandResult> {
     const options = parseOptions("edit", args, OPTIONS);
-    const target = targetOf(options.value("target"), HOST_TARGETS);
+    const target = targetOf(options.value("target"), EDIT_TARGETS);
     const app = options.flag("app");
     requireScope(options, ["smoke", "screenshot", "flows"], target === "window", "--target window");
     requireScope(options, ["flows", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     requireScope(options, ["flows"], !app, "the DOM editor");
+    requireScope(options, ["no-build"], target !== TERMINAL_TARGET, "--target web or window");
+    requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
+    if (options.flag("node")) throw usageError(TERMINAL_EDITOR_NEEDS_BUN);
     const folder = editedProjectFolder(options.value("project"));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);
+    if (target === TERMINAL_TARGET) return await editInTerminal(options.value("backend"), editedProjectPath);
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), editedProjectPath) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
     if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options)});
