@@ -83,11 +83,27 @@ class WebSocketClientConnection implements NetworkTransportConnection {
     }
 }
 
+const NEVER_OPENED_CONNECTION: NetworkTransportConnection = {
+    send: () => undefined,
+    close: () => undefined,
+};
+
+function describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
 export class WebSocketClientTransport implements NetworkClientTransport {
     public constructor(private readonly socketConstructor: WebSocketConstructor) {
     }
 
     public connect(url: string, handlers: NetworkTransportHandlers): NetworkTransportConnection {
-        return new WebSocketClientConnection(new this.socketConstructor(url), handlers);
+        let socket: WebSocketLike;
+        try {
+            socket = new this.socketConstructor(url);
+        } catch (error) {
+            handlers.closed(NetworkCloseReason.Refused, `could not open a WebSocket to ${url}: ${describeError(error)}`);
+            return NEVER_OPENED_CONNECTION;
+        }
+        return new WebSocketClientConnection(socket, handlers);
     }
 }
