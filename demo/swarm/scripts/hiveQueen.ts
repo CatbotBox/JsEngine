@@ -11,7 +11,8 @@ import {playEnemyShotSounds} from "./sounds";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
 import {EnemySeekSystem} from "./waves";
 import {spawnScatteredAt} from "./enemies";
-import {BossPhaseSystem, bossesAct, fireEnemyShot, RAD_PER_DEGREE} from "./bosses";
+import {BossPhaseSystem, bossesAct, fireEnemyShot, maxEnemiesAliveOf, RAD_PER_DEGREE} from "./bosses";
+import {FULL_ARENA_SCALE, SwarmArena} from "./arena";
 
 const BROOD_FIELD = "SwarmConfig.bosses.hiveQueen.brood";
 const SHOT_FIELD = "SwarmConfig.bosses.hiveQueen.shot";
@@ -26,6 +27,8 @@ export class HiveQueenSystem extends System {
     private _targets!: ShipTargets;
     private _buffer!: EntityCommandBuffer;
     private _maxEnemiesAlive = 0;
+    private _patternScale = FULL_ARENA_SCALE;
+    private _patternTimeScale = FULL_ARENA_SCALE;
     private _stepMs = 0;
     private _shots = NO_SHOTS;
 
@@ -44,14 +47,17 @@ export class HiveQueenSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
+        this.requireResourceForUpdate(SwarmArena);
         this.requireAnyForUpdate(this._queens);
     }
 
     onUpdate(): void {
         if (!bossesAct(this.world)) return;
-        const bosses = this.world.resources.get(SwarmConfig).bosses;
-        this._config = bosses.hiveQueen;
-        this._maxEnemiesAlive = bosses.maxEnemiesAlive;
+        this._config = this.world.resources.get(SwarmConfig).bosses.hiveQueen;
+        this._maxEnemiesAlive = maxEnemiesAliveOf(this.world);
+        const arena = this.world.resources.get(SwarmArena);
+        this._patternScale = arena.patternScale;
+        this._patternTimeScale = arena.patternTimeScale;
         this._targets = this.world.resources.getOrCreate(ShipTargets);
         this._buffer = commandBufferOf(this.world);
         this._stepMs = simulationStepMs(this.world);
@@ -71,7 +77,7 @@ export class HiveQueenSystem extends System {
         const targets = this._targets, x = position.x, y = position.y;
         const ship = targets.nearestTo(x, y);
         const dx = targets.xAt(ship) - x, dy = targets.yAt(ship) - y;
-        const distance = Math.hypot(dx, dy), gap = distance - this._config.holdDistanceUnits;
+        const distance = Math.hypot(dx, dy), gap = distance - this._config.holdDistanceUnits * this._patternScale;
         if (gap <= NO_DISTANCE || distance <= NO_DISTANCE) return;
         const step = Math.min(speedUnitsPerSecond * this._stepMs / MS_PER_SECOND, gap) / distance;
         position.x = x + dx * step;
@@ -87,7 +93,7 @@ export class HiveQueenSystem extends System {
         if (count <= 0) return;
         const prefab = requirePrefab(config.brood, BROOD_FIELD, SWARM_CONFIG_FILE);
         for (let i = 0; i < count; i++) {
-            spawnScatteredAt(this._buffer, this.world, prefab, x, y, queen.turnRad + i * FULL_TURN_RAD / count, config.broodScatterSpeedUnitsPerSecond, config.broodScatterMs);
+            spawnScatteredAt(this._buffer, this.world, prefab, x, y, queen.turnRad + i * FULL_TURN_RAD / count, config.broodScatterSpeedUnitsPerSecond * this._patternScale, config.broodScatterMs);
         }
     }
 
@@ -95,10 +101,10 @@ export class HiveQueenSystem extends System {
         const config = this._config;
         queen.ringCooldownMs -= this._stepMs;
         if (queen.ringCooldownMs > 0) return;
-        queen.ringCooldownMs += config.ringIntervalMs;
+        queen.ringCooldownMs += config.ringIntervalMs * this._patternTimeScale;
         const prefab = requirePrefab(config.shot, SHOT_FIELD, SWARM_CONFIG_FILE), spacingRad = FULL_TURN_RAD / config.ringShots;
         for (let shot = config.ringGapShots; shot < config.ringShots; shot++) {
-            fireEnemyShot(this._buffer, this.world, prefab, x, y, queen.turnRad + (shot + HALF) * spacingRad, config.ringShotSpeedUnitsPerSecond);
+            fireEnemyShot(this._buffer, this.world, prefab, x, y, queen.turnRad + (shot + HALF) * spacingRad, config.ringShotSpeedUnitsPerSecond * this._patternScale);
             this._shots++;
         }
         queen.turnRad = (queen.turnRad + config.ringGapTurnDegrees * RAD_PER_DEGREE) % FULL_TURN_RAD;

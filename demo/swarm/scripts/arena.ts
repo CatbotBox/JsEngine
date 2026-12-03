@@ -3,18 +3,58 @@ import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/en
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
 import {SwarmConfig} from "../generated/config";
+import type {ArenaConfig, BossStats} from "../generated/config";
 import {isNetworked} from "./session";
 
 const ORIGIN = 0;
+export const FULL_ARENA_SCALE = 1;
+const NO_TARGET = 0;
+const MIN_PIXELS_PER_UNIT = 1;
+const NO_PIXELS = 0;
+const NO_ENEMIES = 0;
+const ONE_ENEMY = 1;
 
 export class SwarmArena extends Resource {
     public readonly view = new WorldViewRect();
+    public viewIsOnScreen = false;
     public halfWidthUnits = 0;
     public halfHeightUnits = 0;
+    public targetWidthUnits = NO_TARGET;
+    public targetHeightUnits = NO_TARGET;
+    public lengthFraction = FULL_ARENA_SCALE;
+    public enemyCountScale = FULL_ARENA_SCALE;
+    public escortScale = FULL_ARENA_SCALE;
+    public patternScale = FULL_ARENA_SCALE;
+    public patternTimeScale = FULL_ARENA_SCALE;
 }
 
 export function fullExtentOf(halfExtent: number): number {
     return halfExtent / HALF;
+}
+
+export function scaledEnemyCount(count: number, scale: number): number {
+    const unscaled = Math.round(count);
+    return unscaled <= NO_ENEMIES ? unscaled : Math.max(ONE_ENEMY, Math.round(count * scale));
+}
+
+export function pixelsPerUnitFittingArena(arena: SwarmArena, widthPx: number, heightPx: number): number | undefined {
+    if (arena.targetWidthUnits <= NO_TARGET || arena.targetHeightUnits <= NO_TARGET || widthPx <= NO_PIXELS || heightPx <= NO_PIXELS) return undefined;
+    return Math.max(MIN_PIXELS_PER_UNIT, Math.floor(Math.min(widthPx / arena.targetWidthUnits, heightPx / arena.targetHeightUnits)));
+}
+
+function scaleToArea(arena: SwarmArena, config: ArenaConfig, widthUnits: number, heightUnits: number): void {
+    const scaling = config.scaling;
+    const areaFraction = Math.max(scaling.minAreaFraction, widthUnits * heightUnits / (config.widthUnits * config.heightUnits));
+    const lengthFraction = Math.sqrt(areaFraction);
+    arena.lengthFraction = lengthFraction;
+    arena.enemyCountScale = areaFraction ** scaling.enemyCountExponent;
+    arena.escortScale = areaFraction ** scaling.escortExponent;
+    arena.patternScale = lengthFraction ** scaling.patternExponent;
+    arena.patternTimeScale = lengthFraction ** -scaling.patternTimeExponent;
+}
+
+export function bossHitPointsScaleOf(arena: SwarmArena, stats: BossStats): number {
+    return arena.lengthFraction ** stats.arenaHitPointsExponent;
 }
 
 export class SwarmArenaSystem extends System {
@@ -34,14 +74,21 @@ export class SwarmArenaSystem extends System {
         const config = this.world.resources.get(SwarmConfig);
         const fallback = config.arena;
         const camera = this._cameraQuery.tryGetSingleton({screenSize: ScreenSize, localToWorld: LocalToWorld});
-        const screenWidth = camera !== undefined && camera.screenSize.x > 0 ? camera.screenSize.x : fallback.fallbackScreenColumns;
-        const screenHeight = camera !== undefined && camera.screenSize.y > 0 ? camera.screenSize.y : fallback.fallbackScreenRows;
+        const sizedWidth = camera !== undefined && camera.screenSize.x > 0, sizedHeight = camera !== undefined && camera.screenSize.y > 0;
+        const screenWidth = sizedWidth ? camera.screenSize.x : fallback.fallbackScreenColumns;
+        const screenHeight = sizedHeight ? camera.screenSize.y : fallback.fallbackScreenRows;
+        arena.viewIsOnScreen = sizedWidth && sizedHeight;
         const position = camera?.localToWorld.position;
         const cameraX = position === undefined ? ORIGIN : Vec.x(position);
         const cameraY = position === undefined ? ORIGIN : Vec.y(position);
         const view = worldViewRectInto(arena.view, cameraX, cameraY, screenWidth, screenHeight);
         const shared = isNetworked(this.world);
-        arena.halfWidthUnits = (shared ? config.coop.arenaWidthUnits : view.widthUnits) * HALF;
-        arena.halfHeightUnits = (shared ? config.coop.arenaHeightUnits : view.heightUnits) * HALF;
+        arena.targetWidthUnits = shared ? config.coop.arenaWidthUnits : config.arena.widthUnits;
+        arena.targetHeightUnits = shared ? config.coop.arenaHeightUnits : config.arena.heightUnits;
+        const width = shared ? arena.targetWidthUnits : Math.min(view.widthUnits, arena.targetWidthUnits);
+        const height = shared ? arena.targetHeightUnits : Math.min(view.heightUnits, arena.targetHeightUnits);
+        arena.halfWidthUnits = width * HALF;
+        arena.halfHeightUnits = height * HALF;
+        scaleToArea(arena, config.arena, width, height);
     }
 }

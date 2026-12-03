@@ -18,7 +18,7 @@ import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {Camera, GREEN_SHIFT, RED_SHIFT, TextColor, TextSprite} from "../../src/engine/rendering";
 import {LocalPosition} from "../../src/engine/translation";
 import {SphereCollider} from "../../src/engine/physics";
-import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
+import {MemoryPixelPresenter, PixelRenderSettings, RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
@@ -45,6 +45,7 @@ import {
     Spark,
     Spitter,
     Splitter,
+    SwarmArenaFrame,
     SwarmEffect,
     FIRST_SHIP_MODEL,
     SwarmHud,
@@ -65,7 +66,7 @@ import {shockwaveFor} from "../../demo/swarm/scripts/effects";
 import {difficultyAt, scaledHitPoints, shipModelAt} from "../../demo/swarm/scripts/runOptions";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
-import {UiFocus, UiImage} from "../../src/engine/ui";
+import {UiFocus, UiImage, UiSize} from "../../src/engine/ui";
 import type {PrefabAsset, SpawnedPrefab} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {SpriteAnimator} from "../../src/engine/animation";
@@ -74,7 +75,7 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import {FULL_TURN_RAD, HALF} from "../../src/engine/math/units";
-import {SwarmArena} from "../../demo/swarm/scripts/arena";
+import {bossHitPointsScaleOf, FULL_ARENA_SCALE, scaledEnemyCount, SwarmArena} from "../../demo/swarm/scripts/arena";
 import {comboMultiplierOf, HitFlashes, KillEffects, PopupAnchor} from "../../demo/swarm/scripts/feel";
 import {simulationStepMs} from "../../demo/swarm/scripts/session";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
@@ -84,6 +85,16 @@ const FRAME_MS = 1000 / 60;
 const FRAMES_PER_SECOND = 60;
 const TERMINAL_SIZE = {columns: 120, rows: 40};
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
+const REFERENCE_PIXEL_SIZE: PixelPresenterSize = {widthPx: 1280, heightPx: 720};
+const FULL_HD_PIXEL_SIZE: PixelPresenterSize = {widthPx: 1920, heightPx: 1080};
+const LAPTOP_PIXEL_SIZE: PixelPresenterSize = {widthPx: 1366, heightPx: 768};
+const LARGE_TERMINAL_SIZE = {columns: 200, rows: 61};
+const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
+const REFERENCE_PIXELS_PER_SCREEN_UNIT = 8;
+const FULL_HD_PIXELS_PER_SCREEN_UNIT = 12;
+const ARENA_SAMPLE_WAVE = 3;
+const ARENA_SAMPLE_SPAWNS = 8;
+const NO_MASK_UNITS = 0;
 const SETTLE_FRAMES = 3;
 const RESTART_FRAMES = 2;
 const MAX_WAIT_FRAMES = 90 * FRAMES_PER_SECOND;
@@ -1323,8 +1334,9 @@ function checkJuggernaut(world: DebugWorld, driver: SwarmDriver, config: SwarmCo
         expect(false, `wave ${wave} spawns the ${stats.name}`);
         return;
     }
-    expect(boss.boss.kind === BossKind.Juggernaut && boss.enemy.armour === stats.armour && boss.enemy.hitPoints === bossHitPointsAt(stats, FIRST_CYCLE),
-        `wave ${wave} spawns the ${stats.name} with armour ${boss.enemy.armour} and ${boss.enemy.hitPoints} hit points`);
+    const hitPointsScale = bossHitPointsScaleOf(world.resources.get(SwarmArena), stats);
+    expect(boss.boss.kind === BossKind.Juggernaut && boss.enemy.armour === stats.armour && boss.enemy.hitPoints === Math.round(bossHitPointsAt(stats, FIRST_CYCLE) * hitPointsScale),
+        `wave ${wave} spawns the ${stats.name} with armour ${boss.enemy.armour} and ${boss.enemy.hitPoints} hit points (x${hitPointsScale.toFixed(UNIT_DECIMALS)} for the arena)`);
     let telegraphFlashed = false, charged = false;
     const opened = driver.runUntil(() => juggernaut.action === JuggernautAction.Recovering, () => driver.hold(NO_KEYS), () => {
         if (juggernaut.action === JuggernautAction.Telegraphing && boss.sprite.tint === juggernautConfig.telegraphTint) telegraphFlashed = true;
@@ -1790,8 +1802,10 @@ async function checkHard(world: DebugWorld, driver: SwarmDriver, config: SwarmCo
         else if (enemy.hitPoints > kind.hitPoints) scaled++;
     });
     enemies.dispose();
-    expect(state.waveEnemyTarget === Math.round(normalCount * hard.enemyCountMultiplier) && state.waveEnemyTarget > normalCount,
-        `wave ${state.wave} on ${hard.name} sends ${state.waveEnemyTarget} enemies instead of ${normalCount}`);
+    const countScale = world.resources.get(SwarmArena).enemyCountScale;
+    const normalTarget = scaledEnemyCount(normalCount, countScale), hardTarget = scaledEnemyCount(normalCount * hard.enemyCountMultiplier, countScale);
+    expect(state.waveEnemyTarget === hardTarget && hardTarget > normalTarget,
+        `wave ${state.wave} on ${hard.name} sends ${state.waveEnemyTarget} enemies instead of ${normalTarget} (x${countScale.toFixed(UNIT_DECIMALS)} for the arena)`);
     expect(unmatched === 0 && scaled > 0, `every ${hard.name} enemy has x${hard.enemyHitPointsMultiplier} hit points and x${hard.enemySpeedMultiplier} speed (${scaled} tougher, ${unmatched} off)`);
     const bosses = config.bosses, stats = bosses.hiveQueen.stats;
     destroyEnemies(world, INCLUDING_BOSSES);
@@ -2117,11 +2131,100 @@ async function runOnPixels(): Promise<void> {
     expect(platform.quitCount === 1, "QUIT GAME in the pause menu quits on pixels");
 }
 
+interface ArenaSample {
+    readonly label: string;
+    readonly widthUnits: number;
+    readonly heightUnits: number;
+    readonly fullWidthUnits: number;
+    readonly fullHeightUnits: number;
+    readonly unscaledEnemyCount: number;
+    readonly enemyCountScale: number;
+    readonly waveEnemyTarget: number;
+    readonly firstSpawns: string;
+    readonly leftMaskUnits: number;
+    readonly topMaskUnits: number;
+    readonly pixelsPerScreenUnit: number | undefined;
+}
+
+function describeArena(sample: ArenaSample): string {
+    return `${sample.label}: arena ${sample.widthUnits}x${sample.heightUnits}, wave ${ARENA_SAMPLE_WAVE} sends ${sample.waveEnemyTarget}`;
+}
+
+async function sampleArenaWave(label: string, world: DebugWorld, afterStep: () => void): Promise<ArenaSample> {
+    const driver = new SwarmDriver(world, afterStep);
+    const state = driver.state, config = world.resources.get(SwarmConfig), waves = config.waves;
+    driver.step(SETTLE_FRAMES);
+    driver.tap(Key.Enter);
+    driver.step();
+    await pendingWorkSettled();
+    driver.runUntil(() => state.phase === SwarmPhase.Playing, () => driver.hold(NO_KEYS));
+    state.wave = ARENA_SAMPLE_WAVE;
+    state.lives = SAFE_LIVES;
+    state.intermissionRemainingMs = waves.intermissionMs;
+    driver.runUntil(() => driver.enemyCount() >= ARENA_SAMPLE_SPAWNS, () => driver.hold(NO_KEYS));
+    const arena = world.resources.get(SwarmArena), entities = world.entityManager;
+    const frames = new EntityQuery(world, [SwarmArenaFrame]);
+    const frame = frames.tryGetSingleton({frame: SwarmArenaFrame})?.frame;
+    frames.dispose();
+    const maskSize = (entity: Entity | undefined) => entity === undefined ? undefined : entities.getComponent<UiSize>(entity, UiSize);
+    const sample: ArenaSample = {
+        label, widthUnits: arena.halfWidthUnits / HALF, heightUnits: arena.halfHeightUnits / HALF, fullWidthUnits: config.arena.widthUnits, fullHeightUnits: config.arena.heightUnits,
+        unscaledEnemyCount: waveCurveValueAt(waves.enemyCount, ARENA_SAMPLE_WAVE - waves.firstWave) * difficultyAt(config, world.resources.get(SwarmRunOptions).difficulty).enemyCountMultiplier,
+        enemyCountScale: arena.enemyCountScale, waveEnemyTarget: state.waveEnemyTarget, firstSpawns: positionsOf(world, Enemy).join(" "),
+        leftMaskUnits: maskSize(frame?.left)?.width ?? NO_MASK_UNITS, topMaskUnits: maskSize(frame?.top)?.height ?? NO_MASK_UNITS,
+        pixelsPerScreenUnit: world.resources.tryGet(PixelRenderSettings)?.pixelsPerScreenUnitX,
+    };
+    world.stop();
+    return sample;
+}
+
+async function pixelArenaSample(size: PixelPresenterSize): Promise<ArenaSample> {
+    const presenter = new MemoryPixelPresenter(size);
+    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    await startPixelsDemo(world, presenter, SWARM_PROJECT);
+    return sampleArenaWave(`${size.widthPx}x${size.heightPx} px`, world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
+}
+
+async function cellArenaSample(size: {columns: number, rows: number}): Promise<ArenaSample> {
+    const terminal = new MemoryTerminal(size);
+    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    return sampleArenaWave(`${size.columns}x${size.rows} cells`, world, () => terminal.clear());
+}
+
+async function runArenaSizes(): Promise<void> {
+    log("--- Swarm arena sizes");
+    const reference = await pixelArenaSample(REFERENCE_PIXEL_SIZE);
+    const fullHd = await pixelArenaSample(FULL_HD_PIXEL_SIZE);
+    const laptop = await pixelArenaSample(LAPTOP_PIXEL_SIZE);
+    const largeTerminal = await cellArenaSample(LARGE_TERMINAL_SIZE);
+    const smallTerminal = await cellArenaSample(SMALL_TERMINAL_SIZE);
+    expect(reference.widthUnits === reference.fullWidthUnits && reference.heightUnits === reference.fullHeightUnits && reference.enemyCountScale === FULL_ARENA_SCALE
+        && reference.waveEnemyTarget === Math.round(reference.unscaledEnemyCount) && reference.pixelsPerScreenUnit === REFERENCE_PIXELS_PER_SCREEN_UNIT,
+        `a 1280x720 page plays the full ${reference.fullWidthUnits}x${reference.fullHeightUnits} arena unscaled at ${reference.pixelsPerScreenUnit} px per unit (${describeArena(reference)})`);
+    for (const sample of [fullHd, laptop, largeTerminal]) {
+        expect(sample.widthUnits === reference.widthUnits && sample.heightUnits === reference.heightUnits && sample.waveEnemyTarget === reference.waveEnemyTarget
+            && sample.firstSpawns === reference.firstSpawns,
+            `the same seed plays the same wave ${ARENA_SAMPLE_WAVE} on a larger screen (${describeArena(sample)}; ${describeArena(reference)})`);
+    }
+    expect(fullHd.pixelsPerScreenUnit === FULL_HD_PIXELS_PER_SCREEN_UNIT && fullHd.leftMaskUnits === NO_MASK_UNITS && fullHd.topMaskUnits === NO_MASK_UNITS,
+        `full HD zooms to ${fullHd.pixelsPerScreenUnit} px per unit and fills the screen with the arena (${fullHd.leftMaskUnits} and ${fullHd.topMaskUnits} units of mask)`);
+    expect(laptop.pixelsPerScreenUnit === REFERENCE_PIXELS_PER_SCREEN_UNIT && laptop.leftMaskUnits > NO_MASK_UNITS && laptop.topMaskUnits > NO_MASK_UNITS,
+        `1366x768 keeps whole pixels and masks the space around the arena (${laptop.leftMaskUnits} units left, ${laptop.topMaskUnits} top)`);
+    expect(largeTerminal.leftMaskUnits > NO_MASK_UNITS && largeTerminal.topMaskUnits > NO_MASK_UNITS,
+        `a terminal larger than the arena frames it (${largeTerminal.leftMaskUnits} columns left, ${largeTerminal.topMaskUnits} rows top)`);
+    const smallExpected = scaledEnemyCount(smallTerminal.unscaledEnemyCount, smallTerminal.enemyCountScale);
+    expect(smallTerminal.widthUnits < reference.widthUnits && smallTerminal.heightUnits < reference.heightUnits && smallTerminal.enemyCountScale < FULL_ARENA_SCALE
+        && smallTerminal.waveEnemyTarget === smallExpected && smallTerminal.waveEnemyTarget < reference.waveEnemyTarget && smallTerminal.leftMaskUnits === NO_MASK_UNITS,
+        `an 80x24 terminal plays the arena it has with fewer enemies (${describeArena(smallTerminal)}, expected ${smallExpected}, x${smallTerminal.enemyCountScale.toFixed(UNIT_DECIMALS)})`);
+}
+
 async function main(): Promise<void> {
     await runOnCells();
     await runWithPad();
     await runPauseAndRunOptions();
     await runOnPixels();
+    await runArenaSizes();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);

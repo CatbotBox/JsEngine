@@ -401,6 +401,16 @@ export class SwarmHud extends Component {
     public unlockBanner: Entity = NULL_ENTITY;
 }
 
+export class SwarmArenaFrame extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public border: Entity = NULL_ENTITY;
+    public top: Entity = NULL_ENTITY;
+    public bottom: Entity = NULL_ENTITY;
+    public left: Entity = NULL_ENTITY;
+    public right: Entity = NULL_ENTITY;
+}
+
 export const SwarmSettingKind = {
     Number: "number",
     Toggle: "toggle",

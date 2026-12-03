@@ -38,6 +38,7 @@ import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores
 import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
+import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena";
 import type {Rgb} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
@@ -568,6 +569,14 @@ async function main(): Promise<void> {
     const secondJoined = await session.runUntil(() => playsWithOwnPredictedShip(second)
         && shipsIn(first.world).length === TWO_SHIPS && shipsIn(second.world).length === TWO_SHIPS, MAX_JOIN_TICKS);
     expect(secondJoined, "the second player joins with its own predicted ship and both players see two ships");
+    const serverArena = server.world.resources.get(SwarmArena), coopArena = config.coop;
+    const arenasMatch = session.clients.every(client => {
+        const arena = client.world.resources.get(SwarmArena);
+        return arena.halfWidthUnits === serverArena.halfWidthUnits && arena.halfHeightUnits === serverArena.halfHeightUnits && arena.view.widthUnits > fullExtentOf(arena.halfWidthUnits);
+    });
+    expect(arenasMatch && fullExtentOf(serverArena.halfWidthUnits) === coopArena.arenaWidthUnits && fullExtentOf(serverArena.halfHeightUnits) === coopArena.arenaHeightUnits,
+        `the server and both players play the ${coopArena.arenaWidthUnits}x${coopArena.arenaHeightUnits} co-op arena, though the players' screens are larger `
+        + `(server ${fullExtentOf(serverArena.halfWidthUnits)}x${fullExtentOf(serverArena.halfHeightUnits)}, players ${session.clients.map(client => client.world.resources.get(SwarmArena).view.widthUnits).join(" and ")} wide)`);
     const serverShips = shipsIn(server.world);
     expect(serverShips.length === TWO_SHIPS && serverShips[0].name === `ship ${FIRST_PLAYER}` && serverShips[1].name === `ship ${SECOND_PLAYER}`,
         `the server spawned one named ship per player (${serverShips.map(ship => ship.name).join(", ")})`);

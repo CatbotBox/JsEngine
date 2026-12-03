@@ -105,14 +105,14 @@ export class TwinLancerSystem extends System {
         const config = this._config;
         lancer.volleyCooldownMs -= this._stepMs;
         if (lancer.volleyCooldownMs > 0) return;
-        lancer.volleyCooldownMs += this.volleyIntervalMs(secondPhase);
+        lancer.volleyCooldownMs += this.volleyIntervalMs(secondPhase) * this._arena.patternTimeScale;
         const targets = this._targets, ship = targets.nearestTo(x, y);
         const aimRad = Math.atan2(targets.yAt(ship) - y, targets.xAt(ship) - x);
         const shots = this._enraged ? config.enragedVolleyShots : config.volleyShots;
         const spacingRad = config.volleySpacingDegrees * RAD_PER_DEGREE;
         const prefab = requirePrefab(config.shot, SHOT_FIELD, SWARM_CONFIG_FILE);
         for (let shot = 0; shot < shots; shot++) {
-            fireEnemyShot(this._buffer, this.world, prefab, x, y, aimRad + (shot - (shots - ONE_SHOT) * HALF) * spacingRad, config.shotSpeedUnitsPerSecond);
+            fireEnemyShot(this._buffer, this.world, prefab, x, y, aimRad + (shot - (shots - ONE_SHOT) * HALF) * spacingRad, config.shotSpeedUnitsPerSecond * this._arena.patternScale);
         }
         this._shots += shots;
     }
