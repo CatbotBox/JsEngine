@@ -1,0 +1,527 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "coopMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "SwarmCoopMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "coopPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 54
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "coopTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "C O - O P",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "coopJoin",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "SwarmCoopPanel": {
+          "view": "Join"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "coopAddressRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "coopAddressLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "host address",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "coopAddress",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "192.168.1.20:7777",
+          "maxLength": 64,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 34
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmCoopAddress": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "coopRecent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          }
+        },
+        "SwarmCoopText": {
+          "role": "Recent"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "coopProblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 9
+          }
+        },
+        "SwarmCoopText": {
+          "role": "Problem"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "coopJoinButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "coopJoinButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " JOIN "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmCoopButton": {
+          "action": "Join"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "coopHostButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " HOST "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmCoopButton": {
+          "action": "Host"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "coopBackButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " BACK "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmCoopButton": {
+          "action": "Back"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "coopHostNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          }
+        },
+        "SwarmCoopText": {
+          "role": "HostNote"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "coopJoinHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        },
+        "SwarmCoopText": {
+          "role": "JoinHint"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "coopBusy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "SwarmCoopPanel": {
+          "view": "Busy"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "coopBusyText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "SwarmCoopText": {
+          "role": "Busy"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "coopCancelRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "coopCancelButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": " CANCEL "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmCoopButton": {
+          "action": "Cancel"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "coopBusyHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        },
+        "SwarmCoopText": {
+          "role": "BusyHint"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "coopNotice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "SwarmCoopPanel": {
+          "view": "Notice"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "coopNoticeHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 9
+          },
+          "alignX": "center"
+        },
+        "SwarmCoopText": {
+          "role": "NoticeHeading"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "coopNoticeMessage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "SwarmCoopText": {
+          "role": "NoticeMessage"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "coopOkRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "coopOkButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": " OK "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmCoopButton": {
+          "action": "Ok"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "coopNoticeHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        },
+        "SwarmCoopText": {
+          "role": "NoticeHint"
+        }
+      }
+    }
+  ]
+}

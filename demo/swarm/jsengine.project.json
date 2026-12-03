@@ -72,7 +72,8 @@
       "CuesPlayedThisTick",
       "SwarmQuitConfirm",
       "ShipPreviewImages",
-      "ArenaPulses"
+      "ArenaPulses",
+      "SwarmCoopSession"
     ]
   },
   "targets": {
