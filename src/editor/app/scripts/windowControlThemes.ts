@@ -1,0 +1,51 @@
+import {UiButtonTheme, UiDropdownTheme, UiModalTheme, UiSliderTheme, UiToggleTheme, UiTooltipTheme} from "@jsengine/engine/ui";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
+
+export function withFields<Theme extends object>(theme: Theme, fields: Partial<Theme>): Theme {
+    return Object.assign(theme, fields);
+}
+
+export function windowButtonTheme(): UiButtonTheme {
+    return withFields(new UiButtonTheme(), {
+        foreground: css.text,
+        disabledForeground: EDITOR_CSS_DISABLED_TEXT,
+        background: css.panelRaised,
+        hoveredBackground: css.panelHover,
+        pressedBackground: css.selectionStrong,
+        focusedBackground: css.selection,
+        disabledBackground: css.panelRaised,
+        borderColor: css.border,
+        hoveredBorderColor: css.accent,
+        pressedBorderColor: css.accent,
+        focusedBorderColor: css.accent,
+        disabledBorderColor: css.border,
+    });
+}
+
+export function windowToggleTheme(): UiToggleTheme {
+    return withFields(new UiToggleTheme(), {onColor: css.accent, offColor: css.muted, disabledColor: EDITOR_CSS_DISABLED_TEXT});
+}
+
+export function windowSliderTheme(): UiSliderTheme {
+    return withFields(new UiSliderTheme(), {fillColor: css.accent, trackColor: css.border, thumbColor: css.text, disabledColor: EDITOR_CSS_DISABLED_TEXT});
+}
+
+export function windowDropdownTheme(): UiDropdownTheme {
+    return withFields(new UiDropdownTheme(), {
+        indicatorColor: css.muted,
+        popupBackground: css.panelRaised,
+        popupBorderColor: css.accent,
+        optionForeground: css.text,
+        highlightBackground: css.selectionStrong,
+        highlightForeground: css.text,
+        disabledColor: EDITOR_CSS_DISABLED_TEXT,
+    });
+}
+
+export function windowModalTheme(): UiModalTheme {
+    return withFields(new UiModalTheme(), {background: css.panel, borderColor: css.border});
+}
+
+export function windowTooltipTheme(): UiTooltipTheme {
+    return withFields(new UiTooltipTheme(), {background: css.panelRaised, foreground: css.text, borderColor: css.border});
+}
