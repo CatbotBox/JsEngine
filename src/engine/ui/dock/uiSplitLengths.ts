@@ -7,6 +7,7 @@ const NO_MINIMUM = 0;
 const ORIGIN = 0;
 
 const NO_SHARE = 0;
+const NO_LENGTH = 0;
 
 function isUsableShare(size: number): boolean {
     return Number.isFinite(size) && size >= NO_SHARE;
@@ -36,8 +37,12 @@ export function splitMinimums(minimums: readonly number[], count: number): numbe
 export function splitLengths(shares: readonly number[], minimums: readonly number[], inner: number, thickness: number): number[] {
     const count = shares.length;
     if (count === 0) return [];
-    const lengths = distributedLengths(shares, minimums, inner - thickness * (count - 1));
-    return splitSpans(ORIGIN, lengths, thickness).map(span => span.end - span.start);
+    const lengths = splitSpans(ORIGIN, distributedLengths(shares, minimums, inner - thickness * (count - 1)), thickness).map(span => span.end - span.start);
+    const last = count - 1;
+    let earlier = NO_LENGTH;
+    for (let index = 0; index < last; index++) earlier += lengths[index];
+    lengths[last] = Math.max(NO_LENGTH, inner - thickness * last - earlier);
+    return lengths;
 }
 
 export function splitterIndexAt(position: number, spans: readonly DockSpan[]): number {

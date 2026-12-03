@@ -102,6 +102,11 @@ function scaleCopiedFrom(world: World, source: Entity): readonly Component[] {
     return [copy];
 }
 
+function popupLayout(theme: Readonly<UiMenuTheme>): UiLayout {
+    const paddingX = theme.popupPaddingX, paddingY = theme.popupPaddingY;
+    return Object.assign(new UiLayout(), {paddingLeft: paddingX, paddingRight: paddingX, paddingTop: paddingY, paddingBottom: paddingY});
+}
+
 function outOfTabOrder(): UiFocusable {
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
@@ -120,6 +125,7 @@ export function menuRowComponents(item: UiMenuItem, index: number, root: Entity,
     layout.paddingLeft = theme.paddingX;
     layout.paddingRight = theme.paddingX;
     const box = new UiBox(), text = new UiText();
+    box.cornerRadius = theme.rowCornerRadius;
     syncMenuRowLook(box, text, item, highlighted, theme, checkColumns, trailingColumns);
     const focusable = outOfTabOrder();
     focusable.focusOnClick = false;
@@ -142,7 +148,7 @@ export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuI
     menu.items = items;
     const box = new UiBox();
     applyMenuBox(box, theme);
-    const components = [popup, menu, state, box, new UiLayout(), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
+    const components = [popup, menu, state, box, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
     buffer.addComponents(root, [...components, ...scaleCopiedFrom(world, scaleSource)]);
     if (state.takesFocus) {
         const focus = world.resources.getOrCreate(UiFocus);

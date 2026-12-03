@@ -26,6 +26,13 @@ describe("split lengths", () => {
         expect(splitLengths([], [], 100, 1)).toEqual([]);
     });
 
+    test("with splitters a fraction of a unit thick, the last child takes what rounding left, so the children and splitters fill the inner length exactly", () => {
+        const inner = 176.25, thickness = 0.5625, shares = [0.2, 0.4, 0.4];
+        const lengths = splitLengths(shares, [0, 0, 0], inner, thickness);
+        expect(lengths.slice(0, -1).every(Number.isInteger)).toBe(true);
+        expect(lengths.reduce((total, length) => total + length, 0) + thickness * (shares.length - 1)).toBe(inner);
+    });
+
     test("a position in the gap between two children names the splitter before the later child", () => {
         const spans = [{start: 0, end: 20}, {start: 21, end: 40}, {start: 41, end: 60}];
         expect([splitterIndexAt(20.5, spans), splitterIndexAt(40, spans), splitterIndexAt(10, spans), splitterIndexAt(60, spans)]).toEqual([0, 1, NO_ROW_INDEX, NO_ROW_INDEX]);
