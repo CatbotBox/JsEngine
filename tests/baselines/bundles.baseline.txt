@@ -3128,7 +3128,7 @@ demo/3d web gpu worker: 451 modules, 565133 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 717 modules, 830186 bytes minified
+demo/swarm terminal cells main: 723 modules, 837327 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3220,6 +3220,7 @@ demo/swarm terminal cells main: 717 modules, 830186 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -3272,6 +3273,7 @@ demo/swarm terminal cells main: 717 modules, 830186 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -3397,6 +3399,10 @@ demo/swarm terminal cells main: 717 modules, 830186 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -3852,7 +3858,7 @@ demo/swarm web all bootstrap: 5 modules, 1849 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/swarm web cells page: 39 modules, 46932 bytes minified
+demo/swarm web cells page: 44 modules, 49799 bytes minified
   demo/swarm/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -3864,6 +3870,8 @@ demo/swarm web cells page: 39 modules, 46932 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -3874,6 +3882,7 @@ demo/swarm web cells page: 39 modules, 46932 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -3886,13 +3895,15 @@ demo/swarm web cells page: 39 modules, 46932 bytes minified
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 704 modules, 819437 bytes minified
+demo/swarm web cells worker: 710 modules, 826570 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3984,6 +3995,7 @@ demo/swarm web cells worker: 704 modules, 819437 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -4036,6 +4048,7 @@ demo/swarm web cells worker: 704 modules, 819437 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -4159,6 +4172,10 @@ demo/swarm web cells worker: 704 modules, 819437 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -4597,7 +4614,7 @@ demo/swarm web cells worker: 704 modules, 819437 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels page: 38 modules, 39048 bytes minified
+demo/swarm web pixels page: 43 modules, 41915 bytes minified
   demo/swarm/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -4607,6 +4624,8 @@ demo/swarm web pixels page: 38 modules, 39048 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -4617,6 +4636,7 @@ demo/swarm web pixels page: 38 modules, 39048 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -4629,14 +4649,16 @@ demo/swarm web pixels page: 38 modules, 39048 bytes minified
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 711 modules, 821267 bytes minified
+demo/swarm web pixels worker: 717 modules, 828416 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -4729,6 +4751,7 @@ demo/swarm web pixels worker: 711 modules, 821267 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -4781,6 +4804,7 @@ demo/swarm web pixels worker: 711 modules, 821267 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -4909,6 +4933,10 @@ demo/swarm web pixels worker: 711 modules, 821267 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -5348,7 +5376,7 @@ demo/swarm web pixels worker: 711 modules, 821267 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu page: 37 modules, 38558 bytes minified
+demo/swarm web gpu page: 42 modules, 41425 bytes minified
   demo/swarm/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -5357,6 +5385,8 @@ demo/swarm web gpu page: 37 modules, 38558 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -5367,6 +5397,7 @@ demo/swarm web gpu page: 37 modules, 38558 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -5380,13 +5411,15 @@ demo/swarm web gpu page: 37 modules, 38558 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 745 modules, 885361 bytes minified
+demo/swarm web gpu worker: 751 modules, 892488 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5479,6 +5512,7 @@ demo/swarm web gpu worker: 745 modules, 885361 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -5531,6 +5565,7 @@ demo/swarm web gpu worker: 745 modules, 885361 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -5689,6 +5724,10 @@ demo/swarm web gpu worker: 745 modules, 885361 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts

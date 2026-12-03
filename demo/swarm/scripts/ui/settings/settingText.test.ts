@@ -22,13 +22,20 @@ describe("setting text", () => {
         expect(formatSetting(setting(SwarmSettingKind.Text), "ACE")).toBe("ACE");
     });
 
-    test("a toggle is on when its value is set and round-trips through its toggle, and no setting kind holds a bare on/off value", () => {
+    test("a toggle is on when its value is set and round-trips through its toggle", () => {
         const toggle = setting(SwarmSettingKind.Toggle);
         toggle.toggledOnValue = TOGGLED_ON_VALUE;
         expect([settingIsOn(TOGGLED_ON_VALUE), settingIsOn(undefined)]).toEqual([true, false]);
         expect([toggledSetting(toggle, true), toggledSetting(toggle, false)]).toEqual([TOGGLED_ON_VALUE, undefined]);
         for (const on of [true, false]) expect(settingIsOn(toggledSetting(toggle, on))).toBe(on);
-        expect(Object.values(SwarmSettingKind)).toEqual(["number", "toggle", "text", "optionalInteger", "choice"]);
+        expect(Object.values(SwarmSettingKind)).toEqual(["number", "toggle", "text", "optionalInteger", "choice", "flag"]);
+    });
+
+    test("a flag holds a bare on/off value that its toggle shows and sets, and is never typed", () => {
+        const flag = setting(SwarmSettingKind.Flag);
+        expect([settingIsOn(true), settingIsOn(false)]).toEqual([true, false]);
+        expect([toggledSetting(flag, true), toggledSetting(flag, false)]).toEqual([true, false]);
+        expect(parsedSetting(flag, "true").valid).toBe(false);
     });
 
     test("an optional integer takes empty text as unset and rejects fractions and values out of range", () => {

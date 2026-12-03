@@ -56,6 +56,10 @@ import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocume
 import type {SavedSetting} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {SaveData} from "../../../src/engine/saveData";
 import {HALF, MS_PER_SECOND} from "../../../src/engine/math/units";
+import {HostCommands} from "../../../src/engine/hostCommands";
+import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "../../../src/engine/hostWindow";
+import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
+import {UiToggle} from "../../../src/engine/ui";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -105,6 +109,12 @@ const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 const RESET_QUESTION = "Reset config?";
 const NOT_OPEN = 0;
 const ONE_OPEN = 1;
+const FULLSCREEN_FIELD = "fullscreen";
+const SWITCHABLE = true;
+const FIXED_WINDOW = false;
+const FIELD_ON = 1;
+const FIELD_OFF = 0;
+const POINTER_INSIDE = {x: 10, y: 10};
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -912,11 +922,91 @@ async function runCtrlCQuitsWithMenuOpen(): Promise<void> {
     expect(driver.menuOpen() && platform.quitCount === QUIT_ONCE, `cells: Ctrl+C still quits while the menu is open (quits ${platform.quitCount})`);
 }
 
+function windowCommands(player: MemoryHostCommandPlayer, opcode: number): number[] {
+    return player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === opcode).map(command => command.fields[0]);
+}
+
+function reportWindow(driver: SettingsDriver, fullscreen: boolean, fullscreenSwitchable: boolean): void {
+    driver.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable});
+    driver.step(SETTLE_FRAMES);
+}
+
+function toggleShownOn(driver: SettingsDriver, field: string): boolean | undefined {
+    return driver.world.entityManager.getComponent<UiToggle>(driver.valueOf(field), UiToggle)?.on;
+}
+
+async function runHostWindowOnPixels(): Promise<void> {
+    log("--- Swarm fullscreen setting and pointer hiding on a desktop window");
+    const presenter = new MemoryPixelPresenter(PIXEL_SIZE);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    await startPixelsDemo(world, presenter, SWARM_PROJECT);
+    const player = new MemoryHostCommandPlayer();
+    world.resources.getOrCreate(HostCommands).player = player;
+    const driver = new SettingsDriver({label: "window", world, platform, afterStep: () => presenter.frames.splice(0), frameDigest: () => "", screenText: () => undefined});
+    const config = world.resources.get(SwarmConfig), state = world.resources.get(SwarmState);
+    const setFullscreen = (): number[] => windowCommands(player, HOST_WINDOW_OPCODES.setFullscreen);
+    const pointerHidden = (): number[] => windowCommands(player, HOST_WINDOW_OPCODES.setPointerHidden);
+
+    driver.step(SETTLE_FRAMES);
+    expect(windowCommands(player, HOST_WINDOW_OPCODES.reportState).length === 1 && setFullscreen().length === 0,
+        `window: the game asks the host for its window state once and requests nothing before it answers (${setFullscreen().length} requests)`);
+    reportWindow(driver, false, SWITCHABLE);
+    expect(config.fullscreen && setFullscreen().join() === String(FIELD_ON), `window: the fullscreen setting, on by default, switches a windowed host to fullscreen (${setFullscreen().join()})`);
+    reportWindow(driver, true, SWITCHABLE);
+
+    driver.tap(Key.O);
+    const toggleRow = driver.row(FULLSCREEN_FIELD), scrollRegion = driver.scrollRegion();
+    for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(toggleRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
+    expect(driver.fullyVisible(toggleRow) && toggleShownOn(driver, FULLSCREEN_FIELD) === true, "window: the settings menu shows the fullscreen toggle on");
+    driver.click(driver.valueOf(FULLSCREEN_FIELD));
+    expect(!config.fullscreen && toggleShownOn(driver, FULLSCREEN_FIELD) === false && savedSettingsOf(world).get(FULLSCREEN_FIELD) === false,
+        `window: clicking the toggle turns fullscreen off and saves it (${savedSettingsOf(world).get(FULLSCREEN_FIELD)})`);
+    expect(setFullscreen().join() === [FIELD_ON, FIELD_OFF].join(), `window: and asks the host for a window (${setFullscreen().join()})`);
+    reportWindow(driver, false, SWITCHABLE);
+
+    reportWindow(driver, true, SWITCHABLE);
+    expect(config.fullscreen && toggleShownOn(driver, FULLSCREEN_FIELD) === true && savedSettingsOf(world).get(FULLSCREEN_FIELD) === true && setFullscreen().length === 2,
+        `window: a host switch (F11, Alt+Enter) turns the setting on, shows it and saves it without asking again (${setFullscreen().length} requests)`);
+    driver.tap(Key.O);
+
+    expect(pointerHidden().length === 0, "window: the pointer stays shown on the title");
+    driver.tap(Key.Enter);
+    await pendingWorkSettled();
+    driver.step(SETTLE_FRAMES);
+    driver.tap(Key.W);
+    expect(state.phase === SwarmPhase.Playing && pointerHidden().join() === String(FIELD_ON), `window: a key press during play hides the pointer (${state.phase}, ${pointerHidden().join()})`);
+    world.resources.get(Input).enqueue({type: "pointerMove", ...POINTER_INSIDE, ...NO_MODIFIERS});
+    driver.step(SETTLE_FRAMES);
+    expect(pointerHidden().join() === [FIELD_ON, FIELD_OFF].join(), `window: moving the mouse shows it again (${pointerHidden().join()})`);
+    driver.tap(Key.W);
+    driver.tap(Key.Escape);
+    expect(driver.pauseMenuOpen() && pointerHidden().join() === [FIELD_ON, FIELD_OFF, FIELD_ON, FIELD_OFF].join(), `window: the pause menu shows the pointer (${pointerHidden().join()})`);
+}
+
+async function runBrowserWindowOnPixels(): Promise<void> {
+    log("--- Swarm fullscreen setting on a page that cannot switch");
+    const presenter = new MemoryPixelPresenter(PIXEL_SIZE);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    await startPixelsDemo(world, presenter, SWARM_PROJECT);
+    const player = new MemoryHostCommandPlayer();
+    world.resources.getOrCreate(HostCommands).player = player;
+    const driver = new SettingsDriver({label: "browser", world, platform, afterStep: () => presenter.frames.splice(0), frameDigest: () => "", screenText: () => undefined});
+    driver.step(SETTLE_FRAMES);
+    reportWindow(driver, false, FIXED_WINDOW);
+    reportWindow(driver, true, FIXED_WINDOW);
+    expect(windowCommands(player, HOST_WINDOW_OPCODES.setFullscreen).length === 0 && world.resources.get(SwarmConfig).fullscreen && !savedSettingsOf(world).has(FULLSCREEN_FIELD),
+        "browser: a page that cannot switch gets no fullscreen requests and its own fullscreen leaves the setting alone");
+}
+
 async function main(): Promise<void> {
     await runOnCells();
     await runCtrlCQuitsWithMenuOpen();
     await runOnPixels();
     await runAtUiScaleOnPixels();
+    await runHostWindowOnPixels();
+    await runBrowserWindowOnPixels();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);
 

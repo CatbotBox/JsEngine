@@ -3,6 +3,7 @@ export type SettingValue = number | undefined;
 const PATH_SEPARATOR = ".";
 const NUMBER_FIELD = "number";
 const TEXT_FIELD = "text";
+const FLAG_FIELD = "on/off";
 
 type FieldHolder = Record<string, unknown>;
 
@@ -21,6 +22,10 @@ function isSettingValue(value: unknown): boolean {
 
 function isText(value: unknown): boolean {
     return typeof value === "string";
+}
+
+function isFlag(value: unknown): boolean {
+    return typeof value === "boolean";
 }
 
 function resolveField(root: object, path: string, rootName: string, holds: (value: unknown) => boolean, fieldKind: string): ResolvedField {
@@ -48,6 +53,16 @@ export function writeSetting(root: object, path: string, rootName: string, value
 export function readTextSetting(root: object, path: string, rootName: string): string {
     const {holder, key} = resolveField(root, path, rootName, isText, TEXT_FIELD);
     return holder[key] as string;
+}
+
+export function readFlagSetting(root: object, path: string, rootName: string): boolean {
+    const {holder, key} = resolveField(root, path, rootName, isFlag, FLAG_FIELD);
+    return holder[key] as boolean;
+}
+
+export function writeFlagSetting(root: object, path: string, rootName: string, value: boolean): void {
+    const {holder, key} = resolveField(root, path, rootName, isFlag, FLAG_FIELD);
+    holder[key] = value;
 }
 
 export function writeTextSetting(root: object, path: string, rootName: string, value: string): void {

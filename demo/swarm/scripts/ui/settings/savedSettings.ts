@@ -4,7 +4,7 @@ import {SwarmSettingKind} from "./settingsComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {SETTINGS_DOCUMENT} from "../../progress/saveDocuments";
 import type {SavedSetting} from "../../progress/saveDocuments";
-import {writeSetting, writeTextSetting} from "./settingPath";
+import {writeFlagSetting, writeSetting, writeTextSetting} from "./settingPath";
 import {saveDataOf, swarmProgressOf} from "../../progress/progress";
 
 interface SettingRow {
@@ -22,7 +22,7 @@ const SETTING_COMPONENT = "SwarmSetting";
 const NO_CHOICES: readonly string[] = [];
 const NO_LIMIT = 0;
 
-export function rememberSetting(world: World, field: string, value: number | string | undefined): void {
+export function rememberSetting(world: World, field: string, value: number | string | boolean | undefined): void {
     const settings = swarmProgressOf(world).settings;
     settings.set(field, value ?? null);
     saveDataOf(world).save(SETTINGS_DOCUMENT, settings);
@@ -69,11 +69,14 @@ function fits(row: SettingRow, value: SavedSetting): boolean {
             return value === null || (Number.isInteger(value) && within(row, value));
         case SwarmSettingKind.Toggle:
             return value === null || value === row.toggledOnValue;
+        case SwarmSettingKind.Flag:
+            return typeof value === "boolean";
     }
 }
 
 function applySetting(config: SwarmConfig, field: string, value: SavedSetting): void {
     if (typeof value === "string") writeTextSetting(config, field, CONFIG_NAME, value);
+    else if (typeof value === "boolean") writeFlagSetting(config, field, CONFIG_NAME, value);
     else writeSetting(config, field, CONFIG_NAME, value ?? undefined);
 }
 
