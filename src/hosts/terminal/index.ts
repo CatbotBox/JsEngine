@@ -10,5 +10,7 @@ export {ansiTextRows, ansiTextSprite} from "./ansi/ansiTextRows";
 export type {AnsiTextOptions} from "./ansi/ansiTextRows";
 export {exitAfterLaunchFailure, exitUnlessInteractiveTerminal, runTerminalGame} from "./terminalGame";
 export {installNetworkClient} from "./terminalNetworkClient";
+export {lanIpv4Addresses, lanIpv4AddressesOf} from "./lanAddresses";
+export type {NetworkInterfaceAddress, NetworkInterfaces} from "./lanAddresses";
 export {osc52ClipboardWrite, terminalUiHost} from "./terminalUiHost";
 export type {TerminalGameStart} from "./terminalGame";

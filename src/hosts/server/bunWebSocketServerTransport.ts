@@ -22,9 +22,20 @@ export interface BunWebSocketServerTransportOptions {
 const UPGRADE_REQUIRED_STATUS = 426;
 const UPGRADE_REQUIRED_BODY = "expected a WebSocket upgrade";
 const PER_MESSAGE_DEFLATE = true;
-const CLOSE_ACTIVE_CONNECTIONS = true;
+const LET_CLOSING_CONNECTIONS_FINISH = false;
 const TEXT_MESSAGE_DETAIL = "received a text message, expected binary";
 const LISTENER_CLOSED_DETAIL = "the listener that accepted this connection closed";
+
+const ADDRESS_IN_USE_CODE = "EADDRINUSE";
+
+function servedOrPortInUse(port: number, serve: () => Server): Server {
+    try {
+        return serve();
+    } catch (error) {
+        if ((error as {code?: unknown}).code !== ADDRESS_IN_USE_CODE) throw error;
+        throw new Error(`port ${port} is already in use: another program, or another game server, listens on it`, {cause: error});
+    }
+}
 
 interface BunSocketData {
     connection: BunWebSocketConnection | undefined;
@@ -86,7 +97,7 @@ class BunWebSocketListener implements NetworkListener {
 
     public close(): void {
         for (const connection of [...this.connections]) connection.closeFromListener();
-        void this.server.stop(CLOSE_ACTIVE_CONNECTIONS);
+        void this.server.stop(LET_CLOSING_CONNECTIONS_FINISH);
     }
 }
 
@@ -101,7 +112,7 @@ export class BunWebSocketServerTransport implements NetworkServerTransport {
 
     public listen(port: number, accept: NetworkTransportAcceptor): NetworkListener {
         const connections = new Set<BunWebSocketConnection>();
-        const server = Bun.serve({
+        const server = servedOrPortInUse(port, () => Bun.serve({
             port,
             hostname: this.hostname,
             fetch(request: Request, upgrader: Server): Response | undefined {
@@ -123,7 +134,7 @@ export class BunWebSocketServerTransport implements NetworkServerTransport {
                     socket.data.connection?.socketClosed(code, reason);
                 },
             },
-        });
+        }));
         const boundPort = server.port;
         if (boundPort === undefined) throw new Error(`Bun.serve did not report the port it listens on (asked for ${port})`);
         return new BunWebSocketListener(server, boundPort, connections);
