@@ -14,8 +14,13 @@ export interface SavedRunOptions {
 
 export type SavedSetting = number | string | null;
 
+export interface SavedTips {
+    readonly seen: boolean;
+}
+
 const FIRST_VERSION = 1;
 const NO_RUN_OPTIONS: SavedRunOptions = {ship: "", difficulty: ""};
+const NO_TIPS_SEEN: SavedTips = {seen: false};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -45,6 +50,11 @@ function unlocksOf(data: unknown): SwarmUnlocks | undefined {
 function runOptionsOf(data: unknown): SavedRunOptions | undefined {
     if (!isRecord(data) || typeof data.ship !== "string" || typeof data.difficulty !== "string") return undefined;
     return {ship: data.ship, difficulty: data.difficulty};
+}
+
+function tipsOf(data: unknown): SavedTips | undefined {
+    if (!isRecord(data) || typeof data.seen !== "boolean") return undefined;
+    return {seen: data.seen};
 }
 
 function settingsOf(data: unknown): Map<string, SavedSetting> | undefined {
@@ -78,6 +88,13 @@ export const RUN_OPTIONS_DOCUMENT: SaveDocument<SavedRunOptions> = {
     version: FIRST_VERSION,
     fallback: () => NO_RUN_OPTIONS,
     read: inFirstVersion(runOptionsOf),
+};
+
+export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
+    key: "tips",
+    version: FIRST_VERSION,
+    fallback: () => NO_TIPS_SEEN,
+    read: inFirstVersion(tipsOf),
 };
 
 export const SETTINGS_DOCUMENT: SaveDocument<Map<string, SavedSetting>> = {
