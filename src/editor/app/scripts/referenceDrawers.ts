@@ -12,8 +12,9 @@ import {editorAppLookOf} from "./editorAppLook";
 import {entityPickDrawer} from "./entityPickDrawer";
 import {HIERARCHY_DRAG_KIND} from "./hierarchyDropTargets";
 import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
-import {inlineAssetDrawer} from "./inlineAssetDrawer";
-import {fieldButton, fillWidth} from "./inspectorDrawer";
+import {ASSET_PICKER_LOOKS, inlineAssetDrawer} from "./inlineAssetDrawer";
+import type {AssetPickerLook} from "./inlineAssetDrawer";
+import {fieldButton, fillWidth, plainButton} from "./inspectorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import type {DrawerFactory} from "./nestedFieldRows";
 import {pickerDrawer} from "./pickerDrawer";
@@ -58,23 +59,25 @@ export function droppedAssetPath(drag: DragPayload, suffixes: readonly string[] 
     return drag.kind === "asset" && suffixes !== undefined && matchesFileSuffix(drag.path, suffixes) ? {path: drag.path} : undefined;
 }
 
-function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[]): InspectorDrawer {
+function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[], look: AssetPickerLook = ASSET_PICKER_LOOKS.field): InspectorDrawer {
     const assetDropTarget = Object.assign(new UiDropTarget(), {accepts: [PROJECT_ASSET_DRAG_KIND], zones: UI_DROP_ZONE_MODES.onto});
     const editableStruct = asset.editableStruct;
     const labelOfValue = (value: EditorFieldValue): string => {
         if (value === null) return NO_REFERENCE_LABEL;
         return editableStruct !== undefined && areEditableInlineValues([value], editableStruct) ? EDITABLE_INLINE_TEXT : assetText(value);
     };
+    const plain = look === ASSET_PICKER_LOOKS.plain;
+    const plainLook = [Object.assign(plainButton(), {foreground: editorAppLookOf(context.world).note}), assetDropTarget];
     return pickerDrawer(context, {
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: async () => assetFieldChoices(await context.services.assetChoices(asset.assetType)),
         droppedValue: drag => droppedAssetPath(drag, context.services.assetFileSuffixes(asset.assetType)),
-    }, values, "asset", [fieldButton(context.world), fillWidth(), assetDropTarget]);
+    }, values, "asset", plain ? plainLook : [fieldButton(context.world), fillWidth(), assetDropTarget]);
 }
 
 export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
     if (context.services.isDataAssetType(asset.assetType)) return dataAssetDrawer(context, asset.assetType, assetPickerDrawer(context, asset, values), values);
     if (asset.editableStruct === undefined && context.services.extractInlineImageOrNone === undefined) return assetPickerDrawer(context, asset, values);
-    return inlineAssetDrawer(context, asset.editableStruct, pickerContext => assetPickerDrawer(pickerContext, asset, values), values, create);
+    return inlineAssetDrawer(context, asset.editableStruct, (pickerContext, look) => assetPickerDrawer(pickerContext, asset, values, look), values, create);
 }

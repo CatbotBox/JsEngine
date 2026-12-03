@@ -23,6 +23,8 @@ import type {EditorAppInspectorPanel} from "./inspectorPanelState";
 import {workspaceInspectorServices} from "./inspectorServices";
 import type {InspectorServices} from "./inspectorServices";
 
+const NO_BADGE: readonly Entity[] = [];
+
 function paddedRow(layout: UiLayout, inspector: EditorAppInspectorLook): UiLayout {
     return Object.assign(layout, {paddingLeft: inspector.rowPaddingX, paddingRight: inspector.rowPaddingX});
 }
@@ -40,12 +42,13 @@ export class InspectorFoldoutBuilder {
         const schema = this.workspace.schemas.get(typeName);
         const editable = isEditableComponent(component, schema), look = editorAppLookOf(this.world);
         const foldoutWidget = Object.assign(new UiFoldout(), {open: !this.panel.closedTypes.has(typeName), label: foldoutLabelOf(component, editable, look)});
+        if (!editable && look.readOnlyBadgeOrNone !== undefined) foldoutWidget.titleForeground = look.note;
         const inspector = look.inspector;
         const foldoutLayout = Object.assign(new UiLayout(), {direction: "column", gap: inspector.rowGap, paddingBottom: inspector.foldoutPaddingBottom});
         const foldout = this.buffer.createEntity(`inspector.${typeName}`, [new Parent(list), foldoutWidget, foldoutLayout]);
         this.panel.foldoutTypes.set(foldout, typeName);
         if (!editable && look.readOnlyBadgeOrNone !== undefined) {
-            foldoutWidget.trailing = this.readOnlyTrailing(foldout, typeName, look.readOnlyBadgeOrNone);
+            foldoutWidget.trailing = this.readOnlyTrailing(foldout, component, look.readOnlyBadgeOrNone);
             this.buffer.addComponents(foldout, [new Children(foldoutWidget.trailing)]);
         }
         if (!editable || schema === undefined) return foldout;
@@ -64,7 +67,7 @@ export class InspectorFoldoutBuilder {
         const trailing = this.child(foldout, name, [rowLayout(editorAppLookOf(this.world))]);
         const marker = this.child(trailing, `${name}.override`, overrideMarkerParts(componentMarkText(this.marks.componentOverridden(typeName))));
         this.panel.componentMarkers.set(marker, typeName);
-        const items: Entity[] = [marker];
+        const items: Entity[] = [marker, ...this.inferredBadge(trailing, component)];
         if (enabledField !== undefined) this.bind(component, enabledField, this.context(trailing, name, component, enabledField, items), componentToggleDrawer);
         const menu = this.child(trailing, `${name}.menu`, menuButtonParts(this.world));
         this.panel.menuButtons.set(menu, typeName);
@@ -72,13 +75,20 @@ export class InspectorFoldoutBuilder {
         return trailing;
     }
 
-    private readOnlyTrailing(foldout: Entity, typeName: string, badge: string): Entity {
-        const name = `inspector.${typeName}.trailing`, look = editorAppLookOf(this.world);
+    private readOnlyTrailing(foldout: Entity, component: SharedComponent, badge: string): Entity {
+        const name = `inspector.${component.typeName}.trailing`, look = editorAppLookOf(this.world);
         const trailing = this.child(foldout, name, [rowLayout(look)]);
+        const inferred = this.inferredBadge(trailing, component);
         const shown = this.child(trailing, `${name}.readOnly`, [textOf(badge, look.note)]);
         const menu = this.child(trailing, `${name}.menu`, disabledMenuButtonParts(this.world));
-        this.buffer.addComponents(trailing, [new Children(shown, menu)]);
+        this.buffer.addComponents(trailing, [new Children(...inferred, shown, menu)]);
         return trailing;
+    }
+
+    private inferredBadge(trailing: Entity, component: SharedComponent): readonly Entity[] {
+        const look = editorAppLookOf(this.world), badge = look.inferredBadgeOrNone;
+        if (!component.inferred || badge === undefined) return NO_BADGE;
+        return [this.child(trailing, `inspector.${component.typeName}.trailing.inferred`, [textOf(badge, look.warning)])];
     }
 
     private row(foldout: Entity, component: SharedComponent, field: EditorFieldDescription): Entity {

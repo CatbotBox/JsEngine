@@ -39,6 +39,7 @@ export class UiColorFieldTheme extends Resource {
     public focusedHexBackground: TextColor = TextColor.palette(FOCUSED_HEX_BACKGROUND_PALETTE_INDEX);
     public markerDark: Rgb = DEFAULT_COLOR_MARKER_DARK;
     public markerLight: Rgb = DEFAULT_COLOR_MARKER_LIGHT;
+    public showsHex = true;
 }
 
 let builtInColorFieldTheme: UiColorFieldTheme | undefined;

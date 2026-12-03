@@ -86,6 +86,6 @@ export class UiColorFieldDrawer implements UiContentDrawer {
         const swatchColumns = colorSwatchColumns(theme);
         if (mixed) emitGlyphRun(list, content.left, content.top, foreground, MIXED_SWATCH_GLYPH.repeat(swatchColumns));
         else if (swatchColumns > NO_SWATCH_COLUMNS) list.fillRect(content.left, content.top, swatchColumns, SWATCH_ROWS, TextColor.packedRgb(disabled ? dimmedRgb(value) : value));
-        emitProseRun(list, content.left + colorHexLeftColumns(theme), content.top, foreground, mixed ? MIXED_VALUE_TEXT : hexColorText(value));
+        if (theme.showsHex) emitProseRun(list, content.left + colorHexLeftColumns(theme), content.top, foreground, mixed ? MIXED_VALUE_TEXT : hexColorText(value));
     }
 }

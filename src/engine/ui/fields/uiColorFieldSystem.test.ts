@@ -251,6 +251,16 @@ describe("UiColorFieldSystem", () => {
         expect([fills[0].width, texts.map(text => [text.text, text.x])]).toEqual([3, [["#ff0000", 5], ["Tint", 5 + HEX_COLOR_COLUMNS + 1]]]);
     });
 
+    test("a theme without the hex text shows only the swatch and fits it, a label following the swatch", () => {
+        const theme = world.resources.insert(new UiColorFieldTheme());
+        theme.showsHex = false;
+        const {fills, texts} = drawnFieldRow();
+        expect([fills.map(fill => fill.width), texts]).toEqual([[DEFAULT_COLOR_SWATCH_COLUMNS], []]);
+        expect(component(entityManager, tint, UiRect).width).toBe(DEFAULT_COLOR_SWATCH_COLUMNS);
+        component(entityManager, tint, UiText).text = "Tint";
+        expect(drawnFieldRow().texts.map(text => [text.text, text.x])).toEqual([["Tint", DEFAULT_COLOR_SWATCH_COLUMNS + 1]]);
+    });
+
     test("with font metrics the hex is font text and the label sits after the widest hex the font can draw", () => {
         const digitAdvance = (codePoint: number) => codePoint === HEX_WIDE_DIGIT.codePointAt(0)! ? WIDE_ADVANCE : NARROW_ADVANCE;
         world.resources.getOrCreate(UiLayoutHooks).text = {advanceOf: digitAdvance, caretUnits: NARROW_ADVANCE};

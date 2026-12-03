@@ -10,12 +10,12 @@ export interface FakeComponent {
 
 const NO_PARENT = null;
 const INSPECTABLE = true;
-const NOT_INFERRED = false;
 
 export class FakeInspectedWorld extends FakeEditorWorld {
     public readonly schemas: EditorComponentDescription[] = [];
     public readonly assetTypes: EditorAssetTypeDescription[] = [];
     public readonly prefabs = new Map<Entity, PrefabOverridesResult>();
+    public readonly inferredTypes = new Set<string>();
     private readonly components = new Map<Entity, Map<string, Record<string, SceneJsonValue>>>();
     private readonly disabled = new Set<Entity>();
 
@@ -74,7 +74,7 @@ export class FakeInspectedWorld extends FakeEditorWorld {
     }
 
     protected override detailsOf(entity: Entity): EditorEntityDetails {
-        const components: EditorComponentDetails[] = [...this.components.get(entity) ?? []].map(([typeName, fields]) => ({typeName, inspectable: INSPECTABLE, inferred: NOT_INFERRED, fields: {...fields}}));
+        const components: EditorComponentDetails[] = [...this.components.get(entity) ?? []].map(([typeName, fields]) => ({typeName, inspectable: INSPECTABLE, inferred: this.inferredTypes.has(typeName), fields: {...fields}}));
         return {...this.summaryOf(entity), components};
     }
 

@@ -27,7 +27,8 @@ const DISABLED = true;
 
 export function foldoutLabelOf(component: SharedComponent, editable: boolean, look: EditorAppLook): string {
     const readOnly = editable || look.readOnlyBadgeOrNone !== undefined ? NO_SUFFIX : READ_ONLY_SUFFIX;
-    return `${component.typeName}${component.inferred ? INFERRED_SUFFIX : NO_SUFFIX}${readOnly}`;
+    const inferred = component.inferred && look.inferredBadgeOrNone === undefined ? INFERRED_SUFFIX : NO_SUFFIX;
+    return `${component.typeName}${inferred}${readOnly}`;
 }
 
 export function disabledMenuButtonParts(world: World): readonly Component[] {

@@ -103,6 +103,8 @@ export interface EditorAppLook {
     readonly inspector: EditorAppInspectorLook;
     readonly dialog: EditorAppDialogLook;
     readonly readOnlyBadgeOrNone: string | undefined;
+    readonly inferredBadgeOrNone: string | undefined;
+    readonly listAddTextOrNone: string | undefined;
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;
     readonly consoleFiltersOrNone: EditorAppConsoleFilterLook | undefined;
     readonly consoleDividerOrNone: TextColor | undefined;
