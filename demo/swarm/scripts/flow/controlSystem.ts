@@ -7,6 +7,7 @@ import type {ProjectInputActions} from "../../generated/inputActions";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
+import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {isPlayPhase} from "../session";
 import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
@@ -17,6 +18,7 @@ import {SwarmUiDisplaySystem} from "../ui/settings/uiDisplay";
 
 export class SwarmControlSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: ProjectInputActions;
@@ -49,7 +51,7 @@ export class SwarmControlSystem extends System {
     private confirmsQuit(input: Input): boolean {
         const confirm = this.world.resources.getOrCreate(SwarmQuitConfirm);
         const state = this.world.resources.tryGet(SwarmState), config = this.world.resources.tryGet(SwarmConfig);
-        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity()) {
+        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity() || this._coopMenus.hasEntity()) {
             disarmQuitConfirm(confirm);
             return false;
         }
@@ -66,7 +68,8 @@ export class SwarmControlSystem extends System {
     }
 
     private escapeOwnedByMenus(input: Input): boolean {
-        if (this._settingsMenus.hasEntity() && input.actionPressed(this._actions.closeSettings)) return true;
+        const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
+        if (menuOpen && input.actionPressed(this._actions.closeSettings)) return true;
         if (!input.actionPressed(this._actions.pause)) return false;
         const state = this.world.resources.tryGet(SwarmState);
         return this._pauseMenus.hasEntity() || (state !== undefined && isPlayPhase(state.phase));

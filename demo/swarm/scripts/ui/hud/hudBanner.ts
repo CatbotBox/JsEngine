@@ -9,6 +9,7 @@ import {titleMenuOf} from "../title/titleMenu";
 import {lastInputDeviceOf} from "../../input/inputDevice";
 import type {SwarmInputDevice} from "../../input/inputDevice";
 import {hintValuesFor} from "../../input/controlHints";
+import {withCoopPrompt} from "../coop/coopTitlePrompt";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import type {SwarmHud} from "./hudComponents";
 import {augmentChoiceLines, gameOverLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
@@ -68,7 +69,7 @@ export class HudBanner {
         this._shownBannerDifficulty = names.difficulty;
         this._shownChoices = choices;
         this._shownBannerDevice = device;
-        const config = swarmConfig.hud, hints = hintValuesFor(config.hints, device), quitArmed = quitConfirmArmed(world);
+        const config = swarmConfig.hud, hints = withCoopPrompt(world, swarmConfig, hintValuesFor(config.hints, device)), quitArmed = quitConfirmArmed(world);
         const values = {...hints, ...stateValues(state, pilot, names)};
         const showsSelection = banner === "title" && options !== undefined && this._selection.root !== NULL_ENTITY;
         switch (banner) {

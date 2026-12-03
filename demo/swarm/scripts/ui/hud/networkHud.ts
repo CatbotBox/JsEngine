@@ -9,6 +9,7 @@ import {SwarmConfig} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {ScoreboardSystem} from "../../flow/scoreboardSystem";
 import {SwarmHudSystem} from "./hud";
+import {hostingHudTextOf} from "../coop/hostAddresses";
 
 const NETWORK_LINE_NAME = "swarmNetwork";
 const LEFT_EDGE = 0;
@@ -53,7 +54,8 @@ export class NetworkStatsHudSystem extends System {
         if (this._sinceRefreshMs < this.world.resources.get(SwarmConfig).hud.statsRefreshMs) return;
         this._sinceRefreshMs = 0;
         const label = entities.getComponent<UiText>(this._line, UiText);
-        if (label !== undefined) label.text = formatNetworkStats(this.world.resources.getOrCreate(NetworkStats));
+        const hosting = hostingHudTextOf(this.world, this.world.resources.get(SwarmConfig).coop.menu);
+        if (label !== undefined) label.text = hosting + formatNetworkStats(this.world.resources.getOrCreate(NetworkStats));
     }
 
     private showLine(): void {
