@@ -1,11 +1,11 @@
 import type {FontFaceGlyph} from "../../rendering/text/fontFaceGlyphs";
 import {FULL_COVERAGE} from "../../rendering/text/glyphSource";
 import type {SnappedUiRect} from "../node/uiSnapping";
-import type {UiTextPaintTarget} from "../text/textPainter";
+import type {UiPixelPaintTarget} from "../node/uiPixelPaintTarget";
 
 const NO_COVERAGE = 0;
 
-export function blitFontGlyph(target: UiTextPaintTarget, glyph: FontFaceGlyph, penPx: number, baselinePx: number, clip: Readonly<SnappedUiRect>, rgb: number, depth: number): void {
+export function blitFontGlyph(target: UiPixelPaintTarget, glyph: FontFaceGlyph, penPx: number, baselinePx: number, clip: Readonly<SnappedUiRect>, rgb: number, depth: number): void {
     const x = penPx + glyph.leftPx, y = baselinePx + glyph.topPx;
     const left = Math.max(x, clip.left), right = Math.min(x + glyph.widthPx, clip.right);
     const top = Math.max(y, clip.top), bottom = Math.min(y + glyph.heightPx, clip.bottom);
