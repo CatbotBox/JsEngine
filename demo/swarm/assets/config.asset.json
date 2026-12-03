@@ -206,6 +206,7 @@
     },
     "WaveConfig": {
       "firstWave": "integer",
+      "rampStartWave": "integer",
       "intermissionMs": "number",
       "maxSpawnsPerFrame": "integer",
       "spawnMarginUnits": "number",
@@ -856,12 +857,12 @@
       "rearMuzzleOffsetUnits": 3.5
     },
     "augments": {
-      "everyWaves": 2,
       "pickAfterWaves": [
         1,
         2,
         3
       ],
+      "everyWaves": 2,
       "choices": 3,
       "rerollsPerRun": 1,
       "rerollsPerBossKill": 1,
@@ -1291,13 +1292,14 @@
     },
     "waves": {
       "firstWave": 1,
+      "rampStartWave": 4,
       "intermissionMs": 2000,
       "maxSpawnsPerFrame": 64,
       "spawnMarginUnits": 3,
       "enemyCount": {
-        "base": 20,
+        "base": 16,
         "perWave": 10,
-        "perWaveSquared": 2,
+        "perWaveSquared": 2.5,
         "max": "Infinity"
       },
       "spawnDurationMs": {
@@ -1336,7 +1338,7 @@
           },
           "name": "DASHER",
           "incoming": "flashes, then lunges at you",
-          "firstWave": 2,
+          "firstWave": 4,
           "spawnShare": {
             "base": 0.05,
             "perWave": 0.015,
@@ -1350,7 +1352,7 @@
           },
           "name": "WEAVER",
           "incoming": "snakes side to side as it closes in",
-          "firstWave": 3,
+          "firstWave": 6,
           "spawnShare": {
             "base": 0.06,
             "perWave": 0.015,
@@ -1364,7 +1366,7 @@
           },
           "name": "SPLITTER",
           "incoming": "bursts into swarmers when it dies",
-          "firstWave": 4,
+          "firstWave": 7,
           "spawnShare": {
             "base": 0.04,
             "perWave": 0.01,
@@ -1378,7 +1380,7 @@
           },
           "name": "SPITTER",
           "incoming": "keeps its distance and shoots",
-          "firstWave": 5,
+          "firstWave": 8,
           "spawnShare": {
             "base": 0.03,
             "perWave": 0.005,
@@ -1392,7 +1394,7 @@
           },
           "name": "ARMOURED",
           "incoming": "armour blunts every hit, bring heavy shots",
-          "firstWave": 7,
+          "firstWave": 9,
           "spawnShare": {
             "base": 0.03,
             "perWave": 0.01,
@@ -1427,7 +1429,7 @@
       "bonusAugmentPicks": 1,
       "escortsPerSecond": {
         "base": 0.4,
-        "perWave": 0.18,
+        "perWave": 0.21,
         "perWaveSquared": 0,
         "max": 3
       },
@@ -1448,8 +1450,8 @@
           "prefab": {
             "path": "prefabs/hiveQueen.prefab.json"
           },
-          "hitPoints": 1300,
-          "extraHitPointsPerAppearance": 1300,
+          "hitPoints": 1500,
+          "extraHitPointsPerAppearance": 1500,
           "points": 2500,
           "armour": 0,
           "speedUnitsPerSecond": 3.5,

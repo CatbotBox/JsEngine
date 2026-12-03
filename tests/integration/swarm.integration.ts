@@ -79,7 +79,7 @@ import {SpriteAnimator} from "../../src/engine/animation";
 import type {SpriteAnimation} from "../../src/engine/animation";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
+import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import {FULL_TURN_RAD, HALF} from "../../src/engine/math/units";
 import {bossHitPointsScaleOf, FULL_ARENA_SCALE, scaledEnemyCount, SwarmArena} from "../../demo/swarm/scripts/arena";
 import {comboMultiplierOf, HitFlashes, KillEffects, PopupAnchor} from "../../demo/swarm/scripts/feel";
@@ -98,7 +98,7 @@ const LARGE_TERMINAL_SIZE = {columns: 200, rows: 61};
 const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
 const REFERENCE_PIXELS_PER_SCREEN_UNIT = 8;
 const FULL_HD_PIXELS_PER_SCREEN_UNIT = 12;
-const ARENA_SAMPLE_WAVE = 3;
+const ARENA_SAMPLE_WAVE = 4;
 const ARENA_SAMPLE_SPAWNS = 8;
 const NO_MASK_UNITS = 0;
 const HINT_STICK_DRIFT = 0.1;
@@ -1885,8 +1885,8 @@ async function checkHard(world: DebugWorld, driver: SwarmDriver, config: SwarmCo
     const gain = killSwarmerBesideShip(world, driver, config, driver.shipPosition().x + BEHAVIOUR_OFFSET_UNITS);
     expect(gain === Math.round(swarmerPoints * hard.scoreMultiplier), `a ${swarmerPoints}-point kill scores ${gain} on ${hard.name} (x${hard.scoreMultiplier})`);
     driver.runUntil(() => state.waveEnemyTarget > 0 && driver.enemyCount() >= MIN_PAUSE_ENEMIES, () => driver.hold(NO_KEYS));
-    const normalCount = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave);
-    const speedCurve = waveCurveValueAt(waves.enemySpeedMultiplier, state.wave - waves.firstWave);
+    const normalCount = waveCurveValueAt(waves.enemyCount, rampStepsAt(waves, state.wave));
+    const speedCurve = waveCurveValueAt(waves.enemySpeedMultiplier, rampStepsAt(waves, state.wave));
     const kinds = waves.enemies.map(kind => kind.prefab === undefined ? undefined : spawner.templateOf(kind.prefab).rootComponentDefaults(Enemy)).filter(kind => kind !== undefined);
     let scaled = 0, unmatched = 0;
     const enemies = new EntityQuery(world, [Enemy]);
@@ -2087,7 +2087,7 @@ async function runOnCells(): Promise<void> {
     checkBosses(world, driver, config, audio, () => screen.text());
     sampleBossWave(world, driver, config, afterStep);
     prepareSwarmWithoutBosses(world, driver, config);
-    const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, SWARM_PERF_WAVE - config.waves.firstWave);
+    const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, rampStepsAt(config.waves, SWARM_PERF_WAVE));
     expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${SWARM_PERF_WAVE} sends ${perfWaveEnemies} enemies`);
     state.wave = SWARM_PERF_WAVE;
     state.lives = SAFE_LIVES;
@@ -2281,7 +2281,7 @@ async function sampleArenaWave(label: string, world: DebugWorld, afterStep: () =
     const maskSize = (entity: Entity | undefined) => entity === undefined ? undefined : entities.getComponent<UiSize>(entity, UiSize);
     const sample: ArenaSample = {
         label, widthUnits: arena.halfWidthUnits / HALF, heightUnits: arena.halfHeightUnits / HALF, fullWidthUnits: config.arena.widthUnits, fullHeightUnits: config.arena.heightUnits,
-        unscaledEnemyCount: waveCurveValueAt(waves.enemyCount, ARENA_SAMPLE_WAVE - waves.firstWave) * difficultyAt(config, world.resources.get(SwarmRunOptions).difficulty).enemyCountMultiplier,
+        unscaledEnemyCount: waveCurveValueAt(waves.enemyCount, rampStepsAt(waves, ARENA_SAMPLE_WAVE)) * difficultyAt(config, world.resources.get(SwarmRunOptions).difficulty).enemyCountMultiplier,
         enemyCountScale: arena.enemyCountScale, waveEnemyTarget: state.waveEnemyTarget, firstSpawns: positionsOf(world, Enemy).join(" "),
         leftMaskUnits: maskSize(frame?.left)?.width ?? NO_MASK_UNITS, topMaskUnits: maskSize(frame?.top)?.height ?? NO_MASK_UNITS,
         pixelsPerScreenUnit: world.resources.tryGet(PixelRenderSettings)?.pixelsPerScreenUnitX,

@@ -44,7 +44,7 @@ import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena";
 import {bossHitPointsAt, maxEnemiesAliveOf} from "../../demo/swarm/scripts/bosses";
 import {difficultyOf, scaledHitPoints} from "../../demo/swarm/scripts/runOptions";
 import {extraPlayerScale} from "../../demo/swarm/scripts/teamScaling";
-import {waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
+import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
 import type {Rgb} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
@@ -329,7 +329,7 @@ function seesServerBoss(client: CoopClient, config: SwarmConfig, serverBoss: Bos
 
 function checkTwoPlayerWave(server: CoopServer, config: SwarmConfig): void {
     const scaling = config.coop.playerScaling, waves = config.waves, state = server.state;
-    const onePlayerCount = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(server.world).enemyCountMultiplier;
+    const onePlayerCount = waveCurveValueAt(waves.enemyCount, rampStepsAt(waves, state.wave)) * difficultyOf(server.world).enemyCountMultiplier;
     const expectedCount = Math.round(onePlayerCount * extraPlayerScale(scaling.enemyCountPerExtraPlayer, TWO_PLAYERS));
     const expectedCap = Math.round(config.bosses.maxEnemiesAlive * extraPlayerScale(scaling.escortCapPerExtraPlayer, TWO_PLAYERS));
     expect(state.wavePlayers === TWO_PLAYERS && state.waveEnemyTarget === expectedCount && maxEnemiesAliveOf(server.world) === expectedCap,
