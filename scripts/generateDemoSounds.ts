@@ -1,6 +1,8 @@
 import type * as FileSystem from "fs";
 import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./soundSynth";
 import {writeSwarmSounds} from "./swarmSounds";
+import {writeSwarmMusic} from "./swarmMusic";
+import {MUSIC_SAMPLE_RATE_HZ} from "./chipSynth";
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
 const BEEP_SECONDS = 0.15;
@@ -40,3 +42,5 @@ writeSound(fs, HUM_FILE, humSamples());
 console.log(`wrote ${BEEP_FILE} (${BEEP_SECONDS} s) and ${HUM_FILE} (${HUM_SECONDS} s loop), 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
 const swarmFiles = writeSwarmSounds(fs);
 console.log(`wrote ${swarmFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
+const swarmMusicFiles = writeSwarmMusic(fs);
+console.log(`wrote ${swarmMusicFiles.join(", ")}, 8-bit mono loops at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
