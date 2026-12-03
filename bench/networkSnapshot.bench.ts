@@ -22,9 +22,12 @@ import {nodePlatform} from "../src/hosts/terminal";
 import {backendTypeNames} from "../src/toolchain/generate/reachability";
 import {SWARM_PROJECT} from "../tests/support/demoProjects";
 import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
-import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../tests/support/swarmPerfLoad";
+import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../tests/support/swarm/perfLoad";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
-import {Bullet, Enemy, Ship, SwarmScoreboard} from "../demo/swarm/scripts/components";
+import {Bullet} from "../demo/swarm/scripts/combat/combatComponents";
+import {Enemy} from "../demo/swarm/scripts/enemies/enemyComponents";
+import {Ship} from "../demo/swarm/scripts/player/shipComponents";
+import {SwarmScoreboard} from "../demo/swarm/scripts/flow/flowComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../demo/swarm/generated/config";
 import {formatMs, median} from "./_harness";
 

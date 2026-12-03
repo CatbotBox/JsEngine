@@ -1,0 +1,123 @@
+import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import type {TextColor} from "@jsengine/engine/rendering";
+import {SwarmPhase} from "../../../generated/config";
+import type {SwarmState} from "../../../generated/config";
+import {augmentsOwned} from "../../augments/augmentPicks";
+import {swarmProgressOf} from "../../progress/progress";
+import {titleMenuOf} from "../title/titleMenu";
+import {lastInputDeviceOf} from "../../input/inputDevice";
+import type {SwarmInputDevice} from "../../input/inputDevice";
+import {hintValuesFor} from "../../input/controlHints";
+import {quitConfirmArmed} from "../../flow/quitConfirm";
+import type {SwarmHud} from "./hudComponents";
+import {augmentChoiceLines, gameOverLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
+import {stateValues} from "./hudValues";
+import type {HudFrame} from "./hudValues";
+import {gameOverScoreTableLines, highScoreModeNow, titleScoreTableLines, titleTableRows} from "./hudScoreTables";
+import {HudTitleSelection} from "./hudTitleSelection";
+import {paintLabel, showLabelText} from "./hudLabels";
+
+const UNSHOWN = -1;
+const NO_TEXT = "";
+const LINE_SEPARATOR = "\n";
+const CHOICE_SEPARATOR = ",";
+const CHOICES_KEY_SEPARATOR = "|";
+const BANNER_SHOWN = true;
+const BANNER_HIDDEN = false;
+
+type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
+
+function bannerOf(state: SwarmState): BannerKind {
+    if (state.phase === SwarmPhase.Title) return "title";
+    if (state.phase === SwarmPhase.GameOver) return "gameOver";
+    if (state.phase === SwarmPhase.Choosing) return "augmentChoice";
+    if (state.phase === SwarmPhase.Playing && state.intermissionRemainingMs > 0) return "wave";
+    return "none";
+}
+
+export class HudBanner {
+    private _banner: Entity = NULL_ENTITY;
+    private readonly _selection = new HudTitleSelection();
+    private _shownBanner: BannerKind | undefined;
+    private _shownBannerWave = UNSHOWN;
+    private _shownBannerPilot: string | undefined;
+    private _shownBannerShip: string | undefined;
+    private _shownBannerDifficulty: string | undefined;
+    private _shownChoices = NO_TEXT;
+    private _shownBannerDevice: SwarmInputDevice | undefined;
+
+    public bindTo(hud: SwarmHud | undefined): void {
+        const banner = hud?.banner ?? NULL_ENTITY, selection = hud?.selection ?? NULL_ENTITY;
+        if (banner === this._banner && selection === this._selection.root) return;
+        this._banner = banner;
+        this._selection.bindTo(hud);
+        this._shownBanner = undefined;
+    }
+
+    public refresh(world: World, frame: HudFrame): void {
+        const state = frame.state, swarmConfig = frame.swarmConfig, pilot = frame.pilot, names = frame.names, options = frame.options;
+        const banner = bannerOf(state);
+        const choices = this.choicesKeyOf(world, banner, frame), device = lastInputDeviceOf(world);
+        if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && names.ship === this._shownBannerShip
+            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices && device === this._shownBannerDevice) return;
+        this._shownBanner = banner;
+        this._shownBannerWave = state.wave;
+        this._shownBannerPilot = pilot;
+        this._shownBannerShip = names.ship;
+        this._shownBannerDifficulty = names.difficulty;
+        this._shownChoices = choices;
+        this._shownBannerDevice = device;
+        const config = swarmConfig.hud, hints = hintValuesFor(config.hints, device), quitArmed = quitConfirmArmed(world);
+        const values = {...hints, ...stateValues(state, pilot, names)};
+        const showsSelection = banner === "title" && options !== undefined && this._selection.root !== NULL_ENTITY;
+        switch (banner) {
+            case "title": {
+                const promptLines = showsSelection ? undefined : promptLinesOf(config.title.promptLines, config.quitConfirm.titlePromptLines, quitArmed, values);
+                this.showBanner(world, config.title.color, titleLines(config.title, values, promptLines, titleScoreTableLines(world, swarmConfig, options, hints)));
+                if (showsSelection) this._selection.show(world, swarmConfig, hints, quitArmed);
+                break;
+            }
+            case "wave":
+                this.showBanner(world, config.wave.color, waveLines(config.wave, swarmConfig, state, values));
+                break;
+            case "augmentChoice":
+                this.showBanner(world, config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, frame.ownedPicks, values, device));
+                break;
+            case "gameOver": {
+                const promptLines = promptLinesOf(config.gameOver.promptLines, config.quitConfirm.gameOverPromptLines, quitArmed, values);
+                this.showBanner(world, config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values, gameOverScoreTableLines(world, swarmConfig, names.difficulty), promptLines));
+                break;
+            }
+            case "none":
+                this.setBannerShown(world, BANNER_HIDDEN);
+                break;
+        }
+        this._selection.setShown(world, showsSelection);
+    }
+
+    private choicesKeyOf(world: World, banner: BannerKind, frame: HudFrame): string {
+        const state = frame.state;
+        if (banner === "augmentChoice") {
+            return [state.augmentChoices.join(CHOICE_SEPARATOR), augmentsOwned(frame.ownedPicks), state.rerolls].join(CHOICES_KEY_SEPARATOR);
+        }
+        const revision = swarmProgressOf(world).revision, quitArmed = quitConfirmArmed(world);
+        if (banner === "title") {
+            if (frame.options === undefined) return String(quitArmed);
+            const menu = titleMenuOf(world);
+            return [menu.ship, menu.difficulty, menu.scores, revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
+        }
+        if (banner === "gameOver") return [revision, highScoreModeNow(world), quitArmed].join(CHOICES_KEY_SEPARATOR);
+        return NO_TEXT;
+    }
+
+    private showBanner(world: World, color: TextColor, lines: readonly string[]): void {
+        paintLabel(world, this._banner, color);
+        showLabelText(world, this._banner, lines.join(LINE_SEPARATOR));
+        this.setBannerShown(world, BANNER_SHOWN);
+    }
+
+    private setBannerShown(world: World, shown: boolean): void {
+        if (this._banner !== NULL_ENTITY) commandBufferOf(world).setEnabledState(this._banner, shown);
+    }
+}

@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {PixelPresenterResource, PixelRenderSettings} from "@jsengine/backends/pixels";
-import {pixelsPerUnitFittingArena, SwarmArena, SwarmArenaSystem} from "../../scripts/arena";
+import {pixelsPerUnitFittingArena, SwarmArena, SwarmArenaSystem} from "../../scripts/arena/arena";
 
 export class SwarmGpuArenaFitSystem extends System {
     protected override systemGroup() {
