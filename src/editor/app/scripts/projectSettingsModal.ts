@@ -5,7 +5,7 @@ import {projectSettingsStatusText} from "../../model/projectSettingsChoices";
 import type {ProjectSettingsModel} from "../../model/projectSettingsModel";
 import {CHANGED_ON_DISK_TEXT, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS, PROJECT_SETTINGS_TITLE} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
-import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DialogTree, fillWidth, fixedSize, NO_TEXT, rowLayout, showDisabled, showEnabled, showText, showWrappedText, textOf, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DialogTree, fillWidth, fixedSize, NO_TEXT, rowLayout, showDisabled, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 
 export interface ProjectSettingsModal extends ShownDialog {
@@ -37,7 +37,7 @@ export function spawnProjectSettingsModal(world: World): ProjectSettingsModal {
     const titles = PROJECT_SETTINGS_TABS.map(tab => PROJECT_SETTINGS_TAB_LABELS[tab]);
     const tabs = tree.add(tree.dialog, "tabs", [Object.assign(new UiTabs(), {titles}), fixedSize(PROJECT_SETTINGS_WIDTH, TABS_HEIGHT)]);
     const pages = Object.fromEntries(PROJECT_SETTINGS_TABS.map(tab => [tab, tree.add(tabs, tab, [new UiScroll(), columnLayout(PAGE_GAP), pageSize()])])) as Record<ProjectSettingsTabName, Entity>;
-    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, PROJECT_SETTINGS_WIDTH, tree.metrics, tree.look.warning));
+    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, PROJECT_SETTINGS_WIDTH, tree.look.warning));
     const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fillWidth()]);
     const status = tree.add(footer, "status", [textOf(NO_TEXT, tree.look.note)]);
     const buttons = tree.add(footer, "buttons", [rowLayout(DIALOG_BUTTON_GAP)]);
@@ -53,6 +53,6 @@ export function showProjectSettingsFooter(world: World, shown: ProjectSettingsMo
     showText(world, shown.status, projectSettingsStatusText(model));
     showDisabled(world, shown.save, !model.savable);
     showDisabled(world, shown.revert, !model.dirty && !changedOnDisk);
-    showWrappedText(world, shown.notice, changedOnDisk ? CHANGED_ON_DISK_TEXT : NO_TEXT, PROJECT_SETTINGS_WIDTH);
+    showText(world, shown.notice, changedOnDisk ? CHANGED_ON_DISK_TEXT : NO_TEXT);
     showEnabled(world, shown.notice, changedOnDisk);
 }

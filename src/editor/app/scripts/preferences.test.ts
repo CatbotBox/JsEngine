@@ -1,6 +1,7 @@
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, RescalableFakeTextMetrics, test} from "@jsengine/engine/testing";
 import {Key} from "@jsengine/engine/input";
-import {UiDisplaySettings, UiDropdown, UiInteractable} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, UiDisplaySettings, UiDropdown, UiInteractable, UiLayoutHooks, UiRect, UiText, wrapTextLines} from "@jsengine/engine/ui";
+import type {UiTextMetrics} from "@jsengine/engine/ui";
 import {SNAP_WAITING_NOTE} from "../../model/preferencesTexts";
 import {uiScaleChoiceIndex, UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
 import {zoomSettingsText} from "../../project/windowZoom";
@@ -11,6 +12,7 @@ import {EditorAppPreferencesSystem} from "./preferences";
 const STORED_SCALE = 1.5;
 const CHOSEN_SCALE = 1.25;
 const CHOSEN_ROTATE_STEP = 45;
+const DOUBLED_ADVANCES = 2;
 
 describe("EditorAppPreferencesSystem (Preferences in the editor app)", () => {
     let app: DialogTestWorld;
@@ -35,6 +37,20 @@ describe("EditorAppPreferencesSystem (Preferences in the editor app)", () => {
         expect([app.world.resources.get(UiDisplaySettings).scale, storage.read(UI_SCALE_STORAGE_KEY)]).toEqual([CHOSEN_SCALE, zoomSettingsText(CHOSEN_SCALE)]);
         await app.press(Key.Escape);
         expect(app.modalCount).toBe(0);
+    });
+
+    test("dialog notes wrap in layout, so they rewrap when the text metrics change", async () => {
+        app.project.ui.openDialog("preferences");
+        await app.settle();
+        const note = app.named("preferences.uiScaleNote");
+        const linesUnder = (metrics: UiTextMetrics) => wrapTextLines(app.component(note, UiText).text, app.component(note, UiRect).width, metrics).length;
+        expect(app.component(note, UiRect).height).toBe(linesUnder(COLUMN_METRICS));
+        const metrics = new RescalableFakeTextMetrics();
+        metrics.rescale(DOUBLED_ADVANCES);
+        app.world.resources.getOrCreate(UiLayoutHooks).text = metrics;
+        await app.settle();
+        expect(app.component(note, UiRect).height).toBe(linesUnder(metrics));
+        expect(linesUnder(metrics)).toBeGreaterThan(linesUnder(COLUMN_METRICS));
     });
 
     test("with a workspace the snap steps are listed per kind and choosing one sets it on the workspace", async () => {

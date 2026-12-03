@@ -1,8 +1,10 @@
 import type {EditorAppLook} from "./editorAppLook";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
+import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
 
 export const WINDOW_APP_LOOK: EditorAppLook = {
     kind: "window",
+    baseUiScale: WINDOW_BASE_UI_SCALE,
     roles: {
         surface: css.background,
         bar: css.panel,

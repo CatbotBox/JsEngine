@@ -1,12 +1,19 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {BarGlyphCanvas, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
-import {UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiListTheme, UiMenuTheme, UiTabsTheme, UiText, UiTextField, UiVectorFieldTheme} from "@jsengine/engine/ui";
+import {HostGlyphSource, PixelFontGlyphSource} from "@jsengine/engine/rendering/text";
+import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiListTheme, UiMenuTheme, UiTabsTheme, UiText, UiTextField, uiTextMetricsOf, UiVectorFieldTheme} from "@jsengine/engine/ui";
+import {UiFontTextMetrics, UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {UiToastTheme} from "@jsengine/engine/ui/notice";
+import {UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
+import {zoomSettingsText} from "../../project/windowZoom";
+import {editorAppStorageOf} from "./editorAppStorage";
+import {EDITOR_CSS_FONT, EDITOR_CSS_ROW_PX, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./editorCssFont";
+import {appliedUiScale, applyStoredUiScale, setUiScalePreference} from "./uiScalePreference";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import {consoleLevelColor} from "./consoleRowLook";
 import {editorAppLookOf} from "./editorAppLook";
@@ -26,6 +33,13 @@ const STORED_UI_SCALE = 1.5;
 const RAISED_BUTTON_PALETTE_INDEX = 238;
 const CUSTOM_PLACEHOLDER_PALETTE_INDEX = 13;
 const CUSTOM_PLACEHOLDER = TextColor.palette(CUSTOM_PLACEHOLDER_PALETTE_INDEX);
+const BODY_FONT = /html, body \{[^}]*font: (\d+)px\/([\d.]+) ([^;]+);/;
+const CHOSEN_UI_SCALE = 1.25;
+const DOM_ROW_PX = 18;
+const DOM_UNIT_WIDTH_PX = 9;
+const PIXELS_BACKEND_UNIT_WIDTH_PX = 8;
+const WITH_HOST_CANVAS = true;
+const WITHOUT_HOST_CANVAS = false;
 
 function camelCaseOf(kebab: string): string {
     return kebab.replace(/-([a-z])/g, (_dash, letter: string) => letter.toUpperCase());
@@ -36,9 +50,10 @@ function domRootColors(): Map<string, number> {
     return new Map([...root.matchAll(HEX_CUSTOM_PROPERTY)].map(([, name, hex]) => [camelCaseOf(name), parseInt(hex, HEX_RADIX)]));
 }
 
-function lookWorld(backend: RenderBackendKind | undefined): World {
+function lookWorld(backend: RenderBackendKind | undefined, hostCanvas: boolean = WITHOUT_HOST_CANVAS): World {
     const world = new World({platform: new MemoryPlatform()});
     if (backend !== undefined) insertRenderBackendMarker(world, backend);
+    if (hostCanvas) world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
     createSystems(world, [EditorAppLookSystem]);
     return world;
 }
@@ -94,6 +109,37 @@ describe("the editor app's look (DOM editor colours on pixels and gpu, terminal 
         cells.resources.getOrCreate(UiDisplaySettings);
         cells.step();
         expect(cells.resources.get(UiDisplaySettings).glyphSource).toBe(UI_GLYPH_SOURCES.pixelFont);
+    });
+
+    test("the window font is the DOM editor's body font, and its rows set the base UI scale to 9 px units on the default pixels unit", () => {
+        const bodyFont = BODY_FONT.exec(readFileSync(DOM_EDITOR_CSS, "utf8"));
+        expect([Number(bodyFont?.[1]), Number(bodyFont?.[2]), bodyFont?.[3]]).toEqual([EDITOR_CSS_FONT.sizePx, EDITOR_CSS_FONT.lineHeight, EDITOR_CSS_FONT.family]);
+        expect([EDITOR_CSS_ROW_PX, WINDOW_UI_FONT.sizeRows * EDITOR_CSS_ROW_PX, WINDOW_BASE_UI_SCALE * PIXELS_BACKEND_UNIT_WIDTH_PX]).toEqual([DOM_ROW_PX, EDITOR_CSS_FONT.sizePx, DOM_UNIT_WIDTH_PX]);
+    });
+
+    test("on pixels and gpu the window look draws proportional text in the DOM editor's font where the host has a canvas; cells keeps column text", () => {
+        for (const backend of ["pixels", "gpu"] as const) {
+            const world = lookWorld(backend, WITH_HOST_CANVAS);
+            world.step();
+            const settings = world.resources.get(UiFontTextSettings);
+            expect([uiTextMetricsOf(world) instanceof UiFontTextMetrics, settings.family, settings.sizeRows]).toEqual([true, WINDOW_UI_FONT.family, WINDOW_UI_FONT.sizeRows]);
+        }
+        const cells = lookWorld("cells", WITH_HOST_CANVAS);
+        cells.step();
+        expect([uiTextMetricsOf(cells), cells.resources.tryGet(UiFontTextSettings)]).toEqual([COLUMN_METRICS, undefined]);
+    });
+
+    test("the UI scale preference scales from the look's base: 100% is the DOM editor's row on pixels and one cell per unit on cells", () => {
+        const window = lookWorld("pixels");
+        editorAppStorageOf(window).write(UI_SCALE_STORAGE_KEY, zoomSettingsText(STORED_UI_SCALE));
+        applyStoredUiScale(window);
+        expect([window.resources.get(UiDisplaySettings).scale, appliedUiScale(window)]).toEqual([STORED_UI_SCALE * WINDOW_BASE_UI_SCALE, STORED_UI_SCALE]);
+        setUiScalePreference(window, CHOSEN_UI_SCALE);
+        expect([window.resources.get(UiDisplaySettings).scale, appliedUiScale(window), editorAppStorageOf(window).read(UI_SCALE_STORAGE_KEY)])
+            .toEqual([CHOSEN_UI_SCALE * WINDOW_BASE_UI_SCALE, CHOSEN_UI_SCALE, zoomSettingsText(CHOSEN_UI_SCALE)]);
+        const cells = lookWorld("cells");
+        setUiScalePreference(cells, CHOSEN_UI_SCALE);
+        expect([cells.resources.get(UiDisplaySettings).scale, appliedUiScale(cells)]).toEqual([CHOSEN_UI_SCALE, CHOSEN_UI_SCALE]);
     });
 
     test("look roles paint panels, raised buttons and notes from the look, keeping the terminal colours on cells", () => {
