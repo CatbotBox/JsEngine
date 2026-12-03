@@ -38,6 +38,6 @@ export function buildNetworkPage(context: SettingsPageContext): SettingsPage {
     page.hint(root, "clientCountNote", CLIENT_COUNT_HINT);
     page.heading(root, "conditionsHeading", SIMULATED_NETWORK_SECTION_TITLE);
     for (const field of NETWORK_PLAY_FIELDS) if (field !== CLIENT_COUNT_FIELD) addField(page, field, draft);
-    page.hint(root, "conditionsNote", CONDITIONS_NOTE);
+    page.note(root, "conditionsNote", CONDITIONS_NOTE);
     return page;
 }

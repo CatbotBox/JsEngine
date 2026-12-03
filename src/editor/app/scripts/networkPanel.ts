@@ -15,6 +15,8 @@ import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppNetworkEmpty, EditorAppNetworkSessionLine, EditorAppNetworkSessions} from "./networkComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
+import {showPadding} from "./systemsLayout";
+import {systemsLookOf} from "./systemsLook";
 import {shownInUi} from "./shownInUi";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -94,7 +96,11 @@ export class EditorAppNetworkSystem extends System {
             text.text = emptyText;
             return undefined;
         });
-        for (const empty of empties) showIf(this.world, empty, !running);
+        const look = systemsLookOf(this.world);
+        for (const empty of empties) {
+            showIf(this.world, empty, !running);
+            showPadding(this.world, empty, look.placeholderPaddingX, look.placeholderPaddingY);
+        }
         for (const list of lists) showIf(this.world, list, running);
         const lines = panel.watch?.lines ?? NO_LINES;
         if (lines === panel.shownLines) return;
@@ -124,6 +130,6 @@ export class EditorAppNetworkSystem extends System {
         panel.lineEntities = lines.map((line, index) => tree.add(list, `session${index}`, [
             Object.assign(textOf(line.text, lineColor(look, line)), {wrap: WORD_WRAP}), fillWidth(), new EditorAppNetworkSessionLine(),
         ]));
-        tree.finish();
+        tree.finishReplacingChildrenOf(list);
     }
 }

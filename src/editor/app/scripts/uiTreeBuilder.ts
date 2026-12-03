@@ -25,4 +25,9 @@ export class UiTreeBuilder {
     public finish(): void {
         for (const [parent, children] of this._children) this.buffer.addComponents(parent, [new Children(...children)]);
     }
+
+    public finishReplacingChildrenOf(existingParent: Entity): void {
+        this.finish();
+        this.buffer.setComponent(existingParent, new Children(...this.childrenOf(existingParent)));
+    }
 }
