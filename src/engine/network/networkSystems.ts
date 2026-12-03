@@ -1,3 +1,4 @@
+import {createSystems} from "../core/createSystems";
 import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
@@ -14,7 +15,7 @@ import {GhostSendSystem} from "./ghostSendSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {NetworkClient, NetworkClientState} from "./networkClient";
-import {restrictToNetworkRoles} from "./networkRoleRestriction";
+import {restrictToNetworkRoles, systemClassesOutsideNetworkRoles} from "./networkRoleRestriction";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
@@ -64,6 +65,7 @@ export class NetworkServerSystem extends System {
 
 export class NetworkClientSystem extends System {
     private systemCountWhenRestricted = NOT_RESTRICTED;
+    private readonly removedSystems: SystemCtor<System>[] = [];
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -85,21 +87,33 @@ export class NetworkClientSystem extends System {
         const resources = this.world.resources;
         const commands = commandBufferOf(this.world);
         const client = resources.get(NetworkClient);
+        this.restoreAfterDisconnect(client);
         client.update(commands, resources.tryGet(NetworkSettings), resources.tryGet(SceneLoader), replicationRegistryOf(this.world), resources.tryGet(InputMap));
         client.updateStats(resources.getOrCreate(NetworkStats));
         this.keepClientOnly(client);
     }
 
+    private restoreAfterDisconnect(client: NetworkClient): void {
+        if (this.systemCountWhenRestricted === NOT_RESTRICTED || client.state !== NetworkClientState.Disconnected) return;
+        this.systemCountWhenRestricted = NOT_RESTRICTED;
+        createSystems(this.world, this.removedSystems.splice(0));
+    }
+
     private keepClientOnly(client: NetworkClient): void {
         if (this.systemCountWhenRestricted === NOT_RESTRICTED) {
             if (client.state !== NetworkClientState.Connected) return;
-            restrictToNetworkRoles(this.world, NetworkRoles.Client);
+            this.removeSystemsOutsideClient();
         } else if (this.world.systemCount !== this.systemCountWhenRestricted) {
-            for (const system of restrictToNetworkRoles(this.world, NetworkRoles.Client)) {
+            for (const system of this.removeSystemsOutsideClient()) {
                 console.error(`NetworkClientSystem: removed ${system.constructor.name}, created after the client connected, because its network roles exclude the client`);
             }
         }
         this.systemCountWhenRestricted = this.world.systemCount;
+    }
+
+    private removeSystemsOutsideClient(): readonly System[] {
+        this.removedSystems.push(...systemClassesOutsideNetworkRoles(this.world, NetworkRoles.Client));
+        return restrictToNetworkRoles(this.world, NetworkRoles.Client);
     }
 }
 
