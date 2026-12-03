@@ -398,9 +398,19 @@
       "color": "textColor"
     },
     "LastLifeWarning": {
-      "format": "string",
       "blinkIntervalMs": "number",
       "color": "textColor"
+    },
+    "StatusLayout": {
+      "statusFormat": "string",
+      "comboFormat": "string",
+      "magazineFormat": "string",
+      "lastLifeFormat": "string"
+    },
+    "AugmentTagLayout": {
+      "format": "string",
+      "singleFormat": "string",
+      "separator": "string"
     },
     "HighScoresConfig": {
       "tableSize": "integer",
@@ -483,14 +493,19 @@
       "nextHighScores": "HintText"
     },
     "SwarmHudConfig": {
-      "statusFormat": "string",
+      "statusLayouts": [
+        "StatusLayout"
+      ],
       "statusColor": "textColor",
-      "comboFormat": "string",
-      "magazineFormat": "string",
       "lastLife": "LastLifeWarning",
-      "augmentTagFormat": "string",
-      "augmentTagSeparator": "string",
-      "statsFormat": "string",
+      "augmentTagLayouts": [
+        "AugmentTagLayout"
+      ],
+      "augmentOverflowFormat": "string",
+      "statsFormats": [
+        "string"
+      ],
+      "statusStatsGapColumns": "integer",
       "statsRefreshMs": "number",
       "bossBar": "BossBar",
       "logo": "TitleLogo",
@@ -1542,22 +1557,54 @@
       }
     },
     "hud": {
-      "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+      "statusLayouts": [
+        {
+          "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+          "comboFormat": "   x{multiplier} COMBO {combo}",
+          "magazineFormat": "   MAG {magazine}/{capacity}",
+          "lastLifeFormat": "   !! LAST LIFE !!"
+        },
+        {
+          "statusFormat": "{pilot}  SCORE {score}  WAVE {wave}  LIVES {lives}  BOMBS {bombs}  {difficulty}",
+          "comboFormat": "  x{multiplier} COMBO {combo}",
+          "magazineFormat": "  MAG {magazine}/{capacity}",
+          "lastLifeFormat": "  !! LAST LIFE !!"
+        },
+        {
+          "statusFormat": "{pilot} SC {score} WV {wave} LV {lives} BM {bombs} {difficulty}",
+          "comboFormat": " x{multiplier} C{combo}",
+          "magazineFormat": " MAG {magazine}/{capacity}",
+          "lastLifeFormat": " !LAST LIFE!"
+        }
+      ],
       "statusColor": {
         "palette": 10
       },
-      "comboFormat": "   x{multiplier} COMBO {combo}",
-      "magazineFormat": "   MAG {magazine}/{capacity}",
       "lastLife": {
-        "format": "   !! LAST LIFE !!",
         "blinkIntervalMs": 400,
         "color": {
           "palette": 9
         }
       },
-      "augmentTagFormat": "{tag} x{count}",
-      "augmentTagSeparator": "  ",
-      "statsFormat": "ENEMIES {enemies}   FPS {fps}",
+      "augmentTagLayouts": [
+        {
+          "format": "{tag} x{count}",
+          "singleFormat": "{tag} x{count}",
+          "separator": "  "
+        },
+        {
+          "format": "{tag}x{count}",
+          "singleFormat": "{tag}",
+          "separator": " "
+        }
+      ],
+      "augmentOverflowFormat": "+{more} more",
+      "statsFormats": [
+        "ENEMIES {enemies}   FPS {fps}",
+        "ENEMIES {enemies}",
+        "EN {enemies}"
+      ],
+      "statusStatsGapColumns": 2,
       "statsRefreshMs": 250,
       "bossBar": {
         "format": "[{bar}] {name}",
