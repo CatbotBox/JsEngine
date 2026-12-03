@@ -50,6 +50,8 @@ export function tabsCloseColumns(look: TabsTitleLook): number {
 export function styleTabsStrip(theme: Readonly<UiTabsTheme>, layout: UiLayout, box: UiBox): void {
     layout.direction = "row";
     layout.gap = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
+    layout.paddingLeft = theme.stripPaddingX;
+    layout.paddingRight = theme.stripPaddingX;
     box.background = theme.stripBackground;
     box.focusedBackground = theme.focusedStripBackground;
     box.borderColor = theme.stripBorderColor;
@@ -63,6 +65,8 @@ export function styleTabsTitle(look: TabsTitleLook, index: number, label: string
     text.trailingColumns = tabsCloseColumns(look);
     layout.paddingLeft = theme.paddingX;
     layout.paddingRight = theme.paddingX;
+    layout.paddingTop = theme.paddingY;
+    layout.paddingBottom = theme.paddingY;
     box.background = active ? theme.activeBackground : TextColor.DEFAULT;
     box.hoveredBackground = active ? theme.activeBackground : theme.hoveredBackground;
 }

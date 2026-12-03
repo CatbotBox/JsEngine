@@ -2,6 +2,7 @@ import {EntityQuery} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
+import {HALF} from "../../math/units";
 import {codeUnitLength} from "../text/codePoints";
 import {lineWidthUnits, wholeColumnsIn} from "../text/textColumns";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -26,6 +27,7 @@ const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
 const NO_SHORTCUT = "";
 const NO_COLUMNS = 0;
+const NO_LINE_ROWS = 0;
 const DRAWN_ROW_COMPONENTS = {row: UiMenuRow, text: UiText};
 const DRAWN_MENU_COMPONENTS = {menu: UiMenu};
 
@@ -127,7 +129,10 @@ export class UiMenuRowDrawer implements UiContentDrawer {
 
     private emitSeparator(list: UiDrawList, content: UiContentBox, theme: Readonly<UiMenuTheme>): void {
         const glyphColumns = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
-        if (glyphColumns === NO_COLUMNS) return;
+        if (glyphColumns === NO_COLUMNS) {
+            if (theme.separatorLineRows > NO_LINE_ROWS) list.fillRect(content.left, content.top + (content.height - theme.separatorLineRows) * HALF, content.width, theme.separatorLineRows, theme.separatorColor);
+            return;
+        }
         const repeats = Math.floor(wholeColumnsIn(content.width) / glyphColumns);
         list.beginText(content.left, content.top, theme.separatorColor);
         for (let i = 0; i < repeats; i++) addLine(list, theme.separatorGlyph, COLUMN_METRICS);

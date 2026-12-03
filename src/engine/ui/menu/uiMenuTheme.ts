@@ -10,6 +10,10 @@ export const DEFAULT_MENU_SEPARATOR_GLYPH = "─";
 export const DEFAULT_MENU_PADDING_X = 1;
 export const DEFAULT_MENU_POPUP_PADDING = 0;
 export const DEFAULT_MENU_ROW_CORNER_RADIUS = 0;
+export const DEFAULT_MENU_ROW_PADDING_Y = 0;
+export const DEFAULT_MENU_SEPARATOR_ROWS = 1;
+export const DEFAULT_MENU_SEPARATOR_LINE_ROWS = 0;
+export const DEFAULT_MENU_TITLE_PADDING_Y = 0;
 
 export class UiMenuTheme extends Resource {
     public background: TextColor = TextColor.BLACK;
@@ -29,9 +33,13 @@ export class UiMenuTheme extends Resource {
     public popupPaddingX = DEFAULT_MENU_POPUP_PADDING;
     public popupPaddingY = DEFAULT_MENU_POPUP_PADDING;
     public rowCornerRadius = DEFAULT_MENU_ROW_CORNER_RADIUS;
+    public rowPaddingY = DEFAULT_MENU_ROW_PADDING_Y;
+    public separatorRows = DEFAULT_MENU_SEPARATOR_ROWS;
+    public separatorLineRows = DEFAULT_MENU_SEPARATOR_LINE_ROWS;
     public titleForeground: TextColor = TextColor.DEFAULT;
     public titleHoveredBackground: TextColor = TextColor.BRIGHT_BLACK;
     public titlePaddingX = DEFAULT_MENU_PADDING_X;
+    public titlePaddingY = DEFAULT_MENU_TITLE_PADDING_Y;
 }
 
 let builtInMenuTheme: UiMenuTheme | undefined;

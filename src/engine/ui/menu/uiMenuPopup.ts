@@ -21,11 +21,13 @@ import {UiMenuRow} from "./uiMenuRow";
 import {NO_MENU_ROWS, UiMenuState} from "./uiMenuState";
 import {builtInUiMenuTheme, UiMenuTheme} from "./uiMenuTheme";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "../popup/uiPopup";
+import {UI_SIZE_MODES} from "../layout/flexStyle";
 import {closeUiPopupChain, isChainedBelow, popupChainRootOf} from "../popup/uiPopupChain";
 import {closeUiPopup} from "../popup/uiPopupClose";
 import {popupContaining} from "../popup/uiPopupScope";
 import {isRowIndex, NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiScale} from "../node/uiScale";
+import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import {UiTooltip} from "../popup/uiTooltip";
 
@@ -42,6 +44,7 @@ const ITEM_NAME_SUFFIX = ".menuItem";
 const NOT_IN_TAB_ORDER = -1;
 const NO_POSITION = 0;
 const NO_COLUMNS = 0;
+const NO_PADDING = 0;
 const NO_TEXT = "";
 const NO_SCALE: readonly Component[] = [];
 
@@ -86,6 +89,32 @@ export function syncMenuRowLook(box: UiBox, text: UiText, item: UiMenuItem, high
     if (text.trailingColumns !== trailing) text.trailingColumns = trailing;
 }
 
+export function syncMenuTitleSpacing(layout: UiLayout, theme: Readonly<UiMenuTheme>): void {
+    if (layout.paddingLeft !== theme.titlePaddingX) layout.paddingLeft = theme.titlePaddingX;
+    if (layout.paddingRight !== theme.titlePaddingX) layout.paddingRight = theme.titlePaddingX;
+    if (layout.paddingTop !== theme.titlePaddingY) layout.paddingTop = theme.titlePaddingY;
+    if (layout.paddingBottom !== theme.titlePaddingY) layout.paddingBottom = theme.titlePaddingY;
+}
+
+export function syncMenuRowSpacing(layout: UiLayout, size: UiSize, item: UiMenuItem, theme: Readonly<UiMenuTheme>): void {
+    const separator = isMenuSeparator(item);
+    const paddingY = separator ? NO_PADDING : theme.rowPaddingY, heightMode = separator ? UI_SIZE_MODES.fixed : UI_SIZE_MODES.fit;
+    if (layout.paddingLeft !== theme.paddingX) layout.paddingLeft = theme.paddingX;
+    if (layout.paddingRight !== theme.paddingX) layout.paddingRight = theme.paddingX;
+    if (layout.paddingTop !== paddingY) layout.paddingTop = paddingY;
+    if (layout.paddingBottom !== paddingY) layout.paddingBottom = paddingY;
+    if (size.heightMode !== heightMode) size.heightMode = heightMode;
+    if (size.height !== theme.separatorRows) size.height = theme.separatorRows;
+}
+
+export function syncMenuRowParts(world: World, row: Entity, item: UiMenuItem, highlighted: boolean, theme: Readonly<UiMenuTheme>, checkColumns: number, trailingColumns: number): void {
+    const entityManager = world.entityManager;
+    const box = entityManager.getComponent<UiBox>(row, UiBox), text = entityManager.getComponent<UiText>(row, UiText);
+    const layout = entityManager.getComponent<UiLayout>(row, UiLayout), size = entityManager.getComponent<UiSize>(row, UiSize);
+    if (box !== undefined && text !== undefined) syncMenuRowLook(box, text, item, highlighted, theme, checkColumns, trailingColumns);
+    if (layout !== undefined && size !== undefined) syncMenuRowSpacing(layout, size, item, theme);
+}
+
 function sceneRootOf(world: World, entity: Entity): Entity {
     let root = entity;
     for (let parent = parentEntityOf(world, entity); parent !== undefined; parent = parentEntityOf(world, parent)) root = parent;
@@ -121,9 +150,8 @@ export function menuRowComponents(item: UiMenuItem, index: number, root: Entity,
     const row = new UiMenuRow();
     row.menu = root;
     row.index = index;
-    const layout = new UiLayout();
-    layout.paddingLeft = theme.paddingX;
-    layout.paddingRight = theme.paddingX;
+    const layout = new UiLayout(), size = new UiSize();
+    syncMenuRowSpacing(layout, size, item, theme);
     const box = new UiBox(), text = new UiText();
     box.cornerRadius = theme.rowCornerRadius;
     syncMenuRowLook(box, text, item, highlighted, theme, checkColumns, trailingColumns);
@@ -131,7 +159,7 @@ export function menuRowComponents(item: UiMenuItem, index: number, root: Entity,
     focusable.focusOnClick = false;
     const tooltip = new UiTooltip();
     tooltip.text = disabledReasonOf(item);
-    return [row, text, layout, box, new UiInteractable(), focusable, tooltip, new Parent(root)];
+    return [row, text, layout, size, box, new UiInteractable(), focusable, tooltip, new Parent(root)];
 }
 
 export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuItem[], popup: UiPopup, state: UiMenuState, scaleSource: Entity): SpawnedMenu {

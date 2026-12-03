@@ -36,9 +36,15 @@ export function foldoutTitleText(theme: Readonly<UiFoldoutTheme>, open: boolean,
 
 export function styleFoldoutHeader(theme: Readonly<UiFoldoutTheme>, layout: UiLayout, box: UiBox): boolean {
     if (layout.direction === "row" && layout.gap === theme.trailingGap && box.background === theme.headerBackground
-        && box.hoveredBackground === theme.hoveredHeaderBackground && box.focusedBackground === theme.focusedHeaderBackground) return false;
+        && box.hoveredBackground === theme.hoveredHeaderBackground && box.focusedBackground === theme.focusedHeaderBackground
+        && layout.paddingLeft === theme.headerPaddingLeft && layout.paddingRight === theme.headerPaddingRight
+        && layout.paddingTop === theme.headerPaddingY && layout.paddingBottom === theme.headerPaddingY) return false;
     layout.direction = "row";
     layout.gap = theme.trailingGap;
+    layout.paddingLeft = theme.headerPaddingLeft;
+    layout.paddingRight = theme.headerPaddingRight;
+    layout.paddingTop = theme.headerPaddingY;
+    layout.paddingBottom = theme.headerPaddingY;
     box.background = theme.headerBackground;
     box.hoveredBackground = theme.hoveredHeaderBackground;
     box.focusedBackground = theme.focusedHeaderBackground;

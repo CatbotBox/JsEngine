@@ -362,7 +362,7 @@ export const UI_LIST_STATE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TREE_VIEW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiTreeView, "UiTreeView").integer("indentColumns").boolean("startCollapsed").string("search").boolean("renamable")
+    build: () => componentSchema(UiTreeView, "UiTreeView").number("indentColumns").boolean("startCollapsed").string("search").boolean("renamable")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -384,7 +384,8 @@ export const UI_TREE_RENAME_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TREE_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground")
+    build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground").number("disclosureColumns")
+        .number("badgePaddingX").number("badgeMinWidth").number("badgeGap").number("badgeInsetY").number("badgeCornerRadius")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -423,8 +424,8 @@ export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor").number("cornerRadius")
         .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
         .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
-        .number("popupPaddingX").number("popupPaddingY").number("rowCornerRadius")
-        .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .number("popupPaddingX").number("popupPaddingY").number("rowCornerRadius").number("rowPaddingY").number("separatorRows").number("separatorLineRows")
+        .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").number("titlePaddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DRAGGABLE_SCHEMA_ENTRY: SchemaEntry = {
@@ -479,7 +480,7 @@ export const UI_TABS_THEME_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(UiTabsTheme, UI_TABS_THEME_RESOURCE_NAME).textColor("foreground").textColor("hoveredBackground").textColor("activeForeground")
         .textColor("activeBackground").textColor("stripBackground").textColor("focusedStripBackground").string("separatorGlyph").textColor("separatorColor")
         .string("closeGlyph").textColor("closeColor").textColor("activeUnderlineColor").number("activeUnderlineRows").textColor("stripBorderColor")
-        .number("paddingX").number("closeGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .number("paddingX").number("closeGap").number("paddingY").number("stripPaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DOCK_SCHEMA_ENTRY: SchemaEntry = {
@@ -568,7 +569,7 @@ export const UI_FOLDOUT_PART_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_FOLDOUT_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiFoldoutTheme, UI_FOLDOUT_THEME_RESOURCE_NAME).string("openGlyph").string("closedGlyph").number("glyphGap").number("trailingGap")
+    build: () => resourceSchema(UiFoldoutTheme, UI_FOLDOUT_THEME_RESOURCE_NAME).string("openGlyph").string("closedGlyph").number("glyphGap").number("trailingGap").number("headerPaddingLeft").number("headerPaddingRight").number("headerPaddingY")
         .textColor("titleForeground").textColor("headerBackground").textColor("hoveredHeaderBackground").textColor("focusedHeaderBackground")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
