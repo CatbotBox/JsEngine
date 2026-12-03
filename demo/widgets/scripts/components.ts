@@ -81,3 +81,9 @@ export class GalleryGrid extends Component {
 export class GalleryLines extends Component {
     public static readonly category = GALLERY_CATEGORY;
 }
+
+export class GalleryTextArea extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
+}

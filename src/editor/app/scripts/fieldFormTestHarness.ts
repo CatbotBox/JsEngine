@@ -6,6 +6,7 @@ import {
     UI_BUTTON_SYSTEMS, UI_COLOR_FIELD_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_FOLDOUT_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS,
     UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_VECTOR_FIELD_SYSTEMS,
 } from "@jsengine/engine/ui";
+import {UI_TEXT_AREA_SYSTEMS} from "@jsengine/engine/ui/textArea";
 import {loadAppPanel} from "./appPanelLoading";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppProject} from "./editorAppProject";
@@ -15,7 +16,7 @@ import type {InspectorFieldBinding} from "./inspectorFieldBinding";
 export const FIELD_FORM_UI_SYSTEMS: readonly SystemCtor<System>[] = [
     ...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS,
     ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS, ...UI_FOLDOUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS,
-    EditorAppFieldFormSystem,
+    ...UI_TEXT_AREA_SYSTEMS, EditorAppFieldFormSystem,
 ];
 
 export interface FieldFormPanelLoad {

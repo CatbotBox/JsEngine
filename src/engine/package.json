@@ -38,6 +38,7 @@
     "./ui/font": "./ui/font/index.ts",
     "./ui/grid": "./ui/grid/index.ts",
     "./ui/lines": "./ui/lines/index.ts",
-    "./ui/notice": "./ui/notice/index.ts"
+    "./ui/notice": "./ui/notice/index.ts",
+    "./ui/textArea": "./ui/textArea/index.ts"
   }
 }

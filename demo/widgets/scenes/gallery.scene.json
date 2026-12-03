@@ -753,6 +753,100 @@
       }
     },
     {
+      "id": 68,
+      "name": "galleryTextArea",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "GalleryPanel": {
+          "panel": "textArea",
+          "title": "Text Area",
+          "minimumWidth": 24,
+          "minimumHeight": 8
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "textAreaHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiText": {
+          "text": "Enter adds a line, Ctrl+Enter or leaving the field commits. Up, Down, Page Up and Page Down move between lines; Home and End stay on the line.",
+          "foreground": {
+            "palette": 8
+          },
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "textAreaField",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiTextArea": {},
+        "UiTextField": {
+          "text": "  #  \n ### \n#####\n ### \n  #  ",
+          "placeholder": "Rows of a sprite pattern",
+          "selectOnFocus": false
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 6
+        },
+        "UiBox": {
+          "background": {
+            "palette": 236
+          },
+          "focusedBackground": {
+            "palette": 238
+          }
+        },
+        "GalleryTextArea": {
+          "status": 71
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "textAreaStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
       "id": 36,
       "name": "galleryTweens",
       "enabled": true,
