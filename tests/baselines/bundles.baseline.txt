@@ -3114,7 +3114,7 @@ demo/3d web gpu worker: 450 modules, 564248 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 608 modules, 770266 bytes minified
+demo/swarm terminal cells main: 618 modules, 794668 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3125,8 +3125,12 @@ demo/swarm terminal cells main: 608 modules, 770266 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/arenaFrame.ts
+  demo/swarm/scripts/arenaPulse.ts
+  demo/swarm/scripts/attract.ts
+  demo/swarm/scripts/audioCues.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bossIntro.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/calendarDate.ts
@@ -3151,6 +3155,7 @@ demo/swarm terminal cells main: 608 modules, 770266 bytes minified
   demo/swarm/scripts/progress.ts
   demo/swarm/scripts/progressLoading.ts
   demo/swarm/scripts/progressSystem.ts
+  demo/swarm/scripts/quitConfirm.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
   demo/swarm/scripts/saveDocuments.ts
@@ -3163,9 +3168,13 @@ demo/swarm terminal cells main: 608 modules, 770266 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipPreview.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/starfield.ts
   demo/swarm/scripts/teamScaling.ts
+  demo/swarm/scripts/tips.ts
+  demo/swarm/scripts/titleLogo.ts
   demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
   demo/swarm/scripts/titleText.ts
@@ -3206,6 +3215,7 @@ demo/swarm terminal cells main: 608 modules, 770266 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -3768,7 +3778,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 599 modules, 763483 bytes minified
+demo/swarm web cells worker: 609 modules, 787867 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3779,8 +3789,12 @@ demo/swarm web cells worker: 599 modules, 763483 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/arenaFrame.ts
+  demo/swarm/scripts/arenaPulse.ts
+  demo/swarm/scripts/attract.ts
+  demo/swarm/scripts/audioCues.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bossIntro.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/calendarDate.ts
@@ -3805,6 +3819,7 @@ demo/swarm web cells worker: 599 modules, 763483 bytes minified
   demo/swarm/scripts/progress.ts
   demo/swarm/scripts/progressLoading.ts
   demo/swarm/scripts/progressSystem.ts
+  demo/swarm/scripts/quitConfirm.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
   demo/swarm/scripts/saveDocuments.ts
@@ -3817,9 +3832,13 @@ demo/swarm web cells worker: 599 modules, 763483 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipPreview.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/starfield.ts
   demo/swarm/scripts/teamScaling.ts
+  demo/swarm/scripts/tips.ts
+  demo/swarm/scripts/titleLogo.ts
   demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
   demo/swarm/scripts/titleText.ts
@@ -3861,6 +3880,7 @@ demo/swarm web cells worker: 599 modules, 763483 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -4406,7 +4426,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 606 modules, 765333 bytes minified
+demo/swarm web pixels worker: 616 modules, 789655 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -4418,8 +4438,12 @@ demo/swarm web pixels worker: 606 modules, 765333 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/arenaFrame.ts
+  demo/swarm/scripts/arenaPulse.ts
+  demo/swarm/scripts/attract.ts
+  demo/swarm/scripts/audioCues.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bossIntro.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/calendarDate.ts
@@ -4444,6 +4468,7 @@ demo/swarm web pixels worker: 606 modules, 765333 bytes minified
   demo/swarm/scripts/progress.ts
   demo/swarm/scripts/progressLoading.ts
   demo/swarm/scripts/progressSystem.ts
+  demo/swarm/scripts/quitConfirm.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
   demo/swarm/scripts/saveDocuments.ts
@@ -4456,9 +4481,13 @@ demo/swarm web pixels worker: 606 modules, 765333 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipPreview.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/starfield.ts
   demo/swarm/scripts/teamScaling.ts
+  demo/swarm/scripts/tips.ts
+  demo/swarm/scripts/titleLogo.ts
   demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
   demo/swarm/scripts/titleText.ts
@@ -4505,6 +4534,7 @@ demo/swarm web pixels worker: 606 modules, 765333 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -5050,7 +5080,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 640 modules, 829361 bytes minified
+demo/swarm web gpu worker: 650 modules, 853721 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5062,8 +5092,12 @@ demo/swarm web gpu worker: 640 modules, 829361 bytes minified
   demo/swarm/generated/systems.ts
   demo/swarm/scripts/arena.ts
   demo/swarm/scripts/arenaFrame.ts
+  demo/swarm/scripts/arenaPulse.ts
+  demo/swarm/scripts/attract.ts
+  demo/swarm/scripts/audioCues.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
+  demo/swarm/scripts/bossIntro.ts
   demo/swarm/scripts/bosses.ts
   demo/swarm/scripts/bulletBehaviours.ts
   demo/swarm/scripts/calendarDate.ts
@@ -5088,6 +5122,7 @@ demo/swarm web gpu worker: 640 modules, 829361 bytes minified
   demo/swarm/scripts/progress.ts
   demo/swarm/scripts/progressLoading.ts
   demo/swarm/scripts/progressSystem.ts
+  demo/swarm/scripts/quitConfirm.ts
   demo/swarm/scripts/rumble.ts
   demo/swarm/scripts/runOptions.ts
   demo/swarm/scripts/saveDocuments.ts
@@ -5100,9 +5135,13 @@ demo/swarm web gpu worker: 640 modules, 829361 bytes minified
   demo/swarm/scripts/settingValues.ts
   demo/swarm/scripts/settingsMenu.ts
   demo/swarm/scripts/ship.ts
+  demo/swarm/scripts/shipPreview.ts
   demo/swarm/scripts/shipTargets.ts
   demo/swarm/scripts/sounds.ts
+  demo/swarm/scripts/starfield.ts
   demo/swarm/scripts/teamScaling.ts
+  demo/swarm/scripts/tips.ts
+  demo/swarm/scripts/titleLogo.ts
   demo/swarm/scripts/titleMenu.ts
   demo/swarm/scripts/titleSelect.ts
   demo/swarm/scripts/titleText.ts
@@ -5179,6 +5218,7 @@ demo/swarm web gpu worker: 640 modules, 829361 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
