@@ -2,6 +2,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {registerAssetCommands} from "../../model/assetCommands";
 import type {AssetCommands, ProjectOperations} from "../../model/assetCommands";
 import {CommandRegistry} from "../../model/commandRegistry";
+import type {Command} from "../../model/commandRegistry";
 import {registerComponentCommands} from "../../model/componentCommands";
 import type {ComponentCommands} from "../../model/componentCommands";
 import {registerEditCommands} from "../../model/editCommands";
@@ -18,6 +19,7 @@ import type {HelpCommands} from "../../model/helpCommands";
 import {registerPlayCommands} from "../../model/playCommands";
 import type {PlayCommands, PlayControls} from "../../model/playCommands";
 import {registerPrefabCommands} from "../../model/prefabCommands";
+import {FILE_CATEGORY} from "../../model/startSceneCommand";
 import type {PrefabCommands} from "../../model/prefabCommands";
 import {registerSceneCommands} from "../../model/sceneCommands";
 import type {SceneCommands} from "../../model/sceneCommands";
@@ -36,6 +38,7 @@ export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
 export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
+const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
 const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
@@ -70,6 +73,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly help: HelpCommands;
     public readonly component: ComponentCommands;
     public readonly prefab: PrefabCommands;
+    public readonly quit: Command<void>;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
@@ -119,5 +123,6 @@ export class EditorAppCommands implements EditorCommands {
         this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: {run: () => ui.openDialog("shortcuts")}});
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
+        this.quit = this.registry.add({...QUIT_COMMAND, disabledReason: () => ui.quitUnavailableReason(), run: () => ui.quit()});
     }
 }

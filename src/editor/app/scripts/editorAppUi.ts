@@ -40,9 +40,14 @@ export interface EditorAppUiHooks {
     focusSceneView(): void;
 
     panelFocused(panel: DockPanelKind): boolean;
+
+    quitUnavailableReason(): string | undefined;
+
+    quit(): void;
 }
 
 export const NO_MAXIMIZED_STACK = "";
+export const NO_APP_TO_QUIT_REASON = "This editor world runs without an app to quit";
 
 type AppDockLayout = DockLayout<DockPanelId>;
 
@@ -161,6 +166,14 @@ export class EditorAppUi implements EditorAppUiHooks {
             if (node === content) return true;
         }
         return false;
+    }
+
+    public quitUnavailableReason(): string | undefined {
+        return this._world?.app === undefined ? NO_APP_TO_QUIT_REASON : undefined;
+    }
+
+    public quit(): void {
+        if (this.quitUnavailableReason() === undefined) this._world?.requestQuit();
     }
 
     public dock(): UiDock | undefined {

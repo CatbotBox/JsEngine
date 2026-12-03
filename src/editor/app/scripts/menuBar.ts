@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NO_ROW_INDEX, UiEvents, UiKeyHandlers, UiMenuBar, UiMenuBarState} from "@jsengine/engine/ui";
-import {editorMenuBar} from "../../model/editorMenuBar";
+import {editorAppMenuBar} from "./appMenuBar";
 import {CommandUiMenuBar, sameMenuBarMenus} from "./commandMenuBar";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppProject} from "./editorAppProject";
@@ -56,7 +56,7 @@ export class EditorAppMenuBarSystem extends System {
         });
         if (!menuOpen && this._built !== undefined && this._sinceRefreshMs < CLOSED_MENU_REFRESH_MS) return;
         this._sinceRefreshMs = NO_ELAPSED_MS;
-        const built = this._built = new CommandUiMenuBar(editorMenuBar(this._project.commands));
+        const built = this._built = new CommandUiMenuBar(editorAppMenuBar(this._project.commands));
         this._bars.stream(BAR_COMPONENTS, EVERY_BAR).consume(({bar}) => {
             if (sameMenuBarMenus(bar.menus, built.menus)) return Unchanged;
             bar.menus = built.menus;

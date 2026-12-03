@@ -27,6 +27,7 @@ export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
+    readonly stackMapper?: BundleStackMapper;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -35,7 +36,6 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
-    readonly stackMapper?: BundleStackMapper;
 }
 
 const LINE_BREAK = "\n";

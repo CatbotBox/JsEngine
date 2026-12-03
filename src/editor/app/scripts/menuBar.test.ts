@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, World} from "@jsengine/engine/core";
+import {App, createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UiDock, UiEvents, UiLayout, UiMenuBar} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
@@ -12,6 +12,7 @@ import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock} from "./components";
 import {NOT_IN_APP_YET_REASON} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {NO_APP_TO_QUIT_REASON} from "./editorAppUi";
 import {CLOSED_MENU_REFRESH_MS, EditorAppMenuBarSystem} from "./menuBar";
 import {EditorAppMenuBar} from "./menuComponents";
 
@@ -74,6 +75,8 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
         expect(look("Edit", "Undo")).toEqual({shortcut: "Ctrl+Z", disabled: true, reason: WAITING_REASON});
         expect(look("File", "Open Scene…")).toEqual({shortcut: "Ctrl+O", disabled: true, reason: WAITING_REASON});
         expect(look("File", "Close Project")).toEqual({shortcut: undefined, disabled: true, reason: NOT_IN_APP_YET_REASON});
+        expect(menus[0].items.slice(-2).map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual(["-", "Quit"]);
+        expect(look("File", "Quit")).toEqual({shortcut: "Ctrl+Q", disabled: true, reason: NO_APP_TO_QUIT_REASON});
         expect(look("Help", "Keyboard Shortcuts")).toEqual({shortcut: undefined, disabled: false, reason: undefined});
         expect(look("Help", "Command Palette…")).toEqual({shortcut: "Ctrl+Shift+P", disabled: false, reason: undefined});
     });
@@ -89,6 +92,19 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
         expect(look("Entity", "Create Empty").disabled).toBe(false);
         await choose("Entity", "Create Empty");
         expect(editorWorld.requests.some(request => request.op === "createEntity")).toBe(true);
+    });
+
+    test("File > Quit quits the app that runs the editor's world, after the frame", async () => {
+        const platform = new MemoryPlatform();
+        project.dispose();
+        world = new App({platform}).createWorld();
+        createSystems(world, [EditorAppMenuBarSystem]);
+        project = world.resources.getOrCreate(EditorAppProject);
+        bar = world.entityManager.createEntity("bar", [new UiMenuBar(), Object.assign(new UiLayout(), {direction: "row"}), new EditorAppMenuBar()]);
+        world.step();
+        expect(look("File", "Quit").disabled).toBe(false);
+        await choose("File", "Quit");
+        expect(platform.quitCount).toBe(1);
     });
 
     test("Window reopens a closed panel in the dock", async () => {
