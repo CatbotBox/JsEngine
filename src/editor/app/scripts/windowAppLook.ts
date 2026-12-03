@@ -11,6 +11,8 @@ import {BADGE_BACKGROUNDS, BADGE_FOREGROUND} from "./projectItemLook";
 
 const NO_START_SUFFIX = "";
 const READ_ONLY_BADGE_TEXT = "read-only";
+const INFERRED_BADGE_TEXT = "inferred (not saved)";
+const LIST_ADD_TEXT = "+ Add";
 const NO_PADDING = 0;
 const NO_GAP = 0;
 
@@ -115,6 +117,8 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         rowAlign: "center",
     },
     readOnlyBadgeOrNone: READ_ONLY_BADGE_TEXT,
+    inferredBadgeOrNone: INFERRED_BADGE_TEXT,
+    listAddTextOrNone: LIST_ADD_TEXT,
     dialog: {fieldLabels: "above", fieldGap: spacing.modalFieldGap, contentWidthOrNone: spacing.modalWidth},
     consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
     consoleFiltersOrNone: WINDOW_CONSOLE_FILTERS,

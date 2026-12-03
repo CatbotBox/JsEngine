@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
 import {UiFoldout, UiInteractable, UiText} from "@jsengine/engine/ui";
@@ -27,6 +27,14 @@ describe("a read-only component's header", () => {
     }
 
     afterEach(() => inspector.dispose());
+
+    test("the window look mutes a read-only component's name, as the DOM does; the cells look leaves it to the theme", async () => {
+        const windowFoldout = await inspectedIn("pixels");
+        expect(inspector.component(windowFoldout, UiFoldout).titleForeground).toBe(editorAppLookOf(inspector.world).note);
+        inspector.dispose();
+        const cellsFoldout = await inspectedIn("cells");
+        expect(inspector.component(cellsFoldout, UiFoldout).titleForeground).toBe(TextColor.DEFAULT);
+    });
 
     test("the window look shows read-only as a muted badge on the right with a disabled menu, as the DOM does", async () => {
         const foldout = await inspectedIn("pixels");

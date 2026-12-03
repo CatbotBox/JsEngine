@@ -35,7 +35,8 @@ export function colorHexUnits(metrics: UiTextMetrics): number {
 
 export function colorFieldLeadingColumns(theme: Readonly<UiColorFieldTheme>, label: string, metrics: UiTextMetrics): number {
     const labelGap = label.length === 0 ? NO_COLUMNS : wholeColumns(theme.labelGap);
-    return colorHexLeftColumns(theme) + colorHexUnits(metrics) + labelGap;
+    const swatchAndHex = theme.showsHex ? colorHexLeftColumns(theme) + colorHexUnits(metrics) : colorSwatchColumns(theme);
+    return swatchAndHex + labelGap;
 }
 
 export function pickerGapColumns(theme: Readonly<UiColorFieldTheme>): number {

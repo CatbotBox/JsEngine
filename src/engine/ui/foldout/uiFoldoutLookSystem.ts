@@ -74,7 +74,7 @@ export class UiFoldoutLookSystem extends System {
         });
         const header = buffer.createEntity(foldoutPartName(entityManager, entity, UI_FOLDOUT_PART_ROLES.header), foldoutHeaderComponents(theme, entity));
         state.header = header;
-        state.title = buffer.createEntity(foldoutPartName(entityManager, entity, UI_FOLDOUT_PART_ROLES.title), foldoutTitleComponents(theme, entity, header, foldout.open, foldout.label));
+        state.title = buffer.createEntity(foldoutPartName(entityManager, entity, UI_FOLDOUT_PART_ROLES.title), foldoutTitleComponents(theme, entity, header, foldout));
     }
 
     private arrange(entity: Entity, theme: Readonly<UiFoldoutTheme>): void {
@@ -85,7 +85,7 @@ export class UiFoldoutLookSystem extends System {
         const layout = entityManager.getComponent<UiLayout>(entity, UiLayout);
         if (layout !== undefined && layout.direction !== COLUMN_DIRECTION) layout.direction = COLUMN_DIRECTION;
         styleFoldoutHeader(theme, entityManager.getComponent<UiLayout>(state.header, UiLayout)!, entityManager.getComponent<UiBox>(state.header, UiBox)!);
-        styleFoldoutTitle(theme, foldout.open, foldout.label, entityManager.getComponent<UiText>(state.title, UiText)!);
+        styleFoldoutTitle(theme, foldout, entityManager.getComponent<UiText>(state.title, UiText)!);
         this._arranger.arrange(foldout, state, entityManager.getComponent<Children>(entity, Children));
     }
 }

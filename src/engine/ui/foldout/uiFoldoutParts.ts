@@ -8,7 +8,9 @@ import type {UiFoldoutTheme} from "./uiFoldoutTheme";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UiSize} from "../node/uiSize";
+import {resolvedColor} from "../node/uiStyleOverrides";
 import {UiText} from "../node/uiText";
+import type {UiFoldout} from "./uiFoldout";
 
 const FILL_WEIGHT = 1;
 const NO_GAP_COLUMNS = 0;
@@ -51,11 +53,13 @@ export function styleFoldoutHeader(theme: Readonly<UiFoldoutTheme>, layout: UiLa
     return true;
 }
 
-export function styleFoldoutTitle(theme: Readonly<UiFoldoutTheme>, open: boolean, label: string, text: UiText): boolean {
-    const shown = foldoutTitleText(theme, open, label);
-    if (text.text === shown && text.foreground === theme.titleForeground) return false;
+export type FoldoutTitle = Readonly<Pick<UiFoldout, "open" | "label" | "titleForeground">>;
+
+export function styleFoldoutTitle(theme: Readonly<UiFoldoutTheme>, foldout: FoldoutTitle, text: UiText): boolean {
+    const shown = foldoutTitleText(theme, foldout.open, foldout.label), foreground = resolvedColor(foldout.titleForeground, theme.titleForeground);
+    if (text.text === shown && text.foreground === foreground) return false;
     text.text = shown;
-    text.foreground = theme.titleForeground;
+    text.foreground = foreground;
     return true;
 }
 
@@ -69,8 +73,8 @@ export function foldoutHeaderComponents(theme: Readonly<UiFoldoutTheme>, foldout
     return [foldoutPart(foldout, UI_FOLDOUT_PART_ROLES.header), layout, box, new UiInteractable(), new UiFocusable(), fillWidth(), new Parent(foldout)];
 }
 
-export function foldoutTitleComponents(theme: Readonly<UiFoldoutTheme>, foldout: Entity, header: Entity, open: boolean, label: string): Component[] {
+export function foldoutTitleComponents(theme: Readonly<UiFoldoutTheme>, foldout: Entity, header: Entity, title: FoldoutTitle): Component[] {
     const text = new UiText();
-    styleFoldoutTitle(theme, open, label, text);
+    styleFoldoutTitle(theme, title, text);
     return [foldoutPart(foldout, UI_FOLDOUT_PART_ROLES.title), text, fillWidth(), new Parent(header)];
 }

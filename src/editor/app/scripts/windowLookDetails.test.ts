@@ -15,6 +15,7 @@ import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
 import {EDITOR_CSS_REM, WINDOW_SHAPES} from "./editorCssShapes";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
+import {windowColorFieldTheme} from "./windowFieldThemes";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 
 const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
@@ -75,6 +76,9 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         expect([cssRem(".popup-menu", "padding"), cssRem(".popup-menu-item", "border-radius"), cssRem(".popup-menu-item", "padding", SECOND)])
             .toEqual([EDITOR_CSS_REM.menuPadding, EDITOR_CSS_REM.menuItemRadius, EDITOR_CSS_REM.menuItemPaddingX]);
         expect([cssRem(".popup-menu-item", "gap"), cssRem(".popup-menu", "min-width")]).toEqual([EDITOR_CSS_REM.menuItemGap, EDITOR_CSS_REM.menuMinWidth]);
+        expect(cssRem(".field-input.color", "width")).toBe(EDITOR_CSS_REM.colorInputWidth);
+        const colorTheme = windowColorFieldTheme();
+        expect([colorTheme.showsHex, colorTheme.swatchColumns]).toEqual([false, WINDOW_SHAPES.colorSwatchColumns]);
         expect([cssRem(".project-item .file-icon", "min-width"), cssRem(".project-item .file-icon", "height"), cssRem(".file-icon", "border-radius"), cssRem(".project-item", "border-radius")])
             .toEqual([EDITOR_CSS_REM.badgeWidth, EDITOR_CSS_REM.badgeHeight, EDITOR_CSS_REM.badgeRadius, EDITOR_CSS_REM.projectItemRadius]);
     });

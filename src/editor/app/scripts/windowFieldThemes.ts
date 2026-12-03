@@ -3,6 +3,7 @@ import {UiColorFieldTheme, UiPickerTheme, UiVectorFieldTheme} from "@jsengine/en
 import {UiCheckboxTheme} from "@jsengine/engine/ui/checkbox";
 import {UiToastTheme} from "@jsengine/engine/ui/notice";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
+import {WINDOW_SHAPES} from "./editorCssShapes";
 import {windowButtonTheme, windowDropdownTheme, windowModalTheme, windowSliderTheme, windowToggleTheme, windowTooltipTheme, withFields} from "./windowControlThemes";
 import {windowDockTheme, windowFoldoutTheme, windowListTheme, windowMenuTheme, windowSplitTheme, windowTabsTheme, windowTreeTheme} from "./windowListThemes";
 
@@ -30,6 +31,8 @@ export function windowColorFieldTheme(): UiColorFieldTheme {
         hexForeground: css.text,
         hexBackground: css.background,
         focusedHexBackground: css.selection,
+        swatchColumns: WINDOW_SHAPES.colorSwatchColumns,
+        showsHex: false,
     });
 }
 

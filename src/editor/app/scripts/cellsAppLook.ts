@@ -59,6 +59,8 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     spacings: {},
     inspector: {labelColumns: CELLS_LABEL_COLUMNS, columnGap: ROW_GAP_COLUMNS, rowPaddingX: NO_SPACING, rowGap: NO_SPACING, foldoutPaddingBottom: NO_SPACING, pickPaddingX: NO_SPACING, rowAlign: "stretch"},
     readOnlyBadgeOrNone: undefined,
+    inferredBadgeOrNone: undefined,
+    listAddTextOrNone: undefined,
     dialog: {fieldLabels: "beside", fieldGap: NO_SPACING, contentWidthOrNone: undefined},
     consoleColumnsOrNone: undefined,
     consoleFiltersOrNone: undefined,

@@ -272,7 +272,7 @@ export const UI_COLOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
         .textColor("disabledForeground").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
         .enum("partBorder", UI_BORDER_STYLES).textColor("partBorderColor").textColor("focusedPartBorderColor").number("squareColumns").number("squareRows")
         .number("stripColumns").number("partGap").textColor("hexForeground").textColor("hexBackground").textColor("focusedHexBackground")
-        .rgb("markerDark").rgb("markerLight").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .rgb("markerDark").rgb("markerLight").boolean("showsHex").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DROPDOWN_THEME_SCHEMA_ENTRY: SchemaEntry = {
@@ -554,7 +554,7 @@ export const UI_DISPLAY_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_FOLDOUT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiFoldout, "UiFoldout").boolean("open").string("label").entity("trailing").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiFoldout, "UiFoldout").boolean("open").string("label").entity("trailing").textColor("titleForeground").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_FOLDOUT_STATE_SCHEMA_ENTRY: SchemaEntry = {

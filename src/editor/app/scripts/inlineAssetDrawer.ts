@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, Entity} from "@jsengine/engine/core";
-import {UiButton} from "@jsengine/engine/ui";
+import {openUiPicker, UiButton} from "@jsengine/engine/ui";
 import type {EditorFieldValue, StructFieldDescription} from "../../editorProtocol";
 import {areEditableInlineValues} from "../../model/fieldValueText";
 import {imageFileFormatOf} from "../../model/imageExtraction";
@@ -17,15 +17,21 @@ import type {DrawerFactory} from "./nestedFieldRows";
 import {structDrawer} from "./structDrawer";
 
 export const EXTRACT_IMAGE_TEXT = "Extract…";
+export const PICK_ASSET_TEXT = "…";
 
-const NO_OWN_WIDGETS: readonly Entity[] = [];
+export type AssetPickerLook = "field" | "plain";
+
+export const ASSET_PICKER_LOOKS: Readonly<Record<AssetPickerLook, AssetPickerLook>> = {field: "field", plain: "plain"};
+
 const CONTROLS_PART = "controls";
 const EXTRACT_PART = "extract";
+const PICK_PART = "pick";
+const NO_PADDING_Y = 0;
 
 class InlineAssetDrawer extends CompoundDrawer {
-    public constructor(parts: readonly DrawerPart[], private readonly context: DrawerContext, private readonly extract: Entity, private readonly builtInline: boolean,
+    public constructor(parts: readonly DrawerPart[], private readonly context: DrawerContext, private readonly extract: Entity, private readonly pick: Entity, private readonly builtInline: boolean,
                        private readonly inlineStructOrNone: StructFieldDescription | undefined) {
-        super(parts, extract === NULL_ENTITY ? NO_OWN_WIDGETS : [extract]);
+        super(parts, [pick, extract].filter(widget => widget !== NULL_ENTITY));
     }
 
     public override get widgets(): readonly Entity[] {
@@ -38,7 +44,9 @@ class InlineAssetDrawer extends CompoundDrawer {
     }
 
     protected override editedOwn(target: Entity, event: DrawerEvent): DrawerEdit | undefined {
-        if (target === this.extract && event === "click") this.context.services.extractInlineImageOrNone?.(this.context.inspected);
+        if (event !== "click") return NO_EDIT;
+        if (target === this.extract) this.context.services.extractInlineImageOrNone?.(this.context.inspected);
+        if (target === this.pick) openUiPicker(this.context.world, this.parts[0].drawer.widgets[0]);
         return NO_EDIT;
     }
 }
@@ -67,7 +75,7 @@ function wholeValuePart(drawer: InspectorDrawer): DrawerPart {
     return {drawer, ...WHOLE_VALUE_PART};
 }
 
-export function inlineAssetDrawer(context: DrawerContext, inlineStructOrNone: StructFieldDescription | undefined, picker: (context: DrawerContext) => InspectorDrawer,
+export function inlineAssetDrawer(context: DrawerContext, inlineStructOrNone: StructFieldDescription | undefined, picker: (context: DrawerContext, look: AssetPickerLook) => InspectorDrawer,
                                   values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
     const services = context.services, look = editorAppLookOf(context.world), path = foldoutPathOf(context);
     const block = context.spawn("asset", [columnLayout(look.inspector.rowGap), fillWidth()]);
@@ -75,14 +83,16 @@ export function inlineAssetDrawer(context: DrawerContext, inlineStructOrNone: St
     const controls = services.spawnUnder(block, partName(path, CONTROLS_PART), [rowLayout(look), fillWidth()]);
     blockItems.push(controls);
     const inControls = spawningUnder(context, controls, partName(path, CONTROLS_PART), controlItems);
-    const parts = [wholeValuePart(picker(inControls))];
+    const builtInline = isEditableInline(values, inlineStructOrNone);
+    const parts = [wholeValuePart(picker(inControls, builtInline ? ASSET_PICKER_LOOKS.plain : ASSET_PICKER_LOOKS.field))];
+    const pickButton = Object.assign(new UiButton(), {paddingX: look.inspector.pickPaddingX, paddingY: NO_PADDING_Y, foreground: look.note});
+    const pick = builtInline ? inControls.spawn(PICK_PART, [pickButton, textOf(PICK_ASSET_TEXT, look.note)]) : NULL_ENTITY;
     const extract = services.extractInlineImageOrNone === undefined ? NULL_ENTITY : inControls.spawn(EXTRACT_PART, [new UiButton(), textOf(EXTRACT_IMAGE_TEXT)]);
     services.adopt(controls, controlItems);
-    const builtInline = isEditableInline(values, inlineStructOrNone);
     if (builtInline && inlineStructOrNone !== undefined) {
         const inBlock = spawningUnder({...context, field: {...inlineStructOrNone, key: context.field.key}}, block, path, blockItems);
         parts.push(wholeValuePart(structDrawer(inBlock, inlineStructOrNone, values, create)));
     }
     services.adopt(block, blockItems);
-    return new InlineAssetDrawer(parts, context, extract, builtInline, inlineStructOrNone);
+    return new InlineAssetDrawer(parts, context, extract, pick, builtInline, inlineStructOrNone);
 }

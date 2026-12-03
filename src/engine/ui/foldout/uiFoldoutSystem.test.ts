@@ -9,6 +9,7 @@ import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
+import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "../controls/uiButton";
@@ -39,6 +40,7 @@ const HEADER_PADDING_RIGHT = 0.5;
 const HEADER_PADDING_Y = 0.25;
 const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
+const MUTED_TITLE = TextColor.BRIGHT_BLACK;
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
     const found = entityManager.getComponent<T>(entity, ctor);
@@ -182,6 +184,14 @@ describe("UiFoldoutSystem", () => {
         expect([headerRect.height, title.x - headerRect.x, title.y - headerRect.y, headerRect.x + headerRect.width - (title.x + title.width)])
             .toEqual([TEXT_ROW + PADDED_SIDES * HEADER_PADDING_Y, HEADER_PADDING_LEFT, HEADER_PADDING_Y, HEADER_PADDING_RIGHT]);
         expect(component(entityManager, first, UiRect).y).toBe(headerRect.y + headerRect.height);
+    });
+
+    test("a foldout's own title colour wins over the theme's, and the default colour leaves the theme's", () => {
+        const titleOf = () => component(entityManager, component(entityManager, foldout, UiFoldoutState).title, UiText).foreground;
+        expect(titleOf()).toBe(new UiFoldoutTheme().titleForeground);
+        component(entityManager, foldout, UiFoldout).titleForeground = MUTED_TITLE;
+        world.step();
+        expect(titleOf()).toBe(MUTED_TITLE);
     });
 
     test("a theme edit restyles the glyphs on the next frame", () => {
