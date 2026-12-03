@@ -6,16 +6,16 @@ expect real players to land somewhere near the bot of their skill.
 
 ## Running the harness
 
-`scripts/swarmBalance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
+`scripts/swarm/balance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
 processes. It is a tool, not part of `bun run check`.
 
 ```
-bun scripts/swarmBalance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
-bun scripts/swarmBalance.ts --seeds 300 --difficulty all --skill low,mid,high
-bun scripts/swarmBalance.ts --seeds 300 --ship all
-bun scripts/swarmBalance.ts --seeds 300 --max-wave 15 --augments skip,always:each
-bun scripts/swarmBalance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
-bun scripts/swarmBalance.ts --help
+bun scripts/swarm/balance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
+bun scripts/swarm/balance.ts --seeds 300 --difficulty all --skill low,mid,high
+bun scripts/swarm/balance.ts --seeds 300 --ship all
+bun scripts/swarm/balance.ts --seeds 300 --max-wave 15 --augments skip,always:each
+bun scripts/swarm/balance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
+bun scripts/swarm/balance.ts --help
 ```
 
 - Every option takes a comma list; the harness plays the product of ships x difficulties x augment policies x skills.

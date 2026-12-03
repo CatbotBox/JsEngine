@@ -1,6 +1,6 @@
-import {Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
-import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../src/engine/rendering";
-import type {WorldViewRect} from "../../src/engine/rendering";
+import {Input, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
+import type {WorldViewRect} from "../../../src/engine/rendering";
 import type {BotDecision} from "./bot";
 import {OCTANTS, STAY} from "./steering";
 

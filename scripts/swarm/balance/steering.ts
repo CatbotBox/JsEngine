@@ -1,4 +1,4 @@
-import {MS_PER_SECOND} from "../../src/engine/math/units";
+import {MS_PER_SECOND} from "../../../src/engine/math/units";
 import {ThreatKind} from "./threatField";
 import type {BotView} from "./threatField";
 

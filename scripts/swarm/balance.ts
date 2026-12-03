@@ -1,12 +1,12 @@
 import {writeFileSync} from "fs";
-import {MS_PER_SECOND} from "../src/engine/math/units";
-import {parseCli} from "./swarmBalance/cliOptions";
-import {configReport, runLine, summaryTable} from "./swarmBalance/report";
-import {AugmentPolicyKind} from "./swarmBalance/runTypes";
-import type {RunResult} from "./swarmBalance/runTypes";
-import {runJobs, serveJobs, WORKER_FLAG} from "./swarmBalance/workers";
+import {MS_PER_SECOND} from "../../src/engine/math/units";
+import {parseCli} from "./balance/cliOptions";
+import {configReport, runLine, summaryTable} from "./balance/report";
+import {AugmentPolicyKind} from "./balance/runTypes";
+import type {RunResult} from "./balance/runTypes";
+import {runJobs, serveJobs, WORKER_FLAG} from "./balance/workers";
 
-const USAGE = `bun scripts/swarmBalance.ts [options]
+const USAGE = `bun scripts/swarm/balance.ts [options]
   --seeds 100 | 1-200 | 3,7    seeds to play (a single number n means 1..n), default 100
   --ship INTERCEPTOR | all     ship names or indices, comma separated
   --difficulty NORMAL | all    difficulty names or indices, comma separated

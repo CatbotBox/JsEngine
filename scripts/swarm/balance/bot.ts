@@ -1,6 +1,6 @@
 import {BotRandom} from "./botRandom";
 import type {BotSkill} from "./botRandom";
-import {MS_PER_SECOND} from "../../src/engine/math/units";
+import {MS_PER_SECOND} from "../../../src/engine/math/units";
 import {clampedTo, OCTANT_X, OCTANT_Y, Steering, STAY} from "./steering";
 import type {BotView} from "./threatField";
 
