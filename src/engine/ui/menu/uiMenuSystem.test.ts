@@ -33,7 +33,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
-import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UiMenuTheme} from "./uiMenuTheme";
+import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UI_MENU_CHECK_INDENTS, UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "../popup/uiPopup";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
@@ -296,6 +296,22 @@ describe("UiMenuSystem", () => {
         expect(rowTexts(SEPARATOR)).toEqual([[DEFAULT_MENU_SEPARATOR_GLYPH.repeat(content), ROW_PADDING_COLUMNS]]);
         const widest = "Paste".length + MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
         expect(content).toBe(labelX - ROW_PADDING_COLUMNS + widest);
+    });
+
+    test("with the row check indent only checkable rows leave room for the check mark, and the menu fits its rows without the room on the others", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {checkIndent: UI_MENU_CHECK_INDENTS.row});
+        const menu = open();
+        const texts = drawn();
+        const rowTexts = (index: number) => {
+            const rect = component(entityManager, rowOf(menu, index), UiRect);
+            return texts.filter(text => text.y === rect.y).map(text => [text.text, text.x - rect.x]);
+        };
+        const checkColumns = DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS;
+        expect([rowTexts(CUT).find(([text]) => text === "Cut"), rowTexts(MORE).find(([text]) => text === "More")]).toEqual([["Cut", ROW_PADDING_COLUMNS], ["More", ROW_PADDING_COLUMNS]]);
+        expect(rowTexts(WRAP).sort()).toEqual([["Wrap", ROW_PADDING_COLUMNS + checkColumns], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
+        const trailing = MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
+        const content = component(entityManager, rowOf(menu, CUT), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        expect(content).toBe(Math.max("Paste".length, checkColumns + "Wrap".length) + trailing);
     });
 
     test("under proportional text metrics shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
