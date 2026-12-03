@@ -8,7 +8,7 @@ import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memory
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../../src/engine/saveData";
 import {PrefabSpawner, requirePrefab, SceneLoader} from "../../../src/engine/scene";
-import {formatHudLines, lineColumns, UI_GLYPH_SOURCES, UiFocus, UiSize, UiText} from "../../../src/engine/ui";
+import {COLUMN_METRICS, formatHudLines, lineWidthUnits, UI_GLYPH_SOURCES, UiFocus, UiSize, UiText} from "../../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import type {TerminalSize} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
@@ -470,9 +470,9 @@ function hudRowTexts(world: DebugWorld): HudRowTexts | undefined {
 }
 
 function hudRowFits(row: HudRowTexts, gapColumns: number, screenLines: readonly string[]): boolean {
-    const statsColumns = row.stats === NO_TEXT ? NO_COLUMNS : gapColumns + lineColumns(row.stats);
+    const statsColumns = row.stats === NO_TEXT ? NO_COLUMNS : gapColumns + lineWidthUnits(row.stats, COLUMN_METRICS);
     const statusLine = screenLines.find(line => line.includes(row.status));
-    return lineColumns(row.status) + statsColumns <= row.columns && lineColumns(row.tags) <= row.columns
+    return lineWidthUnits(row.status, COLUMN_METRICS) + statsColumns <= row.columns && lineWidthUnits(row.tags, COLUMN_METRICS) <= row.columns
         && statusLine !== undefined && statusLine.includes(row.stats) && screenLines.some(line => line.includes(row.tags));
 }
 
