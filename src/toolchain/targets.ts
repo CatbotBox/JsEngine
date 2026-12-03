@@ -10,11 +10,13 @@ import type {OptionSpec} from "./cliArguments";
 export type Target = "web" | "window" | "terminal" | "editor";
 export type RunTarget = ProjectTarget | ServerTarget;
 export type HostTarget = "web" | "window";
+export type EditTarget = HostTarget | "terminal";
 
 export const DEFAULT_TARGET: Target = "web";
 export const RUN_TARGETS: readonly RunTarget[] = [...PROJECT_TARGETS, SERVER_TARGET];
 export const BUILD_TARGETS: readonly Target[] = ["web", "window", "terminal", "editor"];
 export const HOST_TARGETS: readonly HostTarget[] = ["web", "window"];
+export const EDIT_TARGETS: readonly EditTarget[] = [...HOST_TARGETS, "terminal"];
 
 export const DEFAULT_SIMULATED_TARGET: ProjectTarget = "web";
 
