@@ -18,9 +18,15 @@ export interface SavedTips {
     readonly seen: boolean;
 }
 
+export interface SavedJoinAddresses {
+    readonly last: string;
+    readonly recent: readonly string[];
+}
+
 const FIRST_VERSION = 1;
 const NO_RUN_OPTIONS: SavedRunOptions = {ship: "", difficulty: ""};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
+const NO_JOIN_ADDRESSES: SavedJoinAddresses = {last: "", recent: []};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,6 +61,11 @@ function runOptionsOf(data: unknown): SavedRunOptions | undefined {
 function tipsOf(data: unknown): SavedTips | undefined {
     if (!isRecord(data) || typeof data.seen !== "boolean") return undefined;
     return {seen: data.seen};
+}
+
+function joinAddressesOf(data: unknown): SavedJoinAddresses | undefined {
+    if (!isRecord(data) || typeof data.last !== "string" || !isTextList(data.recent)) return undefined;
+    return {last: data.last, recent: data.recent};
 }
 
 function settingsOf(data: unknown): Map<string, SavedSetting> | undefined {
@@ -95,6 +106,14 @@ export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
     version: FIRST_VERSION,
     fallback: () => NO_TIPS_SEEN,
     read: inFirstVersion(tipsOf),
+};
+
+export const JOIN_ADDRESSES_DOCUMENT: SaveDocument<SavedJoinAddresses> = {
+    key: "joinAddresses",
+    version: FIRST_VERSION,
+    fallback: () => NO_JOIN_ADDRESSES,
+    read: inFirstVersion(joinAddressesOf),
+    write: addresses => ({last: addresses.last, recent: [...addresses.recent]}),
 };
 
 export const SETTINGS_DOCUMENT: SaveDocument<Map<string, SavedSetting>> = {

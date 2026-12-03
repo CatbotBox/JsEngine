@@ -3122,7 +3122,7 @@ demo/3d web gpu worker: 451 modules, 564866 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 699 modules, 803791 bytes minified
+demo/swarm terminal cells main: 719 modules, 830794 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3233,6 +3233,21 @@ demo/swarm terminal cells main: 699 modules, 803791 bytes minified
   demo/swarm/scripts/progress/saveDocuments.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
+  demo/swarm/scripts/ui/coop/addressPicker.ts
+  demo/swarm/scripts/ui/coop/coopAddressInput.ts
+  demo/swarm/scripts/ui/coop/coopComponents.ts
+  demo/swarm/scripts/ui/coop/coopFailures.ts
+  demo/swarm/scripts/ui/coop/coopMenu.ts
+  demo/swarm/scripts/ui/coop/coopMenuEvents.ts
+  demo/swarm/scripts/ui/coop/coopMenuInput.ts
+  demo/swarm/scripts/ui/coop/coopMenuParts.ts
+  demo/swarm/scripts/ui/coop/coopMenuViews.ts
+  demo/swarm/scripts/ui/coop/coopSession.ts
+  demo/swarm/scripts/ui/coop/coopSessionSystem.ts
+  demo/swarm/scripts/ui/coop/coopTitlePrompt.ts
+  demo/swarm/scripts/ui/coop/hostAddresses.ts
+  demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/recentAddresses.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
@@ -3438,6 +3453,7 @@ demo/swarm terminal cells main: 699 modules, 803791 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGameServer.ts
   src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
@@ -3795,12 +3811,16 @@ demo/swarm terminal cells main: 699 modules, 803791 bytes minified
   src/engine/ui/uiThemeWatch.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
+  src/hosts/server/bunWebSocketServerTransport.ts
+  src/hosts/server/gameServer.ts
+  src/hosts/server/localGameServer.ts
   src/hosts/terminal/ansi/ansiCellEncoder.ts
   src/hosts/terminal/ansi/ansiCellPresenter.ts
   src/hosts/terminal/ansi/ansiEncoding.ts
   src/hosts/terminal/ansi/glyphText.ts
   src/hosts/terminal/ansi/sgrColorEscapes.ts
   src/hosts/terminal/fileLogger.ts
+  src/hosts/terminal/lanAddresses.ts
   src/hosts/terminal/nodeFiles.ts
   src/hosts/terminal/nodeLogHost.ts
   src/hosts/terminal/nodePlatform.ts
@@ -3867,7 +3887,7 @@ demo/swarm web cells page: 38 modules, 46717 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 690 modules, 796964 bytes minified
+demo/swarm web cells worker: 706 modules, 819654 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3978,6 +3998,21 @@ demo/swarm web cells worker: 690 modules, 796964 bytes minified
   demo/swarm/scripts/progress/saveDocuments.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
+  demo/swarm/scripts/ui/coop/addressPicker.ts
+  demo/swarm/scripts/ui/coop/coopAddressInput.ts
+  demo/swarm/scripts/ui/coop/coopComponents.ts
+  demo/swarm/scripts/ui/coop/coopFailures.ts
+  demo/swarm/scripts/ui/coop/coopMenu.ts
+  demo/swarm/scripts/ui/coop/coopMenuEvents.ts
+  demo/swarm/scripts/ui/coop/coopMenuInput.ts
+  demo/swarm/scripts/ui/coop/coopMenuParts.ts
+  demo/swarm/scripts/ui/coop/coopMenuViews.ts
+  demo/swarm/scripts/ui/coop/coopSession.ts
+  demo/swarm/scripts/ui/coop/coopSessionSystem.ts
+  demo/swarm/scripts/ui/coop/coopTitlePrompt.ts
+  demo/swarm/scripts/ui/coop/hostAddresses.ts
+  demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/recentAddresses.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
@@ -4181,6 +4216,7 @@ demo/swarm web cells worker: 690 modules, 796964 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGameServer.ts
   src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
@@ -4596,7 +4632,7 @@ demo/swarm web pixels page: 37 modules, 38837 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 697 modules, 798926 bytes minified
+demo/swarm web pixels worker: 713 modules, 821618 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -4708,6 +4744,21 @@ demo/swarm web pixels worker: 697 modules, 798926 bytes minified
   demo/swarm/scripts/progress/saveDocuments.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
+  demo/swarm/scripts/ui/coop/addressPicker.ts
+  demo/swarm/scripts/ui/coop/coopAddressInput.ts
+  demo/swarm/scripts/ui/coop/coopComponents.ts
+  demo/swarm/scripts/ui/coop/coopFailures.ts
+  demo/swarm/scripts/ui/coop/coopMenu.ts
+  demo/swarm/scripts/ui/coop/coopMenuEvents.ts
+  demo/swarm/scripts/ui/coop/coopMenuInput.ts
+  demo/swarm/scripts/ui/coop/coopMenuParts.ts
+  demo/swarm/scripts/ui/coop/coopMenuViews.ts
+  demo/swarm/scripts/ui/coop/coopSession.ts
+  demo/swarm/scripts/ui/coop/coopSessionSystem.ts
+  demo/swarm/scripts/ui/coop/coopTitlePrompt.ts
+  demo/swarm/scripts/ui/coop/hostAddresses.ts
+  demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/recentAddresses.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
@@ -4916,6 +4967,7 @@ demo/swarm web pixels worker: 697 modules, 798926 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGameServer.ts
   src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
@@ -5331,7 +5383,7 @@ demo/swarm web gpu page: 36 modules, 38345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 731 modules, 862887 bytes minified
+demo/swarm web gpu worker: 747 modules, 885575 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5443,6 +5495,21 @@ demo/swarm web gpu worker: 731 modules, 862887 bytes minified
   demo/swarm/scripts/progress/saveDocuments.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
+  demo/swarm/scripts/ui/coop/addressPicker.ts
+  demo/swarm/scripts/ui/coop/coopAddressInput.ts
+  demo/swarm/scripts/ui/coop/coopComponents.ts
+  demo/swarm/scripts/ui/coop/coopFailures.ts
+  demo/swarm/scripts/ui/coop/coopMenu.ts
+  demo/swarm/scripts/ui/coop/coopMenuEvents.ts
+  demo/swarm/scripts/ui/coop/coopMenuInput.ts
+  demo/swarm/scripts/ui/coop/coopMenuParts.ts
+  demo/swarm/scripts/ui/coop/coopMenuViews.ts
+  demo/swarm/scripts/ui/coop/coopSession.ts
+  demo/swarm/scripts/ui/coop/coopSessionSystem.ts
+  demo/swarm/scripts/ui/coop/coopTitlePrompt.ts
+  demo/swarm/scripts/ui/coop/hostAddresses.ts
+  demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/recentAddresses.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
@@ -5681,6 +5748,7 @@ demo/swarm web gpu worker: 731 modules, 862887 bytes minified
   src/engine/network/inputMapActionOrder.ts
   src/engine/network/interpolatedGhost.ts
   src/engine/network/joinServer.ts
+  src/engine/network/localGameServer.ts
   src/engine/network/localGhostOwner.ts
   src/engine/network/malformedNetworkMessageError.ts
   src/engine/network/networkBytes.ts
