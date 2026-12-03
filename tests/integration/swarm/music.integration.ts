@@ -8,7 +8,7 @@ import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
-import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../../src/engine/audio";
+import {AUDIO_CHANNEL_NAME, AudioMixer, MASTER_BUS_INDEX, readAudioCommand} from "../../../src/engine/audio";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import type {SaveDataStore} from "../../../src/engine/saveData";
 import {UiFocus} from "../../../src/engine/ui";
@@ -23,6 +23,7 @@ import {SwarmSetting, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/se
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
 import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {MUSIC_BUS} from "../../../demo/swarm/scripts/audio/music";
+import {EFFECTS_BUS} from "../../../demo/swarm/scripts/audio/soundPlayback";
 
 const SEED = 20261113;
 const FRAME_MS = 1000 / 60;
@@ -37,7 +38,7 @@ const ONE_PLAY = 1;
 const TWO_PLAYS = 2;
 const HALF = 0.5;
 const GAIN_TOLERANCE = 1e-9;
-const MUSIC_VOLUME_FIELD = "music.volume";
+const ONE_SEND = 1;
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "swarm", "sounds");
 const MUSIC_FILES = ["musicTitle.wav", "musicGameplay.wav", "musicBoss.wav"] as const;
 const UNMATCHED_CLIP = "unmatched";
@@ -56,6 +57,35 @@ interface BusGain {
     readonly bus: number;
     readonly gain: number;
 }
+
+interface VolumeSlider {
+    readonly field: string;
+    readonly label: string;
+    readonly key: Key;
+    readonly expectedAfter: (before: number, step: number) => number;
+    readonly configVolume: (config: SwarmConfig) => number;
+    readonly mixerVolume: (mixer: AudioMixer) => number | undefined;
+    readonly sentToBus: (bus: number, musicBus: number) => boolean;
+}
+
+function busVolumeOf(mixer: AudioMixer, name: string): number | undefined {
+    return mixer.buses.find(bus => bus.name === name)?.volume;
+}
+
+const VOLUME_SLIDERS: readonly VolumeSlider[] = [
+    {
+        field: "masterVolume", label: "master volume", key: Key.Left, expectedAfter: (before, step) => before - step, configVolume: config => config.masterVolume, mixerVolume: mixer => mixer.volume,
+        sentToBus: bus => bus === MASTER_BUS_INDEX,
+    },
+    {
+        field: "music.volume", label: "music volume", key: Key.Left, expectedAfter: (before, step) => before - step, configVolume: config => config.music.volume, mixerVolume: mixer => busVolumeOf(mixer, MUSIC_BUS),
+        sentToBus: (bus, musicBus) => bus === musicBus,
+    },
+    {
+        field: "sounds.volume", label: "effects volume", key: Key.Home, expectedAfter: () => SILENT, configVolume: config => config.sounds.volume, mixerVolume: mixer => busVolumeOf(mixer, EFFECTS_BUS),
+        sentToBus: (bus, musicBus) => bus !== MASTER_BUS_INDEX && bus !== musicBus,
+    },
+];
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -238,8 +268,14 @@ class MusicRun {
         return found;
     }
 
-    public musicBusVolume(): number | undefined {
-        return this.world.resources.get(AudioMixer).buses.find(bus => bus.name === MUSIC_BUS)?.volume;
+    public settingStepOf(value: Entity): number {
+        const row = this.world.entityManager.getComponent<Parent>(value, Parent)?.entity;
+        const setting = row === undefined ? undefined : this.world.entityManager.getComponent<SwarmSetting>(row, SwarmSetting);
+        return setting?.step ?? Number.NaN;
+    }
+
+    public get mixer(): AudioMixer {
+        return this.world.resources.get(AudioMixer);
     }
 }
 
@@ -323,28 +359,40 @@ function checkGameOverFade(run: MusicRun): void {
     expect(run.log.musicPlays().length === playsBefore, "the game over screen stays silent");
 }
 
-async function checkMusicVolume(run: MusicRun, store: MemorySaveDataStore, title: MusicPlay): Promise<void> {
-    const music = run.config.music, before = music.volume;
-    run.tap(Key.O);
-    const slider = run.settingValue(MUSIC_VOLUME_FIELD);
-    if (slider === undefined) {
-        expect(false, "the settings menu has a music volume slider");
-        return;
+function checkVolumeSlider(run: MusicRun, slider: VolumeSlider, musicBus: number): number | undefined {
+    const before = slider.configVolume(run.config);
+    const entity = run.settingValue(slider.field);
+    if (entity === undefined) {
+        expect(false, `the settings menu has a ${slider.label} slider`);
+        return undefined;
     }
-    run.world.resources.get(UiFocus).focus(slider);
+    run.world.resources.get(UiFocus).focus(entity);
     run.step();
-    run.tap(Key.Left);
+    const sentBefore = run.log.busGains.length;
+    run.tap(slider.key);
+    const changed = slider.configVolume(run.config), sent = run.log.busGains.slice(sentBefore);
+    const expected = slider.expectedAfter(before, run.settingStepOf(entity));
+    expect(closeTo(changed, expected) && slider.mixerVolume(run.mixer) === changed && sent.length === ONE_SEND && slider.sentToBus(sent[0].bus, musicBus) && closeTo(sent[0].gain, changed),
+        `the ${slider.label} slider sets its mixer volume and sends that gain to the host once (${before} -> ${changed}, sent ${JSON.stringify(sent)})`);
+    return changed;
+}
+
+async function checkVolumeSettings(run: MusicRun, store: MemorySaveDataStore, title: MusicPlay): Promise<void> {
+    expect(VOLUME_SLIDERS.every(slider => slider.mixerVolume(run.mixer) === slider.configVolume(run.config)),
+        `the default volumes match the mixer asset (${VOLUME_SLIDERS.map(slider => `${slider.label} ${slider.configVolume(run.config)}`).join(", ")})`);
     run.tap(Key.O);
-    const lowered = music.volume, sent = run.log.busGains.filter(gain => gain.bus === title.bus);
-    expect(lowered < before && run.musicBusVolume() === lowered && sent.length > 0 && closeTo(sent[sent.length - 1].gain, lowered),
-        `the music volume slider lowers the music bus (${before} -> ${lowered}, bus gain ${sent[sent.length - 1]?.gain})`);
-    await run.world.resources.get(SaveData).flush();
-    expect(run.world.resources.get(SaveData).load(SETTINGS_DOCUMENT).get(MUSIC_VOLUME_FIELD) === lowered, "the music volume is saved with the other settings");
+    const changed = VOLUME_SLIDERS.map(slider => checkVolumeSlider(run, slider, title.bus));
+    run.tap(Key.O);
+    const saved = run.world.resources.get(SaveData);
+    await saved.flush();
+    const settings = saved.load(SETTINGS_DOCUMENT);
+    expect(VOLUME_SLIDERS.every((slider, index) => changed[index] !== undefined && settings.get(slider.field) === changed[index]), "every volume is saved with the other settings");
     run.world.stop();
 
     const next = await startSwarm(store);
     next.step(SETTLE_FRAMES);
-    expect(next.config.music.volume === lowered && next.musicBusVolume() === lowered, `the next session starts at the saved music volume (${next.config.music.volume}, bus ${next.musicBusVolume()})`);
+    expect(VOLUME_SLIDERS.every((slider, index) => slider.configVolume(next.config) === changed[index] && slider.mixerVolume(next.mixer) === changed[index]),
+        `the next session starts at the saved volumes (${VOLUME_SLIDERS.map(slider => `${slider.label} ${slider.configVolume(next.config)} bus ${slider.mixerVolume(next.mixer)}`).join(", ")})`);
     next.world.stop();
 }
 
@@ -360,11 +408,11 @@ async function main(): Promise<void> {
     }
     run.world.stop();
 
-    log("--- swarm music volume setting");
+    log("--- swarm volume settings");
     const store = new MemorySaveDataStore();
     const settingsRun = await startSwarm(store);
     const settingsTitle = await checkTitleMusic(settingsRun);
-    if (settingsTitle !== undefined) await checkMusicVolume(settingsRun, store, settingsTitle);
+    if (settingsTitle !== undefined) await checkVolumeSettings(settingsRun, store, settingsTitle);
 
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     if (failures > 0) {

@@ -1,4 +1,4 @@
-import {AudioMixer, AudioSource} from "@jsengine/engine/audio";
+import {AudioSource} from "@jsengine/engine/audio";
 import type {AudioClip, AudioClipPlayOptions, AudioVoice} from "@jsengine/engine/audio";
 import {NetworkRoles, PlaySessions, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
@@ -66,19 +66,12 @@ export class SwarmMusicSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState), music = this.world.resources.get(SwarmConfig).music;
-        this.applyVolume(music.volume);
         if (this.forgetVoicesAfterPlayStop() || this.world.resources.tryGet(HostCommands)?.player === undefined) return;
         const fadeOutMs = state.phase === SwarmPhase.GameOver ? music.gameOverFadeMs : music.crossfadeMs;
         this.follow(this.wantedClip(state, music), fadeOutMs, music.crossfadeMs);
         const deltaMs = this.world.time.deltaTimeMs;
         this._pauseAmount = approached(this._pauseAmount, state.paused ? FULLY_PAUSED : NOT_PAUSED, fadeStepOf(deltaMs, music.pauseDuckMs));
         this.fadeLayers(deltaMs, FULL_VOLUME + (music.pausedVolume - FULL_VOLUME) * this._pauseAmount);
-    }
-
-    private applyVolume(volume: number): void {
-        const buses = this.world.resources.tryGet(AudioMixer)?.buses;
-        if (buses === undefined) return;
-        for (const bus of buses) if (bus.name === MUSIC_BUS && bus.volume !== volume) bus.volume = volume;
     }
 
     private forgetVoicesAfterPlayStop(): boolean {
