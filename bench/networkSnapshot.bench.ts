@@ -22,7 +22,7 @@ import {nodePlatform} from "../src/hosts/terminal";
 import {backendTypeNames} from "../src/toolchain/generate/reachability";
 import {SWARM_PROJECT} from "../tests/support/demoProjects";
 import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
-import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../tests/support/swarmPerfLoad";
+import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../tests/support/swarm/perfLoad";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
 import {Bullet} from "../demo/swarm/scripts/combat/combatComponents";
 import {Enemy} from "../demo/swarm/scripts/enemies/enemyComponents";

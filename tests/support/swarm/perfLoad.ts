@@ -1,4 +1,4 @@
-import type {SwarmConfig, WaveCurve} from "../../demo/swarm/generated/config";
+import type {SwarmConfig, WaveCurve} from "../../../demo/swarm/generated/config";
 
 export const SWARM_PERF_WAVE = 10;
 export const SWARM_PERF_WAVE_ENEMIES = 2045;
