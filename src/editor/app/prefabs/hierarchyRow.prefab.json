@@ -17,6 +17,26 @@
           "paddingRight": 1
         }
       }
+    },
+    {
+      "id": 2,
+      "name": "startBadge",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiBox": {},
+        "UiLayout": {},
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppHierarchyStartBadge": {}
+      }
     }
   ]
 }

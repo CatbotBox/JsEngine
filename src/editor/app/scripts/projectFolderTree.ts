@@ -1,5 +1,5 @@
 import type {Entity} from "@jsengine/engine/core";
-import type {UiTreeKey, UiTreeSource} from "@jsengine/engine/ui";
+import type {UiTreeKey, UiTreeRowBadge, UiTreeSource} from "@jsengine/engine/ui";
 import {findFolder, ROOT_FOLDER_PATH} from "../../model/projectFiles";
 import type {ProjectFolder} from "../../model/projectFiles";
 
@@ -13,6 +13,7 @@ export class ProjectFolderTree implements UiTreeSource {
     private _root: ProjectFolder | undefined;
     private _rootLabel = NO_ROOT_LABEL;
     private _version = 0;
+    private _badgeOrNone: UiTreeRowBadge | undefined;
 
     public sourcesTreeOf(view: Entity): boolean {
         return this.views.has(view);
@@ -34,6 +35,16 @@ export class ProjectFolderTree implements UiTreeSource {
     public labelOf(_view: Entity, key: UiTreeKey): string {
         if (key === ROOT_FOLDER_PATH) return this._rootLabel;
         return this.folderOf(key)?.name ?? String(key);
+    }
+
+    public badgeOf(): UiTreeRowBadge | undefined {
+        return this._badgeOrNone;
+    }
+
+    public showBadges(badgeOrNone: UiTreeRowBadge | undefined): void {
+        if (badgeOrNone === this._badgeOrNone) return;
+        this._badgeOrNone = badgeOrNone;
+        this._version++;
     }
 
     public show(root: ProjectFolder | undefined, rootLabel: string): void {

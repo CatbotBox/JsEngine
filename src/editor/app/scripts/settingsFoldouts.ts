@@ -71,7 +71,7 @@ export class SettingsFoldoutBuilder {
 
     private trailing(foldout: Entity, name: string, details: EditorResourceDetails): Entity {
         const look = resourceLookOf(details.typeName, details.dataAssetPath, this.workspace.mode);
-        const trailing = this.builder.child(foldout, `${name}.trailing`, [rowLayout()]);
+        const trailing = this.builder.child(foldout, `${name}.trailing`, [rowLayout(editorAppLookOf(this.world))]);
         const note = editorAppLookOf(this.world).note;
         const source = this.builder.child(trailing, `${name}.source`, [textOf(look.source, note), tooltipOf(look.sourceTitle)]);
         const badge = this.builder.child(trailing, `${name}.badge`, [textOf(look.badge, note), tooltipOf(look.badgeTitle)]);

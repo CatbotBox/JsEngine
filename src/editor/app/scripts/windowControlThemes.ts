@@ -1,6 +1,9 @@
 import {UiButtonTheme, UiDropdownTheme, UiModalTheme, UiSliderTheme, UiToggleTheme, UiTooltipTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
 import {WINDOW_SHAPES} from "./editorCssShapes";
+import {WINDOW_SPACING} from "./editorCssSpacing";
+
+export const WINDOW_DROPDOWN_INDICATOR = "⌄";
 
 export function withFields<Theme extends object>(theme: Theme, fields: Partial<Theme>): Theme {
     return Object.assign(theme, fields);
@@ -23,6 +26,7 @@ export function windowButtonTheme(): UiButtonTheme {
         border: "none",
         cornerRadius: WINDOW_SHAPES.buttonRadius,
         paddingX: WINDOW_SHAPES.buttonPaddingX,
+        paddingY: WINDOW_SPACING.buttonPaddingY,
     });
 }
 
@@ -36,6 +40,7 @@ export function windowSliderTheme(): UiSliderTheme {
 
 export function windowDropdownTheme(): UiDropdownTheme {
     return withFields(new UiDropdownTheme(), {
+        indicator: WINDOW_DROPDOWN_INDICATOR,
         indicatorColor: css.muted,
         popupBackground: css.panelRaised,
         popupBorderColor: css.accent,
@@ -48,7 +53,15 @@ export function windowDropdownTheme(): UiDropdownTheme {
 }
 
 export function windowModalTheme(): UiModalTheme {
-    return withFields(new UiModalTheme(), {background: css.panel, border: "none", borderColor: css.border, cornerRadius: WINDOW_SHAPES.modalRadius});
+    return withFields(new UiModalTheme(), {
+        background: css.panel,
+        border: "none",
+        borderColor: css.border,
+        cornerRadius: WINDOW_SHAPES.modalRadius,
+        paddingX: WINDOW_SPACING.modalPaddingX,
+        paddingY: WINDOW_SPACING.modalPaddingY,
+        gap: WINDOW_SPACING.modalGap,
+    });
 }
 
 export function windowTooltipTheme(): UiTooltipTheme {

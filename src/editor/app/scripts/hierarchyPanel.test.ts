@@ -10,6 +10,7 @@ import {assetDragPayload} from "../../model/projectDrops";
 import {assetDropAt} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import {HALF} from "@jsengine/engine/math";
 
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
@@ -124,6 +125,12 @@ describe("the editor app's Hierarchy panel", () => {
         search.text = "";
         await hierarchy.settle();
         expect(shownRows().length).toBe(6);
+    });
+
+    test("the window look counts entities in the DOM's upper-case Hierarchy caption", async () => {
+        insertRenderBackendMarker(hierarchy.world, "pixels");
+        await hierarchy.settle();
+        expect(component(hierarchy.entity("hierarchyCount"), UiText).text).toBe("HIERARCHY (5)");
     });
 
     test("clicked rows select in the workspace with the cursor row as primary, and the workspace's selection selects and reveals rows", async () => {
