@@ -7,13 +7,14 @@ import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import type {VariedSound} from "../../../demo/swarm/generated/config";
 import {SWARM_PERF_WAVE} from "../../support/swarm/perfLoad";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../../demo/swarm/scripts/audio/sounds";
 import {shockwaveFor} from "../../../demo/swarm/scripts/fx/effects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {rampStepsAt, waveCurveValueAt} from "../../../demo/swarm/scripts/waves/waveCurves";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
-import {CORE_SOUND_FILES, describeCommands, SwarmHostCommandLog, UNMATCHED_CLIP} from "../../support/swarm/hostCommandLog";
+import {CORE_SOUND_FILES, describeCommands, SOUND_VARIANT_FILES, SwarmHostCommandLog, UNMATCHED_CLIP} from "../../support/swarm/hostCommandLog";
 import {EXTRA_FRAME, FRAME_MS, LAST_LIFE, MS_DECIMALS, NO_KEYS, NO_PLAYS, ONE_PLAY, ONE_SHOCKWAVE, RESTART_FRAMES, SAFE_LIVES, SECOND_TO_LAST_LIFE, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {checkAugments, checkWeaponAugments, closeTo} from "../../support/swarm/augmentChecks";
 import {checkEnemyBehaviours} from "../../support/swarm/enemyChecks";
@@ -35,6 +36,33 @@ const HIDDEN_OPACITY = 0;
 const HEARTBEAT_CHECK_INVULNERABLE_MS = 5000;
 const NOT_INVULNERABLE_MS = 0;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const UNJITTERED = 1;
+const JITTER_TOLERANCE = 1e-9;
+const MIN_PLAYS_FOR_EVERY_VARIANT = 30;
+const SINGLE_VALUE = 1;
+const VARIED_SOUNDS = [
+    ["shoot.wav", (config: SwarmConfig) => config.sounds.shoot],
+    ["hit.wav", (config: SwarmConfig) => config.sounds.hit],
+    ["enemyShot.wav", (config: SwarmConfig) => config.sounds.enemyShot],
+    ["burst.wav", (config: SwarmConfig) => config.sounds.burst],
+] as const satisfies readonly (readonly [string, (config: SwarmConfig) => VariedSound])[];
+
+function withinJitter(value: number, fraction: number): boolean {
+    return Math.abs(value - UNJITTERED) <= fraction + JITTER_TOLERANCE;
+}
+
+function checkSoundVariation(config: SwarmConfig, audio: SwarmHostCommandLog): void {
+    for (const [file, soundOf] of VARIED_SOUNDS) {
+        const sound = soundOf(config), plays = audio.playsOf(file);
+        const files = new Set(plays.map(play => play.file)), rates = new Set(plays.map(play => play.rate)), gains = new Set(plays.map(play => play.gain));
+        const variants = [file, ...SOUND_VARIANT_FILES.get(file) ?? []];
+        const described = `${plays.length} plays of ${[...files].join(", ")}, rates ${Math.min(...rates).toFixed(3)}..${Math.max(...rates).toFixed(3)}, gains ${Math.min(...gains).toFixed(3)}..${Math.max(...gains).toFixed(3)}`;
+        expect(plays.length > NO_PLAYS && plays.every(play => withinJitter(play.rate, sound.pitchJitterFraction) && withinJitter(play.gain, sound.volumeJitterFraction)),
+            `${file} plays within its pitch ±${sound.pitchJitterFraction} and volume ±${sound.volumeJitterFraction} (${described})`);
+        expect(sound.clips.length === variants.length && (plays.length < MIN_PLAYS_FOR_EVERY_VARIANT || (variants.every(variant => files.has(variant)) && rates.size > SINGLE_VALUE && gains.size > SINGLE_VALUE)),
+            `${file} picks among its ${variants.length} variants with a different pitch and volume per play (${described})`);
+    }
+}
 
 function checkHeartbeat(driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog): void {
     const state = driver.state, before = audio.playsOf("heartbeat.wav").length;
@@ -186,6 +214,7 @@ async function runOnCells(): Promise<void> {
     checkGameFeel(world, driver, config, () => screen.text());
     checkGameOverSummary(world, driver, config, () => screen.text());
     checkBosses(world, driver, config, audio, () => screen.text());
+    checkSoundVariation(config, audio);
     sampleBossWave(world, driver, config, afterStep);
     prepareSwarmWithoutBosses(world, driver, config);
     const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, rampStepsAt(config.waves, SWARM_PERF_WAVE));
