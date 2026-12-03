@@ -874,7 +874,9 @@ export class EditorWorldService {
         this.tickCounter.ticks = 0;
         const snapshot = this.snapshot;
         this.snapshot = undefined;
-        if (snapshot !== undefined) this.restoreInPlace(snapshot);
+        if (snapshot === undefined) return;
+        this.restoreInPlace(snapshot);
+        this.sceneResources.removeAbsentFrom(snapshot.document);
     }
 
     private step(): EditorServiceState {

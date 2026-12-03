@@ -16,6 +16,7 @@
     "intermissionRemainingMs": "number",
     "waveEnemyTarget": "integer",
     "waveEnemiesSpawned": "integer",
+    "wavePlayers": "integer",
     "spawnBudget": "number",
     "lastClearEarnedBomb": "boolean",
     "augmentChoices": [
@@ -52,6 +53,7 @@
     "intermissionRemainingMs": 0,
     "waveEnemyTarget": 0,
     "waveEnemiesSpawned": 0,
+    "wavePlayers": 1,
     "spawnBudget": 0,
     "lastClearEarnedBomb": false,
     "augmentChoices": [],

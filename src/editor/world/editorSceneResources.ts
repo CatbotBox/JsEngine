@@ -44,6 +44,14 @@ export class EditorSceneResources {
         }
     }
 
+    public removeAbsentFrom(document: SceneDocument): void {
+        const listed = listedTypeNames(document);
+        for (const schema of this.registry.resourceSchemas) {
+            if (listed.has(schema.name) || isSceneManaged(schema)) continue;
+            if (this.world.resources.tryGet(schema.ctor) !== undefined) this.world.resources.remove(schema.ctor);
+        }
+    }
+
     private unlistedHeldSchemas(document: SceneDocument): ResourceSchema[] {
         const listed = listedTypeNames(document);
         return [...this.sceneHeldTypeNames]

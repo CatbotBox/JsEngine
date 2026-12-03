@@ -98,6 +98,7 @@ const BOUNDS_SETTLE_FRAMES = 3;
 
 const SWARM_STATE_RESOURCE = "SwarmState";
 const SWARM_CONFIG_RESOURCE = "SwarmConfig";
+const SWARM_GAME_VIEW_PIXELS_PER_SCREEN_UNIT = 4;
 const SWARM_CONFIG_PATH = "assets/config.asset.json";
 const SWARM_GAMEPLAY_SCENE = "scenes/main.scene.json";
 const SHIP_NAME = "ship";
@@ -772,12 +773,19 @@ async function swarmPhase(page: EditorPage): Promise<unknown> {
     return (await page.ask({op: "getResource", typeName: SWARM_STATE_RESOURCE})).fields.phase;
 }
 
+async function pixelsPerScreenUnitIn(page: EditorPage): Promise<unknown> {
+    const listed = await page.ask({op: "listSettings"});
+    if (!listed.resources.some(resource => resource.typeName === PIXEL_RENDER_SETTINGS_RESOURCE)) return undefined;
+    return (await page.ask({op: "getResource", typeName: PIXEL_RENDER_SETTINGS_RESOURCE})).fields.pixelsPerScreenUnitX;
+}
+
 async function verifySwarmGate(page: EditorPage, label: string): Promise<void> {
     page.press(Key.Enter);
     expect(await page.framesPass(EDIT_FRAMES_AFTER_KEY), `${label}: ${EDIT_FRAMES_AFTER_KEY} edit frames passed after pressing Enter`);
     const editPhase = await swarmPhase(page);
     expect(editPhase === SWARM_TITLE_PHASE, `${label}: Enter does not start a game in edit mode, the generated system list is suspended (phase ${JSON.stringify(editPhase)})`);
     const opened = await page.ask({op: "listEntities"});
+    const editUnit = await pixelsPerScreenUnitIn(page);
     await page.ask({op: "setMode", mode: "play"});
     page.press(Key.Enter);
     const started = await waitUntil(async () => await swarmPhase(page) === SWARM_PLAYING_PHASE);
@@ -790,10 +798,16 @@ async function verifySwarmGate(page: EditorPage, label: string): Promise<void> {
     const sceneInfo = await page.ask({op: "getViewInfo", view: "scene"});
     expect(drawsBoth(arrived) && phaseWhileDrawing === SWARM_PLAYING_PHASE && sceneInfo.screenWidth > 0,
         `${label}: the Scene and Game views both draw while the game plays and the game keeps playing (${framesText(arrived)}, phase ${JSON.stringify(phaseWhileDrawing)}, scene view ${sceneInfo.screenWidth} wide)`);
+    const playUnit = await pixelsPerScreenUnitIn(page);
+    expect(playUnit === SWARM_GAME_VIEW_PIXELS_PER_SCREEN_UNIT,
+        `${label}: in play the game fits its arena to the game view at ${SWARM_GAME_VIEW_PIXELS_PER_SCREEN_UNIT} px per unit (${JSON.stringify(playUnit)})`);
     const cameraReports = gameCameraReports(page.events);
     expect(cameraReports.length === 0, `${label}: opening scenes and switching to ${SWARM_GAMEPLAY_SCENE} in play never report a missing game camera (${JSON.stringify(cameraReports)})`);
     await page.ask({op: "setMode", mode: "edit"});
     const stopped = await page.ask({op: "listEntities"});
+    const stoppedUnit = await pixelsPerScreenUnitIn(page);
+    expect(stoppedUnit === editUnit,
+        `${label}: stopping play puts the pixel settings back as they were before play (${JSON.stringify(editUnit)} -> ${JSON.stringify(playUnit)} -> ${JSON.stringify(stoppedUnit)})`);
     const namesOf = (listing: ListEntitiesResult) => listing.entities.map(entity => entity.name);
     expect(stopped.activeSceneId === opened.activeSceneId && sameJson(namesOf(stopped), namesOf(opened)),
         `${label}: stopping play restores the scene the editor opened (active scene ${stopped.activeSceneId}, ${stopped.entities.length} entities)`);

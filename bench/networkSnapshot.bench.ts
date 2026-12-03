@@ -22,6 +22,7 @@ import {nodePlatform} from "../src/hosts/terminal";
 import {backendTypeNames} from "../src/toolchain/generate/reachability";
 import {SWARM_PROJECT} from "../tests/support/demoProjects";
 import {seededSwarmFiles} from "../tests/support/demoFrameHashLaunch";
+import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../tests/support/swarmPerfLoad";
 import {pendingWorkSettled} from "../tests/support/demoFrameHashScripts";
 import {Bullet, Enemy, Ship, SwarmScoreboard} from "../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../demo/swarm/generated/config";
@@ -32,8 +33,6 @@ const NETWORK_SEED = 20261130;
 const MS_PER_SECOND = 1000;
 const TICKS_PER_SECOND = 60;
 const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
-const MEASURED_WAVE = 10;
-const NO_BOSS_WAVES = 0;
 const SAFE_LIVES = 99;
 const SPAWNED_FRACTION_BEFORE_MEASURING = 0.6;
 const MAX_WAIT_SECONDS = 90;
@@ -113,15 +112,15 @@ async function reachMeasuredWave(network: MemoryNetwork, server: World, client: 
     const state = server.resources.get(SwarmState);
     for (let tick = 0; tick < MAX_JOIN_TICKS && state.phase !== SwarmPhase.Playing; tick++) await step(network, [server, client]);
     if (state.phase !== SwarmPhase.Playing) throw new Error(`Swarm did not start when the client joined (${state.phase})`);
-    server.resources.get(SwarmConfig).bosses.everyWaves = NO_BOSS_WAVES;
-    state.wave = MEASURED_WAVE;
+    pinSwarmPerfLoad(server.resources.get(SwarmConfig));
+    state.wave = SWARM_PERF_WAVE;
     state.lives = SAFE_LIVES;
     hold(client.resources.getOrCreate(Input), FIRE_AND_MOVE_KEYS);
     for (let tick = 0; tick < MAX_WAIT_TICKS; tick++) {
         if (state.waveEnemyTarget > 0 && state.waveEnemiesSpawned >= state.waveEnemyTarget * SPAWNED_FRACTION_BEFORE_MEASURING) return state;
         await step(network, [server, client]);
     }
-    throw new Error(`wave ${MEASURED_WAVE} did not spawn within ${MAX_WAIT_TICKS} ticks`);
+    throw new Error(`wave ${SWARM_PERF_WAVE} did not spawn within ${MAX_WAIT_TICKS} ticks`);
 }
 
 class SnapshotSendTimer {
