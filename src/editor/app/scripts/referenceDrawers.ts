@@ -15,6 +15,7 @@ import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
 import {ASSET_PICKER_LOOKS, inlineAssetDrawer} from "./inlineAssetDrawer";
 import type {AssetPickerLook} from "./inlineAssetDrawer";
 import {fieldButton, fillWidth, plainButton} from "./inspectorDrawer";
+import {noOutline} from "./windowBoxPaints";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import type {DrawerFactory} from "./nestedFieldRows";
 import {pickerDrawer} from "./pickerDrawer";
@@ -67,7 +68,7 @@ function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription,
         return editableStruct !== undefined && areEditableInlineValues([value], editableStruct) ? EDITABLE_INLINE_TEXT : assetText(value);
     };
     const plain = look === ASSET_PICKER_LOOKS.plain;
-    const plainLook = [Object.assign(plainButton(), {foreground: editorAppLookOf(context.world).note}), assetDropTarget];
+    const plainLook = [Object.assign(plainButton(), {foreground: editorAppLookOf(context.world).note}), noOutline(), assetDropTarget];
     return pickerDrawer(context, {
         placeholder: ASSET_SEARCH_PLACEHOLDER,
         labelOf: shown => shownLabelOf(shown, labelOfValue),

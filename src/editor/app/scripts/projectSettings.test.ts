@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
-import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiRect, UiSize, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
+import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiLayout, UiRect, UiSize, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
@@ -19,6 +19,7 @@ const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources
 const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
 const RENAMED = "Renamed game";
 const DISCARD_INDEX = 1;
+const ONE_LINE = 1;
 
 async function openedProjectSettings(backend?: RenderBackendKind): Promise<{app: DialogTestWorld, files: MemoryProjectTree}> {
     const app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
@@ -45,8 +46,10 @@ describe("the window look's Project Settings grid", () => {
         expect([app.component(label, UiText).foreground, app.component(label, UiSize).width, app.component(name, UiSize).widthMode]).toEqual([look.note, form.labelWidth, "fill"]);
         const tabs = app.component(app.named("projectSettings.tabs"), UiRect), field = app.component(name, UiRect);
         expect(tabs.x + tabs.width - (field.x + field.width)).toBeLessThan(form.labelWidth);
-        const hint = app.component(app.named("projectSettings.manifest.targetsNote"), UiRect);
-        expect(hint.x).toBe(field.x);
+        const hintNode = app.named("projectSettings.manifest.targetsNote");
+        expect(app.component(hintNode, UiRect).x + app.component(hintNode, UiLayout).paddingLeft).toBe(field.x);
+        const entryNote = app.component(app.named("projectSettings.manifest.entryNote"), UiRect), startScene = app.component(app.named("projectSettings.manifest.startScene"), UiRect);
+        expect([entryNote.height > ONE_LINE, entryNote.y + entryNote.height <= startScene.y]).toEqual([true, true]);
         expect(app.component(app.named("projectSettings.manifest.startScene"), UiSize).widthMode).toBe("fill");
     });
 });

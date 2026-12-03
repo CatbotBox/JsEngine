@@ -4,7 +4,8 @@ import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
-import {UiButton, UiFoldout, UiPickerState, UiText} from "@jsengine/engine/ui";
+import {UiButton, UiFoldout, UiLayout, UiPickerState, UiRect, UiText} from "@jsengine/engine/ui";
+import {UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import type {StructFieldDescription} from "../../editorProtocol";
 import {editorAppLookOf} from "./editorAppLook";
 import {PICK_ASSET_TEXT} from "./inlineAssetDrawer";
@@ -32,7 +33,7 @@ describe("the window look's Inspector details", () => {
 
     function named(name: string): Entity {
         let found: Entity = NULL_ENTITY;
-        new EntityQuery(inspector.world, [UiText]).stream({}, {includeEntity: true}).forEach(({entity}) => {
+        new EntityQuery(inspector.world, [UiRect]).stream({}, {includeEntity: true}).forEach(({entity}) => {
             if (inspector.world.entityManager.nameOf(entity) === name) found = entity;
         });
         if (found === NULL_ENTITY) throw new Error(`no widget named ${name}`);
@@ -76,6 +77,7 @@ describe("the window look's Inspector details", () => {
         expect([textOf(count), inspector.component(count, UiText).foreground, textOf(add), inspector.world.entityManager.hasComponent(add, UiButton)])
             .toEqual(["2 items", look.note, look.listAddTextOrNone, true]);
         expect([...inspector.panel.nestedFoldouts.values()].includes("Waypoints.stops")).toBe(false);
+        expect(inspector.component(named("inspector.Waypoints.stops"), UiLayout).direction).toBe("row");
         await inspector.click(add);
         expect(inspector.editorWorld.fieldOf(inspector.panel.entities[0], WAYPOINTS, "stops")).toEqual([...STOPS, {label: "", wait: 0}]);
     });
@@ -91,6 +93,7 @@ describe("the window look's Inspector details", () => {
         const look = editorAppLookOf(inspector.world);
         const shown = inspector.binding(PATTERN_ART, "image").drawer.widgets[0];
         expect([textOf(shown), inspector.component(shown, UiText).foreground, inspector.world.entityManager.hasComponent(shown, UiButton)]).toEqual([EDITABLE_INLINE_TEXT, look.note, true]);
+        expect(inspector.component(shown, UiBoxPaint).hairlineEdges).toBe(UI_HAIRLINE_EDGES.none);
         const pick = inspector.binding(PATTERN_ART, "image").drawer.widgets.find(widget => inspector.world.entityManager.getComponent<UiText>(widget, UiText)?.text === PICK_ASSET_TEXT)!;
         await inspector.click(pick);
         expect(inspector.component(shown, UiPickerState).popup).not.toBe(NULL_ENTITY);
