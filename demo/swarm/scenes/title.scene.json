@@ -337,8 +337,8 @@
       }
     },
     {
-      "id": 9,
-      "name": "settingsButton",
+      "id": 25,
+      "name": "titleButtons",
       "enabled": true,
       "components": {
         "Parent": {
@@ -349,6 +349,47 @@
           "y": -1,
           "anchorX": 0.5,
           "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "coopButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiButton": {
+          "border": "single",
+          "borderColor": {
+            "palette": 14
+          },
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "CO-OP"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmCoopButton": {
+          "action": "Open"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "settingsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
         },
         "UiButton": {
           "border": "single",

@@ -17,6 +17,7 @@ import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {PHYSICS_SYSTEMS} from "../../engine/physics";
 import {isInside, ProjectSources} from "./projectSources";
 import {backendTypeNames} from "./reachability";
+import {otherBackendTypesEntryText} from "./schemas";
 import {linkEnginePackages} from "../enginePackageLinks";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
@@ -236,6 +237,9 @@ describe("mains generator host features", () => {
     const CODE_NAMING_NETWORK_CLIENT = `import {NetworkClient} from "@jsengine/engine/network";\nexport const CLIENT_RESOURCE = NetworkClient;\n`;
     const LAUNCH_PARAMETERS_INSTALLER = "installLaunchParameters";
     const CODE_NAMING_LAUNCH_PARAMETERS = `import {LaunchParameters} from "@jsengine/engine/project";\nexport const PARAMETERS_RESOURCE = LaunchParameters;\n`;
+    const LOCAL_SERVER_INSTALLER = "installLocalGameServer";
+    const CODE_NAMING_LOCAL_SERVER = `import {LocalGameServer} from "@jsengine/engine/network";\nexport const HOSTING_RESOURCE = LocalGameServer;\n`;
+    const HOSTED_PORT = 7788;
     const SAVE_DATA_INSTALLER = "installSaveData";
     const CODE_NAMING_SAVE_DATA = `import {SaveData} from "@jsengine/engine/saveData";\nexport const SAVE_RESOURCE = SaveData;\n`;
     const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
@@ -420,6 +424,24 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
     test("a project that never names LaunchParameters gets no launch parameters installer", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Unlaunched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_NETWORK_CLIENT});
         expect(output.sources.filter(source => source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project with a server target whose code names LocalGameServer installs it in the terminal main, starting the project with server roles", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Hosted", targets: {server: {port: HOSTED_PORT}}}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LOCAL_SERVER});
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {NetworkRoles} from "@jsengine/engine/core";`);
+        expectLine(terminal, `import type {SchemaEntry} from "@jsengine/engine/scene";`);
+        expectLine(terminal, `import {${LOCAL_SERVER_INSTALLER}} from "@jsengine/hosts/server";`);
+        expectLine(terminal, `import {lanIpv4Addresses, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        expectLine(terminal, `const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [${otherBackendTypesEntryText(backendTypeNames())}];`);
+        expectLine(terminal, `    ${LOCAL_SERVER_INSTALLER}(world, {defaultPort: ${HOSTED_PORT}, lanAddresses: lanIpv4Addresses}, `
+            + "serverWorld => startProject(serverWorld, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));");
+        expect(output.sources.filter(source => source.file !== TERMINAL_MAIN_FILE && source.source.includes(LOCAL_SERVER_INSTALLER)).map(source => source.file)).toEqual([]);
+    });
+
+    test("a project naming LocalGameServer without a server target installs no local server", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Unhosted"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LOCAL_SERVER});
+        expect(output.sources.filter(source => source.source.includes(LOCAL_SERVER_INSTALLER) || source.source.includes("lanIpv4Addresses")).map(source => source.file)).toEqual([]);
     });
 
     test("a project without networking installs no network client anywhere", () => {

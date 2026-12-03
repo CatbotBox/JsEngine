@@ -1,6 +1,6 @@
 import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {GAMEPAD_SYSTEMS} from "../../engine/input";
-import {NETWORK_SYSTEMS} from "../../engine/network";
+import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
@@ -15,6 +15,7 @@ import type {ProjectReachability} from "./reachability";
 export const HostFeatureCall = {
     WithHostArguments: "withHostArguments",
     AwaitedWithGameName: "awaitedWithGameName",
+    WithServerStart: "withServerStart",
 } as const;
 
 export type HostFeatureCall = typeof HostFeatureCall[keyof typeof HostFeatureCall];
@@ -56,6 +57,12 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemList: NETWORK_SYSTEMS,
         worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},
         terminal: {entryPoint: "hosts/terminal", name: "installNetworkClient"},
+    },
+    {
+        name: "local game server",
+        broughtByClasses: [LocalGameServer],
+        terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
+        call: HostFeatureCall.WithServerStart,
     },
     {
         name: "launch parameters",
