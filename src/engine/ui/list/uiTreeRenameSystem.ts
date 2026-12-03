@@ -22,7 +22,8 @@ import {treeRowAt} from "./uiTreeNodes";
 import {UiTreeRename} from "./uiTreeRename";
 import {UiTreeRenameKeys} from "./uiTreeRenameKeys";
 import {beginTreeRename} from "./uiTreeRenaming";
-import {treeLeadingColumns, UiTreeView} from "./uiTreeView";
+import {shownTreeRowLeadingColumns} from "./uiTreeRowBadge";
+import {UiTreeView} from "./uiTreeView";
 import {NO_RENAME_TEXT, UiTreeViewState} from "./uiTreeViewState";
 import {UiDragDropSystem} from "../input/uiDragDropSystem";
 import {UiListSystem} from "./uiListSystem";
@@ -137,13 +138,13 @@ export class UiTreeRenameSystem extends System {
             this.finish(overlay, "cancel");
             return;
         }
-        this.place(overlay, view, state.rows[index].depth, index);
+        this.place(overlay, view, state, index);
         if (!rename.focusPending) return;
         rename.focusPending = false;
         this.world.resources.getOrCreate(UiFocus).focus(overlay, KEYBOARD_FOCUS);
     }
 
-    private place(overlay: Entity, view: Entity, depth: number, index: number): void {
+    private place(overlay: Entity, view: Entity, state: Readonly<UiTreeViewState>, index: number): void {
         const entityManager = this.entityManager;
         const list = entityManager.getComponent<UiList>(view, UiList);
         const component = entityManager.getComponent<UiTreeView>(view, UiTreeView);
@@ -157,7 +158,8 @@ export class UiTreeRenameSystem extends System {
         const row = this.liveRowOf(view);
         if (row === NULL_ENTITY) return;
         const rect = entityManager.getComponent<UiRect>(row, UiRect)!;
-        const x = measuredContentOf(entityManager, row, this._content).left - rect.x + treeLeadingColumns(component, depth);
+        const shown = state.rows[index];
+        const x = measuredContentOf(entityManager, row, this._content).left - rect.x + shownTreeRowLeadingColumns(this.world, view, component, state.builtSource, shown.key, shown.depth);
         const width = Math.max(NO_WIDTH, rect.width - x);
         if (offset.x !== x) offset.x = x;
         if (size.width !== width) size.width = width;

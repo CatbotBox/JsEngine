@@ -34,6 +34,11 @@ const LABEL = "Transform";
 const HEADER_ROW = 0;
 const FIRST_BODY_ROW = 1;
 const SECOND_BODY_ROW = 2;
+const HEADER_PADDING_LEFT = 0.75;
+const HEADER_PADDING_RIGHT = 0.5;
+const HEADER_PADDING_Y = 0.25;
+const TEXT_ROW = 1;
+const PADDED_SIDES = 2;
 
 function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
     const found = entityManager.getComponent<T>(entity, ctor);
@@ -167,6 +172,16 @@ describe("UiFoldoutSystem", () => {
         component(entityManager, foldout, UiFoldout).open = false;
         world.step();
         expect(entityManager.isEnabled(enabled)).toBe(true);
+    });
+
+    test("the theme's header padding insets the title and makes the header taller, while the body keeps its place below", () => {
+        world.resources.insert(Object.assign(new UiFoldoutTheme(), {headerPaddingLeft: HEADER_PADDING_LEFT, headerPaddingRight: HEADER_PADDING_RIGHT, headerPaddingY: HEADER_PADDING_Y}));
+        world.step();
+        world.step();
+        const headerRect = component(entityManager, header(), UiRect), title = component(entityManager, component(entityManager, foldout, UiFoldoutState).title, UiRect);
+        expect([headerRect.height, title.x - headerRect.x, title.y - headerRect.y, headerRect.x + headerRect.width - (title.x + title.width)])
+            .toEqual([TEXT_ROW + PADDED_SIDES * HEADER_PADDING_Y, HEADER_PADDING_LEFT, HEADER_PADDING_Y, HEADER_PADDING_RIGHT]);
+        expect(component(entityManager, first, UiRect).y).toBe(headerRect.y + headerRect.height);
     });
 
     test("a theme edit restyles the glyphs on the next frame", () => {

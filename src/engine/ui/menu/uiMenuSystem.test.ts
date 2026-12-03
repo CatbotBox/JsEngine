@@ -15,7 +15,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
-import {UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -60,6 +60,12 @@ const PASTE_REASON = "Nothing to paste";
 const POPUP_PADDING_X = 0.5;
 const POPUP_PADDING_Y = 0.25;
 const ROW_CORNER_RADIUS = 0.25;
+const ROW_PADDING_Y = 0.25;
+const SEPARATOR_ROWS = 0.5;
+const SEPARATOR_LINE_ROWS = 0.125;
+const SEPARATOR_RGB = 0x243041;
+const TEXT_ROW = 1;
+const HALF = 0.5;
 
 const DEEPER_ITEMS: readonly UiMenuItem[] = [menuItem("deep", "Deep")];
 const MORE_ITEMS: readonly UiMenuItem[] = [menuItem("one", "One"), submenuItem("deeper", "Deeper", DEEPER_ITEMS)];
@@ -247,6 +253,22 @@ describe("UiMenuSystem", () => {
         const box = component(entityManager, menu, UiBox);
         expect([box.background, box.border, box.borderColor, component(entityManager, rowOf(menu, 0), UiText).foreground])
             .toEqual([TextColor.BLUE, "double", TextColor.YELLOW, TextColor.CYAN]);
+    });
+
+    test("the theme's row padding pads every item row, separator rows take the theme's height, and an empty separator glyph draws a centred line", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", rowPaddingY: ROW_PADDING_Y, separatorRows: SEPARATOR_ROWS, separatorGlyph: "",
+            separatorLineRows: SEPARATOR_LINE_ROWS, separatorColor: TextColor.packedRgb(SEPARATOR_RGB)});
+        const menu = open();
+        const heights = stateOf(menu).rows.map(row => component(entityManager, row, UiRect).height);
+        expect(heights).toEqual(ITEMS.map((_item, index) => index === SEPARATOR ? SEPARATOR_ROWS : TEXT_ROW + PADDED_SIDES * ROW_PADDING_Y));
+        const cut = component(entityManager, rowOf(menu, CUT), UiRect);
+        expect(textsOf(world.resources.get(UiDrawList)).find(text => text.text === "Cut")?.y).toBe(cut.y + ROW_PADDING_Y);
+        const separator = component(entityManager, rowOf(menu, SEPARATOR), UiRect), list = world.resources.get(UiDrawList);
+        const lines: number[] = [];
+        for (let command = 0; command < list.count; command++) {
+            if (list.kinds[command] === UI_DRAW_FILL && list.colors[command] === TextColor.packedRgb(SEPARATOR_RGB)) lines.push(list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y]);
+        }
+        expect(lines).toEqual([separator.y + (SEPARATOR_ROWS - SEPARATOR_LINE_ROWS) * HALF]);
     });
 
     test("the theme's popup padding insets the rows from the popup's edge, and its row corner radius rounds every row", () => {

@@ -28,6 +28,10 @@ const HALF_UNIT_ADVANCE = 0.5;
 const FONT_CARET_UNITS = 0.25;
 const HALF_UNIT_METRICS: UiTextMetrics = {advanceOf: () => HALF_UNIT_ADVANCE, caretUnits: FONT_CARET_UNITS};
 const CLOSABLE = true;
+const TAB_PADDING_Y = 0.25;
+const STRIP_PADDING_X = 0.5;
+const TEXT_ROW = 1;
+const PADDED_SIDES = 2;
 
 interface DrawnCommand {
     readonly x: number;
@@ -81,6 +85,13 @@ describe("UiTabs look", () => {
         const active = titleRect(0);
         expect(commandsOf(world.resources.get(UiDrawList), UI_DRAW_FILL, TextColor.packedRgb(UNDERLINE_RGB)))
             .toEqual([{x: active.x, y: active.y + active.height - UNDERLINE_ROWS, width: active.width, height: UNDERLINE_ROWS}]);
+    });
+
+    test("the theme's vertical padding makes every title taller around its text, and the strip padding insets the first title", () => {
+        world.resources.insert(Object.assign(new UiTabsTheme(), {paddingY: TAB_PADDING_Y, stripPaddingX: STRIP_PADDING_X}));
+        createTabs(!CLOSABLE);
+        const strip = component(entityManager, component(entityManager, tabs, UiTabsState).strip, UiRect);
+        expect([titleRect(0).height, titleRect(1).height, titleRect(0).x - strip.x]).toEqual([TEXT_ROW + PADDED_SIDES * TAB_PADDING_Y, TEXT_ROW + PADDED_SIDES * TAB_PADDING_Y, STRIP_PADDING_X]);
     });
 
     test("the strip's box takes the theme's border colour", () => {

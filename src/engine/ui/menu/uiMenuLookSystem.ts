@@ -3,11 +3,12 @@ import type {Entity} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
+import {UiLayout} from "../node/uiLayout";
 import {UiMenu} from "./uiMenu";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
 import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
-import {applyMenuBox, menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
+import {applyMenuBox, menuThemeOf, syncMenuRowParts, syncMenuTitleSpacing} from "./uiMenuPopup";
 import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
@@ -67,11 +68,7 @@ export class UiMenuLookSystem extends System {
         if (box !== undefined) applyMenuBox(box, theme);
         const items = menu.items, rows = state.rows;
         const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingUnits(items, theme, uiTextMetricsOf(this.world));
-        for (let index = 0; index < rows.length && index < items.length; index++) {
-            const box = entityManager.getComponent<UiBox>(rows[index], UiBox);
-            const text = entityManager.getComponent<UiText>(rows[index], UiText);
-            if (box !== undefined && text !== undefined) syncMenuRowLook(box, text, items[index], index === state.highlighted, theme, checkColumns, trailingColumns);
-        }
+        for (let index = 0; index < rows.length && index < items.length; index++) syncMenuRowParts(this.world, rows[index], items[index], index === state.highlighted, theme, checkColumns, trailingColumns);
     }
 
     private paintTitle(entity: Entity, theme: Readonly<UiMenuTheme>): void {
@@ -81,6 +78,8 @@ export class UiMenuLookSystem extends System {
         const barState = title === undefined ? undefined : entityManager.getComponent<UiMenuBarState>(title.bar, UiMenuBarState);
         const box = entityManager.getComponent<UiBox>(entity, UiBox);
         const text = entityManager.getComponent<UiText>(entity, UiText);
+        const layout = entityManager.getComponent<UiLayout>(entity, UiLayout);
+        if (layout !== undefined) syncMenuTitleSpacing(layout, theme);
         if (title === undefined || barState === undefined || box === undefined || text === undefined) return;
         const lit = barState.open === title.index || entityManager.getComponent<UiState>(entity, UiState)?.focused === true;
         const background = lit ? theme.highlightBackground : TextColor.DEFAULT;

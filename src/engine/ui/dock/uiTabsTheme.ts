@@ -9,6 +9,8 @@ export const DEFAULT_TAB_CLOSE_GLYPH = "×";
 export const DEFAULT_TAB_PADDING_X = 1;
 export const DEFAULT_TAB_CLOSE_GAP = 1;
 export const DEFAULT_TAB_UNDERLINE_ROWS = 0.125;
+export const DEFAULT_TAB_PADDING_Y = 0;
+export const DEFAULT_TAB_STRIP_PADDING_X = 0;
 
 const ACTIVE_BACKGROUND_PALETTE_INDEX = 238;
 const FOCUSED_STRIP_BACKGROUND_PALETTE_INDEX = 236;
@@ -28,6 +30,8 @@ export class UiTabsTheme extends Resource {
     public activeUnderlineRows = DEFAULT_TAB_UNDERLINE_ROWS;
     public stripBorderColor: TextColor = TextColor.DEFAULT;
     public paddingX = DEFAULT_TAB_PADDING_X;
+    public paddingY = DEFAULT_TAB_PADDING_Y;
+    public stripPaddingX = DEFAULT_TAB_STRIP_PADDING_X;
     public closeGap = DEFAULT_TAB_CLOSE_GAP;
 }
 

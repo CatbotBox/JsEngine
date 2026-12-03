@@ -27,6 +27,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
+import {UiMenuTheme} from "./uiMenuTheme";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiText} from "../node/uiText";
@@ -35,6 +36,9 @@ import {UI_TOOLTIP_SYSTEMS} from "../popup/uiTooltipSystems";
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
 const SHORT_MS = 16;
+const TITLE_PADDING_Y = 0.25;
+const TEXT_ROW = 1;
+const PADDED_SIDES = 2;
 const FILE = 0, EDIT = 1, VIEW = 2;
 const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
@@ -144,6 +148,12 @@ describe("UiMenuBarSystem", () => {
         settle();
         world.resources.getOrCreate(UiFocus).focus(editor);
         settle();
+    });
+
+    test("the theme's title padding pads every title above and below its label, also for a theme that arrives after the titles", () => {
+        world.resources.insert(Object.assign(new UiMenuTheme(), {titlePaddingY: TITLE_PADDING_Y}));
+        settle();
+        expect(stateOf().titles.map(entity => component(entityManager, entity, UiRect).height)).toEqual(MENUS.map(() => TEXT_ROW + PADDED_SIDES * TITLE_PADDING_Y));
     });
 
     test("the bar keeps one focusable title per menu, outside the tab order, relabels in place and rebuilds when the count changes", () => {

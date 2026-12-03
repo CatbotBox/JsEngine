@@ -17,9 +17,9 @@ export class UiTreeView extends UiNodeComponent {
 }
 
 export function treeIndentColumnsOf(view: Readonly<Pick<UiTreeView, "indentColumns">>): number {
-    return Number.isFinite(view.indentColumns) ? Math.max(0, Math.floor(view.indentColumns)) : DEFAULT_TREE_INDENT_COLUMNS;
+    return Number.isFinite(view.indentColumns) ? Math.max(0, view.indentColumns) : DEFAULT_TREE_INDENT_COLUMNS;
 }
 
-export function treeLeadingColumns(view: Readonly<Pick<UiTreeView, "indentColumns">>, depth: number): number {
-    return depth * treeIndentColumnsOf(view) + TREE_DISCLOSURE_COLUMNS;
+export function treeLeadingColumns(view: Readonly<Pick<UiTreeView, "indentColumns">>, depth: number, disclosureColumns: number = TREE_DISCLOSURE_COLUMNS): number {
+    return depth * treeIndentColumnsOf(view) + disclosureColumns;
 }
