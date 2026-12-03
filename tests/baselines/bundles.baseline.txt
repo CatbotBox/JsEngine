@@ -3122,7 +3122,7 @@ demo/3d web gpu worker: 451 modules, 564844 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 621 modules, 795923 bytes minified
+demo/swarm terminal cells main: 622 modules, 796347 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3136,6 +3136,7 @@ demo/swarm terminal cells main: 621 modules, 795923 bytes minified
   demo/swarm/scripts/arenaPulse.ts
   demo/swarm/scripts/attract.ts
   demo/swarm/scripts/audioCues.ts
+  demo/swarm/scripts/augmentSchedule.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bossIntro.ts
@@ -3789,7 +3790,7 @@ demo/swarm web cells page: 38 modules, 46717 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 612 modules, 789080 bytes minified
+demo/swarm web cells worker: 613 modules, 789504 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3803,6 +3804,7 @@ demo/swarm web cells worker: 612 modules, 789080 bytes minified
   demo/swarm/scripts/arenaPulse.ts
   demo/swarm/scripts/attract.ts
   demo/swarm/scripts/audioCues.ts
+  demo/swarm/scripts/augmentSchedule.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bossIntro.ts
@@ -4440,7 +4442,7 @@ demo/swarm web pixels page: 37 modules, 38837 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 619 modules, 790978 bytes minified
+demo/swarm web pixels worker: 620 modules, 791404 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -4455,6 +4457,7 @@ demo/swarm web pixels worker: 619 modules, 790978 bytes minified
   demo/swarm/scripts/arenaPulse.ts
   demo/swarm/scripts/attract.ts
   demo/swarm/scripts/audioCues.ts
+  demo/swarm/scripts/augmentSchedule.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bossIntro.ts
@@ -5097,7 +5100,7 @@ demo/swarm web gpu page: 36 modules, 38345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 653 modules, 854933 bytes minified
+demo/swarm web gpu worker: 654 modules, 855359 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5112,6 +5115,7 @@ demo/swarm web gpu worker: 653 modules, 854933 bytes minified
   demo/swarm/scripts/arenaPulse.ts
   demo/swarm/scripts/attract.ts
   demo/swarm/scripts/audioCues.ts
+  demo/swarm/scripts/augmentSchedule.ts
   demo/swarm/scripts/augments.ts
   demo/swarm/scripts/bossEffects.ts
   demo/swarm/scripts/bossIntro.ts
