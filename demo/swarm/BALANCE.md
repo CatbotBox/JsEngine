@@ -66,7 +66,78 @@ every boss fight (killed or died, seconds). Per configuration:
   it was taken minus when another one was, and the same for surviving 3 more waves. This is relative to the average
   alternative; use `--augments skip,always:each` for the absolute value of each augment against taking the bomb.
 
+## Run structure
+
+- **Augment picks**: one after each wave in `augments.pickAfterWaves` (1, 2 and 3), then one every `augments.everyWaves`
+  (2) waves after the last listed wave (5, 7, 9, ...). A boss wave adds `bosses.bonusAugmentPicks` (1) on top, so
+  waves 5 and 15 give two picks and wave 10 one. With an empty list the cadence counts from the start of the run (every
+  second wave, the old schedule). The Queen now meets three augments instead of two, and a run has had 8 picks by the end
+  of wave 10 instead of 7.
+- **Warm-up and ramp**: every wave curve (`waves.enemyCount`, `spawnDurationMs`, `enemySpeedMultiplier` and
+  `bosses.escortsPerSecond`) is read at `s` steps, `s` = wave - max(`firstWave`, `waves.rampStartWave` - 1), at
+  least 0. Waves before `rampStartWave` (4) all play the curves' base, wave 4 is the first step, so the ramp starts
+  once the three front-loaded picks are in. A run started later from the settings menu climbs from its own first wave,
+  as before. `rampStartWave` 2 is the old curve.
+- **Warm-up waves** 1-3 send 16 swarmers and brutes each at base speed; from wave 4 one new enemy kind arrives per regular
+  wave (dasher 4, weaver 6, splitter 7, spitter 8, armoured 9).
+
 ## Results
+
+All numbers: INTERCEPTOR, random augments, 160x90 arena, seeds 1-100. Before and after use the same harness and seeds.
+
+| Configuration | Before p10/p50/p90 (mean) | After p10/p50/p90 (mean) |
+| --- | --- | --- |
+| Normal, mid | 5/10/15 (9.7) | 5/13/19 (13.4) |
+| Normal, low skill | 5/8/11 (7.8) | 5/10/18 (11.6) |
+| Hard, mid | 5/6/10 (7.3) | 5/10/15 (9.9) |
+| Hard, low skill | 5/5/8 (5.8) | 5/8/12 (8.0) |
+
+Hard now plays where Normal used to: mid 5/10/15 (9.9) against Normal's old 5/10/15 (9.7), the Queen killed 78%
+against 77%, the Juggernaut 60% against 58%. Median mid run on Normal: 254 s -> 351 s.
+
+| Boss | Before: killed (runs that reached it), time to kill p50, lives lost | After |
+| --- | --- | --- |
+| HIVE QUEEN, Normal mid | 77% (100), 33 s, 1.23 | 90% (100), 33 s, 0.93 |
+| HIVE QUEEN, Normal low | 71% (100), 43 s, 1.73 | 84% (100), 37 s, 1.10 |
+| JUGGERNAUT, Normal mid | 58% (53), 44 s, 1.02 | 78% (87), 33 s, 0.76 |
+| JUGGERNAUT, Normal low | 35% (31), 52 s, 1.06 | 62% (73), 30 s, 0.95 |
+| TWIN LANCERS, Normal mid | 67% (12), 23 s, 0.92 | 53% (40), 23 s, 0.97 |
+| HIVE QUEEN, Hard mid | 58% (100), 36 s, 1.75 | 78% (100), 43 s, 1.47 |
+| HIVE QUEEN, Hard low | 49% (98), 44 s, 2.01 | 62% (100), 41 s, 1.70 |
+| JUGGERNAUT, Hard mid | 64% (14), 44 s, 0.57 | 60% (58), 40 s, 0.91 |
+
+Hits per run reaching the wave (Normal, mid), before: w1-w4 0.00, w5 1.32, w6-w9 0.10-0.34, w10 1.02, w11-w14
+0.15-0.50, w15 1.08. After: w1-w4 0.00, w5 1.06, w6-w9 0.00-0.09, w10 0.76, w11-w14 0.16-0.23, w15 1.00.
+
+Death causes (last hit, Normal mid), before: HIVE QUEEN SHOT 22%, JUGGERNAUT 22%, SPITTER SHOT 20%, SWARMER 13%,
+WEAVER 10%, the rest 5% or less. After: JUGGERNAUT 20%, SPITTER SHOT 20%, TWIN LANCERS SHOT 16%, SWARMER 14%, WEAVER 13%,
+HIVE QUEEN SHOT 11%, the rest 3% or less.
+
+Unlocks, share of Normal runs that meet them: reach wave 5 (BULWARK) 100% before and after; defeat the Juggernaut
+(STRIKER) or clear wave 10 on Normal (HARD), mid 31% -> 68%, low 11% -> 45%. The thresholds stay: they are boss
+milestones, the bosses did not move, and Hard is now the old Normal, so it opens when a run beats the Juggernaut.
+
+## Changes and reasons
+
+`s` = ramp steps (see Run structure), `w` = waves after the first.
+
+- `augments.pickAfterWaves` (new) [1, 2, 3]: three picks before the Queen, so a new player has a build before the game
+  gets hard.
+- `waves.rampStartWave` (new) 4: every curve sits two steps lower from wave 4 on (wave 10 plays the old wave 8 speeds,
+  wave 13 the old wave 11).
+- `enemyCount` 20 + 10w + 2w^2 -> 16 + 10s + 2.5s^2: waves 1-3 send 16 (were 20, 32, 48), wave 4 29 (68), wave 9 166
+  (228), wave 14 429 (488). The steeper square closes part of the two-wave shift late in the run.
+- Enemy first waves: DASHER 2 -> 4, WEAVER 3 -> 6, SPLITTER 4 -> 7, SPITTER 5 -> 8, ARMOURED 7 -> 9. Waves 1-3 have no
+  lunges, snakes or shots, the Queen's escorts are swarmers, brutes and dashers, and each kind gets its own regular wave.
+- `bosses.escortsPerSecond` 0.4 + 0.18w -> 0.4 + 0.21s (cap 3): the Queen 1.12 -> 0.82 escorts/s, the Juggernaut
+  2.02 -> 1.87, the Lancers 2.92 either way. At 0.18 the ramp shift took the Juggernaut to 80%+ kills.
+- HIVE QUEEN hit points 1300 -> 1500, each later appearance +1500 (1300): with three picks and fewer escorts she died
+  95% of the time in 29 s; 1500 brings her to 90% and her old 33 s.
+- No extra life or bomb on Normal: the curve reaches the targets alone. Hard keeps its multipliers and its bomb less.
+- Co-op plays the same schedule, ramp and enemy mix, scaled by players as before (`coop.playerScaling` unchanged), so
+  it gets easier by the same levers; the harness does not measure it.
+
+## First pass: results
 
 All numbers: INTERCEPTOR, Normal, random augments, mid skill, 160x90 arena, unless the row says otherwise. Before and
 after use the same harness and seeds (600 seeds for the first row, 400 for the others, 300 per augment).
@@ -167,9 +238,9 @@ Measured with the same harness and seeds (300 seeds; INTERCEPTOR, Normal, random
 
 160x90 and anything larger play bit for bit the same runs as 160x90 did before. The smaller arenas stay a little kinder
 after wave 10 (mean 10.9 at 120x68) because their counts scale down while late waves there were no harder to begin
-with.
+with. These arena numbers predate the easier start above and were not measured again.
 
-## Changes and reasons
+## First pass: changes and reasons
 
 Waves (`w` = waves after the first):
 
@@ -221,11 +292,14 @@ Ships and difficulty:
 
 - The bot is a proxy. It dodges with 8 directions and a short prediction, does not hunt for ring gaps on purpose, and
   barely uses move speed; its absolute waves say more about relative changes than about a person's first run.
-- The low-skill bot reaches wave 5 in 90% of runs, so new players see the first picks and the Queen; its median death
-  is wave 8.
-- Hard's median is 4 waves before Normal's, the edge of the 2-4 target: the Queen at wave 5 decides most Hard runs.
+- Every bot reaches the Queen on Normal with three picks; the low-skill median death is wave 10, the mid one wave 13.
+- Hard's median is 3 waves before Normal's (10 against 13, mid), and the Queen still ends 22-38% of Hard runs.
+- Waves 6-9 on Normal now cost almost nothing (0.00-0.09 hits per mid run): the bosses decide the first half of a run.
+  If that middle plays flat for people, move `rampStartWave` or the later enemies' first waves, not the bosses.
+- 100 seeds put a boss kill rate within about 5 points and a median within one boss wave; the targets above were
+  checked again on seeds 1-200 for Normal (Queen 90% / 85%, Juggernaut 77% / 64%, mid / low).
 - The wave-10 perf sample (`tests/integration/swarm.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
-  load (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena size), so
-  balance changes no longer move the perf numbers.
+  count and spawn time (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
+  size); enemy speeds and the enemy mix still follow the tuned curves, so a balance pass moves them a little.
 - The arena scaling is tuned for 80x48 and 120x68 with the mid bot; at 80x48 the Queen is 6 points under the 160x90
   kill rate and at 120x68 8 points over, which is about the spread a single exponent can reach for both.
