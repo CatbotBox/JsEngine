@@ -7,7 +7,9 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {BombShockwave, Bullet, Enemy, EnemyShot, NO_RUN_OPTION_CHOICE, ScorePopup, Ship, ShipCommand, Spark, SwarmEffect, SwarmHud, SwarmPauseMenu, SwarmSettingsMenu} from "./components";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../generated/config";
-import {isPlayPhase, isServerHost, simulationStepMs} from "./session";
+import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "./session";
+import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
+import {playUiConfirmSound, playUiNavigateSound} from "./sounds";
 import {shipLoadoutOf, teamLoadoutOf} from "./augments";
 import {difficultyAt, isDifficulty, shipModelAt} from "./runOptions";
 import {KillEffects} from "./feel";
@@ -73,11 +75,30 @@ export class SwarmControlSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        if (input.actionPressed(this._actions.quit) && !this.escapeOwnedByMenus(input)) {
+        if ((input.actionPressed(this._actions.quit) && !this.escapeOwnedByMenus(input)) || this.confirmsQuit(input)) {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.toggleHud)) this.toggleHud();
+        if (input.actionPressed(this._actions.toggleHud) && !this.cyclesTitleScores(input)) this.toggleHud();
+    }
+
+    private confirmsQuit(input: Input): boolean {
+        const confirm = this.world.resources.getOrCreate(SwarmQuitConfirm);
+        const state = this.world.resources.tryGet(SwarmState), config = this.world.resources.tryGet(SwarmConfig);
+        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity()) {
+            disarmQuitConfirm(confirm);
+            return false;
+        }
+        countDownQuitConfirm(confirm, this.world.time.deltaTimeMs);
+        if (!input.actionPressed(this._actions.back)) return false;
+        if (quitConfirmArmed(this.world)) return true;
+        confirm.remainingMs = config.hud.quitConfirm.windowMs;
+        playUiNavigateSound(this.world);
+        return false;
+    }
+
+    private cyclesTitleScores(input: Input): boolean {
+        return this.world.resources.tryGet(SwarmState)?.phase === SwarmPhase.Title && input.actionPressed(this._actions.cycleHighScores);
     }
 
     private escapeOwnedByMenus(input: Input): boolean {
@@ -176,6 +197,7 @@ export class SwarmGameFlowSystem extends System {
         if (state.phase === SwarmPhase.Title && !this._settingsMenus.hasEntity() && !this._sceneLoading && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
             this.loadScene(GAMEPLAY_SCENE_FILE);
+            if (presentsEffects(this.world)) playUiConfirmSound(this.world);
             return;
         }
         if (state.phase === SwarmPhase.GameOver && this._restartRequested) this.clearField(state);

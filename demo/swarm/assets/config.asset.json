@@ -315,14 +315,44 @@
       "keys": "string",
       "effect": "string"
     },
-    "TitleBanner": {
+    "LogoLetter": {
       "lines": "textLines",
+      "compact": "string"
+    },
+    "TitleLogo": {
+      "letters": [
+        "LogoLetter"
+      ],
+      "fullScreenRows": "integer",
+      "fullGapColumns": "integer",
+      "compactGapColumns": "integer",
+      "sweepColors": [
+        "textColor"
+      ],
+      "sweepStepMs": "number"
+    },
+    "StatRange": {
+      "min": "number",
+      "max": "number"
+    },
+    "ShipStatBars": {
+      "format": "string",
+      "cells": "integer",
+      "filled": "string",
+      "empty": "string",
+      "lives": "StatRange",
+      "speed": "StatRange",
+      "fireRate": "StatRange",
+      "bomb": "StatRange"
+    },
+    "TitleBanner": {
       "controls": [
         "ControlHint"
       ],
       "controlKeyColumns": "integer",
       "shipLines": "textLines",
       "difficultyLines": "textLines",
+      "shipPreviewScale": "integer",
       "lockedFormat": "string",
       "promptLines": "textLines",
       "lockedPromptLines": "textLines",
@@ -389,6 +419,39 @@
       "shownMs": "number",
       "color": "textColor"
     },
+    "QuitConfirmConfig": {
+      "titlePromptLines": "textLines",
+      "gameOverPromptLines": "textLines",
+      "windowMs": "number"
+    },
+    "BossIntroConfig": {
+      "lines": "textLines",
+      "shownMs": "number",
+      "color": "textColor",
+      "flashColor": "textColor",
+      "flashIntervalMs": "number"
+    },
+    "TipConfig": {
+      "lines": "textLines",
+      "shownMs": "number"
+    },
+    "TipsConfig": {
+      "move": "TipConfig",
+      "bomb": "TipConfig",
+      "augment": "TipConfig",
+      "bombNearbyEnemies": "integer",
+      "color": "textColor"
+    },
+    "ArenaBorderConfig": {
+      "color": "textColor",
+      "waveColor": "rgb",
+      "waveFlashMs": "number",
+      "bossColor": "rgb",
+      "bossFlashMs": "number",
+      "lastLifeColor": "rgb",
+      "lastLifePulseMs": "number",
+      "shades": "integer"
+    },
     "HintText": {
       "keys": "string",
       "pad": "string"
@@ -412,6 +475,7 @@
       "skip": "HintText",
       "restart": "HintText",
       "quit": "HintText",
+      "back": "HintText",
       "nextHighScores": "HintText"
     },
     "SwarmHudConfig": {
@@ -425,12 +489,18 @@
       "statsFormat": "string",
       "statsRefreshMs": "number",
       "bossBar": "BossBar",
+      "logo": "TitleLogo",
       "title": "TitleBanner",
+      "shipStats": "ShipStatBars",
       "wave": "WaveBanner",
       "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner",
       "highScores": "HighScoresConfig",
       "unlockBanner": "UnlockBannerConfig",
+      "quitConfirm": "QuitConfirmConfig",
+      "bossIntro": "BossIntroConfig",
+      "tips": "TipsConfig",
+      "arenaBorder": "ArenaBorderConfig",
       "hints": "ControlHints"
     },
     "SettingsMenuConfig": {
@@ -451,12 +521,53 @@
       "enemyShot": "asset<audioClip>?",
       "burst": "asset<audioClip>?",
       "bossWarning": "asset<audioClip>?",
-      "bossDefeated": "asset<audioClip>?"
+      "bossDefeated": "asset<audioClip>?",
+      "uiNavigate": "asset<audioClip>?",
+      "uiConfirm": "asset<audioClip>?",
+      "augmentOffered": "asset<audioClip>?",
+      "augmentPicked": "asset<audioClip>?",
+      "reroll": "asset<audioClip>?",
+      "skip": "asset<audioClip>?",
+      "unlock": "asset<audioClip>?",
+      "bossIntro": "asset<audioClip>?",
+      "heartbeat": "asset<audioClip>?",
+      "newHighScore": "asset<audioClip>?"
     },
     "RumbleConfig": {
       "durationMs": "number",
       "strongMagnitude": "number",
       "weakMagnitude": "number"
+    },
+    "AudioCueConfig": {
+      "heartbeatVolume": "number",
+      "newHighScoreDelayMs": "number"
+    },
+    "StarLayer": {
+      "count": "integer",
+      "cellsCount": "integer",
+      "image": "asset<spriteImage>?",
+      "tints": [
+        "rgb"
+      ],
+      "driftXUnitsPerSecond": "number",
+      "driftYUnitsPerSecond": "number",
+      "depthUnits": "number"
+    },
+    "AttractConfig": {
+      "image": "asset<spriteImage>?",
+      "count": "integer",
+      "spacingUnits": "number",
+      "speedUnitsPerSecond": "number",
+      "bandFraction": "number",
+      "bobUnits": "number",
+      "bobHz": "number",
+      "depthUnits": "number"
+    },
+    "BackdropConfig": {
+      "stars": [
+        "StarLayer"
+      ],
+      "attract": "AttractConfig"
     },
     "ShipSpawnPoint": {
       "xUnits": "number",
@@ -506,10 +617,12 @@
     "hud": "SwarmHudConfig",
     "menu": "SettingsMenuConfig",
     "sounds": "SoundConfig",
+    "audioCues": "AudioCueConfig",
     "bombRumble": "RumbleConfig",
     "shipHitRumble": "RumbleConfig",
     "bossDefeatedRumble": "RumbleConfig",
-    "coop": "CoopConfig"
+    "coop": "CoopConfig",
+    "backdrop": "BackdropConfig"
   },
   "fields": {
     "pilotName": "ACE",
@@ -1448,11 +1561,77 @@
           "palette": 9
         }
       },
-      "title": {
-        "lines": [
-          "S W A R M",
-          ""
+      "logo": {
+        "letters": [
+          {
+            "lines": [
+              "  ████████",
+              "██        ",
+              "  ██████  ",
+              "        ██",
+              "████████  "
+            ],
+            "compact": "S"
+          },
+          {
+            "lines": [
+              "██      ██",
+              "██      ██",
+              "██  ██  ██",
+              "████  ████",
+              "██      ██"
+            ],
+            "compact": "W"
+          },
+          {
+            "lines": [
+              "  ██████  ",
+              "██      ██",
+              "██████████",
+              "██      ██",
+              "██      ██"
+            ],
+            "compact": "A"
+          },
+          {
+            "lines": [
+              "████████  ",
+              "██      ██",
+              "████████  ",
+              "██    ██  ",
+              "██      ██"
+            ],
+            "compact": "R"
+          },
+          {
+            "lines": [
+              "██      ██",
+              "████  ████",
+              "██  ██  ██",
+              "██      ██",
+              "██      ██"
+            ],
+            "compact": "M"
+          }
         ],
+        "fullScreenRows": 30,
+        "fullGapColumns": 2,
+        "compactGapColumns": 1,
+        "sweepColors": [
+          "#28b8e8",
+          "#28b8e8",
+          "#28b8e8",
+          "#28b8e8",
+          "#28b8e8",
+          "#40e0ff",
+          "#a0f4ff",
+          "#ffffff",
+          "#a0f4ff",
+          "#40e0ff"
+        ],
+        "sweepStepMs": 110
+      },
+      "title": {
         "controls": [
           {
             "keys": "{move}",
@@ -1482,19 +1661,19 @@
         "controlKeyColumns": 11,
         "shipLines": [
           "SHIP        < {ship} >   {shipSelect}{locked}",
-          "{shipDescription}"
+          "{shipDescription}",
+          "{shipStats}"
         ],
         "difficultyLines": [
           "DIFFICULTY  < {difficulty} >   {difficultySelect}{locked}",
           "{difficultyDescription}"
         ],
+        "shipPreviewScale": 3,
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
-          "",
           "press {start} to start"
         ],
         "lockedPromptLines": [
-          "",
           "locked: choose an unlocked ship and difficulty"
         ],
         "color": {
@@ -1504,6 +1683,28 @@
           "palette": 8
         },
         "lockedTint": "#505050"
+      },
+      "shipStats": {
+        "format": "LIVES {lives}  SPEED {speed}  FIRE {fireRate}  BOMB {bomb}",
+        "cells": 6,
+        "filled": "█",
+        "empty": "░",
+        "lives": {
+          "min": 0,
+          "max": 6
+        },
+        "speed": {
+          "min": 0.75,
+          "max": 1.1
+        },
+        "fireRate": {
+          "min": 0.75,
+          "max": 1.1
+        },
+        "bomb": {
+          "min": 0.75,
+          "max": 1.25
+        }
       },
       "wave": {
         "lines": [
@@ -1611,6 +1812,67 @@
           "palette": 11
         }
       },
+      "quitConfirm": {
+        "titlePromptLines": [
+          "press {back} again to quit"
+        ],
+        "gameOverPromptLines": [
+          "",
+          "press {back} again to quit"
+        ],
+        "windowMs": 3000
+      },
+      "bossIntro": {
+        "lines": [
+          "!!   W A R N I N G   !!",
+          "",
+          "{name} APPROACHES"
+        ],
+        "shownMs": 1500,
+        "color": {
+          "palette": 9
+        },
+        "flashColor": {
+          "palette": 11
+        },
+        "flashIntervalMs": 150
+      },
+      "tips": {
+        "move": {
+          "lines": [
+            "TIP  {move} to move, {fire} to aim and fire"
+          ],
+          "shownMs": 6000
+        },
+        "bomb": {
+          "lines": [
+            "TIP  press {bomb}: bombs clear everything nearby"
+          ],
+          "shownMs": 4500
+        },
+        "augment": {
+          "lines": [
+            "TIP  pick an augment - every one has a downside"
+          ],
+          "shownMs": 6000
+        },
+        "bombNearbyEnemies": 15,
+        "color": {
+          "palette": 11
+        }
+      },
+      "arenaBorder": {
+        "color": {
+          "palette": 8
+        },
+        "waveColor": "#40e0ff",
+        "waveFlashMs": 700,
+        "bossColor": "#ff3030",
+        "bossFlashMs": 1500,
+        "lastLifeColor": "#ff3030",
+        "lastLifePulseMs": 900,
+        "shades": 8
+      },
       "hints": {
         "move": {
           "keys": "WASD",
@@ -1622,7 +1884,7 @@
         },
         "fireWithPointer": {
           "keys": ", or hold the left mouse button",
-          "pad": ""
+          "pad": ", aiming with the stick"
         },
         "bomb": {
           "keys": "SPACE",
@@ -1634,7 +1896,7 @@
         },
         "menuKeys": {
           "keys": "TAB  O  H",
-          "pad": ""
+          "pad": "SELECT  NORTH"
         },
         "pause": {
           "keys": "ESC",
@@ -1642,7 +1904,7 @@
         },
         "quitFromTitle": {
           "keys": " (quits from the title)",
-          "pad": ""
+          "pad": " (EAST quits from the title)"
         },
         "start": {
           "keys": "ENTER",
@@ -1682,11 +1944,15 @@
         },
         "quit": {
           "keys": "   ESC to quit",
-          "pad": ""
+          "pad": "   EAST to quit"
+        },
+        "back": {
+          "keys": "ESC",
+          "pad": "EAST"
         },
         "nextHighScores": {
           "keys": "   H  next table",
-          "pad": ""
+          "pad": "   SELECT  next table"
         }
       }
     },
@@ -1732,7 +1998,41 @@
       },
       "bossDefeated": {
         "path": "sounds/bossDefeated.wav"
+      },
+      "uiNavigate": {
+        "path": "sounds/uiNavigate.wav"
+      },
+      "uiConfirm": {
+        "path": "sounds/uiConfirm.wav"
+      },
+      "augmentOffered": {
+        "path": "sounds/augmentOffered.wav"
+      },
+      "augmentPicked": {
+        "path": "sounds/augmentPicked.wav"
+      },
+      "reroll": {
+        "path": "sounds/reroll.wav"
+      },
+      "skip": {
+        "path": "sounds/skip.wav"
+      },
+      "unlock": {
+        "path": "sounds/unlock.wav"
+      },
+      "bossIntro": {
+        "path": "sounds/bossIntro.wav"
+      },
+      "heartbeat": {
+        "path": "sounds/heartbeat.wav"
+      },
+      "newHighScore": {
+        "path": "sounds/newHighScore.wav"
       }
+    },
+    "audioCues": {
+      "heartbeatVolume": 0.35,
+      "newHighScoreDelayMs": 900
     },
     "bombRumble": {
       "durationMs": 350,
@@ -1785,6 +2085,53 @@
         "escortCapPerExtraPlayer": 0.5
       },
       "shipChoiceWaitMs": 2000
+    },
+    "backdrop": {
+      "stars": [
+        {
+          "count": 36,
+          "cellsCount": 14,
+          "image": {
+            "path": "sprites/star.pattern.json"
+          },
+          "tints": [
+            "#4a5470",
+            "#3c4660",
+            "#5a6480",
+            "#465068"
+          ],
+          "driftXUnitsPerSecond": -1.2,
+          "driftYUnitsPerSecond": 0.5,
+          "depthUnits": 30
+        },
+        {
+          "count": 16,
+          "cellsCount": 0,
+          "image": {
+            "path": "sprites/star.pattern.json"
+          },
+          "tints": [
+            "#9aa4c4",
+            "#c0cae8",
+            "#8490b0"
+          ],
+          "driftXUnitsPerSecond": -3,
+          "driftYUnitsPerSecond": 1.25,
+          "depthUnits": 20
+        }
+      ],
+      "attract": {
+        "image": {
+          "path": "sprites/swarmer.pattern.json"
+        },
+        "count": 7,
+        "spacingUnits": 6,
+        "speedUnitsPerSecond": 14,
+        "bandFraction": -0.36,
+        "bobUnits": 1.5,
+        "bobHz": 0.4,
+        "depthUnits": 10
+      }
     }
   }
 }

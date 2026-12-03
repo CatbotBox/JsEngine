@@ -56,8 +56,13 @@ import {
 } from "../../demo/swarm/scripts/components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../support/swarmProgress";
+import {fullLogoRow} from "../support/swarmScreens";
+import {ShipPreviewImages} from "../../demo/swarm/scripts/shipPreview";
+import {shipStatsText} from "../../demo/swarm/scripts/titleText";
+import {quitConfirmArmed} from "../../demo/swarm/scripts/quitConfirm";
+import {titleMenuOf, TitleScores} from "../../demo/swarm/scripts/titleMenu";
 import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../support/swarmPerfLoad";
-import type {AugmentConfig, BossStats, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
+import type {AugmentConfig, BossStats, HintText, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
 import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/sounds";
@@ -66,7 +71,7 @@ import {shockwaveFor} from "../../demo/swarm/scripts/effects";
 import {difficultyAt, scaledHitPoints, shipModelAt} from "../../demo/swarm/scripts/runOptions";
 import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
 import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
-import {UiFocus, UiImage, UiSize} from "../../src/engine/ui";
+import {formatHudLines, UiBox, UiFocus, UiImage, UiSize, UiText} from "../../src/engine/ui";
 import type {PrefabAsset, SpawnedPrefab} from "../../src/engine/scene";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {SpriteAnimator} from "../../src/engine/animation";
@@ -140,7 +145,8 @@ const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "demo", "swarm", "sounds");
 const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
 const ENEMY_SOUND_FILES = ["enemyShot.wav", "burst.wav"] as const;
 const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav"] as const;
-const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES, ...BOSS_SOUND_FILES] as const;
+const CUE_SOUND_FILES = ["uiNavigate.wav", "uiConfirm.wav", "augmentOffered.wav", "augmentPicked.wav", "reroll.wav", "skip.wav", "unlock.wav", "bossIntro.wav", "heartbeat.wav", "newHighScore.wav"] as const;
+const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES, ...BOSS_SOUND_FILES, ...CUE_SOUND_FILES] as const;
 const UNMATCHED_CLIP = "unmatched";
 const NO_PLAYS = 0;
 const ONE_PLAY = 1;
@@ -222,6 +228,9 @@ const NO_ENEMIES = 0;
 const ONE_KILL_REWARD = 1;
 const MIN_CHAINED_EXPLOSIONS = 3;
 const BOSS_PERF_WARMUP_FRAMES = 60;
+const HEARTBEAT_CHECK_INVULNERABLE_MS = 5000;
+const NOT_INVULNERABLE_MS = 0;
+const EXTRA_FRAME = 1;
 const BOSS_WAVE_STEP_BUDGET_MS = 50;
 const ORBIT_FRAMES = 30;
 const ANGLE_TOLERANCE_RAD = 0.01;
@@ -232,7 +241,7 @@ const INCLUDING_BOSSES = false;
 const PERCENT = 100;
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
 const PAUSE_TITLE = "P A U S E D";
-const SWARM_TITLE = "S W A R M";
+const FIRST_LOGO_ROW = 0;
 const NO_REROLLS_TEXT = "no rerolls left";
 const LINE_BREAK = "\n";
 const PAUSE_FREEZE_FRAMES = 30;
@@ -257,6 +266,7 @@ interface PlayedClip {
     readonly clip: number;
     readonly voice: number;
     readonly loop: boolean;
+    readonly gain: number;
 }
 
 const FIRE_KEYS_BY_OCTANT: readonly (readonly Key[])[] = [
@@ -346,7 +356,7 @@ class SwarmHostCommandLog {
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
                 else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
                 else if (command.kind === "play") {
-                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop});
+                    this.plays.push({clip: command.clip, voice: command.voice, loop: command.loop, gain: command.gain});
                     playsThisFrame.set(command.clip, (playsThisFrame.get(command.clip) ?? NO_PLAYS) + 1);
                 }
             }
@@ -1261,6 +1271,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
     expect(shown.length === ONE_BOSS && queen.boss.kind === BossKind.HiveQueen && queen.enemy.hitPoints === bossHitPointsAt(stats, FIRST_CYCLE) && state.waveEnemyTarget === NO_ENEMIES,
         `wave ${wave} spawns one ${stats.name} with ${queen.enemy.hitPoints} hit points instead of the swarm`);
     expect(audio.playsOf("bossWarning.wav").length > warningsBefore, "the boss wave starts with the boss warning sound");
+    checkBossIntro(world, driver, config, audio, stats);
     const bar = bossBarText(config.hud.bossBar, queen.enemy.hitPoints, queen.boss.maxHitPoints, stats.name);
     expect(screenText().includes(bar), `the HUD draws the boss HP bar (${bar})`);
 
@@ -1318,6 +1329,19 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
     });
     expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
     pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);
+}
+
+function checkBossIntro(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, stats: BossStats): void {
+    const intro = config.hud.bossIntro, state = driver.state;
+    const introText = hudNodeText(world, hud => hud.bossIntro), border = arenaBorderBox(world);
+    expect(introText !== undefined && introText.includes(stats.name) && audio.playsOf("bossIntro.wav").length === ONE_PLAY,
+        `the ${stats.name} arrives with a boss intro banner naming her and one intro warning (${JSON.stringify(introText)})`);
+    expect(border !== undefined && border.borderColor !== config.hud.arenaBorder.color, "the arena border flashes as the boss arrives");
+    const runTimeBefore = state.runTimeMs;
+    driver.step(Math.ceil(intro.shownMs / FRAME_MS) + EXTRA_FRAME);
+    expect(hudNodeText(world, hud => hud.bossIntro) === undefined && state.runTimeMs > runTimeBefore && state.phase === SwarmPhase.Playing && !state.paused,
+        `the intro banner hides after ${intro.shownMs} ms while the fight runs on (${(state.runTimeMs - runTimeBefore).toFixed(MS_DECIMALS)} ms of play)`);
+    expect(audio.playsOf("bossIntro.wav").length === ONE_PLAY, "the intro warning plays once per boss arrival");
 }
 
 function forceChargeRight(world: DebugWorld, juggernaut: Juggernaut, entity: Entity, x: number, chargeMs: number): void {
@@ -1529,6 +1553,11 @@ function shipPreviewImage(world: DebugWorld): SpriteImage | undefined {
     return preview === undefined ? undefined : world.entityManager.getComponent<UiImage>(preview, UiImage)?.image;
 }
 
+function enlargedPreviewOf(world: DebugWorld, config: SwarmConfig, model: ShipModel): SpriteImage | undefined {
+    const sprite = model.sprite;
+    return sprite === undefined ? undefined : world.resources.getOrCreate(ShipPreviewImages).enlargedOf(sprite, config.hud.title.shipPreviewScale);
+}
+
 function shipSpriteImage(world: DebugWorld): SpriteImage | undefined {
     const query = new EntityQuery(world, [Ship, Sprite]);
     const image = query.tryGetSingleton({sprite: Sprite})?.sprite.image;
@@ -1563,10 +1592,15 @@ function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, config: Swa
     const options = world.resources.get(SwarmRunOptions), models = config.shipModels, difficulties = config.difficulties;
     const lastModel = models.length - 1;
     const shows = (model: number, difficulty: number) => options.ship === model && options.difficulty === difficulty
-        && screenText().includes(`< ${models[model].name} >`) && screenText().includes(models[model].description)
-        && screenText().includes(`< ${difficulties[difficulty].name} >`) && shipPreviewImage(world) === models[model].sprite;
+        && screenText().includes(`< ${models[model].name} >`) && screenText().includes(models[model].description) && screenText().includes(shipStatsText(config, models[model]))
+        && screenText().includes(`< ${difficulties[difficulty].name} >`) && shipPreviewImage(world) === enlargedPreviewOf(world, config, models[model]);
     expect(models.length === SHIP_MODEL_COUNT && difficulties.length === DIFFICULTY_COUNT && shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY),
-        `the title screen shows the ${models[FIRST_SHIP_MODEL].name} with its sprite and description, and ${difficulties[NORMAL_DIFFICULTY].name} difficulty`);
+        `the title screen shows the ${models[FIRST_SHIP_MODEL].name} with its enlarged sprite, stat bars and description, and ${difficulties[NORMAL_DIFFICULTY].name} difficulty`);
+    const preview = shipPreviewImage(world), sprite = models[FIRST_SHIP_MODEL].sprite, scale = config.hud.title.shipPreviewScale;
+    expect(preview !== undefined && sprite !== undefined && scale > UNSCALED && preview.sizeX === sprite.sizeX * scale && preview.sizeY === sprite.sizeY * scale,
+        `the ship preview is the ship sprite enlarged ${scale} times (${preview?.sizeX}x${preview?.sizeY} from ${sprite?.sizeX}x${sprite?.sizeY})`);
+    const distinctStats = new Set(models.map(model => shipStatsText(config, model)));
+    expect(distinctStats.size === models.length, `each ship shows its own stat bars (${[...distinctStats].join(" | ")})`);
     driver.tap(Key.D);
     driver.step();
     expect(shows(SECOND_SHIP_MODEL, NORMAL_DIFFICULTY), `D selects the ${models[SECOND_SHIP_MODEL].name} and shows its sprite`);
@@ -1593,6 +1627,45 @@ function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, config: Swa
     driver.tapPad(GamepadButton.DPadUp);
     driver.step();
     expect(shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY), "the d-pad steps back to the default ship and difficulty");
+}
+
+function hudRootEnabled(world: DebugWorld): boolean {
+    const query = new EntityQuery(world, [SwarmHud]);
+    const hud = query.tryGetSingleton({hud: SwarmHud})?.hud.hud;
+    query.dispose();
+    return hud !== undefined && world.entityManager.isEnabled(hud);
+}
+
+function hudNodeText(world: DebugWorld, pick: (hud: SwarmHud) => Entity): string | undefined {
+    const query = new EntityQuery(world, [SwarmHud]);
+    const hud = query.tryGetSingleton({hud: SwarmHud})?.hud;
+    query.dispose();
+    if (hud === undefined) return undefined;
+    const node = pick(hud as SwarmHud);
+    return world.entityManager.isEnabled(node) ? world.entityManager.getComponent<UiText>(node, UiText)?.text : undefined;
+}
+
+function arenaBorderBox(world: DebugWorld): UiBox | undefined {
+    const frames = new EntityQuery(world, [SwarmArenaFrame]);
+    const frame = frames.tryGetSingleton({frame: SwarmArenaFrame})?.frame;
+    frames.dispose();
+    return frame === undefined ? undefined : world.entityManager.getComponent<UiBox>(frame.border, UiBox);
+}
+
+function checkHeartbeat(driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog): void {
+    const state = driver.state, before = audio.playsOf("heartbeat.wav").length;
+    driver.ship().invulnerableRemainingMs = HEARTBEAT_CHECK_INVULNERABLE_MS;
+    state.lives = LAST_LIFE;
+    driver.step();
+    const beats = audio.playsOf("heartbeat.wav").slice(before);
+    expect(beats.length === ONE_PLAY && beats[0].loop && !audio.isStopped(beats[0].voice) && closeTo(beats[0].gain, config.audioCues.heartbeatVolume),
+        `the last life starts one looping heartbeat at volume ${config.audioCues.heartbeatVolume} (${beats.length} plays)`);
+    driver.step(SETTLE_FRAMES);
+    expect(audio.playsOf("heartbeat.wav").length === before + ONE_PLAY && !audio.isStopped(beats[0]?.voice ?? NO_PLAYS), "the heartbeat keeps looping without restarting");
+    state.lives = SECOND_TO_LAST_LIFE;
+    driver.step();
+    expect(beats.length === ONE_PLAY && audio.isStopped(beats[0].voice), "leaving the last life stops the heartbeat");
+    driver.ship().invulnerableRemainingMs = NOT_INVULNERABLE_MS;
 }
 
 function checkPauseFreezes(world: DebugWorld, driver: SwarmDriver, platform: MemoryPlatform, screenText: () => string): string {
@@ -1672,12 +1745,14 @@ function sameChoices(a: readonly number[], b: readonly number[]): boolean {
     return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-function checkRerollAndSkip(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
+function checkRerollAndSkip(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string, audio: SwarmHostCommandLog): void {
     const state = driver.state, augments = config.augments;
     expect(state.rerolls === augments.rerollsPerRun, `a run starts with ${augments.rerollsPerRun} reroll (${state.rerolls})`);
     state.intermissionRemainingMs = HELD_INTERMISSION_MS;
+    const offeredBefore = audio.playsOf("augmentOffered.wav").length, rerollsBefore = audio.playsOf("reroll.wav").length, skipsBefore = audio.playsOf("skip.wav").length;
     offerAugments(world, state);
     driver.step();
+    expect(audio.playsOf("augmentOffered.wav").length === offeredBefore + ONE_PLAY, "an augment offer plays its cue once");
     const offered = [...state.augmentChoices];
     expect(screenText().includes(`reroll (${state.rerolls} left)`) && screenText().includes(`skip for +${augments.skipBombs} bomb`),
         "the augment banner shows the reroll with the rerolls left and the skip");
@@ -1692,12 +1767,15 @@ function checkRerollAndSkip(world: DebugWorld, driver: SwarmDriver, config: Swar
     driver.tap(Key.R);
     driver.step();
     expect(sameChoices(state.augmentChoices, rerolled) && state.rerolls === NO_REROLLS, "R with no rerolls left changes nothing");
+    expect(audio.playsOf("reroll.wav").length === rerollsBefore + ONE_PLAY && audio.playsOf("augmentOffered.wav").length === offeredBefore + ONE_PLAY,
+        "the reroll plays its cue once, and no second offer cue, and R with none left plays nothing");
     const cap = teamLoadoutOf(world).maxBombs, owned = augmentsOwned(state.augmentPicks);
     state.bombs = cap;
     driver.tap(Key.X);
     driver.step();
     expect(state.phase === SwarmPhase.Playing && state.bombs === cap + augments.skipBombs && augmentsOwned(state.augmentPicks) === owned,
         `X skips the pick for +${augments.skipBombs} bomb, past the cap of ${cap} (${state.bombs} bombs)`);
+    expect(audio.playsOf("skip.wav").length === skipsBefore + ONE_PLAY && audio.playsOf("augmentPicked.wav").length === NO_PLAYS, "the skip plays its cue, not the pick cue");
     state.rerolls = ONE_REROLL;
     offerAugments(world, state);
     driver.step();
@@ -1709,6 +1787,11 @@ function checkRerollAndSkip(world: DebugWorld, driver: SwarmDriver, config: Swar
     driver.step();
     expect(!sameChoices(beforeKey, afterKey) && state.phase === SwarmPhase.Playing && state.bombs === cap + augments.skipBombs + augments.skipBombs,
         "4 rerolls and the pad's right bumper skips");
+    offerAugments(world, state);
+    driver.step();
+    driver.tap(Key.Num1);
+    driver.step();
+    expect(state.phase === SwarmPhase.Playing && audio.playsOf("augmentPicked.wav").length === ONE_PLAY, "picking an augment plays the pick cue");
     state.intermissionRemainingMs = config.waves.intermissionMs;
 }
 
@@ -1839,14 +1922,19 @@ async function runPauseAndRunOptions(): Promise<void> {
     const screenText = () => screen.text();
     driver.step(SETTLE_FRAMES);
     checkTitleSelection(world, driver, config, screenText);
+    const navigations = hostCommands.playsOf("uiNavigate.wav").length, confirmsBeforeStart = hostCommands.playsOf("uiConfirm.wav").length;
+    expect(navigations > NO_PLAYS, `changing the ship or difficulty on the title plays the navigate cue (${navigations})`);
     await startRunFromTitle(driver);
+    expect(hostCommands.playsOf("uiConfirm.wav").length === confirmsBeforeStart + ONE_PLAY, "starting a run plays the confirm cue once");
+    const confirmsBeforePause = hostCommands.playsOf("uiConfirm.wav").length;
     const frozen = checkPauseFreezes(world, driver, platform, screenText);
+    expect(hostCommands.playsOf("uiConfirm.wav").length === confirmsBeforePause + ONE_PLAY, "opening the pause menu plays the confirm cue");
     checkSettingsFromPause(world, driver, frozen);
     checkResume(world, driver);
     checkPadPause(world, driver);
     checkRestartFromPause(world, driver, config);
-    checkRerollAndSkip(world, driver, config, screenText);
-    expect(await quitToTitle(world, driver) && driver.enemyCount() === 0 && !driver.state.paused && platform.quitCount === 0 && screenText().includes(SWARM_TITLE),
+    checkRerollAndSkip(world, driver, config, screenText, hostCommands);
+    expect(await quitToTitle(world, driver) && driver.enemyCount() === 0 && !driver.state.paused && platform.quitCount === 0 && screenText().includes(fullLogoRow(config.hud.logo, FIRST_LOGO_ROW)),
         "QUIT TO TITLE clears the field and returns to the title screen without quitting");
     await checkShipLoadouts(world, driver, config, screenText);
     await checkHard(world, driver, config, screenText);
@@ -1951,10 +2039,17 @@ async function runOnCells(): Promise<void> {
     const animationsFinished = driver.runUntil(() => driver.animationCount() === 0, () => driver.hold(NO_KEYS));
     expect(animationsFinished, "effect animations remove themselves after their last frame");
 
+    checkHeartbeat(driver, config, audio);
     state.lives = LAST_LIFE;
     const over = driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
     driver.step();
     expect(over && state.lives === 0, "losing the last life ends the game");
+    const heartbeats = audio.playsOf("heartbeat.wav");
+    expect(heartbeats.length > ONE_PLAY && heartbeats.every(beat => audio.isStopped(beat.voice)), `game over stops the heartbeat (${heartbeats.length} heartbeats, all stopped)`);
+    const highScoreChimes = audio.playsOf("newHighScore.wav").length;
+    driver.step(Math.ceil(config.audioCues.newHighScoreDelayMs / FRAME_MS) + EXTRA_FRAME);
+    expect(highScoreChimes === NO_PLAYS && audio.playsOf("newHighScore.wav").length === ONE_PLAY,
+        `a new high score chimes once, ${config.audioCues.newHighScoreDelayMs} ms after the game over sting (${highScoreChimes} -> ${audio.playsOf("newHighScore.wav").length})`);
     expect(driver.shipOpacity() === HIDDEN_OPACITY && driver.sparkCount() > 0, "the ship is hidden and bursts into sparks in its place");
     expect(screen.text().includes("GAME OVER") && screen.text().includes("press R to restart"), "the game over screen is drawn as HUD text");
     expect(audio.playsOf("gameOver.wav").length === ONE_PLAY, `game over plays its sound once (${audio.playsOf("gameOver.wav").length})`);
@@ -2004,6 +2099,9 @@ async function runOnCells(): Promise<void> {
     expect(audio.gamepadCommandCount() === NO_GAMEPAD_COMMANDS,
         `the keyboard-only run, which lost lives and dropped a bomb, records no gamepad command (${describeCommands(audio.gamepadCommandsSince(NO_GAMEPAD_COMMANDS))})`);
     expect(gamepadChannelWarnings.length === 0, `the keyboard-only run logs no gamepad host command warning (${gamepadChannelWarnings.length})`);
+    expect(audio.playsOf("unlock.wav").length >= ONE_PLAY, `reaching wave 5 from wave 1 plays the unlock fanfare (${audio.playsOf("unlock.wav").length})`);
+    expect(audio.mostPlaysInOneFrameOf("uiConfirm.wav") <= ONE_PLAY && audio.mostPlaysInOneFrameOf("uiNavigate.wav") <= ONE_PLAY && audio.mostPlaysInOneFrameOf("augmentOffered.wav") <= ONE_PLAY,
+        "each cue sound plays at most once per frame");
 }
 
 async function runWithPad(): Promise<void> {
@@ -2221,6 +2319,95 @@ async function runArenaSizes(): Promise<void> {
         `an 80x24 terminal plays the arena it has with fewer enemies (${describeArena(smallTerminal)}, expected ${smallExpected}, x${smallTerminal.enemyCountScale.toFixed(UNIT_DECIMALS)})`);
 }
 
+async function startPadWorld(): Promise<{world: DebugWorld, driver: SwarmDriver, platform: MemoryPlatform, screen: TerminalScreen}> {
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const screen = new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    const hostCommands = new SwarmHostCommandLog();
+    hostCommands.install(world);
+    const driver = new SwarmDriver(world, () => {
+        screen.write(terminal.text());
+        terminal.clear();
+        hostCommands.drain();
+    });
+    driver.step(SETTLE_FRAMES);
+    driver.connectPad();
+    return {world, driver, platform, screen};
+}
+
+async function runPadBindings(): Promise<void> {
+    log("--- Swarm pad bindings");
+    const {world, driver, platform, screen} = await startPadWorld();
+    const state = driver.state, config = world.resources.get(SwarmConfig), hints = config.hud.hints, quitConfirm = config.hud.quitConfirm;
+    const emptyPadHints = Object.entries(hints).filter(([, hint]) => (hint as HintText).pad === "").map(([action]) => action);
+    expect(emptyPadHints.length === 0, `every control hint has pad text (${emptyPadHints.join(", ") || "none empty"})`);
+    driver.tapPad(GamepadButton.Select);
+    driver.step(SETTLE_FRAMES);
+    expect(titleMenuOf(world).scores === TitleScores.Solo && hudRootEnabled(world) && screen.text().includes(hints.nextHighScores.pad.trim()),
+        `Select on the title shows the next high-score table, names itself ("${hints.nextHighScores.pad.trim()}") and keeps the HUD`);
+    driver.tapPad(GamepadButton.Select);
+    driver.step();
+    driver.tapPad(GamepadButton.Select);
+    driver.step(SETTLE_FRAMES);
+    expect(titleMenuOf(world).scores === TitleScores.Hidden && screen.text().includes(hints.quitFromTitle.pad.trim()),
+        `two more Selects return to the controls, which name the pad's quit ("${hints.quitFromTitle.pad.trim()}")`);
+    driver.tapPad(GamepadButton.North);
+    driver.step(SETTLE_FRAMES);
+    expect(settingsMenuOpen(world), "North on the title opens the settings");
+    driver.tapPad(GamepadButton.East);
+    driver.step(SETTLE_FRAMES);
+    expect(!settingsMenuOpen(world) && !quitConfirmArmed(world) && platform.quitCount === 0, "East closes the settings without arming the quit");
+    driver.tapPad(GamepadButton.North);
+    driver.step(SETTLE_FRAMES);
+    driver.tapPad(GamepadButton.North);
+    driver.step(SETTLE_FRAMES);
+    expect(!settingsMenuOpen(world), "North closes the settings it opened");
+    const titleQuitPrompt = formatHudLines(quitConfirm.titlePromptLines, {back: hints.back.pad}).join(LINE_BREAK).trim();
+    driver.tapPad(GamepadButton.East);
+    driver.step(SETTLE_FRAMES);
+    expect(quitConfirmArmed(world) && screen.text().includes(titleQuitPrompt) && platform.quitCount === 0, `East on the title asks to confirm ("${titleQuitPrompt}") instead of quitting`);
+    driver.step(Math.ceil(quitConfirm.windowMs / FRAME_MS) + EXTRA_FRAME);
+    expect(!quitConfirmArmed(world) && screen.text().includes(`press ${hints.start.pad} to start`) && platform.quitCount === 0,
+        `the quit prompt lapses after ${quitConfirm.windowMs} ms and the start prompt returns`);
+
+    driver.tapPad(GamepadButton.Start);
+    driver.step();
+    await pendingWorkSettled();
+    driver.runUntil(() => state.phase === SwarmPhase.Playing, () => driver.hold(NO_KEYS));
+    state.lives = SAFE_LIVES;
+    driver.tapPad(GamepadButton.Select);
+    driver.step(SETTLE_FRAMES);
+    const hiddenBySelect = !hudRootEnabled(world);
+    driver.tapPad(GamepadButton.Select);
+    driver.step(SETTLE_FRAMES);
+    expect(hiddenBySelect && hudRootEnabled(world), "Select in game hides the HUD and shows it again");
+    driver.tapPad(GamepadButton.East);
+    driver.step();
+    expect(!quitConfirmArmed(world) && platform.quitCount === 0, "East during play never arms the quit");
+    state.lives = LAST_LIFE;
+    driver.runUntil(() => state.phase === SwarmPhase.GameOver, () => driver.hold(NO_KEYS));
+    driver.step(SETTLE_FRAMES);
+    expect(screen.text().includes(hints.quit.pad.trim()), `the game over prompt names the pad's quit ("${hints.quit.pad.trim()}")`);
+    const gameOverQuitPrompt = formatHudLines(quitConfirm.gameOverPromptLines, {back: hints.back.pad}).join(LINE_BREAK).trim();
+    driver.tapPad(GamepadButton.East);
+    driver.step(SETTLE_FRAMES);
+    expect(quitConfirmArmed(world) && screen.text().includes(gameOverQuitPrompt) && platform.quitCount === 0, `East at game over asks to confirm ("${gameOverQuitPrompt}")`);
+    driver.tapPad(GamepadButton.East);
+    driver.step();
+    expect(platform.quitCount === 1, "a second East at game over quits");
+    world.stop();
+
+    const title = await startPadWorld();
+    title.driver.tapPad(GamepadButton.East);
+    title.driver.step();
+    title.driver.tapPad(GamepadButton.East);
+    title.driver.step();
+    expect(title.platform.quitCount === 1, "two East presses on the title quit");
+    title.world.stop();
+}
+
 async function runHintDevices(): Promise<void> {
     log("--- Swarm hints follow the last device");
     const terminal = new MemoryTerminal(TERMINAL_SIZE);
@@ -2246,10 +2433,10 @@ async function runHintDevices(): Promise<void> {
     driver.tiltStick(GamepadAxis.LeftX, STICK_AT_REST);
     driver.step(SETTLE_FRAMES);
     expect(showsKeyTitle(), `left stick drift of ${HINT_STICK_DRIFT} under the deadzone keeps the key hints`);
-    driver.tapPad(GamepadButton.North);
+    driver.tapPad(GamepadButton.RightStick);
     driver.step(SETTLE_FRAMES);
-    expect(showsPadTitle() && screen.text().includes(hints.shipSelect.pad) && !screen.text().includes(hints.menuKeys.keys),
-        `a pad button press switches the title to pad hints ("${padPrompt}", ${hints.move.pad}, ${hints.shipSelect.pad}, no row for ${hints.menuKeys.keys})`);
+    expect(showsPadTitle() && screen.text().includes(hints.shipSelect.pad) && screen.text().includes(hints.menuKeys.pad) && !screen.text().includes(hints.menuKeys.keys),
+        `a pad button press switches the title to pad hints ("${padPrompt}", ${hints.move.pad}, ${hints.shipSelect.pad}, ${hints.menuKeys.pad} instead of ${hints.menuKeys.keys})`);
     driver.tap(Key.Z);
     driver.step(SETTLE_FRAMES);
     expect(showsKeyTitle(), "a key press switches the title back to key hints");
@@ -2280,6 +2467,7 @@ async function main(): Promise<void> {
     await runOnPixels();
     await runArenaSizes();
     await runHintDevices();
+    await runPadBindings();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(errorRecorder);

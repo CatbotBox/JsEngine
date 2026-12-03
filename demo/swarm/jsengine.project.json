@@ -68,7 +68,11 @@
       "HitFlashes",
       "SwarmRunRequests",
       "SwarmProgress",
-      "SwarmTitleMenu"
+      "SwarmTitleMenu",
+      "CuesPlayedThisTick",
+      "SwarmQuitConfirm",
+      "ShipPreviewImages",
+      "ArenaPulses"
     ]
   },
   "targets": {

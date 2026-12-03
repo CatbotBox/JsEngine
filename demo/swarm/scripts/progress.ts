@@ -4,7 +4,7 @@ import {SaveData} from "@jsengine/engine/saveData";
 import {SwarmConfig, SwarmRunOptions} from "../generated/config";
 import {addHighScore, emptyHighScoreBook, NOT_RANKED} from "./highScores";
 import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
-import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSetting, SwarmUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, firstUnlockedShip, isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
 
@@ -33,6 +33,7 @@ export class SwarmProgress extends Resource {
     public unlocks: SwarmUnlocks = noUnlocks();
     public highScores: HighScoreBook = emptyHighScoreBook();
     public settings = new Map<string, SavedSetting>();
+    public seenTips = false;
     public newHighScore: NewHighScore | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
     public revision = 0;
@@ -64,6 +65,13 @@ export function recordHighScore(world: World, mode: HighScoreMode, difficulty: s
     progress.revision++;
     saveDataOf(world).save(HIGH_SCORES_DOCUMENT, progress.highScores);
     return rank;
+}
+
+export function markTipsSeen(world: World): void {
+    const progress = swarmProgressOf(world);
+    if (progress.seenTips) return;
+    progress.seenTips = true;
+    saveDataOf(world).save(TIPS_DOCUMENT, {seen: true});
 }
 
 export function saveRunOptions(world: World): void {
