@@ -16,6 +16,7 @@ import {EnemySeekSystem} from "../enemies/enemySeekSystem";
 import {BossPhaseSystem} from "./bossPhaseSystem";
 import {bossesAct, fireEnemyShot, lancerOrbitRadiusUnits, RAD_PER_DEGREE} from "./bossActions";
 import {TWIN_LANCER_BODIES} from "./bossWaves";
+import {SparkFadeSystem} from "../combat/sparkFadeSystem";
 
 const SHOT_FIELD = "SwarmConfig.bosses.twinLancers.shot";
 const NO_SHOTS = 0;
@@ -45,7 +46,7 @@ export class TwinLancerSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem];
+        return [ShipTargetsSystem, EnemySeekSystem, BossPhaseSystem, SparkFadeSystem];
     }
 
     protected onCreate(): void {
