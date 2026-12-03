@@ -2,7 +2,7 @@ import {formatHudText, lineColumns} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
 import type {AugmentConfig, AugmentTagLayout, StatusLayout, SwarmHudConfig} from "../../../generated/config";
-import {picksOf} from "../../augments/augments";
+import {picksOf} from "../../augments/augmentPicks";
 
 const NO_TEXT = "";
 const NOT_PICKED = 0;

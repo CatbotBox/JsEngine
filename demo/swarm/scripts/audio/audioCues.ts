@@ -4,20 +4,13 @@ import {NO_AUDIO_VOICE} from "@jsengine/engine/audio";
 import type {AudioVoice} from "@jsengine/engine/audio";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import {augmentsOwned} from "../augments/augments";
-import {onLastLife} from "../ui/hud/hud";
+import {augmentsOwned} from "../augments/augmentPicks";
+import {onLastLife} from "../ui/hud/hudValues";
 import {swarmProgressOf} from "../progress/progress";
 import type {NewHighScore} from "../progress/progress";
 import {SwarmProgressSystem} from "../progress/progressSystem";
-import {
-    playAugmentOfferedSound,
-    playAugmentPickedSound,
-    playNewHighScoreSound,
-    playRerollSound,
-    playSkipSound,
-    startHeartbeat,
-    stopHeartbeat,
-} from "./sounds";
+import {playAugmentOfferedSound, playAugmentPickedSound, playNewHighScoreSound, playRerollSound, playSkipSound} from "./cueSounds";
+import {startHeartbeat, stopHeartbeat} from "./sounds";
 
 const CHOICE_SEPARATOR = ",";
 const NO_WAIT_MS = 0;

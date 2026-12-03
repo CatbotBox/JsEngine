@@ -1,5 +1,5 @@
 import type {AugmentsConfig, SwarmConfig} from "../../generated/config";
-import {isBossWave} from "../bosses/bosses";
+import {isBossWave} from "../bosses/bossWaves";
 
 const NO_CADENCE = 0;
 const BEFORE_ANY_WAVE = 0;

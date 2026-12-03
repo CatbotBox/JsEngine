@@ -3,7 +3,8 @@ import type {AudioClip, AudioClipPlayOptions, AudioVoice} from "@jsengine/engine
 import {NetworkRoles, PlaySessions, System} from "@jsengine/engine/core";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {Boss, Enemy} from "../components";
+import {Boss} from "../bosses/bossComponents";
+import {Enemy} from "../enemies/enemyComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import type {MusicConfig} from "../../generated/config";
 

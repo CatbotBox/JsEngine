@@ -4,7 +4,7 @@ import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "@jsengine/engine/scene";
-import {FollowsShip} from "../components";
+import {FollowsShip} from "./fxComponents";
 import {SWARM_CONFIG_FILE} from "../session";
 import type {ShockwaveVariant} from "../../generated/config";
 

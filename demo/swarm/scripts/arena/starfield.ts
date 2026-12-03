@@ -3,22 +3,16 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {activeRenderBackend, CellsRenderBackend, WHITE_RGB} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, Parent} from "@jsengine/engine/translation";
-import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
-import {SwarmStar, SwarmStarfield} from "../components";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {SwarmStar, SwarmStarfield} from "./arenaComponents";
 import {SwarmConfig} from "../../generated/config";
 import type {StarLayer} from "../../generated/config";
 import {SwarmArena, SwarmArenaSystem} from "./arena";
+import {driftedOffset, hashedFraction} from "./starPlacement";
 
 const STAR_ENTITY_NAME = "star";
 const ACROSS_SALT = 0x2545F491;
 const DOWN_SALT = 0x6A09E667;
-const GOLDEN_RATIO_MULTIPLIER = 0x9E3779B1;
-const MURMUR_FIRST_SHIFT = 16;
-const MURMUR_FIRST_MULTIPLIER = 0x85EBCA6B;
-const MURMUR_SECOND_SHIFT = 13;
-const MURMUR_SECOND_MULTIPLIER = 0xC2B2AE35;
-const MURMUR_THIRD_SHIFT = 16;
-const UINT32_RANGE = 2 ** 32;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
 const POSITION_Y = 1;
@@ -26,22 +20,6 @@ const NO_EXTENT = 0;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const ANCHOR_ROWS = {read: {starfield: SwarmStarfield}};
 const STAR_ROWS = {read: {star: SwarmStar}, write: {position: LocalPosition}};
-
-export function wrappedFraction(value: number): number {
-    return value - Math.floor(value);
-}
-
-function hashedFraction(index: number, salt: number): number {
-    let mixed = Math.imul(index ^ salt, GOLDEN_RATIO_MULTIPLIER);
-    mixed = Math.imul(mixed ^ (mixed >>> MURMUR_FIRST_SHIFT), MURMUR_FIRST_MULTIPLIER);
-    mixed = Math.imul(mixed ^ (mixed >>> MURMUR_SECOND_SHIFT), MURMUR_SECOND_MULTIPLIER);
-    return ((mixed ^ (mixed >>> MURMUR_THIRD_SHIFT)) >>> 0) / UINT32_RANGE;
-}
-
-function driftedOffset(fraction: number, unitsPerSecond: number, seconds: number, extentUnits: number): number {
-    if (extentUnits <= NO_EXTENT) return NO_EXTENT;
-    return (wrappedFraction(fraction + unitsPerSecond * seconds / extentUnits) - HALF) * extentUnits;
-}
 
 export class StarfieldSystem extends System {
     private _anchors = this.createEntityQuery([SwarmStarfield, LocalToWorld]);

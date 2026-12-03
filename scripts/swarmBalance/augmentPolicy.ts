@@ -1,5 +1,5 @@
 import type {AugmentConfig} from "../../demo/swarm/generated/config";
-import type {ShipLoadout} from "../../demo/swarm/scripts/augments/augments";
+import type {ShipLoadout} from "../../demo/swarm/scripts/augments/shipLoadout";
 import type {BotRandom} from "./botRandom";
 import {AugmentPolicyKind} from "./runTypes";
 import type {AugmentPolicy} from "./runTypes";

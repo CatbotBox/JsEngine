@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
 import {UiLayout, UiText} from "@jsengine/engine/ui";
-import {SwarmTitleLogo} from "../../components";
+import {SwarmTitleLogo} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
 import type {TitleLogo} from "../../../generated/config";
 import {SwarmArena} from "../../arena/arena";

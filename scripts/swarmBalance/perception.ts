@@ -3,11 +3,14 @@ import type {World} from "../../src/engine/core";
 import {SphereCollider} from "../../src/engine/physics";
 import {LocalPosition} from "../../src/engine/translation";
 import {Velocity} from "../../src/engine/motion";
-import {Boss, BossPhase, Dasher, DasherPhase, Enemy, EnemyShot, Juggernaut, JuggernautAction, Ship} from "../../demo/swarm/scripts/components";
+import {Boss, BossPhase, Juggernaut, JuggernautAction} from "../../demo/swarm/scripts/bosses/bossComponents";
+import {Dasher, DasherPhase} from "../../demo/swarm/scripts/enemies/enemyKindComponents";
+import {Enemy, EnemyShot} from "../../demo/swarm/scripts/enemies/enemyComponents";
+import {Ship} from "../../demo/swarm/scripts/player/shipComponents";
 import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
 import type {BossKind, JuggernautConfig} from "../../demo/swarm/generated/config";
 import {SwarmArena} from "../../demo/swarm/scripts/arena/arena";
-import {shipLoadoutOf} from "../../demo/swarm/scripts/augments/augments";
+import {shipLoadoutOf} from "../../demo/swarm/scripts/augments/shipLoadouts";
 import {NEVER_MS, ThreatField, ThreatKind} from "./threatField";
 import type {BotView} from "./threatField";
 

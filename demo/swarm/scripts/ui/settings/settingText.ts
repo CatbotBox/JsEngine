@@ -1,6 +1,6 @@
 import {formattedNumber, NO_DROPDOWN_SELECTION} from "@jsengine/engine/ui";
-import {SwarmSettingKind} from "../../components";
-import type {SwarmSetting} from "../../components";
+import {SwarmSettingKind} from "./settingsComponents";
+import type {SwarmSetting} from "./settingsComponents";
 
 export type ShownSetting = number | string | undefined;
 

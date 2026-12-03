@@ -4,11 +4,11 @@ import {activeRenderBackend} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, Parent} from "@jsengine/engine/translation";
 import {FULL_TURN_RAD, HALF, MS_PER_SECOND} from "@jsengine/engine/math";
-import {SwarmAttract, SwarmAttractShip} from "../../components";
+import {SwarmAttract, SwarmAttractShip} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
 import type {AttractConfig} from "../../../generated/config";
 import {SwarmArena, SwarmArenaSystem} from "../../arena/arena";
-import {wrappedFraction} from "../../arena/starfield";
+import {wrappedFraction} from "../../arena/starPlacement";
 
 const ATTRACT_ENTITY_NAME = "attract swarmer";
 const LEADER_SLOT = 0;

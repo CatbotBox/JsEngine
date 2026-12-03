@@ -23,37 +23,16 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
-import {
-    BombShockwave,
-    Boss,
-    BossPhase,
-    Bullet,
-    Dasher,
-    DasherPhase,
-    Enemy,
-    EnemyShot,
-    ExplosionChain,
-    Explosive,
-    Homing,
-    Juggernaut,
-    JuggernautAction,
-    Needle,
-    Ricochet,
-    Scatter,
-    ScorePopup,
-    Ship,
-    Spark,
-    Spitter,
-    Splitter,
-    SwarmArenaFrame,
-    SwarmEffect,
-    FIRST_SHIP_MODEL,
-    SwarmHud,
-    SwarmPauseAction,
-    SwarmPauseButton,
-    SwarmPauseMenu,
-    SwarmSettingsMenu,
-} from "../../demo/swarm/scripts/components";
+import {BombShockwave, Bullet, Explosive, Homing, Needle, Ricochet, Spark} from "../../demo/swarm/scripts/combat/combatComponents";
+import {Boss, BossPhase, ExplosionChain, Juggernaut, JuggernautAction} from "../../demo/swarm/scripts/bosses/bossComponents";
+import {Dasher, DasherPhase, Spitter, Splitter} from "../../demo/swarm/scripts/enemies/enemyKindComponents";
+import {Enemy, EnemyShot, Scatter} from "../../demo/swarm/scripts/enemies/enemyComponents";
+import {ScorePopup, SwarmEffect} from "../../demo/swarm/scripts/fx/fxComponents";
+import {FIRST_SHIP_MODEL, Ship} from "../../demo/swarm/scripts/player/shipComponents";
+import {SwarmArenaFrame} from "../../demo/swarm/scripts/arena/arenaComponents";
+import {SwarmHud} from "../../demo/swarm/scripts/ui/hud/hudComponents";
+import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../demo/swarm/scripts/ui/pause/pauseComponents";
+import {SwarmSettingsMenu} from "../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../support/swarmProgress";
 import {fullLogoRow} from "../support/swarmScreens";
@@ -63,14 +42,18 @@ import {quitConfirmArmed} from "../../demo/swarm/scripts/flow/quitConfirm";
 import {titleMenuOf, TitleScores} from "../../demo/swarm/scripts/ui/title/titleMenu";
 import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../support/swarmPerfLoad";
 import type {AugmentConfig, BossStats, HintText, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
-import {arenaLimitOf, bossHitPointsAt, bossKindAt, isBossWave, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses/bosses";
-import {bossBarText} from "../../demo/swarm/scripts/ui/hud/hud";
+import {arenaLimitOf} from "../../demo/swarm/scripts/bosses/bossActions";
+import {bossHitPointsAt, bossKindAt, isBossWave, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses/bossWaves";
+import {bossBarText} from "../../demo/swarm/scripts/ui/hud/hudBossBar";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../demo/swarm/scripts/audio/sounds";
-import {augmentsOwned, offerAugments, picksOf, ShipLoadout, shipLoadoutOf, teamLoadoutOf} from "../../demo/swarm/scripts/augments/augments";
+import {augmentsOwned, picksOf} from "../../demo/swarm/scripts/augments/augmentPicks";
+import {offerAugments} from "../../demo/swarm/scripts/augments/augmentOffers";
+import {ShipLoadout} from "../../demo/swarm/scripts/augments/shipLoadout";
+import {shipLoadoutOf, teamLoadoutOf} from "../../demo/swarm/scripts/augments/shipLoadouts";
 import {scheduledPickAfter} from "../../demo/swarm/scripts/augments/augmentSchedule";
 import {shockwaveFor} from "../../demo/swarm/scripts/fx/effects";
 import {difficultyAt, scaledHitPoints, shipModelAt} from "../../demo/swarm/scripts/flow/runOptions";
-import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/flow/gameFlow";
+import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/flow/runTransitions";
 import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
 import {formatHudLines, UiBox, UiFocus, UiImage, UiSize, UiText} from "../../src/engine/ui";
 import type {PrefabAsset, SpawnedPrefab} from "../../src/engine/scene";
@@ -82,7 +65,9 @@ import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waves/waveCurves";
 import {FULL_TURN_RAD, HALF} from "../../src/engine/math/units";
 import {bossHitPointsScaleOf, FULL_ARENA_SCALE, scaledEnemyCount, SwarmArena} from "../../demo/swarm/scripts/arena/arena";
-import {comboMultiplierOf, HitFlashes, KillEffects, PopupAnchor} from "../../demo/swarm/scripts/fx/feel";
+import {comboMultiplierOf} from "../../demo/swarm/scripts/fx/killScoring";
+import {HitFlashes} from "../../demo/swarm/scripts/fx/hitFlashes";
+import {KillEffects, PopupAnchor} from "../../demo/swarm/scripts/fx/popups";
 import {simulationStepMs} from "../../demo/swarm/scripts/session";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
 

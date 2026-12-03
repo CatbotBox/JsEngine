@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {SwarmSetting, SwarmSettingKind} from "../../components";
+import {SwarmSetting, SwarmSettingKind} from "./settingsComponents";
 import {NO_DROPDOWN_SELECTION} from "@jsengine/engine/ui";
 import {choiceIndexOf, chosenSetting, formatSetting, parsedSetting, settingIsOn, toggledSetting} from "./settingText";
 

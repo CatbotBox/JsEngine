@@ -2,13 +2,13 @@ import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engi
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
-import {SwarmHud} from "../../components";
+import {SwarmHud} from "./hudComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import type {UnlockBannerConfig} from "../../../generated/config";
 import {swarmProgressOf, UnlockedOption} from "../../progress/progress";
 import type {UnlockNotice} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
-import {playUnlockSound} from "../../audio/sounds";
+import {playUnlockSound} from "../../audio/cueSounds";
 
 const NO_TIME_LEFT_MS = 0;
 const SHOWN = true;

@@ -1,42 +1,24 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {SpriteAnimationSystem} from "@jsengine/engine/animation";
-import {Input, PointerButton} from "@jsengine/engine/input";
-import {NetworkClient, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {Input} from "@jsengine/engine/input";
+import {NetworkClient} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {Children, Parent} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
-import type {UiClickEvent} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote, SwarmSettingsMenu} from "../../components";
+import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote} from "./pauseComponents";
+import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
 import {isConnectedClient, isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
-import {loadSceneLoggingFailures, reloadSwarmState, SwarmControlSystem, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/gameFlow";
+import {loadSceneLoggingFailures, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
+import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
-import {AugmentPickSystem} from "../../augments/augments";
-import {BossBoundsSystem, BossPhaseSystem} from "../../bosses/bosses";
-import {BossLookSystem, ExplosionChainSystem} from "../../bosses/bossEffects";
-import {HomingSystem, RicochetSystem} from "../../combat/bulletBehaviours";
-import {BombSystem, BulletHitSystem, ShipContactSystem, SparkFadeSystem} from "../../combat/combat";
-import {DasherLookSystem, DasherSystem, ScatterSystem, SpitterSystem, WeaverSystem} from "../../enemies/enemies";
-import {GameFeelSystem, HitFlashSystem, ScorePopupSystem} from "../../fx/feel";
-import {HiveQueenSystem} from "../../bosses/hiveQueen";
-import {JuggernautSystem} from "../../bosses/juggernaut";
-import {SwarmLifetimeSystem, SwarmMotionSystem} from "../../flow/motion";
-import {TwinLancerSystem} from "../../bosses/twinLancers";
-import {EnemySeekSystem, WaveSystem} from "../../waves/waves";
-import {playUiConfirmSound, playUiNavigateSound} from "../../audio/sounds";
+import {playUiConfirmSound} from "../../audio/cueSounds";
+import {SimulationFreeze} from "./simulationFreeze";
+import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, orderMenuChildren, PREVIOUS_BUTTON} from "./pauseMenuButtons";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
-const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_MENU_ENTITIES: readonly Entity[] = [];
-const NEXT_BUTTON = 1;
-const PREVIOUS_BUTTON = -1;
-const NOT_FOUND = -1;
-const FIRST_BUTTON = 0;
-const FIRST_CHILD_RANK = 0;
-const NEXT_CHILD_RANK = 1;
 const SETTINGS_ALREADY_SHOWN = true;
 const SETTINGS_REQUESTED = false;
 const BUTTON_ROWS = {read: {button: SwarmPauseButton}};
@@ -44,24 +26,14 @@ const RESTART_BUTTON_ROWS = {read: {button: SwarmPauseButton}, write: {interacta
 const NOTE_ROWS = {write: {label: UiText}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
-function frozenSystems(): readonly SystemCtor<System>[] {
-    return [
-        WaveSystem, EnemySeekSystem, DasherSystem, DasherLookSystem, WeaverSystem, SpitterSystem, ScatterSystem,
-        HiveQueenSystem, JuggernautSystem, TwinLancerSystem, BossPhaseSystem, BossBoundsSystem, BossLookSystem, ExplosionChainSystem,
-        SwarmMotionSystem, SwarmLifetimeSystem, SparkFadeSystem, RicochetSystem, HomingSystem, BulletHitSystem, BombSystem, ShipContactSystem,
-        GameFeelSystem, HitFlashSystem, ScorePopupSystem, AugmentPickSystem, PredictedSimulationGroup, SpriteAnimationSystem,
-    ];
-}
-
 export class SwarmPauseMenuSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _buttons = this.createEntityQuery([SwarmPauseButton]);
     private _restartButtons = this.createEntityQuery([SwarmPauseButton, UiInteractable]);
     private _notes = this.createEntityQuery([SwarmPauseNote, UiText]);
     private _actions!: ProjectInputActions;
-    private readonly _heldSystems = new Map<System, boolean>();
+    private readonly _freeze = new SimulationFreeze();
     private readonly _buttonOrder: Entity[] = [];
-    private _frozen = false;
     private _open = false;
     private _childOrderPending = false;
     private _menuRoot: Entity = NULL_ENTITY;
@@ -104,7 +76,7 @@ export class SwarmPauseMenuSystem extends System {
             this.open(state, SwarmPauseAction.Resume);
             playUiConfirmSound(this.world);
         }
-        this.freeze(state.paused && !isNetworked(this.world));
+        this._freeze.apply(this.world, state.paused && !isNetworked(this.world));
     }
 
     private runMenu(state: SwarmState, input: Input): void {
@@ -121,22 +93,22 @@ export class SwarmPauseMenuSystem extends System {
             playUiConfirmSound(this.world);
             return;
         }
-        if (this._childOrderPending && this.orderMenuChildren()) this._childOrderPending = false;
+        if (this._childOrderPending && orderMenuChildren(this.world, this._menuEntities)) this._childOrderPending = false;
         this.refreshNote();
         this.refreshRestart();
         if (this._focusPending !== undefined && this.focusButton(this._focusPending)) this._focusPending = undefined;
-        const clicked = this.clickedAction();
+        const clicked = clickedPauseAction(this.world);
         if (clicked !== undefined) {
             this.activate(clicked, state);
             return;
         }
-        const focused = input.actionPressed(this._actions.menuConfirm) ? this.enabledActionOf(this.world.resources.getOrCreate(UiFocus).focused) : undefined;
+        const focused = input.actionPressed(this._actions.menuConfirm) ? enabledPauseActionOf(this.world, this.world.resources.getOrCreate(UiFocus).focused) : undefined;
         if (focused !== undefined) {
             this.activate(focused, state);
             return;
         }
-        if (input.actionPressed(this._actions.navigateDown)) this.moveFocus(NEXT_BUTTON);
-        else if (input.actionPressed(this._actions.navigateUp)) this.moveFocus(PREVIOUS_BUTTON);
+        if (input.actionPressed(this._actions.navigateDown)) movePauseFocus(this.world, this._menuRoot, NEXT_BUTTON, this._buttonOrder);
+        else if (input.actionPressed(this._actions.navigateUp)) movePauseFocus(this.world, this._menuRoot, PREVIOUS_BUTTON, this._buttonOrder);
     }
 
     private activate(action: SwarmPauseAction, state: SwarmState): void {
@@ -189,21 +161,6 @@ export class SwarmPauseMenuSystem extends System {
         this._focusPending = undefined;
     }
 
-    private orderMenuChildren(): boolean {
-        const entityManager = this.world.entityManager, ranks = new Map<Entity, number>();
-        for (const entity of this._menuEntities) {
-            if (!entityManager.exists(entity)) return false;
-            const parent = entityManager.getComponent<Parent>(entity, Parent)?.entity;
-            if (parent === undefined) continue;
-            const children = entityManager.getComponent<Children>(parent, Children);
-            if (children === undefined) return false;
-            const rank = ranks.get(parent) ?? FIRST_CHILD_RANK;
-            if (children.indexOf(entity) !== rank) children.insertChild(entity, rank);
-            ranks.set(parent, rank + NEXT_CHILD_RANK);
-        }
-        return true;
-    }
-
     private resume(state: SwarmState): void {
         this.close();
         state.paused = false;
@@ -245,22 +202,6 @@ export class SwarmPauseMenuSystem extends System {
         void loadSceneLoggingFailures(this.world, TITLE_SCENE_FILE);
     }
 
-    private freeze(frozen: boolean): void {
-        if (frozen === this._frozen) return;
-        this._frozen = frozen;
-        if (!frozen) {
-            for (const [system, enabled] of this._heldSystems) system.enabled = enabled;
-            this._heldSystems.clear();
-            return;
-        }
-        for (const ctor of frozenSystems()) {
-            const system = this.world.tryGetSystem(ctor);
-            if (system === undefined || this._heldSystems.has(system)) continue;
-            this._heldSystems.set(system, system.enabled);
-            system.enabled = false;
-        }
-    }
-
     private refreshNote(): void {
         const menu = this.world.resources.get(SwarmConfig).menu;
         this._note = isNetworked(this.world) ? menu.coopPauseNote : menu.pausedNote;
@@ -298,38 +239,4 @@ export class SwarmPauseMenuSystem extends System {
         return true;
     }
 
-    private moveFocus(direction: number): void {
-        const tree = this.world.resources.tryGet(UiTreeIndex);
-        const menuNode = tree?.indexOf(this._menuRoot) ?? NOT_IN_TREE;
-        if (tree === undefined || menuNode === NOT_IN_TREE) return;
-        const order = this._buttonOrder;
-        order.length = 0;
-        for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
-            if (this.enabledActionOf(tree.entities[node]) !== undefined) order.push(tree.entities[node]);
-        }
-        if (order.length === 0) return;
-        const focus = this.world.resources.getOrCreate(UiFocus);
-        const current = order.indexOf(focus.focused);
-        const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
-        focus.focus(order[next]);
-        playUiNavigateSound(this.world);
-    }
-
-    private clickedAction(): SwarmPauseAction | undefined {
-        const clicks = this.world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS;
-        for (let i = 0; i < clicks.length; i++) {
-            if (clicks[i].button !== PointerButton.Left) continue;
-            const action = this.enabledActionOf(clicks[i].target);
-            if (action !== undefined) return action;
-        }
-        return undefined;
-    }
-
-    private enabledActionOf(entity: Entity): SwarmPauseAction | undefined {
-        const entityManager = this.world.entityManager;
-        if (entity === NULL_ENTITY || !entityManager.exists(entity)) return undefined;
-        const button = entityManager.getComponent<SwarmPauseButton>(entity, SwarmPauseButton);
-        if (button === undefined) return undefined;
-        return entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled === true ? undefined : button.action;
-    }
 }

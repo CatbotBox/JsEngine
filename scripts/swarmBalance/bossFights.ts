@@ -1,6 +1,6 @@
 import {MS_PER_SECOND} from "../../src/engine/math/units";
 import type {BossesConfig, BossKind} from "../../demo/swarm/generated/config";
-import {bossStatsOf} from "../../demo/swarm/scripts/bosses/bosses";
+import {bossStatsOf} from "../../demo/swarm/scripts/bosses/bossWaves";
 import {BossOutcome} from "./runTypes";
 import type {BossFight} from "./runTypes";
 

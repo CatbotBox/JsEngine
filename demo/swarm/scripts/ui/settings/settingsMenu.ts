@@ -7,16 +7,17 @@ import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFo
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {SwarmPauseMenu, SwarmResetConfirm, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "../../components";
+import {SwarmPauseMenu} from "../pause/pauseComponents";
+import {SwarmResetConfirm, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./settingsComponents";
 import {resetSwarmProgress} from "../../progress/progressLoading";
 import {forgetSettings} from "./savedSettings";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import {SWARM_CONFIG_FILE} from "../../session";
 import {settingOf} from "./settingRows";
 import {SettingValues} from "./settingValues";
-import {ScoreboardMirrorSystem} from "../../flow/scoreboard";
+import {ScoreboardMirrorSystem} from "../../flow/scoreboardMirrorSystem";
 import {SwarmArenaSystem} from "../../arena/arena";
-import {playUiConfirmSound, playUiNavigateSound} from "../../audio/sounds";
+import {playUiConfirmSound, playUiNavigateSound} from "../../audio/cueSounds";
 
 const SETTINGS_PREFAB_FIELD = "SwarmConfig.menu.settingsPrefab";
 const RESET_CONFIRM_PREFAB_FIELD = "SwarmConfig.menu.resetConfirmPrefab";

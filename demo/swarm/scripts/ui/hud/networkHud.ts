@@ -4,10 +4,10 @@ import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
-import {SwarmHud} from "../../components";
+import {SwarmHud} from "./hudComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
-import {ScoreboardSystem} from "../../flow/scoreboard";
+import {ScoreboardSystem} from "../../flow/scoreboardSystem";
 import {SwarmHudSystem} from "./hud";
 
 const NETWORK_LINE_NAME = "swarmNetwork";

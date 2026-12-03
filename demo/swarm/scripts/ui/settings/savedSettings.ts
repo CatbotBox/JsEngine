@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {SwarmSettingKind} from "../../components";
+import {SwarmSettingKind} from "./settingsComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {SETTINGS_DOCUMENT} from "../../progress/saveDocuments";
 import type {SavedSetting} from "../../progress/saveDocuments";

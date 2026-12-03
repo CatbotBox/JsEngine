@@ -3,7 +3,8 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {HALF} from "@jsengine/engine/math";
 import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
-import {SwarmArenaFrame, SwarmHud} from "../components";
+import {SwarmArenaFrame} from "./arenaComponents";
+import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmConfig} from "../../generated/config";
 import {fullExtentOf, SwarmArena, SwarmArenaSystem} from "./arena";
 
