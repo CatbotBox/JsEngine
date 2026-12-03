@@ -8,14 +8,14 @@ import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPla
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../src/engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../src/engine/saveData";
 import {PrefabSpawner, requirePrefab, SceneLoader} from "../../src/engine/scene";
-import {formatHudLines, UI_GLYPH_SOURCES, UiFocus} from "../../src/engine/ui";
+import {formatHudLines, lineColumns, UI_GLYPH_SOURCES, UiFocus, UiSize, UiText} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import type {TerminalSize} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
-import {Boss, Enemy, Ship, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
+import {Boss, Enemy, Ship, SwarmHud, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {settingOf} from "../../demo/swarm/scripts/settingRows";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import type {TipConfig} from "../../demo/swarm/generated/config";
@@ -74,6 +74,27 @@ const TABLE_SIZE = 10;
 const TOP_SCORE = 90000;
 const SCORE_STEP = 7000;
 const SAFE_LIVES = 99;
+const NO_TEXT = "";
+const NO_COLUMNS = 0;
+const LONGEST_PILOT_NAME = "MAXIMILIANUS";
+const WORST_CASE_DISTINCT_AUGMENTS = 12;
+const WORST_CASE_SCORE = 9876543;
+const WORST_CASE_WAVE = 24;
+const WORST_CASE_COMBO = 123;
+const EVERY_OTHER = 2;
+const NOT_PICKED = 0;
+const ONE_PICK = 1;
+const TWO_PICKS = 2;
+const ONE_LIFE = 1;
+const HUD_FIT_FRAMES = 60;
+const WIDE_AUGMENTS = 3;
+const LAST_LIFE_TEXT = "LAST LIFE";
+const MAGAZINE_TEXT = "MAG ";
+const OVERFLOW_SUFFIX = " more";
+const WIDE_STATUS_TEXT = "   SCORE ";
+const FPS_TEXT = "FPS ";
+const UNLOCK_TEXT = "UNLOCKED";
+const MAX_PICKS = 5;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -303,10 +324,15 @@ async function checkUnlocks(): Promise<void> {
     run.state.wave = HARD_WAVE;
     run.step();
     expect(run.progress.unlocks.difficulties.has(HARD), `clearing wave ${JUGGERNAUT_WAVE} on ${NORMAL} unlocks ${HARD}`);
-    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`)) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`)),
-        "each later unlock gets its own banner in turn");
+    expect(run.runUntil(() => run.state.phase === SwarmPhase.Choosing), `the augment choice opens after wave ${JUGGERNAUT_WAVE}`);
     run.step(BANNER_FRAMES);
-    expect(!run.text().includes("UNLOCKED"), "the banners go away");
+    expect(run.state.phase === SwarmPhase.Choosing && !run.text().includes(UNLOCK_TEXT), "the unlock banners wait while the augment choice is open");
+    for (let pick = 0; pick < MAX_PICKS && run.state.phase === SwarmPhase.Choosing; pick++) run.tap(Key.Num1);
+    expect(run.state.phase === SwarmPhase.Playing, `picking closes the augment choice (${run.state.phase})`);
+    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`)) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`)),
+        "once the choice closes, each later unlock gets its own banner in turn");
+    run.step(BANNER_FRAMES);
+    expect(!run.text().includes(UNLOCK_TEXT), "the banners go away");
     await run.saveData.flush();
     run.world.stop();
 
@@ -421,6 +447,69 @@ async function checkSmallTerminal(): Promise<void> {
     run.world.stop();
 }
 
+interface HudRowTexts {
+    readonly columns: number;
+    readonly status: string;
+    readonly tags: string;
+    readonly stats: string;
+}
+
+function hudRowTexts(world: DebugWorld): HudRowTexts | undefined {
+    const query = new EntityQuery(world, [SwarmHud]);
+    const hud = query.tryGetSingleton({hud: SwarmHud})?.hud;
+    query.dispose();
+    if (hud === undefined) return undefined;
+    const entities = world.entityManager;
+    const [status = NO_TEXT, tags = NO_TEXT] = (entities.getComponent<UiText>(hud.status, UiText)?.text ?? NO_TEXT).split(LINE_SEPARATOR);
+    const stats = entities.getComponent<UiText>(hud.stats, UiText)?.text ?? NO_TEXT;
+    return {columns: entities.getComponent<UiSize>(hud.hud, UiSize)?.width ?? NO_COLUMNS, status, tags, stats};
+}
+
+function hudRowFits(row: HudRowTexts, gapColumns: number, screenLines: readonly string[]): boolean {
+    const statsColumns = row.stats === NO_TEXT ? NO_COLUMNS : gapColumns + lineColumns(row.stats);
+    const statusLine = screenLines.find(line => line.includes(row.status));
+    return lineColumns(row.status) + statsColumns <= row.columns && lineColumns(row.tags) <= row.columns
+        && statusLine !== undefined && statusLine.includes(row.stats) && screenLines.some(line => line.includes(row.tags));
+}
+
+async function checkSmallTerminalHud(): Promise<void> {
+    log("--- the worst-case HUD fits an 80x24 terminal");
+    const run = await startSwarm(new MemorySaveDataStore(), SMALL_TERMINAL_SIZE);
+    const config = run.world.resources.get(SwarmConfig), hud = config.hud;
+    config.pilotName = LONGEST_PILOT_NAME;
+    expect(await run.startRun(), "a run starts");
+    const state = run.state;
+    state.augmentPicks = config.augments.list.map((_, index) => index >= WORST_CASE_DISTINCT_AUGMENTS ? NOT_PICKED : index % EVERY_OTHER === 0 ? TWO_PICKS : ONE_PICK);
+    state.score = WORST_CASE_SCORE;
+    state.wave = WORST_CASE_WAVE;
+    state.intermissionRemainingMs = config.waves.intermissionMs;
+    state.lives = ONE_LIFE;
+    let allFit = true, warningSeen = false;
+    for (let frame = 0; frame < HUD_FIT_FRAMES && state.phase === SwarmPhase.Playing; frame++) {
+        state.combo = WORST_CASE_COMBO;
+        state.comboRemainingMs = config.feel.combo.windowMs;
+        run.step();
+        const row = hudRowTexts(run.world), screenLines = run.text().split(LINE_SEPARATOR);
+        if (row === undefined || !hudRowFits(row, hud.statusStatsGapColumns, screenLines)) allFit = false;
+        if (row !== undefined && row.status.includes(LAST_LIFE_TEXT) && row.status.includes(LONGEST_PILOT_NAME) && row.status.includes(MAGAZINE_TEXT) && row.status.includes(`${WORST_CASE_COMBO}`)) warningSeen = true;
+    }
+    const row = hudRowTexts(run.world);
+    expect(state.phase === SwarmPhase.Playing && row !== undefined && row.columns <= SMALL_TERMINAL_SIZE.columns, `the run stays in play with the HUD ${row?.columns} columns wide`);
+    expect(allFit, `with combo, magazine, last life and ${WORST_CASE_DISTINCT_AUGMENTS} augments the status, stats and augment lines never overlap or clip ("${row?.status}" | "${row?.stats}")`);
+    expect(warningSeen, "the compact status line keeps the pilot, combo, magazine and the blinking last-life warning");
+    expect(row !== undefined && row.tags.endsWith(OVERFLOW_SUFFIX), `the augment line ends with an overflow marker ("${row?.tags}")`);
+    run.world.stop();
+
+    const wide = await startSwarm(new MemorySaveDataStore());
+    expect(await wide.startRun(), "a run starts on a wide terminal");
+    wide.state.augmentPicks = config.augments.list.map((_, index) => index < WIDE_AUGMENTS ? ONE_PICK : NOT_PICKED);
+    wide.step(HUD_FIT_FRAMES);
+    const wideRow = hudRowTexts(wide.world), firstTag = `${config.augments.list[0].tag} x${ONE_PICK}`;
+    expect(wideRow !== undefined && wideRow.status.includes(WIDE_STATUS_TEXT) && wideRow.stats.includes(FPS_TEXT) && wideRow.tags.startsWith(firstTag),
+        `a wide terminal keeps the full status, FPS and augment tags ("${wideRow?.status}" | "${wideRow?.stats}" | "${wideRow?.tags}")`);
+    wide.world.stop();
+}
+
 class FailingWrites extends MemorySaveDataStore {
     public override write(): Promise<void> {
         return Promise.reject(new Error("disk full"));
@@ -527,6 +616,7 @@ async function main(): Promise<void> {
     await checkCorruptSaves();
     await checkSkippedStartWave();
     await checkSmallTerminal();
+    await checkSmallTerminalHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
     consoleOverride.addConsoleEventListener(originalConsole);

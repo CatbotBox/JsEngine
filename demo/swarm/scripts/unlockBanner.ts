@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./components";
-import {SwarmConfig} from "../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {UnlockBannerConfig} from "../generated/config";
 import {swarmProgressOf, UnlockedOption} from "./progress";
 import type {UnlockNotice} from "./progress";
@@ -23,6 +23,7 @@ export class SwarmUnlockBannerSystem extends System {
     private _huds = this.createEntityQuery([SwarmHud]);
     private _banner: Entity = NULL_ENTITY;
     private _remainingMs = NO_TIME_LEFT_MS;
+    private _heldWhileChoosing = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -51,6 +52,12 @@ export class SwarmUnlockBannerSystem extends System {
             notices.length = 0;
             return;
         }
+        const choosing = this.world.resources.tryGet(SwarmState)?.phase === SwarmPhase.Choosing;
+        if (choosing !== this._heldWhileChoosing) {
+            this._heldWhileChoosing = choosing;
+            if (this._remainingMs > NO_TIME_LEFT_MS) this.show(choosing ? HIDDEN : SHOWN);
+        }
+        if (choosing) return;
         if (this._remainingMs > NO_TIME_LEFT_MS) {
             this._remainingMs -= this.world.time.deltaTimeMs;
             if (this._remainingMs > NO_TIME_LEFT_MS) return;
