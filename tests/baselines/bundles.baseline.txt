@@ -352,7 +352,7 @@ demo/2d web cells page: 33 modules, 38909 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 301 modules, 312934 bytes minified
+demo/2d web cells worker: 301 modules, 312958 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -687,7 +687,7 @@ demo/2d web pixels page: 32 modules, 31022 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 305 modules, 313583 bytes minified
+demo/2d web pixels worker: 305 modules, 313698 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1025,7 +1025,7 @@ demo/2d web gpu page: 31 modules, 30532 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 338 modules, 376876 bytes minified
+demo/2d web gpu worker: 338 modules, 376991 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1811,7 +1811,7 @@ demo/3d web cells page: 24 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 403 modules, 487384 bytes minified
+demo/3d web cells worker: 403 modules, 487408 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2239,7 +2239,7 @@ demo/3d web pixels page: 23 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 407 modules, 487566 bytes minified
+demo/3d web pixels worker: 407 modules, 487681 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2670,7 +2670,7 @@ demo/3d web gpu page: 22 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 451 modules, 564892 bytes minified
+demo/3d web gpu worker: 451 modules, 565009 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3122,7 +3122,7 @@ demo/3d web gpu worker: 451 modules, 564892 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 606 modules, 761023 bytes minified
+demo/swarm terminal cells main: 607 modules, 761241 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3687,6 +3687,7 @@ demo/swarm terminal cells main: 606 modules, 761023 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -3774,7 +3775,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 597 modules, 754219 bytes minified
+demo/swarm web cells worker: 598 modules, 754461 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4339,6 +4340,7 @@ demo/swarm web cells worker: 597 modules, 754219 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -4410,7 +4412,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 602 modules, 755359 bytes minified
+demo/swarm web pixels worker: 603 modules, 755692 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4980,6 +4982,7 @@ demo/swarm web pixels worker: 602 modules, 755359 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -5050,7 +5053,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 636 modules, 819347 bytes minified
+demo/swarm web gpu worker: 637 modules, 819680 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -5653,6 +5656,7 @@ demo/swarm web gpu worker: 636 modules, 819347 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -5687,7 +5691,7 @@ demo/swarm web gpu worker: 636 modules, 819347 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 590 modules, 604160 bytes minified
+demo/widgets terminal cells main: 603 modules, 611152 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -5703,6 +5707,7 @@ demo/widgets terminal cells main: 590 modules, 604160 bytes minified
   demo/widgets/scripts/galleryFields.ts
   demo/widgets/scripts/galleryFieldsComponents.ts
   demo/widgets/scripts/galleryFieldsMenu.ts
+  demo/widgets/scripts/galleryFont.ts
   demo/widgets/scripts/galleryGrid.ts
   demo/widgets/scripts/galleryInspector.ts
   demo/widgets/scripts/galleryLines.ts
@@ -5834,6 +5839,7 @@ demo/widgets terminal cells main: 590 modules, 604160 bytes minified
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
@@ -5860,626 +5866,8 @@ demo/widgets terminal cells main: 590 modules, 604160 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
-  src/engine/rendering/text/pixelFont.ts
-  src/engine/rendering/textCellRow.ts
-  src/engine/rendering/textColor.ts
-  src/engine/rendering/textColorPalette.ts
-  src/engine/rendering/transformInterpolationBlendSystem.ts
-  src/engine/rendering/transformInterpolationCaptureSystem.ts
-  src/engine/rendering/transformInterpolationRestoreSystem.ts
-  src/engine/rendering/worldSpaceRenderBounds.ts
-  src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
-  src/engine/scene/assetPreload.ts
-  src/engine/scene/base64.ts
-  src/engine/scene/builtInAssets.ts
-  src/engine/scene/componentCategories.ts
-  src/engine/scene/componentSchemaBuilder.ts
-  src/engine/scene/componentSchemaRegistry.ts
-  src/engine/scene/dataAssetDocument.ts
-  src/engine/scene/dataAssets.ts
-  src/engine/scene/documentMigrations.ts
-  src/engine/scene/editorOnly.ts
-  src/engine/scene/fieldAssignment.ts
-  src/engine/scene/fieldDefaults.ts
-  src/engine/scene/fieldSchema.ts
-  src/engine/scene/fieldSchemaShape.ts
-  src/engine/scene/fieldValueCodec.ts
-  src/engine/scene/fieldValueError.ts
-  src/engine/scene/hexColor.ts
-  src/engine/scene/inputMapSchema.ts
-  src/engine/scene/prefabAsset.ts
-  src/engine/scene/prefabAssetType.ts
-  src/engine/scene/prefabCompiler.ts
-  src/engine/scene/prefabSpawnPlan.ts
-  src/engine/scene/prefabSpawner.ts
-  src/engine/scene/prefabTemplate.ts
-  src/engine/scene/sceneAssetReferences.ts
-  src/engine/scene/sceneAssets.ts
-  src/engine/scene/sceneDeserialization.ts
-  src/engine/scene/sceneDocument.ts
-  src/engine/scene/sceneDocumentPaths.ts
-  src/engine/scene/sceneEntityRows.ts
-  src/engine/scene/sceneHierarchy.ts
-  src/engine/scene/sceneInstance.ts
-  src/engine/scene/sceneLoadHierarchy.ts
-  src/engine/scene/sceneLoadPlan.ts
-  src/engine/scene/sceneLoader.ts
-  src/engine/scene/sceneManager.ts
-  src/engine/scene/sceneReports.ts
-  src/engine/scene/schemaChanges.ts
-  src/engine/scene/schemaEntries.ts
-  src/engine/scene/schemas.ts
-  src/engine/scene/unregisteredType.ts
-  src/engine/translation/children.ts
-  src/engine/translation/hierarchyLinks.ts
-  src/engine/translation/hierarchySyncSystem.ts
-  src/engine/translation/interpolatedTransform.ts
-  src/engine/translation/localPosition.ts
-  src/engine/translation/localRotation.ts
-  src/engine/translation/localScale.ts
-  src/engine/translation/localToWorld.ts
-  src/engine/translation/localToWorldSystem.ts
-  src/engine/translation/parent.ts
-  src/engine/translation/parentTransformSyncSystem.ts
-  src/engine/translation/rootDetacher.ts
-  src/engine/translation/schemas.ts
-  src/engine/translation/translationSystemGroup.ts
-  src/engine/ui/controls/uiButton.ts
-  src/engine/ui/controls/uiButtonSystem.ts
-  src/engine/ui/controls/uiButtonSystems.ts
-  src/engine/ui/controls/uiButtonTheme.ts
-  src/engine/ui/controls/uiToggle.ts
-  src/engine/ui/controls/uiToggleDrawer.ts
-  src/engine/ui/controls/uiToggleIndicator.ts
-  src/engine/ui/controls/uiToggleLookSystem.ts
-  src/engine/ui/controls/uiToggleSystem.ts
-  src/engine/ui/controls/uiToggleSystems.ts
-  src/engine/ui/controls/uiToggleTheme.ts
-  src/engine/ui/dock/dockGeometry.ts
-  src/engine/ui/dock/dockLayout.ts
-  src/engine/ui/dock/uiDock.ts
-  src/engine/ui/dock/uiDockBuildSystem.ts
-  src/engine/ui/dock/uiDockBuilder.ts
-  src/engine/ui/dock/uiDockDrop.ts
-  src/engine/ui/dock/uiDockOrderSystem.ts
-  src/engine/ui/dock/uiDockPanels.ts
-  src/engine/ui/dock/uiDockPart.ts
-  src/engine/ui/dock/uiDockParts.ts
-  src/engine/ui/dock/uiDockState.ts
-  src/engine/ui/dock/uiDockSystem.ts
-  src/engine/ui/dock/uiDockSystems.ts
-  src/engine/ui/dock/uiDockTheme.ts
-  src/engine/ui/dock/uiSplit.ts
-  src/engine/ui/dock/uiSplitChildren.ts
-  src/engine/ui/dock/uiSplitHandle.ts
-  src/engine/ui/dock/uiSplitHandleSyncSystem.ts
-  src/engine/ui/dock/uiSplitHandles.ts
-  src/engine/ui/dock/uiSplitKeys.ts
-  src/engine/ui/dock/uiSplitLayoutGroup.ts
-  src/engine/ui/dock/uiSplitLayoutSystem.ts
-  src/engine/ui/dock/uiSplitLengths.ts
-  src/engine/ui/dock/uiSplitState.ts
-  src/engine/ui/dock/uiSplitSystem.ts
-  src/engine/ui/dock/uiSplitSystems.ts
-  src/engine/ui/dock/uiSplitTheme.ts
-  src/engine/ui/dock/uiSplitterDrawer.ts
-  src/engine/ui/dock/uiTabs.ts
-  src/engine/ui/dock/uiTabsDrawer.ts
-  src/engine/ui/dock/uiTabsKeys.ts
-  src/engine/ui/dock/uiTabsPageSystem.ts
-  src/engine/ui/dock/uiTabsPart.ts
-  src/engine/ui/dock/uiTabsParts.ts
-  src/engine/ui/dock/uiTabsSelecting.ts
-  src/engine/ui/dock/uiTabsState.ts
-  src/engine/ui/dock/uiTabsSync.ts
-  src/engine/ui/dock/uiTabsSystem.ts
-  src/engine/ui/dock/uiTabsSystems.ts
-  src/engine/ui/dock/uiTabsTheme.ts
-  src/engine/ui/dropdown/uiDropdown.ts
-  src/engine/ui/dropdown/uiDropdownDrawer.ts
-  src/engine/ui/dropdown/uiDropdownIndicator.ts
-  src/engine/ui/dropdown/uiDropdownKeys.ts
-  src/engine/ui/dropdown/uiDropdownLookSystem.ts
-  src/engine/ui/dropdown/uiDropdownOptions.ts
-  src/engine/ui/dropdown/uiDropdownPopup.ts
-  src/engine/ui/dropdown/uiDropdownSelection.ts
-  src/engine/ui/dropdown/uiDropdownState.ts
-  src/engine/ui/dropdown/uiDropdownSystem.ts
-  src/engine/ui/dropdown/uiDropdownSystems.ts
-  src/engine/ui/dropdown/uiDropdownTarget.ts
-  src/engine/ui/dropdown/uiDropdownTheme.ts
-  src/engine/ui/fields/uiColorField.ts
-  src/engine/ui/fields/uiColorFieldColumns.ts
-  src/engine/ui/fields/uiColorFieldDrawer.ts
-  src/engine/ui/fields/uiColorFieldState.ts
-  src/engine/ui/fields/uiColorFieldSystem.ts
-  src/engine/ui/fields/uiColorFieldSystems.ts
-  src/engine/ui/fields/uiColorFieldTheme.ts
-  src/engine/ui/fields/uiColorPicker.ts
-  src/engine/ui/fields/uiColorPickerAxis.ts
-  src/engine/ui/fields/uiColorPickerDrawer.ts
-  src/engine/ui/fields/uiColorPickerImages.ts
-  src/engine/ui/fields/uiColorPickerKeys.ts
-  src/engine/ui/fields/uiColorPickerPart.ts
-  src/engine/ui/fields/uiColorPickerPopup.ts
-  src/engine/ui/fields/uiColorPickerTarget.ts
-  src/engine/ui/fields/uiColorPickerValue.ts
-  src/engine/ui/fields/uiColorValue.ts
-  src/engine/ui/fields/uiGlyphRun.ts
-  src/engine/ui/fields/uiNumberField.ts
-  src/engine/ui/fields/uiNumberFieldKeys.ts
-  src/engine/ui/fields/uiNumberFieldSystem.ts
-  src/engine/ui/fields/uiNumberFieldSystems.ts
-  src/engine/ui/fields/uiNumberFieldText.ts
-  src/engine/ui/fields/uiNumberFieldTextSystem.ts
-  src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/fields/uiVectorField.ts
-  src/engine/ui/fields/uiVectorFieldAxes.ts
-  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
-  src/engine/ui/fields/uiVectorFieldPart.ts
-  src/engine/ui/fields/uiVectorFieldParts.ts
-  src/engine/ui/fields/uiVectorFieldState.ts
-  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
-  src/engine/ui/fields/uiVectorFieldSystem.ts
-  src/engine/ui/fields/uiVectorFieldSystems.ts
-  src/engine/ui/fields/uiVectorFieldTheme.ts
-  src/engine/ui/foldout/uiFoldout.ts
-  src/engine/ui/foldout/uiFoldoutArranger.ts
-  src/engine/ui/foldout/uiFoldoutKeys.ts
-  src/engine/ui/foldout/uiFoldoutLookSystem.ts
-  src/engine/ui/foldout/uiFoldoutOpening.ts
-  src/engine/ui/foldout/uiFoldoutPart.ts
-  src/engine/ui/foldout/uiFoldoutParts.ts
-  src/engine/ui/foldout/uiFoldoutState.ts
-  src/engine/ui/foldout/uiFoldoutSystem.ts
-  src/engine/ui/foldout/uiFoldoutSystems.ts
-  src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/grid/uiGrid.ts
-  src/engine/ui/grid/uiGridSchema.ts
-  src/engine/ui/grid/uiGridSystem.ts
-  src/engine/ui/grid/uiGridSystems.ts
-  src/engine/ui/input/uiBlocksGameInput.ts
-  src/engine/ui/input/uiChord.ts
-  src/engine/ui/input/uiClipboard.ts
-  src/engine/ui/input/uiDragDrop.ts
-  src/engine/ui/input/uiDragDropCancel.ts
-  src/engine/ui/input/uiDragDropKeys.ts
-  src/engine/ui/input/uiDragDropSystem.ts
-  src/engine/ui/input/uiDragDropSystems.ts
-  src/engine/ui/input/uiDraggable.ts
-  src/engine/ui/input/uiDropIndicatorDrawer.ts
-  src/engine/ui/input/uiDropTarget.ts
-  src/engine/ui/input/uiDropValidators.ts
-  src/engine/ui/input/uiEscape.ts
-  src/engine/ui/input/uiEvents.ts
-  src/engine/ui/input/uiFocus.ts
-  src/engine/ui/input/uiFocusScope.ts
-  src/engine/ui/input/uiFocusSystem.ts
-  src/engine/ui/input/uiFocusWithin.ts
-  src/engine/ui/input/uiFocusability.ts
-  src/engine/ui/input/uiFocusable.ts
-  src/engine/ui/input/uiHitTest.ts
-  src/engine/ui/input/uiInputRoots.ts
-  src/engine/ui/input/uiInputSystemGroup.ts
-  src/engine/ui/input/uiInputSystems.ts
-  src/engine/ui/input/uiInputTarget.ts
-  src/engine/ui/input/uiInteractable.ts
-  src/engine/ui/input/uiKeyHandlers.ts
-  src/engine/ui/input/uiKeyboardSystem.ts
-  src/engine/ui/input/uiPointerDowns.ts
-  src/engine/ui/input/uiPointerNodes.ts
-  src/engine/ui/input/uiPointerScrollbars.ts
-  src/engine/ui/input/uiPointerShape.ts
-  src/engine/ui/input/uiPointerSystem.ts
-  src/engine/ui/input/uiPointerUnits.ts
-  src/engine/ui/input/uiShortcut.ts
-  src/engine/ui/input/uiTabOrder.ts
-  src/engine/ui/layout/flexAxis.ts
-  src/engine/ui/layout/flexLayout.ts
-  src/engine/ui/layout/flexScrollCaps.ts
-  src/engine/ui/layout/flexScrollbars.ts
-  src/engine/ui/layout/flexStyle.ts
-  src/engine/ui/layout/imageUnits.ts
-  src/engine/ui/layout/scrollbarGeometry.ts
-  src/engine/ui/lines/uiLineClip.ts
-  src/engine/ui/lines/uiLineWalk.ts
-  src/engine/ui/lines/uiLines.ts
-  src/engine/ui/lines/uiLinesDrawer.ts
-  src/engine/ui/lines/uiLinesPainter.ts
-  src/engine/ui/lines/uiLinesSchema.ts
-  src/engine/ui/list/uiCellNavigation.ts
-  src/engine/ui/list/uiList.ts
-  src/engine/ui/list/uiListColumns.ts
-  src/engine/ui/list/uiListContextMenu.ts
-  src/engine/ui/list/uiListKeys.ts
-  src/engine/ui/list/uiListLabels.ts
-  src/engine/ui/list/uiListLookSystem.ts
-  src/engine/ui/list/uiListRevealSystem.ts
-  src/engine/ui/list/uiListRow.ts
-  src/engine/ui/list/uiListRowPool.ts
-  src/engine/ui/list/uiListRowUnder.ts
-  src/engine/ui/list/uiListRows.ts
-  src/engine/ui/list/uiListSelecting.ts
-  src/engine/ui/list/uiListSelection.ts
-  src/engine/ui/list/uiListSpacer.ts
-  src/engine/ui/list/uiListState.ts
-  src/engine/ui/list/uiListSystem.ts
-  src/engine/ui/list/uiListSystems.ts
-  src/engine/ui/list/uiListTheme.ts
-  src/engine/ui/list/uiListViewport.ts
-  src/engine/ui/list/uiRowIndex.ts
-  src/engine/ui/list/uiRowNavigation.ts
-  src/engine/ui/list/uiTreeDisclosure.ts
-  src/engine/ui/list/uiTreeDrop.ts
-  src/engine/ui/list/uiTreeNodes.ts
-  src/engine/ui/list/uiTreeRename.ts
-  src/engine/ui/list/uiTreeRenameKeys.ts
-  src/engine/ui/list/uiTreeRenameSystem.ts
-  src/engine/ui/list/uiTreeRenaming.ts
-  src/engine/ui/list/uiTreeRowDrawer.ts
-  src/engine/ui/list/uiTreeRowSystem.ts
-  src/engine/ui/list/uiTreeSources.ts
-  src/engine/ui/list/uiTreeTheme.ts
-  src/engine/ui/list/uiTreeView.ts
-  src/engine/ui/list/uiTreeViewKeys.ts
-  src/engine/ui/list/uiTreeViewLabels.ts
-  src/engine/ui/list/uiTreeViewRow.ts
-  src/engine/ui/list/uiTreeViewState.ts
-  src/engine/ui/list/uiTreeViewSystem.ts
-  src/engine/ui/list/uiTreeViewSystems.ts
-  src/engine/ui/list/uiTypeAhead.ts
-  src/engine/ui/menu/uiContextMenuKeys.ts
-  src/engine/ui/menu/uiMenu.ts
-  src/engine/ui/menu/uiMenuBar.ts
-  src/engine/ui/menu/uiMenuBarMenus.ts
-  src/engine/ui/menu/uiMenuBarState.ts
-  src/engine/ui/menu/uiMenuBarSystem.ts
-  src/engine/ui/menu/uiMenuBarTitle.ts
-  src/engine/ui/menu/uiMenuColumns.ts
-  src/engine/ui/menu/uiMenuItem.ts
-  src/engine/ui/menu/uiMenuKeys.ts
-  src/engine/ui/menu/uiMenuLookSystem.ts
-  src/engine/ui/menu/uiMenuPopup.ts
-  src/engine/ui/menu/uiMenuRebuild.ts
-  src/engine/ui/menu/uiMenuRow.ts
-  src/engine/ui/menu/uiMenuRowDrawer.ts
-  src/engine/ui/menu/uiMenuState.ts
-  src/engine/ui/menu/uiMenuSystem.ts
-  src/engine/ui/menu/uiMenuSystems.ts
-  src/engine/ui/menu/uiMenuTheme.ts
-  src/engine/ui/node/uiAncestorEnabledWatch.ts
-  src/engine/ui/node/uiBox.ts
-  src/engine/ui/node/uiContentBox.ts
-  src/engine/ui/node/uiContentDrawers.ts
-  src/engine/ui/node/uiDisplaySettings.ts
-  src/engine/ui/node/uiDrawList.ts
-  src/engine/ui/node/uiDrawListSystem.ts
-  src/engine/ui/node/uiEntityContent.ts
-  src/engine/ui/node/uiHost.ts
-  src/engine/ui/node/uiImage.ts
-  src/engine/ui/node/uiLaidOutScroll.ts
-  src/engine/ui/node/uiLayout.ts
-  src/engine/ui/node/uiLayoutHooks.ts
-  src/engine/ui/node/uiLayoutSystem.ts
-  src/engine/ui/node/uiNodeComponent.ts
-  src/engine/ui/node/uiNodeParenting.ts
-  src/engine/ui/node/uiOffset.ts
-  src/engine/ui/node/uiRect.ts
-  src/engine/ui/node/uiRootOrder.ts
-  src/engine/ui/node/uiRootSettings.ts
-  src/engine/ui/node/uiRootSettingsWatch.ts
-  src/engine/ui/node/uiScale.ts
-  src/engine/ui/node/uiScaleSnapping.ts
-  src/engine/ui/node/uiSceneRootOrderWatch.ts
-  src/engine/ui/node/uiScroll.ts
-  src/engine/ui/node/uiScrollIntoView.ts
-  src/engine/ui/node/uiScrollLayoutSystem.ts
-  src/engine/ui/node/uiScrollLayoutSystems.ts
-  src/engine/ui/node/uiScrollSystem.ts
-  src/engine/ui/node/uiScrollbarDraw.ts
-  src/engine/ui/node/uiSize.ts
-  src/engine/ui/node/uiSnapping.ts
-  src/engine/ui/node/uiSortOrder.ts
-  src/engine/ui/node/uiState.ts
-  src/engine/ui/node/uiStyleOverrides.ts
-  src/engine/ui/node/uiText.ts
-  src/engine/ui/node/uiTextDraw.ts
-  src/engine/ui/node/uiTreeIndex.ts
-  src/engine/ui/notice/uiToast.ts
-  src/engine/ui/notice/uiToastParts.ts
-  src/engine/ui/notice/uiToastSchema.ts
-  src/engine/ui/notice/uiToastSystem.ts
-  src/engine/ui/notice/uiToastSystems.ts
-  src/engine/ui/notice/uiToastTheme.ts
-  src/engine/ui/picker/uiPicker.ts
-  src/engine/ui/picker/uiPickerFilter.ts
-  src/engine/ui/picker/uiPickerItems.ts
-  src/engine/ui/picker/uiPickerKeys.ts
-  src/engine/ui/picker/uiPickerList.ts
-  src/engine/ui/picker/uiPickerParts.ts
-  src/engine/ui/picker/uiPickerPopup.ts
-  src/engine/ui/picker/uiPickerRowLookSystem.ts
-  src/engine/ui/picker/uiPickerRowSystem.ts
-  src/engine/ui/picker/uiPickerRows.ts
-  src/engine/ui/picker/uiPickerState.ts
-  src/engine/ui/picker/uiPickerSystem.ts
-  src/engine/ui/picker/uiPickerSystems.ts
-  src/engine/ui/picker/uiPickerTarget.ts
-  src/engine/ui/picker/uiPickerTheme.ts
-  src/engine/ui/popup/uiHierarchyClose.ts
-  src/engine/ui/popup/uiPopup.ts
-  src/engine/ui/popup/uiPopupChain.ts
-  src/engine/ui/popup/uiPopupClose.ts
-  src/engine/ui/popup/uiPopupDismissSystem.ts
-  src/engine/ui/popup/uiPopupHooks.ts
-  src/engine/ui/popup/uiPopupKeys.ts
-  src/engine/ui/popup/uiPopupPlacement.ts
-  src/engine/ui/popup/uiPopupPlacementSystem.ts
-  src/engine/ui/popup/uiPopupScope.ts
-  src/engine/ui/popup/uiPopupSidePlacementSystem.ts
-  src/engine/ui/popup/uiPopupSystems.ts
-  src/engine/ui/popup/uiTooltip.ts
-  src/engine/ui/popup/uiTooltipPopup.ts
-  src/engine/ui/popup/uiTooltipSystem.ts
-  src/engine/ui/popup/uiTooltipSystems.ts
-  src/engine/ui/popup/uiTooltipTheme.ts
-  src/engine/ui/schemas.ts
-  src/engine/ui/selection/listSelection.ts
-  src/engine/ui/text/codePoints.ts
-  src/engine/ui/text/glyphOffsets.ts
-  src/engine/ui/text/searchRanking.ts
-  src/engine/ui/text/textBoundaries.ts
-  src/engine/ui/text/textColumns.ts
-  src/engine/ui/text/textComposition.ts
-  src/engine/ui/text/textEditHistory.ts
-  src/engine/ui/text/textEditing.ts
-  src/engine/ui/text/textFieldGeometry.ts
-  src/engine/ui/text/textLength.ts
-  src/engine/ui/text/textMetrics.ts
-  src/engine/ui/text/wrapTextLines.ts
-  src/engine/ui/textField/uiTextField.ts
-  src/engine/ui/textField/uiTextFieldClipboard.ts
-  src/engine/ui/textField/uiTextFieldDraw.ts
-  src/engine/ui/textField/uiTextFieldDrawer.ts
-  src/engine/ui/textField/uiTextFieldEdit.ts
-  src/engine/ui/textField/uiTextFieldEditing.ts
-  src/engine/ui/textField/uiTextFieldHostSystem.ts
-  src/engine/ui/textField/uiTextFieldKeys.ts
-  src/engine/ui/textField/uiTextFieldShown.ts
-  src/engine/ui/textField/uiTextFieldState.ts
-  src/engine/ui/textField/uiTextFieldSystem.ts
-  src/engine/ui/tree/hierarchyDrop.ts
-  src/engine/ui/tree/treeRows.ts
-  src/engine/ui/uiThemeWatch.ts
-  src/engine/util/event.ts
-  src/engine/util/tokenUtils.ts
-  src/hosts/terminal/ansi/ansiCellEncoder.ts
-  src/hosts/terminal/ansi/ansiCellPresenter.ts
-  src/hosts/terminal/ansi/ansiEncoding.ts
-  src/hosts/terminal/ansi/glyphText.ts
-  src/hosts/terminal/ansi/sgrColorEscapes.ts
-  src/hosts/terminal/fileLogger.ts
-  src/hosts/terminal/nodeFiles.ts
-  src/hosts/terminal/nodeLogHost.ts
-  src/hosts/terminal/nodePlatform.ts
-  src/hosts/terminal/nodeStdio.ts
-  src/hosts/terminal/nodeTerminal.ts
-  src/hosts/terminal/nodeWorkers.ts
-  src/hosts/terminal/terminalGame.ts
-  src/hosts/terminal/terminalUiHost.ts
-  src/hosts/terminalInput/ansiKeyDecoder.ts
-  src/hosts/terminalInput/ansiKeyNames.ts
-  src/hosts/terminalInput/bracketedPaste.ts
-  src/hosts/terminalInput/decodedKeyMapping.ts
-  src/hosts/terminalInput/keyReport.ts
-  src/hosts/terminalInput/kittyKeyTables.ts
-  src/hosts/terminalInput/kittyKeyboardProtocol.ts
-  src/hosts/terminalInput/terminalInput.ts
-  src/hosts/terminalInput/win32BracketedPaste.ts
-  src/hosts/terminalInput/win32InputMode.ts
-  src/hosts/terminalInput/win32VirtualKeys.ts
-demo/widgets web all bootstrap: 5 modules, 1838 bytes minified
-  demo/widgets/generated/main.web.ts
-  src/engine/rendering/renderBackend.ts
-  src/hosts/web/devReload.ts
-  src/hosts/web/pageQueryParameters.ts
-  src/hosts/web/renderBackendBootstrap.ts
-demo/widgets web cells page: 24 modules, 32253 bytes minified
-  demo/widgets/generated/main.web-cells.ts
-  src/backends/cells/canvas/canvasCellColors.ts
-  src/backends/cells/canvas/canvasCellPresenter.ts
-  src/backends/cells/canvas/canvasGlyphAtlas.ts
-  src/backends/cells/cellFrame.ts
-  src/backends/pixels/pixelFrame.ts
-  src/engine/input/inputEvent.ts
-  src/engine/input/inputEventValidation.ts
-  src/engine/input/key.ts
-  src/engine/input/pointerButton.ts
-  src/engine/rendering/packedRgb.ts
-  src/engine/rendering/textColor.ts
-  src/engine/rendering/textColorPalette.ts
-  src/engine/ui/input/uiPointerShape.ts
-  src/hosts/web/canvasDisplayShell.ts
-  src/hosts/web/cellCanvasDisplay.ts
-  src/hosts/web/devReload.ts
-  src/hosts/web/domInput.ts
-  src/hosts/web/domKeys.ts
-  src/hosts/web/domUiHost.ts
-  src/hosts/web/pageQueryParameters.ts
-  src/hosts/web/worldPage.ts
-  src/hosts/web/worldWorkerPage.ts
-  src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 578 modules, 595402 bytes minified
-  demo/widgets/generated/game.ts
-  demo/widgets/generated/inputActions.ts
-  demo/widgets/generated/main.web-cells.worker.ts
-  demo/widgets/generated/schemas.cells.ts
-  demo/widgets/generated/schemas.ts
-  demo/widgets/generated/systems.cells.ts
-  demo/widgets/generated/systems.ts
-  demo/widgets/scripts/components.ts
-  demo/widgets/scripts/galleryConsole.ts
-  demo/widgets/scripts/galleryControl.ts
-  demo/widgets/scripts/galleryDock.ts
-  demo/widgets/scripts/galleryDockLayout.ts
-  demo/widgets/scripts/galleryFields.ts
-  demo/widgets/scripts/galleryFieldsComponents.ts
-  demo/widgets/scripts/galleryFieldsMenu.ts
-  demo/widgets/scripts/galleryGrid.ts
-  demo/widgets/scripts/galleryInspector.ts
-  demo/widgets/scripts/galleryLines.ts
-  demo/widgets/scripts/galleryMenuBar.ts
-  demo/widgets/scripts/galleryMenus.ts
-  demo/widgets/scripts/galleryNodeMenu.ts
-  demo/widgets/scripts/galleryRowLabels.ts
-  demo/widgets/scripts/gallerySampleFields.ts
-  demo/widgets/scripts/gallerySamples.ts
-  demo/widgets/scripts/galleryStatus.ts
-  demo/widgets/scripts/gallerySystem.ts
-  demo/widgets/scripts/galleryToasts.ts
-  demo/widgets/scripts/galleryTree.ts
-  demo/widgets/scripts/galleryTreeSource.ts
-  src/backends/cells/2d/spriteCellPassSettings.ts
-  src/backends/cells/2d/spriteCellRasterizer.ts
-  src/backends/cells/caretGlyphColor.ts
-  src/backends/cells/cellCameraSizingSystem.ts
-  src/backends/cells/cellFrame.ts
-  src/backends/cells/cellGrid.ts
-  src/backends/cells/cellPresenterResource.ts
-  src/backends/cells/cellRenderSettings.ts
-  src/backends/cells/cellRenderSystemGroup.ts
-  src/backends/cells/cellsBackend.ts
-  src/backends/cells/cellsUiLinesPasses.ts
-  src/backends/cells/cellsUiPasses.ts
-  src/backends/cells/screenBuffer.ts
-  src/backends/cells/uiCellImages.ts
-  src/backends/cells/uiCellPassSystem.ts
-  src/backends/cells/uiLinesCellPainter.ts
-  src/backends/cells/uiLinesCellPassSystem.ts
-  src/backends/pixels/pixelFrame.ts
-  src/engine/animation/easeCurve.ts
-  src/engine/animation/easeCurveAssetType.ts
-  src/engine/animation/easeCurveFile.ts
-  src/engine/animation/easing.ts
-  src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
-  src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
-  src/engine/animation/tweenEnd.ts
-  src/engine/animation/tweenOpacity.ts
-  src/engine/animation/tweenRgb.ts
-  src/engine/animation/tweenSchemas.ts
-  src/engine/animation/tweenTiming.ts
-  src/engine/animation/tweenUiImageOpacity.ts
-  src/engine/animation/tweenUiImageOpacityCurve.ts
-  src/engine/animation/tweenUiImageOpacitySystem.ts
-  src/engine/animation/tweenUiImageTint.ts
-  src/engine/animation/tweenUiImageTintCurve.ts
-  src/engine/animation/tweenUiImageTintSystem.ts
-  src/engine/animation/tweenUiOffset.ts
-  src/engine/animation/tweenUiOffsetCurve.ts
-  src/engine/animation/tweenUiOffsetSystem.ts
-  src/engine/assets/image/decodedImage.ts
-  src/engine/assets/image/inflate.ts
-  src/engine/assets/image/jpeg.ts
-  src/engine/assets/image/jpegEncoder.ts
-  src/engine/assets/image/jpegFormat.ts
-  src/engine/assets/image/png.ts
-  src/engine/assets/image/zlibFormat.ts
-  src/engine/core/activeRenderers.ts
-  src/engine/core/app.ts
-  src/engine/core/beforeTranslationSystemGroup.ts
-  src/engine/core/changeStampCounter.ts
-  src/engine/core/component.ts
-  src/engine/core/componentLookup.ts
-  src/engine/core/componentStore.ts
-  src/engine/core/componentType.ts
-  src/engine/core/createSystems.ts
-  src/engine/core/debugWorld.ts
-  src/engine/core/entity.ts
-  src/engine/core/entityArchetype.ts
-  src/engine/core/entityArchetypeMap.ts
-  src/engine/core/entityCommandBuffer.ts
-  src/engine/core/entityCommandBufferSystem.ts
-  src/engine/core/entityLabel.ts
-  src/engine/core/entityManager.ts
-  src/engine/core/entityQuery.ts
-  src/engine/core/entityQueryStream.ts
-  src/engine/core/entityStreamOptions.ts
-  src/engine/core/frameLoop.ts
-  src/engine/core/frameLoopSettings.ts
-  src/engine/core/frameRunner.ts
-  src/engine/core/gcSystem.ts
-  src/engine/core/ownership.ts
-  src/engine/core/presentationBarriers.ts
-  src/engine/core/presentationSystemGroup.ts
-  src/engine/core/presenterBacklogs.ts
-  src/engine/core/queryOrResourceRequirement.ts
-  src/engine/core/quitSystemGroup.ts
-  src/engine/core/resource.ts
-  src/engine/core/resourceManager.ts
-  src/engine/core/rootSystemGroup.ts
-  src/engine/core/runningList.ts
-  src/engine/core/system.ts
-  src/engine/core/systemGroup.ts
-  src/engine/core/systemOrder.ts
-  src/engine/core/time.ts
-  src/engine/core/trackedComponent.ts
-  src/engine/core/world.ts
-  src/engine/core/worldSource.ts
-  src/engine/datatypes/aabb.ts
-  src/engine/datatypes/averageStat.ts
-  src/engine/datatypes/ringQueue.ts
-  src/engine/input/gamepadAxis.ts
-  src/engine/input/gamepadButton.ts
-  src/engine/input/input.ts
-  src/engine/input/inputActionResolution.ts
-  src/engine/input/inputEvent.ts
-  src/engine/input/inputEventValidation.ts
-  src/engine/input/inputMap.ts
-  src/engine/input/inputSystem.ts
-  src/engine/input/key.ts
-  src/engine/input/pointerButton.ts
-  src/engine/input/schemas.ts
-  src/engine/math/mat4Layout.ts
-  src/engine/math/quaternions.ts
-  src/engine/math/trsLayout.ts
-  src/engine/math/types/vec.ts
-  src/engine/math/units.ts
-  src/engine/motion/motionSystem.ts
-  src/engine/physics/afterPhysicsSystemGroup.ts
-  src/engine/platform/directoryFileSource.ts
-  src/engine/platform/framePacing.ts
-  src/engine/platform/paths.ts
-  src/engine/platform/platform.ts
-  src/engine/platform/timerFrameScheduler.ts
-  src/engine/project/assetFiles.ts
-  src/engine/project/projectManifest.ts
-  src/engine/project/projectSchemas.ts
-  src/engine/project/startGame.ts
-  src/engine/rendering/2d/schemas.ts
-  src/engine/rendering/2d/spriteImage.ts
-  src/engine/rendering/2d/spriteImageAssetType.ts
-  src/engine/rendering/2d/spritePattern.ts
-  src/engine/rendering/2d/spritePatternFile.ts
-  src/engine/rendering/3d/fieldOfView.ts
-  src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
-  src/engine/rendering/3d/software/meshRasterizer.ts
-  src/engine/rendering/3d/software/rasterWorkerPool.ts
-  src/engine/rendering/3d/software/textureStore.ts
-  src/engine/rendering/aabbComponent.ts
-  src/engine/rendering/camera.ts
-  src/engine/rendering/packedRgb.ts
-  src/engine/rendering/renderBackend.ts
-  src/engine/rendering/renderBounds.ts
-  src/engine/rendering/renderBoundsOffset.ts
-  src/engine/rendering/renderCameraOverride.ts
-  src/engine/rendering/renderPasses.ts
-  src/engine/rendering/renderingSystemGroup.ts
-  src/engine/rendering/schemas.ts
-  src/engine/rendering/screenSize.ts
-  src/engine/rendering/screenUnits.ts
-  src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -6656,6 +6044,11 @@ demo/widgets web cells worker: 578 modules, 595402 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -6858,6 +6251,640 @@ demo/widgets web cells worker: 578 modules, 595402 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
+  src/engine/ui/text/wrapTextLines.ts
+  src/engine/ui/textField/uiTextField.ts
+  src/engine/ui/textField/uiTextFieldClipboard.ts
+  src/engine/ui/textField/uiTextFieldDraw.ts
+  src/engine/ui/textField/uiTextFieldDrawer.ts
+  src/engine/ui/textField/uiTextFieldEdit.ts
+  src/engine/ui/textField/uiTextFieldEditing.ts
+  src/engine/ui/textField/uiTextFieldHostSystem.ts
+  src/engine/ui/textField/uiTextFieldKeys.ts
+  src/engine/ui/textField/uiTextFieldShown.ts
+  src/engine/ui/textField/uiTextFieldState.ts
+  src/engine/ui/textField/uiTextFieldSystem.ts
+  src/engine/ui/tree/hierarchyDrop.ts
+  src/engine/ui/tree/treeRows.ts
+  src/engine/ui/uiThemeWatch.ts
+  src/engine/util/event.ts
+  src/engine/util/tokenUtils.ts
+  src/hosts/terminal/ansi/ansiCellEncoder.ts
+  src/hosts/terminal/ansi/ansiCellPresenter.ts
+  src/hosts/terminal/ansi/ansiEncoding.ts
+  src/hosts/terminal/ansi/glyphText.ts
+  src/hosts/terminal/ansi/sgrColorEscapes.ts
+  src/hosts/terminal/fileLogger.ts
+  src/hosts/terminal/nodeFiles.ts
+  src/hosts/terminal/nodeLogHost.ts
+  src/hosts/terminal/nodePlatform.ts
+  src/hosts/terminal/nodeStdio.ts
+  src/hosts/terminal/nodeTerminal.ts
+  src/hosts/terminal/nodeWorkers.ts
+  src/hosts/terminal/terminalGame.ts
+  src/hosts/terminal/terminalLaunchParameters.ts
+  src/hosts/terminal/terminalUiHost.ts
+  src/hosts/terminalInput/ansiKeyDecoder.ts
+  src/hosts/terminalInput/ansiKeyNames.ts
+  src/hosts/terminalInput/bracketedPaste.ts
+  src/hosts/terminalInput/decodedKeyMapping.ts
+  src/hosts/terminalInput/keyReport.ts
+  src/hosts/terminalInput/kittyKeyTables.ts
+  src/hosts/terminalInput/kittyKeyboardProtocol.ts
+  src/hosts/terminalInput/terminalInput.ts
+  src/hosts/terminalInput/win32BracketedPaste.ts
+  src/hosts/terminalInput/win32InputMode.ts
+  src/hosts/terminalInput/win32VirtualKeys.ts
+demo/widgets web all bootstrap: 5 modules, 1838 bytes minified
+  demo/widgets/generated/main.web.ts
+  src/engine/rendering/renderBackend.ts
+  src/hosts/web/devReload.ts
+  src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/renderBackendBootstrap.ts
+demo/widgets web cells page: 24 modules, 32253 bytes minified
+  demo/widgets/generated/main.web-cells.ts
+  src/backends/cells/canvas/canvasCellColors.ts
+  src/backends/cells/canvas/canvasCellPresenter.ts
+  src/backends/cells/canvas/canvasGlyphAtlas.ts
+  src/backends/cells/cellFrame.ts
+  src/backends/pixels/pixelFrame.ts
+  src/engine/input/inputEvent.ts
+  src/engine/input/inputEventValidation.ts
+  src/engine/input/key.ts
+  src/engine/input/pointerButton.ts
+  src/engine/rendering/packedRgb.ts
+  src/engine/rendering/textColor.ts
+  src/engine/rendering/textColorPalette.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/canvasDisplayShell.ts
+  src/hosts/web/cellCanvasDisplay.ts
+  src/hosts/web/devReload.ts
+  src/hosts/web/domInput.ts
+  src/hosts/web/domKeys.ts
+  src/hosts/web/domUiHost.ts
+  src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/worldPage.ts
+  src/hosts/web/worldWorkerPage.ts
+  src/hosts/web/worldWorkerProtocol.ts
+demo/widgets web cells worker: 589 modules, 601770 bytes minified
+  demo/widgets/generated/game.ts
+  demo/widgets/generated/inputActions.ts
+  demo/widgets/generated/main.web-cells.worker.ts
+  demo/widgets/generated/schemas.cells.ts
+  demo/widgets/generated/schemas.ts
+  demo/widgets/generated/systems.cells.ts
+  demo/widgets/generated/systems.ts
+  demo/widgets/scripts/components.ts
+  demo/widgets/scripts/galleryConsole.ts
+  demo/widgets/scripts/galleryControl.ts
+  demo/widgets/scripts/galleryDock.ts
+  demo/widgets/scripts/galleryDockLayout.ts
+  demo/widgets/scripts/galleryFields.ts
+  demo/widgets/scripts/galleryFieldsComponents.ts
+  demo/widgets/scripts/galleryFieldsMenu.ts
+  demo/widgets/scripts/galleryFont.ts
+  demo/widgets/scripts/galleryGrid.ts
+  demo/widgets/scripts/galleryInspector.ts
+  demo/widgets/scripts/galleryLines.ts
+  demo/widgets/scripts/galleryMenuBar.ts
+  demo/widgets/scripts/galleryMenus.ts
+  demo/widgets/scripts/galleryNodeMenu.ts
+  demo/widgets/scripts/galleryRowLabels.ts
+  demo/widgets/scripts/gallerySampleFields.ts
+  demo/widgets/scripts/gallerySamples.ts
+  demo/widgets/scripts/galleryStatus.ts
+  demo/widgets/scripts/gallerySystem.ts
+  demo/widgets/scripts/galleryToasts.ts
+  demo/widgets/scripts/galleryTree.ts
+  demo/widgets/scripts/galleryTreeSource.ts
+  src/backends/cells/2d/spriteCellPassSettings.ts
+  src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/caretGlyphColor.ts
+  src/backends/cells/cellCameraSizingSystem.ts
+  src/backends/cells/cellFrame.ts
+  src/backends/cells/cellGrid.ts
+  src/backends/cells/cellPresenterResource.ts
+  src/backends/cells/cellRenderSettings.ts
+  src/backends/cells/cellRenderSystemGroup.ts
+  src/backends/cells/cellsBackend.ts
+  src/backends/cells/cellsUiLinesPasses.ts
+  src/backends/cells/cellsUiPasses.ts
+  src/backends/cells/screenBuffer.ts
+  src/backends/cells/uiCellImages.ts
+  src/backends/cells/uiCellPassSystem.ts
+  src/backends/cells/uiLinesCellPainter.ts
+  src/backends/cells/uiLinesCellPassSystem.ts
+  src/backends/pixels/pixelFrame.ts
+  src/engine/animation/easeCurve.ts
+  src/engine/animation/easeCurveAssetType.ts
+  src/engine/animation/easeCurveFile.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/loopModeSchema.ts
+  src/engine/animation/tween.ts
+  src/engine/animation/tweenClock.ts
+  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenOpacity.ts
+  src/engine/animation/tweenRgb.ts
+  src/engine/animation/tweenSchemas.ts
+  src/engine/animation/tweenTiming.ts
+  src/engine/animation/tweenUiImageOpacity.ts
+  src/engine/animation/tweenUiImageOpacityCurve.ts
+  src/engine/animation/tweenUiImageOpacitySystem.ts
+  src/engine/animation/tweenUiImageTint.ts
+  src/engine/animation/tweenUiImageTintCurve.ts
+  src/engine/animation/tweenUiImageTintSystem.ts
+  src/engine/animation/tweenUiOffset.ts
+  src/engine/animation/tweenUiOffsetCurve.ts
+  src/engine/animation/tweenUiOffsetSystem.ts
+  src/engine/assets/image/decodedImage.ts
+  src/engine/assets/image/inflate.ts
+  src/engine/assets/image/jpeg.ts
+  src/engine/assets/image/jpegEncoder.ts
+  src/engine/assets/image/jpegFormat.ts
+  src/engine/assets/image/png.ts
+  src/engine/assets/image/zlibFormat.ts
+  src/engine/core/activeRenderers.ts
+  src/engine/core/app.ts
+  src/engine/core/beforeTranslationSystemGroup.ts
+  src/engine/core/changeStampCounter.ts
+  src/engine/core/component.ts
+  src/engine/core/componentLookup.ts
+  src/engine/core/componentStore.ts
+  src/engine/core/componentType.ts
+  src/engine/core/createSystems.ts
+  src/engine/core/debugWorld.ts
+  src/engine/core/entity.ts
+  src/engine/core/entityArchetype.ts
+  src/engine/core/entityArchetypeMap.ts
+  src/engine/core/entityCommandBuffer.ts
+  src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
+  src/engine/core/entityManager.ts
+  src/engine/core/entityQuery.ts
+  src/engine/core/entityQueryStream.ts
+  src/engine/core/entityStreamOptions.ts
+  src/engine/core/frameLoop.ts
+  src/engine/core/frameLoopSettings.ts
+  src/engine/core/frameRunner.ts
+  src/engine/core/gcSystem.ts
+  src/engine/core/ownership.ts
+  src/engine/core/presentationBarriers.ts
+  src/engine/core/presentationSystemGroup.ts
+  src/engine/core/presenterBacklogs.ts
+  src/engine/core/queryOrResourceRequirement.ts
+  src/engine/core/quitSystemGroup.ts
+  src/engine/core/resource.ts
+  src/engine/core/resourceManager.ts
+  src/engine/core/rootSystemGroup.ts
+  src/engine/core/runningList.ts
+  src/engine/core/system.ts
+  src/engine/core/systemGroup.ts
+  src/engine/core/systemOrder.ts
+  src/engine/core/time.ts
+  src/engine/core/trackedComponent.ts
+  src/engine/core/world.ts
+  src/engine/core/worldSource.ts
+  src/engine/datatypes/aabb.ts
+  src/engine/datatypes/averageStat.ts
+  src/engine/datatypes/ringQueue.ts
+  src/engine/input/gamepadAxis.ts
+  src/engine/input/gamepadButton.ts
+  src/engine/input/input.ts
+  src/engine/input/inputActionResolution.ts
+  src/engine/input/inputEvent.ts
+  src/engine/input/inputEventValidation.ts
+  src/engine/input/inputMap.ts
+  src/engine/input/inputSystem.ts
+  src/engine/input/key.ts
+  src/engine/input/pointerButton.ts
+  src/engine/input/schemas.ts
+  src/engine/math/mat4Layout.ts
+  src/engine/math/quaternions.ts
+  src/engine/math/trsLayout.ts
+  src/engine/math/types/vec.ts
+  src/engine/math/units.ts
+  src/engine/motion/motionSystem.ts
+  src/engine/physics/afterPhysicsSystemGroup.ts
+  src/engine/platform/directoryFileSource.ts
+  src/engine/platform/framePacing.ts
+  src/engine/platform/paths.ts
+  src/engine/platform/platform.ts
+  src/engine/platform/timerFrameScheduler.ts
+  src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
+  src/engine/project/projectManifest.ts
+  src/engine/project/projectSchemas.ts
+  src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
+  src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
+  src/engine/rendering/3d/fieldOfView.ts
+  src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
+  src/engine/rendering/3d/software/meshRasterizer.ts
+  src/engine/rendering/3d/software/rasterWorkerPool.ts
+  src/engine/rendering/3d/software/textureStore.ts
+  src/engine/rendering/aabbComponent.ts
+  src/engine/rendering/camera.ts
+  src/engine/rendering/packedRgb.ts
+  src/engine/rendering/renderBackend.ts
+  src/engine/rendering/renderBounds.ts
+  src/engine/rendering/renderBoundsOffset.ts
+  src/engine/rendering/renderCameraOverride.ts
+  src/engine/rendering/renderPasses.ts
+  src/engine/rendering/renderingSystemGroup.ts
+  src/engine/rendering/schemas.ts
+  src/engine/rendering/screenSize.ts
+  src/engine/rendering/screenUnits.ts
+  src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
+  src/engine/rendering/text/glyphSource.ts
+  src/engine/rendering/text/hostGlyphSource.ts
+  src/engine/rendering/text/pixelFont.ts
+  src/engine/rendering/textCellRow.ts
+  src/engine/rendering/textColor.ts
+  src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/transformInterpolationBlendSystem.ts
+  src/engine/rendering/transformInterpolationCaptureSystem.ts
+  src/engine/rendering/transformInterpolationRestoreSystem.ts
+  src/engine/rendering/worldSpaceRenderBounds.ts
+  src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/scene/assetPreload.ts
+  src/engine/scene/base64.ts
+  src/engine/scene/builtInAssets.ts
+  src/engine/scene/componentCategories.ts
+  src/engine/scene/componentSchemaBuilder.ts
+  src/engine/scene/componentSchemaRegistry.ts
+  src/engine/scene/dataAssetDocument.ts
+  src/engine/scene/dataAssets.ts
+  src/engine/scene/documentMigrations.ts
+  src/engine/scene/editorOnly.ts
+  src/engine/scene/fieldAssignment.ts
+  src/engine/scene/fieldDefaults.ts
+  src/engine/scene/fieldSchema.ts
+  src/engine/scene/fieldSchemaShape.ts
+  src/engine/scene/fieldValueCodec.ts
+  src/engine/scene/fieldValueError.ts
+  src/engine/scene/hexColor.ts
+  src/engine/scene/inputMapSchema.ts
+  src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
+  src/engine/scene/prefabCompiler.ts
+  src/engine/scene/prefabSpawnPlan.ts
+  src/engine/scene/prefabSpawner.ts
+  src/engine/scene/prefabTemplate.ts
+  src/engine/scene/sceneAssetReferences.ts
+  src/engine/scene/sceneAssets.ts
+  src/engine/scene/sceneDeserialization.ts
+  src/engine/scene/sceneDocument.ts
+  src/engine/scene/sceneDocumentPaths.ts
+  src/engine/scene/sceneEntityRows.ts
+  src/engine/scene/sceneHierarchy.ts
+  src/engine/scene/sceneInstance.ts
+  src/engine/scene/sceneLoadHierarchy.ts
+  src/engine/scene/sceneLoadPlan.ts
+  src/engine/scene/sceneLoader.ts
+  src/engine/scene/sceneManager.ts
+  src/engine/scene/sceneReports.ts
+  src/engine/scene/schemaChanges.ts
+  src/engine/scene/schemaEntries.ts
+  src/engine/scene/schemas.ts
+  src/engine/scene/unregisteredType.ts
+  src/engine/translation/children.ts
+  src/engine/translation/hierarchyLinks.ts
+  src/engine/translation/hierarchySyncSystem.ts
+  src/engine/translation/interpolatedTransform.ts
+  src/engine/translation/localPosition.ts
+  src/engine/translation/localRotation.ts
+  src/engine/translation/localScale.ts
+  src/engine/translation/localToWorld.ts
+  src/engine/translation/localToWorldSystem.ts
+  src/engine/translation/parent.ts
+  src/engine/translation/parentTransformSyncSystem.ts
+  src/engine/translation/rootDetacher.ts
+  src/engine/translation/schemas.ts
+  src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/controls/uiButton.ts
+  src/engine/ui/controls/uiButtonSystem.ts
+  src/engine/ui/controls/uiButtonSystems.ts
+  src/engine/ui/controls/uiButtonTheme.ts
+  src/engine/ui/controls/uiToggle.ts
+  src/engine/ui/controls/uiToggleDrawer.ts
+  src/engine/ui/controls/uiToggleIndicator.ts
+  src/engine/ui/controls/uiToggleLookSystem.ts
+  src/engine/ui/controls/uiToggleSystem.ts
+  src/engine/ui/controls/uiToggleSystems.ts
+  src/engine/ui/controls/uiToggleTheme.ts
+  src/engine/ui/dock/dockGeometry.ts
+  src/engine/ui/dock/dockLayout.ts
+  src/engine/ui/dock/uiDock.ts
+  src/engine/ui/dock/uiDockBuildSystem.ts
+  src/engine/ui/dock/uiDockBuilder.ts
+  src/engine/ui/dock/uiDockDrop.ts
+  src/engine/ui/dock/uiDockOrderSystem.ts
+  src/engine/ui/dock/uiDockPanels.ts
+  src/engine/ui/dock/uiDockPart.ts
+  src/engine/ui/dock/uiDockParts.ts
+  src/engine/ui/dock/uiDockState.ts
+  src/engine/ui/dock/uiDockSystem.ts
+  src/engine/ui/dock/uiDockSystems.ts
+  src/engine/ui/dock/uiDockTheme.ts
+  src/engine/ui/dock/uiSplit.ts
+  src/engine/ui/dock/uiSplitChildren.ts
+  src/engine/ui/dock/uiSplitHandle.ts
+  src/engine/ui/dock/uiSplitHandleSyncSystem.ts
+  src/engine/ui/dock/uiSplitHandles.ts
+  src/engine/ui/dock/uiSplitKeys.ts
+  src/engine/ui/dock/uiSplitLayoutGroup.ts
+  src/engine/ui/dock/uiSplitLayoutSystem.ts
+  src/engine/ui/dock/uiSplitLengths.ts
+  src/engine/ui/dock/uiSplitState.ts
+  src/engine/ui/dock/uiSplitSystem.ts
+  src/engine/ui/dock/uiSplitSystems.ts
+  src/engine/ui/dock/uiSplitTheme.ts
+  src/engine/ui/dock/uiSplitterDrawer.ts
+  src/engine/ui/dock/uiTabs.ts
+  src/engine/ui/dock/uiTabsDrawer.ts
+  src/engine/ui/dock/uiTabsKeys.ts
+  src/engine/ui/dock/uiTabsPageSystem.ts
+  src/engine/ui/dock/uiTabsPart.ts
+  src/engine/ui/dock/uiTabsParts.ts
+  src/engine/ui/dock/uiTabsSelecting.ts
+  src/engine/ui/dock/uiTabsState.ts
+  src/engine/ui/dock/uiTabsSync.ts
+  src/engine/ui/dock/uiTabsSystem.ts
+  src/engine/ui/dock/uiTabsSystems.ts
+  src/engine/ui/dock/uiTabsTheme.ts
+  src/engine/ui/dropdown/uiDropdown.ts
+  src/engine/ui/dropdown/uiDropdownDrawer.ts
+  src/engine/ui/dropdown/uiDropdownIndicator.ts
+  src/engine/ui/dropdown/uiDropdownKeys.ts
+  src/engine/ui/dropdown/uiDropdownLookSystem.ts
+  src/engine/ui/dropdown/uiDropdownOptions.ts
+  src/engine/ui/dropdown/uiDropdownPopup.ts
+  src/engine/ui/dropdown/uiDropdownSelection.ts
+  src/engine/ui/dropdown/uiDropdownState.ts
+  src/engine/ui/dropdown/uiDropdownSystem.ts
+  src/engine/ui/dropdown/uiDropdownSystems.ts
+  src/engine/ui/dropdown/uiDropdownTarget.ts
+  src/engine/ui/dropdown/uiDropdownTheme.ts
+  src/engine/ui/fields/uiColorField.ts
+  src/engine/ui/fields/uiColorFieldColumns.ts
+  src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldState.ts
+  src/engine/ui/fields/uiColorFieldSystem.ts
+  src/engine/ui/fields/uiColorFieldSystems.ts
+  src/engine/ui/fields/uiColorFieldTheme.ts
+  src/engine/ui/fields/uiColorPicker.ts
+  src/engine/ui/fields/uiColorPickerAxis.ts
+  src/engine/ui/fields/uiColorPickerDrawer.ts
+  src/engine/ui/fields/uiColorPickerImages.ts
+  src/engine/ui/fields/uiColorPickerKeys.ts
+  src/engine/ui/fields/uiColorPickerPart.ts
+  src/engine/ui/fields/uiColorPickerPopup.ts
+  src/engine/ui/fields/uiColorPickerTarget.ts
+  src/engine/ui/fields/uiColorPickerValue.ts
+  src/engine/ui/fields/uiColorValue.ts
+  src/engine/ui/fields/uiGlyphRun.ts
+  src/engine/ui/fields/uiNumberField.ts
+  src/engine/ui/fields/uiNumberFieldKeys.ts
+  src/engine/ui/fields/uiNumberFieldSystem.ts
+  src/engine/ui/fields/uiNumberFieldSystems.ts
+  src/engine/ui/fields/uiNumberFieldText.ts
+  src/engine/ui/fields/uiNumberFieldTextSystem.ts
+  src/engine/ui/fields/uiNumberValue.ts
+  src/engine/ui/fields/uiVectorField.ts
+  src/engine/ui/fields/uiVectorFieldAxes.ts
+  src/engine/ui/fields/uiVectorFieldOrderSystem.ts
+  src/engine/ui/fields/uiVectorFieldPart.ts
+  src/engine/ui/fields/uiVectorFieldParts.ts
+  src/engine/ui/fields/uiVectorFieldState.ts
+  src/engine/ui/fields/uiVectorFieldSyncSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystem.ts
+  src/engine/ui/fields/uiVectorFieldSystems.ts
+  src/engine/ui/fields/uiVectorFieldTheme.ts
+  src/engine/ui/foldout/uiFoldout.ts
+  src/engine/ui/foldout/uiFoldoutArranger.ts
+  src/engine/ui/foldout/uiFoldoutKeys.ts
+  src/engine/ui/foldout/uiFoldoutLookSystem.ts
+  src/engine/ui/foldout/uiFoldoutOpening.ts
+  src/engine/ui/foldout/uiFoldoutPart.ts
+  src/engine/ui/foldout/uiFoldoutParts.ts
+  src/engine/ui/foldout/uiFoldoutState.ts
+  src/engine/ui/foldout/uiFoldoutSystem.ts
+  src/engine/ui/foldout/uiFoldoutSystems.ts
+  src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
+  src/engine/ui/grid/uiGrid.ts
+  src/engine/ui/grid/uiGridSchema.ts
+  src/engine/ui/grid/uiGridSystem.ts
+  src/engine/ui/grid/uiGridSystems.ts
+  src/engine/ui/input/uiBlocksGameInput.ts
+  src/engine/ui/input/uiChord.ts
+  src/engine/ui/input/uiClipboard.ts
+  src/engine/ui/input/uiDragDrop.ts
+  src/engine/ui/input/uiDragDropCancel.ts
+  src/engine/ui/input/uiDragDropKeys.ts
+  src/engine/ui/input/uiDragDropSystem.ts
+  src/engine/ui/input/uiDragDropSystems.ts
+  src/engine/ui/input/uiDraggable.ts
+  src/engine/ui/input/uiDropIndicatorDrawer.ts
+  src/engine/ui/input/uiDropTarget.ts
+  src/engine/ui/input/uiDropValidators.ts
+  src/engine/ui/input/uiEscape.ts
+  src/engine/ui/input/uiEvents.ts
+  src/engine/ui/input/uiFocus.ts
+  src/engine/ui/input/uiFocusScope.ts
+  src/engine/ui/input/uiFocusSystem.ts
+  src/engine/ui/input/uiFocusWithin.ts
+  src/engine/ui/input/uiFocusability.ts
+  src/engine/ui/input/uiFocusable.ts
+  src/engine/ui/input/uiHitTest.ts
+  src/engine/ui/input/uiInputRoots.ts
+  src/engine/ui/input/uiInputSystemGroup.ts
+  src/engine/ui/input/uiInputSystems.ts
+  src/engine/ui/input/uiInputTarget.ts
+  src/engine/ui/input/uiInteractable.ts
+  src/engine/ui/input/uiKeyHandlers.ts
+  src/engine/ui/input/uiKeyboardSystem.ts
+  src/engine/ui/input/uiPointerDowns.ts
+  src/engine/ui/input/uiPointerNodes.ts
+  src/engine/ui/input/uiPointerScrollbars.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
+  src/engine/ui/input/uiShortcut.ts
+  src/engine/ui/input/uiTabOrder.ts
+  src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexLayout.ts
+  src/engine/ui/layout/flexScrollCaps.ts
+  src/engine/ui/layout/flexScrollbars.ts
+  src/engine/ui/layout/flexStyle.ts
+  src/engine/ui/layout/imageUnits.ts
+  src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/lines/uiLineClip.ts
+  src/engine/ui/lines/uiLineWalk.ts
+  src/engine/ui/lines/uiLines.ts
+  src/engine/ui/lines/uiLinesDrawer.ts
+  src/engine/ui/lines/uiLinesPainter.ts
+  src/engine/ui/lines/uiLinesSchema.ts
+  src/engine/ui/list/uiCellNavigation.ts
+  src/engine/ui/list/uiList.ts
+  src/engine/ui/list/uiListColumns.ts
+  src/engine/ui/list/uiListContextMenu.ts
+  src/engine/ui/list/uiListKeys.ts
+  src/engine/ui/list/uiListLabels.ts
+  src/engine/ui/list/uiListLookSystem.ts
+  src/engine/ui/list/uiListRevealSystem.ts
+  src/engine/ui/list/uiListRow.ts
+  src/engine/ui/list/uiListRowPool.ts
+  src/engine/ui/list/uiListRowUnder.ts
+  src/engine/ui/list/uiListRows.ts
+  src/engine/ui/list/uiListSelecting.ts
+  src/engine/ui/list/uiListSelection.ts
+  src/engine/ui/list/uiListSpacer.ts
+  src/engine/ui/list/uiListState.ts
+  src/engine/ui/list/uiListSystem.ts
+  src/engine/ui/list/uiListSystems.ts
+  src/engine/ui/list/uiListTheme.ts
+  src/engine/ui/list/uiListViewport.ts
+  src/engine/ui/list/uiRowIndex.ts
+  src/engine/ui/list/uiRowNavigation.ts
+  src/engine/ui/list/uiTreeDisclosure.ts
+  src/engine/ui/list/uiTreeDrop.ts
+  src/engine/ui/list/uiTreeNodes.ts
+  src/engine/ui/list/uiTreeRename.ts
+  src/engine/ui/list/uiTreeRenameKeys.ts
+  src/engine/ui/list/uiTreeRenameSystem.ts
+  src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowDrawer.ts
+  src/engine/ui/list/uiTreeRowSystem.ts
+  src/engine/ui/list/uiTreeSources.ts
+  src/engine/ui/list/uiTreeTheme.ts
+  src/engine/ui/list/uiTreeView.ts
+  src/engine/ui/list/uiTreeViewKeys.ts
+  src/engine/ui/list/uiTreeViewLabels.ts
+  src/engine/ui/list/uiTreeViewRow.ts
+  src/engine/ui/list/uiTreeViewState.ts
+  src/engine/ui/list/uiTreeViewSystem.ts
+  src/engine/ui/list/uiTreeViewSystems.ts
+  src/engine/ui/list/uiTypeAhead.ts
+  src/engine/ui/menu/uiContextMenuKeys.ts
+  src/engine/ui/menu/uiMenu.ts
+  src/engine/ui/menu/uiMenuBar.ts
+  src/engine/ui/menu/uiMenuBarMenus.ts
+  src/engine/ui/menu/uiMenuBarState.ts
+  src/engine/ui/menu/uiMenuBarSystem.ts
+  src/engine/ui/menu/uiMenuBarTitle.ts
+  src/engine/ui/menu/uiMenuColumns.ts
+  src/engine/ui/menu/uiMenuItem.ts
+  src/engine/ui/menu/uiMenuKeys.ts
+  src/engine/ui/menu/uiMenuLookSystem.ts
+  src/engine/ui/menu/uiMenuPopup.ts
+  src/engine/ui/menu/uiMenuRebuild.ts
+  src/engine/ui/menu/uiMenuRow.ts
+  src/engine/ui/menu/uiMenuRowDrawer.ts
+  src/engine/ui/menu/uiMenuState.ts
+  src/engine/ui/menu/uiMenuSystem.ts
+  src/engine/ui/menu/uiMenuSystems.ts
+  src/engine/ui/menu/uiMenuTheme.ts
+  src/engine/ui/node/uiAncestorEnabledWatch.ts
+  src/engine/ui/node/uiBox.ts
+  src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentDrawers.ts
+  src/engine/ui/node/uiDisplaySettings.ts
+  src/engine/ui/node/uiDrawList.ts
+  src/engine/ui/node/uiDrawListSystem.ts
+  src/engine/ui/node/uiEntityContent.ts
+  src/engine/ui/node/uiHost.ts
+  src/engine/ui/node/uiImage.ts
+  src/engine/ui/node/uiLaidOutScroll.ts
+  src/engine/ui/node/uiLayout.ts
+  src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiNodeComponent.ts
+  src/engine/ui/node/uiNodeParenting.ts
+  src/engine/ui/node/uiOffset.ts
+  src/engine/ui/node/uiRect.ts
+  src/engine/ui/node/uiRootOrder.ts
+  src/engine/ui/node/uiRootSettings.ts
+  src/engine/ui/node/uiRootSettingsWatch.ts
+  src/engine/ui/node/uiScale.ts
+  src/engine/ui/node/uiScaleSnapping.ts
+  src/engine/ui/node/uiSceneRootOrderWatch.ts
+  src/engine/ui/node/uiScroll.ts
+  src/engine/ui/node/uiScrollIntoView.ts
+  src/engine/ui/node/uiScrollLayoutSystem.ts
+  src/engine/ui/node/uiScrollLayoutSystems.ts
+  src/engine/ui/node/uiScrollSystem.ts
+  src/engine/ui/node/uiScrollbarDraw.ts
+  src/engine/ui/node/uiSize.ts
+  src/engine/ui/node/uiSnapping.ts
+  src/engine/ui/node/uiSortOrder.ts
+  src/engine/ui/node/uiState.ts
+  src/engine/ui/node/uiStyleOverrides.ts
+  src/engine/ui/node/uiText.ts
+  src/engine/ui/node/uiTextDraw.ts
+  src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/notice/uiToast.ts
+  src/engine/ui/notice/uiToastParts.ts
+  src/engine/ui/notice/uiToastSchema.ts
+  src/engine/ui/notice/uiToastSystem.ts
+  src/engine/ui/notice/uiToastSystems.ts
+  src/engine/ui/notice/uiToastTheme.ts
+  src/engine/ui/picker/uiPicker.ts
+  src/engine/ui/picker/uiPickerFilter.ts
+  src/engine/ui/picker/uiPickerItems.ts
+  src/engine/ui/picker/uiPickerKeys.ts
+  src/engine/ui/picker/uiPickerList.ts
+  src/engine/ui/picker/uiPickerParts.ts
+  src/engine/ui/picker/uiPickerPopup.ts
+  src/engine/ui/picker/uiPickerRowLookSystem.ts
+  src/engine/ui/picker/uiPickerRowSystem.ts
+  src/engine/ui/picker/uiPickerRows.ts
+  src/engine/ui/picker/uiPickerState.ts
+  src/engine/ui/picker/uiPickerSystem.ts
+  src/engine/ui/picker/uiPickerSystems.ts
+  src/engine/ui/picker/uiPickerTarget.ts
+  src/engine/ui/picker/uiPickerTheme.ts
+  src/engine/ui/popup/uiHierarchyClose.ts
+  src/engine/ui/popup/uiPopup.ts
+  src/engine/ui/popup/uiPopupChain.ts
+  src/engine/ui/popup/uiPopupClose.ts
+  src/engine/ui/popup/uiPopupDismissSystem.ts
+  src/engine/ui/popup/uiPopupHooks.ts
+  src/engine/ui/popup/uiPopupKeys.ts
+  src/engine/ui/popup/uiPopupPlacement.ts
+  src/engine/ui/popup/uiPopupPlacementSystem.ts
+  src/engine/ui/popup/uiPopupScope.ts
+  src/engine/ui/popup/uiPopupSidePlacementSystem.ts
+  src/engine/ui/popup/uiPopupSystems.ts
+  src/engine/ui/popup/uiTooltip.ts
+  src/engine/ui/popup/uiTooltipPopup.ts
+  src/engine/ui/popup/uiTooltipSystem.ts
+  src/engine/ui/popup/uiTooltipSystems.ts
+  src/engine/ui/popup/uiTooltipTheme.ts
+  src/engine/ui/schemas.ts
+  src/engine/ui/selection/listSelection.ts
+  src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
+  src/engine/ui/text/searchRanking.ts
+  src/engine/ui/text/textBoundaries.ts
+  src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
+  src/engine/ui/text/textFieldGeometry.ts
+  src/engine/ui/text/textLength.ts
+  src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -6879,6 +6906,7 @@ demo/widgets web cells worker: 578 modules, 595402 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -6912,7 +6940,7 @@ demo/widgets web pixels page: 23 modules, 24375 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 583 modules, 596645 bytes minified
+demo/widgets web pixels worker: 594 modules, 603093 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -6928,6 +6956,7 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   demo/widgets/scripts/galleryFields.ts
   demo/widgets/scripts/galleryFieldsComponents.ts
   demo/widgets/scripts/galleryFieldsMenu.ts
+  demo/widgets/scripts/galleryFont.ts
   demo/widgets/scripts/galleryGrid.ts
   demo/widgets/scripts/galleryInspector.ts
   demo/widgets/scripts/galleryLines.ts
@@ -7061,6 +7090,7 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
@@ -7087,6 +7117,8 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -7264,6 +7296,11 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -7466,6 +7503,7 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -7487,6 +7525,7 @@ demo/widgets web pixels worker: 583 modules, 596645 bytes minified
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -7519,7 +7558,7 @@ demo/widgets web gpu page: 22 modules, 23884 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 613 modules, 649568 bytes minified
+demo/widgets web gpu worker: 624 modules, 656016 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7535,6 +7574,7 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   demo/widgets/scripts/galleryFields.ts
   demo/widgets/scripts/galleryFieldsComponents.ts
   demo/widgets/scripts/galleryFieldsMenu.ts
+  demo/widgets/scripts/galleryFont.ts
   demo/widgets/scripts/galleryGrid.ts
   demo/widgets/scripts/galleryInspector.ts
   demo/widgets/scripts/galleryLines.ts
@@ -7694,6 +7734,7 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   src/engine/platform/platform.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
+  src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
@@ -7723,6 +7764,8 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -7900,6 +7943,11 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -8102,6 +8150,7 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -8124,6 +8173,7 @@ demo/widgets web gpu worker: 613 modules, 649568 bytes minified
   src/hosts/web/canvasGlyphSource.ts
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/pageLaunchParameters.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -8456,7 +8506,7 @@ demo/audio web cells page: 32 modules, 42058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 272 modules, 304931 bytes minified
+demo/audio web cells worker: 272 modules, 304955 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -8761,7 +8811,7 @@ demo/audio web pixels page: 31 modules, 34171 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 277 modules, 305925 bytes minified
+demo/audio web pixels worker: 277 modules, 306040 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -9070,7 +9120,7 @@ demo/audio web gpu page: 30 modules, 33681 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 311 modules, 369464 bytes minified
+demo/audio web gpu worker: 311 modules, 369579 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -9382,7 +9432,7 @@ demo/audio web gpu worker: 311 modules, 369464 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
+src/editor/app terminal cells main: 981 modules, 1106993 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9456,6 +9506,7 @@ src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
   src/editor/app/scripts/editorCssColors.ts
+  src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -9910,6 +9961,10 @@ src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
+  src/engine/rendering/text/glyphSource.ts
+  src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
@@ -10094,6 +10149,11 @@ src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -10309,6 +10369,7 @@ src/editor/app terminal cells main: 970 modules, 1101020 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -10393,7 +10454,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 961 modules, 1085719 bytes minified
+src/editor/app web cells worker: 970 modules, 1091628 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10468,6 +10529,7 @@ src/editor/app web cells worker: 961 modules, 1085719 bytes minified
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
   src/editor/app/scripts/editorCssColors.ts
+  src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -10919,6 +10981,8 @@ src/editor/app web cells worker: 961 modules, 1085719 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -11105,6 +11169,11 @@ src/editor/app web cells worker: 961 modules, 1085719 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -11320,6 +11389,7 @@ src/editor/app web cells worker: 961 modules, 1085719 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -11388,7 +11458,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
+src/editor/app web pixels worker: 975 modules, 1092848 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11467,6 +11537,7 @@ src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
   src/editor/app/scripts/editorCssColors.ts
+  src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -11918,6 +11989,8 @@ src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -12105,6 +12178,11 @@ src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -12320,6 +12398,7 @@ src/editor/app web pixels worker: 966 modules, 1086859 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
@@ -12387,7 +12466,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
+src/editor/app web gpu worker: 1009 modules, 1149605 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12496,6 +12575,7 @@ src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
   src/editor/app/scripts/editorAppStorage.ts
   src/editor/app/scripts/editorAppUi.ts
   src/editor/app/scripts/editorCssColors.ts
+  src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -12950,6 +13030,8 @@ src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
   src/engine/rendering/text/asciiPixelFont.ts
+  src/engine/rendering/text/canvasFontFace.ts
+  src/engine/rendering/text/fontFaceGlyphs.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
@@ -13137,6 +13219,11 @@ src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
+  src/engine/ui/font/fontGlyphBlit.ts
+  src/engine/ui/font/uiFontTextMetrics.ts
+  src/engine/ui/font/uiFontTextPainter.ts
+  src/engine/ui/font/uiFontTextSettings.ts
+  src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/grid/uiGrid.ts
   src/engine/ui/grid/uiGridSchema.ts
   src/engine/ui/grid/uiGridSystem.ts
@@ -13352,6 +13439,7 @@ src/editor/app web gpu worker: 1000 modules, 1143629 bytes minified
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
+  src/engine/ui/text/textMetricsWatch.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
   src/engine/ui/textField/uiTextFieldClipboard.ts
