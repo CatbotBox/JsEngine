@@ -55,6 +55,7 @@ import {
 } from "../../demo/swarm/scripts/components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../support/swarmProgress";
+import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../support/swarmPerfLoad";
 import type {AugmentConfig, BossStats, RumbleConfig, ShipModel} from "../../demo/swarm/generated/config";
 import {arenaLimitOf, bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../demo/swarm/scripts/bosses";
 import {bossBarText} from "../../demo/swarm/scripts/hud";
@@ -92,7 +93,6 @@ const SECOND_TO_LAST_LIFE = LAST_LIFE + 1;
 const ALIGN_TOLERANCE_UNITS = 1;
 const MIN_BOMB_TARGETS = 3;
 const SECOND_WAVE = 2;
-const PERF_WAVE = 10;
 const PERF_MIN_WAVE_ENEMIES = 2000;
 const PERF_SPAWNED_FRACTION_BEFORE_MEASURING = 0.6;
 const PERF_MEASURED_FRAMES = 120;
@@ -208,7 +208,6 @@ const NO_BOSSES = 0;
 const NO_ENEMIES = 0;
 const ONE_KILL_REWARD = 1;
 const MIN_CHAINED_EXPLOSIONS = 3;
-const NO_BOSS_WAVES = 0;
 const BOSS_PERF_WARMUP_FRAMES = 60;
 const BOSS_WAVE_STEP_BUDGET_MS = 50;
 const ORBIT_FRAMES = 30;
@@ -1447,7 +1446,7 @@ function sampleBossWave(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
 
 function prepareSwarmWithoutBosses(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig): void {
     destroyEnemies(world, INCLUDING_BOSSES);
-    config.bosses.everyWaves = NO_BOSS_WAVES;
+    pinSwarmPerfLoad(config);
     driver.state.augmentPicks = [];
     driver.state.intermissionRemainingMs = config.waves.intermissionMs;
 }
@@ -1860,7 +1859,6 @@ async function runOnCells(): Promise<void> {
     const state = driver.state;
     const config = world.resources.get(SwarmConfig);
     const startLives = config.ship.startLives, startBombs = config.bomb.startBombs, bombRadiusUnits = config.bomb.radiusUnits;
-    const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, PERF_WAVE - config.waves.firstWave);
 
     driver.step(SETTLE_FRAMES);
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");
@@ -1966,9 +1964,9 @@ async function runOnCells(): Promise<void> {
     checkBosses(world, driver, config, audio, () => screen.text());
     sampleBossWave(world, driver, config, afterStep);
     prepareSwarmWithoutBosses(world, driver, config);
-
-    expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${PERF_WAVE} sends ${perfWaveEnemies} enemies`);
-    state.wave = PERF_WAVE;
+    const perfWaveEnemies = waveCurveValueAt(config.waves.enemyCount, SWARM_PERF_WAVE - config.waves.firstWave);
+    expect(perfWaveEnemies >= PERF_MIN_WAVE_ENEMIES, `wave ${SWARM_PERF_WAVE} sends ${perfWaveEnemies} enemies`);
+    state.wave = SWARM_PERF_WAVE;
     state.lives = SAFE_LIVES;
     driver.runUntil(() => state.waveEnemyTarget > 0 && state.waveEnemiesSpawned >= state.waveEnemyTarget * PERF_SPAWNED_FRACTION_BEFORE_MEASURING,
         () => driver.hold([Key.Right, Key.Up]));
@@ -1976,9 +1974,9 @@ async function runOnCells(): Promise<void> {
     const alive = driver.enemyCount();
     const medianMs = median(swarmStepTimesMs);
     log(`wave ${state.wave}: ${alive} enemies alive, ${world.enabledEntityCount} entities; ${describeStepTimes(swarmStepTimesMs, WAVE_10_STEP_BUDGET_MS)}`);
-    expect(state.wave === PERF_WAVE && alive >= PERF_MIN_ENEMIES_ALIVE, `wave ${PERF_WAVE} fields thousands of enemies (${alive} alive)`);
-    expect(medianMs < WAVE_10_STEP_BUDGET_MS, `a wave ${PERF_WAVE} step stays under ${WAVE_10_STEP_BUDGET_MS} ms (median ${medianMs.toFixed(MS_DECIMALS)} ms)`);
-    expect(screen.text().includes(`WAVE ${PERF_WAVE}`) && screen.text().includes("FPS"), "the HUD shows the wave and FPS during the swarm");
+    expect(state.wave === SWARM_PERF_WAVE && alive >= PERF_MIN_ENEMIES_ALIVE, `wave ${SWARM_PERF_WAVE} fields thousands of enemies (${alive} alive)`);
+    expect(medianMs < WAVE_10_STEP_BUDGET_MS, `a wave ${SWARM_PERF_WAVE} step stays under ${WAVE_10_STEP_BUDGET_MS} ms (median ${medianMs.toFixed(MS_DECIMALS)} ms)`);
+    expect(screen.text().includes(`WAVE ${SWARM_PERF_WAVE}`) && screen.text().includes("FPS"), "the HUD shows the wave and FPS during the swarm");
 
     driver.hold(NO_KEYS);
     driver.tap(Key.Escape);
