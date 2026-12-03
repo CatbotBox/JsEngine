@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, World} from "@jsengine/engine/core";
+import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
@@ -12,12 +12,15 @@ import {
     UI_DOCK_SYSTEMS,
     UI_DRAG_DROP_SYSTEMS,
     UI_INPUT_SYSTEMS,
+    UI_MENU_SYSTEMS,
+    UI_POPUP_SYSTEMS,
     UI_SPLIT_SYSTEMS,
     UI_TABS_SYSTEMS,
     UiBox,
     UiDock,
     UiDockState,
     UiLayout,
+    UiMenu,
     UiRect,
     UiTabs,
     UiTabsState,
@@ -27,6 +30,7 @@ import editorScene from "../scenes/editor.scene.json";
 import {EditorAppDockSystem} from "./appDock";
 import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
+import {dockTabTargetOf, EditorAppDockTabMenuSystem} from "./dockTabMenu";
 
 const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 48;
@@ -34,6 +38,7 @@ const SETTLE_STEPS = 5;
 const PANEL_COMPONENT = "EditorAppPanel";
 const BOTTOM_STACK = "stack-7";
 const CONSOLE_TAB = 1;
+const MENU_LABELS = ["Close Tab", "Maximize"];
 
 interface ScenePanel {
     readonly panel: string;
@@ -112,5 +117,23 @@ describe("EditorAppDockSystem", () => {
         const activeBackground = builtInUiTabsTheme().activeBackground;
         const looks = titles.slice(0, CONSOLE_TAB + 1).map(title => entityManager.getComponent<UiBox>(title, UiBox)!.background === activeBackground);
         expect([entityManager.isEnabled(state.pages.get("console")!), entityManager.isEnabled(state.pages.get("project")!), looks]).toEqual([true, false, [false, true]]);
+    });
+
+    test("a right click on a tab title opens the DOM editor's tab menu for that panel", () => {
+        const entityManager = world.entityManager;
+        createSystems(world, [...UI_POPUP_SYSTEMS, ...UI_MENU_SYSTEMS, EditorAppDockTabMenuSystem]);
+        const state = entityManager.getComponent<UiDockState>(dock, UiDockState)!;
+        const titles = entityManager.getComponent<UiTabsState>(state.nodes.get(BOTTOM_STACK)!, UiTabsState)!.titles;
+        expect(dockTabTargetOf(world, titles[CONSOLE_TAB])?.panel).toBe("console");
+        const rect = entityManager.getComponent<UiRect>(titles[CONSOLE_TAB], UiRect)!;
+        const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
+        const input = world.resources.getOrCreate(Input);
+        for (const event of [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Right, x, y, ...NO_MODIFIERS}, {type: "pointerUp", button: PointerButton.Right, x, y, ...NO_MODIFIERS}] as const) input.enqueue(event);
+        settle();
+        const labels: string[] = [];
+        new EntityQuery(world, [UiMenu]).stream({read: {menu: UiMenu}}).forEach(({menu}) => {
+            for (const item of menu.items) if (item.kind !== "separator") labels.push(item.label);
+        });
+        expect(labels.slice(0, MENU_LABELS.length)).toEqual(MENU_LABELS);
     });
 });
