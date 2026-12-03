@@ -8,6 +8,8 @@ export const DEFAULT_MENU_CHECK_GLYPH = "✓";
 export const DEFAULT_MENU_SUBMENU_GLYPH = "▸";
 export const DEFAULT_MENU_SEPARATOR_GLYPH = "─";
 export const DEFAULT_MENU_PADDING_X = 1;
+export const DEFAULT_MENU_POPUP_PADDING = 0;
+export const DEFAULT_MENU_ROW_CORNER_RADIUS = 0;
 
 export class UiMenuTheme extends Resource {
     public background: TextColor = TextColor.BLACK;
@@ -24,6 +26,9 @@ export class UiMenuTheme extends Resource {
     public submenuGlyph = DEFAULT_MENU_SUBMENU_GLYPH;
     public separatorGlyph = DEFAULT_MENU_SEPARATOR_GLYPH;
     public paddingX = DEFAULT_MENU_PADDING_X;
+    public popupPaddingX = DEFAULT_MENU_POPUP_PADDING;
+    public popupPaddingY = DEFAULT_MENU_POPUP_PADDING;
+    public rowCornerRadius = DEFAULT_MENU_ROW_CORNER_RADIUS;
     public titleForeground: TextColor = TextColor.DEFAULT;
     public titleHoveredBackground: TextColor = TextColor.BRIGHT_BLACK;
     public titlePaddingX = DEFAULT_MENU_PADDING_X;

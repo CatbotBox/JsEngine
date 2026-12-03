@@ -423,6 +423,7 @@ export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor").number("cornerRadius")
         .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
         .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
+        .number("popupPaddingX").number("popupPaddingY").number("rowCornerRadius")
         .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

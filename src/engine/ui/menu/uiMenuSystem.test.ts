@@ -57,6 +57,9 @@ const TYPE_AHEAD_PAUSE_MS = 1000;
 const CUT = 0, COPY = 1, PASTE = 2, SEPARATOR = 3, WRAP = 4, MORE = 5;
 const ONE = 0, DEEPER = 1;
 const PASTE_REASON = "Nothing to paste";
+const POPUP_PADDING_X = 0.5;
+const POPUP_PADDING_Y = 0.25;
+const ROW_CORNER_RADIUS = 0.25;
 
 const DEEPER_ITEMS: readonly UiMenuItem[] = [menuItem("deep", "Deep")];
 const MORE_ITEMS: readonly UiMenuItem[] = [menuItem("one", "One"), submenuItem("deeper", "Deeper", DEEPER_ITEMS)];
@@ -244,6 +247,14 @@ describe("UiMenuSystem", () => {
         const box = component(entityManager, menu, UiBox);
         expect([box.background, box.border, box.borderColor, component(entityManager, rowOf(menu, 0), UiText).foreground])
             .toEqual([TextColor.BLUE, "double", TextColor.YELLOW, TextColor.CYAN]);
+    });
+
+    test("the theme's popup padding insets the rows from the popup's edge, and its row corner radius rounds every row", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", popupPaddingX: POPUP_PADDING_X, popupPaddingY: POPUP_PADDING_Y, rowCornerRadius: ROW_CORNER_RADIUS});
+        const menu = open();
+        const popup = component(entityManager, menu, UiRect), firstRow = component(entityManager, rowOf(menu, CUT), UiRect);
+        expect([firstRow.x - popup.x, firstRow.y - popup.y, popup.x + popup.width - (firstRow.x + firstRow.width)]).toEqual([POPUP_PADDING_X, POPUP_PADDING_Y, POPUP_PADDING_X]);
+        expect(stateOf(menu).rows.map(row => component(entityManager, row, UiBox).cornerRadius)).toEqual(ITEMS.map(() => ROW_CORNER_RADIUS));
     });
 
     test("rows show labels after a check column, a check mark on checked items, shortcuts against the arrow column, the arrow on submenus and a separator line", () => {
