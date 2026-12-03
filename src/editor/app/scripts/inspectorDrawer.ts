@@ -90,7 +90,7 @@ export function focusedOrPressed(world: World, entities: readonly Entity[]): boo
 
 export function fieldBox(world: World): UiBox {
     const look = editorAppLookOf(world);
-    return Object.assign(new UiBox(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground});
+    return Object.assign(new UiBox(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground, cornerRadius: look.fieldCornerRadius});
 }
 
 export function plainButton(): UiButton {
@@ -99,5 +99,5 @@ export function plainButton(): UiButton {
 
 export function fieldButton(world: World): UiButton {
     const look = editorAppLookOf(world);
-    return Object.assign(plainButton(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground});
+    return Object.assign(plainButton(), {background: look.fieldBackground, focusedBackground: look.focusedFieldBackground, paddingX: look.fieldPaddingX});
 }

@@ -1527,6 +1527,68 @@
       }
     },
     {
+      "id": 94,
+      "name": "hierarchyHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "hierarchyHeadingCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 94
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppHierarchyCount": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "hierarchyHeadingCreate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 94
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "+"
+        },
+        "EditorAppHierarchyCreate": {}
+      }
+    },
+    {
       "id": 31,
       "name": "hierarchyHeader",
       "enabled": true,
@@ -1561,7 +1623,10 @@
         "UiText": {
           "text": "+"
         },
-        "EditorAppHierarchyCreate": {}
+        "EditorAppHierarchyCreate": {},
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
       }
     },
     {
@@ -1601,6 +1666,9 @@
         "EditorAppHierarchyCount": {},
         "EditorAppLookRole": {
           "role": "heading"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
         }
       }
     },

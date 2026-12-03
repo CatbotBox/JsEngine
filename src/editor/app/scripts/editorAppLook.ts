@@ -23,6 +23,8 @@ export interface EditorAppTextFieldLook {
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
+    readonly fieldCornerRadius: number;
+    readonly fieldPaddingX: number;
     readonly roles: Readonly<Record<EditorAppLookRoleName, TextColor>>;
     readonly consoleLevels: Readonly<Record<EditorConsoleLevel, TextColor>>;
     readonly toasts: Readonly<Record<EditorNoticeLevel, EditorAppToastColors>>;

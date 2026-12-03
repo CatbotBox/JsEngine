@@ -1,0 +1,99 @@
+import {readFileSync} from "fs";
+import {join} from "path";
+import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {createSystems, World} from "@jsengine/engine/core";
+import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
+import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {Children, Parent} from "@jsengine/engine/translation";
+import {UiBox, UiButton, UiButtonTheme, UiLayout, UiModal, UiTabsTheme, UiTextField, UiToggleTheme} from "@jsengine/engine/ui";
+import {UiBoxPaint, UiBoxPaintRules, UiBoxPaintSystem} from "@jsengine/engine/ui/boxPaint";
+import {UiCheckboxSystem} from "@jsengine/engine/ui/checkbox";
+import {UiFontTextSettings} from "@jsengine/engine/ui/font";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
+import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
+import {EDITOR_CSS_REM, WINDOW_SHAPES} from "./editorCssShapes";
+import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
+import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
+
+const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
+const SETTLE_STEPS = 3;
+const REM_PATTERN = /([\d.]+)rem/g;
+const FIRST = 0;
+const SECOND = 1;
+
+function lookWorld(backend: RenderBackendKind): World {
+    const world = new World({platform: new MemoryPlatform()});
+    insertRenderBackendMarker(world, backend);
+    createSystems(world, [EditorAppLookSystem, EditorAppLookDetailsSystem]);
+    return world;
+}
+
+function settled(world: World): World {
+    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+    return world;
+}
+
+function has(world: World, entity: Entity, ctor: ComponentCtor<Component>): boolean {
+    return world.entityManager.hasComponent(entity, ctor);
+}
+
+function cssRems(selector: string, property: string): number[] {
+    const block = new RegExp(`\\n${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(readFileSync(DOM_EDITOR_CSS, "utf8"))?.[1] ?? "";
+    const declaration = new RegExp(`\\n\\s*${property}: ([^;]+);`).exec(block)?.[1] ?? "";
+    return [...declaration.matchAll(REM_PATTERN)].map(match => Number(match[1]));
+}
+
+function cssRem(selector: string, property: string, index: number = FIRST): number {
+    return cssRems(selector, property)[index];
+}
+
+describe("the window look's details (hairlines, corners, checkboxes, see-through, default text colour)", () => {
+    test("the shapes come from the DOM editor's stylesheet", () => {
+        expect([cssRem("button", "border-radius"), cssRem(".field-input", "border-radius"), cssRem(".editor-modal", "border-radius"), cssRem(".popup-menu", "border-radius")])
+            .toEqual([EDITOR_CSS_REM.buttonRadius, EDITOR_CSS_REM.fieldRadius, EDITOR_CSS_REM.modalRadius, EDITOR_CSS_REM.menuRadius]);
+        const tabPadding = cssRems(".dock-tab", "padding");
+        expect([cssRem("button", "padding", SECOND), cssRem(".field-input", "padding", SECOND), tabPadding[tabPadding.length - 1], cssRem(".dock-tab-close", "padding")])
+            .toEqual([EDITOR_CSS_REM.buttonPaddingX, EDITOR_CSS_REM.fieldPaddingX, EDITOR_CSS_REM.tabPaddingLeft, EDITOR_CSS_REM.tabClosePaddingX]);
+    });
+
+    test("pixels installs box paint with the window rules, checkboxes and the DOM text colour; cells installs none of them", () => {
+        const window = settled(lookWorld("pixels"));
+        expect([window.tryGetSystem(UiBoxPaintSystem) !== undefined, window.tryGetSystem(UiCheckboxSystem) !== undefined]).toEqual([true, true]);
+        expect(window.resources.get(UiBoxPaintRules).rules.length).toBeGreaterThan(0);
+        expect(window.resources.get(UiFontTextSettings).defaultForeground).toBe(css.text);
+        const cells = settled(lookWorld("cells"));
+        expect([cells.tryGetSystem(UiBoxPaintSystem), cells.resources.tryGet(UiBoxPaintRules)]).toEqual([undefined, undefined]);
+    });
+
+    test("window themes hand borders to hairlines: unit borders off, DOM corners on, tabs underline instead of a raised title", () => {
+        const resources = settled(lookWorld("pixels")).resources;
+        const button = resources.get(UiButtonTheme), tabs = resources.get(UiTabsTheme);
+        expect([button.border, button.cornerRadius, resources.get(UiToggleTheme).look]).toEqual(["none", WINDOW_SHAPES.buttonRadius, "checkbox"]);
+        expect([tabs.activeBackground, tabs.activeUnderlineColor, tabs.stripBorderColor]).toEqual([TextColor.DEFAULT, css.accent, css.border]);
+    });
+
+    test("bars get an underline, fields DOM corners and side padding, modal dialogs an outline", () => {
+        const world = lookWorld("pixels"), entityManager = world.entityManager;
+        const bar = entityManager.createEntity("bar", [Object.assign(new EditorAppLookRole(), {role: "bar"}), new UiBox()]);
+        const field = entityManager.createEntity("field", [Object.assign(new EditorAppLookRole(), {role: "field"}), new UiBox(), new UiTextField()]);
+        const dialog = entityManager.createEntity("dialog", [new UiBox(), new UiButton()]);
+        const modal = entityManager.createEntity("modal", [new UiModal(), new Children(dialog)]);
+        entityManager.addComponent(dialog, new Parent(modal));
+        settled(world);
+        expect([has(world, bar, UiBoxPaint), has(world, dialog, UiBoxPaint)]).toEqual([true, true]);
+        expect(entityManager.getComponent<UiBoxPaint>(bar, UiBoxPaint)!.hairlineEdges).toBe("bottom");
+        const layout = entityManager.getComponent<UiLayout>(field, UiLayout);
+        expect([entityManager.getComponent<UiBox>(field, UiBox)!.cornerRadius, layout?.paddingLeft, layout?.paddingRight]).toEqual([WINDOW_SHAPES.fieldRadius, WINDOW_SHAPES.fieldPaddingX, WINDOW_SHAPES.fieldPaddingX]);
+    });
+
+    test("look-only entities show in their own look and hide in the other", () => {
+        for (const backend of ["pixels", "cells"] as const) {
+            const world = lookWorld(backend), entityManager = world.entityManager;
+            const windowOnly = entityManager.createEntity("windowOnly", [Object.assign(new EditorAppLookOnly(), {look: "window"})]);
+            const cellsOnly = entityManager.createEntity("cellsOnly", [Object.assign(new EditorAppLookOnly(), {look: "cells"})]);
+            settled(world);
+            expect([entityManager.isEnabled(windowOnly), entityManager.isEnabled(cellsOnly)]).toEqual(backend === "pixels" ? [true, false] : [false, true]);
+        }
+    });
+});

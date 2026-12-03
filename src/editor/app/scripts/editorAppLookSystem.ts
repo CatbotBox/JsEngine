@@ -3,12 +3,15 @@ import type {SystemCtor, World} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UI_GLYPH_SOURCES, UiBox, UiButton, UiDisplaySettings, UiText, UiTextField} from "@jsengine/engine/ui";
+import {installUiBoxPaint} from "@jsengine/engine/ui/boxPaint";
+import {installUiCheckboxes} from "@jsengine/engine/ui/checkbox";
 import {installUiFontText} from "@jsengine/engine/ui/font";
 import {editorAppLookOf} from "./editorAppLook";
 import {WINDOW_UI_FONT} from "./editorCssFont";
 import type {EditorAppLook, EditorAppTextFieldLook} from "./editorAppLook";
 import {EditorAppLookRole} from "./lookComponents";
 import {lookRoleColor} from "./lookRoles";
+import {WINDOW_BOX_PAINT_RULES} from "./windowBoxPaints";
 import {windowUiThemes} from "./windowFieldThemes";
 
 const INCLUDE_DISABLED = true;
@@ -23,6 +26,8 @@ export function installWindowLook(world: World): void {
     for (const theme of windowUiThemes()) world.resources.insert(theme);
     world.resources.getOrCreate(UiDisplaySettings).glyphSource = UI_GLYPH_SOURCES.host;
     installUiFontText(world, WINDOW_UI_FONT);
+    installUiBoxPaint(world, WINDOW_BOX_PAINT_RULES);
+    installUiCheckboxes(world);
 }
 
 export class EditorAppLookSystem extends System {

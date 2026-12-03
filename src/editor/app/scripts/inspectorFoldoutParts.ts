@@ -5,6 +5,7 @@ import type {EditorComponentDescription, EditorFieldDescription, EditorFieldType
 import type {SharedComponent} from "../../model/multiSelection";
 import {toggleDrawer} from "./choiceDrawers";
 import {plainButton} from "./inspectorDrawer";
+import {noOutline} from "./windowBoxPaints";
 import {PREFAB_OVERRIDE_COLOR} from "./inspectorOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 
@@ -45,7 +46,7 @@ export function fieldRowLayout(field: EditorFieldTypeDescription): UiLayout {
 }
 
 export function menuButtonParts(): readonly Component[] {
-    return [plainButton(), Object.assign(new UiText(), {text: MENU_BUTTON_TEXT})];
+    return [plainButton(), Object.assign(new UiText(), {text: MENU_BUTTON_TEXT}), noOutline()];
 }
 
 export function componentToggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {

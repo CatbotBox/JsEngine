@@ -1,5 +1,6 @@
 import type {Resource} from "@jsengine/engine/core";
 import {UiColorFieldTheme, UiPickerTheme, UiVectorFieldTheme} from "@jsengine/engine/ui";
+import {UiCheckboxTheme} from "@jsengine/engine/ui/checkbox";
 import {UiToastTheme} from "@jsengine/engine/ui/notice";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
 import {windowButtonTheme, windowDropdownTheme, windowModalTheme, windowSliderTheme, windowToggleTheme, windowTooltipTheme, withFields} from "./windowControlThemes";
@@ -22,6 +23,7 @@ export function windowColorFieldTheme(): UiColorFieldTheme {
     return withFields(new UiColorFieldTheme(), {
         disabledForeground: EDITOR_CSS_DISABLED_TEXT,
         popupBackground: css.panelRaised,
+        popupBorder: "none",
         popupBorderColor: css.accent,
         partBorderColor: css.border,
         focusedPartBorderColor: css.accent,
@@ -34,6 +36,7 @@ export function windowColorFieldTheme(): UiColorFieldTheme {
 export function windowPickerTheme(): UiPickerTheme {
     return withFields(new UiPickerTheme(), {
         popupBackground: css.panelRaised,
+        popupBorder: "none",
         popupBorderColor: css.accent,
         searchBackground: css.background,
         highlightBackground: css.selectionStrong,
@@ -44,13 +47,17 @@ export function windowPickerTheme(): UiPickerTheme {
 }
 
 export function windowToastTheme(): UiToastTheme {
-    return withFields(new UiToastTheme(), {background: css.panelRaised, foreground: css.text, borderColor: css.border});
+    return withFields(new UiToastTheme(), {background: css.panelRaised, foreground: css.text, border: "none", borderColor: css.border});
+}
+
+export function windowCheckboxTheme(): UiCheckboxTheme {
+    return withFields(new UiCheckboxTheme(), {markColor: css.background, emptyColor: css.background});
 }
 
 export function windowUiThemes(): readonly Resource[] {
     return [
         windowButtonTheme(), windowToggleTheme(), windowSliderTheme(), windowDropdownTheme(), windowModalTheme(), windowTooltipTheme(),
         windowListTheme(), windowTreeTheme(), windowTabsTheme(), windowSplitTheme(), windowDockTheme(), windowFoldoutTheme(), windowMenuTheme(),
-        windowVectorFieldTheme(), windowColorFieldTheme(), windowPickerTheme(), windowToastTheme(),
+        windowVectorFieldTheme(), windowColorFieldTheme(), windowPickerTheme(), windowToastTheme(), windowCheckboxTheme(),
     ];
 }

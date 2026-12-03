@@ -1,5 +1,7 @@
+import {TextColor} from "@jsengine/engine/rendering";
 import {UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT, EDITOR_CSS_DROP_PREVIEW} from "./editorCssColors";
+import {WINDOW_SHAPES} from "./editorCssShapes";
 import {withFields} from "./windowControlThemes";
 
 export function windowListTheme(): UiListTheme {
@@ -23,16 +25,22 @@ export function windowTabsTheme(): UiTabsTheme {
         foreground: css.muted,
         hoveredBackground: css.panelHover,
         activeForeground: css.text,
-        activeBackground: css.panelRaised,
+        activeBackground: TextColor.DEFAULT,
         stripBackground: css.panel,
         focusedStripBackground: css.panel,
+        separatorGlyph: "",
         separatorColor: css.panel,
         closeColor: css.muted,
+        activeUnderlineColor: css.accent,
+        activeUnderlineRows: WINDOW_SHAPES.tabUnderlineRows,
+        stripBorderColor: css.border,
+        paddingX: WINDOW_SHAPES.tabPaddingX,
+        closeGap: WINDOW_SHAPES.tabCloseGap,
     });
 }
 
 export function windowSplitTheme(): UiSplitTheme {
-    return withFields(new UiSplitTheme(), {color: css.border, draggedColor: css.accent});
+    return withFields(new UiSplitTheme(), {look: "bar", thickness: WINDOW_SHAPES.splitterThickness, color: css.border, draggedColor: css.accent});
 }
 
 export function windowDockTheme(): UiDockTheme {
@@ -46,7 +54,9 @@ export function windowFoldoutTheme(): UiFoldoutTheme {
 export function windowMenuTheme(): UiMenuTheme {
     return withFields(new UiMenuTheme(), {
         background: css.panelRaised,
+        border: "none",
         borderColor: css.border,
+        cornerRadius: WINDOW_SHAPES.menuRadius,
         foreground: css.text,
         highlightBackground: css.selectionStrong,
         highlightForeground: css.text,
