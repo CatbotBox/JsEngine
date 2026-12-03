@@ -8,7 +8,9 @@ import {UiEvents} from "../input/uiEvents";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiToast, UiToasts} from "./uiToast";
 import type {LiveUiToast, PendingUiToast} from "./uiToast";
-import {toastComponents, toastStackComponents} from "./uiToastParts";
+import {toastComponents, toastLines, toastStackComponents} from "./uiToastParts";
+import {UiText} from "../node/uiText";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import {toastThemeOf} from "./uiToastTheme";
 import type {UiToastTheme} from "./uiToastTheme";
 
@@ -20,6 +22,7 @@ const NO_TOASTS = 0;
 
 export class UiToastSystem extends System {
     private readonly _spawned = new Set<Entity>();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -40,6 +43,7 @@ export class UiToastSystem extends System {
         const maxVisible = Math.max(NO_TOASTS, Math.floor(theme.maxVisible));
         this.age(toasts, this.world.time.deltaTimeMs);
         this.keepOrder(toasts);
+        if (this._metricsWatch.changed(uiTextMetricsOf(this.world))) this.rewrap(toasts, theme);
         this._spawned.clear();
         const pending = toasts.pending.splice(0);
         for (const shown of pending.slice(Math.max(NO_TOASTS, pending.length - maxVisible))) this.show(toasts, shown, theme);
@@ -60,6 +64,16 @@ export class UiToastSystem extends System {
             }
             toast.elapsedMs += deltaMs;
             if (toast.elapsedMs >= toast.durationMs || events?.clicked(live.entity) === true) this.dismiss(toasts, live);
+        }
+    }
+
+    private rewrap(toasts: UiToasts, theme: Readonly<UiToastTheme>): void {
+        const metrics = uiTextMetricsOf(this.world);
+        for (const live of toasts.live) {
+            const label = this.entityManager.exists(live.entity) ? this.entityManager.getComponent<UiText>(live.entity, UiText) : undefined;
+            if (label === undefined) continue;
+            const lines = toastLines(live.text, theme, metrics);
+            if (label.text !== lines) label.text = lines;
         }
     }
 

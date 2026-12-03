@@ -14,3 +14,25 @@ export function fakeAdvanceOf(codePoint: number): number {
 }
 
 export const FAKE_TEXT_METRICS: UiTextMetrics = {advanceOf: fakeAdvanceOf, caretUnits: FAKE_CARET_UNITS};
+
+const FIRST_VERSION = 0;
+const UNSCALED = 1;
+
+export class RescalableFakeTextMetrics implements UiTextMetrics {
+    public readonly caretUnits = FAKE_CARET_UNITS;
+    private _version = FIRST_VERSION;
+    private _scale = UNSCALED;
+
+    public get version(): number {
+        return this._version;
+    }
+
+    public advanceOf(codePoint: number): number {
+        return fakeAdvanceOf(codePoint) * this._scale;
+    }
+
+    public rescale(scale: number): void {
+        this._scale = scale;
+        this._version++;
+    }
+}

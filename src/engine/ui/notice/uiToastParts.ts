@@ -8,6 +8,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiOffset} from "../node/uiOffset";
 import {UiSortOrder} from "../node/uiSortOrder";
 import {UiText} from "../node/uiText";
+import {lineWidthUnits} from "../text/textColumns";
 import type {UiTextMetrics} from "../text/textMetrics";
 import {wrapTextLines} from "../text/wrapTextLines";
 import {UiToast, UiToastStack} from "./uiToast";
@@ -19,7 +20,6 @@ const SCREEN_END = 1;
 const BORDER_SIDES = 2;
 const MIN_TEXT_COLUMNS = 1;
 const MIN_LINES = 1;
-const NO_COLUMNS = 0;
 const LINE_BREAK = "\n";
 const TRUNCATION_MARK = "...";
 
@@ -29,13 +29,24 @@ export function toastStackComponents(theme: Readonly<UiToastTheme>): Component[]
     return [new UiToastStack(), offset, layout, Object.assign(new UiSortOrder(), {order: UI_TOAST_SORT_ORDER}), new UiBlocksGameInput()];
 }
 
+function truncatedLine(line: string, widthUnits: number, metrics: UiTextMetrics): string {
+    const roomUnits = widthUnits - lineWidthUnits(TRUNCATION_MARK, metrics);
+    let usedUnits = 0, kept = 0;
+    for (const glyph of line) {
+        usedUnits += metrics.advanceOf(glyph.codePointAt(0)!);
+        if (usedUnits > roomUnits) break;
+        kept += glyph.length;
+    }
+    return line.slice(0, kept) + TRUNCATION_MARK;
+}
+
 export function toastLines(text: string, theme: Readonly<UiToastTheme>, metrics: UiTextMetrics): string {
-    const columns = theme.maxWidth - BORDER_SIDES * (theme.paddingX + borderInsetOf({border: theme.border}));
-    const lines = wrapTextLines(text, Math.max(MIN_TEXT_COLUMNS, columns), metrics);
+    const widthUnits = theme.maxWidth - BORDER_SIDES * (theme.paddingX + borderInsetOf({border: theme.border}));
+    const lines = wrapTextLines(text, Math.max(MIN_TEXT_COLUMNS, widthUnits), metrics);
     const maxLines = Math.max(MIN_LINES, Math.floor(theme.maxLines));
     if (lines.length <= maxLines) return lines.join(LINE_BREAK);
     const kept = lines.slice(0, maxLines);
-    kept[maxLines - 1] = kept[maxLines - 1].slice(0, Math.max(NO_COLUMNS, columns - TRUNCATION_MARK.length)) + TRUNCATION_MARK;
+    kept[maxLines - 1] = truncatedLine(kept[maxLines - 1], widthUnits, metrics);
     return kept.join(LINE_BREAK);
 }
 

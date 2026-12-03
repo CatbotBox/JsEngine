@@ -14,6 +14,12 @@ import {UiText} from "../node/uiText";
 import {UiToast} from "./uiToast";
 import {UI_TOAST_SYSTEMS} from "./uiToastSystems";
 import {builtInUiToastTheme, UiToastTheme} from "./uiToastTheme";
+import {toastLines} from "./uiToastParts";
+import {FAKE_TEXT_METRICS, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {borderInsetOf} from "../layout/flexStyle";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -24,6 +30,11 @@ const TWO_VISIBLE = 2;
 const HALF = 0.5;
 const LINE_BREAK = "\n";
 const TRUNCATION_MARK = "...";
+const BORDER_SIDES = 2;
+const WIDE_WORDS = 40;
+const WIDE_WORD = "WWWW";
+const WORD_SEPARATOR = " ";
+const WIDE_NOTICE = Array.from({length: WIDE_WORDS}, () => WIDE_WORD).join(WORD_SEPARATOR);
 const LONG_NOTICE = "The game code did not build: scripts/player.ts(12,5): error TS2322: Type string is not assignable to type number. scripts/enemy.ts(40,9): error TS2339: Property speed does not exist on type Enemy. scripts/hud.ts(3,1): error TS1005: a semicolon is expected here.";
 
 interface ShownToast {
@@ -84,6 +95,25 @@ describe("UiToastSystem (transient notices stacked in the bottom-right corner)",
         const rect = world.entityManager.getComponent<UiRect>(toast.entity, UiRect)!;
         const lines = toast.text.split(LINE_BREAK);
         expect([rect.width <= theme.maxWidth, toast.bottom, lines.length, lines[lines.length - 1].endsWith(TRUNCATION_MARK)]).toEqual([true, SCREEN_HEIGHT - theme.marginY, theme.maxLines, true]);
+    });
+
+    test("under proportional metrics the last kept line is cut by advances, so with the mark it fits the toast's text width", () => {
+        const theme = builtInUiToastTheme();
+        const textWidthUnits = theme.maxWidth - BORDER_SIDES * (theme.paddingX + borderInsetOf({border: theme.border}));
+        const lines = toastLines(WIDE_NOTICE, theme, FAKE_TEXT_METRICS).split(LINE_BREAK);
+        const last = lines[lines.length - 1];
+        expect([lines.length, last.endsWith(TRUNCATION_MARK), lineWidthUnits(last, FAKE_TEXT_METRICS) <= textWidthUnits]).toEqual([theme.maxLines, true, true]);
+        expect(lineWidthUnits(last, FAKE_TEXT_METRICS) + WIDE_ADVANCE).toBeGreaterThan(textWidthUnits);
+    });
+
+    test("a live toast rewraps when the text metrics change", () => {
+        UiToast.show(world, WIDE_NOTICE);
+        elapse(NO_TIME_MS);
+        expect(texts()).toEqual([toastLines(WIDE_NOTICE, builtInUiToastTheme(), COLUMN_METRICS)]);
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        elapse(NO_TIME_MS);
+        expect(texts()).toEqual([toastLines(WIDE_NOTICE, builtInUiToastTheme(), FAKE_TEXT_METRICS)]);
+        expect(toastLines(WIDE_NOTICE, builtInUiToastTheme(), FAKE_TEXT_METRICS)).not.toBe(toastLines(WIDE_NOTICE, builtInUiToastTheme(), COLUMN_METRICS));
     });
 
     test("newer toasts stack below older ones, and past the theme's limit the oldest goes first", () => {

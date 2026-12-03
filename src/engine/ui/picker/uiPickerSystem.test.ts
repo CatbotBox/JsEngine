@@ -31,6 +31,12 @@ import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystems";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiListRow} from "../list/uiListRow";
+import {FAKE_TEXT_METRICS} from "../../testing/fakeTextMetrics";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
+import {UiSize} from "../node/uiSize";
+import {COLUMN_METRICS} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
+import {pickerPopupWidth} from "./uiPickerItems";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;
@@ -201,5 +207,17 @@ describe("UiPickerSystem", () => {
         click(picker);
         world.step();
         expect(isOpen()).toBe(false);
+    });
+
+    test("an open popup refits its width to the items when the text metrics change", () => {
+        open();
+        const theme = builtInUiPickerTheme();
+        const popupWidth = () => component(entityManager, stateOf().popup, UiSize).minWidth;
+        const fittedUnder = (metrics: UiTextMetrics) => pickerPopupWidth(ITEMS, component(entityManager, picker, UiRect).width, theme, metrics);
+        expect(popupWidth()).toBe(fittedUnder(COLUMN_METRICS));
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        world.step();
+        expect(popupWidth()).toBe(fittedUnder(FAKE_TEXT_METRICS));
+        expect(fittedUnder(FAKE_TEXT_METRICS)).not.toBe(fittedUnder(COLUMN_METRICS));
     });
 });

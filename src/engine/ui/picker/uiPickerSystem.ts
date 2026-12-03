@@ -15,14 +15,20 @@ import {UiPicker} from "./uiPicker";
 import {UiPickerFilter} from "./uiPickerFilter";
 import {UiPickerKeys} from "./uiPickerKeys";
 import {UiPickerList} from "./uiPickerList";
-import {chooseUiPickerItem, closeUiPicker, forgetUiPicker, openUiPicker} from "./uiPickerPopup";
+import {chooseUiPickerItem, closeUiPicker, forgetUiPicker, openUiPicker, refitUiPickerPopup} from "./uiPickerPopup";
 import {UiPickerState} from "./uiPickerState";
 import {pickerOfPopup} from "./uiPickerTarget";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
+
+const OPEN_PICKERS = {read: {state: UiPickerState}};
+const WITH_ENTITY = {includeEntity: true as const};
 
 export class UiPickerSystem extends System {
     private readonly _pickers = this.createEntityQuery([UiPicker, UiPickerState]);
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private _keys!: UiPickerKeys;
     private _filter!: UiPickerFilter;
 
@@ -58,6 +64,7 @@ export class UiPickerSystem extends System {
             else if (event.type === "cancel") this.forgetDismissed(event.target);
         }
         this._filter.settle();
+        if (this._metricsWatch.changed(uiTextMetricsOf(this.world))) this.refitOpenPopups();
     }
 
     private click(click: UiClickEvent): void {
@@ -75,6 +82,12 @@ export class UiPickerSystem extends System {
         if (pickerList === undefined || row === NULL_ENTITY) return;
         const item = pickerList.filtered[entityManager.getComponent<UiListRow>(row, UiListRow)!.index];
         if (item !== undefined) chooseUiPickerItem(this.world, pickerList.picker, item, click.origin, click.x, click.y);
+    }
+
+    private refitOpenPopups(): void {
+        this._pickers.stream(OPEN_PICKERS, WITH_ENTITY).forEach(({entity, state}) => {
+            if (state.popup !== NULL_ENTITY) refitUiPickerPopup(this.world, entity);
+        });
     }
 
     private forgetDismissed(popup: Entity): void {
