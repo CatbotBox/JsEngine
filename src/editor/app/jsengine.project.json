@@ -5,6 +5,7 @@
     "exclude": [
       "EditorAppConsolePanel",
       "EditorAppDataAssetsPanel",
+      "EditorAppEntitySystemsPanel",
       "EditorAppFieldForms",
       "EditorAppHierarchyPanel",
       "EditorAppHistoryPanel",
@@ -13,6 +14,8 @@
       "EditorAppProject",
       "EditorAppProjectPanel",
       "EditorAppSettingsPanel",
+      "EditorAppSystemInspectorPanel",
+      "EditorAppSystemsPanel",
       "EditorAppUiDensity"
     ]
   }

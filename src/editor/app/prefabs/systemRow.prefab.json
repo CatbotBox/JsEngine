@@ -1,0 +1,60 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "systemRow",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "state",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppSystemRowState": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "timing",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end"
+        },
+        "UiSize": {},
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppSystemRowTiming": {}
+      }
+    }
+  ]
+}
