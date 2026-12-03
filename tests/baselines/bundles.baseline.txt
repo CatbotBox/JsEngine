@@ -9940,7 +9940,7 @@ demo/audio web gpu worker: 311 modules, 369408 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
+src/editor/app terminal cells main: 1049 modules, 1207337 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10005,6 +10005,7 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
+  src/editor/app/scripts/dockTabMenu.ts
   src/editor/app/scripts/dropdownChevrons.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
@@ -10021,6 +10022,7 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/app/scripts/editorCssShapes.ts
   src/editor/app/scripts/editorCssSpacing.ts
   src/editor/app/scripts/entityPickDrawer.ts
+  src/editor/app/scripts/entitySystemsList.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -10074,6 +10076,9 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/app/scripts/menuBar.ts
   src/editor/app/scripts/menuComponents.ts
   src/editor/app/scripts/nestedFieldRows.ts
+  src/editor/app/scripts/networkComponents.ts
+  src/editor/app/scripts/networkPage.ts
+  src/editor/app/scripts/networkPanel.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -10133,10 +10138,19 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
+  src/editor/app/scripts/shownInUi.ts
   src/editor/app/scripts/startScreen.ts
   src/editor/app/scripts/startScreenModal.ts
   src/editor/app/scripts/startScreenState.ts
   src/editor/app/scripts/structDrawer.ts
+  src/editor/app/scripts/systemInspector.ts
+  src/editor/app/scripts/systemLinks.ts
+  src/editor/app/scripts/systemRowFill.ts
+  src/editor/app/scripts/systemTreeSource.ts
+  src/editor/app/scripts/systemsComponents.ts
+  src/editor/app/scripts/systemsLayout.ts
+  src/editor/app/scripts/systemsLook.ts
+  src/editor/app/scripts/systemsPanel.ts
   src/editor/app/scripts/textColorDrawer.ts
   src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
@@ -10201,6 +10215,7 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/model/editorTools.ts
   src/editor/model/editorWorkspace.ts
   src/editor/model/entityCommands.ts
+  src/editor/model/entitySystemsPanel.ts
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
@@ -10229,6 +10244,8 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -10315,7 +10332,9 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
+  src/editor/model/systemTree.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
   src/editor/model/transformMath.ts
@@ -10336,6 +10355,7 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
@@ -10440,7 +10460,9 @@ src/editor/app terminal cells main: 1027 modules, 1175730 bytes minified
   src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
   src/engine/motion/motionSystem.ts
+  src/engine/network/byteRateWindow.ts
   src/engine/network/networkConditions.ts
+  src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
@@ -11008,7 +11030,7 @@ src/editor/app web cells page: 33 modules, 38842 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
+src/editor/app web cells worker: 1039 modules, 1192168 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11074,6 +11096,7 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
+  src/editor/app/scripts/dockTabMenu.ts
   src/editor/app/scripts/dropdownChevrons.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
@@ -11090,6 +11113,7 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/app/scripts/editorCssShapes.ts
   src/editor/app/scripts/editorCssSpacing.ts
   src/editor/app/scripts/entityPickDrawer.ts
+  src/editor/app/scripts/entitySystemsList.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -11143,6 +11167,9 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/app/scripts/menuBar.ts
   src/editor/app/scripts/menuComponents.ts
   src/editor/app/scripts/nestedFieldRows.ts
+  src/editor/app/scripts/networkComponents.ts
+  src/editor/app/scripts/networkPage.ts
+  src/editor/app/scripts/networkPanel.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -11202,10 +11229,19 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
+  src/editor/app/scripts/shownInUi.ts
   src/editor/app/scripts/startScreen.ts
   src/editor/app/scripts/startScreenModal.ts
   src/editor/app/scripts/startScreenState.ts
   src/editor/app/scripts/structDrawer.ts
+  src/editor/app/scripts/systemInspector.ts
+  src/editor/app/scripts/systemLinks.ts
+  src/editor/app/scripts/systemRowFill.ts
+  src/editor/app/scripts/systemTreeSource.ts
+  src/editor/app/scripts/systemsComponents.ts
+  src/editor/app/scripts/systemsLayout.ts
+  src/editor/app/scripts/systemsLook.ts
+  src/editor/app/scripts/systemsPanel.ts
   src/editor/app/scripts/textColorDrawer.ts
   src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
@@ -11270,6 +11306,7 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/model/editorTools.ts
   src/editor/model/editorWorkspace.ts
   src/editor/model/entityCommands.ts
+  src/editor/model/entitySystemsPanel.ts
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
@@ -11298,6 +11335,8 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -11384,7 +11423,9 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
+  src/editor/model/systemTree.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
   src/editor/model/transformMath.ts
@@ -11405,6 +11446,7 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
@@ -11506,7 +11548,9 @@ src/editor/app web cells worker: 1017 modules, 1160570 bytes minified
   src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
   src/engine/motion/motionSystem.ts
+  src/engine/network/byteRateWindow.ts
   src/engine/network/networkConditions.ts
+  src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
@@ -12061,7 +12105,7 @@ src/editor/app web pixels page: 34 modules, 31312 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
+src/editor/app web pixels worker: 1044 modules, 1193681 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12131,6 +12175,7 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
+  src/editor/app/scripts/dockTabMenu.ts
   src/editor/app/scripts/dropdownChevrons.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
@@ -12147,6 +12192,7 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/app/scripts/editorCssShapes.ts
   src/editor/app/scripts/editorCssSpacing.ts
   src/editor/app/scripts/entityPickDrawer.ts
+  src/editor/app/scripts/entitySystemsList.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -12200,6 +12246,9 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/app/scripts/menuBar.ts
   src/editor/app/scripts/menuComponents.ts
   src/editor/app/scripts/nestedFieldRows.ts
+  src/editor/app/scripts/networkComponents.ts
+  src/editor/app/scripts/networkPage.ts
+  src/editor/app/scripts/networkPanel.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -12259,10 +12308,19 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
+  src/editor/app/scripts/shownInUi.ts
   src/editor/app/scripts/startScreen.ts
   src/editor/app/scripts/startScreenModal.ts
   src/editor/app/scripts/startScreenState.ts
   src/editor/app/scripts/structDrawer.ts
+  src/editor/app/scripts/systemInspector.ts
+  src/editor/app/scripts/systemLinks.ts
+  src/editor/app/scripts/systemRowFill.ts
+  src/editor/app/scripts/systemTreeSource.ts
+  src/editor/app/scripts/systemsComponents.ts
+  src/editor/app/scripts/systemsLayout.ts
+  src/editor/app/scripts/systemsLook.ts
+  src/editor/app/scripts/systemsPanel.ts
   src/editor/app/scripts/textColorDrawer.ts
   src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
@@ -12327,6 +12385,7 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/model/editorTools.ts
   src/editor/model/editorWorkspace.ts
   src/editor/model/entityCommands.ts
+  src/editor/model/entitySystemsPanel.ts
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
@@ -12355,6 +12414,8 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -12441,7 +12502,9 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
+  src/editor/model/systemTree.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
   src/editor/model/transformMath.ts
@@ -12462,6 +12525,7 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
@@ -12563,7 +12627,9 @@ src/editor/app web pixels worker: 1022 modules, 1162079 bytes minified
   src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
   src/engine/motion/motionSystem.ts
+  src/engine/network/byteRateWindow.ts
   src/engine/network/networkConditions.ts
+  src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
@@ -13118,7 +13184,7 @@ src/editor/app web gpu page: 33 modules, 30829 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
+src/editor/app web gpu worker: 1078 modules, 1250114 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13218,6 +13284,7 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/app/scripts/dataAssetsPanelState.ts
   src/editor/app/scripts/dialogSystem.ts
   src/editor/app/scripts/dialogTree.ts
+  src/editor/app/scripts/dockTabMenu.ts
   src/editor/app/scripts/dropdownChevrons.ts
   src/editor/app/scripts/editorAppCommands.ts
   src/editor/app/scripts/editorAppDialogs.ts
@@ -13234,6 +13301,7 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/app/scripts/editorCssShapes.ts
   src/editor/app/scripts/editorCssSpacing.ts
   src/editor/app/scripts/entityPickDrawer.ts
+  src/editor/app/scripts/entitySystemsList.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -13287,6 +13355,9 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/app/scripts/menuBar.ts
   src/editor/app/scripts/menuComponents.ts
   src/editor/app/scripts/nestedFieldRows.ts
+  src/editor/app/scripts/networkComponents.ts
+  src/editor/app/scripts/networkPage.ts
+  src/editor/app/scripts/networkPanel.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -13346,10 +13417,19 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/app/scripts/shortcuts.ts
   src/editor/app/scripts/shortcutsModal.ts
   src/editor/app/scripts/shownEntities.ts
+  src/editor/app/scripts/shownInUi.ts
   src/editor/app/scripts/startScreen.ts
   src/editor/app/scripts/startScreenModal.ts
   src/editor/app/scripts/startScreenState.ts
   src/editor/app/scripts/structDrawer.ts
+  src/editor/app/scripts/systemInspector.ts
+  src/editor/app/scripts/systemLinks.ts
+  src/editor/app/scripts/systemRowFill.ts
+  src/editor/app/scripts/systemTreeSource.ts
+  src/editor/app/scripts/systemsComponents.ts
+  src/editor/app/scripts/systemsLayout.ts
+  src/editor/app/scripts/systemsLook.ts
+  src/editor/app/scripts/systemsPanel.ts
   src/editor/app/scripts/textColorDrawer.ts
   src/editor/app/scripts/textDrawers.ts
   src/editor/app/scripts/textPrompt.ts
@@ -13414,6 +13494,7 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/model/editorTools.ts
   src/editor/model/editorWorkspace.ts
   src/editor/model/entityCommands.ts
+  src/editor/model/entitySystemsPanel.ts
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
@@ -13442,6 +13523,8 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -13528,7 +13611,9 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
+  src/editor/model/systemTree.ts
   src/editor/model/toolCommands.ts
   src/editor/model/toolbarTexts.ts
   src/editor/model/transformMath.ts
@@ -13549,6 +13634,7 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
+  src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
@@ -13650,7 +13736,9 @@ src/editor/app web gpu worker: 1056 modules, 1218509 bytes minified
   src/engine/math/types/vecArray.ts
   src/engine/math/units.ts
   src/engine/motion/motionSystem.ts
+  src/engine/network/byteRateWindow.ts
   src/engine/network/networkConditions.ts
+  src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
