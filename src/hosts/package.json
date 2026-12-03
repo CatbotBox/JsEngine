@@ -10,6 +10,7 @@
     "./desktop": "./desktop/index.ts",
     "./server": "./server/index.ts",
     "./terminal": "./terminal/index.ts",
+    "./terminal/launchParameters": "./terminal/launchParameters/index.ts",
     "./terminal/saveData": "./terminal/saveData/index.ts",
     "./terminalInput": "./terminalInput/index.ts",
     "./web": "./web/index.ts",
