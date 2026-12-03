@@ -143,9 +143,9 @@ const HALF_SPEED_TOLERANCE = 0.01;
 const AIM_TOLERANCE_RAD = 0.01;
 const UNIT_DECIMALS = 2;
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "demo", "swarm", "sounds");
-const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "music.wav"] as const;
+const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "musicTitle.wav", "musicGameplay.wav"] as const;
 const ENEMY_SOUND_FILES = ["enemyShot.wav", "burst.wav"] as const;
-const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav"] as const;
+const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav", "musicBoss.wav"] as const;
 const CUE_SOUND_FILES = ["uiNavigate.wav", "uiConfirm.wav", "augmentOffered.wav", "augmentPicked.wav", "reroll.wav", "skip.wav", "unlock.wav", "bossIntro.wav", "heartbeat.wav", "newHighScore.wav"] as const;
 const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES, ...BOSS_SOUND_FILES, ...CUE_SOUND_FILES] as const;
 const UNMATCHED_CLIP = "unmatched";
@@ -1976,9 +1976,12 @@ async function runOnCells(): Promise<void> {
     const startLives = config.ship.startLives, startBombs = config.bomb.startBombs, bombRadiusUnits = config.bomb.radiusUnits;
 
     driver.step(SETTLE_FRAMES);
+    await pendingWorkSettled();
+    driver.step();
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");
     expect(screen.text().includes("press ENTER to start"), "the title screen is drawn as HUD text");
-    expect(audio.playCount() === NO_PLAYS, `the title screen plays no sounds (${audio.playCount()} plays)`);
+    const titleMusic = audio.playsOf("musicTitle.wav");
+    expect(audio.playCount() === ONE_PLAY && titleMusic.length === ONE_PLAY && titleMusic[0].loop, `the title screen plays only the looping title music (${audio.playCount()} plays)`);
 
     driver.tap(Key.Enter);
     driver.step();
@@ -1988,8 +1991,8 @@ async function runOnCells(): Promise<void> {
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         `a new game starts at score 0, wave 1, ${startLives} lives, ${startBombs} bombs`);
     expect(screen.text().includes(`SCORE 0   WAVE 1   LIVES ${startLives}   BOMBS ${startBombs}`), "the HUD shows score, wave, lives and bombs");
-    const musicPlays = audio.playsOf("music.wav");
-    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, `the main scene starts the music once, looping (${musicPlays.length} plays)`);
+    const musicPlays = audio.playsOf("musicGameplay.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, `a game starts the gameplay music once, looping (${musicPlays.length} plays)`);
     driver.step();
     expect(screen.text().includes("W A V E   1"), "the wave banner shows before the first wave");
     driver.tap(Key.Tab);
@@ -2074,8 +2077,8 @@ async function runOnCells(): Promise<void> {
         "the restarted game has fresh state");
     expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0 && driver.swarmEffectCount() === 0,
         "restarting cleared every enemy, bullet, spark, shockwave and effect");
-    const musicAfterRestart = audio.playsOf("music.wav");
-    expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "the music keeps playing across a restart");
+    const musicAfterRestart = audio.playsOf("musicGameplay.wav");
+    expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "a quick restart fades the still-fading gameplay music back in instead of restarting it");
     const loaded = audio.loadedFiles();
     expect(!loaded.includes(UNMATCHED_CLIP) && CORE_SOUND_FILES.every(file => loaded.includes(file)),
         `every LOAD_CLIP carries the bytes of a swarm sound file, and each file was loaded (${loaded.join(", ")})`);
@@ -2234,8 +2237,8 @@ async function runOnPixels(): Promise<void> {
     expect(swarmersVisible, `swarmers are drawn in their colour (${pixelsMatching(playing, 0, playing.heightPx, isSwarmer)} px)`);
     expect(pixelsMatching(playing, 0, HUD_BAND_PX, isPainted) > 0, "the HUD text paints the top band");
     expect(pixelsMatching(playing, HUD_BAND_PX, playing.heightPx, isPainted) > 0, "the playfield paints non-background pixels");
-    const musicPlays = audio.playsOf("music.wav");
-    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the music plays, looping, on pixels too");
+    const musicPlays = audio.playsOf("musicGameplay.wav");
+    expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the gameplay music plays, looping, on pixels too");
 
     openPauseMenu(driver);
     expect(platform.quitCount === 0 && pauseMenuOpen(world), "Esc opens the pause menu on pixels too");

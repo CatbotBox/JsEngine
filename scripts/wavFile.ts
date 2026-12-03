@@ -1,5 +1,7 @@
 export const WAV_HEADER_BYTES = 44;
 export const PCM16_BYTES_PER_SAMPLE = 2;
+export const PCM8_BYTES_PER_SAMPLE = 1;
+export const PCM8_LEVELS_PER_UNIT = 128;
 export const MONO_CHANNELS = 1;
 
 const RIFF_CHUNK_ID = "RIFF";
@@ -12,6 +14,9 @@ const PCM_FORMAT_TAG = 1;
 const BITS_PER_BYTE = 8;
 const PCM16_MAX = 0x7fff;
 const PCM16_MIN = -0x8000;
+const PCM8_MIDPOINT = 128;
+const PCM8_MAX = 255;
+const PCM8_MIN = 0;
 const MIN_SAMPLE = -1;
 const MAX_SAMPLE = 1;
 const LITTLE_ENDIAN = true;
@@ -39,11 +44,11 @@ function pcm16Of(sample: number): number {
     return clamped < 0 ? Math.round(clamped * -PCM16_MIN) : Math.round(clamped * PCM16_MAX);
 }
 
-export function encodeWav16(sampleRateHz: number, samples: Float32Array): Uint8Array {
-    const dataBytes = samples.length * PCM16_BYTES_PER_SAMPLE;
+function wavWithHeader(sampleRateHz: number, sampleCount: number, bytesPerSample: number): Uint8Array {
+    const dataBytes = sampleCount * bytesPerSample;
     const bytes = new Uint8Array(WAV_HEADER_BYTES + dataBytes);
     const view = new DataView(bytes.buffer);
-    const blockAlign = MONO_CHANNELS * PCM16_BYTES_PER_SAMPLE;
+    const blockAlign = MONO_CHANNELS * bytesPerSample;
     writeAscii(view, RIFF_ID_OFFSET, RIFF_CHUNK_ID);
     view.setUint32(RIFF_SIZE_OFFSET, bytes.length - RIFF_SIZE_EXCLUDED_BYTES, LITTLE_ENDIAN);
     writeAscii(view, WAVE_ID_OFFSET, WAVE_FORMAT_ID);
@@ -54,9 +59,23 @@ export function encodeWav16(sampleRateHz: number, samples: Float32Array): Uint8A
     view.setUint32(SAMPLE_RATE_OFFSET, sampleRateHz, LITTLE_ENDIAN);
     view.setUint32(BYTE_RATE_OFFSET, sampleRateHz * blockAlign, LITTLE_ENDIAN);
     view.setUint16(BLOCK_ALIGN_OFFSET, blockAlign, LITTLE_ENDIAN);
-    view.setUint16(BITS_PER_SAMPLE_OFFSET, PCM16_BYTES_PER_SAMPLE * BITS_PER_BYTE, LITTLE_ENDIAN);
+    view.setUint16(BITS_PER_SAMPLE_OFFSET, bytesPerSample * BITS_PER_BYTE, LITTLE_ENDIAN);
     writeAscii(view, DATA_ID_OFFSET, DATA_CHUNK_ID);
     view.setUint32(DATA_SIZE_OFFSET, dataBytes, LITTLE_ENDIAN);
+    return bytes;
+}
+
+export function encodeWav16(sampleRateHz: number, samples: Float32Array): Uint8Array {
+    const bytes = wavWithHeader(sampleRateHz, samples.length, PCM16_BYTES_PER_SAMPLE);
+    const view = new DataView(bytes.buffer);
     for (let i = 0; i < samples.length; i++) view.setInt16(WAV_HEADER_BYTES + i * PCM16_BYTES_PER_SAMPLE, pcm16Of(samples[i]), LITTLE_ENDIAN);
+    return bytes;
+}
+
+export function encodeWav8(sampleRateHz: number, samples: Float32Array): Uint8Array {
+    const bytes = wavWithHeader(sampleRateHz, samples.length, PCM8_BYTES_PER_SAMPLE);
+    for (let i = 0; i < samples.length; i++) {
+        bytes[WAV_HEADER_BYTES + i] = Math.min(PCM8_MAX, Math.max(PCM8_MIN, Math.round(samples[i] * PCM8_LEVELS_PER_UNIT) + PCM8_MIDPOINT));
+    }
     return bytes;
 }
