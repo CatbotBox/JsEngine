@@ -108,6 +108,102 @@
       }
     },
     {
+      "id": 17,
+      "name": "titleLogo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "SwarmTitleLogo": {}
+      }
+    },
+    {
+      "id": 18,
+      "name": "titleLogoLetter1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "titleLogoLetter2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "titleLogoLetter3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "titleLogoLetter4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "titleLogoLetter5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          }
+        }
+      }
+    },
+    {
       "id": 6,
       "name": "swarmBanner",
       "enabled": false,
@@ -271,6 +367,38 @@
         "SwarmSettingButton": {
           "action": "Open"
         }
+      }
+    },
+    {
+      "id": 23,
+      "name": "starfield",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "SwarmStarfield": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "attract",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "SwarmAttract": {}
       }
     }
   ],

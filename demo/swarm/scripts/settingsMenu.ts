@@ -16,11 +16,13 @@ import {settingOf} from "./settingRows";
 import {SettingValues} from "./settingValues";
 import {ScoreboardMirrorSystem} from "./scoreboard";
 import {SwarmArenaSystem} from "./arena";
+import {playUiConfirmSound, playUiNavigateSound} from "./sounds";
 
 const SETTINGS_PREFAB_FIELD = "SwarmConfig.menu.settingsPrefab";
 const RESET_CONFIRM_PREFAB_FIELD = "SwarmConfig.menu.resetConfirmPrefab";
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_CHILDREN: readonly Entity[] = [];
+const NO_EVENTS = 0;
 
 const SwarmReset = {
     Config: "config",
@@ -37,6 +39,7 @@ export class SwarmSettingsMenuSystem extends System {
     private _focusPending = false;
     private _resetConfirm: Entity = NULL_ENTITY;
     private _pendingReset: SwarmReset = SwarmReset.Config;
+    private _focusSeen: Entity = NULL_ENTITY;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -66,6 +69,7 @@ export class SwarmSettingsMenuSystem extends System {
             return;
         }
         if (this._focusPending) this.focusFirstRowControl();
+        else this.cueMenuInput();
         this.showResetQuestion();
         this._values.refresh();
     }
@@ -84,6 +88,14 @@ export class SwarmSettingsMenuSystem extends System {
         }
         spawner.spawn(commandBufferOf(this.world), prefab);
         this._focusPending = true;
+        playUiConfirmSound(this.world);
+    }
+
+    private cueMenuInput(): void {
+        const focused = this.world.resources.tryGet(UiFocus)?.focused ?? NULL_ENTITY;
+        const changed = (this.world.resources.tryGet(UiEvents)?.of("change").length ?? NO_EVENTS) > NO_EVENTS;
+        if (changed || focused !== this._focusSeen) playUiNavigateSound(this.world);
+        this._focusSeen = focused;
     }
 
     private focusFirstRowControl(): void {
@@ -94,6 +106,7 @@ export class SwarmSettingsMenuSystem extends System {
             if (!this.isRowControl(tree.entities[node])) continue;
             this.world.resources.getOrCreate(UiFocus).focus(tree.entities[node]);
             this._focusPending = false;
+            this._focusSeen = tree.entities[node];
             return;
         }
     }
@@ -118,6 +131,7 @@ export class SwarmSettingsMenuSystem extends System {
         this._menus.stream({read: {menu: SwarmSettingsMenu}}, {includeEntity: true}).consume(({entity}) => this.destroyHierarchy(buffer, entity));
         this._values.forget();
         this._focusPending = false;
+        playUiConfirmSound(this.world);
     }
 
     private destroyHierarchy(buffer: EntityCommandBuffer, entity: Entity): void {
@@ -139,6 +153,7 @@ export class SwarmSettingsMenuSystem extends System {
         for (let i = 0; i < clicks.length; i++) {
             const action = this.buttonActionOf(clicks[i]);
             if (action === SwarmSettingAction.Close) return true;
+            if (action !== undefined) playUiConfirmSound(this.world);
             if (action === SwarmSettingAction.Reset) this.openResetConfirm(SwarmReset.Config);
             else if (action === SwarmSettingAction.ResetProgress) this.openResetConfirm(SwarmReset.Progress);
             else if (action === SwarmSettingAction.ConfirmReset) this.confirmReset(clicks[i].target);

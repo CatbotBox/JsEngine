@@ -8,6 +8,7 @@ import type {UnlockBannerConfig} from "../generated/config";
 import {swarmProgressOf, UnlockedOption} from "./progress";
 import type {UnlockNotice} from "./progress";
 import {SwarmProgressSystem} from "./progressSystem";
+import {playUnlockSound} from "./sounds";
 
 const NO_TIME_LEFT_MS = 0;
 const SHOWN = true;
@@ -65,6 +66,7 @@ export class SwarmUnlockBannerSystem extends System {
         }
         this._remainingMs = config.shownMs;
         this.show(SHOWN);
+        playUnlockSound(this.world);
     }
 
     private show(shown: boolean): void {

@@ -52,7 +52,9 @@ export class SwarmArenaFrameSystem extends System {
         this.placeNode(frame.bottom, SCREEN_EDGE, bottom, screenWidth, screenHeight - bottom);
         this.placeNode(frame.left, SCREEN_EDGE, top, left, arenaHeight);
         this.placeNode(frame.right, right, top, screenWidth - right, arenaHeight);
-        this.placeNode(frame.border, left - BORDER_UNITS, top - BORDER_UNITS, arenaWidth + BORDER_UNITS + BORDER_UNITS, arenaHeight + BORDER_UNITS + BORDER_UNITS);
+        const borderLeft = Math.max(SCREEN_EDGE, left - BORDER_UNITS), borderTop = Math.max(SCREEN_EDGE, top - BORDER_UNITS);
+        const borderRight = Math.min(screenWidth, right + BORDER_UNITS), borderBottom = Math.min(screenHeight, bottom + BORDER_UNITS);
+        this.placeNode(frame.border, borderLeft, borderTop, borderRight - borderLeft, borderBottom - borderTop);
     }
 
     private placeNode(entity: Entity, x: number, y: number, width: number, height: number): void {

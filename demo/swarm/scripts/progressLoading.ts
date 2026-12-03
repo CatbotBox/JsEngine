@@ -3,7 +3,7 @@ import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {SwarmConfig, SwarmRunOptions} from "../generated/config";
 import {emptyHighScoreBook} from "./highScores";
 import {keepRunOptionsUnlocked, saveDataOf, swarmProgressOf} from "./progress";
-import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {applySavedSettings} from "./savedSettings";
 import {forgetTitleCursor} from "./titleMenu";
 import {checkUnlockConditions} from "./unlocks";
@@ -28,6 +28,7 @@ export function loadSwarmProgress(world: World): void {
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = saveData.load(HIGH_SCORES_DOCUMENT);
     progress.settings = saveData.load(SETTINGS_DOCUMENT);
+    progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
     applySavedSettings(world);
     const options = world.resources.tryGet(SwarmRunOptions);
     if (options !== undefined) applySavedRunOptions(world, config, options);
