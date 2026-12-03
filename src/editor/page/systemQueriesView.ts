@@ -1,40 +1,27 @@
-import type {EditorComponentAccess, EditorSystemDetails, EditorSystemQuery} from "../editorProtocol";
+import type {EditorSystemDetails, EditorSystemQuery} from "../editorProtocol";
+import {ACCESS_NOT_RECORDED_TEXT, componentAccessTitle} from "../model/entitySystemsPanel";
+import type {ChipAccess} from "../model/entitySystemsPanel";
+import {NO_QUERIES_TEXT, systemQueryLines, systemQueryTitle} from "../model/systemInspectorSummary";
+import type {SystemQueryLine} from "../model/systemInspectorSummary";
 import {createElement} from "./dom";
-import {ACCESS_NOT_RECORDED_TEXT} from "./entitySystemRow";
-
-type ChipAccess = EditorComponentAccess | "excluded";
-
-const NO_QUERIES_TEXT = "No queries.";
-const FIRST_QUERY_NUMBER = 1;
 
 function chip(document: Document, typeName: string, access: ChipAccess): HTMLElement {
     const element = createElement(document, "span", `entity-system-component ${access}`, typeName);
-    element.title = `${typeName}: ${access}`;
+    element.title = componentAccessTitle(typeName, access);
     return element;
 }
 
-function chipLine(document: Document, label: string, chips: readonly HTMLElement[]): HTMLElement | undefined {
-    if (chips.length === 0) return undefined;
-    const line = createElement(document, "div", "system-query-line");
+function chipLine(document: Document, line: SystemQueryLine): HTMLElement {
+    const element = createElement(document, "div", "system-query-line");
     const access = createElement(document, "div", "entity-system-access");
-    access.append(...chips);
-    line.append(createElement(document, "span", "system-query-label", label), access);
-    return line;
+    access.append(...line.chips.map(each => chip(document, each.typeName, each.access)));
+    element.append(createElement(document, "span", "system-query-label", line.label), access);
+    return element;
 }
 
 function queryElement(document: Document, query: EditorSystemQuery, index: number): HTMLElement {
     const element = createElement(document, "div", "system-query");
-    element.append(createElement(document, "div", "system-query-title", `Query ${index + FIRST_QUERY_NUMBER}`));
-    const lines = [
-        chipLine(document, "requires", query.required.map(name => chip(document, name, "required"))),
-        chipLine(document, "excludes", query.excluded.map(name => chip(document, name, "excluded"))),
-        ...query.streams.map(stream => chipLine(document, "stream", [
-            ...stream.write.map(name => chip(document, name, "write")),
-            ...stream.read.map(name => chip(document, name, "read")),
-            ...stream.optional.map(name => chip(document, name, "optional")),
-        ])),
-    ];
-    element.append(...lines.filter((line): line is HTMLElement => line !== undefined));
+    element.append(createElement(document, "div", "system-query-title", systemQueryTitle(index)), ...systemQueryLines(query).map(line => chipLine(document, line)));
     return element;
 }
 

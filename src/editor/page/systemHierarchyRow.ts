@@ -1,5 +1,5 @@
 import type {EditorSystemNode} from "../editorProtocol";
-import {averageMsText, rerunLabelText, rerunTitleText, systemStateText} from "../model/systemTree";
+import {averageMsText, isRunningSystem, rerunLabelText, rerunTitleText, systemStateText} from "../model/systemTree";
 import type {SystemTreeRow} from "../model/systemTree";
 import {SYSTEM_RERUN_LINK_HOOK, SYSTEM_ROW_HOOK, SYSTEM_TOGGLE_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
@@ -16,7 +16,6 @@ const MAX_INDENTED_DEPTH = 24;
 const ARIA_LEVEL_OFFSET = 1;
 const SELECTED_CLASS = "selected";
 const INACTIVE_CLASS = "inactive";
-const RUNNING_STATE_TEXT = "running";
 
 function indentPx(depth: number): string {
     return `${BASE_INDENT_PX + Math.min(depth, MAX_INDENTED_DEPTH) * INDENT_PX_PER_LEVEL}px`;
@@ -64,8 +63,7 @@ export function showSystemRowSelected(parts: SystemRowParts, selected: boolean):
 }
 
 export function showSystemRowState(parts: SystemRowParts, node: EditorSystemNode): void {
-    const stateText = systemStateText(node);
-    parts.element.classList.toggle(INACTIVE_CLASS, stateText !== RUNNING_STATE_TEXT);
-    parts.state.textContent = stateText;
+    parts.element.classList.toggle(INACTIVE_CLASS, !isRunningSystem(node));
+    parts.state.textContent = systemStateText(node);
     parts.timing.textContent = averageMsText(node.averageMs);
 }

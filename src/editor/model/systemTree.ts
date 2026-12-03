@@ -12,10 +12,26 @@ export interface SystemTreeRow {
 
 export const AVERAGE_MS_DECIMALS = 2;
 export const NO_TIMING_TEXT = "—";
+export const RUNNING_STATE_TEXT: SystemStateText = "running";
+export const SYSTEMS_LOADING_TEXT = "Loading…";
+export const NO_SYSTEMS_TEXT = "This world has no systems.";
 
 const NOTHING_HIDDEN = Number.POSITIVE_INFINITY;
 const ROOT_DEPTH = 0;
 const CHILD_DEPTH_STEP = 1;
+
+export function systemTreePlaceholderText(tree: readonly EditorSystemNode[] | undefined): string | undefined {
+    if (tree === undefined) return SYSTEMS_LOADING_TEXT;
+    return tree.length === 0 ? NO_SYSTEMS_TEXT : undefined;
+}
+
+export function isRunningSystem(state: EditorSystemRunState): boolean {
+    return systemStateText(state) === RUNNING_STATE_TEXT;
+}
+
+export function systemRowLabel(node: Pick<EditorSystemNode, "name" | "rerunOf">): string {
+    return node.rerunOf === undefined ? node.name : rerunLabelText(node.rerunOf);
+}
 
 export function systemStateText(state: EditorSystemRunState): SystemStateText {
     if (!state.enabled) return "disabled";
