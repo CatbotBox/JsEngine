@@ -21,7 +21,7 @@ export interface CliOptions {
     readonly jsonPath: string | undefined;
 }
 
-const CONFIG_FILE = join(__dirname, "..", "..", "demo", "swarm", "assets", "config.asset.json");
+const CONFIG_FILE = join(__dirname, "..", "..", "..", "demo", "swarm", "assets", "config.asset.json");
 const LIST_SEPARATOR = ",";
 const RANGE_SEPARATOR = "-";
 const SIZE_SEPARATOR = "x";

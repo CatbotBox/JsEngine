@@ -1,8 +1,8 @@
 import type * as FileSystem from "fs";
-import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./soundSynth";
-import {writeSwarmSounds} from "./swarmSounds";
-import {writeSwarmMusic} from "./swarmMusic";
-import {MUSIC_SAMPLE_RATE_HZ} from "./chipSynth";
+import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./audio/soundSynth";
+import {writeSwarmSounds} from "./swarm/sounds";
+import {writeSwarmMusic} from "./swarm/music";
+import {MUSIC_SAMPLE_RATE_HZ} from "./audio/chipSynth";
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
 const BEEP_SECONDS = 0.15;

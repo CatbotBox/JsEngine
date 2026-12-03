@@ -12,9 +12,9 @@ import {
     sineWave,
     triangleWave,
     writeSound,
-} from "./soundSynth";
-import type {NoteEnvelope, Waveform} from "./soundSynth";
-import {OnePoleLowPass, SeededNoise} from "./synthNoise";
+} from "../audio/soundSynth";
+import type {NoteEnvelope, Waveform} from "../audio/soundSynth";
+import {OnePoleLowPass, SeededNoise} from "../audio/synthNoise";
 
 const SOUNDS_DIRECTORY = "demo/swarm/sounds";
 const NOISE_SEED = 20261130;

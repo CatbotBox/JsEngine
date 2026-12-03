@@ -1,4 +1,4 @@
-import {describe, expect, test} from "../src/engine/testing/harness";
+import {describe, expect, test} from "../../src/engine/testing/harness";
 import {encodeWav16, encodeWav8, PCM16_BYTES_PER_SAMPLE, PCM8_BYTES_PER_SAMPLE, WAV_HEADER_BYTES} from "./wavFile";
 
 const SAMPLE_RATE_HZ = 22050;

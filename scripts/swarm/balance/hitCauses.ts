@@ -1,15 +1,15 @@
-import {EntityQuery} from "../../src/engine/core";
-import type {ComponentCtor, Component, Entity, World} from "../../src/engine/core";
-import {PhysicsWorld, SphereCollider} from "../../src/engine/physics";
-import {PrefabSpawner} from "../../src/engine/scene";
-import {Boss} from "../../demo/swarm/scripts/bosses/bossComponents";
-import {Dasher, DasherPhase, Spitter, Splitter, Weaver} from "../../demo/swarm/scripts/enemies/enemyKindComponents";
-import {Enemy, EnemyShot} from "../../demo/swarm/scripts/enemies/enemyComponents";
-import {Ship} from "../../demo/swarm/scripts/player/shipComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import type {BossKind} from "../../demo/swarm/generated/config";
-import {ShipContactSystem} from "../../demo/swarm/scripts/combat/shipContactSystem";
-import {bossStatsOf} from "../../demo/swarm/scripts/bosses/bossWaves";
+import {EntityQuery} from "../../../src/engine/core";
+import type {ComponentCtor, Component, Entity, World} from "../../../src/engine/core";
+import {PhysicsWorld, SphereCollider} from "../../../src/engine/physics";
+import {PrefabSpawner} from "../../../src/engine/scene";
+import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
+import {Dasher, DasherPhase, Spitter, Splitter, Weaver} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
+import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
+import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import type {BossKind} from "../../../demo/swarm/generated/config";
+import {ShipContactSystem} from "../../../demo/swarm/scripts/combat/shipContactSystem";
+import {bossStatsOf} from "../../../demo/swarm/scripts/bosses/bossWaves";
 
 const MARKERS: readonly ComponentCtor<Component>[] = [Dasher, Weaver, Spitter, Splitter];
 const NO_MARKER = -1;

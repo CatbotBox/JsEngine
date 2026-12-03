@@ -1,11 +1,11 @@
 import type * as FileSystem from "fs";
-import {normalizeToPeak} from "./soundSynth";
-import {LoopTrack, MUSIC_SAMPLE_RATE_HZ, playNote, pulseOscillator, sawOscillator, triangleOscillator, writeMusic} from "./chipSynth";
-import type {Instrument} from "./chipSynth";
-import {DrumKit} from "./chipDrums";
-import {duckedOnBeats, mixedInto, saturated, withLoopedEcho} from "./loopEffects";
-import {chordNamed, melodyNotes, melodyStepCountOf, midiOf, stepCountOf, stepNotes} from "./musicNotation";
-import type {Chord, PatternNote} from "./musicNotation";
+import {normalizeToPeak} from "../audio/soundSynth";
+import {LoopTrack, MUSIC_SAMPLE_RATE_HZ, playNote, pulseOscillator, sawOscillator, triangleOscillator, writeMusic} from "../audio/chipSynth";
+import type {Instrument} from "../audio/chipSynth";
+import {DrumKit} from "../audio/chipDrums";
+import {duckedOnBeats, mixedInto, saturated, withLoopedEcho} from "../audio/loopEffects";
+import {chordNamed, melodyNotes, melodyStepCountOf, midiOf, stepCountOf, stepNotes} from "../audio/musicNotation";
+import type {Chord, PatternNote} from "../audio/musicNotation";
 
 const SOUNDS_DIRECTORY = "demo/swarm/sounds";
 const SECONDS_PER_MINUTE = 60;
