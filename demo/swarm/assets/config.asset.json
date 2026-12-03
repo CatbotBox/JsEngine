@@ -1298,8 +1298,8 @@
       "spawnMarginUnits": 3,
       "enemyCount": {
         "base": 16,
-        "perWave": 10,
-        "perWaveSquared": 2.5,
+        "perWave": 24,
+        "perWaveSquared": 0.8,
         "max": "Infinity"
       },
       "spawnDurationMs": {

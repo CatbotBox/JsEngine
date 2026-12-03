@@ -246,6 +246,7 @@ const PAUSE_TITLE = "P A U S E D";
 const FIRST_LOGO_ROW = 0;
 const NO_REROLLS_TEXT = "no rerolls left";
 const LINE_BREAK = "\n";
+const HUD_STATUS_MARK = "SCORE ";
 const PAUSE_FREEZE_FRAMES = 30;
 const RESUME_FRAMES = 10;
 const MENU_SWAP_FRAMES = 6;
@@ -1877,7 +1878,7 @@ async function checkHard(world: DebugWorld, driver: SwarmDriver, config: SwarmCo
         driver.step();
     }
     await startRunFromTitle(driver);
-    expect(state.difficulty === HARD_DIFFICULTY && state.bombs === config.bomb.startBombs + hard.startBombsAdded && screenText().split(LINE_BREAK)[0].includes(hard.name),
+    expect(state.difficulty === HARD_DIFFICULTY && state.bombs === config.bomb.startBombs + hard.startBombsAdded && (screenText().split(LINE_BREAK).find(line => line.includes(HUD_STATUS_MARK))?.includes(hard.name) ?? false),
         `${hard.name} starts with ${state.bombs} bomb(s) and shows on the HUD status line`);
     state.lives = SAFE_LIVES;
     state.combo = NO_COMBO;
