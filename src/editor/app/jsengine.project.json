@@ -9,6 +9,7 @@
       "EditorAppHierarchyPanel",
       "EditorAppHistoryPanel",
       "EditorAppInspectorPanel",
+      "EditorAppNetworkPanel",
       "EditorAppProject",
       "EditorAppProjectPanel",
       "EditorAppSettingsPanel",

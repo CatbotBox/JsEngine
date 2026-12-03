@@ -1,16 +1,20 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {Key} from "@jsengine/engine/input";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiLayout, UiRect, UiSize, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
-import {PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
+import type {ProjectServerServices} from "../../model/projectServerServices";
+import {NETWORK_UNAVAILABLE_TEXT, PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
+import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../../project/editorSettings";
+import type {EditorSettings} from "../../project/editorSettings";
 import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppLookOf} from "./editorAppLook";
+import {SINGLE_PLAYER_APP_NOTE} from "./networkPage";
 import {EditorAppProjectSettingsSystem} from "./projectSettings";
-import {NETWORK_UNAVAILABLE_IN_APP} from "./projectSettingsPages";
 
 const MANIFEST_PATH = "jsengine.project.json";
 const INPUT_PATH = "assets/input.asset.json";
@@ -20,6 +24,10 @@ const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", 
 const RENAMED = "Renamed game";
 const DISCARD_INDEX = 1;
 const ONE_LINE = 1;
+const PREFIX_LENGTH = 20;
+const SAVED_LATENCY_MS = 40;
+const TOO_MANY_CLIENTS = "9";
+const TWO_CLIENTS = "2";
 
 async function openedProjectSettings(backend?: RenderBackendKind): Promise<{app: DialogTestWorld, files: MemoryProjectTree}> {
     const app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
@@ -108,8 +116,57 @@ describe("EditorAppProjectSettingsSystem (File > Project Settings… in the edit
         expect([app.modalCount, JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name]).toEqual([0, "Game"]);
     });
 
-    test("the Network tab says why the editor app has no network settings", async () => {
+    test("without a project server the Network tab says there is nowhere to keep the network play settings", async () => {
         await showTab("network");
-        expect(app.shownTexts().some(text => text.startsWith(NETWORK_UNAVAILABLE_IN_APP.slice(0, 20)))).toBe(true);
+        expect(app.shownTexts().some(text => text.startsWith(NETWORK_UNAVAILABLE_TEXT.slice(0, PREFIX_LENGTH)))).toBe(true);
+    });
+});
+
+describe("the editor app's Network tab with a project server", () => {
+    let app: DialogTestWorld;
+    let saved: EditorSettings[];
+
+    beforeEach(async () => {
+        saved = [];
+        const settings: EditorSettings = {network: {...DEFAULT_NETWORK_PLAY_SETTINGS, oneWayLatencyMs: SAVED_LATENCY_MS}};
+        const services: ProjectServerServices = {
+            path: "/repo/fixture",
+            name: "Fixture",
+            buildUnavailableReason: undefined,
+            generate: () => Promise.reject(new Error("not used")),
+            targetReport: () => Promise.reject(new Error("not used")),
+            packageProject: () => Promise.reject(new Error("not used")),
+            editorSettings: async () => settings,
+            updateEditorSettings: async update => {
+                saved.push(update);
+                return {...settings, ...update};
+            },
+        };
+        app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
+        app.session.services = services;
+        const files = new MemoryProjectTree();
+        await files.write(MANIFEST_PATH, MANIFEST);
+        await app.openWorkspace(files);
+        expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
+        await app.settle();
+        app.component(app.named("projectSettings.tabs"), UiTabs).active = PROJECT_SETTINGS_TABS.indexOf("network");
+        await app.settle();
+    });
+
+    afterEach(() => app.dispose());
+
+    test("shows the saved settings, names a bad value under its field and saves a valid client count through the server", async () => {
+        expect(app.shownTexts().some(text => text.startsWith(SINGLE_PLAYER_APP_NOTE.slice(0, PREFIX_LENGTH)))).toBe(true);
+        expect(app.component(app.named("projectSettings.network.oneWayLatencyMs"), UiTextField).text).toBe(String(SAVED_LATENCY_MS));
+        const clients = app.named("projectSettings.network.clientCount");
+        await app.typeAndSubmit(clients, TOO_MANY_CLIENTS);
+        expect(app.component(app.named("projectSettings.network.clientCountProblems"), UiText).text.startsWith("Clients is a whole number")).toBe(true);
+        await app.press(Key.Backspace);
+        await app.typeAndSubmit(clients, TWO_CLIENTS);
+        expect(app.component(clients, UiTextField).text).toBe(TWO_CLIENTS);
+        expect(app.component(app.named("projectSettings.network.clientCountProblems"), UiText).text).toBe("");
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        expect(saved).toEqual([{network: {...DEFAULT_NETWORK_PLAY_SETTINGS, oneWayLatencyMs: SAVED_LATENCY_MS, clientCount: Number(TWO_CLIENTS)}}]);
     });
 });
