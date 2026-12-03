@@ -4,7 +4,7 @@ import {CLOSE_TEXT, PREFERENCES_TITLE, SNAP_NOTE, SNAP_WAITING_NOTE, snapStepLab
 import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../../model/snapSteps";
 import type {SnapKind, SnapSteps} from "../../model/snapSteps";
 import {uiScaleChoiceIndex, uiScaleChoices} from "../../model/uiScaleChoices";
-import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, fixedWidth, labeledRow, rowLayout, wrappedTextParts} from "./dialogTree";
+import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, rowLayout, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 import {APP_UI_SCALE_NOTE} from "./uiScalePreference";
 
@@ -26,8 +26,7 @@ export interface PreferencesShown {
 }
 
 const DIALOG_NAME = "preferences";
-const LABEL_WIDTH = 16;
-const CHOICE_WIDTH = 17;
+const FIELD_WIDTHS = {label: 16, control: 17};
 const NOTE_WIDTH = 60;
 
 function dropdownOf(options: readonly string[], selected: number): UiDropdown {
@@ -39,7 +38,7 @@ function addSnapRows(tree: DialogTree, steps: SnapSteps): Map<Entity, SnapStepDr
     for (const kind of SNAP_KINDS) {
         const choices = snapStepChoicesOf(kind, steps[kind]);
         const dropdown = dropdownOf(choices.map(step => snapStepText({kind, step})), choices.indexOf(steps[kind]));
-        snaps.set(labeledRow(tree, tree.dialog, kind, snapStepLabel(kind), LABEL_WIDTH, [dropdown, fixedWidth(CHOICE_WIDTH)]), {kind, steps: choices});
+        snaps.set(tree.field(tree.dialog, kind, snapStepLabel(kind), FIELD_WIDTHS, [dropdown]), {kind, steps: choices});
     }
     return snaps;
 }
@@ -49,10 +48,11 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     const unavailable = shown.uiScaleUnavailableReason;
     const scaleChoices = dropdownOf(uiScaleChoices().map(choice => choice.label), uiScaleChoiceIndex(shown.uiScale));
     const scaleInteraction = Object.assign(new UiInteractable(), {disabled: unavailable !== undefined});
-    const scale = labeledRow(tree, tree.dialog, "uiScale", UI_SCALE_LABEL, LABEL_WIDTH, [scaleChoices, scaleInteraction, fixedWidth(CHOICE_WIDTH)]);
-    tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, NOTE_WIDTH, tree.look.note));
+    const scale = tree.field(tree.dialog, "uiScale", UI_SCALE_LABEL, FIELD_WIDTHS, [scaleChoices, scaleInteraction]);
+    const noteWidth = tree.contentWidth(NOTE_WIDTH);
+    tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, noteWidth, tree.look.note));
     const steps = shown.snapSteps;
-    tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, NOTE_WIDTH, tree.look.note));
+    tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, noteWidth, tree.look.note));
     const snaps = steps === undefined ? new Map<Entity, SnapStepDropdown>() : addSnapRows(tree, steps);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));

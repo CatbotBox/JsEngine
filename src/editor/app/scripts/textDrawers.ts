@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
-import {MIXED_VALUE_TEXT, UiText, UiTextField} from "@jsengine/engine/ui";
+import {MIXED_VALUE_TEXT, UiLayout, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
-import {NULL_STRING_PLACEHOLDER, parseStringText, stringText} from "../../model/fieldValueText";
+import {NULL_STRING_PLACEHOLDER, parseStringText, stringText, textLinesText} from "../../model/fieldValueText";
 import {shownChoiceOf} from "./choiceDrawers";
 import {editorAppLookOf} from "./editorAppLook";
 import {fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
@@ -80,6 +80,44 @@ class ReadOnlyDrawer implements InspectorDrawer {
         if (shown.mixed) return MIXED_VALUE_TEXT;
         return shown.value === undefined ? NO_TEXT : readOnlyFieldText(this.context.field, shown.value, entity => this.context.entityName(entity));
     }
+}
+
+class TextLinesDrawer implements InspectorDrawer {
+    public readonly widgets: readonly Entity[];
+    public readonly coalesces = SEPARATE_STEPS;
+    private readonly lines: Entity;
+
+    public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
+        const look = editorAppLookOf(context.world);
+        const padding = Object.assign(new UiLayout(), {paddingLeft: look.fieldPaddingX, paddingRight: look.fieldPaddingX, paddingTop: look.fieldPaddingY, paddingBottom: look.fieldPaddingY});
+        this.lines = context.spawn("textLines", [Object.assign(new UiText(), {text: textLinesOf(values), foreground: look.text}), padding, fillWidth(), fieldBox(context.world)]);
+        this.widgets = [this.lines];
+    }
+
+    public show(values: readonly EditorFieldValue[]): boolean {
+        const lines = widgetOf(this.context.world, this.lines, UiText);
+        if (lines === undefined) return false;
+        lines.text = textLinesOf(values);
+        return true;
+    }
+
+    public editing(): boolean {
+        return NEVER_EDITING;
+    }
+
+    public edited(): DrawerEdit | undefined {
+        return NO_EDIT;
+    }
+}
+
+function textLinesOf(values: readonly EditorFieldValue[]): string {
+    const shown = shownChoiceOf(values);
+    if (shown.mixed) return MIXED_VALUE_TEXT;
+    return shown.value === undefined ? NO_TEXT : textLinesText(shown.value);
+}
+
+export function textLinesDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {
+    return new TextLinesDrawer(context, values);
 }
 
 export function stringDrawer(context: DrawerContext, nullable: boolean, values: readonly EditorFieldValue[]): InspectorDrawer {

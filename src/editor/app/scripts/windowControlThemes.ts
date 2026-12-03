@@ -3,7 +3,7 @@ import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssCol
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {WINDOW_SPACING} from "./editorCssSpacing";
 
-export const WINDOW_DROPDOWN_INDICATOR = "⌄";
+export const WINDOW_DROPDOWN_INDICATOR_ROOM = " ";
 
 export function withFields<Theme extends object>(theme: Theme, fields: Partial<Theme>): Theme {
     return Object.assign(theme, fields);
@@ -40,8 +40,8 @@ export function windowSliderTheme(): UiSliderTheme {
 
 export function windowDropdownTheme(): UiDropdownTheme {
     return withFields(new UiDropdownTheme(), {
-        indicator: WINDOW_DROPDOWN_INDICATOR,
-        indicatorColor: css.muted,
+        indicator: WINDOW_DROPDOWN_INDICATOR_ROOM,
+        indicatorColor: css.text,
         popupBackground: css.panelRaised,
         popupBorderColor: css.accent,
         optionForeground: css.text,

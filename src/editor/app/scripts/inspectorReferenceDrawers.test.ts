@@ -2,9 +2,11 @@ import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@js
 import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
-import {lineWidthUnits, UiPicker, UiText, UiTextField, UiTooltip, uiTextMetricsOf} from "@jsengine/engine/ui";
+import {UiOffset, UiPicker, UiText, UiTextField, UiTooltip} from "@jsengine/engine/ui";
+import {UiLines} from "@jsengine/engine/ui/lines";
 import {assetDragPayload} from "../../model/projectDrops";
 import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
+import {CHEVRON_COLUMNS} from "./chevron";
 import {CLIP_PICK_TEXT} from "./clipDrawer";
 import {editorAppLookOf} from "./editorAppLook";
 import {pickEntityTooltip} from "./entityPickDrawer";
@@ -15,6 +17,8 @@ import {InspectorTestWorld} from "./inspectorTestHarness";
 const PICKER_WIDGET = 1;
 const PICK_BUTTON_WIDGET = 1;
 const NO_COLUMNS = 0;
+const CHEVRON_STROKES = 2;
+const TRAILING_EDGE = 1;
 
 describe("the editor app's Inspector entity, asset and animation clip pickers", () => {
     let inspector: InspectorTestWorld;
@@ -78,10 +82,11 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
         const linkedAgain = inspector.editorWorld.addInspected("linked", [{typeName: LINK, fields: {target: null, points: []}}]);
         await inspector.open();
         await inspector.select(linkedAgain);
-        const picker = inspector.widget(LINK, "target"), chevron = editorAppLookOf(inspector.world).glyphs.chevron;
+        const picker = inspector.widget(LINK, "target");
         const [shown] = inspector.component(picker, Children).children;
-        expect(inspector.component(shown, UiText).text).toBe(chevron);
-        expect(inspector.component(picker, UiText).trailingColumns).toBe(lineWidthUnits(chevron, uiTextMetricsOf(inspector.world)));
+        const lines = inspector.component(shown, UiLines);
+        expect([lines.count, lines.colors[0], inspector.component(shown, UiOffset).anchorX]).toEqual([CHEVRON_STROKES, editorAppLookOf(inspector.world).chevronColorOrNone, TRAILING_EDGE]);
+        expect(inspector.component(picker, UiText).trailingColumns).toBe(CHEVRON_COLUMNS);
     });
 
     test("an entity dragged from the Hierarchy onto an entity field is written, but several dragged entities are not", async () => {

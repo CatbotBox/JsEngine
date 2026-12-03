@@ -1,5 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
+import {UI_MENU_CHECK_INDENTS, UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT, EDITOR_CSS_DROP_PREVIEW} from "./editorCssColors";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {WINDOW_SPACING} from "./editorCssSpacing";
@@ -89,6 +89,7 @@ export function windowMenuTheme(): UiMenuTheme {
         separatorRows: WINDOW_SPACING.menuSeparatorRows,
         separatorLineRows: WINDOW_SPACING.menuSeparatorLineRows,
         separatorGlyph: NO_SEPARATOR_GLYPH,
+        checkIndent: UI_MENU_CHECK_INDENTS.row,
         titlePaddingX: WINDOW_SPACING.menuTitlePaddingX,
         titlePaddingY: WINDOW_SPACING.menuTitlePaddingY,
         foreground: css.text,

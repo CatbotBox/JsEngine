@@ -907,6 +907,10 @@
         },
         "EditorAppLookSpacing": {
           "spacing": "panelToolbar"
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
         }
       }
     },
@@ -942,7 +946,30 @@
         "UiText": {
           "text": "Collapse"
         },
-        "EditorAppConsoleCollapse": {}
+        "EditorAppConsoleCollapse": {},
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 97,
+      "name": "consoleCollapseButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Collapse"
+        },
+        "EditorAppConsoleCollapseButton": {},
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
       }
     },
     {
@@ -963,6 +990,82 @@
           "text": "Log 0"
         },
         "EditorAppConsoleLevelToggle": {
+          "level": "log"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 98,
+      "name": "consoleFilterLog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Log"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "log"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 99,
+      "name": "consoleFilterLogPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 98
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "log"
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "consoleFilterLogCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 98
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
           "level": "log"
         }
       }
@@ -986,6 +1089,82 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "info"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "consoleFilterInfo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Info"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "info"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "consoleFilterInfoPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "info"
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "consoleFilterInfoCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "info"
         }
       }
     },
@@ -1007,6 +1186,82 @@
           "text": "Warnings 0"
         },
         "EditorAppConsoleLevelToggle": {
+          "level": "warn"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "consoleFilterWarnings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Warnings"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "warn"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "name": "consoleFilterWarningsPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 104
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "warn"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "consoleFilterWarningsCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 104
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
           "level": "warn"
         }
       }
@@ -1030,6 +1285,82 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "error"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 107,
+      "name": "consoleFilterErrors",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Errors"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "error"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "consoleFilterErrorsPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "error"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "consoleFilterErrorsCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "error"
         }
       }
     },
@@ -1052,6 +1383,99 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "debug"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "consoleFilterDebug",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Debug"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "debug"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "consoleFilterDebugPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "debug"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "name": "consoleFilterDebugCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "debug"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "consoleSearchSpacer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
         }
       }
     },
@@ -1075,6 +1499,9 @@
         "UiBox": {},
         "EditorAppLookRole": {
           "role": "field"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "consoleSearch"
         }
       }
     },
@@ -1879,12 +2306,32 @@
       }
     },
     {
+      "id": 114,
+      "name": "inspectorAddComponentRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "addComponentRow"
+        }
+      }
+    },
+    {
       "id": 44,
       "name": "inspectorAddComponent",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 14
+          "entity": 114
         },
         "UiPicker": {
           "placeholder": "Search components"
@@ -1894,11 +2341,16 @@
           "paddingX": 1
         },
         "UiText": {
-          "text": "Add Component"
+          "text": "Add Component",
+          "alignX": "center"
         },
         "EditorAppInspectorAddComponent": {},
         "EditorAppLookRole": {
           "role": "raisedButton"
+        },
+        "UiSize": {},
+        "EditorAppLookSpacing": {
+          "spacing": "addComponentButton"
         }
       }
     },

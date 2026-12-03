@@ -24,6 +24,10 @@ export class EditorAppLookSpacing extends Component {
     public spacing = DEFAULT_LOOK_SPACING;
 }
 
+export class EditorAppDropdownChevron extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
 export const LOOK_ROLE_SCHEMA: SchemaEntry = {kind: "component", ctor: EditorAppLookRole, name: "EditorAppLookRole", fields: [{key: "role", kind: "string", nullable: false}]};
 export const LOOK_ONLY_SCHEMA: SchemaEntry = {kind: "component", ctor: EditorAppLookOnly, name: "EditorAppLookOnly", fields: [{key: "look", kind: "string", nullable: false}]};
 export const LOOK_SPACING_SCHEMA: SchemaEntry = {kind: "component", ctor: EditorAppLookSpacing, name: "EditorAppLookSpacing", fields: [{key: "spacing", kind: "string", nullable: false}]};

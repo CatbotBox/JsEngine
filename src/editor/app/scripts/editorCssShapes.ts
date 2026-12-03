@@ -29,6 +29,7 @@ export const EDITOR_CSS_PX = {
 export const EDITOR_CSS_OPACITY = {
     modalBackdrop: 0.45,
     gameStats: 0.72,
+    inactiveConsoleFilter: 0.55,
 } as const;
 
 export const MODAL_BACKDROP_COLOR = TextColor.packedRgb(0x000000);

@@ -6,7 +6,7 @@ import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UiButton, UiDropdownTheme, UiFoldoutTheme, UiLayout, UiList, UiListRow, UiMenuTheme, UiSize, UiTabsTheme, UiTextField, UiTreeTheme, UiTreeView} from "@jsengine/engine/ui";
+import {UI_MENU_CHECK_INDENTS, UiButton, UiDropdownTheme, UiFoldoutTheme, UiLayout, UiList, UiListRow, UiMenuTheme, UiSize, UiTabsTheme, UiTextField, UiTreeTheme, UiTreeView} from "@jsengine/engine/ui";
 import {UiGrid} from "@jsengine/engine/ui/grid";
 import {EditorAppConsoleRowPart} from "./components";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
@@ -15,7 +15,7 @@ import {EditorAppLookSpacing} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {lookSpacingNamed} from "./lookSpacing";
 import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
-import {WINDOW_DROPDOWN_INDICATOR} from "./windowControlThemes";
+import {WINDOW_DROPDOWN_INDICATOR_ROOM} from "./windowControlThemes";
 
 const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
 const SETTLE_STEPS = 3;
@@ -82,6 +82,9 @@ describe("the window look's spacing (the DOM editor's paddings, gaps and row hei
             .toEqual([rem.componentBodyPaddingX, rem.componentBodyPaddingBottom, rem.menuItemPaddingY, rem.menuSeparatorMarginY]);
         expect([cssRems(".editor-modal", "padding")[FIRST], cssRems(".editor-modal", "gap")[FIRST], cssRems(".project-body", "grid-template-columns")[SECOND]])
             .toEqual([rem.modalPadding, rem.modalGap, rem.folderTreeWidth]);
+        expect([cssRems(".editor-modal", "width")[FIRST], cssRems(".editor-modal-field", "gap")[FIRST]]).toEqual([rem.modalWidth, rem.modalFieldGap]);
+        expect([cssRems(".add-component", "margin"), cssRems(".add-component-button", "min-width")[FIRST]])
+            .toEqual([[rem.addComponentMarginTop, rem.addComponentMarginX], rem.addComponentButtonMinWidth]);
     });
 
     test("unknown spacing names fail with the known ones listed", () => {
@@ -120,13 +123,13 @@ describe("the window look's spacing (the DOM editor's paddings, gaps and row hei
             .toEqual([WINDOW_SPACING.fieldPaddingY, WINDOW_SPACING.fieldPaddingY, NO_PADDING]);
     });
 
-    test("the window themes pad menus, menu bar titles, tabs and component headers like the DOM, draw a hairline separator and the DOM's chevron", () => {
+    test("the window themes pad menus, menu bar titles, tabs and component headers like the DOM, draw a hairline separator, indent only checkable menu rows and keep room for the drawn chevron", () => {
         const resources = settled(spacingWorld("pixels")).resources;
         const menu = resources.get(UiMenuTheme), tabs = resources.get(UiTabsTheme), foldout = resources.get(UiFoldoutTheme), tree = resources.get(UiTreeTheme);
-        expect([menu.rowPaddingY, menu.titlePaddingY, menu.separatorRows, menu.separatorLineRows, menu.separatorGlyph])
-            .toEqual([WINDOW_SPACING.menuRowPaddingY, WINDOW_SPACING.menuTitlePaddingY, WINDOW_SPACING.menuSeparatorRows, WINDOW_SPACING.menuSeparatorLineRows, ""]);
+        expect([menu.rowPaddingY, menu.titlePaddingY, menu.separatorRows, menu.separatorLineRows, menu.separatorGlyph, menu.checkIndent])
+            .toEqual([WINDOW_SPACING.menuRowPaddingY, WINDOW_SPACING.menuTitlePaddingY, WINDOW_SPACING.menuSeparatorRows, WINDOW_SPACING.menuSeparatorLineRows, "", UI_MENU_CHECK_INDENTS.row]);
         expect([tabs.paddingY, tabs.stripPaddingX, foldout.headerPaddingLeft, foldout.headerPaddingY])
             .toEqual([WINDOW_SPACING.tabPaddingY, WINDOW_SPACING.tabStripPaddingX, WINDOW_SPACING.componentHeaderPaddingLeft, WINDOW_SPACING.componentHeaderPaddingY]);
-        expect([tree.disclosureColumns, tree.badgeMinWidth, resources.get(UiDropdownTheme).indicator]).toEqual([WINDOW_SPACING.treeDisclosureColumns, WINDOW_SPACING.folderBadgeMinWidth, WINDOW_DROPDOWN_INDICATOR]);
+        expect([tree.disclosureColumns, tree.badgeMinWidth, resources.get(UiDropdownTheme).indicator]).toEqual([WINDOW_SPACING.treeDisclosureColumns, WINDOW_SPACING.folderBadgeMinWidth, WINDOW_DROPDOWN_INDICATOR_ROOM]);
     });
 });

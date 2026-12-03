@@ -10,7 +10,7 @@ import {numberDrawer} from "./numberDrawer";
 import {assetDrawer, entityDrawer} from "./referenceDrawers";
 import {rotationDrawer} from "./rotationDrawer";
 import {structDrawer} from "./structDrawer";
-import {readOnlyDrawer, stringDrawer} from "./textDrawers";
+import {readOnlyDrawer, stringDrawer, textLinesDrawer} from "./textDrawers";
 import {textColorDrawer} from "./textColorDrawer";
 import {vectorDrawer} from "./vectorDrawer";
 
@@ -41,11 +41,13 @@ export function drawerFor(context: DrawerContext, values: readonly EditorFieldVa
         case "entity":
             return entityDrawer(context, field.nullable, values);
         case "asset":
-            return assetDrawer(context, field, values);
+            return assetDrawer(context, field, values, drawerFor);
         case "list":
             return listDrawer(context, field, values, drawerFor);
         case "struct":
             return structDrawer(context, field, values, drawerFor);
+        case "textLines":
+            return textLinesDrawer(context, values);
         default:
             return readOnlyDrawer(context, values);
     }

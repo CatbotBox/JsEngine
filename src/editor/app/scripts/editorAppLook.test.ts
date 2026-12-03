@@ -3,10 +3,10 @@ import {join} from "path";
 import {BarGlyphCanvas, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, SCREEN_UNIT_HEIGHT_PER_WIDTH, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {HostGlyphSource, PixelFontGlyphSource} from "@jsengine/engine/rendering/text";
-import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiListTheme, UiMenuTheme, UiTabsTheme, UiText, UiTextField, uiTextMetricsOf, UiVectorFieldTheme} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiListTheme, UiMenuTheme, UiScaleSnapping, UiTabsTheme, UiText, UiTextField, uiTextMetricsOf, UiVectorFieldTheme} from "@jsengine/engine/ui";
 import {UiFontTextMetrics, UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {UiToastTheme} from "@jsengine/engine/ui/notice";
 import {UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
@@ -39,6 +39,8 @@ const DOM_ROW_PX = 18;
 const DOM_UNIT_WIDTH_PX = 9;
 const PIXELS_BACKEND_UNIT_WIDTH_PX = 8;
 const WITH_HOST_CANVAS = true;
+const DPR_ONE_AND_A_HALF = 1.5;
+const SNAPPED_UNIT_PX_AT_ONE_AND_A_HALF = 14;
 const WITHOUT_HOST_CANVAS = false;
 
 function camelCaseOf(kebab: string): string {
@@ -127,6 +129,22 @@ describe("the editor app's look (DOM editor colours on pixels and gpu, terminal 
         const cells = lookWorld("cells", WITH_HOST_CANVAS);
         cells.step();
         expect([uiTextMetricsOf(cells), cells.resources.tryGet(UiFontTextSettings)]).toEqual([COLUMN_METRICS, undefined]);
+    });
+
+    test("when the UI unit snaps to whole device pixels the window font is scaled back, so text keeps the DOM editor's size (13.5 px units drawn as 14 at DPR 1.5)", () => {
+        const world = lookWorld("pixels", WITH_HOST_CANVAS);
+        world.resources.getOrCreate(UiDisplaySettings).scale = WINDOW_BASE_UI_SCALE * DPR_ONE_AND_A_HALF;
+        world.resources.getOrCreate(UiScaleSnapping).use({
+            effectiveScale: requested => Math.round(requested * PIXELS_BACKEND_UNIT_WIDTH_PX) / PIXELS_BACKEND_UNIT_WIDTH_PX,
+            deviceUnitsPerUiUnitX: effective => effective * PIXELS_BACKEND_UNIT_WIDTH_PX,
+            deviceUnitsPerUiUnitY: effective => effective * PIXELS_BACKEND_UNIT_WIDTH_PX * SCREEN_UNIT_HEIGHT_PER_WIDTH,
+        });
+        world.step();
+        const fontPxOnSnappedRow = world.resources.get(UiFontTextSettings).sizeRows * SNAPPED_UNIT_PX_AT_ONE_AND_A_HALF * SCREEN_UNIT_HEIGHT_PER_WIDTH;
+        expect(fontPxOnSnappedRow).toBeCloseTo(EDITOR_CSS_FONT.sizePx * DPR_ONE_AND_A_HALF);
+        world.resources.get(UiDisplaySettings).scale = WINDOW_BASE_UI_SCALE;
+        world.step();
+        expect(world.resources.get(UiFontTextSettings).sizeRows).toBe(WINDOW_UI_FONT.sizeRows);
     });
 
     test("the UI scale preference scales from the look's base: 100% is the DOM editor's row on pixels and one cell per unit on cells", () => {

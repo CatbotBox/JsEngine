@@ -6,12 +6,13 @@ import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
+import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
 import {BADGE_BACKGROUNDS, BADGE_FOREGROUND} from "./projectItemLook";
 
 const NO_START_SUFFIX = "";
+const READ_ONLY_BADGE_TEXT = "read-only";
 const NO_PADDING = 0;
 const NO_GAP = 0;
-const CHEVRON_RAISE_ROWS = 0.1875;
 
 export const WINDOW_APP_LOOK: EditorAppLook = {
     kind: "window",
@@ -55,7 +56,8 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         selectionBackground: css.selectionStrong,
         caretColor: css.text,
     },
-    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎", chevron: "⌄", chevronRaiseRows: CHEVRON_RAISE_ROWS},
+    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎"},
+    chevronColorOrNone: css.text,
     projectItem: {
         badgeWidth: spacing.projectItemIconWidth,
         badgeHeight: spacing.projectItemIconHeight,
@@ -77,11 +79,17 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
             treeIndent: spacing.hierarchyIndent,
         },
         entityHeader: {layout: {paddingLeft: spacing.entityHeaderPaddingX, paddingRight: spacing.entityHeaderPaddingX, paddingTop: spacing.entityHeaderPaddingY, paddingBottom: spacing.entityHeaderPaddingY, gap: spacing.entityHeaderGap}},
-        inspectorBody: {layout: {paddingLeft: NO_PADDING, paddingRight: NO_PADDING}},
+        inspectorBody: {layout: {paddingLeft: NO_PADDING, paddingRight: NO_PADDING}, size: {heightMode: "fit"}},
+        addComponentRow: {
+            layout: {justify: "center", paddingTop: spacing.addComponentMarginTop, paddingLeft: spacing.addComponentMarginX, paddingRight: spacing.addComponentMarginX},
+            buttons: {paddingX: WINDOW_SHAPES.buttonPaddingX, paddingY: spacing.buttonPaddingY},
+        },
+        addComponentButton: {size: {minWidth: spacing.addComponentButtonMinWidth}},
         panelToolbar: {
             layout: {paddingLeft: spacing.panelToolbarPaddingX, paddingRight: spacing.panelToolbarPaddingX, paddingTop: spacing.panelToolbarPaddingY, paddingBottom: spacing.panelToolbarPaddingY, gap: spacing.panelToolbarGap},
             buttons: {paddingX: spacing.panelToolbarButtonPaddingX, paddingY: spacing.panelToolbarButtonPaddingY},
         },
+        consoleSearch: {size: {widthMode: "fixed", width: spacing.consoleSearchWidth, minWidth: spacing.consoleSearchMinWidth}},
         consoleList: {
             list: {rowHeight: spacing.consoleRowHeight, rows: {paddingLeft: spacing.consoleRowPaddingX, paddingRight: spacing.consoleRowPaddingX, paddingTop: spacing.consoleRowPaddingY, paddingBottom: spacing.consoleRowPaddingY, gap: spacing.consoleRowGap}},
         },
@@ -106,7 +114,11 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         pickPaddingX: spacing.fieldPickPaddingX,
         rowAlign: "center",
     },
+    readOnlyBadgeOrNone: READ_ONLY_BADGE_TEXT,
+    dialog: {fieldLabels: "above", fieldGap: spacing.modalFieldGap, contentWidthOrNone: spacing.modalWidth},
     consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
+    consoleFiltersOrNone: WINDOW_CONSOLE_FILTERS,
+    consoleDividerOrNone: EDITOR_CSS_RULE_COLORS.consoleEntryBorder,
     folderBadgeOrNone: {text: PROJECT_ITEM_BADGES.folder, foreground: BADGE_FOREGROUND, background: BADGE_BACKGROUNDS.folder},
     startSceneSuffix: NO_START_SUFFIX,
     hierarchyCountText: hierarchyCaptionText,

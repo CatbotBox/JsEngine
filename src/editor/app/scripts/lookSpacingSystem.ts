@@ -8,7 +8,7 @@ import {EditorAppConsoleRowPart} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleColumns, EditorAppLook} from "./editorAppLook";
 import {EditorAppLookSpacing} from "./lookComponents";
-import {lookSpacingNamed, spacedLayout} from "./lookSpacing";
+import {lookSpacingNamed, spacedLayout, spacedSize} from "./lookSpacing";
 import type {EditorAppButtonSpacing, EditorAppSpacing} from "./lookSpacing";
 
 const INCLUDE_DISABLED = true;
@@ -68,8 +68,9 @@ export class EditorAppLookSpacingSystem extends System {
             return undefined;
         });
         this._sizes.stream({read: {named: EditorAppLookSpacing}, write: {size: UiSize}}, added).consume(({named, size}) => {
-            const width = spacingOf(look, named).fixedWidth;
-            if (width === undefined || size.width === width) return Unchanged;
+            const spacing = spacingOf(look, named), width = spacing.fixedWidth;
+            const sized = spacing.size !== undefined && spacedSize(size, spacing.size);
+            if (width === undefined || size.width === width) return sized ? undefined : Unchanged;
             size.width = width;
             return undefined;
         });

@@ -22,6 +22,7 @@ export const EDITOR_CSS_COLORS = {
 export const EDITOR_CSS_RULE_COLORS = {
     consoleInfoText: TextColor.packedRgb(0xb8d6ff),
     gameStatsBackground: TextColor.packedRgb(0x0a0d12),
+    consoleEntryBorder: TextColor.packedRgb(0x111a26),
 } as const;
 
 export const DISABLED_BUTTON_OPACITY = 0.45;

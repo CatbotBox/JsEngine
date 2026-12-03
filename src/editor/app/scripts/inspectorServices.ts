@@ -2,7 +2,9 @@ import {Children, Parent} from "@jsengine/engine/translation";
 import type {Component, Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import type {EditorEntitySummary} from "../../editorProtocol";
 import type {AnimationClipNames} from "../../model/animationClipNames";
+import type {ComponentCommands} from "../../model/componentCommands";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
+import type {ImageFieldTarget} from "../../model/imageExtraction";
 
 export interface InspectorServices {
     entityChoices(): readonly EditorEntitySummary[];
@@ -21,6 +23,8 @@ export interface InspectorServices {
 
     pickEntity(): Promise<Entity | undefined>;
 
+    readonly extractInlineImageOrNone: ((target: ImageFieldTarget) => void) | undefined;
+
     foldoutOpen(path: string, openByDefault: boolean): boolean;
 
     trackFoldout(foldout: Entity, path: string): void;
@@ -37,7 +41,17 @@ export interface FoldoutStates {
     readonly nestedFoldouts: Map<Entity, string>;
 }
 
-export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: EntityCommandBuffer, clipNames: AnimationClipNames, foldouts: FoldoutStates): InspectorServices {
+function extractionOf(workspace: EditorWorkspace, componentCommandsOrNone: ComponentCommands | undefined): ((target: ImageFieldTarget) => void) | undefined {
+    const extract = componentCommandsOrNone?.extractImage;
+    if (extract === undefined) return undefined;
+    return target => {
+        if (extract.runWith(target)) return;
+        const reason = extract.stateOf(target).reason;
+        if (reason !== undefined) workspace.notice("warn", reason);
+    };
+}
+
+export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: EntityCommandBuffer, clipNames: AnimationClipNames, foldouts: FoldoutStates, componentCommandsOrNone?: ComponentCommands): InspectorServices {
     return {
         entityChoices: () => workspace.entities,
         assetChoices: assetType => workspace.assetChoices(assetType),
@@ -47,6 +61,7 @@ export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: E
         openDataAsset: path => workspace.openDataAsset(path),
         createDataAsset: assetType => workspace.askAndCreateDataAsset(assetType),
         pickEntity: () => workspace.pickEntity(),
+        extractInlineImageOrNone: extractionOf(workspace, componentCommandsOrNone),
         foldoutOpen: (path, openByDefault) => foldouts.openPaths.get(path) ?? openByDefault,
         trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),
         spawnUnder: (parent, name, components) => buffer.createEntity(name, [new Parent(parent), ...components]),

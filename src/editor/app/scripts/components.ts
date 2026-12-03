@@ -44,6 +44,28 @@ export class EditorAppConsoleCollapse extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
+export class EditorAppConsoleLevelFilter extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public level = DEFAULT_CONSOLE_LEVEL;
+}
+
+export class EditorAppConsoleCollapseButton extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppConsoleCountPill extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public level = DEFAULT_CONSOLE_LEVEL;
+}
+
+export class EditorAppConsoleCount extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public level = DEFAULT_CONSOLE_LEVEL;
+}
+
 export class EditorAppConsoleSearch extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
