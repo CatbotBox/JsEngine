@@ -1025,7 +1025,7 @@ demo/2d web gpu page: 31 modules, 30474 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 338 modules, 376820 bytes minified
+demo/2d web gpu worker: 338 modules, 376800 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -2670,7 +2670,7 @@ demo/3d web gpu page: 22 modules, 23823 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 451 modules, 564844 bytes minified
+demo/3d web gpu worker: 451 modules, 564856 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -4442,7 +4442,7 @@ demo/swarm web pixels page: 37 modules, 38837 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 620 modules, 791404 bytes minified
+demo/swarm web pixels worker: 620 modules, 791406 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5100,7 +5100,7 @@ demo/swarm web gpu page: 36 modules, 38345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 654 modules, 855359 bytes minified
+demo/swarm web gpu worker: 654 modules, 855375 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5755,7 +5755,7 @@ demo/swarm web gpu worker: 654 modules, 855359 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 604 modules, 613626 bytes minified
+demo/widgets terminal cells main: 605 modules, 616608 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6195,6 +6195,7 @@ demo/widgets terminal cells main: 604 modules, 613626 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -6391,7 +6392,7 @@ demo/widgets web cells page: 24 modules, 32195 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 590 modules, 604187 bytes minified
+demo/widgets web cells worker: 591 modules, 607169 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6829,6 +6830,7 @@ demo/widgets web cells worker: 590 modules, 604187 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -7006,7 +7008,7 @@ demo/widgets web pixels page: 23 modules, 24317 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 595 modules, 605510 bytes minified
+demo/widgets web pixels worker: 596 modules, 608492 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7449,6 +7451,7 @@ demo/widgets web pixels worker: 595 modules, 605510 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -7625,7 +7628,7 @@ demo/widgets web gpu page: 22 modules, 23827 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 625 modules, 658319 bytes minified
+demo/widgets web gpu worker: 626 modules, 661301 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8097,6 +8100,7 @@ demo/widgets web gpu worker: 625 modules, 658319 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -9500,7 +9504,7 @@ demo/audio web gpu worker: 311 modules, 369408 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
+src/editor/app terminal cells main: 1009 modules, 1146176 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9577,6 +9581,8 @@ src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
   src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/editorCssLengths.ts
   src/editor/app/scripts/editorCssShapes.ts
+  src/editor/app/scripts/editorCssSpacing.ts
+  src/editor/app/scripts/entityPickDrawer.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -9585,6 +9591,7 @@ src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
   src/editor/app/scripts/hierarchyMoves.ts
@@ -9592,6 +9599,7 @@ src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
   src/editor/app/scripts/hierarchyPanelState.ts
   src/editor/app/scripts/hierarchyRenames.ts
   src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyStartBadge.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
   src/editor/app/scripts/historyComponents.ts
@@ -9620,6 +9628,8 @@ src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
   src/editor/app/scripts/lookComponents.ts
   src/editor/app/scripts/lookDetailsSystem.ts
   src/editor/app/scripts/lookRoles.ts
+  src/editor/app/scripts/lookSpacing.ts
+  src/editor/app/scripts/lookSpacingSystem.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -10324,6 +10334,7 @@ src/editor/app terminal cells main: 1002 modules, 1125526 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -10543,7 +10554,7 @@ src/editor/app web cells page: 33 modules, 38842 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 992 modules, 1110412 bytes minified
+src/editor/app web cells worker: 999 modules, 1131062 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10621,6 +10632,8 @@ src/editor/app web cells worker: 992 modules, 1110412 bytes minified
   src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/editorCssLengths.ts
   src/editor/app/scripts/editorCssShapes.ts
+  src/editor/app/scripts/editorCssSpacing.ts
+  src/editor/app/scripts/entityPickDrawer.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -10629,6 +10642,7 @@ src/editor/app web cells worker: 992 modules, 1110412 bytes minified
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
   src/editor/app/scripts/hierarchyMoves.ts
@@ -10636,6 +10650,7 @@ src/editor/app web cells worker: 992 modules, 1110412 bytes minified
   src/editor/app/scripts/hierarchyPanelState.ts
   src/editor/app/scripts/hierarchyRenames.ts
   src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyStartBadge.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
   src/editor/app/scripts/historyComponents.ts
@@ -10664,6 +10679,8 @@ src/editor/app web cells worker: 992 modules, 1110412 bytes minified
   src/editor/app/scripts/lookComponents.ts
   src/editor/app/scripts/lookDetailsSystem.ts
   src/editor/app/scripts/lookRoles.ts
+  src/editor/app/scripts/lookSpacing.ts
+  src/editor/app/scripts/lookSpacingSystem.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -11365,6 +11382,7 @@ src/editor/app web cells worker: 992 modules, 1110412 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -11571,7 +11589,7 @@ src/editor/app web pixels page: 34 modules, 31312 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
+src/editor/app web pixels worker: 1004 modules, 1132569 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11653,6 +11671,8 @@ src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
   src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/editorCssLengths.ts
   src/editor/app/scripts/editorCssShapes.ts
+  src/editor/app/scripts/editorCssSpacing.ts
+  src/editor/app/scripts/entityPickDrawer.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -11661,6 +11681,7 @@ src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
   src/editor/app/scripts/hierarchyMoves.ts
@@ -11668,6 +11689,7 @@ src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
   src/editor/app/scripts/hierarchyPanelState.ts
   src/editor/app/scripts/hierarchyRenames.ts
   src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyStartBadge.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
   src/editor/app/scripts/historyComponents.ts
@@ -11696,6 +11718,8 @@ src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
   src/editor/app/scripts/lookComponents.ts
   src/editor/app/scripts/lookDetailsSystem.ts
   src/editor/app/scripts/lookRoles.ts
+  src/editor/app/scripts/lookSpacing.ts
+  src/editor/app/scripts/lookSpacingSystem.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -12398,6 +12422,7 @@ src/editor/app web pixels worker: 997 modules, 1111923 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
@@ -12603,7 +12628,7 @@ src/editor/app web gpu page: 33 modules, 30829 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
+src/editor/app web gpu worker: 1038 modules, 1188970 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -12715,6 +12740,8 @@ src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
   src/editor/app/scripts/editorCssFont.ts
   src/editor/app/scripts/editorCssLengths.ts
   src/editor/app/scripts/editorCssShapes.ts
+  src/editor/app/scripts/editorCssSpacing.ts
+  src/editor/app/scripts/entityPickDrawer.ts
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
@@ -12723,6 +12750,7 @@ src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
   src/editor/app/scripts/hierarchyMoves.ts
@@ -12730,6 +12758,7 @@ src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
   src/editor/app/scripts/hierarchyPanelState.ts
   src/editor/app/scripts/hierarchyRenames.ts
   src/editor/app/scripts/hierarchySelection.ts
+  src/editor/app/scripts/hierarchyStartBadge.ts
   src/editor/app/scripts/hierarchyTree.ts
   src/editor/app/scripts/hierarchyTreeShape.ts
   src/editor/app/scripts/historyComponents.ts
@@ -12758,6 +12787,8 @@ src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
   src/editor/app/scripts/lookComponents.ts
   src/editor/app/scripts/lookDetailsSystem.ts
   src/editor/app/scripts/lookRoles.ts
+  src/editor/app/scripts/lookSpacing.ts
+  src/editor/app/scripts/lookSpacingSystem.ts
   src/editor/app/scripts/manifestPage.ts
   src/editor/app/scripts/maximizeOnPlay.ts
   src/editor/app/scripts/menuBar.ts
@@ -13463,6 +13494,7 @@ src/editor/app web gpu worker: 1031 modules, 1168315 bytes minified
   src/engine/ui/list/uiTreeRenameKeys.ts
   src/engine/ui/list/uiTreeRenameSystem.ts
   src/engine/ui/list/uiTreeRenaming.ts
+  src/engine/ui/list/uiTreeRowBadge.ts
   src/engine/ui/list/uiTreeRowDrawer.ts
   src/engine/ui/list/uiTreeRowSystem.ts
   src/engine/ui/list/uiTreeSources.ts
