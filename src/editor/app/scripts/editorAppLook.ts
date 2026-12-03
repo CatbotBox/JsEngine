@@ -11,7 +11,7 @@ import {WINDOW_APP_LOOK} from "./windowAppLook";
 
 export type EditorAppLookKind = "cells" | "window";
 
-export type EditorAppLookRoleName = "surface" | "bar" | "panel" | "field" | "raisedButton" | "heading" | "note" | "overlay";
+export type EditorAppLookRoleName = "surface" | "bar" | "panel" | "field" | "nativeField" | "raisedButton" | "heading" | "note" | "overlay";
 
 export type EditorAppToastColors = Pick<UiToastLook, "foreground" | "borderColor">;
 
@@ -69,6 +69,7 @@ export interface EditorAppConsoleFilterColors {
 }
 
 export interface EditorAppConsoleFilterLook {
+    readonly searchPlaceholder: TextColor;
     readonly shown: EditorAppConsoleFilterColors;
     readonly hidden: EditorAppConsoleFilterColors;
     readonly countGap: number;
@@ -76,6 +77,15 @@ export interface EditorAppConsoleFilterLook {
     readonly countMinWidth: number;
     readonly countHeight: number;
     readonly countCornerRadius: number;
+}
+
+export interface EditorAppButtonColors {
+    readonly background: TextColor;
+    readonly hoveredBackground: TextColor;
+    readonly pressedBackground: TextColor;
+    readonly focusedBackground: TextColor;
+    readonly borderColor: TextColor;
+    readonly hoveredBorderColor: TextColor;
 }
 
 export interface EditorAppSettingsFormLook {
@@ -113,6 +123,8 @@ export interface EditorAppLook {
     readonly dialog: EditorAppDialogLook;
     readonly readOnlyBadgeOrNone: string | undefined;
     readonly settingsFormOrNone: EditorAppSettingsFormLook | undefined;
+    readonly primaryButtonOrNone: Partial<EditorAppButtonColors> | undefined;
+    readonly dropdownButtonOrNone: EditorAppButtonColors | undefined;
     readonly inferredBadgeOrNone: string | undefined;
     readonly listAddTextOrNone: string | undefined;
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;

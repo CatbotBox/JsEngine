@@ -36,6 +36,7 @@ const COLLAPSE_BUTTONS = {read: {marker: EditorAppConsoleCollapseButton}, write:
 const COUNT_PILLS = {read: {pill: EditorAppConsoleCountPill}, write: {box: UiBox, size: UiSize}};
 const COUNTS = {read: {count: EditorAppConsoleCount}, write: {text: UiText, size: UiSize}};
 const SEARCH_FIELDS = {read: {field: UiTextField}};
+const SEARCH_LOOKS = {write: {field: UiTextField}};
 const CLEAR_BUTTONS = {read: {clear: EditorAppConsoleClear}};
 const COUNT_ROWS = 1;
 const PADDED_SIDES = 2;
@@ -103,8 +104,19 @@ export class EditorAppConsoleHeaderSystem extends System {
         const counts = view.counts(log);
         this.showToggles(view, counts);
         const filters = editorAppLookOf(this.world).consoleFiltersOrNone;
-        if (filters !== undefined) this.showFilters(view, counts, filters);
+        if (filters !== undefined) {
+            this.showFilters(view, counts, filters);
+            this.showSearchLook(filters);
+        }
         this._memory.remember(view);
+    }
+
+    private showSearchLook(filters: EditorAppConsoleFilterLook): void {
+        this._searchFields.stream(SEARCH_LOOKS, ALSO_DISABLED).consume(({field}) => {
+            if (field.placeholderColor === filters.searchPlaceholder) return Unchanged;
+            field.placeholderColor = filters.searchPlaceholder;
+            return undefined;
+        });
     }
 
     private follow(events: UiEvents, view: ConsoleViewState, clear: () => void): void {

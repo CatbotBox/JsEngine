@@ -8,6 +8,7 @@ export const LOOK_ROLE_TARGETS: Readonly<Record<EditorAppLookRoleName, LookRoleT
     bar: "box",
     panel: "box",
     field: "box",
+    nativeField: "box",
     overlay: "box",
     raisedButton: "button",
     heading: "text",

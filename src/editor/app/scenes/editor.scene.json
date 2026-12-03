@@ -1498,7 +1498,7 @@
         "EditorAppConsoleSearch": {},
         "UiBox": {},
         "EditorAppLookRole": {
-          "role": "field"
+          "role": "nativeField"
         },
         "EditorAppLookSpacing": {
           "spacing": "consoleSearch"

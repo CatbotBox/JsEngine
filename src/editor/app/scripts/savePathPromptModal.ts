@@ -2,7 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {UiDropdown, UiTextField} from "@jsengine/engine/ui";
 import type {SavePathOptions} from "../../model/editorPrompts";
 import {savePathFolderIndex, savePathFolderLabels} from "../../model/savePathAnswers";
-import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fillWidth, fixedWidth, NO_TEXT, rowLayout, textOf} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fillWidth, fixedWidth, NO_TEXT, primaryButtonParts, rowLayout, textOf} from "./dialogTree";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 export interface SavePathPromptModal {
@@ -49,7 +49,7 @@ export function spawnSavePathPromptModal(world: World, options: SavePathOptions)
     const problem = tree.add(tree.dialog, "problem", [textOf(NO_TEXT, tree.look.problem)]);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const cancel = tree.add(buttons, "cancel", buttonParts(CANCEL_TEXT));
-    const confirm = tree.add(buttons, "confirm", buttonParts(options.confirmText));
+    const confirm = tree.add(buttons, "confirm", primaryButtonParts(options.confirmText, tree.look));
     tree.finish();
     return {modal: tree.modal, folder, name, problem, confirm, cancel};
 }

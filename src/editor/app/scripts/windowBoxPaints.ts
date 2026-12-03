@@ -1,11 +1,11 @@
 import {boxPaintOf} from "@jsengine/engine/ui/boxPaint";
 import type {UiBoxPaint, UiBoxPaintRule} from "@jsengine/engine/ui/boxPaint";
-import {UiButton, UiFoldout, UiModal, UiPopup, UiTabsPart, UiTextField, UiToggle} from "@jsengine/engine/ui";
+import {UiButton, UiDropdown, UiFoldout, UiModal, UiPopup, UiTabsPart, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import {UiToast} from "@jsengine/engine/ui/notice";
-import {EditorAppHierarchyStartBadge} from "./components";
+import {EditorAppConsoleSearch, EditorAppHierarchyStartBadge} from "./components";
 import {EditorAppProjectFolders} from "./projectComponents";
 import {EditorAppGameStats} from "./menuComponents";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {EDITOR_CSS_OPACITY, EDITOR_CSS_PX, MODAL_BACKDROP_COLOR} from "./editorCssShapes";
 
 const OUTLINE = {hairlineEdges: "all", hairlinePx: EDITOR_CSS_PX.hairline} as const;
@@ -13,6 +13,7 @@ const UNDERLINE = {hairlineEdges: "bottom", hairlinePx: EDITOR_CSS_PX.hairline} 
 
 const WINDOW_BOX_OUTLINE: Readonly<UiBoxPaint> = boxPaintOf(OUTLINE);
 const WINDOW_BAR_UNDERLINE: Readonly<UiBoxPaint> = boxPaintOf({...UNDERLINE, hairlineColor: css.border});
+const WINDOW_FIELD_OUTLINE: Readonly<UiBoxPaint> = boxPaintOf({...OUTLINE, hairlineColor: css.border, focusedHairlineColor: css.accent});
 
 export function windowBarUnderline(): UiBoxPaint {
     return boxPaintOf(WINDOW_BAR_UNDERLINE);
@@ -28,8 +29,10 @@ export function noOutline(): UiBoxPaint {
 
 export const WINDOW_BOX_PAINT_RULES: readonly UiBoxPaintRule[] = [
     {type: UiToggle, paint: boxPaintOf({})},
+    {type: UiDropdown, paint: WINDOW_FIELD_OUTLINE},
     {type: UiButton, paint: WINDOW_BOX_OUTLINE},
-    {type: UiTextField, paint: boxPaintOf({...OUTLINE, hairlineColor: css.border, focusedHairlineColor: css.accent})},
+    {type: EditorAppConsoleSearch, paint: boxPaintOf({...OUTLINE, hairlineColor: NATIVE_DARK_INPUT_COLORS.border, focusedHairlineColor: css.accent})},
+    {type: UiTextField, paint: WINDOW_FIELD_OUTLINE},
     {type: UiPopup, paint: WINDOW_BOX_OUTLINE},
     {type: UiToast, paint: WINDOW_BOX_OUTLINE},
     {type: EditorAppHierarchyStartBadge, paint: boxPaintOf({...OUTLINE, hairlineColor: css.border})},

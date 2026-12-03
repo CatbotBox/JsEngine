@@ -1,7 +1,7 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
 import type {EditorAppLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
@@ -27,6 +27,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         bar: css.panel,
         panel: css.panel,
         field: css.background,
+        nativeField: NATIVE_DARK_INPUT_COLORS.background,
         raisedButton: css.panelRaised,
         heading: css.muted,
         note: css.muted,
@@ -117,6 +118,20 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         rowAlign: "center",
     },
     readOnlyBadgeOrNone: READ_ONLY_BADGE_TEXT,
+    primaryButtonOrNone: {
+        background: EDITOR_CSS_RULE_COLORS.primaryButtonBackground,
+        hoveredBackground: EDITOR_CSS_RULE_COLORS.primaryButtonBackground,
+        borderColor: css.accent,
+        hoveredBorderColor: css.accent,
+    },
+    dropdownButtonOrNone: {
+        background: css.background,
+        hoveredBackground: css.background,
+        pressedBackground: css.background,
+        focusedBackground: css.background,
+        borderColor: css.border,
+        hoveredBorderColor: css.border,
+    },
     settingsFormOrNone: {
         contentWidth: spacing.settingsContentWidth,
         labelWidth: spacing.settingsLabelWidth,

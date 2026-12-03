@@ -6,13 +6,13 @@ import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UiBox, UiButton, UiButtonTheme, UiLayout, UiModal, UiTabsTheme, UiTextField, UiToggleTheme} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiButtonTheme, UiDropdown, UiLayout, UiModal, UiTabsTheme, UiTextField, UiToggleTheme} from "@jsengine/engine/ui";
 import {UiBoxPaint, UiBoxPaintRules, UiBoxPaintSystem} from "@jsengine/engine/ui/boxPaint";
 import {UiCheckboxSystem} from "@jsengine/engine/ui/checkbox";
 import {UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
 import {EDITOR_CSS_REM, WINDOW_SHAPES} from "./editorCssShapes";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {windowColorFieldTheme} from "./windowFieldThemes";
@@ -25,6 +25,7 @@ const REM_PATTERN = /([\d.]+)rem/g;
 const FIRST = 0;
 const SECOND = 1;
 const ROUNDED_ELSEWHERE = 0.5;
+const HEX_RADIX = 16;
 
 class RenderedOutlineProbeSystem extends System {
     public static watched: Entity | undefined;
@@ -81,6 +82,19 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         expect([colorTheme.showsHex, colorTheme.swatchColumns]).toEqual([false, WINDOW_SHAPES.colorSwatchColumns]);
         expect([cssRem(".project-item .file-icon", "min-width"), cssRem(".project-item .file-icon", "height"), cssRem(".file-icon", "border-radius"), cssRem(".project-item", "border-radius")])
             .toEqual([EDITOR_CSS_REM.badgeWidth, EDITOR_CSS_REM.badgeHeight, EDITOR_CSS_REM.badgeRadius, EDITOR_CSS_REM.projectItemRadius]);
+    });
+
+    test("the DOM's primary button colour is the window look's, and dropdowns take the field colours without a focus fill", () => {
+        expect(/\nbutton\.primary \{[^}]*background: #([0-9a-f]{6});/.exec(readFileSync(DOM_EDITOR_CSS, "utf8"))?.[1]).toBe(TextColor.rgbOf(EDITOR_CSS_RULE_COLORS.primaryButtonBackground).toString(HEX_RADIX));
+        const world = lookWorld("pixels");
+        const dropdown = world.entityManager.createEntity("select", [new UiDropdown()]);
+        settled(world);
+        const button = world.entityManager.getComponent<UiButton>(dropdown, UiButton)!;
+        expect([button.background, button.hoveredBackground, button.focusedBackground, button.borderColor]).toEqual([css.background, css.background, css.background, css.border]);
+        const cells = lookWorld("cells");
+        const plain = cells.entityManager.createEntity("select", [new UiDropdown()]);
+        settled(cells);
+        expect(cells.entityManager.getComponent<UiButton>(plain, UiButton)!.background).toBe(TextColor.DEFAULT);
     });
 
     test("the window look's list, removal and component menu glyphs are the DOM editor's; cells keeps terminal-safe ones", () => {
