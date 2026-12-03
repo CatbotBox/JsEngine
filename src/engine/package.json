@@ -33,6 +33,8 @@
     "./testing": "./testing/index.ts",
     "./translation": "./translation/index.ts",
     "./ui": "./ui/index.ts",
+    "./ui/boxPaint": "./ui/boxPaint/index.ts",
+    "./ui/checkbox": "./ui/checkbox/index.ts",
     "./ui/font": "./ui/font/index.ts",
     "./ui/grid": "./ui/grid/index.ts",
     "./ui/lines": "./ui/lines/index.ts",

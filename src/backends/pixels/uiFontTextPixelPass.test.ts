@@ -33,6 +33,7 @@ const SETTLE_STEPS = 3;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const BACKGROUND_RGB = 0x000000;
 const YELLOW_RGB = resolveTextColorRgb(TextColor.YELLOW, BACKGROUND_RGB);
+const LOOK_DEFAULT_RGB = 0xd8dee9;
 const SIX_GLYPHS = "aaaaaa";
 const CLIP_WIDTH_UNITS = 1;
 const WIDE_UNITS = 4;
@@ -76,8 +77,8 @@ function barColumns(pens: readonly number[]): number[] {
     return pens.flatMap(pen => Array.from({length: BAR_INK_WIDTH_PX}, (_, offset) => pen + offset));
 }
 
-function label(value: string): UiText {
-    return Object.assign(new UiText(), {text: value, foreground: TextColor.YELLOW});
+function label(value: string, foreground: TextColor = TextColor.YELLOW): UiText {
+    return Object.assign(new UiText(), {text: value, foreground});
 }
 
 function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
@@ -85,12 +86,12 @@ function attach(entityManager: EntityManager, parent: Entity, children: readonly
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
-function render(build: (entityManager: EntityManager) => void): Rendered {
+function render(build: (entityManager: EntityManager) => void, defaultForeground: TextColor = TextColor.DEFAULT): Rendered {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas(new Map([["a", A_ADVANCE_PER_EM]])).create));
-    installUiFontText(world, {family: "Fake Sans", sizeRows: SIZE_ROWS});
+    installUiFontText(world, {family: "Fake Sans", sizeRows: SIZE_ROWS, defaultForeground});
     world.entityManager.createEntity("camera", [new Camera()]);
     build(world.entityManager);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
@@ -118,6 +119,13 @@ describe("font text on the pixels backend", () => {
         const columns = litColumns(frame, INK_ROW_PX);
         expect(columns).toEqual(barColumns(pensPx(SIX_GLYPHS)).filter(column => column < clipRightPx));
         expect(columns.some(column => column === clipRightPx - 1)).toBe(true);
+    });
+
+    test("text in the default colour takes the default foreground set with the font, explicit colours keep theirs", () => {
+        const defaulted = render(em => em.createEntity("label", [label(SIX_GLYPHS, TextColor.DEFAULT)]), TextColor.packedRgb(LOOK_DEFAULT_RGB)).frame;
+        const explicit = render(em => em.createEntity("label", [label(SIX_GLYPHS)]), TextColor.packedRgb(LOOK_DEFAULT_RGB)).frame;
+        expect(rgbAt(defaulted, pensPx(SIX_GLYPHS)[0], INK_ROW_PX)).toBe(LOOK_DEFAULT_RGB);
+        expect(litColumns(explicit, INK_ROW_PX)).toEqual(barColumns(pensPx(SIX_GLYPHS)));
     });
 
     test("marks the tiles it draws so the gpu overlay uploads them", () => {
