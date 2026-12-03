@@ -1,15 +1,16 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, World} from "@jsengine/engine/core";
+import {createSystems, System, World} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
-import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
 import {UiBox, UiButton, UiButtonTheme, UiLayout, UiModal, UiTabsTheme, UiTextField, UiToggleTheme} from "@jsengine/engine/ui";
 import {UiBoxPaint, UiBoxPaintRules, UiBoxPaintSystem} from "@jsengine/engine/ui/boxPaint";
 import {UiCheckboxSystem} from "@jsengine/engine/ui/checkbox";
 import {UiFontTextSettings} from "@jsengine/engine/ui/font";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
 import {EDITOR_CSS_REM, WINDOW_SHAPES} from "./editorCssShapes";
@@ -17,10 +18,26 @@ import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 
 const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
+const DOM_EDITOR_PAGE = join(__dirname, "..", "..", "page");
 const SETTLE_STEPS = 3;
 const REM_PATTERN = /([\d.]+)rem/g;
 const FIRST = 0;
 const SECOND = 1;
+const ROUNDED_ELSEWHERE = 0.5;
+
+class RenderedOutlineProbeSystem extends System {
+    public static watched: Entity | undefined;
+    public static readonly outlinedWhenRendered: boolean[] = [];
+
+    override systemGroup() {
+        return RenderingSystemGroup;
+    }
+
+    onUpdate(): void {
+        const watched = RenderedOutlineProbeSystem.watched;
+        if (watched !== undefined) RenderedOutlineProbeSystem.outlinedWhenRendered.push(this.entityManager.hasComponent(watched, UiBoxPaint));
+    }
+}
 
 function lookWorld(backend: RenderBackendKind): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -55,6 +72,20 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         const tabPadding = cssRems(".dock-tab", "padding");
         expect([cssRem("button", "padding", SECOND), cssRem(".field-input", "padding", SECOND), tabPadding[tabPadding.length - 1], cssRem(".dock-tab-close", "padding")])
             .toEqual([EDITOR_CSS_REM.buttonPaddingX, EDITOR_CSS_REM.fieldPaddingX, EDITOR_CSS_REM.tabPaddingLeft, EDITOR_CSS_REM.tabClosePaddingX]);
+        expect([cssRem(".popup-menu", "padding"), cssRem(".popup-menu-item", "border-radius"), cssRem(".popup-menu-item", "padding", SECOND)])
+            .toEqual([EDITOR_CSS_REM.menuPadding, EDITOR_CSS_REM.menuItemRadius, EDITOR_CSS_REM.menuItemPaddingX]);
+        expect([cssRem(".project-item .file-icon", "min-width"), cssRem(".project-item .file-icon", "height"), cssRem(".file-icon", "border-radius"), cssRem(".project-item", "border-radius")])
+            .toEqual([EDITOR_CSS_REM.badgeWidth, EDITOR_CSS_REM.badgeHeight, EDITOR_CSS_REM.badgeRadius, EDITOR_CSS_REM.projectItemRadius]);
+    });
+
+    test("the window look's list, removal and component menu glyphs are the DOM editor's; cells keeps terminal-safe ones", () => {
+        const domSource = (file: string): string => readFileSync(join(DOM_EDITOR_PAGE, file), "utf8");
+        const domText = (file: string, name: string): string | undefined => new RegExp(`const ${name} = "([^"]+)";`).exec(domSource(file))?.[1];
+        const window = editorAppLookOf(settled(lookWorld("pixels"))).glyphs, cells = editorAppLookOf(settled(lookWorld("cells"))).glyphs;
+        expect([window.moveUp, window.moveDown, window.removeItem])
+            .toEqual([domText("compoundFieldEditors.ts", "MOVE_UP_TEXT"), domText("compoundFieldEditors.ts", "MOVE_DOWN_TEXT"), domText("compoundFieldEditors.ts", "REMOVE_TEXT")]);
+        expect(domSource("inspectorView.ts").includes(`className: "component-menu", text: "${window.componentMenu}"`)).toBe(true);
+        expect([cells.moveUp, cells.moveDown, cells.componentMenu]).toEqual(["^", "v", "…"]);
     });
 
     test("pixels installs box paint with the window rules, checkboxes and the DOM text colour; cells installs none of them", () => {
@@ -85,6 +116,28 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         expect(entityManager.getComponent<UiBoxPaint>(bar, UiBoxPaint)!.hairlineEdges).toBe("bottom");
         const layout = entityManager.getComponent<UiLayout>(field, UiLayout);
         expect([entityManager.getComponent<UiBox>(field, UiBox)!.cornerRadius, layout?.paddingLeft, layout?.paddingRight]).toEqual([WINDOW_SHAPES.fieldRadius, WINDOW_SHAPES.fieldPaddingX, WINDOW_SHAPES.fieldPaddingX]);
+    });
+
+    test("a dialog's outline is there in the first frame that renders the dialog", () => {
+        const world = lookWorld("pixels"), entityManager = world.entityManager;
+        createSystems(world, [RenderedOutlineProbeSystem]);
+        world.step();
+        const dialog = entityManager.createEntity("dialog", [new UiBox(), new UiButton()]);
+        entityManager.createEntity("modal", [new UiModal(), new Children(dialog)]);
+        RenderedOutlineProbeSystem.watched = dialog;
+        world.step();
+        RenderedOutlineProbeSystem.watched = undefined;
+        expect(RenderedOutlineProbeSystem.outlinedWhenRendered).toEqual([true]);
+    });
+
+    test("every text field box takes the DOM field corners unless it is already rounded", () => {
+        const world = lookWorld("pixels"), entityManager = world.entityManager;
+        const vectorPart = entityManager.createEntity("vectorPart", [new UiTextField(), new UiBox()]);
+        const rounded = entityManager.createEntity("rounded", [new UiTextField(), Object.assign(new UiBox(), {cornerRadius: ROUNDED_ELSEWHERE})]);
+        world.step();
+        expect([entityManager.getComponent<UiBox>(vectorPart, UiBox)!.cornerRadius, entityManager.getComponent<UiBox>(rounded, UiBox)!.cornerRadius])
+            .toEqual([WINDOW_SHAPES.fieldRadius, ROUNDED_ELSEWHERE]);
+        expect(entityManager.getComponent<UiLayout>(vectorPart, UiLayout)?.paddingLeft).toBe(WINDOW_SHAPES.fieldPaddingX);
     });
 
     test("look-only entities show in their own look and hide in the other", () => {

@@ -8,6 +8,8 @@ const NO_FIELD_PADDING = 0;
 const OVERLAY_PALETTE_INDEX = 236;
 const FIELD_BACKGROUND_PALETTE_INDEX = 236;
 const FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX = 238;
+const BADGE_WIDTH_COLUMNS = 6;
+const BADGE_HEIGHT_ROWS = 3;
 
 export const CELLS_APP_LOOK: EditorAppLook = {
     kind: "cells",
@@ -45,4 +47,6 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     focusedFieldBackground: TextColor.palette(FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX),
     toolbarChecked: TextColor.BLUE,
     textFieldOrNone: undefined,
+    glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…"},
+    projectItem: {badgeWidth: BADGE_WIDTH_COLUMNS, badgeHeight: BADGE_HEIGHT_ROWS, badgeCornerRadius: SQUARE_CORNERS, itemCornerRadius: SQUARE_CORNERS},
 };

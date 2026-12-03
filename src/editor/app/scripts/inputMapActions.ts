@@ -4,6 +4,7 @@ import {inputBindingChoices, inputBindingLabel} from "../../model/inputBindingCh
 import {withActionMoved, withActionRenamed, withBinding, withNewAction, withoutAction, withoutBinding} from "../../model/inputMapDraft";
 import type {InputActionDraft, InputMapDraft} from "../../model/inputMapDraft";
 import {ADD_ACTION_TEXT, ADD_BINDING_PLACEHOLDER, ADD_BINDING_TEXT, NO_ACTIONS_TEXT} from "../../model/projectSettingsTexts";
+import {editorAppLookOf} from "./editorAppLook";
 import {buttonParts, columnLayout, DIALOG_ROW_GAP, fixedWidth, rowLayout, textOf} from "./dialogTree";
 import type {SettingsPage} from "./settingsPage";
 import {textIn} from "./widgetValues";
@@ -15,8 +16,6 @@ const NAME_WIDTH = 28;
 const MOVE_UP = -1;
 const MOVE_DOWN = 1;
 const NO_GAP = 0;
-const MOVE_UP_TEXT = "^";
-const MOVE_DOWN_TEXT = "v";
 const DELETE_TEXT = "Delete";
 const REMOVE_MARK = " ×";
 
@@ -34,7 +33,7 @@ function addBindings(page: SettingsPage, block: Entity, index: number, action: I
 }
 
 function addAction(page: SettingsPage, root: Entity, index: number, action: InputActionDraft, current: () => InputMapDraft, structural: InputMapChange): void {
-    const {model, world} = page.context;
+    const {model, world} = page.context, glyphs = editorAppLookOf(world).glyphs;
     const block = page.add(root, `action${index}`, [columnLayout(NO_GAP)]);
     const top = page.add(block, `action${index}Top`, [rowLayout(DIALOG_ROW_GAP)]);
     const name = page.add(top, `action${index}Name`, [Object.assign(new UiTextField(), {text: action.name}), fixedWidth(NAME_WIDTH)]);
@@ -45,8 +44,8 @@ function addAction(page: SettingsPage, root: Entity, index: number, action: Inpu
         const chosen = BINDING_CHOICES[choice];
         if (chosen !== undefined) structural(draft => withBinding(draft, index, chosen.binding));
     });
-    page.onClick(page.add(top, `action${index}Up`, buttonParts(MOVE_UP_TEXT)), () => structural(draft => withActionMoved(draft, index, MOVE_UP)));
-    page.onClick(page.add(top, `action${index}Down`, buttonParts(MOVE_DOWN_TEXT)), () => structural(draft => withActionMoved(draft, index, MOVE_DOWN)));
+    page.onClick(page.add(top, `action${index}Up`, buttonParts(glyphs.moveUp)), () => structural(draft => withActionMoved(draft, index, MOVE_UP)));
+    page.onClick(page.add(top, `action${index}Down`, buttonParts(glyphs.moveDown)), () => structural(draft => withActionMoved(draft, index, MOVE_DOWN)));
     page.onClick(page.add(top, `action${index}Delete`, buttonParts(DELETE_TEXT)), () => structural(draft => withoutAction(draft, index)));
     addBindings(page, block, index, action, structural);
     page.problemSlot(block, `action${index}Problems`, () => model.inputMapProblems().get(index));

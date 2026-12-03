@@ -45,4 +45,11 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         selectionBackground: css.selectionStrong,
         caretColor: css.text,
     },
+    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮"},
+    projectItem: {
+        badgeWidth: WINDOW_SHAPES.badgeWidth,
+        badgeHeight: WINDOW_SHAPES.badgeHeight,
+        badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
+        itemCornerRadius: WINDOW_SHAPES.projectItemRadius,
+    },
 };

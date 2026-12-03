@@ -11,7 +11,8 @@
       "EditorAppInspectorPanel",
       "EditorAppProject",
       "EditorAppProjectPanel",
-      "EditorAppSettingsPanel"
+      "EditorAppSettingsPanel",
+      "EditorAppUiDensity"
     ]
   }
 }
