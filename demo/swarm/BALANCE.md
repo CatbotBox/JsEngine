@@ -6,16 +6,16 @@ expect real players to land somewhere near the bot of their skill.
 
 ## Running the harness
 
-`scripts/swarmBalance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
+`scripts/swarm/balance.ts` plays many seeded single-player runs with no presenter and a bot player, in parallel worker
 processes. It is a tool, not part of `bun run check`.
 
 ```
-bun scripts/swarmBalance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
-bun scripts/swarmBalance.ts --seeds 300 --difficulty all --skill low,mid,high
-bun scripts/swarmBalance.ts --seeds 300 --ship all
-bun scripts/swarmBalance.ts --seeds 300 --max-wave 15 --augments skip,always:each
-bun scripts/swarmBalance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
-bun scripts/swarmBalance.ts --help
+bun scripts/swarm/balance.ts --seeds 300                     # Normal, INTERCEPTOR, random augments, mid skill
+bun scripts/swarm/balance.ts --seeds 300 --difficulty all --skill low,mid,high
+bun scripts/swarm/balance.ts --seeds 300 --ship all
+bun scripts/swarm/balance.ts --seeds 300 --max-wave 15 --augments skip,always:each
+bun scripts/swarm/balance.ts --seeds 300 --set "bosses.juggernaut.stats.hitPoints=1200;waves.enemyCount.perWave=8"
+bun scripts/swarm/balance.ts --help
 ```
 
 - Every option takes a comma list; the harness plays the product of ships x difficulties x augment policies x skills.
@@ -357,8 +357,8 @@ Ships and difficulty:
   earlier enemy kinds or bigger shares mostly land on waves 10-13 instead.
 - 100 seeds put a boss kill rate within about 5 points and a median within one boss wave; the targets above were
   checked again on seeds 1-200 for Normal (Queen 90% / 85%, Juggernaut 77% / 64%, mid / low).
-- The wave-10 perf sample (`tests/integration/swarm.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
-  count and spawn time (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
+- The wave-10 perf sample (`tests/integration/swarm/play.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
+  count and spawn time (`tests/support/swarm/perfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena
   size); enemy speeds and the enemy mix still follow the tuned curves, so a balance pass moves them a little.
 - The arena scaling is tuned for 80x48 and 120x68 with the mid bot; at 80x48 the Queen is 6 points under the 160x90
   kill rate and at 120x68 8 points over, which is about the spread a single exponent can reach for both.

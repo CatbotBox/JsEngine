@@ -7,7 +7,7 @@ import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
-import {markSwarmTipsSeen} from "./swarmProgress";
+import {markSwarmTipsSeen} from "./swarm/progress";
 
 export type HashedDemo = "swarm" | "2d" | "3d" | "widgets";
 export type HashedBackend = "cells" | "pixels";
