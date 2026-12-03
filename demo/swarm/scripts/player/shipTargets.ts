@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, Resource, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {Ship} from "../components";
-import {SceneShipRemovalSystem} from "./players";
+import {Ship} from "./shipComponents";
+import {SceneShipRemovalSystem} from "./sceneShipRemovalSystem";
 
 const SHIP_COORDINATES = 2;
 const SHIP_X = 0;

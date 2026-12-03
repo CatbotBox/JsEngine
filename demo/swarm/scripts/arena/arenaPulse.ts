@@ -1,32 +1,23 @@
-import {NetworkRoles, Resource, System} from "@jsengine/engine/core";
-import type {SystemCtor, World} from "@jsengine/engine/core";
+import {NetworkRoles, System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, TextColor} from "@jsengine/engine/rendering";
 import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {FULL_TURN_RAD, HALF} from "@jsengine/engine/math";
 import {UI_BORDER_STYLES, UiBox} from "@jsengine/engine/ui";
 import type {UiBorderStyle} from "@jsengine/engine/ui";
-import {SwarmArenaFrame} from "../components";
+import {SwarmArenaFrame} from "./arenaComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import type {ArenaBorderConfig} from "../../generated/config";
-import {onLastLife} from "../ui/hud/hud";
+import {onLastLife} from "../ui/hud/hudValues";
 import {BossIntroSystem} from "../bosses/bossIntro";
+import {ArenaPulses, NO_TIME_LEFT_MS} from "./arenaPulses";
 
-const NO_TIME_LEFT_MS = 0;
 const NO_INTENSITY = 0;
 const FULL_INTENSITY = 1;
 const BLINK_PHASES = 2;
 const NO_SHADES = 0;
 const FRAME_ROW = {frame: SwarmArenaFrame};
-
-export class ArenaPulses extends Resource {
-    public waveFlashRemainingMs = NO_TIME_LEFT_MS;
-    public bossFlashRemainingMs = NO_TIME_LEFT_MS;
-}
-
-export function flashArenaForBoss(world: World): void {
-    world.resources.getOrCreate(ArenaPulses).bossFlashRemainingMs = world.resources.get(SwarmConfig).hud.arenaBorder.bossFlashMs;
-}
 
 interface BorderPulse {
     readonly rgb: number;

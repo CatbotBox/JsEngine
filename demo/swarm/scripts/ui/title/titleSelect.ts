@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {SwarmSettingsMenu} from "../../components";
+import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {cycledOption} from "../../flow/runOptions";
@@ -12,7 +12,7 @@ import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {saveRunOptions, swarmProgressOf} from "../../progress/progress";
 import {nextTitleScores, titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
-import {playUiNavigateSound} from "../../audio/sounds";
+import {playUiNavigateSound} from "../../audio/cueSounds";
 
 const NEXT_OPTION = 1;
 const PREVIOUS_OPTION = -1;

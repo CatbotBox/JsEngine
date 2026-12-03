@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SwarmConfig, SwarmRunOptions} from "../../../generated/config";
-import {NO_RUN_OPTION_CHOICE} from "../../components";
+import {NO_RUN_OPTION_CHOICE} from "../../player/shipComponents";
 import {swarmProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
 

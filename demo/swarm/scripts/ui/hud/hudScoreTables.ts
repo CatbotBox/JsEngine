@@ -1,0 +1,34 @@
+import type {World} from "@jsengine/engine/core";
+import type {HudValues} from "@jsengine/engine/ui";
+import type {SwarmConfig, SwarmRunOptions} from "../../../generated/config";
+import {difficultyAt} from "../../flow/runOptions";
+import {isNetworked} from "../../session";
+import {HighScoreMode} from "../../progress/highScores";
+import {gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "../../progress/highScoreText";
+import {swarmProgressOf} from "../../progress/progress";
+import {titleMenuOf, TitleScores} from "../title/titleMenu";
+import {screenRowsOf} from "../title/titleLogo";
+
+export function highScoreModeNow(world: World): HighScoreMode {
+    return isNetworked(world) ? HighScoreMode.Coop : HighScoreMode.Solo;
+}
+
+export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
+    const scores = swarmConfig.hud.highScores;
+    return screenRowsOf(world, swarmConfig.uiScale) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+}
+
+export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {
+    if (options === undefined) return undefined;
+    const menu = titleMenuOf(world);
+    if (menu.scores === TitleScores.Hidden) return undefined;
+    const mode = menu.scores === TitleScores.Coop ? HighScoreMode.Coop : HighScoreMode.Solo;
+    const book = swarmProgressOf(world).highScores, difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
+    return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, titleTableRows(world, swarmConfig), hints);
+}
+
+export function gameOverScoreTableLines(world: World, swarmConfig: SwarmConfig, difficulty: string): string[] {
+    const progress = swarmProgressOf(world), mode = highScoreModeNow(world), recorded = progress.newHighScore;
+    const newEntry = recorded !== undefined && recorded.mode === mode && recorded.difficulty === difficulty ? recorded.rank : NO_NEW_ENTRY;
+    return gameOverScoreLines(swarmConfig.hud.highScores, progress.highScores, mode, difficulty, newEntry);
+}

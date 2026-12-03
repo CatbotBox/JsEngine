@@ -1,6 +1,6 @@
 import type {Entity, EntityManager} from "@jsengine/engine/core";
 import {Parent} from "@jsengine/engine/translation";
-import {SwarmSetting} from "../../components";
+import {SwarmSetting} from "./settingsComponents";
 
 export function settingOf(entityManager: EntityManager, entity: Entity): SwarmSetting | undefined {
     for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {

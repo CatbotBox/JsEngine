@@ -2,12 +2,14 @@ import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engi
 import type {Entity} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {formatHudLines, UiText} from "@jsengine/engine/ui";
-import {Boss, Enemy, SwarmHud} from "../components";
+import {Boss} from "./bossComponents";
+import {Enemy} from "../enemies/enemyComponents";
+import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import type {BossKind} from "../../generated/config";
-import {bossStatsOf} from "./bosses";
-import {playBossIntroSound} from "../audio/sounds";
-import {flashArenaForBoss} from "../arena/arenaPulse";
+import {bossStatsOf} from "./bossWaves";
+import {playBossIntroSound} from "../audio/cueSounds";
+import {flashArenaForBoss} from "../arena/arenaPulses";
 
 const NO_TIME_LEFT_MS = 0;
 const NO_BOSSES = 0;
