@@ -5,8 +5,8 @@ import {PrefabSpawner} from "../../src/engine/scene";
 import {Boss, Dasher, DasherPhase, Enemy, EnemyShot, Ship, Spitter, Splitter, Weaver} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
 import type {BossKind} from "../../demo/swarm/generated/config";
-import {ShipContactSystem} from "../../demo/swarm/scripts/combat";
-import {bossStatsOf} from "../../demo/swarm/scripts/bosses";
+import {ShipContactSystem} from "../../demo/swarm/scripts/combat/combat";
+import {bossStatsOf} from "../../demo/swarm/scripts/bosses/bosses";
 
 const MARKERS: readonly ComponentCtor<Component>[] = [Dasher, Weaver, Spitter, Splitter];
 const NO_MARKER = -1;

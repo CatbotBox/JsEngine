@@ -1,6 +1,6 @@
 import type {World} from "../../src/engine/core";
 import {SwarmConfig} from "../../demo/swarm/generated/config";
-import {markTipsSeen, unlockOption, UnlockedOption} from "../../demo/swarm/scripts/progress";
+import {markTipsSeen, unlockOption, UnlockedOption} from "../../demo/swarm/scripts/progress/progress";
 
 export function unlockEverySwarmOption(world: World): void {
     const config = world.resources.get(SwarmConfig);

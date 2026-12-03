@@ -50,8 +50,8 @@ import {seededSwarmFiles} from "../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {SwarmHud, SwarmPauseMenu, SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
-import type {SavedSetting} from "../../demo/swarm/scripts/saveDocuments";
+import {SETTINGS_DOCUMENT} from "../../demo/swarm/scripts/progress/saveDocuments";
+import type {SavedSetting} from "../../demo/swarm/scripts/progress/saveDocuments";
 import {SaveData} from "../../src/engine/saveData";
 import {HALF, MS_PER_SECOND} from "../../src/engine/math/units";
 

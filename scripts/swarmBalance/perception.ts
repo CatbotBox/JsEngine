@@ -6,8 +6,8 @@ import {Velocity} from "../../src/engine/motion";
 import {Boss, BossPhase, Dasher, DasherPhase, Enemy, EnemyShot, Juggernaut, JuggernautAction, Ship} from "../../demo/swarm/scripts/components";
 import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
 import type {BossKind, JuggernautConfig} from "../../demo/swarm/generated/config";
-import {SwarmArena} from "../../demo/swarm/scripts/arena";
-import {shipLoadoutOf} from "../../demo/swarm/scripts/augments";
+import {SwarmArena} from "../../demo/swarm/scripts/arena/arena";
+import {shipLoadoutOf} from "../../demo/swarm/scripts/augments/augments";
 import {NEVER_MS, ThreatField, ThreatKind} from "./threatField";
 import type {BotView} from "./threatField";
 

@@ -16,7 +16,7 @@ import {
     PredictedGhost,
 } from "../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../src/engine/scene";
-import type {PrefabAsset, SchemaEntry} from "../../src/engine/scene";
+import type {PrefabAsset, SchemaEntry, Rgb} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
@@ -34,18 +34,17 @@ import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "..
 import {unlockEverySwarmOption} from "../support/swarmProgress";
 import {fullLogoRow} from "../support/swarmScreens";
 import {SaveData} from "../../src/engine/saveData";
-import {HIGH_SCORES_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
-import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
-import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments";
-import {augmentPicksAfterWave} from "../../demo/swarm/scripts/augmentSchedule";
-import {bossBarText} from "../../demo/swarm/scripts/hud";
-import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/gameFlow";
-import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena";
-import {bossHitPointsAt, maxEnemiesAliveOf} from "../../demo/swarm/scripts/bosses";
-import {difficultyOf, scaledHitPoints} from "../../demo/swarm/scripts/runOptions";
-import {extraPlayerScale} from "../../demo/swarm/scripts/teamScaling";
-import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waveCurves";
-import type {Rgb} from "../../src/engine/scene";
+import {HIGH_SCORES_DOCUMENT} from "../../demo/swarm/scripts/progress/saveDocuments";
+import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/progress/highScores";
+import {offerAugments, picksOf, shipLoadoutOf} from "../../demo/swarm/scripts/augments/augments";
+import {augmentPicksAfterWave} from "../../demo/swarm/scripts/augments/augmentSchedule";
+import {bossBarText} from "../../demo/swarm/scripts/ui/hud/hud";
+import {TITLE_SCENE_FILE} from "../../demo/swarm/scripts/flow/gameFlow";
+import {fullExtentOf, SwarmArena} from "../../demo/swarm/scripts/arena/arena";
+import {bossHitPointsAt, maxEnemiesAliveOf} from "../../demo/swarm/scripts/bosses/bosses";
+import {difficultyOf, scaledHitPoints} from "../../demo/swarm/scripts/flow/runOptions";
+import {extraPlayerScale} from "../../demo/swarm/scripts/waves/teamScaling";
+import {rampStepsAt, waveCurveValueAt} from "../../demo/swarm/scripts/waves/waveCurves";
 import {Sprite} from "../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
 import {UiFocus, UiInteractable} from "../../src/engine/ui";
