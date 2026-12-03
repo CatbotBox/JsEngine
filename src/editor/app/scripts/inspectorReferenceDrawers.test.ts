@@ -1,14 +1,20 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import {UiPicker, UiText, UiTextField} from "@jsengine/engine/ui";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import {Children} from "@jsengine/engine/translation";
+import {lineWidthUnits, UiPicker, UiText, UiTextField, UiTooltip, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {assetDragPayload} from "../../model/projectDrops";
 import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {CLIP_PICK_TEXT} from "./clipDrawer";
+import {editorAppLookOf} from "./editorAppLook";
+import {pickEntityTooltip} from "./entityPickDrawer";
 import {ART, ANIMATION_ASSET_TYPE, DOT_IMAGE, FIELD_ASSET_TYPES, FIELD_SCHEMAS, FIXTURE_FILES, IMAGE_ASSET_TYPE, RING_IMAGE, WAVE_ANIMATION, WAVE_CLIPS} from "./inspectorFieldFixtures";
 import {INSPECTED_SCHEMAS, LINK} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 
 const PICKER_WIDGET = 1;
+const PICK_BUTTON_WIDGET = 1;
+const NO_COLUMNS = 0;
 
 describe("the editor app's Inspector entity, asset and animation clip pickers", () => {
     let inspector: InspectorTestWorld;
@@ -43,6 +49,39 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
         expect([inspector.editorWorld.fieldOf(linked, LINK, "target"), labelOf(LINK, "target"), inspector.workspace.undo.undoLabel]).toEqual([target, "target", "Edit Link.target"]);
         await inspector.workspace.undoLast();
         expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(null);
+    });
+
+    test("the pick button beside an entity field arms a Scene view pick, and the picked entity is written as one undo step; a cancelled pick writes nothing", async () => {
+        await inspector.select(linked);
+        const pick = inspector.widget(LINK, "target", PICK_BUTTON_WIDGET);
+        expect([inspector.component(pick, UiText).text, inspector.component(pick, UiTooltip).text]).toEqual([editorAppLookOf(inspector.world).glyphs.pickEntity, pickEntityTooltip("target")]);
+        await inspector.click(pick);
+        expect(inspector.workspace.pickingEntity).toBe(true);
+        inspector.workspace.cancelEntityPick();
+        await inspector.settle();
+        expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(null);
+        await inspector.click(pick);
+        inspector.workspace.finishEntityPick(art);
+        await inspector.settle();
+        await inspector.settle();
+        expect([inspector.workspace.pickingEntity, inspector.editorWorld.fieldOf(linked, LINK, "target"), inspector.workspace.undo.undoLabel]).toEqual([false, art, `Edit ${LINK}.target`]);
+    });
+
+    test("the cells look's entity picker has no chevron; the window look's ends in the DOM select's chevron with room kept for it", async () => {
+        await inspector.select(linked);
+        const cellsPicker = inspector.widget(LINK, "target");
+        expect([inspector.world.entityManager.hasComponent(cellsPicker, Children), inspector.component(cellsPicker, UiText).trailingColumns]).toEqual([false, NO_COLUMNS]);
+        inspector.dispose();
+        inspector = new InspectorTestWorld(new MemoryPlatform());
+        insertRenderBackendMarker(inspector.world, "pixels");
+        inspector.editorWorld.schemas.push(...INSPECTED_SCHEMAS, ...FIELD_SCHEMAS);
+        const linkedAgain = inspector.editorWorld.addInspected("linked", [{typeName: LINK, fields: {target: null, points: []}}]);
+        await inspector.open();
+        await inspector.select(linkedAgain);
+        const picker = inspector.widget(LINK, "target"), chevron = editorAppLookOf(inspector.world).glyphs.chevron;
+        const [shown] = inspector.component(picker, Children).children;
+        expect(inspector.component(shown, UiText).text).toBe(chevron);
+        expect(inspector.component(picker, UiText).trailingColumns).toBe(lineWidthUnits(chevron, uiTextMetricsOf(inspector.world)));
     });
 
     test("an entity dragged from the Hierarchy onto an entity field is written, but several dragged entities are not", async () => {

@@ -2,9 +2,9 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
-import {UiBox, UiLayout, UiModal, UiTextField} from "@jsengine/engine/ui";
+import {UI_SIZE_MODES, UiBox, UiLayout, UiModal, UiSize, UiTextField} from "@jsengine/engine/ui";
 import {UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
-import {editorAppLookKindOf} from "./editorAppLook";
+import {editorAppLookKindOf, editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLookKind} from "./editorAppLook";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
@@ -15,9 +15,15 @@ const ADDED = {includeDisabled: INCLUDE_DISABLED, includeEntity: true as const, 
 const BAR_ROLE = "bar";
 const FIELD_ROLE = "field";
 const SQUARE = 0;
+const NO_PADDING = 0;
 const WINDOW_LOOK: EditorAppLookKind = "window";
 
 type AddedSince = typeof ADDED & {filterLastUpdated: number};
+
+interface UnpaddedField {
+    readonly entity: Entity;
+    readonly paddingY: number;
+}
 
 export class EditorAppLookDetailsSystem extends System {
     private readonly _lookOnly = this.createEntityQuery([EditorAppLookOnly]);
@@ -27,7 +33,7 @@ export class EditorAppLookDetailsSystem extends System {
     private readonly _textFieldBoxes = this.createEntityQuery([UiTextField, UiBox]);
     private readonly _shown: Entity[] = [];
     private readonly _hidden: Entity[] = [];
-    private readonly _unpadded: Entity[] = [];
+    private readonly _unpadded: UnpaddedField[] = [];
     private readonly _underlined: Entity[] = [];
     private readonly _dialogs: Entity[] = [];
 
@@ -59,12 +65,14 @@ export class EditorAppLookDetailsSystem extends System {
     }
 
     private shapeTextFields(added: AddedSince): void {
-        const padding = WINDOW_SHAPES.fieldPaddingX, entityManager = this.entityManager;
-        this._textFields.stream({read: {field: UiTextField}, optional: {layout: UiLayout}}, added).forEach(({entity, layout}) => {
-            if (layout === undefined) this._unpadded.push(entity);
+        const look = editorAppLookOf(this.world), paddingX = look.fieldPaddingX, entityManager = this.entityManager;
+        this._textFields.stream({read: {field: UiTextField}, optional: {layout: UiLayout, size: UiSize}}, added).forEach(({entity, layout, size}) => {
+            if (layout === undefined) this._unpadded.push({entity, paddingY: size?.heightMode === UI_SIZE_MODES.fixed ? NO_PADDING : look.fieldPaddingY});
         });
         this._textFieldBoxes.stream({read: {field: UiTextField}, write: {box: UiBox}}, added).forEach(({box}) => box.cornerRadius === SQUARE ? roundedField(box) : Unchanged);
-        for (const entity of this._unpadded.splice(0)) entityManager.addComponent(entity, Object.assign(new UiLayout(), {direction: "row", paddingLeft: padding, paddingRight: padding}));
+        for (const {entity, paddingY} of this._unpadded.splice(0)) {
+            entityManager.addComponent(entity, Object.assign(new UiLayout(), {direction: "row", paddingLeft: paddingX, paddingRight: paddingX, paddingTop: paddingY, paddingBottom: paddingY}));
+        }
     }
 
     private attach(entities: Entity[], paint: () => UiBoxPaint): void {

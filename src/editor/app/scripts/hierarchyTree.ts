@@ -13,6 +13,7 @@ const NO_KEYS: readonly UiTreeKey[] = [];
 const NO_GROUPS: readonly SceneGroup[] = [];
 const NO_VIEWS: ReadonlySet<Entity> = new Set();
 const NO_INPUTS = "";
+const NO_SUFFIX = "";
 
 export function isEntityKey(key: UiTreeKey): key is Entity {
     return typeof key === "number";
@@ -30,6 +31,7 @@ export class EditorAppHierarchyTree implements UiTreeSource {
     private _entities: readonly EditorEntitySummary[] | undefined;
     private _worldScenes: unknown;
     private _sceneInputs = NO_INPUTS;
+    private _startSuffix = NO_SUFFIX;
     private _searchText = "";
     private _search = EMPTY_SEARCH;
 
@@ -71,13 +73,14 @@ export class EditorAppHierarchyTree implements UiTreeSource {
         return isEntityKey(key) ? undefined : this._shape.groups.get(key);
     }
 
-    public show(workspace: EditorWorkspace | undefined): void {
+    public show(workspace: EditorWorkspace | undefined, startSuffix: string): void {
         if (workspace === undefined) {
             if (this._shape.roots.length > 0) this.replace(NO_GROUPS);
             return;
         }
         const scenes = workspace.scenes, sceneInputs = sceneInputsOf(workspace);
-        if (workspace.entities === this._entities && scenes.worldScenes === this._worldScenes && sceneInputs === this._sceneInputs) return;
+        if (workspace.entities === this._entities && scenes.worldScenes === this._worldScenes && sceneInputs === this._sceneInputs && startSuffix === this._startSuffix) return;
+        this._startSuffix = startSuffix;
         this._entities = workspace.entities;
         this._worldScenes = scenes.worldScenes;
         this._sceneInputs = sceneInputs;
@@ -86,7 +89,7 @@ export class EditorAppHierarchyTree implements UiTreeSource {
     }
 
     private replace(groups: readonly SceneGroup[]): void {
-        const shape = new HierarchyTreeShape(groups);
+        const shape = new HierarchyTreeShape(groups, this._startSuffix);
         const changed = shape.signature !== this._shape.signature;
         this._shape = shape;
         if (changed) this._version++;

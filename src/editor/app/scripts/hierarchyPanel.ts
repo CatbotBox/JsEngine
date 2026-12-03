@@ -5,6 +5,7 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiDropValidators, UiEvents, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
 import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppHierarchyDrops} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
@@ -19,10 +20,6 @@ const COUNT_COMPONENTS = {write: {text: UiText}};
 const CREATE_COMPONENTS = {read: {create: EditorAppHierarchyCreate}};
 const NO_SEARCH = "";
 const NO_ENTITIES = 0;
-
-export function hierarchyCountText(entityCount: number): string {
-    return entityCount === 1 ? "1 entity" : `${entityCount} entities`;
-}
 
 export class EditorAppHierarchySystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy, UiTreeView]);
@@ -60,8 +57,8 @@ export class EditorAppHierarchySystem extends System {
 
     onUpdate(): void {
         const workspace = this._project.workspace;
-        const tree = this._panel.tree;
-        tree.show(workspace);
+        const tree = this._panel.tree, look = editorAppLookOf(this.world);
+        tree.show(workspace, look.startSceneSuffix);
         const views = this._shownViews;
         views.length = 0;
         const search = this.searchText();
@@ -72,7 +69,7 @@ export class EditorAppHierarchySystem extends System {
             return undefined;
         });
         if (views.length !== tree.views.size || views.some(view => !tree.views.has(view))) tree.views = new Set(views);
-        const countText = hierarchyCountText(workspace?.entities.length ?? NO_ENTITIES);
+        const countText = look.hierarchyCountText(workspace?.entities.length ?? NO_ENTITIES);
         this._counts.stream(COUNT_COMPONENTS, ALSO_DISABLED).consume(({text}) => {
             if (text.text === countText) return Unchanged;
             text.text = countText;

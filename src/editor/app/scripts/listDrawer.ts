@@ -52,7 +52,7 @@ export function listDrawer(context: DrawerContext, list: ListFieldDescription, v
     const foldoutWidget = Object.assign(new UiFoldout(), {open: services.foldoutOpen(path, LISTS_OPEN_BY_DEFAULT), label: listCountText(values, MIXED_VALUE_TEXT)});
     const foldout = context.spawn("list", [foldoutWidget, Object.assign(new UiLayout(), {direction: "column"}), fillWidth()]);
     services.trackFoldout(foldout, path);
-    const trailing = foldoutWidget.trailing = services.spawnUnder(foldout, partName(path, "trailing"), [rowLayout()]);
+    const trailing = foldoutWidget.trailing = services.spawnUnder(foldout, partName(path, "trailing"), [rowLayout(editorAppLookOf(context.world))]);
     const add = services.spawnUnder(trailing, partName(path, "add"), textButtonParts(ADD_ITEM_TEXT, BUTTON_ENABLED));
     services.adopt(trailing, [add]);
     const edits = new Map<Entity, ListEdit>([[add, value => withAppendedListItem(value, list.elementDefault)]]);
@@ -60,7 +60,7 @@ export function listDrawer(context: DrawerContext, list: ListFieldDescription, v
     const rows = Array.from({length: length ?? NO_ITEMS}, (_, index) => {
         const name = `${path}[${index}]`;
         const field = {...list.element, key: listItemPath(context.field.key, index)};
-        const nested = spawnNestedRow(context, {under: foldout, name, label: String(index), labelColumns: INDEX_LABEL_COLUMNS, field, layout: rowLayout()}, listItemValues(values, index), create);
+        const nested = spawnNestedRow(context, {under: foldout, name, label: String(index), labelColumns: INDEX_LABEL_COLUMNS, field, layout: rowLayout(editorAppLookOf(context.world))}, listItemValues(values, index), create);
         const moves: readonly [string, string, MoveDirection][] = [[glyphs.moveUp, "up", MOVE_UP], [glyphs.moveDown, "down", MOVE_DOWN]];
         for (const [text, buttonName, direction] of moves) {
             const button = services.spawnUnder(nested.row, partName(name, buttonName), textButtonParts(text, !canMoveListItem(length ?? NO_ITEMS, index, direction)));

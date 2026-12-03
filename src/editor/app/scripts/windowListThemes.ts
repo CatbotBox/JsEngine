@@ -2,6 +2,9 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {UiDockTheme, UiFoldoutTheme, UiListTheme, UiMenuTheme, UiSplitTheme, UiTabsTheme, UiTreeTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT, EDITOR_CSS_DROP_PREVIEW} from "./editorCssColors";
 import {WINDOW_SHAPES} from "./editorCssShapes";
+import {WINDOW_SPACING} from "./editorCssSpacing";
+
+const NO_SEPARATOR_GLYPH = "";
 import {withFields} from "./windowControlThemes";
 
 export function windowListTheme(): UiListTheme {
@@ -17,7 +20,18 @@ export function windowListTheme(): UiListTheme {
 }
 
 export function windowTreeTheme(): UiTreeTheme {
-    return withFields(new UiTreeTheme(), {disclosureColor: css.muted, dropOntoBackground: css.selectionStrong, dropLineColor: css.accent, renameBackground: css.background});
+    return withFields(new UiTreeTheme(), {
+        disclosureColor: css.muted,
+        dropOntoBackground: css.selectionStrong,
+        dropLineColor: css.accent,
+        renameBackground: css.background,
+        disclosureColumns: WINDOW_SPACING.treeDisclosureColumns,
+        badgePaddingX: WINDOW_SPACING.folderBadgePaddingX,
+        badgeMinWidth: WINDOW_SPACING.folderBadgeMinWidth,
+        badgeGap: WINDOW_SPACING.folderBadgeGap,
+        badgeInsetY: WINDOW_SPACING.folderBadgeInsetY,
+        badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
+    });
 }
 
 export function windowTabsTheme(): UiTabsTheme {
@@ -36,6 +50,8 @@ export function windowTabsTheme(): UiTabsTheme {
         stripBorderColor: css.border,
         paddingX: WINDOW_SHAPES.tabPaddingX,
         closeGap: WINDOW_SHAPES.tabCloseGap,
+        paddingY: WINDOW_SPACING.tabPaddingY,
+        stripPaddingX: WINDOW_SPACING.tabStripPaddingX,
     });
 }
 
@@ -48,7 +64,15 @@ export function windowDockTheme(): UiDockTheme {
 }
 
 export function windowFoldoutTheme(): UiFoldoutTheme {
-    return withFields(new UiFoldoutTheme(), {titleForeground: css.text, headerBackground: css.panelRaised, hoveredHeaderBackground: css.panelHover, focusedHeaderBackground: css.selectionStrong});
+    return withFields(new UiFoldoutTheme(), {
+        titleForeground: css.text,
+        headerBackground: css.panelRaised,
+        hoveredHeaderBackground: css.panelHover,
+        focusedHeaderBackground: css.selectionStrong,
+        headerPaddingLeft: WINDOW_SPACING.componentHeaderPaddingLeft,
+        headerPaddingRight: WINDOW_SPACING.componentHeaderPaddingRight,
+        headerPaddingY: WINDOW_SPACING.componentHeaderPaddingY,
+    });
 }
 
 export function windowMenuTheme(): UiMenuTheme {
@@ -61,6 +85,12 @@ export function windowMenuTheme(): UiMenuTheme {
         popupPaddingY: WINDOW_SHAPES.menuPaddingY,
         rowCornerRadius: WINDOW_SHAPES.menuItemRadius,
         paddingX: WINDOW_SHAPES.menuItemPaddingX,
+        rowPaddingY: WINDOW_SPACING.menuRowPaddingY,
+        separatorRows: WINDOW_SPACING.menuSeparatorRows,
+        separatorLineRows: WINDOW_SPACING.menuSeparatorLineRows,
+        separatorGlyph: NO_SEPARATOR_GLYPH,
+        titlePaddingX: WINDOW_SPACING.menuTitlePaddingX,
+        titlePaddingY: WINDOW_SPACING.menuTitlePaddingY,
         foreground: css.text,
         highlightBackground: css.selectionStrong,
         highlightForeground: css.text,

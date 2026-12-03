@@ -1,10 +1,12 @@
 import type {World} from "@jsengine/engine/core";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
+import type {UiAlign, UiTreeRowBadge} from "@jsengine/engine/ui";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorNoticeLevel} from "../../model/editorSession";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
+import type {EditorAppSpacings} from "./lookSpacing";
 import {WINDOW_APP_LOOK} from "./windowAppLook";
 
 export type EditorAppLookKind = "cells" | "window";
@@ -25,6 +27,9 @@ export interface EditorAppGlyphs {
     readonly moveDown: string;
     readonly removeItem: string;
     readonly componentMenu: string;
+    readonly pickEntity: string;
+    readonly chevron: string;
+    readonly chevronRaiseRows: number;
 }
 
 export interface EditorAppProjectItemLook {
@@ -34,11 +39,27 @@ export interface EditorAppProjectItemLook {
     readonly itemCornerRadius: number;
 }
 
+export interface EditorAppInspectorLook {
+    readonly labelColumns: number;
+    readonly columnGap: number;
+    readonly rowPaddingX: number;
+    readonly rowGap: number;
+    readonly foldoutPaddingBottom: number;
+    readonly pickPaddingX: number;
+    readonly rowAlign: UiAlign;
+}
+
+export interface EditorAppConsoleColumns {
+    readonly marker: number;
+    readonly time: number;
+}
+
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
     readonly fieldCornerRadius: number;
     readonly fieldPaddingX: number;
+    readonly fieldPaddingY: number;
     readonly roles: Readonly<Record<EditorAppLookRoleName, TextColor>>;
     readonly consoleLevels: Readonly<Record<EditorConsoleLevel, TextColor>>;
     readonly toasts: Readonly<Record<EditorNoticeLevel, EditorAppToastColors>>;
@@ -53,6 +74,12 @@ export interface EditorAppLook {
     readonly textFieldOrNone: EditorAppTextFieldLook | undefined;
     readonly glyphs: EditorAppGlyphs;
     readonly projectItem: EditorAppProjectItemLook;
+    readonly spacings: EditorAppSpacings;
+    readonly inspector: EditorAppInspectorLook;
+    readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;
+    readonly folderBadgeOrNone: UiTreeRowBadge | undefined;
+    readonly startSceneSuffix: string;
+    hierarchyCountText(entityCount: number): string;
 }
 
 export const WINDOW_LOOK_BACKENDS: readonly RenderBackendKind[] = ["pixels", "gpu"];

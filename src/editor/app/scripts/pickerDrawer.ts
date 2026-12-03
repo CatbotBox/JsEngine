@@ -1,10 +1,12 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
-import {NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UiPicker, UiPickerState, UiText} from "@jsengine/engine/ui";
+import {lineWidthUnits, NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, uiTextMetricsOf, UiOffset, UiPicker, UiPickerState, UiText} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
 import type {FieldChoice} from "../../model/referenceChoices";
+import {textOf} from "./dialogTree";
+import {editorAppLookOf} from "./editorAppLook";
 import {NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
@@ -14,6 +16,7 @@ export interface PickerChoice extends FieldChoice {
 
 export interface PickerSource {
     readonly placeholder: string;
+    readonly chevronOrNone?: string;
 
     labelOf(values: readonly EditorFieldValue[]): string;
 
@@ -23,6 +26,8 @@ export interface PickerSource {
 }
 
 const NO_CHOICES: readonly PickerChoice[] = [];
+const NO_CHEVRON = "";
+const CHEVRON_ANCHOR_X = 1;
 
 class PickerDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
@@ -35,9 +40,18 @@ class PickerDrawer implements InspectorDrawer {
 
     public constructor(private readonly context: DrawerContext, private readonly source: PickerSource, values: readonly EditorFieldValue[], name: string, look: readonly Component[]) {
         this.shownValues = values;
-        const text = Object.assign(new UiText(), {text: source.labelOf(values), overflow: "ellipsis"});
+        const chevron = source.chevronOrNone ?? NO_CHEVRON;
+        const text = Object.assign(new UiText(), {text: source.labelOf(values), overflow: "ellipsis", trailingColumns: lineWidthUnits(chevron, uiTextMetricsOf(context.world))});
         this.picker = context.spawn(name, [Object.assign(new UiPicker(), {placeholder: source.placeholder}), text, ...look]);
         this.widgets = [this.picker];
+        if (chevron !== NO_CHEVRON) this.spawnChevron(`${name}.chevron`, chevron);
+    }
+
+    private spawnChevron(name: string, chevron: string): void {
+        const services = this.context.services;
+        const look = editorAppLookOf(this.context.world);
+        const placed = Object.assign(new UiOffset(), {anchorX: CHEVRON_ANCHOR_X, y: -look.glyphs.chevronRaiseRows});
+        services.adopt(this.picker, [services.spawnUnder(this.picker, name, [textOf(chevron, look.text), placed])]);
     }
 
     public show(values: readonly EditorFieldValue[]): boolean {

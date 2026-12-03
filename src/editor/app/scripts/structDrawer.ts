@@ -10,7 +10,8 @@ import {CompoundDrawer} from "./compoundDrawer";
 import type {DrawerPart} from "./compoundDrawer";
 import {fillWidth, NO_EDIT, plainButton, sameValueForAll, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
-import {fieldLabelParts, fieldRowLayout, LABEL_COLUMNS, NO_FIELDS_TEXT, rowLayout} from "./inspectorFoldoutParts";
+import {editorAppLookOf} from "./editorAppLook";
+import {fieldLabelParts, fieldRowLayout, NO_FIELDS_TEXT, rowLayout} from "./inspectorFoldoutParts";
 import {foldoutPathOf, partName, spawnNestedRow} from "./nestedFieldRows";
 import type {DrawerFactory} from "./nestedFieldRows";
 
@@ -43,7 +44,7 @@ function memberPart(drawer: InspectorDrawer, key: string): DrawerPart {
 }
 
 export function structDrawer(context: DrawerContext, struct: StructFieldDescription, values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
-    const services = context.services;
+    const services = context.services, look = editorAppLookOf(context.world);
     const path = foldoutPathOf(context);
     const foldoutWidget = Object.assign(new UiFoldout(), {open: services.foldoutOpen(path, !isListItemPath(context.field.key)), label: struct.typeName ?? UNNAMED_STRUCT_TEXT});
     const foldout = context.spawn("struct", [foldoutWidget, Object.assign(new UiLayout(), {direction: "column"}), fillWidth()]);
@@ -51,7 +52,7 @@ export function structDrawer(context: DrawerContext, struct: StructFieldDescript
     const children: Entity[] = [];
     let noneToggle: Entity = NULL_ENTITY;
     if (struct.nullable === true) {
-        const trailing = foldoutWidget.trailing = services.spawnUnder(foldout, partName(path, "trailing"), [rowLayout()]);
+        const trailing = foldoutWidget.trailing = services.spawnUnder(foldout, partName(path, "trailing"), [rowLayout(look)]);
         noneToggle = services.spawnUnder(trailing, partName(path, "none"), [Object.assign(new UiToggle(), flagStateOf(values, isNullValue)), plainButton(), Object.assign(new UiText(), {text: NONE_FLAG_TEXT})]);
         services.adopt(trailing, [noneToggle]);
         children.push(trailing);
@@ -59,12 +60,12 @@ export function structDrawer(context: DrawerContext, struct: StructFieldDescript
     const builtNull = allNull(values);
     const parts = builtNull ? [] : struct.fields.map(member => {
         const field = {...member, key: structMemberPath(context.field.key, member.key)};
-        const nested = spawnNestedRow(context, {under: foldout, name: `${path}.${member.key}`, label: member.key, labelColumns: LABEL_COLUMNS, field, layout: fieldRowLayout(field)}, structMemberValues(values, member.key), create);
+        const nested = spawnNestedRow(context, {under: foldout, name: `${path}.${member.key}`, label: member.key, labelColumns: look.inspector.labelColumns, field, layout: fieldRowLayout(field, look)}, structMemberValues(values, member.key), create);
         services.adopt(nested.row, nested.items);
         children.push(nested.row);
         return memberPart(nested.drawer, member.key);
     });
-    if (!builtNull && struct.fields.length === 0) children.push(services.spawnUnder(foldout, partName(path, "empty"), fieldLabelParts(NO_FIELDS_TEXT)));
+    if (!builtNull && struct.fields.length === 0) children.push(services.spawnUnder(foldout, partName(path, "empty"), fieldLabelParts(NO_FIELDS_TEXT, look.inspector.labelColumns)));
     services.adopt(foldout, children);
     return new StructDrawer(parts, context, noneToggle, struct.presentDefault ?? EMPTY_STRUCT, builtNull);
 }

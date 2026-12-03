@@ -10,7 +10,7 @@ import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import hierarchyRowPrefab from "../prefabs/hierarchyRow.prefab.json";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
+import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch, EditorAppHierarchyStartBadge} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppHierarchyMenuSystem} from "./hierarchyMenu";
 import {EditorAppMenuBarSystem} from "./menuBar";
@@ -28,6 +28,7 @@ const HIERARCHY_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppHierarchySearch, name: "EditorAppHierarchySearch", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCount, name: "EditorAppHierarchyCount", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCreate, name: "EditorAppHierarchyCreate", fields: []},
+    {kind: "component", ctor: EditorAppHierarchyStartBadge, name: "EditorAppHierarchyStartBadge", fields: []},
 ];
 const HIERARCHY_PANEL_NAME = "hierarchyPanel";
 const TREE_NAME = "hierarchyTree";

@@ -53,6 +53,9 @@
         "UiBox": {},
         "EditorAppLookRole": {
           "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "menuBar"
         }
       }
     },
@@ -68,7 +71,10 @@
         "UiLayout": {
           "direction": "row"
         },
-        "EditorAppMenuBar": {}
+        "EditorAppMenuBar": {},
+        "EditorAppLookSpacing": {
+          "spacing": "menuTitles"
+        }
       }
     },
     {
@@ -94,6 +100,9 @@
         "UiBox": {},
         "EditorAppLookRole": {
           "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbar"
         }
       }
     },
@@ -109,6 +118,9 @@
           "direction": "row",
           "gap": 1,
           "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
         }
       }
     },
@@ -300,6 +312,9 @@
           "direction": "row",
           "gap": 1,
           "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
         }
       }
     },
@@ -398,6 +413,9 @@
           "direction": "row",
           "gap": 1,
           "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
         }
       }
     },
@@ -886,6 +904,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
         }
       }
     },
@@ -1081,7 +1102,10 @@
           "chord": "Ctrl+C",
           "name": "console.copy"
         },
-        "EditorAppConsole": {}
+        "EditorAppConsole": {},
+        "EditorAppLookSpacing": {
+          "spacing": "consoleList"
+        }
       }
     },
     {
@@ -1192,6 +1216,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
         }
       }
     },
@@ -1334,6 +1361,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
         }
       }
     },
@@ -1547,6 +1577,9 @@
         },
         "EditorAppLookOnly": {
           "look": "window"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelHeader"
         }
       }
     },
@@ -1606,6 +1639,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "searchRow"
         }
       }
     },
@@ -1702,7 +1738,10 @@
             "editorAsset"
           ]
         },
-        "EditorAppHierarchy": {}
+        "EditorAppHierarchy": {},
+        "EditorAppLookSpacing": {
+          "spacing": "hierarchyTree"
+        }
       }
     },
     {
@@ -1724,7 +1763,10 @@
           "widthMode": "fill",
           "width": 1
         },
-        "EditorAppInspectorHeader": {}
+        "EditorAppInspectorHeader": {},
+        "EditorAppLookSpacing": {
+          "spacing": "entityHeader"
+        }
       }
     },
     {
@@ -1830,7 +1872,10 @@
         "UiScroll": {
           "verticalScrollEnabled": true
         },
-        "EditorAppInspector": {}
+        "EditorAppInspector": {},
+        "EditorAppLookSpacing": {
+          "spacing": "inspectorBody"
+        }
       }
     },
     {
@@ -1875,6 +1920,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
         }
       }
     },
@@ -1994,6 +2042,9 @@
           "width": 1,
           "heightMode": "fill",
           "height": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "projectBody"
         }
       }
     },
@@ -2024,7 +2075,10 @@
           ],
           "zones": "onto"
         },
-        "EditorAppProjectFolders": {}
+        "EditorAppProjectFolders": {},
+        "EditorAppLookSpacing": {
+          "spacing": "folderTree"
+        }
       }
     },
     {
@@ -2099,7 +2153,10 @@
           ],
           "zones": "onto"
         },
-        "EditorAppProjectItems": {}
+        "EditorAppProjectItems": {},
+        "EditorAppLookSpacing": {
+          "spacing": "projectGrid"
+        }
       }
     },
     {

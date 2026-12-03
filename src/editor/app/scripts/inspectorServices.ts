@@ -19,6 +19,8 @@ export interface InspectorServices {
 
     createDataAsset(assetType: string): Promise<string | undefined>;
 
+    pickEntity(): Promise<Entity | undefined>;
+
     foldoutOpen(path: string, openByDefault: boolean): boolean;
 
     trackFoldout(foldout: Entity, path: string): void;
@@ -44,6 +46,7 @@ export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: E
         isDataAssetType: assetType => workspace.assetTypes.get(assetType)?.dataAsset === true,
         openDataAsset: path => workspace.openDataAsset(path),
         createDataAsset: assetType => workspace.askAndCreateDataAsset(assetType),
+        pickEntity: () => workspace.pickEntity(),
         foldoutOpen: (path, openByDefault) => foldouts.openPaths.get(path) ?? openByDefault,
         trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),
         spawnUnder: (parent, name, components) => buffer.createEntity(name, [new Parent(parent), ...components]),

@@ -11,11 +11,17 @@ import type {PrefabOverrideMarks} from "../../model/prefabOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
-import {componentEnabledField, componentToggleDrawer, fieldLabelParts, fieldRowLayout, foldoutLabelOf, LABEL_COLUMNS, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout} from "./inspectorFoldoutParts";
+import {editorAppLookOf} from "./editorAppLook";
+import type {EditorAppInspectorLook} from "./editorAppLook";
+import {componentEnabledField, componentToggleDrawer, fieldLabelParts, fieldRowLayout, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout} from "./inspectorFoldoutParts";
 import {componentMarkText, fieldLabelColor} from "./inspectorOverrideMarks";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
 import {workspaceInspectorServices} from "./inspectorServices";
 import type {InspectorServices} from "./inspectorServices";
+
+function paddedRow(layout: UiLayout, inspector: EditorAppInspectorLook): UiLayout {
+    return Object.assign(layout, {paddingLeft: inspector.rowPaddingX, paddingRight: inspector.rowPaddingX});
+}
 
 export class InspectorFoldoutBuilder {
     private readonly services: InspectorServices;
@@ -29,21 +35,24 @@ export class InspectorFoldoutBuilder {
         const schema = this.workspace.schemas.get(typeName);
         const editable = isEditableComponent(component, schema);
         const foldoutWidget = Object.assign(new UiFoldout(), {open: !this.panel.closedTypes.has(typeName), label: foldoutLabelOf(component, editable)});
-        const foldout = this.buffer.createEntity(`inspector.${typeName}`, [new Parent(list), foldoutWidget, Object.assign(new UiLayout(), {direction: "column"})]);
+        const inspector = editorAppLookOf(this.world).inspector;
+        const foldoutLayout = Object.assign(new UiLayout(), {direction: "column", gap: inspector.rowGap, paddingBottom: inspector.foldoutPaddingBottom});
+        const foldout = this.buffer.createEntity(`inspector.${typeName}`, [new Parent(list), foldoutWidget, foldoutLayout]);
         this.panel.foldoutTypes.set(foldout, typeName);
         if (!editable || schema === undefined) return foldout;
         const enabledField = componentEnabledField(schema);
         const trailing = this.trailing(foldout, component, enabledField);
         foldoutWidget.trailing = trailing;
         const fields = schema.fields.filter(field => field !== enabledField);
-        const rows = fields.length === 0 ? [this.child(foldout, `inspector.${typeName}.empty`, fieldLabelParts(NO_FIELDS_TEXT))] : fields.map(field => this.row(foldout, component, field));
+        const empty = (): Entity => this.child(foldout, `inspector.${typeName}.empty`, [...fieldLabelParts(NO_FIELDS_TEXT, inspector.labelColumns), paddedRow(new UiLayout(), inspector)]);
+        const rows = fields.length === 0 ? [empty()] : fields.map(field => this.row(foldout, component, field));
         this.buffer.addComponents(foldout, [new Children(trailing, ...rows)]);
         return foldout;
     }
 
     private trailing(foldout: Entity, component: SharedComponent, enabledField: EditorFieldDescription | undefined): Entity {
         const typeName = component.typeName, name = `inspector.${typeName}.trailing`;
-        const trailing = this.child(foldout, name, [rowLayout()]);
+        const trailing = this.child(foldout, name, [rowLayout(editorAppLookOf(this.world))]);
         const marker = this.child(trailing, `${name}.override`, overrideMarkerParts(componentMarkText(this.marks.componentOverridden(typeName))));
         this.panel.componentMarkers.set(marker, typeName);
         const items: Entity[] = [marker];
@@ -56,8 +65,9 @@ export class InspectorFoldoutBuilder {
 
     private row(foldout: Entity, component: SharedComponent, field: EditorFieldDescription): Entity {
         const typeName = component.typeName, name = `inspector.${typeName}.${field.key}`;
-        const row = this.child(foldout, name, [fieldRowLayout(field)]);
-        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, LABEL_COLUMNS, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
+        const look = editorAppLookOf(this.world);
+        const row = this.child(foldout, name, [paddedRow(fieldRowLayout(field, look), look.inspector)]);
+        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, look.inspector.labelColumns, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
         this.panel.fieldLabels.set(label, {typeName, key: field.key});
         const items = [label];
         this.bind(component, field, this.context(row, name, component, field, items), drawerFor);

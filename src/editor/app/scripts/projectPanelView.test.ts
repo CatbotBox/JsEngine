@@ -5,9 +5,10 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import {UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewState} from "@jsengine/engine/ui";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import {UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
-import {EMPTY_FOLDER_TEXT, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
+import {EMPTY_FOLDER_TEXT, PROJECT_ITEM_BADGES, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
 import {EditorAppProjectItemPart, PROJECT_ITEM_PARTS} from "./projectComponents";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 import {ProjectTestWorld} from "./projectTestHarness";
@@ -91,6 +92,22 @@ describe("the editor app's Project panel", () => {
         expect([partTexts(PROJECT_ITEM_PARTS.name), partTexts(PROJECT_ITEM_PARTS.badgeText)]).toEqual([["README.md", "art", "scenes"], ["DIR", "DIR", "FILE"]]);
         expect(app.component(app.entity("projectPath"), UiText).text).toBe("fixture");
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
+    });
+
+    test("folder tree rows carry the DOM's folder badge in the window look and none in the cells look", async () => {
+        const badges = (): (string | undefined)[] => {
+            const texts: (string | undefined)[] = [];
+            new EntityQuery(app.world, [UiListRow, UiTreeViewRow]).stream({read: {row: UiListRow, treeRow: UiTreeViewRow}}, {includeEntity: true}).forEach(({row, treeRow}) => {
+                if (row.list === app.entity("projectFolders")) texts.push(treeRow.badge?.text);
+            });
+            return texts;
+        };
+        expect(badges().every(text => text === undefined)).toBe(true);
+        insertRenderBackendMarker(app.world, "pixels");
+        await app.settle();
+        await app.settle();
+        expect(badges().length).toBeGreaterThan(0);
+        expect(badges().every(text => text === PROJECT_ITEM_BADGES.folder)).toBe(true);
     });
 
     test("a folder tree click opens the folder; a double-clicked folder cell opens it too, and images get thumbnails", async () => {

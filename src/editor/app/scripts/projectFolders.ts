@@ -4,6 +4,7 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {revealTreeNode, scrollToListRow, selectListRows, setTreeNodeExpanded, UiEvents, UiListSelection, UiTreeSources, UiTreeViewState} from "@jsengine/engine/ui";
 import type {ProjectPanel} from "../../model/projectPanel";
+import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppProjectFolders} from "./projectComponents";
 import {EditorAppProjectPanelSystem} from "./projectPanelHost";
@@ -46,6 +47,7 @@ export class EditorAppProjectFolderSystem extends System {
         this._trees.stream(TREE_COMPONENTS, WITH_ENTITY).forEach(({entity}) => views.push(entity));
         const folders = this._shown.folders;
         if (views.length !== folders.views.size || views.some(view => !folders.views.has(view))) folders.views = new Set(views);
+        folders.showBadges(editorAppLookOf(this.world).folderBadgeOrNone);
         const panel = resources.getOrCreate(EditorAppProject).projectPanel;
         if (panel === undefined) return;
         const events = resources.tryGet(UiEvents);

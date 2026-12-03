@@ -1,6 +1,8 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import {DEFAULT_UI_SCALE} from "@jsengine/engine/ui";
 import type {EditorAppLook} from "./editorAppLook";
+import {hierarchyCountText} from "./hierarchyCountText";
+import {START_SCENE_SUFFIX} from "./hierarchyTreeShape";
 
 const RAISED_BUTTON_PALETTE_INDEX = 238;
 const SQUARE_CORNERS = 0;
@@ -10,12 +12,16 @@ const FIELD_BACKGROUND_PALETTE_INDEX = 236;
 const FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX = 238;
 const BADGE_WIDTH_COLUMNS = 6;
 const BADGE_HEIGHT_ROWS = 3;
+const ROW_GAP_COLUMNS = 1;
+const NO_SPACING = 0;
+export const CELLS_LABEL_COLUMNS = 12;
 
 export const CELLS_APP_LOOK: EditorAppLook = {
     kind: "cells",
     baseUiScale: DEFAULT_UI_SCALE,
     fieldCornerRadius: SQUARE_CORNERS,
     fieldPaddingX: NO_FIELD_PADDING,
+    fieldPaddingY: NO_FIELD_PADDING,
     roles: {
         surface: TextColor.DEFAULT,
         bar: TextColor.DEFAULT,
@@ -47,6 +53,12 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     focusedFieldBackground: TextColor.palette(FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX),
     toolbarChecked: TextColor.BLUE,
     textFieldOrNone: undefined,
-    glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…"},
+    glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…", pickEntity: "@", chevron: "", chevronRaiseRows: NO_SPACING},
     projectItem: {badgeWidth: BADGE_WIDTH_COLUMNS, badgeHeight: BADGE_HEIGHT_ROWS, badgeCornerRadius: SQUARE_CORNERS, itemCornerRadius: SQUARE_CORNERS},
+    spacings: {},
+    inspector: {labelColumns: CELLS_LABEL_COLUMNS, columnGap: ROW_GAP_COLUMNS, rowPaddingX: NO_SPACING, rowGap: NO_SPACING, foldoutPaddingBottom: NO_SPACING, pickPaddingX: NO_SPACING, rowAlign: "stretch"},
+    consoleColumnsOrNone: undefined,
+    folderBadgeOrNone: undefined,
+    startSceneSuffix: START_SCENE_SUFFIX,
+    hierarchyCountText,
 };

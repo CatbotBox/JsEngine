@@ -82,3 +82,7 @@ export class EditorAppHierarchyCount extends Component {
 export class EditorAppHierarchyCreate extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
+
+export class EditorAppHierarchyStartBadge extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}

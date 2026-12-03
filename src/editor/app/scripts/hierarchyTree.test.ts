@@ -4,6 +4,7 @@ import type {EditorEntitySummary} from "../../editorProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {SceneEntry} from "../../model/sceneTabs";
 import {EditorAppHierarchyTree, isEntityKey} from "./hierarchyTree";
+import {START_SCENE_SUFFIX} from "./hierarchyTreeShape";
 
 const VIEW = 99 as Entity;
 const MAIN_ID = 1;
@@ -16,6 +17,7 @@ const LEVEL_PATH = "scenes/level.scene.json";
 const MAIN_ENTRY_KEY = 0;
 const LEVEL_ENTRY_KEY = 1;
 const FIRST_SIBLING = 0;
+const NO_START_SUFFIX = "";
 
 interface FakeScenes {
     entities: readonly EditorEntitySummary[];
@@ -53,7 +55,7 @@ function labelsUnder(tree: EditorAppHierarchyTree, keys: readonly (string | numb
 describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)", () => {
     test("roots are the loaded scenes with their dirty marks and start badge, holding each scene's entity tree", () => {
         const tree = new EditorAppHierarchyTree();
-        tree.show(workspaceOf(fixture()));
+        tree.show(workspaceOf(fixture()), START_SCENE_SUFFIX);
         expect(labelsUnder(tree, tree.rootsOf())).toEqual(["main * (start)", "-hero", "--hat", "level", `-Entity ${DOOR}`]);
         expect(tree.rootsOf().every(key => !isEntityKey(key))).toBe(true);
         expect([tree.summaryOf(HAT)?.parent, tree.groupOf(tree.rootsOf()[1])?.sceneId]).toEqual([HERO, LEVEL_ID]);
@@ -63,22 +65,32 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         const tree = new EditorAppHierarchyTree();
         const scenes = fixture();
         const workspace = workspaceOf(scenes);
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         const shown = tree.versionOf();
         scenes.entities = scenes.entities.map(entry => ({...entry}));
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect(tree.versionOf()).toBe(shown);
         scenes.entities = scenes.entities.map(entry => entry.entity === HAT ? {...entry, name: "cap"} : entry);
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.labelOf(VIEW, HAT)]).toEqual([shown + 1, "cap"]);
         scenes.entries[1].loaded = false;
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[1]), tree.childrenOf(VIEW, tree.rootsOf()[1])]).toEqual([shown + 2, "level (not loaded)", []]);
+    });
+
+    test("without a start suffix the start scene's row is its plain label, and switching the suffix relabels it", () => {
+        const tree = new EditorAppHierarchyTree();
+        const workspace = workspaceOf(fixture());
+        tree.show(workspace, NO_START_SUFFIX);
+        const shown = tree.versionOf();
+        expect(tree.labelOf(VIEW, tree.rootsOf()[0])).toBe("main *");
+        tree.show(workspace, START_SCENE_SUFFIX);
+        expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[0])]).toEqual([shown + 1, "main * (start)"]);
     });
 
     test("search matches entity labels and t: component filters through the shared hierarchy search, never scene rows", () => {
         const tree = new EditorAppHierarchyTree();
-        tree.show(workspaceOf(fixture()));
+        tree.show(workspaceOf(fixture()), START_SCENE_SUFFIX);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "ha"))).toEqual([HAT]);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "t:spr"))).toEqual([HAT]);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, `entity ${DOOR}`))).toEqual([DOOR]);

@@ -8,6 +8,8 @@ import {areEditableInlineValues, assetText, entityLabel} from "../../model/field
 import {assetFieldChoices, entityFieldChoices, NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {shownChoiceOf} from "./choiceDrawers";
 import {dataAssetDrawer} from "./dataAssetDrawer";
+import {editorAppLookOf} from "./editorAppLook";
+import {entityPickDrawer} from "./entityPickDrawer";
 import {HIERARCHY_DRAG_KIND} from "./hierarchyDropTargets";
 import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
 import {fieldButton, fillWidth} from "./inspectorDrawer";
@@ -41,12 +43,13 @@ function entityChoiceDetail(choice: PickerChoice): PickerChoice {
 export function entityDrawer(context: DrawerContext, nullable: boolean, values: readonly EditorFieldValue[]): InspectorDrawer {
     const labelOfValue = (value: EditorFieldValue): string => typeof value === "number" ? entityLabel(value as Entity, context.entityName(value as Entity) ?? null) : NO_REFERENCE_LABEL;
     const dropTarget = Object.assign(new UiDropTarget(), {accepts: [HIERARCHY_DRAG_KIND], zones: UI_DROP_ZONE_MODES.onto});
-    return pickerDrawer(context, {
+    return entityPickDrawer(context, pickerDrawer(context, {
         placeholder: ENTITY_SEARCH_PLACEHOLDER,
+        chevronOrNone: editorAppLookOf(context.world).glyphs.chevron,
         labelOf: shown => shownLabelOf(shown, labelOfValue),
         choices: shown => Promise.resolve(entityFieldChoices(context.services.entityChoices(), nullable, sharedValueOrNone(shown)).map(entityChoiceDetail)),
         droppedValue: drag => drag.kind === "entities" && drag.entities.length === DROPPED_ENTITY_COUNT ? drag.entities[0] : undefined,
-    }, values, "entity", [fieldButton(context.world), fillWidth(), dropTarget]);
+    }, values, "entity", [fieldButton(context.world), fillWidth(), dropTarget]));
 }
 
 export function droppedAssetPath(drag: DragPayload, suffixes: readonly string[] | undefined): SceneJsonValue | undefined {

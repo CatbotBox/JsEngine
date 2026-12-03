@@ -1,14 +1,24 @@
 import {TextColor} from "@jsengine/engine/rendering";
+import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
 import type {EditorAppLook} from "./editorAppLook";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
 import {WINDOW_SHAPES} from "./editorCssShapes";
+import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
+import {hierarchyCaptionText} from "./hierarchyCountText";
+import {BADGE_BACKGROUNDS, BADGE_FOREGROUND} from "./projectItemLook";
+
+const NO_START_SUFFIX = "";
+const NO_PADDING = 0;
+const NO_GAP = 0;
+const CHEVRON_RAISE_ROWS = 0.1875;
 
 export const WINDOW_APP_LOOK: EditorAppLook = {
     kind: "window",
     baseUiScale: WINDOW_BASE_UI_SCALE,
     fieldCornerRadius: WINDOW_SHAPES.fieldRadius,
     fieldPaddingX: WINDOW_SHAPES.fieldPaddingX,
+    fieldPaddingY: spacing.fieldPaddingY,
     roles: {
         surface: css.background,
         bar: css.panel,
@@ -45,11 +55,59 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         selectionBackground: css.selectionStrong,
         caretColor: css.text,
     },
-    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮"},
+    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎", chevron: "⌄", chevronRaiseRows: CHEVRON_RAISE_ROWS},
     projectItem: {
-        badgeWidth: WINDOW_SHAPES.badgeWidth,
-        badgeHeight: WINDOW_SHAPES.badgeHeight,
+        badgeWidth: spacing.projectItemIconWidth,
+        badgeHeight: spacing.projectItemIconHeight,
         badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
         itemCornerRadius: WINDOW_SHAPES.projectItemRadius,
     },
+    spacings: {
+        menuBar: {layout: {paddingLeft: spacing.menuBarPaddingX, paddingRight: spacing.menuBarPaddingX, paddingTop: spacing.menuBarPaddingY, paddingBottom: spacing.menuBarPaddingY}},
+        menuTitles: {layout: {gap: spacing.menuBarTitleGap}},
+        toolbar: {layout: {paddingLeft: spacing.toolbarPaddingX, paddingRight: spacing.toolbarPaddingX, paddingTop: spacing.toolbarPaddingY, paddingBottom: spacing.toolbarPaddingY}},
+        toolbarGroup: {layout: {gap: spacing.toolbarGroupGap}},
+        panelHeader: {
+            layout: {paddingLeft: spacing.panelHeaderPaddingLeft, paddingRight: spacing.panelHeaderPaddingRight, paddingTop: spacing.panelHeaderPaddingTop, paddingBottom: spacing.panelHeaderPaddingBottom, gap: spacing.panelHeaderGap},
+            buttons: {paddingX: spacing.panelHeaderButtonPaddingX, paddingY: spacing.panelHeaderButtonPaddingY},
+        },
+        searchRow: {layout: {paddingLeft: spacing.searchPaddingX, paddingRight: spacing.searchPaddingX, paddingTop: spacing.searchPaddingTop, paddingBottom: spacing.searchPaddingBottom}},
+        hierarchyTree: {
+            list: {rowHeight: spacing.treeRowHeight, rows: {paddingLeft: spacing.hierarchyBaseIndent, paddingRight: spacing.treeRowPaddingRight, paddingTop: spacing.treeRowPaddingY, paddingBottom: spacing.treeRowPaddingY}},
+            treeIndent: spacing.hierarchyIndent,
+        },
+        entityHeader: {layout: {paddingLeft: spacing.entityHeaderPaddingX, paddingRight: spacing.entityHeaderPaddingX, paddingTop: spacing.entityHeaderPaddingY, paddingBottom: spacing.entityHeaderPaddingY, gap: spacing.entityHeaderGap}},
+        inspectorBody: {layout: {paddingLeft: NO_PADDING, paddingRight: NO_PADDING}},
+        panelToolbar: {
+            layout: {paddingLeft: spacing.panelToolbarPaddingX, paddingRight: spacing.panelToolbarPaddingX, paddingTop: spacing.panelToolbarPaddingY, paddingBottom: spacing.panelToolbarPaddingY, gap: spacing.panelToolbarGap},
+            buttons: {paddingX: spacing.panelToolbarButtonPaddingX, paddingY: spacing.panelToolbarButtonPaddingY},
+        },
+        consoleList: {
+            list: {rowHeight: spacing.consoleRowHeight, rows: {paddingLeft: spacing.consoleRowPaddingX, paddingRight: spacing.consoleRowPaddingX, paddingTop: spacing.consoleRowPaddingY, paddingBottom: spacing.consoleRowPaddingY, gap: spacing.consoleRowGap}},
+        },
+        folderTree: {
+            list: {rowHeight: spacing.folderRowHeight, rows: {paddingLeft: NO_PADDING, paddingRight: spacing.folderRowPaddingX, paddingTop: spacing.folderRowPaddingY, paddingBottom: spacing.folderRowPaddingY}},
+            treeIndent: spacing.folderIndent,
+            fixedWidth: spacing.folderTreeWidth,
+        },
+        projectBody: {layout: {gap: NO_GAP}},
+        projectGrid: {
+            layout: {paddingLeft: spacing.projectGridPadding, paddingRight: spacing.projectGridPadding, paddingTop: spacing.projectGridPaddingY, paddingBottom: spacing.projectGridPaddingY},
+            list: {rowHeight: spacing.projectGridRowHeight, rows: {paddingLeft: spacing.projectItemPaddingX, paddingRight: spacing.projectItemPaddingX, paddingTop: spacing.projectItemPaddingY, gap: spacing.projectItemGap}},
+            gridCellWidth: spacing.projectGridCellWidth,
+        },
+    },
+    inspector: {
+        labelColumns: spacing.fieldLabelWidth,
+        columnGap: spacing.fieldColumnGap,
+        rowPaddingX: spacing.componentBodyPaddingX,
+        rowGap: spacing.fieldRowGap,
+        foldoutPaddingBottom: spacing.componentBodyPaddingBottom,
+        pickPaddingX: spacing.fieldPickPaddingX,
+        rowAlign: "center",
+    },
+    consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
+    folderBadgeOrNone: {text: PROJECT_ITEM_BADGES.folder, foreground: BADGE_FOREGROUND, background: BADGE_BACKGROUNDS.folder},
+    startSceneSuffix: NO_START_SUFFIX,
+    hierarchyCountText: hierarchyCaptionText,
 };

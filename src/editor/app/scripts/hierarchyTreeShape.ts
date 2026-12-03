@@ -14,8 +14,8 @@ const TYPE_NAME_SEPARATOR = ",";
 const NO_SUFFIX = "";
 const ROOT_ENTITY_DEPTH = 1;
 
-export function sceneRowLabel(group: SceneGroup): string {
-    return sceneGroupText(group) + (group.start ? START_SCENE_SUFFIX : NO_SUFFIX);
+export function sceneRowLabel(group: SceneGroup, startSuffix: string = START_SCENE_SUFFIX): string {
+    return sceneGroupText(group) + (group.start ? startSuffix : NO_SUFFIX);
 }
 
 export class HierarchyTreeShape {
@@ -26,10 +26,10 @@ export class HierarchyTreeShape {
     public readonly groups = new Map<UiTreeKey, SceneGroup>();
     public readonly signature: string;
 
-    public constructor(groups: readonly SceneGroup[]) {
+    public constructor(groups: readonly SceneGroup[], startSuffix: string = START_SCENE_SUFFIX) {
         const lines: string[] = [];
         for (const group of groups) {
-            const label = sceneRowLabel(group);
+            const label = sceneRowLabel(group, startSuffix);
             this.roots.push(group.key);
             this.groups.set(group.key, group);
             this.labels.set(group.key, label);
