@@ -2,22 +2,29 @@ import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "@jsengine/engin
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {HALF} from "@jsengine/engine/math";
-import {UiOffset, UiSize} from "@jsengine/engine/ui";
-import {SwarmArenaFrame} from "./components";
+import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
+import {SwarmArenaFrame, SwarmHud} from "./components";
+import {SwarmConfig} from "../generated/config";
 import {fullExtentOf, SwarmArena, SwarmArenaSystem} from "./arena";
 
 const BORDER_UNITS = 1;
+const NO_INSET = 0;
+const HUD_INSIDE_FRAME_MIN_ROWS = 30;
 const SCREEN_EDGE = 0;
 const NO_SIZE = 0;
 const UNPLACED = -1;
+const HUD_ROW = {hud: SwarmHud};
 
 export class SwarmArenaFrameSystem extends System {
     private _frames = this.createEntityQuery([SwarmArenaFrame]);
+    private _huds = this.createEntityQuery([SwarmHud]);
     private _placedBorder: Entity = NULL_ENTITY;
+    private _placedHud: Entity = NULL_ENTITY;
     private _placedScreenWidth = UNPLACED;
     private _placedScreenHeight = UNPLACED;
     private _placedArenaWidth = UNPLACED;
     private _placedArenaHeight = UNPLACED;
+    private _placedUiScale = UNPLACED;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -29,6 +36,7 @@ export class SwarmArenaFrameSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmArena);
+        this.requireResourceForUpdate(SwarmConfig);
         this.requireAnyForUpdate(this._frames);
     }
 
@@ -37,11 +45,15 @@ export class SwarmArenaFrameSystem extends System {
         if (frame === undefined) return;
         const arena = this.world.resources.get(SwarmArena);
         if (!arena.viewIsOnScreen) return;
+        const hud = this._huds.tryGetSingleton(HUD_ROW)?.hud.hud ?? NULL_ENTITY, uiScale = this.world.resources.get(SwarmConfig).uiScale;
         const screenWidth = arena.view.widthUnits, screenHeight = arena.view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH;
         const arenaWidth = fullExtentOf(arena.halfWidthUnits), arenaHeight = fullExtentOf(arena.halfHeightUnits) / SCREEN_UNIT_HEIGHT_PER_WIDTH;
-        if (frame.border === this._placedBorder && screenWidth === this._placedScreenWidth && screenHeight === this._placedScreenHeight
+        if (frame.border === this._placedBorder && hud === this._placedHud && uiScale === this._placedUiScale
+            && screenWidth === this._placedScreenWidth && screenHeight === this._placedScreenHeight
             && arenaWidth === this._placedArenaWidth && arenaHeight === this._placedArenaHeight) return;
         this._placedBorder = frame.border;
+        this._placedHud = hud;
+        this._placedUiScale = uiScale;
         this._placedScreenWidth = screenWidth;
         this._placedScreenHeight = screenHeight;
         this._placedArenaWidth = arenaWidth;
@@ -55,6 +67,10 @@ export class SwarmArenaFrameSystem extends System {
         const borderLeft = Math.max(SCREEN_EDGE, left - BORDER_UNITS), borderTop = Math.max(SCREEN_EDGE, top - BORDER_UNITS);
         const borderRight = Math.min(screenWidth, right + BORDER_UNITS), borderBottom = Math.min(screenHeight, bottom + BORDER_UNITS);
         this.placeNode(frame.border, borderLeft, borderTop, borderRight - borderLeft, borderBottom - borderTop);
+        const hudInsetRows = screenHeight / uiScale >= HUD_INSIDE_FRAME_MIN_ROWS ? BORDER_UNITS : NO_INSET;
+        const hudLeft = borderLeft + BORDER_UNITS, hudTop = borderTop + hudInsetRows;
+        const hudWidth = borderRight - BORDER_UNITS - hudLeft, hudHeight = borderBottom - hudInsetRows - hudTop;
+        this.placeNode(hud, hudLeft / uiScale, hudTop / uiScale, hudWidth / uiScale, hudHeight / uiScale);
     }
 
     private placeNode(entity: Entity, x: number, y: number, width: number, height: number): void {
@@ -63,6 +79,8 @@ export class SwarmArenaFrameSystem extends System {
         if (offset === undefined || size === undefined) return;
         offset.x = x;
         offset.y = y;
+        size.widthMode = UI_SIZE_MODES.fixed;
+        size.heightMode = UI_SIZE_MODES.fixed;
         size.width = Math.max(NO_SIZE, width);
         size.height = Math.max(NO_SIZE, height);
     }

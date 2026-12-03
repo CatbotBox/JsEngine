@@ -92,7 +92,20 @@
       "id": 4,
       "name": "hud",
       "enabled": true,
-      "components": {}
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "heightMode": "fill",
+          "width": 0,
+          "height": 0
+        }
+      }
     },
     {
       "id": 5,
@@ -255,9 +268,9 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 4,
+          "y": -2,
           "anchorX": 0.5,
-          "anchorY": 0
+          "anchorY": 1
         }
       }
     },

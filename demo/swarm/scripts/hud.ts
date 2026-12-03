@@ -245,7 +245,7 @@ export class SwarmHudSystem extends System {
         this.refreshOwnedPicks(swarmConfig, state, model);
         const names: RunNames = {ship: model.name, difficulty: difficultyAt(swarmConfig, state.difficulty).name};
         this.refreshStatus(state, swarmConfig, pilot, names);
-        this.refreshStats(config);
+        this.refreshStats(state, config);
         this.refreshBanner(state, swarmConfig, pilot, names, options);
         this.refreshBossBar(state, swarmConfig);
     }
@@ -336,11 +336,12 @@ export class SwarmHudSystem extends System {
         return lines.join(LINE_SEPARATOR);
     }
 
-    private refreshStats(config: SwarmHudConfig): void {
+    private refreshStats(state: SwarmState, config: SwarmHudConfig): void {
         const rateUpdated = this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.statsRefreshMs);
         if (this._statsShown && !rateUpdated) return;
         this._statsShown = true;
-        this.showText(this._stats, formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.perSecond)}));
+        const text = state.phase === SwarmPhase.Title ? NO_TEXT : formatHudText(config.statsFormat, {enemies: this._enemies.enabledEntityCount(), fps: Math.round(this._fps.perSecond)});
+        this.showText(this._stats, text);
     }
 
     private gatherBosses(): void {

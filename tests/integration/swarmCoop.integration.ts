@@ -89,6 +89,8 @@ const MOVE_KEYS_BY_OCTANT: readonly (readonly Key[])[] = [
     [Key.A], [Key.A, Key.W], [Key.W], [Key.D, Key.W],
 ];
 const LINE_BREAK = "\n";
+const HUD_STATUS_MARK = "SCORE ";
+const NO_STATUS_LINE = "";
 const GAMEPLAY_SCENE = "scenes/main.scene.json";
 const NETWORK_STATS_PREFIX = "RTT ";
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
@@ -552,7 +554,7 @@ function playsWithOwnPredictedShip(client: CoopClient): boolean {
 }
 
 function statusLineOf(client: CoopClient): string {
-    return client.screen.text().split(LINE_BREAK)[0].trim();
+    return client.screen.text().split(LINE_BREAK).find(line => line.includes(HUD_STATUS_MARK))?.trim() ?? NO_STATUS_LINE;
 }
 
 function sameScoreEverywhere(session: CoopSession): boolean {
