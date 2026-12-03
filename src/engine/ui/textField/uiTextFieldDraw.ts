@@ -1,14 +1,12 @@
 import {TextColor} from "../../rendering/textColor";
 import {storeCodePoints} from "../text/codePoints";
-import {glyphOffsets, offsetsWidth} from "../text/glyphOffsets";
-import {wholeColumnsIn} from "../text/textColumns";
-import {clampedFieldScroll} from "../text/textFieldGeometry";
-import type {UiTextMetrics} from "../text/textMetrics";
+import {glyphOffsets} from "../text/glyphOffsets";
+import {visibleTextUnits} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiDrawList} from "../node/uiDrawList";
 import {NO_UI_STATE, UI_STATE_FOCUSED} from "../node/uiState";
 import type {UiTextField} from "./uiTextField";
-import {shownCaretIndex, showsComposition, storeShownOffsets} from "./uiTextFieldShown";
+import {shownCaretIndex, shownFieldScroll, showsComposition, storeShownOffsets} from "./uiTextFieldShown";
 import type {ShownFieldState} from "./uiTextFieldShown";
 
 export type DrawnFieldState = ShownFieldState;
@@ -25,7 +23,7 @@ function emitVisibleRun(list: UiDrawList, codePoints: readonly number[], offsets
         const start = offsets[i] - scroll, end = offsets[i + 1] - scroll;
         if (start >= visibleUnits) return;
         if (end <= 0) continue;
-        if (!opened) list.beginText(content.left + start, content.top, color);
+        if (!opened) list.beginProseText(content.left + start, content.top, color);
         opened = true;
         list.addGlyph(codePoints[i], end - start);
     }
@@ -38,14 +36,15 @@ function emitSelection(list: UiDrawList, field: Readonly<UiTextField>, anchorX: 
     list.fillRect(content.left + start, content.top, end - start, SELECTION_HEIGHT_UNITS, field.selectionBackground);
 }
 
-export function emitTextField(list: UiDrawList, field: Readonly<UiTextField>, state: DrawnFieldState, stateBits: number, content: UiContentBox, metrics: UiTextMetrics): void {
+export function emitTextField(list: UiDrawList, field: Readonly<UiTextField>, state: DrawnFieldState, stateBits: number, content: UiContentBox): void {
+    const metrics = list.textMetrics;
     const text = field.text;
     const composing = showsComposition(text, state);
-    const visibleUnits = wholeColumnsIn(content.width);
+    const visibleUnits = visibleTextUnits(content.width, metrics);
     const synced = state.syncedText === text;
     const focused = (stateBits & UI_STATE_FOCUSED) !== NO_UI_STATE;
     const offsets = storeShownOffsets(text, state, metrics, runCodePoints, runOffsets);
-    const scroll = clampedFieldScroll(state.scrollUnits, offsetsWidth(offsets), visibleUnits, metrics.caretUnits);
+    const scroll = shownFieldScroll(state.scrollUnits, offsets, content.width, metrics);
     if (focused && synced && !composing) emitSelection(list, field, offsets[state.anchorIndex], offsets[state.caretIndex], scroll, content, visibleUnits);
     const caret = offsets[shownCaretIndex(text, state)] - scroll;
     if (runCodePoints.length > 0) emitVisibleRun(list, runCodePoints, offsets, scroll, content, visibleUnits, field.foreground);

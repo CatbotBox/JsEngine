@@ -10,6 +10,7 @@ import {NO_PICKER_ITEMS, NO_PICKER_QUERY, UiPickerState} from "./uiPickerState";
 import {pickerThemeOf} from "./uiPickerTheme";
 import {closeUiPopup} from "../popup/uiPopupClose";
 import {UiRect} from "../node/uiRect";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {isRowIndex} from "../list/uiRowIndex";
 
 const UNNAMED_PICKER = "picker";
@@ -32,7 +33,7 @@ export function openUiPicker(world: World, entity: Entity): void {
     const empty = buffer.createEntity(name + EMPTY_NAME_SUFFIX, pickerEmptyComponents(theme, root));
     const list = buffer.createEntity(name + LIST_NAME_SUFFIX);
     buffer.addComponents(list, pickerListComponents(entity, filteredPickerItems(picker.items, NO_PICKER_QUERY, theme), theme, root, {list, empty}, buffer));
-    const width = pickerPopupWidth(picker.items, entityManager.getComponent<UiRect>(entity, UiRect)?.width ?? NO_WIDTH, theme);
+    const width = pickerPopupWidth(picker.items, entityManager.getComponent<UiRect>(entity, UiRect)?.width ?? NO_WIDTH, theme, uiTextMetricsOf(world));
     buffer.addComponents(root, pickerPopupComponents(entity, width, theme, [search, list, empty]));
     Object.assign(state, {popup: root, search, list, empty, opening: true, query: NO_PICKER_QUERY, filteredItems: picker.items});
     const focus = world.resources.getOrCreate(UiFocus);

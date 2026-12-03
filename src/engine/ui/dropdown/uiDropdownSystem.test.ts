@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {createSystems, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -16,7 +17,7 @@ import {UiBox} from "../node/uiBox";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystems";
 import {UiButtonTheme} from "../controls/uiButtonTheme";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiDropdown} from "./uiDropdown";
 import {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
@@ -29,6 +30,7 @@ import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
 import {UiScroll} from "../node/uiScroll";
@@ -208,6 +210,21 @@ describe("UiDropdownSystem", () => {
         world.step();
         expect([component(entityManager, fruit, UiRect).width, component(entityManager, fruit, UiText).trailingColumns])
             .toEqual([FIXED_WIDTH, DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS]);
+    });
+
+    test("under proportional text metrics the closed dropdown fits its widest option by advance and draws its label as font text", () => {
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        const narrow = "iii", wide = "WW";
+        dropdownOf(fruit).options = [narrow, wide, "ab"];
+        world.step();
+        world.step();
+        const widest = wide.length * WIDE_ADVANCE, label = narrow.length * NARROW_ADVANCE;
+        expect([component(entityManager, fruit, UiRect).width, component(entityManager, fruit, UiText).trailingColumns])
+            .toEqual([widest + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS, widest - label + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS]);
+        const list = world.resources.get(UiDrawList);
+        const kinds = Array.from(list.kinds.subarray(0, list.count));
+        expect(kinds.includes(UI_DRAW_FONT_TEXT)).toBe(true);
+        expect(textsOf(list).filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x])).toEqual([[DEFAULT_DROPDOWN_INDICATOR, widest + DROPDOWN_INDICATOR_GAP_COLUMNS]]);
     });
 
     test("a disabled dropdown draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {

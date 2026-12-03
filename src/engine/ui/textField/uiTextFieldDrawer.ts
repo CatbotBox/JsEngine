@@ -4,7 +4,6 @@ import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
 import {UiRect} from "../node/uiRect";
-import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiTextField} from "./uiTextField";
 import {emitTextField} from "./uiTextFieldDraw";
 import type {DrawnFieldState} from "./uiTextFieldDraw";
@@ -48,6 +47,6 @@ export class UiTextFieldDrawer implements UiContentDrawer {
     }
 
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
-        emitTextField(list, this._fields[node]!, this._states[node]!, stateBits, content, COLUMN_METRICS);
+        emitTextField(list, this._fields[node]!, this._states[node]!, stateBits, content);
     }
 }

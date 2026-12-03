@@ -5,6 +5,7 @@ import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {Children} from "../../translation/children";
 import {TranslationSystemGroup} from "../../translation/translationSystemGroup";
 import {UiEvents} from "../input/uiEvents";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiToast, UiToasts} from "./uiToast";
 import type {LiveUiToast, PendingUiToast} from "./uiToast";
 import {toastComponents, toastStackComponents} from "./uiToastParts";
@@ -85,7 +86,7 @@ export class UiToastSystem extends System {
             toasts.stack = buffer.createEntity(STACK_NAME, toastStackComponents(theme));
             this._spawned.add(toasts.stack);
         }
-        const entity = buffer.createEntity(TOAST_NAME, toastComponents(pending.text, pending.look, theme, toasts.stack));
+        const entity = buffer.createEntity(TOAST_NAME, toastComponents(pending.text, pending.look, theme, toasts.stack, uiTextMetricsOf(this.world)));
         this._spawned.add(entity);
         toasts.live.push({entity, text: pending.text});
     }

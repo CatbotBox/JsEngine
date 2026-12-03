@@ -1,5 +1,5 @@
 import type {Component, Entity} from "@jsengine/engine/core";
-import {UiTextField} from "@jsengine/engine/ui";
+import {UiTextField, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
 import {fixedWidth, labeledRow, NO_TEXT, showEnabled, showWrappedText, textOf, wrappedTextParts} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
@@ -45,7 +45,7 @@ export class SettingsPage {
     }
 
     public note(parent: Entity, name: string, text: string): Entity {
-        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, this.look.note));
+        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, uiTextMetricsOf(this.context.world), this.look.note));
     }
 
     public heading(parent: Entity, name: string, text: string): Entity {

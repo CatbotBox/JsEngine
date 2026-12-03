@@ -8,6 +8,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiOffset} from "../node/uiOffset";
 import {UiSortOrder} from "../node/uiSortOrder";
 import {UiText} from "../node/uiText";
+import type {UiTextMetrics} from "../text/textMetrics";
 import {wrapTextLines} from "../text/wrapTextLines";
 import {UiToast, UiToastStack} from "./uiToast";
 import type {UiToastLook} from "./uiToast";
@@ -28,9 +29,9 @@ export function toastStackComponents(theme: Readonly<UiToastTheme>): Component[]
     return [new UiToastStack(), offset, layout, Object.assign(new UiSortOrder(), {order: UI_TOAST_SORT_ORDER}), new UiBlocksGameInput()];
 }
 
-export function toastLines(text: string, theme: Readonly<UiToastTheme>): string {
+export function toastLines(text: string, theme: Readonly<UiToastTheme>, metrics: UiTextMetrics): string {
     const columns = theme.maxWidth - BORDER_SIDES * (theme.paddingX + borderInsetOf({border: theme.border}));
-    const lines = wrapTextLines(text, Math.max(MIN_TEXT_COLUMNS, columns));
+    const lines = wrapTextLines(text, Math.max(MIN_TEXT_COLUMNS, columns), metrics);
     const maxLines = Math.max(MIN_LINES, Math.floor(theme.maxLines));
     if (lines.length <= maxLines) return lines.join(LINE_BREAK);
     const kept = lines.slice(0, maxLines);
@@ -38,9 +39,9 @@ export function toastLines(text: string, theme: Readonly<UiToastTheme>): string 
     return kept.join(LINE_BREAK);
 }
 
-export function toastComponents(text: string, look: UiToastLook, theme: Readonly<UiToastTheme>, stack: Entity): Component[] {
+export function toastComponents(text: string, look: UiToastLook, theme: Readonly<UiToastTheme>, stack: Entity, metrics: UiTextMetrics): Component[] {
     const toast = Object.assign(new UiToast(), {durationMs: look.durationMs ?? theme.durationMs});
-    const label = Object.assign(new UiText(), {text: toastLines(text, theme), foreground: look.foreground ?? theme.foreground});
+    const label = Object.assign(new UiText(), {text: toastLines(text, theme, metrics), foreground: look.foreground ?? theme.foreground});
     const box = Object.assign(new UiBox(), {background: theme.background, border: theme.border, borderColor: look.borderColor ?? theme.borderColor});
     const layout = Object.assign(new UiLayout(), {paddingLeft: theme.paddingX, paddingRight: theme.paddingX});
     return [toast, label, box, layout, new UiInteractable(), new Parent(stack)];

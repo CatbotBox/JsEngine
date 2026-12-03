@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {FAKE_TEXT_METRICS, fakeAdvanceOf} from "../../testing/fakeTextMetrics";
 import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -14,7 +15,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -22,6 +23,7 @@ import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
 import {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./uiMenuColumns";
 import {checkboxMenuItem, menuItem, submenuItem, UI_MENU_SEPARATOR} from "./uiMenuItem";
@@ -91,10 +93,10 @@ function moveTo(x: number, y: number): InputEvent {
     return {type: "pointerMove", x, y, ...NO_MODIFIERS};
 }
 
-function textsOf(list: UiDrawList): DrawnText[] {
+function textsOf(list: UiDrawList, kind: number = UI_DRAW_TEXT): DrawnText[] {
     const texts: DrawnText[] = [];
     for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
+        if (list.kinds[command] !== kind) continue;
         const start = list.glyphStarts[command];
         const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
         const base = command * UI_DRAW_FLOATS;
@@ -261,6 +263,21 @@ describe("UiMenuSystem", () => {
         expect(rowTexts(SEPARATOR)).toEqual([[DEFAULT_MENU_SEPARATOR_GLYPH.repeat(content), ROW_PADDING_COLUMNS]]);
         const widest = "Paste".length + MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
         expect(content).toBe(labelX - ROW_PADDING_COLUMNS + widest);
+    });
+
+    test("under proportional text metrics shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        const wideShortcut = "Ctrl+W", narrowShortcut = "i";
+        const menu = open([menuItem("cut", "Cut", {shortcut: wideShortcut}), menuItem("thin", "iii", {shortcut: narrowShortcut}), submenuItem("more", "More", MORE_ITEMS)]);
+        drawn();
+        const fontTexts = textsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT);
+        const widthOf = (text: string) => Array.from(text).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
+        const rect = component(entityManager, rowOf(menu, 0), UiRect);
+        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        const shortcutEnd = rect.x + ROW_PADDING_COLUMNS + content - DEFAULT_MENU_SUBMENU_GLYPH.length - MENU_SUBMENU_GAP_COLUMNS;
+        const shortcutXs = [wideShortcut, narrowShortcut].map(shortcut => fontTexts.find(text => text.text === shortcut)!.x);
+        expect(shortcutXs).toEqual([shortcutEnd - widthOf(wideShortcut), shortcutEnd - widthOf(narrowShortcut)]);
+        expect(content).toBe(widthOf("More") + MENU_SHORTCUT_GAP_COLUMNS + widthOf(wideShortcut) + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length);
     });
 
     test("Down and Up wrap and skip separators, Home and End jump, and a disabled item takes the highlight", () => {

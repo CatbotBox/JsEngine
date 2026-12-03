@@ -1,7 +1,8 @@
 import {borderInsetOf} from "../layout/flexStyle";
 import {SCROLLBAR_THICKNESS_UNITS} from "../layout/scrollbarGeometry";
 import {rankedSearchIndices, searchNeedle} from "../text/searchRanking";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import type {UiTextMetrics} from "../text/textMetrics";
 import {NO_PICKER_DETAIL, NO_PICKER_GROUP} from "./uiPicker";
 import type {UiPickerItem} from "./uiPicker";
 import type {UiPickerTheme} from "./uiPickerTheme";
@@ -28,9 +29,9 @@ export function visiblePickerRows(theme: Readonly<UiPickerTheme>, count: number)
     return Math.max(MIN_VISIBLE_ROWS, Math.min(count, Math.floor(theme.maxVisibleRows)));
 }
 
-export function pickerPopupWidth(items: readonly Readonly<UiPickerItem>[], anchorWidth: number, theme: Readonly<UiPickerTheme>): number {
+export function pickerPopupWidth(items: readonly Readonly<UiPickerItem>[], anchorWidth: number, theme: Readonly<UiPickerTheme>, metrics: UiTextMetrics): number {
     let widest = NO_COLUMNS;
-    for (let i = 0; i < items.length; i++) widest = Math.max(widest, lineColumns(pickerItemRowText(items[i], theme)));
+    for (let i = 0; i < items.length; i++) widest = Math.max(widest, lineWidthUnits(pickerItemRowText(items[i], theme), metrics));
     const scrollbar = items.length > visiblePickerRows(theme, items.length) ? SCROLLBAR_THICKNESS_UNITS : NO_COLUMNS;
     const fitted = widest + ROW_PADDING_COLUMNS + BORDER_SIDES * borderInsetOf({border: theme.popupBorder}) + scrollbar;
     return Math.max(anchorWidth, Math.min(theme.maxWidth, Math.max(theme.minWidth, fitted)));

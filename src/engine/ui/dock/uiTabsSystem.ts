@@ -1,7 +1,8 @@
 import {EntityCommandBufferSystem, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiEvents} from "../input/uiEvents";
 import type {UiClickEvent} from "../input/uiEvents";
@@ -100,7 +101,7 @@ export class UiTabsSystem extends System {
         const rect = entityManager.getComponent<UiRect>(title, UiRect);
         const layout = entityManager.getComponent<UiLayout>(title, UiLayout);
         if (rect === undefined || layout === undefined) return false;
-        const closeLeft = rect.x + rect.width - layout.paddingRight - lineColumns(tabsThemeOf(this.world).closeGlyph);
+        const closeLeft = rect.x + rect.width - layout.paddingRight - lineWidthUnits(tabsThemeOf(this.world).closeGlyph, COLUMN_METRICS);
         return x >= closeLeft;
     }
 

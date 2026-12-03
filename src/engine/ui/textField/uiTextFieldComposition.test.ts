@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
+import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {createSystems, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -18,6 +19,7 @@ import {UiFocus} from "../input/uiFocus";
 import {UiHost} from "../node/uiHost";
 import type {UiTextInputState} from "../node/uiHost";
 import {UiLayout} from "../node/uiLayout";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiScale} from "../node/uiScale";
 import {UiSize} from "../node/uiSize";
 import {UiTextField} from "./uiTextField";
@@ -212,6 +214,18 @@ describe("text field composition", () => {
         rootWith([name], DOUBLE_SCALE);
         focusOn(name);
         expect(host.textInputStates).toEqual([caretAt(4, 2, DOUBLE_SCALE)]);
+    });
+
+    test("under proportional text metrics the IME caret sits after the advances before it and is as wide as the metrics' caret", () => {
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        const name = field("name", {text: "iW", selectOnFocus: false});
+        rootWith([name]);
+        focusOn(name);
+        const fieldLeft = 1, fieldTop = 2;
+        const caretRect = (x: number): UiTextInputState => ({caretRect: {...caretAt(x, fieldTop).caretRect, width: FAKE_CARET_UNITS}});
+        expect(host.textInputStates.at(-1)).toEqual(caretRect(fieldLeft + NARROW_ADVANCE + WIDE_ADVANCE));
+        frame(composing("Wi", 1));
+        expect(host.textInputStates.at(-1)).toEqual(caretRect(fieldLeft + NARROW_ADVANCE + WIDE_ADVANCE + WIDE_ADVANCE));
     });
 
     test("focus on a field that is not editable leaves the IME inactive", () => {

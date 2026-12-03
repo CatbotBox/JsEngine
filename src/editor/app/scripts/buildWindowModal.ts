@@ -36,13 +36,13 @@ function targetRow(tree: DialogTree, target: ProjectTarget): BuildTargetRow {
     const status = tree.add(header, `${target}Status`, [textOf(NO_TEXT, tree.look.note), fixedWidth(STATUS_WIDTH)]);
     const build = tree.add(header, `${target}Build`, buttonParts(BUILD_TEXT));
     const packageButton = target === PACKAGED_TARGET ? tree.add(header, `${target}Package`, buttonParts(PACKAGE_TEXT)) : undefined;
-    const details = tree.add(block, `${target}Details`, wrappedTextParts(NO_TEXT, BUILD_WINDOW_WIDTH, tree.look.problem));
+    const details = tree.add(block, `${target}Details`, wrappedTextParts(NO_TEXT, BUILD_WINDOW_WIDTH, tree.metrics, tree.look.problem));
     return {target, block, status, details, build, packageButton};
 }
 
 export function spawnBuildWindowModal(world: World): BuildWindowModal {
     const tree = new DialogTree(world, DIALOG_NAME, BUILD_WINDOW_TITLE);
-    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, BUILD_WINDOW_WIDTH, tree.look.warning));
+    const notice = tree.add(tree.dialog, "notice", wrappedTextParts(NO_TEXT, BUILD_WINDOW_WIDTH, tree.metrics, tree.look.warning));
     const loading = tree.add(tree.dialog, "loading", [textOf(BUILD_LOADING_TEXT, tree.look.note)]);
     const rows = PROJECT_TARGETS.map(target => targetRow(tree, target));
     const footer = tree.add(tree.dialog, "footer", [rowLayout(DIALOG_BUTTON_GAP, "spaceBetween"), fillWidth()]);

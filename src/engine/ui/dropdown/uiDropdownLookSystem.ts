@@ -2,7 +2,7 @@ import {NULL_ENTITY, System, Unchanged} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiBox} from "../node/uiBox";
 import {UiDropdown} from "./uiDropdown";
-import {dropdownTrailingColumns, fitsWidestDropdownOption, selectedDropdownLabel, widestDropdownLabelColumns} from "./uiDropdownIndicator";
+import {dropdownTrailingUnits, fitsWidestDropdownOption, selectedDropdownLabel, widestDropdownLabelUnits} from "./uiDropdownIndicator";
 import {optionBackground, optionForeground} from "./uiDropdownOptions";
 import {applyDropdownPopupLook} from "./uiDropdownPopup";
 import {UiDropdownState} from "./uiDropdownState";
@@ -13,6 +13,7 @@ import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import {UiButtonSystem} from "../controls/uiButtonSystem";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -43,10 +44,11 @@ export class UiDropdownLookSystem extends System {
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
+        const metrics = uiTextMetricsOf(this.world);
         this._labels.stream(LABEL_COMPONENTS, filter).consume(({dropdown, size, text}) => {
             const label = selectedDropdownLabel(dropdown);
-            const reservedColumns = fitsWidestDropdownOption(size) ? widestDropdownLabelColumns(dropdown.options) : NO_RESERVED_COLUMNS;
-            const trailingColumns = dropdownTrailingColumns(style, label, reservedColumns);
+            const reservedUnits = fitsWidestDropdownOption(size) ? widestDropdownLabelUnits(dropdown.options, metrics) : NO_RESERVED_COLUMNS;
+            const trailingColumns = dropdownTrailingUnits(style, label, reservedUnits, metrics);
             if (text.text === label && text.trailingColumns === trailingColumns) return Unchanged;
             text.text = label;
             text.trailingColumns = trailingColumns;

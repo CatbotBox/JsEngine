@@ -3,7 +3,8 @@ import type {Entity} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import type {WorldSource} from "../../core/worldSource";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns} from "../text/textColumns";
+import {glyphColumnsOf, lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
@@ -65,7 +66,7 @@ export class UiTabsDrawer implements UiContentDrawer {
         this._titles.clear();
         this._separators.clear();
         const entityManager = this._source.world.entityManager;
-        const separatorColumns = lineColumns(theme.separatorGlyph);
+        const separatorColumns = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
         this._parts.stream({read: PART_COMPONENTS}, {includeEntity: true}).consume(({entity, part}) => {
             const node = index.indexOf(entity);
             const tabs = this._tabsLookup.tryGetComponent(part.tabs, READ_ONLY);
@@ -95,13 +96,13 @@ export class UiTabsDrawer implements UiContentDrawer {
     private emitClose(list: UiDrawList, title: DrawnTitle, stateBits: number, content: UiContentBox): void {
         if (!title.active && (stateBits & UI_STATE_HOVERED) === NO_UI_STATE) return;
         const theme = this._theme;
-        list.beginText(content.left + content.width - lineColumns(theme.closeGlyph), content.top, theme.closeColor);
+        list.beginText(content.left + content.width - lineWidthUnits(theme.closeGlyph, COLUMN_METRICS), content.top, theme.closeColor);
         addGlyphs(list, theme.closeGlyph);
     }
 
     private emitSeparators(list: UiDrawList, separators: readonly number[], content: UiContentBox): void {
         const theme = this._theme;
-        const columns = lineColumns(theme.separatorGlyph);
+        const columns = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
         const right = content.left + content.width;
         for (const x of separators) {
             if (x < content.left || x + columns > right) continue;

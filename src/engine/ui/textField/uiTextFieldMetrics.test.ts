@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, PLAIN_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {TextColor} from "../../rendering/textColor";
 import {UiContentBox} from "../node/uiContentBox";
-import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_WIDTH, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
 import {NO_UI_STATE, UI_STATE_FOCUSED} from "../node/uiState";
 import {UiTextField} from "./uiTextField";
 import {emitTextField} from "./uiTextFieldDraw";
@@ -30,8 +30,9 @@ function stateOf(text: string, caretIndex: number, anchorIndex: number, scrollUn
 
 function drawn(text: string, state: DrawnFieldState, stateBits: number = UI_STATE_FOCUSED): DrawnCommand[] {
     const list = new UiDrawList();
+    list.textMetrics = FAKE_TEXT_METRICS;
     const field = Object.assign(new UiTextField(), {text, selectionBackground: SELECTION});
-    emitTextField(list, field, state, stateBits, contentBox(), FAKE_TEXT_METRICS);
+    emitTextField(list, field, state, stateBits, contentBox());
     const commands: DrawnCommand[] = [];
     for (let command = 0; command < list.count; command++) {
         const base = command * UI_DRAW_FLOATS, start = list.glyphStarts[command];
@@ -57,6 +58,11 @@ describe("text field drawing under proportional metrics", () => {
         const run = commands.find(command => command.glyphs.length > 0)!;
         expect([run.x, run.glyphs]).toEqual([CONTENT_LEFT + WIDE_ADVANCE - 2, "WWW"]);
         expect(commands.find(command => command.kind === UI_DRAW_CARET)).toBeUndefined();
+    });
+
+    test("a glyph cut by the right edge is drawn as font text and left to the content box clip", () => {
+        const run = drawn("WWWW", stateOf("WWWW", 0, 0, 0)).find(command => command.glyphs.length > 0)!;
+        expect([run.kind, run.x, run.width, run.glyphs]).toEqual([UI_DRAW_FONT_TEXT, CONTENT_LEFT, "WWW".length * WIDE_ADVANCE, "WWW"]);
     });
 
     test("a composition moves the caret by the advances of the preedit before its caret", () => {

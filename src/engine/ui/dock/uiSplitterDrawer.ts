@@ -4,7 +4,8 @@ import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import type {UiDirection} from "../layout/flexStyle";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns, wholeColumnsIn} from "../text/textColumns";
+import {glyphColumnsOf, lineWidthUnits, wholeColumnsIn} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
@@ -86,7 +87,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
 
     private emitColumnLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
         const glyph = this._theme.rowGlyph;
-        const x = gapStart + (this._theme.thickness - lineColumns(glyph)) * HALF;
+        const x = gapStart + (this._theme.thickness - lineWidthUnits(glyph, COLUMN_METRICS)) * HALF;
         const rows = wholeColumnsIn(content.height);
         for (let row = 0; row < rows; row++) {
             list.beginText(x, content.top + row, color);
@@ -96,7 +97,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
 
     private emitRowLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
         const glyph = this._theme.columnGlyph;
-        const glyphColumns = lineColumns(glyph);
+        const glyphColumns = lineWidthUnits(glyph, COLUMN_METRICS);
         if (glyphColumns === NO_COLUMNS) return;
         const repeats = Math.floor(wholeColumnsIn(content.width) / glyphColumns);
         list.beginText(content.left, gapStart + (this._theme.thickness - GLYPH_ROWS) * HALF, color);
