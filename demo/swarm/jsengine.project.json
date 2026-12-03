@@ -62,6 +62,7 @@
   "schemas": {
     "exclude": [
       "SwarmArena",
+      "LastInputDevice",
       "ShipLoadouts",
       "KillEffects",
       "HitFlashes",

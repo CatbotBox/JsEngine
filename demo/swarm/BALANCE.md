@@ -22,8 +22,8 @@ bun scripts/swarmBalance.ts --help
 - `--set` overrides numeric config fields for that invocation only (list entries by index or by `name`), so a change can
   be measured before it is written to the asset. Prefab values have no override: edit the prefab.
 - A run is deterministic per seed: the same seed, config and harness give the same result.
-- `--arena` is in world units (default `160x90`, a 1280x720 page or window). Arena size changes difficulty a lot, see
-  below.
+- `--arena` is the screen in world units (default `160x90`, a 1280x720 page or window). A larger screen plays the same
+  160x90 arena; a smaller one plays the arena it has with scaled pressure, see Arena size below.
 - 300 seeds take 1-2 minutes on 11 workers (`always:each` is 15 configurations); the random-pick augment table needs
   about 600 seeds to tell a 1-wave difference from noise.
 
@@ -122,9 +122,52 @@ Before, every run died by wave 6, so no augment moved the outcome much (4.7-5.5)
 below the bomb. After, the top four are within 0.4 waves of each other and nothing is more than 0.3 waves worse than
 taking the bomb.
 
-Arena size, after tuning: 80x48 (the terminal at 80x24) gives 5/5/7 with the Queen killed in 21% of runs; 240x135 (a
-full-HD window) gives 9/13/20. Spawning and boss patterns do not scale with the arena, so a small terminal is far harder
-than a large window; the numbers here are tuned for a 1280x720 window.
+## Arena size
+
+The arena used to be the screen, so the same tuning played very differently by window or terminal size. Now it is a
+fixed 160x90 play area (`arena.widthUnits` x `arena.heightUnits`, the size everything above is tuned for):
+
+- **Pixels and gpu** fit it to the window: `PixelRenderSettings.pixelsPerScreenUnitX` becomes the largest whole number
+  of pixels per unit that shows all of it (8 at 1280x720, 12 at 1920x1080, 5 at 800x600; the HUD scales with it). Whole
+  pixels keep the sprites crisp, so a window of another shape has a few units to spare on one axis.
+- **Cells** cannot zoom: a cell is one glyph, and a 3x2 swarmer at half scale would be one or two half blocks. A
+  terminal or canvas larger than the arena plays the same 160x90 arena.
+- Whatever the screen shows around the arena is masked (enemies spawn a few units outside it) and the arena gets a
+  single-line border, both UI nodes in `scenes/main.scene.json` placed by `SwarmArenaFrameSystem`.
+- **Smaller screens** (an 80x24 terminal is 80x46) play the arena they have, with the pressure scaled by
+  `arena.scaling`. With `a` the arena's area over 160x90 (at least `minAreaFraction`, 0.2) and `s` = sqrt(`a`):
+  - wave enemy counts (so the spawn rate too) x `a`^0.5 (`enemyCountExponent`);
+  - boss escorts per second and `maxEnemiesAlive` x `a` (`escortExponent`);
+  - boss distances and speeds x `s` (`patternExponent`): the Queen's hold distance, ring and brood scatter speeds, every
+    boss's move speed, the Juggernaut's charges, the Lancers' orbit radius and shot speed;
+  - boss attack intervals x `s`^-0.6 (`patternTimeExponent`): the Queen's rings, the Juggernaut's advance, telegraphs
+    and weak point, the Lancers' volleys;
+  - boss hit points x `s`^`stats.arenaHitPointsExponent`: 1 for the Juggernaut, 0 for the others.
+- **Co-op** plays the server's fixed arena (`coop.arenaWidthUnits` x `arenaHeightUnits`, 80x46, small enough for an 80x24
+  terminal) on every player whatever their screen, framed the same way. It skips the small-arena scaling and scales by
+  the players in the game when a wave starts instead (`coop.playerScaling`, `p` players): wave enemy counts
+  x(1 + 0.5(p-1)), boss hit points x(1 + 0.6(p-1)) and the boss escort cap x(1 + 0.5(p-1)). A player who leaves
+  mid-wave leaves that wave as it began. The harness plays single-player only, so these numbers are unmeasured.
+
+Why these levers: regular waves hardly depend on arena size (hits per run in waves 6-9: 0.37 at 80x48, 0.30 at 120x68,
+0.25 at 160x90, 0.14 at 240x135), the bosses do. The Queen's 24-shot rings can only be slipped between shots beyond
+about 21 units from her, which a small arena never allows, so there every ring has to be met at its gap (her shots were
+78% of all hits at 80x48). The Juggernaut's body (radius 4.5) sweeps a bigger share of a small arena; scaling its
+distances and timings alone left it at 16-36% kills at 80x48, its hit points brought it to 59%. Wave counts by the full
+area made waves 6-9 too easy (0.01-0.08 hits at 120x68); by `a`^0.25 the 80x48 median fell to 8.
+
+Measured with the same harness and seeds (300 seeds; INTERCEPTOR, Normal, random augments, mid skill):
+
+| Arena | Before: wave p10/p50/p90 (mean), Queen killed, Juggernaut killed | After |
+| --- | --- | --- |
+| 80x48 (80x24 terminal) | 5/5/7 (5.5), 21%, 5% | 5/10/15 (9.7), 75%, 59% |
+| 120x68 | 5/7/10 (7.7), 63%, 31% | 5/10/16 (10.9), 89%, 54% |
+| 160x90 (1280x720) | 5/10/15 (9.8), 81%, 60% | 5/10/15 (9.8), 81%, 60% |
+| 240x135 (1920x1080) | 9/13/20 (13.7), 98%, 87% | 5/10/15 (9.8), 81%, 60% |
+
+160x90 and anything larger play bit for bit the same runs as 160x90 did before. The smaller arenas stay a little kinder
+after wave 10 (mean 10.9 at 120x68) because their counts scale down while late waves there were no harder to begin
+with.
 
 ## Changes and reasons
 
@@ -182,5 +225,7 @@ Ships and difficulty:
   is wave 8.
 - Hard's median is 4 waves before Normal's, the edge of the 2-4 target: the Queen at wave 5 decides most Hard runs.
 - The wave-10 perf sample (`tests/integration/swarm.integration.ts`) and `bench/networkSnapshot.bench.ts` pin their own
-  load (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10), so balance changes no
-  longer move the perf numbers.
+  load (`tests/support/swarmPerfLoad.ts`: 2045 enemies over 10.3 s, the pre-tuning wave 10, at any arena size), so
+  balance changes no longer move the perf numbers.
+- The arena scaling is tuned for 80x48 and 120x68 with the mid bot; at 80x48 the Queen is 6 points under the 160x90
+  kill rate and at 120x68 8 points over, which is about the spread a single exponent can reach for both.
