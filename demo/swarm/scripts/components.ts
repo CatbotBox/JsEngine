@@ -399,6 +399,34 @@ export class SwarmHud extends Component {
     public promptText: Entity = NULL_ENTITY;
     public shipPreview: Entity = NULL_ENTITY;
     public unlockBanner: Entity = NULL_ENTITY;
+    public bossIntro: Entity = NULL_ENTITY;
+    public tip: Entity = NULL_ENTITY;
+}
+
+export class SwarmTitleLogo extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmStarfield extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmStar extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public layer: Int = 0;
+    public across = 0;
+    public down = 0;
+}
+
+export class SwarmAttract extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmAttractShip extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public slot: Int = 0;
 }
 
 export class SwarmArenaFrame extends Component {
