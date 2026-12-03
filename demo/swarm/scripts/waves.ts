@@ -9,7 +9,7 @@ import {SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {EnemySpawn, WaveConfig} from "../generated/config";
 import {presentsEffects, simulationStepMs, SWARM_CONFIG_FILE} from "./session";
 import {SceneShipRemovalSystem} from "./players";
-import {enemyShareAt, waveCurveValueAt} from "./waveCurves";
+import {enemyShareAt, rampStepsAt, waveCurveValueAt} from "./waveCurves";
 import {offerAugments, teamLoadoutOf} from "./augments";
 import {augmentPicksAfterWave} from "./augmentSchedule";
 import {ShipTargets, ShipTargetsSystem} from "./shipTargets";
@@ -84,7 +84,7 @@ export class WaveSystem extends System {
             if (this._enemies.enabledEntityCount() === 0) this.clearWave(state, config);
             return;
         }
-        state.spawnBudget += stepMs * state.waveEnemyTarget / waveCurveValueAt(waves.spawnDurationMs, state.wave - waves.firstWave);
+        state.spawnBudget += stepMs * state.waveEnemyTarget / waveCurveValueAt(waves.spawnDurationMs, rampStepsAt(waves, state.wave));
         const spawns = Math.min(Math.floor(state.spawnBudget), state.waveEnemyTarget - state.waveEnemiesSpawned, waves.maxSpawnsPerFrame);
         const buffer = commandBufferOf(this.world);
         for (let i = 0; i < spawns; i++) this.spawnEnemy(state, waves, buffer);
@@ -102,7 +102,7 @@ export class WaveSystem extends System {
             state.waveEnemyTarget = NO_ENEMIES;
             spawnBoss(this.world, commandBufferOf(this.world), state.wave);
         } else {
-            const unscaled = waveCurveValueAt(waves.enemyCount, state.wave - waves.firstWave) * difficultyOf(this.world).enemyCountMultiplier * waveEnemyCountScaleOf(this.world);
+            const unscaled = waveCurveValueAt(waves.enemyCount, rampStepsAt(waves, state.wave)) * difficultyOf(this.world).enemyCountMultiplier * waveEnemyCountScaleOf(this.world);
             state.waveEnemyTarget = scaledEnemyCount(unscaled, this.world.resources.get(SwarmArena).enemyCountScale);
         }
         if (presentsEffects(this.world)) playWaveStartSoundFor(this.world, state.wave);
@@ -128,7 +128,7 @@ export class WaveSystem extends System {
         const waves = config.waves, bosses = config.bosses;
         const room = maxEnemiesAliveOf(this.world) - this._enemies.enabledEntityCount();
         if (room <= 0) return;
-        const escortsPerSecond = waveCurveValueAt(bosses.escortsPerSecond, state.wave - waves.firstWave) * this.world.resources.get(SwarmArena).escortScale;
+        const escortsPerSecond = waveCurveValueAt(bosses.escortsPerSecond, rampStepsAt(waves, state.wave)) * this.world.resources.get(SwarmArena).escortScale;
         state.spawnBudget += stepMs * escortsPerSecond / MS_PER_SECOND;
         const spawns = Math.min(Math.floor(state.spawnBudget), room, waves.maxSpawnsPerFrame);
         if (spawns <= 0) return;
@@ -158,7 +158,7 @@ export class WaveSystem extends System {
 
     private spawnEnemy(state: SwarmState, waves: WaveConfig, buffer: EntityCommandBuffer): void {
         const random = seededRandomOf(this.world, this.world.resources.get(SwarmConfig).randomSeed), arena = this.world.resources.get(SwarmArena);
-        const wavesAfterFirst = state.wave - waves.firstWave;
+        const rampSteps = rampStepsAt(waves, state.wave);
         const kind = enemySpawnFor(waves.enemies, state.wave, random.next());
         const halfWidth = arena.halfWidthUnits + waves.spawnMarginUnits;
         const halfHeight = arena.halfHeightUnits + waves.spawnMarginUnits;
@@ -180,7 +180,7 @@ export class WaveSystem extends System {
             y = halfHeight - (along - bottomEnd);
         }
         const difficulty = difficultyOf(this.world);
-        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, wavesAfterFirst) * teamLoadoutOf(this.world).enemySpeedMultiplier * difficulty.enemySpeedMultiplier;
+        const speedMultiplier = waveCurveValueAt(waves.enemySpeedMultiplier, rampSteps) * teamLoadoutOf(this.world).enemySpeedMultiplier * difficulty.enemySpeedMultiplier;
         const jitter = random.between(UNSCALED - waves.enemySpeedJitterFraction, UNSCALED + waves.enemySpeedJitterFraction);
         const steer = random.between(-waves.maxEnemySteerRad, waves.maxEnemySteerRad);
         const template = this.world.resources.get(PrefabSpawner).templateOf(requirePrefab(kind.prefab, ENEMY_PREFAB_FIELD, SWARM_CONFIG_FILE));
