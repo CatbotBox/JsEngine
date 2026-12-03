@@ -1,4 +1,5 @@
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import type {HighScoresConfig} from "../generated/config";
 import {highScoreTable, HighScoreMode} from "./highScores";
 import type {HighScoreBook, HighScoreEntry} from "./highScores";
@@ -64,8 +65,8 @@ function shownRows(table: readonly HighScoreEntry[], limit: number, newEntry: nu
     return rows;
 }
 
-export function titleScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, rowLimit: number): string[] {
-    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, NO_NEW_ENTRY), values = {mode: modeName(config, mode), difficulty};
+export function titleScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, rowLimit: number, hints: HudValues): string[] {
+    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, NO_NEW_ENTRY), values = {...hints, mode: modeName(config, mode), difficulty};
     const table = rows.length === 0 ? formatHudLines(config.emptyLines, values) : rowLines(config.titleRowFormat, rows, NO_NEW_ENTRY, NO_MARKER);
     return [...formatHudLines(config.titleLines, values), ...table];
 }

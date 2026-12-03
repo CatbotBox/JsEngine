@@ -258,6 +258,162 @@
           "anchorY": 0
         }
       }
+    },
+    {
+      "id": 12,
+      "name": "arenaFrame",
+      "enabled": true,
+      "components": {
+        "UiScale": {
+          "scale": 1
+        },
+        "UiSortOrder": {
+          "order": -1
+        },
+        "SwarmArenaFrame": {
+          "border": 17,
+          "top": 13,
+          "bottom": 14,
+          "left": 15,
+          "right": 16
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "arenaMaskTop",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 0,
+          "height": 0
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "arenaMaskBottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 0,
+          "height": 0
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "arenaMaskLeft",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 0,
+          "height": 0
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "arenaMaskRight",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 0,
+          "height": 0
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "arenaBorder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 0,
+          "height": 0
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          }
+        }
+      }
     }
   ],
   "resources": {

@@ -1,9 +1,15 @@
+import {commandBufferOf, EntityQuery} from "../../src/engine/core";
 import type {Entity, World} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Input, Modifiers} from "../../src/engine/input";
 import {stackOfPanel, UiColorFieldState, UiColorPicker, UiDock, UiDockState, UiRect, UiTabsState, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
 import type {HashedDemo} from "./demoFrameHashLaunch";
 import {HALF} from "../../src/engine/math/units";
+import {PrefabSpawner, requirePrefab} from "../../src/engine/scene";
+import {LocalPosition} from "../../src/engine/translation";
+import {Enemy, Ship} from "../../demo/swarm/scripts/components";
+import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
+import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -108,6 +114,11 @@ const SWARM_DRIFT_EVERY_TICKS = 90;
 const SWARM_DRIFT_TICKS = 12;
 const SWARM_LATE_TICKS = 300;
 const SWARM_LATE_RESTART_TICK = 200;
+const SWARM_LAST_LIFE = 1;
+const SWARM_RAMMER_NAME = "SWARMER";
+const SWARM_RAMMER_HIT_POINTS = 1000;
+const SWARM_RAMMER_FIELD = "SwarmConfig.waves.enemies[SWARMER].prefab";
+const NOT_INVULNERABLE_MS = 0;
 
 const SWARM_MOVE_PATTERN: readonly (readonly Key[])[] = [[Key.D], [Key.D, Key.S], [Key.S], [Key.A], [Key.W, Key.A], NO_KEYS];
 const SWARM_DRIFT_PATTERN: readonly (readonly Key[])[] = [[Key.A], [Key.W], [Key.D], [Key.S]];
@@ -115,6 +126,24 @@ const SWARM_FIRE_OCTANTS: readonly (readonly Key[])[] = [
     [Key.Right], [Key.Right, Key.Down], [Key.Down], [Key.Left, Key.Down],
     [Key.Left], [Key.Left, Key.Up], [Key.Up], [Key.Right, Key.Up],
 ];
+
+function ramShipOnLastLife(world: World): void {
+    world.resources.get(SwarmState).lives = SWARM_LAST_LIFE;
+    let shipX = 0, shipY = 0;
+    const ships = new EntityQuery(world, [Ship]);
+    ships.stream({write: {ship: Ship}}).forEach(({ship}) => {
+        ship.invulnerableRemainingMs = NOT_INVULNERABLE_MS;
+        shipX = ship.xUnits;
+        shipY = ship.yUnits;
+    });
+    ships.dispose();
+    const rammer = world.resources.get(SwarmConfig).waves.enemies.find(enemy => enemy.name === SWARM_RAMMER_NAME)?.prefab;
+    const spawned = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), requirePrefab(rammer, SWARM_RAMMER_FIELD, SWARM_CONFIG_FILE));
+    spawned.rootComponent(Enemy).hitPoints = SWARM_RAMMER_HIT_POINTS;
+    const position = spawned.rootComponent(LocalPosition);
+    position.x = shipX;
+    position.y = shipY;
+}
 
 function cycled<T>(items: readonly T[], tick: number, stride: number): T {
     return items[Math.floor(tick / stride) % items.length];
@@ -144,6 +173,7 @@ const SWARM_SCRIPT: readonly ScriptPhase[] = [
     {
         segment: "late",
         ticks: SWARM_LATE_TICKS,
+        atStart: (keys, world) => ramShipOnLastLife(world),
         eachTick: (tick, keys) => {
             keys.hold(swarmWaveKeys(tick));
             if (tick === SWARM_LATE_RESTART_TICK) keys.tap(Key.R);
