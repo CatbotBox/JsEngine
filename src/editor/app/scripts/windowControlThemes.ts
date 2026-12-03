@@ -1,5 +1,6 @@
 import {UiButtonTheme, UiDropdownTheme, UiModalTheme, UiSliderTheme, UiToggleTheme, UiTooltipTheme} from "@jsengine/engine/ui";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
+import {WINDOW_SHAPES} from "./editorCssShapes";
 
 export function withFields<Theme extends object>(theme: Theme, fields: Partial<Theme>): Theme {
     return Object.assign(theme, fields);
@@ -19,11 +20,14 @@ export function windowButtonTheme(): UiButtonTheme {
         pressedBorderColor: css.accent,
         focusedBorderColor: css.accent,
         disabledBorderColor: css.border,
+        border: "none",
+        cornerRadius: WINDOW_SHAPES.buttonRadius,
+        paddingX: WINDOW_SHAPES.buttonPaddingX,
     });
 }
 
 export function windowToggleTheme(): UiToggleTheme {
-    return withFields(new UiToggleTheme(), {onColor: css.accent, offColor: css.muted, disabledColor: EDITOR_CSS_DISABLED_TEXT});
+    return withFields(new UiToggleTheme(), {look: "checkbox", onColor: css.accent, offColor: css.muted, disabledColor: EDITOR_CSS_DISABLED_TEXT});
 }
 
 export function windowSliderTheme(): UiSliderTheme {
@@ -39,11 +43,12 @@ export function windowDropdownTheme(): UiDropdownTheme {
         highlightBackground: css.selectionStrong,
         highlightForeground: css.text,
         disabledColor: EDITOR_CSS_DISABLED_TEXT,
+        popupBorder: "none",
     });
 }
 
 export function windowModalTheme(): UiModalTheme {
-    return withFields(new UiModalTheme(), {background: css.panel, borderColor: css.border});
+    return withFields(new UiModalTheme(), {background: css.panel, border: "none", borderColor: css.border, cornerRadius: WINDOW_SHAPES.modalRadius});
 }
 
 export function windowTooltipTheme(): UiTooltipTheme {

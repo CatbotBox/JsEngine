@@ -1,10 +1,14 @@
+import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorAppLook} from "./editorAppLook";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
+import {WINDOW_SHAPES} from "./editorCssShapes";
 
 export const WINDOW_APP_LOOK: EditorAppLook = {
     kind: "window",
     baseUiScale: WINDOW_BASE_UI_SCALE,
+    fieldCornerRadius: WINDOW_SHAPES.fieldRadius,
+    fieldPaddingX: WINDOW_SHAPES.fieldPaddingX,
     roles: {
         surface: css.background,
         bar: css.panel,
@@ -13,7 +17,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         raisedButton: css.panelRaised,
         heading: css.muted,
         note: css.muted,
-        overlay: EDITOR_CSS_RULE_COLORS.gameStatsBackground,
+        overlay: TextColor.DEFAULT,
     },
     consoleLevels: {
         log: css.text,
