@@ -1223,6 +1223,73 @@
       }
     },
     {
+      "id": 82,
+      "name": "setting.masterVolume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Overall volume of all sound"
+        },
+        "SwarmSetting": {
+          "field": "masterVolume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 83,
+      "name": "masterVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 82
+        },
+        "UiText": {
+          "text": "master volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 84,
+      "name": "masterVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 82
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 79,
       "name": "setting.music.volume",
       "enabled": true,
@@ -1276,6 +1343,73 @@
       "components": {
         "Parent": {
           "entity": 79
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 85,
+      "name": "setting.sounds.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Volume of the sound effects"
+        },
+        "SwarmSetting": {
+          "field": "sounds.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 86,
+      "name": "effectsVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 85
+        },
+        "UiText": {
+          "text": "effects volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 87,
+      "name": "effectsVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 85
         },
         "UiText": {
           "text": ""

@@ -532,6 +532,7 @@
       "coopPauseNote": "string"
     },
     "SoundConfig": {
+      "volume": "number",
       "shoot": "asset<audioClip>?",
       "hit": "asset<audioClip>?",
       "bomb": "asset<audioClip>?",
@@ -623,6 +624,7 @@
   "schema": {
     "pilotName": "string",
     "uiScale": "number",
+    "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
@@ -657,6 +659,7 @@
   "fields": {
     "pilotName": "ACE",
     "uiScale": 1,
+    "masterVolume": 1,
     "glyphSource": "host",
     "randomSeed": null,
     "maxSimulationStepMs": 100,
@@ -2040,6 +2043,7 @@
       "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {
+      "volume": 1,
       "shoot": {
         "path": "sounds/shoot.wav"
       },
