@@ -21,8 +21,7 @@ export type GpuOverlayDevice = Pick<GpuDevice,
 export class GpuOverlayPass {
     private readonly bindGroupLayout: GPUBindGroupLayout;
     private readonly sampler: GPUSampler;
-    private readonly blendedPipeline: GPURenderPipeline;
-    private readonly opaquePipeline: GPURenderPipeline;
+    private readonly pipeline: GPURenderPipeline;
     private texture: GPUTexture | undefined;
     private bindGroup: GPUBindGroup | undefined;
     private widthPx = 0;
@@ -44,15 +43,13 @@ export class GpuOverlayPass {
         this.sampler = device.createSampler({label: "overlay", magFilter: "nearest", minFilter: "nearest"});
         const layout = device.createPipelineLayout({label: "overlay", bindGroupLayouts: [this.bindGroupLayout]});
         const module = device.createShaderModule({label: OVERLAY.name, code: OVERLAY.code});
-        const pipeline = (blend: GPUBlendState | undefined): GPURenderPipeline => device.createRenderPipeline({
-            label: blend === undefined ? "overlay opaque" : "overlay blended",
+        this.pipeline = device.createRenderPipeline({
+            label: OVERLAY.name,
             layout,
             vertex: {module, entryPoint: OVERLAY.vertexEntryPoint},
-            fragment: {module, entryPoint: OVERLAY.fragmentEntryPoint, targets: [{format, blend}]},
+            fragment: {module, entryPoint: OVERLAY.fragmentEntryPoint, targets: [{format, blend: ALPHA_BLENDING}]},
             primitive: {topology: "triangle-list"},
         });
-        this.blendedPipeline = pipeline(ALPHA_BLENDING);
-        this.opaquePipeline = pipeline(undefined);
     }
 
     public upload(frame: PixelFrame): number {
@@ -66,9 +63,9 @@ export class GpuOverlayPass {
         return uploadedBytes;
     }
 
-    public draw(pass: GPURenderPassEncoder, overScene: boolean): void {
+    public draw(pass: GPURenderPassEncoder): void {
         if (this.bindGroup === undefined) return;
-        pass.setPipeline(overScene ? this.blendedPipeline : this.opaquePipeline);
+        pass.setPipeline(this.pipeline);
         pass.setBindGroup(OVERLAY_BIND_GROUP, this.bindGroup);
         pass.draw(FULL_SCREEN_TRIANGLE_VERTICES);
     }
