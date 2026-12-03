@@ -22,13 +22,7 @@ interface PickHandler {
 
 interface ProblemSlot {
     readonly slot: Entity;
-    readonly shown: Entity;
     problems(): readonly string[] | undefined;
-}
-
-interface UnderControl {
-    readonly row: Entity;
-    readonly text: Entity;
 }
 
 const LINE_BREAK = "\n";
@@ -57,7 +51,7 @@ export class SettingsPage {
 
     public hint(parent: Entity, name: string, text: string): Entity {
         const form = this.look.settingsFormOrNone;
-        return form === undefined ? this.note(parent, name, text) : this.underControl(parent, name, text, this.look.note, form).text;
+        return form === undefined ? this.note(parent, name, text) : this.underControl(parent, name, text, this.look.note, form);
     }
 
     public heading(parent: Entity, name: string, text: string): Entity {
@@ -84,18 +78,13 @@ export class SettingsPage {
     }
 
     public problemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
-        const slot = this.add(parent, name, wrappedTextParts(NO_TEXT, this.noteWidth(), this.look.problem));
-        this._slots.push({slot, shown: slot, problems});
+        this._slots.push({slot: this.add(parent, name, wrappedTextParts(NO_TEXT, this.noteWidth(), this.look.problem)), problems});
     }
 
     public fieldProblemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
         const form = this.look.settingsFormOrNone;
-        if (form === undefined) {
-            this.problemSlot(parent, name, problems);
-            return;
-        }
-        const {row, text} = this.underControl(parent, name, NO_TEXT, this.look.problem, form);
-        this._slots.push({slot: text, shown: row, problems});
+        if (form === undefined) this.problemSlot(parent, name, problems);
+        else this._slots.push({slot: this.underControl(parent, name, NO_TEXT, this.look.problem, form), problems});
     }
 
     private noteWidth(): number {
@@ -103,11 +92,9 @@ export class SettingsPage {
         return form === undefined ? SETTINGS_TEXT_WIDTH : form.contentWidth - SCROLLBAR_THICKNESS_UNITS;
     }
 
-    private underControl(parent: Entity, name: string, text: string, foreground: TextColor, form: EditorAppSettingsFormLook): UnderControl {
-        const row = this.add(parent, `${name}Row`, [Object.assign(rowLayout(form.columnGap), {paddingTop: form.hintGap}), fillWidth()]);
-        this.add(row, `${name}Indent`, [fixedWidth(form.labelWidth)]);
-        const controlWidth = form.contentWidth - SCROLLBAR_THICKNESS_UNITS - form.labelWidth - form.columnGap;
-        return {row, text: this.add(row, name, wrappedTextParts(text, controlWidth, foreground))};
+    private underControl(parent: Entity, name: string, text: string, foreground: TextColor, form: EditorAppSettingsFormLook): Entity {
+        const indent = Object.assign(new UiLayout(), {paddingLeft: form.labelWidth + form.columnGap, paddingTop: form.hintGap});
+        return this.add(parent, name, [...wrappedTextParts(text, this.noteWidth(), foreground), indent]);
     }
 
     public onChange(widget: Entity, handle: () => void): void {
@@ -133,10 +120,10 @@ export class SettingsPage {
 
     public showState(): void {
         const world = this.context.world;
-        for (const {slot, shown, problems} of this._slots) {
+        for (const {slot, problems} of this._slots) {
             const text = (problems() ?? []).join(LINE_BREAK);
             showText(world, slot, text);
-            showEnabled(world, shown, text.length > 0);
+            showEnabled(world, slot, text.length > 0);
         }
     }
 }

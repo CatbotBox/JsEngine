@@ -52,7 +52,8 @@ export function isFoldoutField(field: EditorFieldTypeDescription): boolean {
 }
 
 export function fieldRowLayout(field: EditorFieldTypeDescription, look: EditorAppLook): UiLayout {
-    return isFoldoutField(field) ? Object.assign(new UiLayout(), {direction: "column"}) : rowLayout(look);
+    const listBeside = field.kind === "list" && look.listAddTextOrNone !== undefined;
+    return isFoldoutField(field) && !listBeside ? Object.assign(new UiLayout(), {direction: "column"}) : rowLayout(look);
 }
 
 export function menuButtonParts(world: World): readonly Component[] {
