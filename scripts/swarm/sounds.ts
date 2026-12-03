@@ -18,6 +18,13 @@ import {OnePoleLowPass, SeededNoise} from "../audio/synthNoise";
 
 const SOUNDS_DIRECTORY = "demo/swarm/sounds";
 const NOISE_SEED = 20261130;
+const SECOND_VARIANT_NOISE_SEED = 20261204;
+const THIRD_VARIANT_NOISE_SEED = 20261205;
+
+interface Sweep {
+    readonly startHz: number;
+    readonly endHz: number;
+}
 
 const C4_HZ = 261.63;
 const E_FLAT_4_HZ = 311.13;
@@ -41,6 +48,9 @@ const SHOOT_START_HZ = 1600;
 const SHOOT_END_HZ = 600;
 const SHOOT_DECAY_SECONDS = 0.035;
 const SHOOT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.01};
+const SHOOT_SWEEP: Sweep = {startHz: SHOOT_START_HZ, endHz: SHOOT_END_HZ};
+const SHOOT_SECOND_VARIANT_SWEEP: Sweep = {startHz: 1750, endHz: 680};
+const SHOOT_THIRD_VARIANT_SWEEP: Sweep = {startHz: 1480, endHz: 540};
 
 const HIT_SECONDS = 0.1;
 const HIT_NOISE_SMOOTHING = 0.35;
@@ -50,6 +60,9 @@ const HIT_THUMP_END_HZ = 90;
 const HIT_THUMP_GAIN = 0.5;
 const HIT_DECAY_SECONDS = 0.03;
 const HIT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.001, releaseSeconds: 0.015};
+const HIT_THUMP: Sweep = {startHz: HIT_THUMP_START_HZ, endHz: HIT_THUMP_END_HZ};
+const HIT_SECOND_VARIANT_THUMP: Sweep = {startHz: 200, endHz: 100};
+const HIT_THIRD_VARIANT_THUMP: Sweep = {startHz: 160, endHz: 80};
 
 const BOMB_SECONDS = 0.6;
 const BOMB_BOOM_START_HZ = 110;
@@ -66,6 +79,9 @@ const ENEMY_SHOT_START_HZ = 520;
 const ENEMY_SHOT_END_HZ = 1100;
 const ENEMY_SHOT_DECAY_SECONDS = 0.07;
 const ENEMY_SHOT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.03};
+const ENEMY_SHOT_SWEEP: Sweep = {startHz: ENEMY_SHOT_START_HZ, endHz: ENEMY_SHOT_END_HZ};
+const ENEMY_SHOT_SECOND_VARIANT_SWEEP: Sweep = {startHz: 560, endHz: 1220};
+const ENEMY_SHOT_THIRD_VARIANT_SWEEP: Sweep = {startHz: 480, endHz: 1000};
 
 const BURST_SECONDS = 0.25;
 const BURST_BOOM_START_HZ = 220;
@@ -76,6 +92,9 @@ const BURST_NOISE_SMOOTHING = 0.2;
 const BURST_NOISE_GAIN = 1.6;
 const BURST_NOISE_DECAY_SECONDS = 0.06;
 const BURST_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.04};
+const BURST_BOOM: Sweep = {startHz: BURST_BOOM_START_HZ, endHz: BURST_BOOM_END_HZ};
+const BURST_SECOND_VARIANT_BOOM: Sweep = {startHz: 250, endHz: 80};
+const BURST_THIRD_VARIANT_BOOM: Sweep = {startHz: 190, endHz: 60};
 
 const BOSS_WARNING_NOTES_HZ: readonly number[] = [A2_HZ * OCTAVE_RATIO, A2_HZ * OCTAVE_RATIO, F2_HZ * OCTAVE_RATIO, E_FLAT_4_HZ / OCTAVE_RATIO];
 const BOSS_WARNING_NOTE_SECONDS: readonly number[] = [0.16, 0.16, 0.3, 0.55];
@@ -179,16 +198,16 @@ function shaped(samples: Float32Array, envelope: NoteEnvelope): Float32Array {
     return normalizeToPeak(samples);
 }
 
-function shootSamples(): Float32Array {
+function shootSamples(sweep: Sweep): Float32Array {
     const samples = new Float32Array(sampleCountOf(SHOOT_SECONDS));
-    sweptTone(samples, SHOOT_START_HZ, SHOOT_END_HZ, FULL_GAIN, SHOOT_DECAY_SECONDS, triangleWave);
+    sweptTone(samples, sweep.startHz, sweep.endHz, FULL_GAIN, SHOOT_DECAY_SECONDS, triangleWave);
     return shaped(samples, SHOOT_ENVELOPE);
 }
 
-function hitSamples(noise: SeededNoise): Float32Array {
+function hitSamples(noise: SeededNoise, thump: Sweep): Float32Array {
     const samples = new Float32Array(sampleCountOf(HIT_SECONDS));
     decayingNoise(samples, noise, HIT_NOISE_SMOOTHING, HIT_NOISE_GAIN, HIT_DECAY_SECONDS);
-    sweptTone(samples, HIT_THUMP_START_HZ, HIT_THUMP_END_HZ, HIT_THUMP_GAIN, HIT_DECAY_SECONDS, sineWave);
+    sweptTone(samples, thump.startHz, thump.endHz, HIT_THUMP_GAIN, HIT_DECAY_SECONDS, sineWave);
     return shaped(samples, HIT_ENVELOPE);
 }
 
@@ -199,15 +218,15 @@ function bombSamples(noise: SeededNoise): Float32Array {
     return shaped(samples, BOMB_ENVELOPE);
 }
 
-function enemyShotSamples(): Float32Array {
+function enemyShotSamples(sweep: Sweep): Float32Array {
     const samples = new Float32Array(sampleCountOf(ENEMY_SHOT_SECONDS));
-    sweptTone(samples, ENEMY_SHOT_START_HZ, ENEMY_SHOT_END_HZ, FULL_GAIN, ENEMY_SHOT_DECAY_SECONDS, sineWave);
+    sweptTone(samples, sweep.startHz, sweep.endHz, FULL_GAIN, ENEMY_SHOT_DECAY_SECONDS, sineWave);
     return shaped(samples, ENEMY_SHOT_ENVELOPE);
 }
 
-function burstSamples(noise: SeededNoise): Float32Array {
+function burstSamples(noise: SeededNoise, boom: Sweep): Float32Array {
     const samples = new Float32Array(sampleCountOf(BURST_SECONDS));
-    sweptTone(samples, BURST_BOOM_START_HZ, BURST_BOOM_END_HZ, BURST_BOOM_GAIN, BURST_BOOM_DECAY_SECONDS, sineWave);
+    sweptTone(samples, boom.startHz, boom.endHz, BURST_BOOM_GAIN, BURST_BOOM_DECAY_SECONDS, sineWave);
     decayingNoise(samples, noise, BURST_NOISE_SMOOTHING, BURST_NOISE_GAIN, BURST_NOISE_DECAY_SECONDS);
     return shaped(samples, BURST_ENVELOPE);
 }
@@ -285,13 +304,13 @@ function heartbeatSamples(): Float32Array {
 export function writeSwarmSounds(fs: typeof FileSystem): readonly string[] {
     const noise = new SeededNoise(NOISE_SEED);
     const sounds: readonly [string, Float32Array][] = [
-        ["shoot.wav", shootSamples()],
-        ["hit.wav", hitSamples(noise)],
+        ["shoot.wav", shootSamples(SHOOT_SWEEP)],
+        ["hit.wav", hitSamples(noise, HIT_THUMP)],
         ["bomb.wav", bombSamples(noise)],
         ["waveStart.wav", phraseSamples(WAVE_START_NOTES_HZ, WAVE_START_NOTES_HZ.map(() => WAVE_START_NOTE_SECONDS), WAVE_START_ENVELOPE)],
         ["gameOver.wav", phraseSamples(GAME_OVER_NOTES_HZ, GAME_OVER_NOTE_SECONDS, GAME_OVER_ENVELOPE)],
-        ["enemyShot.wav", enemyShotSamples()],
-        ["burst.wav", burstSamples(noise)],
+        ["enemyShot.wav", enemyShotSamples(ENEMY_SHOT_SWEEP)],
+        ["burst.wav", burstSamples(noise, BURST_BOOM)],
         ["bossWarning.wav", phraseSamples(BOSS_WARNING_NOTES_HZ, BOSS_WARNING_NOTE_SECONDS, BOSS_WARNING_ENVELOPE)],
         ["bossDefeated.wav", bossDefeatedSamples(noise)],
         ["uiNavigate.wav", uiNavigateSamples()],
@@ -304,6 +323,14 @@ export function writeSwarmSounds(fs: typeof FileSystem): readonly string[] {
         ["bossIntro.wav", bossIntroSamples()],
         ["heartbeat.wav", heartbeatSamples()],
         ["newHighScore.wav", phraseSamples(NEW_HIGH_SCORE_NOTES_HZ, NEW_HIGH_SCORE_NOTE_SECONDS, NEW_HIGH_SCORE_ENVELOPE)],
+        ["shoot2.wav", shootSamples(SHOOT_SECOND_VARIANT_SWEEP)],
+        ["shoot3.wav", shootSamples(SHOOT_THIRD_VARIANT_SWEEP)],
+        ["hit2.wav", hitSamples(new SeededNoise(SECOND_VARIANT_NOISE_SEED), HIT_SECOND_VARIANT_THUMP)],
+        ["hit3.wav", hitSamples(new SeededNoise(THIRD_VARIANT_NOISE_SEED), HIT_THIRD_VARIANT_THUMP)],
+        ["enemyShot2.wav", enemyShotSamples(ENEMY_SHOT_SECOND_VARIANT_SWEEP)],
+        ["enemyShot3.wav", enemyShotSamples(ENEMY_SHOT_THIRD_VARIANT_SWEEP)],
+        ["burst2.wav", burstSamples(new SeededNoise(SECOND_VARIANT_NOISE_SEED), BURST_SECOND_VARIANT_BOOM)],
+        ["burst3.wav", burstSamples(new SeededNoise(THIRD_VARIANT_NOISE_SEED), BURST_THIRD_VARIANT_BOOM)],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;
