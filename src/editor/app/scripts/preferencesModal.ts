@@ -50,9 +50,9 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     const scaleChoices = dropdownOf(uiScaleChoices().map(choice => choice.label), uiScaleChoiceIndex(shown.uiScale));
     const scaleInteraction = Object.assign(new UiInteractable(), {disabled: unavailable !== undefined});
     const scale = labeledRow(tree, tree.dialog, "uiScale", UI_SCALE_LABEL, LABEL_WIDTH, [scaleChoices, scaleInteraction, fixedWidth(CHOICE_WIDTH)]);
-    tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, NOTE_WIDTH, tree.metrics, tree.look.note));
+    tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, NOTE_WIDTH, tree.look.note));
     const steps = shown.snapSteps;
-    tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, NOTE_WIDTH, tree.metrics, tree.look.note));
+    tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, NOTE_WIDTH, tree.look.note));
     const snaps = steps === undefined ? new Map<Entity, SnapStepDropdown>() : addSnapRows(tree, steps);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const close = tree.add(buttons, "close", buttonParts(CLOSE_TEXT));

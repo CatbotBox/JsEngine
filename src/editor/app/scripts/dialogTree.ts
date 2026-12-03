@@ -1,7 +1,7 @@
 import type {Component, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText, uiTextMetricsOf, wrapTextLines} from "@jsengine/engine/ui";
-import type {UiAlign, UiJustify, UiTextMetrics} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText} from "@jsengine/engine/ui";
+import type {UiAlign, UiJustify, UiTextWrap} from "@jsengine/engine/ui";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -11,15 +11,10 @@ export const DIALOG_ROW_GAP = 1;
 export const NO_TEXT = "";
 
 const FILL_WIDTH = 1;
-
-const LINE_BREAK = "\n";
+const WORD_WRAP: UiTextWrap = "word";
 
 export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
     return Object.assign(new UiText(), {text, foreground});
-}
-
-export function wrappedText(text: string, widthColumns: number, metrics: UiTextMetrics): string {
-    return wrapTextLines(text, widthColumns, metrics).join(LINE_BREAK);
 }
 
 export function rowLayout(gap: number, justify: UiJustify = "start", align: UiAlign = "center"): UiLayout {
@@ -42,8 +37,8 @@ export function fixedSize(width: number, height: number): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
 }
 
-export function wrappedTextParts(text: string, widthColumns: number, metrics: UiTextMetrics, foreground: TextColor = TextColor.DEFAULT): Component[] {
-    return [textOf(wrappedText(text, widthColumns, metrics), foreground), fixedWidth(widthColumns)];
+export function wrappedTextParts(text: string, widthColumns: number, foreground: TextColor = TextColor.DEFAULT): Component[] {
+    return [Object.assign(textOf(text, foreground), {wrap: WORD_WRAP}), fixedWidth(widthColumns)];
 }
 
 export function buttonParts(text: string): Component[] {
@@ -53,10 +48,6 @@ export function buttonParts(text: string): Component[] {
 export function showText(world: World, entity: Entity, text: string): void {
     const shown = world.entityManager.getComponent<UiText>(entity, UiText);
     if (shown !== undefined && shown.text !== text) shown.text = text;
-}
-
-export function showWrappedText(world: World, entity: Entity, text: string, widthColumns: number): void {
-    showText(world, entity, wrappedText(text, widthColumns, uiTextMetricsOf(world)));
 }
 
 export function showDisabled(world: World, entity: Entity, disabled: boolean): void {
@@ -73,12 +64,10 @@ export class DialogTree extends UiTreeBuilder {
     public readonly modal: Entity;
     public readonly dialog: Entity;
     public readonly look: EditorAppLook;
-    public readonly metrics: UiTextMetrics;
 
     public constructor(world: World, name: string, title: string, modal: UiModal = new UiModal()) {
         super(world, name);
         this.look = editorAppLookOf(world);
-        this.metrics = uiTextMetricsOf(world);
         this.modal = this.buffer.createEntity(name, [modal]);
         this.dialog = this.add(this.modal, "dialog", [new UiBox(), columnLayout(DIALOG_ROW_GAP)]);
         this.add(this.dialog, "title", [textOf(title)]);

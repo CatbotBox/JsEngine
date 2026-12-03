@@ -1,7 +1,7 @@
 import type {Component, Entity} from "@jsengine/engine/core";
-import {UiTextField, uiTextMetricsOf} from "@jsengine/engine/ui";
+import {UiTextField} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
-import {fixedWidth, labeledRow, NO_TEXT, showEnabled, showWrappedText, textOf, wrappedTextParts} from "./dialogTree";
+import {fixedWidth, labeledRow, NO_TEXT, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {SETTINGS_FIELD_WIDTH, SETTINGS_LABEL_WIDTH, SETTINGS_TEXT_WIDTH} from "./settingsPageContext";
@@ -45,7 +45,7 @@ export class SettingsPage {
     }
 
     public note(parent: Entity, name: string, text: string): Entity {
-        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, uiTextMetricsOf(this.context.world), this.look.note));
+        return this.add(parent, name, wrappedTextParts(text, SETTINGS_TEXT_WIDTH, this.look.note));
     }
 
     public heading(parent: Entity, name: string, text: string): Entity {
@@ -63,7 +63,7 @@ export class SettingsPage {
     }
 
     public problemSlot(parent: Entity, name: string, problems: () => readonly string[] | undefined): void {
-        this._slots.push({slot: this.add(parent, name, [textOf(NO_TEXT, this.look.problem), fixedWidth(SETTINGS_TEXT_WIDTH)]), problems});
+        this._slots.push({slot: this.add(parent, name, wrappedTextParts(NO_TEXT, SETTINGS_TEXT_WIDTH, this.look.problem)), problems});
     }
 
     public onChange(widget: Entity, handle: () => void): void {
@@ -91,7 +91,7 @@ export class SettingsPage {
         const world = this.context.world;
         for (const {slot, problems} of this._slots) {
             const text = (problems() ?? []).join(LINE_BREAK);
-            showWrappedText(world, slot, text, SETTINGS_TEXT_WIDTH);
+            showText(world, slot, text);
             showEnabled(world, slot, text.length > 0);
         }
     }

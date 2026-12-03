@@ -1,7 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import type {ProjectStart} from "../../model/projectStart";
-import {NO_TEXT, showDisabled, showEnabled, showText, showWrappedText} from "./dialogTree";
-import {START_SCREEN_TEXT_WIDTH} from "./startScreenModal";
+import {NO_TEXT, showDisabled, showEnabled, showText} from "./dialogTree";
 import type {StartScreenModal} from "./startScreenModal";
 
 export function openingText(path: string): string {
@@ -9,7 +8,7 @@ export function openingText(path: string): string {
 }
 
 function showLine(world: World, entity: Entity, text: string): void {
-    showWrappedText(world, entity, text, START_SCREEN_TEXT_WIDTH);
+    showText(world, entity, text);
     showEnabled(world, entity, text.length > 0);
 }
 

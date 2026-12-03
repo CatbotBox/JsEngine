@@ -1,4 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
+import {DEFAULT_UI_SCALE} from "@jsengine/engine/ui";
 import type {EditorAppLook} from "./editorAppLook";
 
 const RAISED_BUTTON_PALETTE_INDEX = 238;
@@ -8,6 +9,7 @@ const FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX = 238;
 
 export const CELLS_APP_LOOK: EditorAppLook = {
     kind: "cells",
+    baseUiScale: DEFAULT_UI_SCALE,
     roles: {
         surface: TextColor.DEFAULT,
         bar: TextColor.DEFAULT,
