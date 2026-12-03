@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 311 modules, 320415 bytes minified
+demo/2d terminal cells main: 312 modules, 321100 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -141,6 +141,7 @@ demo/2d terminal cells main: 311 modules, 320415 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -317,7 +318,7 @@ demo/2d web all bootstrap: 5 modules, 1840 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/2d web cells page: 33 modules, 38909 bytes minified
+demo/2d web cells page: 34 modules, 39066 bytes minified
   demo/2d/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -326,6 +327,7 @@ demo/2d web cells page: 33 modules, 38909 bytes minified
   src/backends/pixels/pixelFrame.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -351,7 +353,7 @@ demo/2d web cells page: 33 modules, 38909 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 300 modules, 312212 bytes minified
+demo/2d web cells worker: 301 modules, 313238 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -491,6 +493,7 @@ demo/2d web cells worker: 300 modules, 312212 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -652,13 +655,14 @@ demo/2d web cells worker: 300 modules, 312212 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels page: 32 modules, 31022 bytes minified
+demo/2d web pixels page: 33 modules, 31179 bytes minified
   demo/2d/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -685,7 +689,7 @@ demo/2d web pixels page: 32 modules, 31022 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 304 modules, 312888 bytes minified
+demo/2d web pixels worker: 305 modules, 313914 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -828,6 +832,7 @@ demo/2d web pixels worker: 304 modules, 312888 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -990,12 +995,13 @@ demo/2d web pixels worker: 304 modules, 312888 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu page: 31 modules, 30532 bytes minified
+demo/2d web gpu page: 32 modules, 30689 bytes minified
   demo/2d/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -1022,7 +1028,7 @@ demo/2d web gpu page: 31 modules, 30532 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 337 modules, 376165 bytes minified
+demo/2d web gpu worker: 338 modules, 377191 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1195,6 +1201,7 @@ demo/2d web gpu worker: 337 modules, 376165 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -1360,7 +1367,7 @@ demo/2d web gpu worker: 337 modules, 376165 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 414 modules, 495235 bytes minified
+demo/3d terminal cells main: 415 modules, 495920 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1575,6 +1582,7 @@ demo/3d terminal cells main: 414 modules, 495235 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -1781,13 +1789,14 @@ demo/3d web all bootstrap: 5 modules, 1840 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/3d web cells page: 24 modules, 32249 bytes minified
+demo/3d web cells page: 25 modules, 32406 bytes minified
   demo/3d/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -1806,7 +1815,7 @@ demo/3d web cells page: 24 modules, 32249 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 402 modules, 486727 bytes minified
+demo/3d web cells worker: 403 modules, 487753 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2019,6 +2028,7 @@ demo/3d web cells worker: 402 modules, 486727 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -2209,11 +2219,12 @@ demo/3d web cells worker: 402 modules, 486727 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels page: 23 modules, 24371 bytes minified
+demo/3d web pixels page: 24 modules, 24528 bytes minified
   demo/3d/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -2233,7 +2244,7 @@ demo/3d web pixels page: 23 modules, 24371 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 406 modules, 486909 bytes minified
+demo/3d web pixels worker: 407 modules, 487935 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2449,6 +2460,7 @@ demo/3d web pixels worker: 406 modules, 486909 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -2640,10 +2652,11 @@ demo/3d web pixels worker: 406 modules, 486909 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu page: 22 modules, 23880 bytes minified
+demo/3d web gpu page: 23 modules, 24037 bytes minified
   demo/3d/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -2663,7 +2676,7 @@ demo/3d web gpu page: 22 modules, 23880 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 450 modules, 564248 bytes minified
+demo/3d web gpu worker: 451 modules, 565133 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2928,6 +2941,7 @@ demo/3d web gpu worker: 450 modules, 564248 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -3114,7 +3128,7 @@ demo/3d web gpu worker: 450 modules, 564248 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 716 modules, 829439 bytes minified
+demo/swarm terminal cells main: 723 modules, 837327 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3206,6 +3220,7 @@ demo/swarm terminal cells main: 716 modules, 829439 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -3258,6 +3273,7 @@ demo/swarm terminal cells main: 716 modules, 829439 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -3383,6 +3399,10 @@ demo/swarm terminal cells main: 716 modules, 829439 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -3530,6 +3550,7 @@ demo/swarm terminal cells main: 716 modules, 829439 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -3837,7 +3858,7 @@ demo/swarm web all bootstrap: 5 modules, 1849 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/swarm web cells page: 38 modules, 46775 bytes minified
+demo/swarm web cells page: 44 modules, 49799 bytes minified
   demo/swarm/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -3848,6 +3869,9 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -3858,6 +3882,7 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -3870,13 +3895,15 @@ demo/swarm web cells page: 38 modules, 46775 bytes minified
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 703 modules, 818361 bytes minified
+demo/swarm web cells worker: 710 modules, 826570 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3968,6 +3995,7 @@ demo/swarm web cells worker: 703 modules, 818361 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -4020,6 +4048,7 @@ demo/swarm web cells worker: 703 modules, 818361 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -4143,6 +4172,10 @@ demo/swarm web cells worker: 703 modules, 818361 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -4290,6 +4323,7 @@ demo/swarm web cells worker: 703 modules, 818361 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -4580,7 +4614,7 @@ demo/swarm web cells worker: 703 modules, 818361 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels page: 37 modules, 38891 bytes minified
+demo/swarm web pixels page: 43 modules, 41915 bytes minified
   demo/swarm/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -4589,6 +4623,9 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -4599,6 +4636,7 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -4611,14 +4649,16 @@ demo/swarm web pixels page: 37 modules, 38891 bytes minified
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 710 modules, 820187 bytes minified
+demo/swarm web pixels worker: 717 modules, 828416 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -4711,6 +4751,7 @@ demo/swarm web pixels worker: 710 modules, 820187 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -4763,6 +4804,7 @@ demo/swarm web pixels worker: 710 modules, 820187 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -4891,6 +4933,10 @@ demo/swarm web pixels worker: 710 modules, 820187 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -5038,6 +5084,7 @@ demo/swarm web pixels worker: 710 modules, 820187 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -5329,7 +5376,7 @@ demo/swarm web pixels worker: 710 modules, 820187 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu page: 36 modules, 38401 bytes minified
+demo/swarm web gpu page: 42 modules, 41425 bytes minified
   demo/swarm/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -5337,6 +5384,9 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -5347,6 +5397,7 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -5360,13 +5411,15 @@ demo/swarm web gpu page: 36 modules, 38401 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 744 modules, 884281 bytes minified
+demo/swarm web gpu worker: 751 modules, 892488 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5459,6 +5512,7 @@ demo/swarm web gpu worker: 744 modules, 884281 bytes minified
   demo/swarm/scripts/fx/shipEventEffectsSystem.ts
   demo/swarm/scripts/input/controlHints.ts
   demo/swarm/scripts/input/inputDevice.ts
+  demo/swarm/scripts/input/pointerVisibility.ts
   demo/swarm/scripts/player/bulletShots.ts
   demo/swarm/scripts/player/bulletVelocitySystem.ts
   demo/swarm/scripts/player/playerShipSystem.ts
@@ -5511,6 +5565,7 @@ demo/swarm web gpu worker: 744 modules, 884281 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/settings/fullscreen.ts
   demo/swarm/scripts/ui/settings/savedSettings.ts
   demo/swarm/scripts/ui/settings/settingPath.ts
   demo/swarm/scripts/ui/settings/settingRows.ts
@@ -5669,6 +5724,10 @@ demo/swarm web gpu worker: 744 modules, 884281 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -5816,6 +5875,7 @@ demo/swarm web gpu worker: 744 modules, 884281 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -6111,7 +6171,7 @@ demo/swarm web gpu worker: 744 modules, 884281 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 511 modules, 549480 bytes minified
+demo/widgets terminal cells main: 512 modules, 550169 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6245,6 +6305,7 @@ demo/widgets terminal cells main: 511 modules, 549480 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -6629,13 +6690,14 @@ demo/widgets web all bootstrap: 5 modules, 1855 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/widgets web cells page: 24 modules, 32253 bytes minified
+demo/widgets web cells page: 25 modules, 32410 bytes minified
   demo/widgets/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -6654,7 +6716,7 @@ demo/widgets web cells page: 24 modules, 32253 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 499 modules, 541051 bytes minified
+demo/widgets web cells worker: 500 modules, 542077 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -6786,6 +6848,7 @@ demo/widgets web cells worker: 499 modules, 541051 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -7154,11 +7217,12 @@ demo/widgets web cells worker: 499 modules, 541051 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels page: 23 modules, 24375 bytes minified
+demo/widgets web pixels page: 24 modules, 24532 bytes minified
   demo/widgets/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -7178,7 +7242,7 @@ demo/widgets web pixels page: 23 modules, 24375 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 504 modules, 542094 bytes minified
+demo/widgets web pixels worker: 505 modules, 543120 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7314,6 +7378,7 @@ demo/widgets web pixels worker: 504 modules, 542094 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -7683,10 +7748,11 @@ demo/widgets web pixels worker: 504 modules, 542094 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu page: 22 modules, 23884 bytes minified
+demo/widgets web gpu page: 23 modules, 24041 bytes minified
   demo/widgets/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -7706,7 +7772,7 @@ demo/widgets web gpu page: 22 modules, 23884 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 534 modules, 594794 bytes minified
+demo/widgets web gpu worker: 535 modules, 595824 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -7868,6 +7934,7 @@ demo/widgets web gpu worker: 534 modules, 594794 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -8241,7 +8308,7 @@ demo/widgets web gpu worker: 534 modules, 594794 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 282 modules, 312384 bytes minified
+demo/audio terminal cells main: 283 modules, 313069 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -8357,6 +8424,7 @@ demo/audio terminal cells main: 282 modules, 312384 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -8530,7 +8598,7 @@ demo/audio web all bootstrap: 5 modules, 1849 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/audio web cells page: 32 modules, 42058 bytes minified
+demo/audio web cells page: 33 modules, 42215 bytes minified
   demo/audio/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -8541,6 +8609,7 @@ demo/audio web cells page: 32 modules, 42058 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -8563,7 +8632,7 @@ demo/audio web cells page: 32 modules, 42058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 271 modules, 304231 bytes minified
+demo/audio web cells worker: 272 modules, 305257 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -8677,6 +8746,7 @@ demo/audio web cells worker: 271 modules, 304231 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -8835,7 +8905,7 @@ demo/audio web cells worker: 271 modules, 304231 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels page: 31 modules, 34171 bytes minified
+demo/audio web pixels page: 32 modules, 34328 bytes minified
   demo/audio/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -8844,6 +8914,7 @@ demo/audio web pixels page: 31 modules, 34171 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -8867,7 +8938,7 @@ demo/audio web pixels page: 31 modules, 34171 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 276 modules, 305240 bytes minified
+demo/audio web pixels worker: 277 modules, 306266 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -8985,6 +9056,7 @@ demo/audio web pixels worker: 276 modules, 305240 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -9144,7 +9216,7 @@ demo/audio web pixels worker: 276 modules, 305240 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu page: 30 modules, 33681 bytes minified
+demo/audio web gpu page: 31 modules, 33838 bytes minified
   demo/audio/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -9152,6 +9224,7 @@ demo/audio web gpu page: 30 modules, 33681 bytes minified
   src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
@@ -9175,7 +9248,7 @@ demo/audio web gpu page: 30 modules, 33681 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 310 modules, 368770 bytes minified
+demo/audio web gpu worker: 311 modules, 369796 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -9323,6 +9396,7 @@ demo/audio web gpu worker: 310 modules, 368770 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -9486,7 +9560,7 @@ demo/audio web gpu worker: 310 modules, 368770 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 599 modules, 691915 bytes minified
+src/editor/app terminal cells main: 600 modules, 692604 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -9718,6 +9792,7 @@ src/editor/app terminal cells main: 599 modules, 691915 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
@@ -10092,7 +10167,7 @@ src/editor/app web all bootstrap: 5 modules, 1843 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-src/editor/app web cells page: 33 modules, 38900 bytes minified
+src/editor/app web cells page: 34 modules, 39057 bytes minified
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
@@ -10101,6 +10176,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/editor/app/generated/main.web-cells.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -10126,7 +10202,7 @@ src/editor/app web cells page: 33 modules, 38900 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 589 modules, 682868 bytes minified
+src/editor/app web cells worker: 590 modules, 683898 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10356,6 +10432,7 @@ src/editor/app web cells worker: 589 modules, 682868 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
@@ -10716,13 +10793,14 @@ src/editor/app web cells worker: 589 modules, 682868 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels page: 32 modules, 31013 bytes minified
+src/editor/app web pixels page: 33 modules, 31170 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/main.web-pixels.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -10749,7 +10827,7 @@ src/editor/app web pixels page: 32 modules, 31013 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 594 modules, 683830 bytes minified
+src/editor/app web pixels worker: 595 modules, 684860 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -10983,6 +11061,7 @@ src/editor/app web pixels worker: 594 modules, 683830 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
@@ -11344,12 +11423,13 @@ src/editor/app web pixels worker: 594 modules, 683830 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu page: 31 modules, 30523 bytes minified
+src/editor/app web gpu page: 32 modules, 30680 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
   src/editor/app/generated/main.web-gpu.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
+  src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -11376,7 +11456,7 @@ src/editor/app web gpu page: 31 modules, 30523 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 628 modules, 740553 bytes minified
+src/editor/app web gpu worker: 629 modules, 741583 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -11640,6 +11720,7 @@ src/editor/app web gpu worker: 628 modules, 740553 bytes minified
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
+  src/engine/platform/quitHolds.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts

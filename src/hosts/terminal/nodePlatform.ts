@@ -1,5 +1,6 @@
 import type {Platform} from "../../engine/platform/platform";
 import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
+import {QuitHolds} from "../../engine/platform/quitHolds";
 import {createNodeFiles} from "./nodeFiles";
 import {createNodeWorkers} from "./nodeWorkers";
 
@@ -34,6 +35,7 @@ export function nodePlatform(): Platform {
 
 function createNodePlatform(): Platform {
     const now = (): number => performance.now();
+    const quitHolds = new QuitHolds();
     return {
         files: createNodeFiles(),
         inflate: nodeInflate,
@@ -42,7 +44,8 @@ function createNodePlatform(): Platform {
         requestedRasterWorkers,
         now,
         onExit,
-        quit: quitProcess,
+        quit: () => quitHolds.quitAfterSettling(quitProcess),
+        holdQuitUntil: settled => quitHolds.hold(settled),
         frameScheduler: timerFrameScheduler(now),
     };
 }

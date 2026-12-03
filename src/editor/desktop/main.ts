@@ -6,6 +6,10 @@ import {tmpdir} from "os";
 import {join} from "path";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, respondToSaveData} from "../../hosts/desktop";
 import {isDesktopSaveDataPath} from "../../engine/saveData";
+import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
+import {MS_PER_SECOND} from "../../engine/math/units";
+import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen, restoredGameWindowPlacement, toggleFullscreenOnShortcut} from "./gameWindowHost";
+import type {GameWindowPlacement} from "../project/gameWindowPlacement";
 import {createProjectServer} from "./projectServer";
 import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
@@ -74,6 +78,13 @@ const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
 const TEXT_ENCODING = "utf8";
+const FULLSCREEN_BY_DEFAULT = true;
+const FIRST_FRAME_TIMEOUT_MS = 30_000;
+const FIRST_FRAME_POLL_MS = 20;
+const FIRST_FRAME_SCRIPT = `(() => {
+    const status = document.getElementById("status");
+    return document.getElementById("play") === null && status !== null && status.hidden;
+})()`;
 
 interface SmokeFailure {
     readonly rendererGone?: string;
@@ -221,6 +232,7 @@ protocol.registerSchemesAsPrivileged([
 async function respond(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === WINDOW_ZOOM_PATH) return await respondToWindowZoom(request);
+    if (url.pathname === DESKTOP_FULLSCREEN_PATH) return await respondToFullscreen(request, mainWindow, !smoke);
     if (isDesktopSaveDataPath(url.pathname)) return await respondToSaveData(request, join(app.getPath("userData"), SAVES_FOLDER));
     if (projectServer.handles(url)) return await projectServer.handle(request);
     const path = distFileFor(distDirectory, url.pathname);
@@ -325,8 +337,19 @@ async function runEditorFlows(window: BrowserWindow, pageErrors: readonly string
     return results;
 }
 
+async function firstFrameMsOrUndefined(window: BrowserWindow): Promise<number | undefined> {
+    if (await editorStateOf(window) !== undefined) return undefined;
+    const deadline = Date.now() + FIRST_FRAME_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+        if (await window.webContents.executeJavaScript(FIRST_FRAME_SCRIPT) === true) return Math.round(process.uptime() * MS_PER_SECOND);
+        await sleep(FIRST_FRAME_POLL_MS);
+    }
+    return undefined;
+}
+
 async function smokeTest(window: BrowserWindow, pageErrors: string[]): Promise<void> {
     await waitWhileEditorLoads(window);
+    const firstFrameMs = await firstFrameMsOrUndefined(window);
     await sleep(SMOKE_SETTLE_MS);
     const editorState = await editorStateOf(window);
     const report = await window.webContents.executeJavaScript(`(() => {
@@ -353,7 +376,7 @@ async function smokeTest(window: BrowserWindow, pageErrors: string[]): Promise<v
     const passed = pagePassed && smokeFlowsPassed(flows) && (ratioChange?.passed ?? true);
     if (pendingSmokeFailure !== undefined) return;
     const {crossOriginIsolated, renderBackend} = report;
-    console.log(JSON.stringify({page, crossOriginIsolated, canvas, renderBackend, requestedBackend, editorState, drawnPixels, viewportDrawnPixels, pageErrors: loadErrors, flows, ratioChange, childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
+    console.log(JSON.stringify({page, crossOriginIsolated, canvas, renderBackend, requestedBackend, editorState, firstFrameMs, drawnPixels, viewportDrawnPixels, pageErrors: loadErrors, flows, ratioChange, childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
     app.exit(passed ? SMOKE_PASSED_EXIT_CODE : SMOKE_FAILED_EXIT_CODE);
 }
 
@@ -486,20 +509,35 @@ function confirmLeavingUnsavedPages(window: BrowserWindow): void {
     });
 }
 
+function gameWindowPlacementOrUndefined(): GameWindowPlacement | undefined {
+    return launch === undefined || smoke ? undefined : restoredGameWindowPlacement(app.getPath("userData"), FULLSCREEN_BY_DEFAULT);
+}
+
+function showGameWindow(window: BrowserWindow, placement: GameWindowPlacement | undefined): void {
+    if (placement === undefined) return;
+    if (placement.maximized && !placement.fullscreen) window.maximize();
+    window.show();
+}
+
 async function openWindow(): Promise<void> {
     protocol.handle(SCHEME, respond);
     Menu.setApplicationMenu(null);
+    const placement = gameWindowPlacementOrUndefined();
     const window = new BrowserWindow({
-        ...initialWindowSize(),
-        center: true,
+        ...(placement?.bounds ?? initialWindowSize()),
+        center: placement === undefined,
+        fullscreen: placement?.fullscreen,
         backgroundColor: "#000000",
-        show: !smoke,
+        show: !smoke && launch === undefined,
         title: launch?.title,
         icon: launch === undefined ? undefined : join(app.getAppPath(), launch.iconFile),
-        webPreferences: {zoomFactor: smoke ? undefined : loadZoomFactor()},
+        webPreferences: {zoomFactor: smoke || launch !== undefined ? undefined : loadZoomFactor(), devTools: launch === undefined},
     });
     mainWindow = window;
-    handleZoomShortcuts(window);
+    if (launch === undefined) handleZoomShortcuts(window);
+    toggleFullscreenOnShortcut(window);
+    quitGracefullyOnClose(window);
+    if (placement !== undefined) rememberGameWindowPlacement(window, app.getPath("userData"));
     confirmLeavingUnsavedPages(window);
     if (launch !== undefined) window.on("page-title-updated", (event: PreventableEvent) => event.preventDefault());
     const pageErrors: string[] = [];
@@ -511,6 +549,7 @@ async function openWindow(): Promise<void> {
     if (smoke) failWhenTheRendererDies(window);
     await window.loadURL(`${SCHEME}://${HOST}/${page}`);
     await pressPlay(window);
+    showGameWindow(window, placement);
     if (smoke) await smokeTest(window, pageErrors);
 }
 
