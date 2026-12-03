@@ -7,6 +7,7 @@ import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
+import {markSwarmTipsSeen} from "./swarmProgress";
 
 export type HashedDemo = "swarm" | "2d" | "3d" | "widgets";
 export type HashedBackend = "cells" | "pixels";
@@ -113,4 +114,5 @@ export async function startDemoForFrameHashes(launch: DemoFrameHashLaunch): Prom
     const output = launch.output;
     if (output.backend === "cells") await startCellsDemo(launch.world, output.presenter, project);
     else await startPixelsDemo(launch.world, output.presenter, project);
+    if (launch.demo === "swarm") markSwarmTipsSeen(launch.world);
 }

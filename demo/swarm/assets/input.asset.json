@@ -211,7 +211,9 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [],
+        "gamepadButtons": [
+          "Select"
+        ],
         "gamepadAxes": []
       },
       {
@@ -221,7 +223,9 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [],
+        "gamepadButtons": [
+          "North"
+        ],
         "gamepadAxes": []
       },
       {
@@ -231,7 +235,9 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [],
+        "gamepadButtons": [
+          "Select"
+        ],
         "gamepadAxes": []
       },
       {
@@ -241,7 +247,9 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [],
+        "gamepadButtons": [
+          "East"
+        ],
         "gamepadAxes": []
       },
       {
@@ -401,6 +409,16 @@
         "buttons": [],
         "gamepadButtons": [
           "South"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "back",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
         ],
         "gamepadAxes": []
       }

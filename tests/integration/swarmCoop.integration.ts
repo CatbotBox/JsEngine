@@ -32,6 +32,7 @@ import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {BombShockwave, Boss, BossPhase, Enemy, EnemyShot, ExplosionChain, NETWORK_POSITION_STEP_UNITS, Ship, Spitter, SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../demo/swarm/scripts/components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../support/swarmProgress";
+import {fullLogoRow} from "../support/swarmScreens";
 import {SaveData} from "../../src/engine/saveData";
 import {HIGH_SCORES_DOCUMENT} from "../../demo/swarm/scripts/saveDocuments";
 import {highScoreTable, HighScoreMode} from "../../demo/swarm/scripts/highScores";
@@ -104,7 +105,7 @@ const UNIT_DECIMALS = 2;
 const ONE_REROLL = 1;
 const NO_REROLLS = 0;
 const NO_REROLLS_TEXT = "no rerolls left";
-const SWARM_TITLE = "S W A R M";
+const FIRST_LOGO_ROW = 0;
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
 const ONE_ENTRY = 1;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
@@ -734,7 +735,7 @@ async function main(): Promise<void> {
     const quitChosen = await choosePauseActionOn(session, second, SwarmPauseAction.QuitToTitle);
     const left = await session.runUntil(() => shipsIn(server.world).length === ONE_SHIP && shipsIn(first.world).length === ONE_SHIP
         && second.client.state === NetworkClientState.Disconnected && second.state.phase === SwarmPhase.Title
-        && second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && second.screen.text().includes(SWARM_TITLE));
+        && second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && second.screen.text().includes(fullLogoRow(config.hud.logo, FIRST_LOGO_ROW)));
     expect(quitChosen && left && second.client.closeReason === NetworkCloseReason.ClosedLocally && !pauseMenuOpenIn(second.world),
         `QUIT TO TITLE in the second player's pause menu disconnects it cleanly and shows its title screen (${second.client.state}, ${second.client.closeReason})`);
     expect(left && shipOf(server.world, SECOND_PLAYER) === undefined && shipOf(first.world, SECOND_PLAYER) === undefined,

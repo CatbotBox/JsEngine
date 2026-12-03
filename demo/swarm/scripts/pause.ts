@@ -26,6 +26,7 @@ import {JuggernautSystem} from "./juggernaut";
 import {SwarmLifetimeSystem, SwarmMotionSystem} from "./motion";
 import {TwinLancerSystem} from "./twinLancers";
 import {EnemySeekSystem, WaveSystem} from "./waves";
+import {playUiConfirmSound, playUiNavigateSound} from "./sounds";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
 const NO_CLICKS: readonly UiClickEvent[] = [];
@@ -99,7 +100,10 @@ export class SwarmPauseMenuSystem extends System {
         const state = this.world.resources.get(SwarmState), input = this.world.resources.get(Input);
         if (this._settingsFromPause) this.followSettings(state);
         else if (this._open) this.runMenu(state, input);
-        else if (isPlayPhase(state.phase) && !this._settingsMenus.hasEntity() && input.actionPressed(this._actions.pause)) this.open(state, SwarmPauseAction.Resume);
+        else if (isPlayPhase(state.phase) && !this._settingsMenus.hasEntity() && input.actionPressed(this._actions.pause)) {
+            this.open(state, SwarmPauseAction.Resume);
+            playUiConfirmSound(this.world);
+        }
         this.freeze(state.paused && !isNetworked(this.world));
     }
 
@@ -114,6 +118,7 @@ export class SwarmPauseMenuSystem extends System {
         }
         if (input.actionPressed(this._actions.pause)) {
             this.resume(state);
+            playUiConfirmSound(this.world);
             return;
         }
         if (this._childOrderPending && this.orderMenuChildren()) this._childOrderPending = false;
@@ -135,6 +140,7 @@ export class SwarmPauseMenuSystem extends System {
     }
 
     private activate(action: SwarmPauseAction, state: SwarmState): void {
+        playUiConfirmSound(this.world);
         switch (action) {
             case SwarmPauseAction.Resume:
                 this.resume(state);
@@ -306,6 +312,7 @@ export class SwarmPauseMenuSystem extends System {
         const current = order.indexOf(focus.focused);
         const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
         focus.focus(order[next]);
+        playUiNavigateSound(this.world);
     }
 
     private clickedAction(): SwarmPauseAction | undefined {
