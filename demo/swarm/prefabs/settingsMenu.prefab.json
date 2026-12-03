@@ -1223,6 +1223,73 @@
       }
     },
     {
+      "id": 79,
+      "name": "setting.music.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Volume of the background music"
+        },
+        "SwarmSetting": {
+          "field": "music.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "musicVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": "music volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "musicVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 70,
       "name": "setting.uiScale",
       "enabled": true,

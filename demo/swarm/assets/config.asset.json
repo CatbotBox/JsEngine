@@ -561,6 +561,16 @@
       "heartbeatVolume": "number",
       "newHighScoreDelayMs": "number"
     },
+    "MusicConfig": {
+      "title": "asset<audioClip>?",
+      "gameplay": "asset<audioClip>?",
+      "boss": "asset<audioClip>?",
+      "volume": "number",
+      "crossfadeMs": "number",
+      "gameOverFadeMs": "number",
+      "pausedVolume": "number",
+      "pauseDuckMs": "number"
+    },
     "StarLayer": {
       "count": "integer",
       "cellsCount": "integer",
@@ -637,6 +647,7 @@
     "menu": "SettingsMenuConfig",
     "sounds": "SoundConfig",
     "audioCues": "AudioCueConfig",
+    "music": "MusicConfig",
     "bombRumble": "RumbleConfig",
     "shipHitRumble": "RumbleConfig",
     "bossDefeatedRumble": "RumbleConfig",
@@ -2090,6 +2101,22 @@
     "audioCues": {
       "heartbeatVolume": 0.35,
       "newHighScoreDelayMs": 900
+    },
+    "music": {
+      "title": {
+        "path": "sounds/musicTitle.wav"
+      },
+      "gameplay": {
+        "path": "sounds/musicGameplay.wav"
+      },
+      "boss": {
+        "path": "sounds/musicBoss.wav"
+      },
+      "volume": 0.5,
+      "crossfadeMs": 1200,
+      "gameOverFadeMs": 2500,
+      "pausedVolume": 0.3,
+      "pauseDuckMs": 250
     },
     "bombRumble": {
       "durationMs": 350,
