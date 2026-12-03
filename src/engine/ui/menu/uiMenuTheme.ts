@@ -15,6 +15,10 @@ export const DEFAULT_MENU_SEPARATOR_ROWS = 1;
 export const DEFAULT_MENU_SEPARATOR_LINE_ROWS = 0;
 export const DEFAULT_MENU_TITLE_PADDING_Y = 0;
 
+export type UiMenuCheckIndent = "menu" | "row";
+
+export const UI_MENU_CHECK_INDENTS: Readonly<Record<UiMenuCheckIndent, UiMenuCheckIndent>> = {menu: "menu", row: "row"};
+
 export class UiMenuTheme extends Resource {
     public background: TextColor = TextColor.BLACK;
     public border: UiBorderStyle = "single";
@@ -27,6 +31,7 @@ export class UiMenuTheme extends Resource {
     public shortcutForeground: TextColor = TextColor.DEFAULT;
     public separatorColor: TextColor = TextColor.BRIGHT_BLACK;
     public checkGlyph = DEFAULT_MENU_CHECK_GLYPH;
+    public checkIndent: UiMenuCheckIndent = UI_MENU_CHECK_INDENTS.menu;
     public submenuGlyph = DEFAULT_MENU_SUBMENU_GLYPH;
     public separatorGlyph = DEFAULT_MENU_SEPARATOR_GLYPH;
     public paddingX = DEFAULT_MENU_PADDING_X;

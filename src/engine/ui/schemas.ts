@@ -45,7 +45,7 @@ import {UiMenuBarState} from "./menu/uiMenuBarState";
 import {UiMenuBarTitle} from "./menu/uiMenuBarTitle";
 import {UiMenuRow} from "./menu/uiMenuRow";
 import {UiMenuState} from "./menu/uiMenuState";
-import {UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./menu/uiMenuTheme";
+import {UI_MENU_CHECK_INDENTS, UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./menu/uiMenuTheme";
 import {UiModal} from "./popup/uiModal";
 import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./popup/uiModalTheme";
 import {UiNumberField} from "./fields/uiNumberField";
@@ -423,7 +423,7 @@ export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor").number("cornerRadius")
         .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
-        .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
+        .textColor("separatorColor").string("checkGlyph").enum("checkIndent", UI_MENU_CHECK_INDENTS).string("submenuGlyph").string("separatorGlyph").number("paddingX")
         .number("popupPaddingX").number("popupPaddingY").number("rowCornerRadius").number("rowPaddingY").number("separatorRows").number("separatorLineRows")
         .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").number("titlePaddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

@@ -15,11 +15,11 @@ import {UiLayout} from "../node/uiLayout";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
 import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
-import {choosesMenuItem, firstMenuRow, isMenuItemEnabled, isMenuSeparator, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
+import {choosesMenuItem, firstMenuRow, isCheckable, isMenuItemEnabled, isMenuSeparator, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
 import type {UiMenuItem} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {NO_MENU_ROWS, UiMenuState} from "./uiMenuState";
-import {builtInUiMenuTheme, UiMenuTheme} from "./uiMenuTheme";
+import {builtInUiMenuTheme, UI_MENU_CHECK_INDENTS, UiMenuTheme} from "./uiMenuTheme";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "../popup/uiPopup";
 import {UI_SIZE_MODES} from "../layout/flexStyle";
 import {closeUiPopupChain, isChainedBelow, popupChainRootOf} from "../popup/uiPopupChain";
@@ -77,10 +77,14 @@ export function disabledReasonOf(item: UiMenuItem): string {
     return item.disabled === true ? item.disabledReason ?? NO_TEXT : NO_TEXT;
 }
 
+function indentsCheck(item: UiMenuItem, theme: Readonly<UiMenuTheme>): boolean {
+    return theme.checkIndent === UI_MENU_CHECK_INDENTS.menu || isCheckable(item);
+}
+
 export function syncMenuRowLook(box: UiBox, text: UiText, item: UiMenuItem, highlighted: boolean, theme: Readonly<UiMenuTheme>, checkColumns: number, trailingColumns: number): void {
     const separator = isMenuSeparator(item);
     const label = separator ? NO_TEXT : item.label;
-    const leading = separator ? NO_COLUMNS : checkColumns, trailing = separator ? NO_COLUMNS : trailingColumns;
+    const leading = separator || !indentsCheck(item, theme) ? NO_COLUMNS : checkColumns, trailing = separator ? NO_COLUMNS : trailingColumns;
     const background = separator ? TextColor.DEFAULT : menuRowBackground(highlighted, theme), foreground = menuRowForeground(item, highlighted, theme);
     if (box.background !== background) box.background = background;
     if (text.text !== label) text.text = label;
