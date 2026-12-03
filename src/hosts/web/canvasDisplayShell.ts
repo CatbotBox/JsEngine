@@ -25,6 +25,20 @@ export function currentDevicePixelRatio(): number {
     return devicePixelRatioOf(window);
 }
 
+export function watchDevicePixelRatio(window: Window, changed: () => void): () => void {
+    let query: MediaQueryList | undefined;
+    const rearmed = (): void => {
+        changed();
+        watch();
+    };
+    const watch = (): void => {
+        query = window.matchMedia(`(resolution: ${devicePixelRatioOf(window)}dppx)`);
+        query.addEventListener(CHANGE_EVENT, rearmed, ONCE);
+    };
+    watch();
+    return () => query?.removeEventListener(CHANGE_EVENT, rearmed);
+}
+
 function stopNothing(): void {
 }
 
@@ -153,7 +167,7 @@ export class CanvasDisplayShell<Frame> {
         if (pending !== undefined) this.discard(pending);
     }
 
-    private window(): DisplayWindow {
+    public window(): DisplayWindow {
         return this.canvas.ownerDocument.defaultView ?? window;
     }
 
@@ -181,7 +195,7 @@ export class CanvasDisplayShell<Frame> {
         this.stopFollowingWindow();
         this.followedWindow = current;
         current.addEventListener(RESIZE_EVENT, fit);
-        const stopWatchingRatio = this.watchDevicePixelRatio(current, fit);
+        const stopWatchingRatio = watchDevicePixelRatio(current, fit);
         this.stopFollowingWindow = () => {
             current.removeEventListener(RESIZE_EVENT, fit);
             stopWatchingRatio();
@@ -203,21 +217,6 @@ export class CanvasDisplayShell<Frame> {
         if (frame !== undefined) this.draw(frame);
         for (const acknowledge of this.pendingAcknowledgements.splice(0)) acknowledge();
     };
-
-    private watchDevicePixelRatio(window: Window, fit: () => void): () => void {
-        let query: MediaQueryList | undefined;
-        const changed = (): void => {
-            if (this.disposed) return;
-            fit();
-            watch();
-        };
-        const watch = (): void => {
-            query = window.matchMedia(`(resolution: ${devicePixelRatioOf(window)}dppx)`);
-            query.addEventListener(CHANGE_EVENT, changed, ONCE);
-        };
-        watch();
-        return () => query?.removeEventListener(CHANGE_EVENT, changed);
-    }
 
     private trackFocus(showFocusNow: boolean): void {
         this.container.addEventListener(FOCUS_IN_EVENT, this.showKeyboardFocus);

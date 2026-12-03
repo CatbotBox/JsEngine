@@ -11,7 +11,7 @@ function drawsNoFrames(): void {
 }
 
 export class GpuCanvasDisplay implements GpuWorldDisplay {
-    private readonly shell: CanvasDisplayShell<never>;
+    protected readonly shell: CanvasDisplayShell<never>;
     private readonly resizeListeners = new Set<() => void>();
     private widthPx = 0;
     private heightPx = 0;
