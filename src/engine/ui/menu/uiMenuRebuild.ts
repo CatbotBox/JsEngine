@@ -4,7 +4,7 @@ import {UiFocus} from "../input/uiFocus";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {UiMenu} from "./uiMenu";
-import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
+import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
 import {isMenuSeparator, nextMenuRow, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
 import type {UiMenuItem} from "./uiMenuItem";
 import {closeSubmenuOf, disabledReasonOf, focusMenu, menuOfFocus, menuRowComponents, menuRowNameOf, menuThemeOf, syncMenuRowParts} from "./uiMenuPopup";
@@ -35,19 +35,19 @@ function remappedRow(items: readonly UiMenuItem[], id: string | undefined, previ
 function reconciledRows(world: World, menuEntity: Entity, owner: Entity, state: Readonly<UiMenuState>, items: readonly UiMenuItem[]): Entity[] {
     const entityManager = world.entityManager;
     const theme = menuThemeOf(world);
-    const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingUnits(items, theme, uiTextMetricsOf(world));
+    const checkColumns = menuCheckColumns(items, theme), trailing = menuTrailingUnitsByRow(items, theme, uiTextMetricsOf(world));
     const rows = state.rows, kept = Math.min(rows.length, items.length);
     const buffer = commandBufferOf(world);
     for (let i = kept; i < rows.length; i++) buffer.destroyEntity(rows[i]);
     for (let i = 0; i < kept; i++) {
-        syncMenuRowParts(world, rows[i], items[i], i === state.highlighted, theme, checkColumns, trailingColumns);
+        syncMenuRowParts(world, rows[i], items[i], i === state.highlighted, theme, checkColumns, trailing[i]);
         const tooltip = entityManager.getComponent<UiTooltip>(rows[i], UiTooltip), reason = disabledReasonOf(items[i]);
         if (tooltip !== undefined && tooltip.text !== reason) tooltip.text = reason;
     }
     const rowName = menuRowNameOf(world, owner);
     const reconciled = rows.slice(0, kept);
     for (let i = kept; i < items.length; i++) {
-        reconciled.push(buffer.createEntity(rowName, menuRowComponents(items[i], i, menuEntity, i === state.highlighted, theme, checkColumns, trailingColumns)));
+        reconciled.push(buffer.createEntity(rowName, menuRowComponents(items[i], i, menuEntity, i === state.highlighted, theme, checkColumns, trailing[i])));
     }
     return reconciled;
 }

@@ -265,10 +265,11 @@ export {
     DEFAULT_MENU_SEPARATOR_GLYPH,
     DEFAULT_MENU_SUBMENU_GLYPH,
     UI_MENU_CHECK_INDENTS,
+    UI_MENU_SHORTCUT_LAYOUTS,
     UI_MENU_THEME_RESOURCE_NAME,
     UiMenuTheme,
 } from "./menu/uiMenuTheme";
-export type {UiMenuCheckIndent} from "./menu/uiMenuTheme";
+export type {UiMenuCheckIndent, UiMenuShortcutLayout} from "./menu/uiMenuTheme";
 export {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./menu/uiMenuColumns";
 export {closeUiMenu, openUiContextMenu} from "./menu/uiMenuPopup";
 export {closeMenuBarMenu, openMenuBarMenu, toggleMenuBarFocus} from "./menu/uiMenuBarMenus";

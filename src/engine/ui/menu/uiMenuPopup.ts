@@ -14,7 +14,7 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
-import {menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
+import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
 import {choosesMenuItem, firstMenuRow, isCheckable, isMenuItemEnabled, isMenuSeparator, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
 import type {UiMenuItem} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
@@ -71,6 +71,10 @@ export function applyMenuBox(box: UiBox, theme: Readonly<UiMenuTheme>): void {
     if (box.border !== theme.border) box.border = theme.border;
     if (box.borderColor !== theme.borderColor) box.borderColor = theme.borderColor;
     if (box.cornerRadius !== theme.cornerRadius) box.cornerRadius = theme.cornerRadius;
+}
+
+export function applyMenuMinWidth(size: UiSize, theme: Readonly<UiMenuTheme>): void {
+    if (size.minWidth !== theme.popupMinWidth) size.minWidth = theme.popupMinWidth;
 }
 
 export function disabledReasonOf(item: UiMenuItem): string {
@@ -170,17 +174,18 @@ export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuI
     const theme = menuThemeOf(world);
     const buffer = commandBufferOf(world);
     const root = buffer.createEntity((world.entityManager.nameOf(owner) ?? UNNAMED_OWNER) + MENU_NAME_SUFFIX);
-    const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingUnits(items, theme, uiTextMetricsOf(world));
+    const checkColumns = menuCheckColumns(items, theme), trailing = menuTrailingUnitsByRow(items, theme, uiTextMetricsOf(world));
     const rowName = menuRowNameOf(world, owner);
-    const rows = items.map((item, index) => buffer.createEntity(rowName, menuRowComponents(item, index, root, index === state.highlighted, theme, checkColumns, trailingColumns)));
+    const rows = items.map((item, index) => buffer.createEntity(rowName, menuRowComponents(item, index, root, index === state.highlighted, theme, checkColumns, trailing[index])));
     state.rows = rows;
     state.builtItems = items;
     const menu = new UiMenu();
     menu.owner = owner;
     menu.items = items;
-    const box = new UiBox();
+    const box = new UiBox(), size = new UiSize();
     applyMenuBox(box, theme);
-    const components = [popup, menu, state, box, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
+    applyMenuMinWidth(size, theme);
+    const components = [popup, menu, state, box, size, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
     buffer.addComponents(root, [...components, ...scaleCopiedFrom(world, scaleSource)]);
     if (state.takesFocus) {
         const focus = world.resources.getOrCreate(UiFocus);
