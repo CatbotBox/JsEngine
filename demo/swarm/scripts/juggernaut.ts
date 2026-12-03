@@ -70,7 +70,7 @@ export class JuggernautSystem extends System {
                 if (juggernaut.actionRemainingMs > 0) return;
                 this.aim(juggernaut, position.x, position.y);
                 juggernaut.action = JuggernautAction.Telegraphing;
-                juggernaut.actionRemainingMs = secondPhase ? config.phaseTwoTelegraphMs : config.telegraphMs;
+                juggernaut.actionRemainingMs = (secondPhase ? config.phaseTwoTelegraphMs : config.telegraphMs) * this._arena.patternTimeScale;
                 return;
             }
             case JuggernautAction.Telegraphing: {
@@ -83,14 +83,14 @@ export class JuggernautSystem extends System {
                 const stoppedAtWall = this.charge(secondPhase, radiusUnits, juggernaut, position);
                 if (juggernaut.actionRemainingMs > 0 && !stoppedAtWall) return;
                 juggernaut.action = JuggernautAction.Recovering;
-                juggernaut.actionRemainingMs = config.weakPointMs;
+                juggernaut.actionRemainingMs = config.weakPointMs * this._arena.patternTimeScale;
                 enemy.damageTakenMultiplier = config.weakPointDamageMultiplier;
                 return;
             }
             case JuggernautAction.Recovering: {
                 if (juggernaut.actionRemainingMs > 0) return;
                 juggernaut.action = JuggernautAction.Advancing;
-                juggernaut.actionRemainingMs = config.advanceMs;
+                juggernaut.actionRemainingMs = config.advanceMs * this._arena.patternTimeScale;
                 enemy.damageTakenMultiplier = NORMAL_DAMAGE_TAKEN;
                 return;
             }
@@ -119,7 +119,7 @@ export class JuggernautSystem extends System {
 
     private charge(secondPhase: boolean, radiusUnits: number, juggernaut: Juggernaut, position: LocalPosition): boolean {
         const config = this._config, arena = this._arena;
-        const step = (secondPhase ? config.phaseTwoChargeSpeedUnitsPerSecond : config.chargeSpeedUnitsPerSecond) * this._stepSeconds;
+        const step = (secondPhase ? config.phaseTwoChargeSpeedUnitsPerSecond : config.chargeSpeedUnitsPerSecond) * arena.patternScale * this._stepSeconds;
         const limitX = arenaLimitOf(arena.halfWidthUnits, radiusUnits), limitY = arenaLimitOf(arena.halfHeightUnits, radiusUnits);
         let x = position.x + juggernaut.chargeX * step, y = position.y + juggernaut.chargeY * step;
         let stoppedAtWall = false;

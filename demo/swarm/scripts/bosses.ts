@@ -10,11 +10,12 @@ import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import {Boss, BossPhase, Enemy, HiveQueen, Juggernaut, JuggernautAction, TwinLancer} from "./components";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../generated/config";
 import type {BossesConfig, BossStats, TwinLancersConfig} from "../generated/config";
-import {SwarmArena} from "./arena";
+import {bossHitPointsScaleOf, scaledEnemyCount, SwarmArena} from "./arena";
 import {ShipTargets} from "./shipTargets";
 import {teamLoadoutOf} from "./augments";
 import {SWARM_CONFIG_FILE} from "./session";
 import {difficultyOf, scaledHitPoints} from "./runOptions";
+import {waveBossHitPointsScaleOf, waveEscortCapScaleOf} from "./teamScaling";
 import {playBossWarningSound, playWaveStartSound} from "./sounds";
 import {WaveSystem} from "./waves";
 import {HiveQueenSystem} from "./hiveQueen";
@@ -95,7 +96,11 @@ export function clampedTo(value: number, limit: number): number {
 }
 
 export function lancerOrbitRadiusUnits(arena: SwarmArena, lancers: TwinLancersConfig, bodyRadiusUnits: number): number {
-    return Math.min(lancers.orbitRadiusUnits, arenaLimitOf(Math.min(arena.halfWidthUnits, arena.halfHeightUnits), bodyRadiusUnits));
+    return Math.min(lancers.orbitRadiusUnits * arena.patternScale, arenaLimitOf(Math.min(arena.halfWidthUnits, arena.halfHeightUnits), bodyRadiusUnits));
+}
+
+export function maxEnemiesAliveOf(world: World): number {
+    return scaledEnemyCount(world.resources.get(SwarmConfig).bosses.maxEnemiesAlive, world.resources.get(SwarmArena).escortScale * waveEscortCapScaleOf(world));
 }
 
 export function fireEnemyShot(buffer: EntityCommandBuffer, world: World, prefab: PrefabAsset, x: number, y: number, angleRad: number, speedUnitsPerSecond: number): void {
@@ -123,22 +128,22 @@ function prepareBody(world: World, spawned: SpawnedPrefab, kind: BossKind, body:
         case BossKind.HiveQueen: {
             const queen = spawned.rootComponent(HiveQueen);
             queen.broodCooldownMs = bosses.hiveQueen.broodIntervalMs;
-            queen.ringCooldownMs = bosses.hiveQueen.ringIntervalMs;
+            queen.ringCooldownMs = bosses.hiveQueen.ringIntervalMs * arena.patternTimeScale;
             placeAtTopEdge(position, arena, radiusUnits);
             return;
         }
         case BossKind.Juggernaut: {
             const juggernaut = spawned.rootComponent(Juggernaut);
             juggernaut.action = JuggernautAction.Advancing;
-            juggernaut.actionRemainingMs = bosses.juggernaut.advanceMs;
+            juggernaut.actionRemainingMs = bosses.juggernaut.advanceMs * arena.patternTimeScale;
             placeAtTopEdge(position, arena, radiusUnits);
             return;
         }
         case BossKind.TwinLancers: {
-            const lancers = bosses.twinLancers, lancer = spawned.rootComponent(TwinLancer);
+            const lancers = bosses.twinLancers, lancer = spawned.rootComponent(TwinLancer), volleyIntervalMs = lancers.volleyIntervalMs * arena.patternTimeScale;
             lancer.orbitOffsetRad = body * FULL_TURN_RAD / bodies;
             lancer.orbitRad = LANCER_START_RAD;
-            lancer.volleyCooldownMs = lancers.volleyIntervalMs + body * lancers.volleyIntervalMs / bodies;
+            lancer.volleyCooldownMs = volleyIntervalMs + body * volleyIntervalMs / bodies;
             const orbit = lancerOrbitRadiusUnits(arena, lancers, radiusUnits);
             position.x = Math.cos(lancer.orbitRad + lancer.orbitOffsetRad) * orbit;
             position.y = Math.sin(lancer.orbitRad + lancer.orbitOffsetRad) * orbit;
@@ -151,8 +156,10 @@ export function spawnBoss(world: World, buffer: EntityCommandBuffer, wave: numbe
     const bosses = world.resources.get(SwarmConfig).bosses;
     const kind = bossKindAt(bosses, wave), stats = bossStatsOf(bosses, kind), bodies = bodiesOf(kind);
     const template = world.resources.get(PrefabSpawner).templateOf(requirePrefab(stats.prefab, prefabFieldOf(kind), SWARM_CONFIG_FILE));
-    const hitPoints = scaledHitPoints(bossHitPointsAt(stats, bossCycleAt(bosses, wave)), difficultyOf(world).bossHitPointsMultiplier);
-    const speed = stats.speedUnitsPerSecond * teamLoadoutOf(world).enemySpeedMultiplier;
+    const arena = world.resources.get(SwarmArena);
+    const unscaledHitPoints = bossHitPointsAt(stats, bossCycleAt(bosses, wave)) * bossHitPointsScaleOf(arena, stats) * waveBossHitPointsScaleOf(world);
+    const hitPoints = scaledHitPoints(unscaledHitPoints, difficultyOf(world).bossHitPointsMultiplier);
+    const speed = stats.speedUnitsPerSecond * teamLoadoutOf(world).enemySpeedMultiplier * arena.patternScale;
     const radius = template.rootComponentDefaults(SphereCollider)?.radiusUnits ?? NO_RADIUS;
     for (let body = 0; body < bodies; body++) {
         const spawned = template.spawn(buffer);

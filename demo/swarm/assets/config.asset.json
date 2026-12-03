@@ -226,6 +226,7 @@
       "points": "integer",
       "armour": "integer",
       "speedUnitsPerSecond": "number",
+      "arenaHitPointsExponent": "number",
       "phaseTwoHitPointFraction": "number",
       "tint": "rgb",
       "phaseTwoTint": "rgb"
@@ -296,9 +297,19 @@
       "juggernaut": "JuggernautConfig",
       "twinLancers": "TwinLancersConfig"
     },
+    "ArenaScalingConfig": {
+      "minAreaFraction": "number",
+      "enemyCountExponent": "number",
+      "escortExponent": "number",
+      "patternExponent": "number",
+      "patternTimeExponent": "number"
+    },
     "ArenaConfig": {
       "fallbackScreenColumns": "number",
-      "fallbackScreenRows": "number"
+      "fallbackScreenRows": "number",
+      "widthUnits": "number",
+      "heightUnits": "number",
+      "scaling": "ArenaScalingConfig"
     },
     "ControlHint": {
       "keys": "string",
@@ -378,6 +389,31 @@
       "shownMs": "number",
       "color": "textColor"
     },
+    "HintText": {
+      "keys": "string",
+      "pad": "string"
+    },
+    "ControlHints": {
+      "move": "HintText",
+      "fire": "HintText",
+      "fireWithPointer": "HintText",
+      "bomb": "HintText",
+      "augmentKeys": "HintText",
+      "menuKeys": "HintText",
+      "pause": "HintText",
+      "quitFromTitle": "HintText",
+      "start": "HintText",
+      "shipSelect": "HintText",
+      "difficultySelect": "HintText",
+      "firstAugment": "HintText",
+      "secondAugment": "HintText",
+      "thirdAugment": "HintText",
+      "reroll": "HintText",
+      "skip": "HintText",
+      "restart": "HintText",
+      "quit": "HintText",
+      "nextHighScores": "HintText"
+    },
     "SwarmHudConfig": {
       "statusFormat": "string",
       "statusColor": "textColor",
@@ -394,7 +430,8 @@
       "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner",
       "highScores": "HighScoresConfig",
-      "unlockBanner": "UnlockBannerConfig"
+      "unlockBanner": "UnlockBannerConfig",
+      "hints": "ControlHints"
     },
     "SettingsMenuConfig": {
       "settingsPrefab": "asset<prefab>?",
@@ -425,6 +462,11 @@
       "xUnits": "number",
       "yUnits": "number"
     },
+    "CoopPlayerScalingConfig": {
+      "enemyCountPerExtraPlayer": "number",
+      "bossHitPointsPerExtraPlayer": "number",
+      "escortCapPerExtraPlayer": "number"
+    },
     "CoopConfig": {
       "ship": "asset<prefab>?",
       "scoreboard": "asset<prefab>?",
@@ -434,6 +476,7 @@
       ],
       "arenaWidthUnits": "number",
       "arenaHeightUnits": "number",
+      "playerScaling": "CoopPlayerScalingConfig",
       "shipChoiceWaitMs": "number"
     }
   },
@@ -476,7 +519,16 @@
     "maxSimulationStepMs": 100,
     "arena": {
       "fallbackScreenColumns": 80,
-      "fallbackScreenRows": 24
+      "fallbackScreenRows": 24,
+      "widthUnits": 160,
+      "heightUnits": 90,
+      "scaling": {
+        "minAreaFraction": 0.2,
+        "enemyCountExponent": 0.5,
+        "escortExponent": 1,
+        "patternExponent": 1,
+        "patternTimeExponent": 0.6
+      }
     },
     "ship": {
       "startLives": 3,
@@ -532,7 +584,7 @@
         },
         "maxLivesAdded": -1,
         "moveSpeedMultiplier": 1,
-        "fireRateMultiplier": 1.15,
+        "fireRateMultiplier": 1.05,
         "bombRadiusMultiplier": 1,
         "startingAugments": [
           {
@@ -570,10 +622,10 @@
       {
         "name": "HARD",
         "description": "more, faster, tougher enemies, 1 bomb less, score x1.5",
-        "enemyCountMultiplier": 1.25,
-        "enemySpeedMultiplier": 1.15,
+        "enemyCountMultiplier": 1.2,
+        "enemySpeedMultiplier": 1.1,
         "enemyHitPointsMultiplier": 1.5,
-        "bossHitPointsMultiplier": 1.5,
+        "bossHitPointsMultiplier": 1.1,
         "startBombsAdded": -1,
         "scoreMultiplier": 1.5,
         "unlock": {
@@ -608,13 +660,13 @@
       "homingTurnDegreesPerSecond": 0,
       "homingSearchRadiusUnits": 16,
       "explosionRadiusUnits": 0,
-      "explosionDamage": 2,
+      "explosionDamage": 3,
       "needleStacks": 0,
       "magazine": {
         "capacity": 0,
-        "refillShotsPerSecond": 12,
-        "loadedFireRateMultiplier": 2,
-        "emptyFireRateMultiplier": 0.5
+        "refillShotsPerSecond": 20,
+        "loadedFireRateMultiplier": 2.5,
+        "emptyFireRateMultiplier": 0.95
       }
     },
     "bomb": {
@@ -688,7 +740,7 @@
       "rearMuzzleOffsetUnits": 3.5
     },
     "augments": {
-      "everyWaves": 3,
+      "everyWaves": 2,
       "choices": 3,
       "rerollsPerRun": 1,
       "rerollsPerBossKill": 1,
@@ -699,8 +751,8 @@
           "name": "SCATTERSHOT",
           "tag": "SCATTER",
           "upside": "+2 bullets per shot in a fan",
-          "downside": "fire rate x0.75",
-          "fireRateMultiplier": 0.75,
+          "downside": "fire rate x0.6",
+          "fireRateMultiplier": 0.6,
           "bulletsPerShotAdded": 2,
           "fanSpacingMultiplier": 1,
           "bulletDamageAdded": 0,
@@ -724,8 +776,8 @@
         {
           "name": "MAGAZINE",
           "tag": "MAG",
-          "upside": "stores 12 shots that fire at double rate, refills while not firing",
-          "downside": "fire rate x0.5 once it runs dry",
+          "upside": "stores 16 shots that fire at x2.5 rate, refills while not firing",
+          "downside": "fire rate x0.95 once it runs dry",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
@@ -734,7 +786,7 @@
           "bulletLifetimeMultiplier": 1,
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
-          "magazineCapacityAdded": 12,
+          "magazineCapacityAdded": 16,
           "ricochetBouncesAdded": 0,
           "homingTurnDegreesPerSecondAdded": 0,
           "explosionRadiusAdded": 0,
@@ -751,12 +803,12 @@
           "name": "HEAVY ROUNDS",
           "tag": "HEAVY",
           "upside": "+3 bullet damage, bullets punch through",
-          "downside": "bullet speed x0.75",
+          "downside": "bullet speed x0.85",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
           "bulletDamageAdded": 3,
-          "bulletSpeedMultiplier": 0.75,
+          "bulletSpeedMultiplier": 0.85,
           "bulletLifetimeMultiplier": 1,
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
@@ -776,9 +828,9 @@
         {
           "name": "OVERCLOCK",
           "tag": "OVERCLOCK",
-          "upside": "fire rate x1.6",
+          "upside": "fire rate x1.35",
           "downside": "+8 degrees of aim wobble",
-          "fireRateMultiplier": 1.6,
+          "fireRateMultiplier": 1.35,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
           "bulletDamageAdded": 0,
@@ -802,9 +854,9 @@
         {
           "name": "GLASS CANNON",
           "tag": "GLASS",
-          "upside": "+2 bullet damage and fire rate x1.25",
+          "upside": "+2 bullet damage and fire rate x1.1",
           "downside": "-1 life and -1 max life",
-          "fireRateMultiplier": 1.25,
+          "fireRateMultiplier": 1.1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
           "bulletDamageAdded": 2,
@@ -854,12 +906,12 @@
         {
           "name": "LONG BARREL",
           "tag": "BARREL",
-          "upside": "bullet speed x1.3, range x1.4, tighter fan",
-          "downside": "move speed x0.9",
+          "upside": "+1 bullet damage, bullet speed x1.3, range x1.4, tighter fan",
+          "downside": "move speed x0.85",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 0.6,
-          "bulletDamageAdded": 0,
+          "bulletDamageAdded": 1,
           "bulletSpeedMultiplier": 1.3,
           "bulletLifetimeMultiplier": 1.4,
           "aimJitterDegreesAdded": 0,
@@ -869,7 +921,7 @@
           "homingTurnDegreesPerSecondAdded": 0,
           "explosionRadiusAdded": 0,
           "needleStacksAdded": 0,
-          "moveSpeedMultiplier": 0.9,
+          "moveSpeedMultiplier": 0.85,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
           "maxBombsAdded": 0,
@@ -880,8 +932,8 @@
         {
           "name": "AFTERBURNER",
           "tag": "BURNER",
-          "upside": "move speed x1.3",
-          "downside": "enemy speed x1.1",
+          "upside": "move speed x1.35",
+          "downside": "enemy speed x1.02",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
@@ -895,8 +947,8 @@
           "homingTurnDegreesPerSecondAdded": 0,
           "explosionRadiusAdded": 0,
           "needleStacksAdded": 0,
-          "moveSpeedMultiplier": 1.3,
-          "enemySpeedMultiplier": 1.1,
+          "moveSpeedMultiplier": 1.35,
+          "enemySpeedMultiplier": 1.02,
           "bombRadiusMultiplier": 1,
           "maxBombsAdded": 0,
           "bombEarnedEveryWavesAdded": 0,
@@ -906,7 +958,7 @@
         {
           "name": "BIG BANG",
           "tag": "BANG",
-          "upside": "bomb radius x1.4",
+          "upside": "bomb radius x1.7",
           "downside": "a bomb takes 1 more wave to earn",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
@@ -923,7 +975,7 @@
           "needleStacksAdded": 0,
           "moveSpeedMultiplier": 1,
           "enemySpeedMultiplier": 1,
-          "bombRadiusMultiplier": 1.4,
+          "bombRadiusMultiplier": 1.7,
           "maxBombsAdded": 0,
           "bombEarnedEveryWavesAdded": 1,
           "maxLivesAdded": 0,
@@ -933,7 +985,7 @@
           "name": "REINFORCED HULL",
           "tag": "HULL",
           "upside": "+1 life and +1 max life",
-          "downside": "move speed x0.85",
+          "downside": "move speed x0.9",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
@@ -947,7 +999,7 @@
           "homingTurnDegreesPerSecondAdded": 0,
           "explosionRadiusAdded": 0,
           "needleStacksAdded": 0,
-          "moveSpeedMultiplier": 0.85,
+          "moveSpeedMultiplier": 0.9,
           "enemySpeedMultiplier": 1,
           "bombRadiusMultiplier": 1,
           "maxBombsAdded": 0,
@@ -958,18 +1010,18 @@
         {
           "name": "RICOCHET",
           "tag": "RICOCHET",
-          "upside": "bullets bounce off the arena edges (+1 bounce)",
-          "downside": "-1 bullet damage (never below 1)",
-          "fireRateMultiplier": 1,
+          "upside": "bullets bounce off the arena edges (+2 bounces)",
+          "downside": "fire rate x0.95",
+          "fireRateMultiplier": 0.95,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
-          "bulletDamageAdded": -1,
+          "bulletDamageAdded": 0,
           "bulletSpeedMultiplier": 1,
           "bulletLifetimeMultiplier": 1,
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
           "magazineCapacityAdded": 0,
-          "ricochetBouncesAdded": 1,
+          "ricochetBouncesAdded": 2,
           "homingTurnDegreesPerSecondAdded": 0,
           "explosionRadiusAdded": 0,
           "needleStacksAdded": 0,
@@ -1010,9 +1062,9 @@
         {
           "name": "EXPLOSIVE ROUNDS",
           "tag": "BOOM",
-          "upside": "a bullet's last hit bursts for 2 damage around it (+3 radius)",
-          "downside": "fire rate x0.7",
-          "fireRateMultiplier": 0.7,
+          "upside": "a bullet's last hit bursts for 3 damage around it (+3 radius)",
+          "downside": "fire rate x0.85",
+          "fireRateMultiplier": 0.85,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
           "bulletDamageAdded": 0,
@@ -1037,12 +1089,12 @@
           "name": "PIERCING NEEDLES",
           "tag": "NEEDLE",
           "upside": "bullets pass through enemies, losing 1 damage each; range x1.15",
-          "downside": "-1 bullet damage (never below 1)",
+          "downside": "bullet speed x0.9",
           "fireRateMultiplier": 1,
           "bulletsPerShotAdded": 0,
           "fanSpacingMultiplier": 1,
-          "bulletDamageAdded": -1,
-          "bulletSpeedMultiplier": 1,
+          "bulletDamageAdded": 0,
+          "bulletSpeedMultiplier": 0.9,
           "bulletLifetimeMultiplier": 1.15,
           "aimJitterDegreesAdded": 0,
           "rearShotsAdded": 0,
@@ -1123,20 +1175,20 @@
       "spawnMarginUnits": 3,
       "enemyCount": {
         "base": 20,
-        "perWave": 0,
-        "perWaveSquared": 25,
+        "perWave": 10,
+        "perWaveSquared": 2,
         "max": "Infinity"
       },
       "spawnDurationMs": {
-        "base": 4000,
-        "perWave": 700,
+        "base": 6000,
+        "perWave": 2500,
         "perWaveSquared": 0,
         "max": "Infinity"
       },
       "enemySpeedMultiplier": {
         "base": 1,
-        "perWave": 0.07,
-        "perWaveSquared": 0,
+        "perWave": 0.015,
+        "perWaveSquared": 0.003,
         "max": 2
       },
       "enemySpeedJitterFraction": 0.25,
@@ -1253,12 +1305,12 @@
       "bombDamage": 25,
       "bonusAugmentPicks": 1,
       "escortsPerSecond": {
-        "base": 0.8,
-        "perWave": 0.05,
+        "base": 0.4,
+        "perWave": 0.18,
         "perWaveSquared": 0,
-        "max": 2
+        "max": 3
       },
-      "maxEnemiesAlive": 24,
+      "maxEnemiesAlive": 40,
       "defeat": {
         "explosions": 12,
         "durationMs": 1000,
@@ -1275,12 +1327,13 @@
           "prefab": {
             "path": "prefabs/hiveQueen.prefab.json"
           },
-          "hitPoints": 260,
-          "extraHitPointsPerAppearance": 130,
+          "hitPoints": 1300,
+          "extraHitPointsPerAppearance": 1300,
           "points": 2500,
           "armour": 0,
           "speedUnitsPerSecond": 3.5,
-          "phaseTwoHitPointFraction": 0.5,
+          "arenaHitPointsExponent": 0,
+          "phaseTwoHitPointFraction": 0.8,
           "tint": "#ffffff",
           "phaseTwoTint": "#ff8080"
         },
@@ -1288,19 +1341,19 @@
         "brood": {
           "path": "prefabs/swarmer.prefab.json"
         },
-        "broodCount": 5,
+        "broodCount": 7,
         "broodIntervalMs": 4500,
-        "phaseTwoBroodIntervalMs": 3000,
+        "phaseTwoBroodIntervalMs": 2200,
         "broodScatterSpeedUnitsPerSecond": 20,
         "broodScatterMs": 450,
         "shot": {
           "path": "prefabs/enemyShot.prefab.json"
         },
-        "ringIntervalMs": 2200,
+        "ringIntervalMs": 1000,
         "ringShots": 24,
-        "ringGapShots": 4,
-        "ringGapTurnDegrees": 50,
-        "ringShotSpeedUnitsPerSecond": 16
+        "ringGapShots": 3,
+        "ringGapTurnDegrees": 70,
+        "ringShotSpeedUnitsPerSecond": 20
       },
       "juggernaut": {
         "stats": {
@@ -1309,21 +1362,22 @@
           "prefab": {
             "path": "prefabs/juggernaut.prefab.json"
           },
-          "hitPoints": 180,
-          "extraHitPointsPerAppearance": 90,
+          "hitPoints": 1500,
+          "extraHitPointsPerAppearance": 1500,
           "points": 3000,
           "armour": 2,
           "speedUnitsPerSecond": 5,
-          "phaseTwoHitPointFraction": 0.5,
+          "arenaHitPointsExponent": 1,
+          "phaseTwoHitPointFraction": 0.7,
           "tint": "#ffffff",
           "phaseTwoTint": "#ffa060"
         },
-        "advanceMs": 2200,
+        "advanceMs": 1500,
         "telegraphMs": 900,
-        "phaseTwoTelegraphMs": 600,
-        "chargeMs": 1100,
+        "phaseTwoTelegraphMs": 400,
+        "chargeMs": 2000,
         "chargeSpeedUnitsPerSecond": 70,
-        "phaseTwoChargeSpeedUnitsPerSecond": 90,
+        "phaseTwoChargeSpeedUnitsPerSecond": 100,
         "weakPointMs": 1600,
         "weakPointDamageMultiplier": 2,
         "telegraphTint": "#ff4040",
@@ -1337,11 +1391,12 @@
           "prefab": {
             "path": "prefabs/twinLancer.prefab.json"
           },
-          "hitPoints": 120,
-          "extraHitPointsPerAppearance": 60,
+          "hitPoints": 1000,
+          "extraHitPointsPerAppearance": 1000,
           "points": 1500,
           "armour": 0,
           "speedUnitsPerSecond": 30,
+          "arenaHitPointsExponent": 0,
           "phaseTwoHitPointFraction": 0.5,
           "tint": "#ffffff",
           "phaseTwoTint": "#80c0ff"
@@ -1400,43 +1455,43 @@
         ],
         "controls": [
           {
-            "keys": "WASD",
+            "keys": "{move}",
             "effect": "move"
           },
           {
-            "keys": "ARROWS",
-            "effect": "fire, or hold the left mouse button"
+            "keys": "{fire}",
+            "effect": "fire{fireWithPointer}"
           },
           {
-            "keys": "SPACE",
+            "keys": "{bomb}",
             "effect": "bomb"
           },
           {
-            "keys": "1 2 3 R X",
+            "keys": "{augmentKeys}",
             "effect": "pick, reroll or skip an augment"
           },
           {
-            "keys": "TAB  O  H",
+            "keys": "{menuKeys}",
             "effect": "toggle HUD, settings, high scores"
           },
           {
-            "keys": "ESC",
-            "effect": "pause (quits from the title)"
+            "keys": "{pause}",
+            "effect": "pause{quitFromTitle}"
           }
         ],
         "controlKeyColumns": 11,
         "shipLines": [
-          "SHIP        < {ship} >   A D{locked}",
+          "SHIP        < {ship} >   {shipSelect}{locked}",
           "{shipDescription}"
         ],
         "difficultyLines": [
-          "DIFFICULTY  < {difficulty} >   W S{locked}",
+          "DIFFICULTY  < {difficulty} >   {difficultySelect}{locked}",
           "{difficultyDescription}"
         ],
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
           "",
-          "press ENTER to start"
+          "press {start} to start"
         ],
         "lockedPromptLines": [
           "",
@@ -1485,15 +1540,15 @@
         ],
         "rerollLines": [
           "",
-          "[R/4] reroll ({rerolls} left)   [X/5] skip for +{skipBombs} bomb"
+          "[{reroll}] reroll ({rerolls} left)   [{skip}] skip for +{skipBombs} bomb"
         ],
         "noRerollLines": [
           "",
-          "no rerolls left   [X/5] skip for +{skipBombs} bomb"
+          "no rerolls left   [{skip}] skip for +{skipBombs} bomb"
         ],
         "promptLines": [
           "",
-          "press 1, 2 or 3"
+          "press {firstAugment}, {secondAugment} or {thirdAugment}"
         ],
         "color": {
           "palette": 13
@@ -1520,7 +1575,7 @@
         "augmentsPerLine": 3,
         "promptLines": [
           "",
-          "press R to restart   ESC to quit"
+          "press {restart} to restart{quit}"
         ],
         "color": {
           "palette": 9
@@ -1532,7 +1587,7 @@
         "titleFullTableScreenRows": 30,
         "gameOverRows": 5,
         "titleLines": [
-          "HIGH SCORES   {mode}   {difficulty}   H  next table"
+          "HIGH SCORES   {mode}   {difficulty}{nextHighScores}"
         ],
         "titleRowFormat": "{rank}. {score}   W{wave}   {ship}   x{bestCombo}   {date}",
         "gameOverLines": [
@@ -1554,6 +1609,84 @@
         "shownMs": 3000,
         "color": {
           "palette": 11
+        }
+      },
+      "hints": {
+        "move": {
+          "keys": "WASD",
+          "pad": "L-STICK"
+        },
+        "fire": {
+          "keys": "ARROWS",
+          "pad": "R-STICK"
+        },
+        "fireWithPointer": {
+          "keys": ", or hold the left mouse button",
+          "pad": ""
+        },
+        "bomb": {
+          "keys": "SPACE",
+          "pad": "SOUTH"
+        },
+        "augmentKeys": {
+          "keys": "1 2 3 R X",
+          "pad": "WEST NORTH EAST LB RB"
+        },
+        "menuKeys": {
+          "keys": "TAB  O  H",
+          "pad": ""
+        },
+        "pause": {
+          "keys": "ESC",
+          "pad": "START"
+        },
+        "quitFromTitle": {
+          "keys": " (quits from the title)",
+          "pad": ""
+        },
+        "start": {
+          "keys": "ENTER",
+          "pad": "START"
+        },
+        "shipSelect": {
+          "keys": "A D",
+          "pad": "D-PAD L/R"
+        },
+        "difficultySelect": {
+          "keys": "W S",
+          "pad": "D-PAD U/D"
+        },
+        "firstAugment": {
+          "keys": "1",
+          "pad": "WEST"
+        },
+        "secondAugment": {
+          "keys": "2",
+          "pad": "NORTH"
+        },
+        "thirdAugment": {
+          "keys": "3",
+          "pad": "EAST"
+        },
+        "reroll": {
+          "keys": "R/4",
+          "pad": "LB"
+        },
+        "skip": {
+          "keys": "X/5",
+          "pad": "RB"
+        },
+        "restart": {
+          "keys": "R",
+          "pad": "START"
+        },
+        "quit": {
+          "keys": "   ESC to quit",
+          "pad": ""
+        },
+        "nextHighScores": {
+          "keys": "   H  next table",
+          "pad": ""
         }
       }
     },
@@ -1646,6 +1779,11 @@
       ],
       "arenaWidthUnits": 80,
       "arenaHeightUnits": 46,
+      "playerScaling": {
+        "enemyCountPerExtraPlayer": 0.5,
+        "bossHitPointsPerExtraPlayer": 0.6,
+        "escortCapPerExtraPlayer": 0.5
+      },
       "shipChoiceWaitMs": 2000
     }
   }

@@ -35,6 +35,8 @@ const PIXELS_PER_SCREEN_UNIT_X = 8;
 const PIXELS_PER_SCREEN_UNIT_Y = 16;
 const PIXEL_START: PixelPresenterSize = {widthPx: START.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: START.rows * PIXELS_PER_SCREEN_UNIT_Y};
 const PIXEL_RESIZED: PixelPresenterSize = {widthPx: RESIZED.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: RESIZED.rows * PIXELS_PER_SCREEN_UNIT_Y};
+const SWARM_ARENA_SCREEN = {columns: 160, rows: 45};
+const SWARM_PIXEL_START: PixelPresenterSize = {widthPx: SWARM_ARENA_SCREEN.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: SWARM_ARENA_SCREEN.rows * PIXELS_PER_SCREEN_UNIT_Y};
 const RASTER_WORKERS = 3;
 const TIMEOUT_MS = 20_000;
 const LAZY_SPAWN_TIMEOUT_MS = 60_000;
@@ -560,7 +562,7 @@ async function main(): Promise<void> {
 
     const cellsSwarm = new CellFrameDisplay(START.columns, START.rows);
     await verifySwarm("Swarm", workerEntry(SWARM_DIRECTORY, "cells"), cellsSwarm, () => cellsSwarm.resize(RESIZED.columns, RESIZED.rows));
-    const pixelsSwarm = new PixelFrameDisplay(PIXEL_START);
+    const pixelsSwarm = new PixelFrameDisplay(SWARM_PIXEL_START);
     await verifySwarm("Swarm pixels", workerEntry(SWARM_DIRECTORY, "pixels"), pixelsSwarm, () => pixelsSwarm.resize(PIXEL_RESIZED));
 
     await verifyAudio("Audio", workerEntry(AUDIO_DIRECTORY, "cells"), new CellFrameDisplay(START.columns, START.rows));
