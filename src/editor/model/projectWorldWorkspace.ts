@@ -24,6 +24,10 @@ export class ProjectWorldWorkspace {
         return this.current;
     }
 
+    public whenSettled(): Promise<void> {
+        return this.queue;
+    }
+
     public receive(event: EditorEvent): void {
         this.events.deliver(event);
     }

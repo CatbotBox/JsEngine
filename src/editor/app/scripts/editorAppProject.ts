@@ -39,7 +39,7 @@ const NO_WORKSPACE = undefined;
 export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly console = new ProjectWorldConsole(Date.now);
     public readonly notices = new EditorAppNotices();
-    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text));
+    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSettled());
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
     public readonly dialogs = new EditorAppDialogs();

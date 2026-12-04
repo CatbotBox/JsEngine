@@ -1,8 +1,9 @@
 import {afterEach, beforeEach, describe, expect, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import type {EditorEvent} from "../../editorProtocol";
+import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {editorSessionOf} from "../../model/editorSession";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
+import {FakePlaySessions} from "../../model/fakePlaySessions";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {EditorAppProject} from "./editorAppProject";
@@ -70,4 +71,34 @@ describe("EditorAppProject (the app's project world, its play state, console and
         project.worldChanged("stopped");
         expect(project.workspace).toBeUndefined();
     });
+
+    test("Play pressed while the start scene is still loading waits for the load, then plays and starts the play sessions", async () => {
+        const world = new LoadingEditorWorld();
+        const order: string[] = [];
+        session.playSessions = Object.assign(new FakePlaySessions(), {modeApplied: async (mode: string) => void order.push(`sessions follow ${mode}`)});
+        attach(world);
+        project.worldChanged("started");
+        const played = project.play.togglePlay();
+        await settled();
+        expect([session.requests, project.play.mode]).toEqual([[], "edit"]);
+        order.push("scene loaded");
+        world.finishLoading();
+        await played;
+        expect([session.requests, project.play.mode, order]).toEqual([[{op: "setMode", mode: "play"}], "play", ["scene loaded", "sessions follow play"]]);
+    });
 });
+
+class LoadingEditorWorld extends FakeEditorWorld {
+    private finished = false;
+    private readonly waiting: (() => void)[] = [];
+
+    public finishLoading(): void {
+        this.finished = true;
+        for (const done of this.waiting.splice(0)) done();
+    }
+
+    public override request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
+        if (request.op !== "describeSchemas" || this.finished) return super.request(request);
+        return new Promise<void>(done => this.waiting.push(done)).then(() => super.request(request));
+    }
+}
