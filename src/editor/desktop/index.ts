@@ -1,5 +1,8 @@
 export type {PackagedLaunch} from "./main";
-export {createProjectServer, isInsideDirectory, LOOPBACK_HOSTNAMES, ProjectServer} from "./projectServer";
+export {createProjectServer, isInsideDirectory, LOOPBACK_HOSTNAMES, OWNER_ACCESS, ProjectServer, SharedBuilds} from "./projectServer";
+export type {ProjectAccess} from "./projectServer";
+export {isLoopbackAddress, ProjectShare, shownPairingCode} from "./projectShare";
+export type {IssuedPairingCode, PairingCodeRenewal, ProjectShareOptions} from "./projectShare";
 export {buildProjectEditorWorker, locateBun} from "./projectToolchain";
 export type {ProjectServerOptions} from "./projectServer";
 export type {BunLocation, ProjectBuildOutcome, ProjectBuildRequest, ProjectWorkerBuildReport, ToolchainOutput, ToolchainRunner} from "./projectToolchain";
