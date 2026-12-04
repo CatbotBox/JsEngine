@@ -11,6 +11,7 @@ import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageF
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
+import {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {SceneViewPort} from "./sceneViewLink";
 
 export interface ProjectWorldWorkerStart {
@@ -46,6 +47,7 @@ export class ProjectWorldWorker {
         private readonly stopResizing: () => void,
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
+        public readonly textInput: ProjectWorldTextInput,
     ) {
         this.sceneViewPort = {
             postMessage: (message, transfer) => {
@@ -61,6 +63,7 @@ export class ProjectWorldWorker {
         const events = new WorkerEditorEvents(worker);
         const fileServing = serveProjectFiles(worker, start.files);
         const fetchRelay = serveFetchRelay(worker, start.fetch);
+        const textInput = new ProjectWorldTextInput();
         let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
         let stopped = false;
         const post = (message: unknown, transfer: Transferable[] = []): void => {
@@ -87,6 +90,7 @@ export class ProjectWorldWorker {
                 if (world !== undefined && !world.disposed) for (const listener of [...world.sceneViewListeners]) listener(event);
                 const screenUnit = screenUnitMessageOf(event.data);
                 if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
+                if (textInput.receive(event.data)) return;
                 const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
                 if (frame !== undefined) {
                     if (world === undefined || world.disposed) frame.release();
@@ -95,7 +99,7 @@ export class ProjectWorldWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events);
+                    world = new ProjectWorldWorker(worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
                     resolve(world);
                 } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
                     fail(fields.type === QUIT_MESSAGE_TYPE ? QUIT_TEXT : String(fields.message));
