@@ -131,3 +131,15 @@ describe("DebugWorld system errors", () => {
         expect(stopped).toEqual([]);
     });
 });
+
+describe("DebugWorld system timing", () => {
+    test("times each system it runs and forgets a removed system's timing", () => {
+        const world = new App({platform: new MemoryPlatform()}).createDebugWorld();
+        const later = world.getOrCreateSystem(LaterSystem);
+        stepTimes(world, PASSING_STEPS);
+        expect(world.systemAverageMs(later)).toBeDefined();
+
+        world.removeSystem(LaterSystem);
+        expect(world.systemAverageMs(later)).toBeUndefined();
+    });
+});
