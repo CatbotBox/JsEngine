@@ -13,6 +13,7 @@ import {EditorAppClientGameInputSystem} from "./clientGameInput";
 import {EditorAppClientGameViewsSystem} from "./clientGameViews";
 import {EditorAppClientGameView, EditorAppDock, EditorAppPanel} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppFloatingPanelsSystem} from "./floatingPanels";
 
 interface ScenePanel {
     readonly panel: string;
@@ -43,7 +44,7 @@ export class ClientGameViewsTestWorld extends AppUiTestWorld {
         const world = this.world, entityManager = world.entityManager;
         createSystems(world, [
             ...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, UiLayoutSystem,
-            EditorAppDockSystem, EditorAppClientGameViewsSystem, EditorAppClientGameInputSystem,
+            EditorAppDockSystem, EditorAppFloatingPanelsSystem, EditorAppClientGameViewsSystem, EditorAppClientGameInputSystem,
         ]);
         const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
         screenSize.x = CLIENT_VIEWS_SCREEN_WIDTH;

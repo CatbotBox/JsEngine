@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {stackOfPanel, UiFocus, UiWorldView} from "@jsengine/engine/ui";
+import {isDockPanelOpen, isFloatingPanel, stackOfPanel, UiFocus, UiWorldView} from "@jsengine/engine/ui";
+import {FLOATING_PANELS_STORAGE_KEY} from "../../model/floatingDockPanels";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
@@ -10,6 +11,7 @@ import type {ClientViewId} from "../../project/dockPanelIds";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {ClientGameViewsTestWorld} from "./clientGameViewsTestHarness";
 import {EditorAppPanel} from "./components";
+import {editorAppStorageOf} from "./editorAppStorage";
 
 const TWO_CLIENTS = 2;
 const FIRST_CLIENT = 1;
@@ -80,6 +82,18 @@ describe("the editor app's client Game panels (multiplayer Play)", () => {
         session.clientViews.close();
         await app.settle();
         expect([stackOfPanel(app.layout, FIRST_PANEL), app.panelOf(FIRST_PANEL), app.viewOf(FIRST_CLIENT), stackOfPanel(app.layout, GAME_VIEW_ID)?.active]).toEqual([undefined, undefined, undefined, GAME_VIEW_ID]);
+    });
+
+    test("a floated client tab shows its world over the dock, Stop takes it away, and it is not remembered for the next start", async () => {
+        const {app, session} = await playingTwoClients();
+        app.project.ui.floating.floatPanel(FIRST_PANEL);
+        await app.settle();
+        const floatedView = app.viewOf(FIRST_CLIENT)!;
+        const remembered = editorAppStorageOf(app.world).read(FLOATING_PANELS_STORAGE_KEY) ?? "";
+        expect([isFloatingPanel(app.layout, FIRST_PANEL), app.component(floatedView, UiWorldView).source === session.clientViews.views[0].frames, remembered.includes(FIRST_PANEL)]).toEqual([true, true, false]);
+        session.clientViews.close();
+        await app.settle();
+        expect([isDockPanelOpen(app.layout, FIRST_PANEL), app.layout.floating.length, app.panelOf(FIRST_PANEL), app.world.entityManager.exists(floatedView)]).toEqual([false, 0, undefined, false]);
     });
 
     test("the next multiplayer Play opens fresh client tabs", async () => {
