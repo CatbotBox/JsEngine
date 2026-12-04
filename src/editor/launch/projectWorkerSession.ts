@@ -15,7 +15,7 @@ import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
 import type {EditorSessionDisplay, SceneSessionDisplay, SessionDisplayEvents} from "./sessionDisplays";
 import type {SessionGamepadRoute} from "./editorGamepads";
-import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
+import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "../model/networkSessionProtocol";
 import {connectSceneView} from "./sceneViewConnection";
 import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
