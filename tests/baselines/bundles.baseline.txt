@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
+src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10300,6 +10300,7 @@ src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
+  src/editor/model/fileConflicts.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
   src/editor/model/gameTargetCommand.ts
@@ -10320,6 +10321,7 @@ src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/editor/model/intervalPoll.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
+  src/editor/model/loadedFileVersions.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
@@ -10386,6 +10388,7 @@ src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneReloadSelection.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabStrip.ts
@@ -10440,6 +10443,7 @@ src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
+  src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
@@ -11115,7 +11119,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
+src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11402,6 +11406,7 @@ src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
+  src/editor/model/fileConflicts.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
   src/editor/model/gameTargetCommand.ts
@@ -11422,6 +11427,7 @@ src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/editor/model/intervalPoll.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
+  src/editor/model/loadedFileVersions.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
@@ -11488,6 +11494,7 @@ src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneReloadSelection.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabStrip.ts
@@ -11542,6 +11549,7 @@ src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
+  src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
@@ -12201,7 +12209,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
+src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12492,6 +12500,7 @@ src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
+  src/editor/model/fileConflicts.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
   src/editor/model/gameTargetCommand.ts
@@ -12512,6 +12521,7 @@ src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/editor/model/intervalPoll.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
+  src/editor/model/loadedFileVersions.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
@@ -12578,6 +12588,7 @@ src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneReloadSelection.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabStrip.ts
@@ -12632,6 +12643,7 @@ src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
+  src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
@@ -13291,7 +13303,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
+src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13612,6 +13624,7 @@ src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
+  src/editor/model/fileConflicts.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
   src/editor/model/gameTargetCommand.ts
@@ -13632,6 +13645,7 @@ src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/editor/model/intervalPoll.ts
   src/editor/model/jsonTextFormat.ts
   src/editor/model/latestOnly.ts
+  src/editor/model/loadedFileVersions.ts
   src/editor/model/mappedConsoleStacks.ts
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
@@ -13698,6 +13712,7 @@ src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/editor/model/sceneGizmos.ts
   src/editor/model/sceneHierarchy.ts
   src/editor/model/sceneOverlayInfo.ts
+  src/editor/model/sceneReloadSelection.ts
   src/editor/model/sceneSelectionShapes.ts
   src/editor/model/sceneStatusText.ts
   src/editor/model/sceneTabStrip.ts
@@ -13752,6 +13767,7 @@ src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
   src/editor/project/projectFileServing.ts
+  src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
