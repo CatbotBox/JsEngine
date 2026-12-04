@@ -21,7 +21,7 @@ import {
     UndoStack,
 } from "./undoStack";
 import type {ProjectFileOperations} from "./fileUndo";
-import type {EditorRequester, EntityValueShapes, FieldChange, UndoCommand, UndoContext} from "./undoStack";
+import type {EditorRequester, EntityValueShapes, FieldChange, UndoCommand, UndoContext, UndoDirection, UndoGuard} from "./undoStack";
 
 const FIRST_NEW_HANDLE = 100;
 const UNUSED_FILES = {} as ProjectFileOperations;
@@ -112,6 +112,44 @@ describe("undo stack", () => {
         refs = new EntityRefs();
         const context: UndoContext = {client: world, refs, files: UNUSED_FILES};
         stack = new UndoStack(context);
+    });
+
+    test("a step the guard refuses is skipped both ways, keeps its place in the history and asks the guard again next time", async () => {
+        const refused = new Set<UndoDirection>();
+        const asked: string[] = [];
+        const guard: UndoGuard = {
+            allows: async (command, direction) => {
+                asked.push(`${direction} ${JSON.stringify(command.writes?.(direction) ?? [])}`);
+                return !refused.has(direction);
+            },
+        };
+        const guarded = new UndoStack({client: world, refs, files: UNUSED_FILES, undoGuard: guard});
+        guarded.push(new RenameCommand("Rename", refs.refOf(ENTITY), "Door", "Gate"));
+        refused.add("undo");
+        expect(await guarded.undo()).toBe(true);
+        expect([world.requests, guarded.canUndo, guarded.canRedo]).toEqual([[], false, true]);
+        expect(await guarded.redo()).toBe(true);
+        expect([world.requests, asked.length]).toEqual([[], 1]);
+        refused.clear();
+        await guarded.undo();
+        expect(world.requests).toEqual(["rename 1 Door"]);
+        refused.add("redo");
+        await guarded.redo();
+        await guarded.undo();
+        expect(world.requests).toEqual(["rename 1 Door"]);
+        expect(asked).toEqual([`undo [{"kind":"field","ref":{"handle":1,"alive":true},"field":"@name"}]`, ...asked.slice(1)]);
+    });
+
+    test("writes name what each step changes and needs, by direction", () => {
+        const subtree = recordSubtree(refs, {root: ENTITY, entitiesInCreationOrder: [ENTITY], recordIds: [4], documentText: "{}", parent: OTHER, siblingIndex: 0});
+        const created = new ExistenceCommand("Create", [subtree], true);
+        expect(created.writes("undo").map(write => write.kind)).toEqual(["destroy"]);
+        expect(created.writes("redo").map(write => write.kind)).toEqual(["create", "needs"]);
+        const move = FieldsCommand.record(refs, "Move", [change(ENTITY, [0, 0, 0], [1, 2, 3])]);
+        expect(move.writes("undo")).toEqual([{kind: "field", ref: refs.refOf(ENTITY), field: "LocalPosition.xyz"}]);
+        const target = FieldsCommand.record(refs, "Target", [{entity: ENTITY, typeName: "Follow", key: "target", before: OTHER, after: null, entityShape: IS_ENTITY}]);
+        expect(target.writes("undo").map(write => write.kind)).toEqual(["field", "needs"]);
+        expect(target.writes("redo").map(write => write.kind)).toEqual(["field"]);
     });
 
     test("a field change undoes to its old value and redoes to its new one", async () => {
