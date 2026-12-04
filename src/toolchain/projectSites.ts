@@ -60,8 +60,12 @@ export function projectPagePath(projectFolder: string, backend: RenderBackendKin
     return `${projectSiteFolder(projectFolder)}?${BACKEND_QUERY_PARAMETER}=${backend}${scale}`;
 }
 
-export function withProjectQuery(sitePath: string, projectPath: string | undefined): string {
-    if (projectPath === undefined) return sitePath;
+export function withQueryParameter(sitePath: string, name: string, valueOrNone: string | undefined): string {
+    if (valueOrNone === undefined) return sitePath;
     const separator = sitePath.includes("?") ? "&" : "?";
-    return `${sitePath}${separator}${PROJECT_QUERY_PARAMETER}=${encodeURIComponent(projectPath)}`;
+    return `${sitePath}${separator}${name}=${encodeURIComponent(valueOrNone)}`;
+}
+
+export function withProjectQuery(sitePath: string, projectPath: string | undefined): string {
+    return withQueryParameter(sitePath, PROJECT_QUERY_PARAMETER, projectPath);
 }

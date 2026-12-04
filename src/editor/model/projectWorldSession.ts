@@ -34,6 +34,7 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly projectPath: string;
     readonly backend: RenderBackendKind;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
+    readonly launchQuery?: string;
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
 }
@@ -135,10 +136,11 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
-        const {spawnWorker, createCanvas, stackMapper} = this.options;
+        const {spawnWorker, createCanvas, stackMapper, launchQuery} = this.options;
         stackMapper?.addBundle(workerUrl);
         return ProjectWorldWorker.start({
             workerUrl,
+            launchQuery,
             files: project.files,
             frames: this.frames,
             spawnWorker,

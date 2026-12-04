@@ -1,6 +1,7 @@
 import {isAbsolute, relative, resolve} from "path";
 import {parseOptions, usageError} from "../cliArguments";
-import {editorAppFolder, projectPagePath, withProjectQuery} from "../projectSites";
+import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
+import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
 import {EDITOR_PAGE} from "../build/webDistFiles";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
@@ -16,6 +17,7 @@ import type {CommandResult} from "./command";
 
 const OPTIONS = {
     project: PROJECT_OPTION,
+    [NESTED_PROJECT_PARAMETER]: PROJECT_OPTION,
     target: {kind: "value", values: EDIT_TARGETS},
     backend: BACKEND_OPTION,
     app: {kind: "flag"},
@@ -29,6 +31,12 @@ const OPTIONS = {
 
 const PARENT_SEGMENT = "..";
 const TERMINAL_TARGET = "terminal" satisfies EditTarget;
+const ENGINE_DRAWN_EDITOR = "the engine-drawn editor (--app or --target terminal)";
+
+interface EditedProjectPaths {
+    readonly editedOrNone: string | undefined;
+    readonly nestedOrNone: string | undefined;
+}
 
 interface EditorLaunch {
     readonly page: string;
@@ -52,17 +60,21 @@ function domEditorLaunch(requestedBackend: string | undefined, editedProjectPath
     return {page: withProjectQuery(`${EDITOR_PAGE}${backendOverride}`, editedProjectPathOrNone)};
 }
 
-function editorAppLaunch(target: HostTarget, requestedBackend: string | undefined, editedProjectPathOrNone: string | undefined): EditorLaunch {
+function editorAppLaunch(target: HostTarget, requestedBackend: string | undefined, projects: EditedProjectPaths): EditorLaunch {
     const app = editorAppFolder();
     const defaults = declaredTargetDefaults(app, target);
     const sitePage = projectPagePath(app, backendFor(target, requestedBackend, defaults.backend), defaults.pixelScale);
-    return {page: withProjectQuery(sitePage, editedProjectPathOrNone), siteProject: app};
+    return {page: withQueryParameter(withProjectQuery(sitePage, projects.editedOrNone), NESTED_PROJECT_PARAMETER, projects.nestedOrNone), siteProject: app};
 }
 
-async function editInTerminal(requestedBackend: string | undefined, editedProjectPathOrNone: string | undefined): Promise<CommandResult> {
+async function editInTerminal(requestedBackend: string | undefined, projects: EditedProjectPaths): Promise<CommandResult> {
     backendFor(TERMINAL_TARGET, requestedBackend);
     reportGeneratedFiles(writeGeneratedFiles(editorAppFolder()), "regenerate");
-    return await launchTerminalEditor(editedProjectPathOrNone);
+    return await launchTerminalEditor(projects.editedOrNone, projects.nestedOrNone);
+}
+
+function serverProjectPathOf(projectOptionOrNone: string | undefined): string | undefined {
+    return projectOptionOrNone === undefined ? undefined : serverProjectPath(projectFolderOf(projectOptionOrNone));
 }
 
 export async function editCommand(args: readonly string[]): Promise<CommandResult> {
@@ -74,11 +86,13 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     requireScope(options, ["flows"], !app, "the DOM editor");
     requireScope(options, ["no-build"], target !== TERMINAL_TARGET, "--target web or window");
     requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
+    requireScope(options, [NESTED_PROJECT_PARAMETER], app || target === TERMINAL_TARGET, ENGINE_DRAWN_EDITOR);
     if (options.flag("node")) throw usageError(TERMINAL_EDITOR_NEEDS_BUN);
     const folder = editedProjectFolder(options.value("project"));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);
-    if (target === TERMINAL_TARGET) return await editInTerminal(options.value("backend"), editedProjectPath);
-    const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), editedProjectPath) : domEditorLaunch(options.value("backend"), editedProjectPath);
+    const projects: EditedProjectPaths = {editedOrNone: editedProjectPath, nestedOrNone: serverProjectPathOf(options.value(NESTED_PROJECT_PARAMETER))};
+    if (target === TERMINAL_TARGET) return await editInTerminal(options.value("backend"), projects);
+    const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
     if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options)});
     serveSite({prod: false, build, isolated: true, open: page, project: siteProject});
