@@ -1,15 +1,27 @@
 import {existsSync} from "fs";
 import {join} from "path";
-import {DEFAULT_SHARE_HOST, distSiteResponder, LaterPairingCodes, SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PORT_FLAG, SharedBuilds, startProjectSharing} from "../../editor/desktop";
-import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
+import {
+    DEFAULT_SHARE_HOST,
+    distSiteResponder,
+    LaterPairingCodes,
+    SHARE_BUILDS_FLAG,
+    SHARE_HOST_FLAG,
+    SHARE_PORT_FLAG,
+    SHARE_TLS_CERT_FLAG,
+    SHARE_TLS_KEY_FLAG,
+    SharedBuilds,
+    startProjectSharing,
+} from "../../editor/desktop";
+import type {ProjectServer, ProjectSharingSettings, ShareTlsFiles, SiteResponder} from "../../editor/desktop";
 import {provideProjectWorldHost} from "../../editor/model/providedProjectWorldHost";
-import {CONNECT_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
 import type {LaunchParameters} from "../../engine/project/launchParameters";
 import {launchParametersFromArguments} from "../../hosts/terminal/launchParameters";
 import {EDITOR_PAGE} from "../build/webDistFiles";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
 import {editorAppFolder} from "../projectSites";
 import {WEB_DIST} from "../repoPaths";
+import {pinnedServerTls} from "./pinnedServerTls";
 import {createTerminalProjectServer, remoteProjectWorldHost, terminalProjectWorldHost} from "./terminalEditorHost";
 
 const EXIT_EVENT = "exit";
@@ -18,17 +30,25 @@ const LAUNCH_FAILED_EXIT_CODE = 1;
 const HTTP_NOT_FOUND = 404;
 const START_PROMPT = "Note the pairing code, then press Enter to open the editor (its screen covers this text).";
 
+function shareTlsOf(parameters: LaunchParameters): ShareTlsFiles | undefined {
+    const certificatePath = parameters.get(SHARE_TLS_CERT_FLAG);
+    const privateKeyPath = parameters.get(SHARE_TLS_KEY_FLAG);
+    return certificatePath === undefined || privateKeyPath === undefined ? undefined : {certificatePath, privateKeyPath};
+}
+
 function sharingOf(parameters: LaunchParameters): ProjectSharingSettings | undefined {
     const port = parameters.get(SHARE_PORT_FLAG);
     const projectFolder = parameters.get(PROJECT_QUERY_PARAMETER);
     if (port === undefined || projectFolder === undefined) return undefined;
     const webEditorServed = existsSync(join(WEB_DIST, EDITOR_PAGE));
+    const tlsOrNone = shareTlsOf(parameters);
     return {
         host: parameters.get(SHARE_HOST_FLAG) ?? DEFAULT_SHARE_HOST,
         port: Number(port),
         builds: parameters.get(SHARE_BUILDS_FLAG) === undefined ? SharedBuilds.Refused : SharedBuilds.Allowed,
         projectFolder,
         ...(webEditorServed ? {pagePathOrNone: EDITOR_PAGE} : {}),
+        ...(tlsOrNone === undefined ? {} : {tlsOrNone}),
     };
 }
 
@@ -67,11 +87,24 @@ async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
     provideProjectWorldHost(terminalProjectWorldHost(server));
 }
 
+async function provideRemoteHost(origin: string, fingerprintOrNone: string | undefined): Promise<void> {
+    if (fingerprintOrNone === undefined) {
+        provideProjectWorldHost(remoteProjectWorldHost(origin));
+        return;
+    }
+    try {
+        provideProjectWorldHost(remoteProjectWorldHost(origin, await pinnedServerTls(origin, fingerprintOrNone)));
+    } catch (error) {
+        process.stderr.write(`could not connect to ${origin}: ${error instanceof Error ? error.message : String(error)}\n`);
+        process.exit(LAUNCH_FAILED_EXIT_CODE);
+    }
+}
+
 async function startTerminalEditor(): Promise<void> {
     const parameters = launchParametersFromArguments(process.argv);
     const connect = parameters.get(CONNECT_PARAMETER);
     if (connect === undefined || connect.length === 0) await provideLocalHost(parameters);
-    else provideProjectWorldHost(remoteProjectWorldHost(connect));
+    else await provideRemoteHost(connect, parameters.get(FINGERPRINT_PARAMETER));
     require(join(editorAppFolder(), TERMINAL_MAIN_FILE));
 }
 

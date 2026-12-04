@@ -1,10 +1,12 @@
+import {createPrivateKey, X509Certificate} from "crypto";
+import {readFileSync} from "fs";
 import {isAbsolute, relative, resolve} from "path";
 import {parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
-import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, SharedBuilds} from "../../editor/desktop";
-import type {ProjectSharingSettings} from "../../editor/desktop";
+import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds} from "../../editor/desktop";
+import type {ProjectSharingSettings, ShareTlsFiles} from "../../editor/desktop";
 import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
-import {PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
+import {FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
 import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
 import {EDITOR_PAGE} from "../build/webDistFiles";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
@@ -35,15 +37,23 @@ const OPTIONS = {
     host: {kind: "value"},
     port: {kind: "value"},
     "share-builds": {kind: "flag"},
+    "tls-cert": {kind: "value"},
+    "tls-key": {kind: "value"},
     connect: {kind: "value"},
     code: {kind: "value"},
+    [FINGERPRINT_PARAMETER]: {kind: "value"},
 } as const;
 
 const PARENT_SEGMENT = "..";
 const TERMINAL_TARGET = "terminal" satisfies EditTarget;
 const WEB_TARGET = "web" satisfies EditTarget;
 const ENGINE_DRAWN_EDITOR = "the engine-drawn editor (--app or --target terminal)";
-const SHARE_OPTIONS: readonly string[] = ["host", "port", "share-builds"];
+const TLS_CERT_OPTION = "tls-cert";
+const TLS_KEY_OPTION = "tls-key";
+const SHARE_OPTIONS: readonly string[] = ["host", "port", "share-builds", TLS_CERT_OPTION, TLS_KEY_OPTION];
+const CONNECT_OPTIONS: readonly string[] = ["code", FINGERPRINT_PARAMETER];
+const HTTPS_PROTOCOL = "https:";
+const UTF8 = "utf8";
 const LOCAL_PROJECT_OPTIONS: readonly string[] = ["project", NESTED_PROJECT_PARAMETER, "share", "no-build"];
 const CONNECT_TARGETS = "--target terminal or window (a browser opens the shared URL itself)";
 const LOCAL_PROJECT_SCOPE = "editing a project on this machine (not --connect)";
@@ -51,6 +61,8 @@ const MAX_PORT = 65535;
 const WEB_PROTOCOLS: readonly string[] = ["http:", "https:"];
 const NO_PROJECTS: EditedProjectPaths = {editedOrNone: undefined, nestedOrNone: undefined};
 export const SHARE_NEEDS_PROJECT = "--share shares one project: pass --project <dir> or run jsengine edit in a project folder";
+export const TLS_NEEDS_BOTH = "--tls-cert and --tls-key go together: pass the PEM certificate and its PEM private key (mkcert makes both)";
+export const FINGERPRINT_NEEDS_HTTPS = "--fingerprint pins the certificate of an https:// share; connect with the https:// URL the sharing editor printed, or drop it";
 
 interface EditedProjectPaths {
     readonly editedOrNone: string | undefined;
@@ -65,6 +77,7 @@ interface EditorLaunch {
 interface RemoteEditing {
     readonly origin: string;
     readonly pairingCodeOrNone: string | undefined;
+    readonly fingerprintOrNone: string | undefined;
 }
 
 function editedProjectFolder(projectOption: string | undefined): string | undefined {
@@ -117,15 +130,53 @@ export function connectedOriginOf(text: string): string {
     return url.origin;
 }
 
+function readPem(path: string, option: string): string {
+    try {
+        return readFileSync(path, UTF8);
+    } catch (error) {
+        throw usageError(`--${option} names a file that cannot be read: ${path} (${error instanceof Error ? error.message : String(error)})`);
+    }
+}
+
+export function shareTlsFilesOf(certificateOption: string | undefined, privateKeyOption: string | undefined): ShareTlsFiles | undefined {
+    if (certificateOption === undefined && privateKeyOption === undefined) return undefined;
+    if (certificateOption === undefined || privateKeyOption === undefined) throw usageError(TLS_NEEDS_BOTH);
+    const files: ShareTlsFiles = {certificatePath: resolve(certificateOption), privateKeyPath: resolve(privateKeyOption)};
+    let certificate: X509Certificate;
+    try {
+        certificate = new X509Certificate(readPem(files.certificatePath, TLS_CERT_OPTION));
+    } catch (error) {
+        throw usageError(`--${TLS_CERT_OPTION} must be a PEM certificate: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let matches: boolean;
+    try {
+        matches = certificate.checkPrivateKey(createPrivateKey(readPem(files.privateKeyPath, TLS_KEY_OPTION)));
+    } catch (error) {
+        throw usageError(`--${TLS_KEY_OPTION} must be a PEM private key: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!matches) throw usageError(`--${TLS_KEY_OPTION} is not the private key of the --${TLS_CERT_OPTION} certificate`);
+    return files;
+}
+
+export function pinnedFingerprintOf(text: string | undefined, origin: string): string | undefined {
+    if (text === undefined) return undefined;
+    if (new URL(origin).protocol !== HTTPS_PROTOCOL) throw usageError(FINGERPRINT_NEEDS_HTTPS);
+    const fingerprint = normalizedFingerprint(text);
+    if (fingerprint === undefined) throw usageError(`--${FINGERPRINT_PARAMETER} takes the certificate's SHA-256 fingerprint as ${FINGERPRINT_FORMS}; got "${text}"`);
+    return fingerprint;
+}
+
 function sharingOf(options: ParsedOptions, folder: string | undefined, pagePath: string): ProjectSharingSettings | undefined {
     if (!options.flag("share")) return undefined;
     if (folder === undefined) throw usageError(SHARE_NEEDS_PROJECT);
+    const tlsOrNone = shareTlsFilesOf(options.value(TLS_CERT_OPTION), options.value(TLS_KEY_OPTION));
     return {
         host: options.value("host") ?? DEFAULT_SHARE_HOST,
         port: sharePortOf(options.value("port")),
         builds: options.flag("share-builds") ? SharedBuilds.Allowed : SharedBuilds.Refused,
         projectFolder: folder,
         pagePathOrNone: pagePath,
+        ...(tlsOrNone === undefined ? {} : {tlsOrNone}),
     };
 }
 
@@ -138,11 +189,13 @@ async function editRemotely(options: ParsedOptions, target: EditTarget, remote: 
     if (target === TERMINAL_TARGET) {
         backendFor(TERMINAL_TARGET, requestedBackend);
         regenerateEditorApp();
-        return await launchTerminalEditor(undefined, undefined, terminalConnectionArguments({url: remote.origin, pairingCodeOrNone: remote.pairingCodeOrNone}));
+        return await launchTerminalEditor(undefined, undefined, terminalConnectionArguments({url: remote.origin, pairingCodeOrNone: remote.pairingCodeOrNone, fingerprintOrNone: remote.fingerprintOrNone}));
     }
     const {page} = options.flag("app") ? editorAppLaunch(target, requestedBackend, NO_PROJECTS) : domEditorLaunch(requestedBackend, undefined);
     const remotePage = remotePageOf(page, remote);
-    return await launchWindow({page, remotePage, build: false, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options)});
+    return await launchWindow({
+        page, remotePage, fingerprint: remote.fingerprintOrNone, build: false, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options),
+    });
 }
 
 function sharedPagePath(app: boolean, requestedBackend: string | undefined): string {
@@ -161,11 +214,14 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
     requireScope(options, [NESTED_PROJECT_PARAMETER], app || target === TERMINAL_TARGET, ENGINE_DRAWN_EDITOR);
     requireScope(options, SHARE_OPTIONS, options.flag("share"), "--share");
-    requireScope(options, ["code"], connectText !== undefined, "--connect");
+    requireScope(options, CONNECT_OPTIONS, connectText !== undefined, "--connect");
     requireScope(options, ["connect"], target !== WEB_TARGET, CONNECT_TARGETS);
     requireScope(options, LOCAL_PROJECT_OPTIONS, connectText === undefined, LOCAL_PROJECT_SCOPE);
     if (options.flag("node")) throw usageError(TERMINAL_EDITOR_NEEDS_BUN);
-    if (connectText !== undefined) return await editRemotely(options, target, {origin: connectedOriginOf(connectText), pairingCodeOrNone: options.value("code")});
+    if (connectText !== undefined) {
+        const origin = connectedOriginOf(connectText);
+        return await editRemotely(options, target, {origin, pairingCodeOrNone: options.value("code"), fingerprintOrNone: pinnedFingerprintOf(options.value(FINGERPRINT_PARAMETER), origin)});
+    }
     const folder = editedProjectFolder(options.value("project"));
     const sharing = sharingOf(options, folder, sharedPagePath(app, options.value("backend")));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);

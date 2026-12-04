@@ -1,6 +1,7 @@
 import {readFile} from "fs/promises";
 import {createServer} from "http";
-import type {IncomingHttpHeaders, IncomingMessage, ServerResponse} from "http";
+import type {IncomingHttpHeaders, IncomingMessage, RequestListener, Server, ServerResponse} from "http";
+import {createServer as createTlsServer} from "https";
 import type {AddressInfo} from "net";
 import type {Duplex} from "stream";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop";
@@ -10,28 +11,43 @@ import type {ProjectShare} from "./projectShare";
 
 export type SiteResponder = (request: Request) => Promise<Response>;
 
+export interface ShareTlsCredentials {
+    readonly certificate: string;
+    readonly privateKey: string;
+}
+
 export interface ShareListenerOptions {
     readonly host: string;
     readonly port: number;
     readonly share: ProjectShare;
     readonly respondToSite: SiteResponder;
+    readonly tlsOrNone?: ShareTlsCredentials;
 }
 
 export interface ShareListener {
     readonly port: number;
+    readonly scheme: string;
     close(): void;
 }
+
+export const HTTP_SCHEME = "http";
+export const HTTPS_SCHEME = "https";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_INTERNAL_ERROR = 500;
 const BODYLESS_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
-const HTTP_SCHEME = "http://";
+const SCHEME_SEPARATOR = "://";
 const UNKNOWN_ADDRESS = "";
 const CLOSE_EVENT = "close";
 const UPGRADE_EVENT = "upgrade";
 const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
 const NEVER_ABORTED = new AbortController().signal;
+
+interface ListenerOrigin {
+    readonly scheme: string;
+    readonly fallbackHost: string;
+}
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -52,9 +68,9 @@ async function bodyOf(incoming: IncomingMessage): Promise<Uint8Array<ArrayBuffer
     return new Uint8Array(Buffer.concat(chunks));
 }
 
-async function requestOf(incoming: IncomingMessage, signal: AbortSignal, fallbackHost: string): Promise<Request> {
+async function requestOf(incoming: IncomingMessage, signal: AbortSignal, origin: ListenerOrigin): Promise<Request> {
     const method = incoming.method ?? "GET";
-    const url = new URL(incoming.url ?? "/", `${HTTP_SCHEME}${incoming.headers.host ?? fallbackHost}`);
+    const url = new URL(incoming.url ?? "/", `${origin.scheme}${SCHEME_SEPARATOR}${incoming.headers.host ?? origin.fallbackHost}`);
     const body = BODYLESS_METHODS.has(method) ? undefined : await bodyOf(incoming);
     return new Request(url, {method, headers: headersOf(incoming.headers), body, signal});
 }
@@ -96,14 +112,19 @@ export function distSiteResponder(distDirectory: string): SiteResponder {
     };
 }
 
+function serverFor(tlsOrNone: ShareTlsCredentials | undefined, listener: RequestListener): Server {
+    return tlsOrNone === undefined ? createServer(listener) : createTlsServer({cert: tlsOrNone.certificate, key: tlsOrNone.privateKey}, listener);
+}
+
 export function listenForSharedEditors(options: ShareListenerOptions): Promise<ShareListener> {
-    const fallbackHost = `${options.host}:${options.port}`;
+    const scheme = options.tlsOrNone === undefined ? HTTP_SCHEME : HTTPS_SCHEME;
+    const origin: ListenerOrigin = {scheme, fallbackHost: `${options.host}:${options.port}`};
     const respond = async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
         const abort = new AbortController();
         outgoing.on(CLOSE_EVENT, () => abort.abort());
         let request: Request;
         try {
-            request = await requestOf(incoming, abort.signal, fallbackHost);
+            request = await requestOf(incoming, abort.signal, origin);
         } catch (error) {
             await writeResponse(plainResponse(HTTP_BAD_REQUEST, describeError(error)), outgoing, abort.signal);
             return;
@@ -122,7 +143,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
         upgradedSockets.add(socket);
         socket.once(CLOSE_EVENT, () => upgradedSockets.delete(socket));
         try {
-            const request = await requestOf(incoming, NEVER_ABORTED, fallbackHost);
+            const request = await requestOf(incoming, NEVER_ABORTED, origin);
             const join = options.share.sessionJoin(request, incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
             if (join instanceof Response) await refuseUpgradeWith(socket, join);
             else joinOverWebSocket(incoming.headers, socket, head, join);
@@ -130,13 +151,13 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
             await refuseUpgradeWith(socket, plainResponse(HTTP_BAD_REQUEST, describeError(error))).catch(() => socket.destroy());
         }
     };
-    const server = createServer((incoming, outgoing) => void respond(incoming, outgoing));
+    const server = serverFor(options.tlsOrNone, (incoming, outgoing) => void respond(incoming, outgoing));
     server.on(UPGRADE_EVENT, (incoming: IncomingMessage, socket: Duplex, head: Buffer) => void upgrade(incoming, socket, head));
     return new Promise((resolve, reject) => {
         server.once("error", reject);
         server.listen(options.port, options.host, () => {
             server.off("error", reject);
-            resolve({port: (server.address() as AddressInfo).port, close: () => {
+            resolve({port: (server.address() as AddressInfo).port, scheme, close: () => {
                 server.close();
                 server.closeAllConnections();
                 for (const socket of upgradedSockets) socket.destroy();

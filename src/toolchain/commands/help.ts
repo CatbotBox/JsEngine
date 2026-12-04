@@ -36,8 +36,13 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
             [--share] [--host <addr>] [--port <n>] [--share-builds]
                                                 also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})
-                                                behind a one-use pairing code it prints; --share-builds lets them build and package
+                                                behind one-use codes it prints: a pairing code for editors and a guest code for
+                                                read-only guests; --share-builds lets editors build and package
+            [--tls-cert <pem> --tls-key <pem>]  --share only: serves over HTTPS and WSS and prints the certificate's SHA-256
+                                                fingerprint (a certificate from mkcert or your own CA; none is generated here)
             [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
+            [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
+                                                with that fingerprint (browsers must trust the certificate themselves)
             --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
